@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 — 2026-12-19
+
+- On phones, opening the keyboard could close it again before you could type. The tracker now keeps the field in focus and preserves your draft when the keyboard opens.
+
 ## 0.9.0 — 2026-12-17
 
 - On Marinara 2.5.3 and later, the panel's dropdowns, its two lock checkboxes and its loading spinners are Marinara's own. A dropdown opens Marinara's picker, which is a sheet on phones.

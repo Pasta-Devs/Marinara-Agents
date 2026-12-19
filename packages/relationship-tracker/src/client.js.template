@@ -3,7 +3,7 @@
 (() => {
 __RELATIONSHIP_TRACKER_HOST_CONTROLS__
   const TAG_NAME = "marinara-capability-relationship-tracker";
-  const HOST_CONTROL_TAG = "relationship-tracker-host-control";
+  const TRACKER_CONTROL_TAG = "relationship-tracker-host-control";
   const STYLE_ID = "marinara-capability-relationship-tracker-styles";
   const DEFAULT_LOOKBACK = 15;
   const MIN_HISTORY_MESSAGES = 1;
@@ -393,7 +393,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
   }
 
   // The Engine's loading ring (Engine 2.5.3 and later), with the package's own ring before it draws or without it.
-  const spinnerHtml = (className, size, title = "") => `<${HOST_CONTROL_TAG} class="rt-host-control rt-spinner ${className}" data-spinner="${size}" aria-hidden="true"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="rt-host-box"></span><span class="rt-own-spinner"></span></${HOST_CONTROL_TAG}>`;
+  const spinnerHtml = (className, size, title = "") => `<${TRACKER_CONTROL_TAG} class="rt-host-control rt-spinner ${className}" data-spinner="${size}" aria-hidden="true"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="rt-host-box"></span><span class="rt-own-spinner"></span></${TRACKER_CONTROL_TAG}>`;
 
   // The text of the <label> around a control: it names the Engine's Select and titles its picker.
   const labelText = (control) => Array.from(control.closest("label")?.childNodes ?? [])
@@ -408,7 +408,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
   function hostControl(native) {
     const checkbox = native.type === "checkbox";
     const label = checkbox ? "" : labelText(native);
-    const holder = document.createElement(HOST_CONTROL_TAG);
+    const holder = document.createElement(TRACKER_CONTROL_TAG);
     holder.className = "rt-host-control";
     const box = document.createElement("span");
     box.className = "rt-host-box";
@@ -474,12 +474,17 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
       this._statusGeneration = 0;
       this._statusTimer = null;
       this._mobileSheet = null;
-      this.onCapabilityProps = () => this.syncProps();
+      this.onCapabilityProps = () => {
+        // Only the chat ID affects the tracker view. Rebuilding it when the keyboard opens
+        // would detach the focused field and discard any draft.
+        if (this.getAttribute("view") === "tracker" && this._panel.chatId === this.currentChatId()) return;
+        this.syncProps();
+      };
     }
 
     set capabilityProps(value) {
       this._props = value;
-      if (this.isConnected) this.syncProps();
+      if (this.isConnected) this.onCapabilityProps();
     }
 
     get capabilityProps() {
@@ -1710,6 +1715,6 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
     readApiVersion: 1,
   });
 
-  if (!customElements.get(HOST_CONTROL_TAG)) customElements.define(HOST_CONTROL_TAG, HostControlElement);
+  if (!customElements.get(TRACKER_CONTROL_TAG)) customElements.define(TRACKER_CONTROL_TAG, HostControlElement);
   if (!customElements.get(TAG_NAME)) customElements.define(TAG_NAME, RelationshipTrackerElement);
 })();
