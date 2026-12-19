@@ -1508,6 +1508,9 @@ function createSceneStub({
     const base = `/runs/${RUN}`;
     if (path === "/index" || path === "/index/opened") return { status: 200, json: { index: index() } };
     if (path === base) return { status: 200, json: { view: stub.view } };
+    if (call.method === "GET" && path === `${base}/memory/relationships`) {
+      return { status: 200, json: { memories: [] } };
+    }
     if (path === `${base}/story`) {
       return {
         status: 200,
@@ -3711,7 +3714,18 @@ test("Otome Hearth Settings fills its frame and exposes every tab on desktop and
   await root.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = root.locator(".of-settings");
   const tabs = settings.getByRole("tablist");
-  const names = ["Look", "Stories", "Content", "Connections", "Images", "Audio", "Tracker", "Privacy & data", "Debug"];
+  const names = [
+    "Look",
+    "Stories",
+    "Memories",
+    "Content",
+    "Connections",
+    "Images",
+    "Audio",
+    "Tracker",
+    "Privacy & data",
+    "Debug",
+  ];
   for (const [index, size] of sizes.entries()) {
     await page.setViewportSize(size);
     await settings.evaluate((element) => element.scrollTo(0, 0));
@@ -3776,6 +3790,7 @@ test("Otome Hearth Settings fills its frame and exposes every tab on desktop and
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
       await expect(settings.getByRole("tabpanel")).toBeVisible();
+      if (name === "Memories") await expect(settings.getByRole("button", { name: "Add memory" })).toBeVisible();
     }
     await tabs.getByRole("tab", { name: "Debug", exact: true }).focus();
     await page.keyboard.press("Home");
