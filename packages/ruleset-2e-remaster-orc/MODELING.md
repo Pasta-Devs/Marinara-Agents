@@ -398,24 +398,37 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 
 - Spells are not on a fight's menu yet: a caster Strikes, and the Game Master runs a spell from its
   text. No spell attack or spell DC is rolled in a fight.
-- A spell whose heightening adds targets or area at a set rank (Fear's five targets at 3rd) casts at its
-  base effect from any slot: heightening that adds targets or area at a set rank is the Game Master's.
+- In a fight, heightening that adds targets or area at a set rank is the Game Master's: a spell with it
+  (Fear's five targets at 3rd, Slow's ten at 6th) casts at its base effect from any slot.
 - Heal and Harm are cast with 1 or 2 actions in a fight. The 3-action version, which reaches every living
   and undead creature in the emanation (the caster too, if they choose), is the Game Master's.
 - Force Barrage rolls and resists each shard on its own; 2e adds the shards that hit one creature together
   before bonuses, penalties, resistances and weaknesses. The Game Master adjusts a resisted total.
 - Cry of Destruction always rolls d8s. The d12s it rolls once its caster has already damaged an enemy that
   turn are the Game Master's.
-- Caustic Blast's, Gouging Claw's, Ignition's, Savor the Sting's and Acid Grip's persistent damage is the
-  Game Master's, as all persistent damage is. So is Grim Tendrils' bleed, and the bleed its heightening adds.
+- Caustic Blast's, Gouging Claw's, Ignition's, Savor the Sting's, Acid Grip's and Divine Immolation's
+  persistent damage is the Game Master's, as all persistent damage is. So is Grim Tendrils' bleed, and the
+  bleed its heightening adds, and the persistent damage Divine Immolation doubles on a critical failure and
+  adds when heightened.
 - Gouging Claw always deals slashing and Telekinetic Projectile bludgeoning. A piercing claw, or a thrown
   object that pierces or slashes, is the Game Master's.
 - Ignition is always the ranged attack. The melee version with d6s is the Game Master's.
 - Daze's stunned 1, Noise Blast's deafened and stunned 1, Moonbeam's dazzled and its damage counting as
   silver, Frostbite's weakness to bludgeoning and Hurtling Stone's push are the Game Master's, as is Fire
   Ray's burning ground.
-- Hydraulic Push's knockback, Pummeling Rubble's push on a failure and Acid Grip's drag, which moves a
-  target that succeeds too, are the Game Master's.
+- Hydraulic Push's knockback, Pummeling Rubble's push on a failure, Hydraulic Torrent's push and Acid Grip's
+  drag, which moves a target that succeeds too, are the Game Master's. So is Howling Blizzard's difficult
+  terrain.
+- The fight's creature types name no holy or unholy creature and no divine caster. Chilling Darkness's
+  spirit damage against a holy target and Holy Light's against an unholy one are the Game Master's, and so
+  are Crisis of Faith's d8s, its stupefied on a failure and its ban on divine spells against a divine caster.
+  Divine Immolation always deals fire: the spirit damage the Game Master picks when it would hurt more is
+  theirs.
+- Vampiric Feast's temporary Hit Points, half the damage its target takes, are the Game Master's.
+- Vision of Death's fleeing on a critical failure is the Game Master's. So is its death at 0 Hit Points,
+  since a fight has no dying.
+- Impaling Spike's immobilized and off-guard last its minute. Escaping the spike, sparing a target that
+  isn't on solid ground, and the cold iron weakness damage are the Game Master's.
 - Thunderstrike casts at its base damage from any slot: the fight would add each rank's 1d12 to its sonic
   damage as well. Its heightening, and its save penalty and clumsy against a metal target, are the Game
   Master's.
@@ -432,7 +445,8 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - Localized Quake is always the cone. The emanation, and sparing a creature that isn't on solid ground,
   are the Game Master's.
 - Speed penalties are the Game Master's: Clinging Ice's, Acid Grip's while its persistent damage lasts, and
-  Overstuff's while sickened. So are Soothe's bonus to saves against mental effects, Overstuff's easy end
+  Overstuff's while sickened. So are Mariner's Curse's end on a success once the sickened is gone, its slowed
+  far out on the water, Soothe's bonus to saves against mental effects, Overstuff's easy end
   to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra mental damage and
   waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of Undeath's halved
   vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing a dying target's
@@ -443,12 +457,14 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   - a reaction: the Engine can cast a catalog entry on its reaction budget, but the package doesn't yet
     give a spell one: Ignite Ambition, Death's Call, Retributive Pain, Community Restoration, Disperse into
     Air, Flame Barrier, Enduring Might, Protector's Sacrifice, Phase Familiar, Energy Absorption, Gentle
-    Landing and Blood Vendetta;
+    Landing, Blood Vendetta and Breath of Life;
   - a buff for the caster or an ally (a bonus, resistance, form or extra damage), which no fight condition
     gives: Courageous Anthem, Rallying Anthem, Stoke the Heart, Gravity Weapon, Weapon Surge, Healer's
     Blessing, Magic's Vessel, Mystic Beacon, Touch of the Moon, Protector's Sphere, Precious Metals,
     Untamed Shift, Shifting Form, Infuse Vitality, Pest Form, Runic Body, Runic Weapon, Animal Form,
-    Enlarge, Ghostly Carrier, Oaken Resilience, Resist Energy and Share Life;
+    Enlarge, Ghostly Carrier, Oaken Resilience, Resist Energy, Share Life, Insect Form, Aerial Form,
+    Dinosaur Form, Elemental Form, Plant Form, Fire Shield, Flicker, Mountain Resilience, Vapor Form and
+    Moon Frenzy;
   - healing that reaches only an animal or an animal companion, a kind the fight's creature types don't
     name: Heal Animal and Heal Companion;
   - a push the fight can't give as 2e does, since it pushes one distance on any failed save: Pushing Gust,
@@ -460,26 +476,34 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   - a dying creature, which a fight doesn't have: Stabilize;
   - a condition set by an attack roll's result, where the fight sets them only by a save: Tangle Vine,
     and Telekinetic Maneuver's Disarm, Reposition, Shove or Trip;
-  - an area or wall that lasts: Ranger's Bramble and House of Imaginary Walls;
-  - a penalty no fight condition gives: Delusional Pride, Veil of Dreams, Wilding Word, Bane and Ill
-    Omen's worse of two rolls;
+  - an area or wall that lasts: Ranger's Bramble, House of Imaginary Walls, Aqueous Orb, Wall of Thorns,
+    Wall of Fire, Slither, Toxic Cloud, Wall of Ice and Wall of Stone;
+  - a penalty no fight condition gives: Delusional Pride, Veil of Dreams, Wilding Word, Bane, Ill Omen's
+    and Outcast's Curse's worse of two rolls, and Wave of Despair's lost reactions and new save each turn;
   - damage that follows the save's results in a way the fight's saves don't: Phantom Pain, which deals its
-    full damage on a success too;
+    full damage on a success too, and Divine Wrath, which deals full damage, not double, on a critical
+    failure;
+  - a save its target picks: Shadow Blast, whose target rolls Reflex or Will;
   - an effect picked by a die roll: Creative Splash;
   - an affliction, an illusion or a command: Take its Course, Goblin Pox, Spider Sting and Cleanse
     Affliction; Trickster's Twin, Illusory Creature and Paranoia; Commanding Lash and Command;
-  - counteracting: Sound Body;
+  - counteracting: Sound Body and Planar Tether;
   - healing or damage that comes later, when something else happens: Cornucopia, Nature's Bounty, Vibrant
     Thorns, Needle of Vengeance and Vital Luminance;
   - damage again on each Sustain, or by stages: Malicious Shadow, Personal Blizzard, Curse of Death,
-    Floating Flame and Spiritual Armament;
-  - a thrown weapon's own damage: Hand of the Apprentice;
+    Floating Flame, Spiritual Armament, Invoke Spirits and Spiritual Guardian;
+  - a weapon's own damage: Hand of the Apprentice's thrown weapon and Weapon Storm's copies;
   - the incapacitation trait, which the fight doesn't run: Dreamer's Call, Shared Nightmare, Charming
-    Touch, Charming Push, Charm, Dizzying Colors, Sleep and Calm;
-  - fascinated, dazzled, blinded, concealed and deafened, which the fight doesn't run: Captivating
-    Adoration, Appearance of Wealth, Dazzling Flash, Shroud of Night, Revealing Light and Deafness.
+    Touch, Charming Push, Charm, Dizzying Colors, Sleep, Calm, Blindness, Paralyze, Suggestion,
+    Banishment, Subconscious Suggestion and Synaptic Pulse;
+  - fascinated, confused, dazzled, blinded, concealed and deafened, which the fight doesn't run:
+    Captivating Adoration, Appearance of Wealth, Dazzling Flash, Shroud of Night, Revealing Light,
+    Deafness, Enthrall, Hypnotize and Confusion.
 - One with Plants and Shatter, which harms only an unattended object, do nothing a fight uses, so they stay
-  text.
+  text. Nor do Earthbind (a fight has no flying), Mind Reading, One with Stone, Ring of Truth, Safe Passage,
+  Rewrite Memory and Control Water. Mending, Marvelous Mount, Nightmare and Talking Corpse take 10 minutes
+  to cast, and Mind Probe, Scouting Eye and Vital Beacon a minute, so no fight casts them; healing taken
+  from a Vital Beacon lit before the fight is the Game Master's.
 - An opponent with no creature type is reached by no spell that tests for one: Heal and Harm neither mend
   nor hurt it. The Game Master gives every opponent a type.
 - There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit

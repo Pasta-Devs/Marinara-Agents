@@ -434,7 +434,8 @@
     "rank": 1,
     "traditions": ["arcane", "divine", "occult", "primal"],
     "traits": ["concentrate", "manipulate"],
-    "text": "10 minutes to cast. Range touch; one non-magical object, light Bulk at most. You repair the item, restoring 5 Hit Points per spell rank, which removes the broken condition if it lifts the item past its Broken Threshold. Lost pieces aren't replaced, and a destroyed object can't be fixed. Heightened (2nd): a non-magical object up to 1 Bulk. Heightened (3rd): a non-magical object up to 2 Bulk, or a magical object up to 1 Bulk."
+    "text": "10 minutes to cast. Range touch; one non-magical object, light Bulk at most. You repair the item, restoring 5 Hit Points per spell rank, which removes the broken condition if it lifts the item past its Broken Threshold. Lost pieces aren't replaced, and a destroyed object can't be fixed. Heightened (2nd): a non-magical object up to 1 Bulk. Heightened (3rd): a non-magical object up to 2 Bulk, or a magical object up to 1 Bulk.",
+    "fight": { "range": "touch", "refuse": "no-fight-effect" }
   },
   {
     "id": "mindlink",
@@ -1053,7 +1054,8 @@
     "rank": 2,
     "traditions": ["arcane", "divine", "occult", "primal"],
     "traits": ["concentrate", "manipulate"],
-    "text": "10 minutes to cast. Range 30 feet; one creature. Duration: 8 hours. You conjure a Large fantastic beast as the target's mount. The mount, the target's minion, moves at a Speed of 40 feet and carries the target and its belongings but no other creature. It uses the target's AC and saves, and more than 10 damage at once destroys it, ending the spell. Heightened (3rd): it can walk on water but sinks unless it ends its turn on solid ground. Heightened (4th): Speed 60 feet, and it walks on water. Heightened (5th): as 4th, plus a fly Speed of 60 feet; it falls unless it ends its turn on a surface. Heightened (6th): Speed and fly Speed 80 feet."
+    "text": "10 minutes to cast. Range 30 feet; one creature. Duration: 8 hours. You conjure a Large fantastic beast as the target's mount. The mount, the target's minion, moves at a Speed of 40 feet and carries the target and its belongings but no other creature. It uses the target's AC and saves, and more than 10 damage at once destroys it, ending the spell. Heightened (3rd): it can walk on water but sinks unless it ends its turn on solid ground. Heightened (4th): Speed 60 feet, and it walks on water. Heightened (5th): as 4th, plus a fly Speed of 60 feet; it falls unless it ends its turn on a surface. Heightened (6th): Speed and fly Speed 80 feet.",
+    "fight": { "range": 30, "targets": 1, "refuse": "no-fight-effect" }
   },
   {
     "id": "mist",

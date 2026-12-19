@@ -44,7 +44,7 @@ A spell in `spells/*.json` is `{ id, label, kind, rank, traditions?, traits?, gr
 
 A spell the fight can cast carries `fight`, its 2e facts in our own small format; `spellMechanics` in the generator turns them into the catalog entry's Engine `mechanics`, so a later Engine feature changes the generator and never the spells. `checkSpellFight` refuses any other key, a bad value, a condition the 2e rules don't have, and an action count outside 1 to 3. The keys:
 
-- `actions`: 1, 2 or 3, or a rising list such as `[1, 2, 3]` for a spell that changes with the actions spent. A list makes one variant per count (`<id>-<n>`), and `range`, `area`, `targets`, `heal` and `damage` (and the same keys under `heightened.add`) may then be written per count, `{ "1": …, "2": … }`; each variant gets its own amount and heightening (Blazing Bolt's 2d6 for 1 action and 4d6 for 2 or 3).
+- `actions`: 1, 2 or 3, or a rising list such as `[1, 2, 3]` for a spell that changes with the actions spent. A list makes one variant per count (`<id>-<n>`), and `range`, `area`, `targets`, `heal` and `damage` (and the same keys under `heightened.add`) may then be written per count, `{ "1": …, "2": … }` (`damage` and `heal` for every count the list names); each variant gets its own amount and heightening (Blazing Bolt's 2d6 for 1 action and 4d6 for 2 or 3).
 - `range`: feet, `"touch"` (5 feet) or `"self"`. `area`: `{ shape, size }`, with `burst`, `cone`, `line` or `emanation` (a burst around the caster) and the size in feet; the fight also gets a target count for a fight without a board. `targets`: how many creatures. `repeat: true` lets several of those picks be the same creature, each its own hit with its own roll (Force Barrage's shards); it needs `targets` and goes on no area or self spell.
 - `attack: true` rolls a spell attack against AC. `save`: `{ save: fortitude | reflex | will, basic }`. With neither, damage hits without a roll.
 - `damage`: one or two `{ dice, flat?, type }` (the second rides on the first). `heal`: `{ dice?, flat? }`. `vs`: `living` or `undead`, whom the damage harms; a heal beside damage mends the other kind, as Heal and Harm do, and the two become separate variants (`<id>-<n>-<vs>` for the harm; with one action count the heal is `<id>-<kind it heals>`, so it never takes its parent's id). An action count whose heal and harm cover an area (Heal's 3 actions) is not emitted, because one cast would become two and the area would leave out the caster; a spell with nothing else stays text with the reason `split-area`. Vitality damage without `vs` is refused, since a target with no type matches nothing. On a spell with no damage, `vs` is the type the target must have, for a heal or a condition (Rebuke Death heals only the living).
@@ -52,7 +52,7 @@ A spell the fight can cast carries `fight`, its 2e facts in our own small format
 - `duration`: `{ rounds }`, `{ rounds: 1, of: "caster" }` (to the end of the caster's next turn), `{ rounds: 1, at: "turn-start" }` (to the start of its holder's next turn) or `{ rounds: 1, at: "turn-start", of: "caster" }` (to the start of the caster's next turn), for every condition that names no `rounds`. `sustained: true` makes them last while the caster sustains. `temporary`: `{ dice?, flat? }` temporary Hit Points.
 - `persistent`: `{ dice, type }`, recorded and not run; a spell that is only persistent damage stays text. `incapacitation: true` keeps the spell text.
 - `heightened`: `{ every, add }` for Heightened (+N), adding `damage` (one entry, added to the first), `heal`, `temporary`, `targets` or `area` feet every `every` ranks. A spell cast from slots adds them per slot rank above its own; a cantrip or focus spell heightens to `cantrip_rank` and grows only by more of its own dice.
-- `refuse`: a reason id, for a spell whose main effect the fight can't run as 2e states it. The spell stays text with that reason. Beside it a fight may record only how the spell is cast (`actions`, which only a reaction leaves out, `range`, `area`, `targets`, `attack`, `save` and `sustained`), never an effect.
+- `refuse`: a reason id, for a spell whose main effect the fight can't run as 2e states it. The spell stays text with that reason. Beside it a fight may record only how the spell is cast (`actions`, which only a reaction or a `no-fight-effect` spell leaves out, `range`, `area`, `targets`, `attack`, `save` and `sustained`), never an effect.
 - `heightenedAt`: `{ "<rank>": { targets?, area?, damage? } }` for Heightened (Xth), recorded and not run: the Engine charges a variant to its parent's slot, so heightening at a set rank is the Game Master's.
 
 The reasons a spell stays text, which `spellMechanics` returns as `text`. `refuse` names any of the first list; the second come from the facts themselves.
@@ -67,9 +67,10 @@ The reasons a spell stays text, which `spellMechanics` returns as `text`. `refus
 - `forced-movement`: it pushes or pulls by distances the fight can't give it.
 - `illusion`: it changes what the target perceives.
 - `no-fight-effect`: nothing it does matters in a fight.
-- `penalty`: a penalty on an enemy that no fight condition gives.
+- `penalty`: a penalty on an enemy that no fight condition gives, misfortune included (rolling twice and keeping the worse, as Ill Omen does).
 - `random-effect`: a die picks what it does.
 - `reaction`: it is cast as a reaction to a trigger.
+- `save-choice`: the target picks which save it rolls.
 - `save-degree`: its damage follows the save's results in a way no save the fight rolls does (full damage on a success as well as a failure).
 - `summon`: it calls a creature. Also read from the summon trait.
 - `sustained-damage`: it deals damage again on each Sustain, or by stages.

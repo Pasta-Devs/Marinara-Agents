@@ -5567,6 +5567,69 @@ try {
       "blazing-bolt": "mechanics",
       stupefy: "mechanics",
       "telekinetic-maneuver": "attack-degree",
+      // ten minutes to cast: no action count, and nothing a fight uses
+      mending: "no-fight-effect",
+      "marvelous-mount": "no-fight-effect",
+      // rank 3 to 5 spells
+      "aqueous-orb": "zone",
+      blindness: "incapacitation",
+      "chilling-darkness": "mechanics",
+      "crisis-of-faith": "mechanics",
+      earthbind: "no-fight-effect",
+      enthrall: "condition:fascinated",
+      "holy-light": "mechanics",
+      hypnotize: "condition:fascinated",
+      "insect-form": "buff",
+      "lightning-bolt": "mechanics",
+      "mind-reading": "no-fight-effect",
+      "one-with-stone": "no-fight-effect",
+      paralyze: "incapacitation",
+      "ring-of-truth": "no-fight-effect",
+      "safe-passage": "no-fight-effect",
+      slow: "mechanics",
+      "vampiric-feast": "mechanics",
+      "wall-of-thorns": "zone",
+      "aerial-form": "buff",
+      confusion: "condition:confused",
+      "dinosaur-form": "buff",
+      "divine-wrath": "save-degree",
+      "fire-shield": "buff",
+      flicker: "buff",
+      "hydraulic-torrent": "mechanics",
+      "mountain-resilience": "buff",
+      nightmare: "no-fight-effect",
+      "outcasts-curse": "penalty",
+      "planar-tether": "counteract",
+      "rewrite-memory": "no-fight-effect",
+      suggestion: "incapacitation",
+      "talking-corpse": "no-fight-effect",
+      "vapor-form": "buff",
+      "vision-of-death": "mechanics",
+      "vital-beacon": "no-fight-effect",
+      "wall-of-fire": "zone",
+      "weapon-storm": "weapon-damage",
+      banishment: "incapacitation",
+      "breath-of-life": "reaction",
+      "control-water": "no-fight-effect",
+      "divine-immolation": "mechanics",
+      "elemental-form": "buff",
+      "howling-blizzard": "mechanics",
+      "impaling-spike": "mechanics",
+      "invoke-spirits": "sustained-damage",
+      "mariners-curse": "mechanics",
+      "mind-probe": "no-fight-effect",
+      "moon-frenzy": "buff",
+      "plant-form": "buff",
+      "scouting-eye": "no-fight-effect",
+      "shadow-blast": "save-choice",
+      slither: "zone",
+      "spiritual-guardian": "sustained-damage",
+      "subconscious-suggestion": "incapacitation",
+      "synaptic-pulse": "incapacitation",
+      "toxic-cloud": "zone",
+      "wall-of-ice": "zone",
+      "wall-of-stone": "zone",
+      "wave-of-despair": "penalty",
     };
     const sourceSpells = new Map();
     for (const file of (await readdir(join(sourceDir, "spells"))).filter((each) => each.endsWith(".json")))
@@ -5710,6 +5773,53 @@ try {
       { condition: "paralyzed", on: ["critical_failure"], duration: { rounds: 1 } },
       { condition: "slowed", value: 1, on: ["critical_failure"], duration: { rounds: 1, of: "source" } },
     ]);
+    // rank 3 to 5: a 120-foot line holds four creatures, and a ray's critical hit doubles by the attack's rule
+    assert.equal(mech("lightning-bolt").targetCount, 4);
+    assert.deepEqual(mech("lightning-bolt").perCostStep, { dice: "1d12" });
+    assert.equal(mech("hydraulic-torrent").targetCount, 2);
+    assert.equal(mech("chilling-darkness").attackRoll, true);
+    assert.equal(mech("chilling-darkness").plus, undefined);
+    assert.deepEqual(mech("vampiric-feast").targetTypes, { is: { types: ["living"] } });
+    assert.equal(mech("vampiric-feast").temporary, undefined);
+    // a mental spell against the living passes over the mindless too
+    assert.deepEqual(mech("vision-of-death").targetTypes, { is: { types: ["living"] }, not: { tags: ["mindless"] } });
+    assert.deepEqual(mech("vision-of-death").save, { save: "will", onSuccess: "basic" });
+    assert.deepEqual(mech("crisis-of-faith").applies, [
+      { condition: "stupefied", value: 1, on: ["critical_failure"], duration: { rounds: 1 } },
+    ]);
+    // Slow's ten targets at 6th are recorded, not cast
+    assert.equal(mech("slow").targetCount, 1);
+    assert.equal(mech("slow").targetsPerCostStep, undefined);
+    assert.deepEqual(mech("slow").applies, [
+      { condition: "slowed", value: 1, on: ["success"], duration: { rounds: 1 } },
+      { condition: "slowed", value: 1, on: ["failure"], duration: { rounds: 10 } },
+      { condition: "slowed", value: 2, on: ["critical_failure"], duration: { rounds: 10 } },
+    ]);
+    assert.deepEqual(mech("impaling-spike").applies, [
+      { condition: "immobilized", on: ["failure"], duration: { rounds: 10 } },
+      { condition: "immobilized", on: ["critical_failure"], duration: { rounds: 10 } },
+      { condition: "off_guard", on: ["critical_failure"], duration: { rounds: 10 } },
+    ]);
+    assert.deepEqual(mech("mariners-curse").applies, [
+      { condition: "sickened", value: 1, on: ["success"], duration: "instant" },
+      { condition: "sickened", value: 1, on: ["failure"], duration: "instant" },
+      { condition: "sickened", value: 2, on: ["critical_failure"], duration: "instant" },
+    ]);
+    assert.equal(mech("divine-immolation").targetCount, 4);
+    assert.deepEqual(mech("divine-immolation").save, { save: "reflex", onSuccess: "basic" });
+    // Howling Blizzard: a cone for 2 actions, a burst at range for 3, the slot on the parent
+    assert.deepEqual(spell("howling-blizzard").variants, ["howling-blizzard-2", "howling-blizzard-3"]);
+    assert.deepEqual(spell("howling-blizzard").mechanics, { kind: "utility", cost: [{ pool: "slots_5", amount: 1 }] });
+    assert.deepEqual(mech("howling-blizzard-2").area, { shape: "cone", size: 60 });
+    assert.equal(mech("howling-blizzard-2").range, undefined);
+    assert.equal(mech("howling-blizzard-2").targetCount, 12);
+    assert.deepEqual(mech("howling-blizzard-3").area, { shape: "burst", size: 30 });
+    assert.equal(mech("howling-blizzard-3").range, 500);
+    assert.equal(mech("howling-blizzard-3").targetCount, 6);
+    for (const n of [2, 3]) {
+      assert.deepEqual(mech(`howling-blizzard-${n}`).amount, { dice: "10d6" });
+      assert.deepEqual(mech(`howling-blizzard-${n}`).perCostStep, { dice: "2d6" });
+    }
     {
       const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
       for (const line of [
@@ -5727,6 +5837,11 @@ try {
         /a buff for the caster or an ally/u,
         /only an animal or an animal companion/u,
         /Pushing Gust/u,
+        /Slow's ten at 6th/u,
+        /Shadow Blast, whose target rolls Reflex or Will/u,
+        /Divine Wrath, which deals full damage, not double/u,
+        /Vampiric Feast's temporary Hit Points/u,
+        /no fight casts them/u,
       ])
         assert.match(modeling, line);
     }
@@ -5764,8 +5879,11 @@ try {
     assert.deepEqual(spellMechanics(sleepy), { text: "incapacitation" });
     // refuse names a known reason, keeps only how the spell is cast, and may leave out a reaction's actions
     assert.doesNotThrow(() => check({ refuse: "reaction" }));
-    // only a reaction leaves out its actions
+    // only a reaction, or a spell with nothing a fight uses (ten minutes to cast), leaves out its actions
     assert.throws(() => check({ refuse: "buff" }), /actions is 1, 2 or 3/u);
+    assert.doesNotThrow(() => check({ range: "touch", refuse: "no-fight-effect" }));
+    assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "no-fight-effect" } }), { text: "no-fight-effect" });
+    assert.doesNotThrow(() => check({ actions: 2, refuse: "save-choice" }));
     assert.doesNotThrow(() => check({ actions: 2, refuse: "buff" }));
     // damage by the actions spent takes the same per-count shape as range and the rest
     const bolt = { actions: [1, 2], range: 60, targets: 1, attack: true };
@@ -5779,6 +5897,15 @@ try {
     assert.throws(
       () => check({ ...blast, damage: { 2: [{ dice: "4d6", type: "fire" }] } }),
       /damage by actions spent needs an actions list/u,
+    );
+    // every count the list names deals or heals something
+    assert.throws(
+      () => check({ ...bolt, damage: { 1: [{ dice: "2d6", type: "fire" }] } }),
+      /damage leaves out the count 2/u,
+    );
+    assert.throws(
+      () => check({ actions: [1, 2], range: 30, targets: 1, heal: { 2: { dice: "1d8" } } }),
+      /heal leaves out the count 1/u,
     );
     assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "reaction" } }), { text: "reaction" });
     assert.doesNotThrow(() => check({ ...blast, refuse: "condition:dying" }));

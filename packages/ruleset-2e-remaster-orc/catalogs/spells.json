@@ -1028,6 +1028,17 @@
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["divine"] },
       "id": "chilling-darkness",
       "label": "Chilling Darkness",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "5d6" },
+        "attackRoll": true,
+        "cost": [{ "amount": 1, "pool": "slots_3" }],
+        "damageType": "cold",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 120,
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "casts_divine" },
       "rows": [
         {
@@ -1585,6 +1596,19 @@
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["divine"] },
       "id": "crisis-of-faith",
       "label": "Crisis of Faith",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "6d6" },
+        "applies": [{ "condition": "stupefied", "duration": { "rounds": 1 }, "on": ["critical_failure"], "value": 1 }],
+        "cost": [{ "amount": 1, "pool": "slots_3" }],
+        "damageType": "mental",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 30,
+        "save": { "onSuccess": "basic", "save": "will" },
+        "targetCount": 1,
+        "targetTypes": { "not": { "tags": ["mindless"] } }
+      },
       "offeredWhen": { "derived": "casts_divine" },
       "rows": [
         {
@@ -2229,6 +2253,18 @@
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["divine"] },
       "id": "divine-immolation",
       "label": "Divine Immolation",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "6d6" },
+        "area": { "shape": "burst", "size": 20 },
+        "cost": [{ "amount": 1, "pool": "slots_5" }],
+        "damageType": "fire",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d6" },
+        "range": 120,
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 4
+      },
       "offeredWhen": { "derived": "casts_divine" },
       "rows": [
         {
@@ -4490,6 +4526,17 @@
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["divine", "primal"] },
       "id": "holy-light",
       "label": "Holy Light",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "5d6" },
+        "attackRoll": true,
+        "cost": [{ "amount": 1, "pool": "slots_3" }],
+        "damageType": "fire",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 120,
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "casts_divine_or_primal" },
       "rows": [
         {
@@ -4553,6 +4600,7 @@
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "howling-blizzard",
       "label": "Howling Blizzard",
+      "mechanics": { "cost": [{ "amount": 1, "pool": "slots_5" }], "kind": "utility" },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -4566,7 +4614,69 @@
           }
         }
       ],
-      "summary": "Rank 5 spell (arcane, primal; air, cold, concentrate, manipulate). 2 or 3 actions. Defense: basic Reflex. Icy winds roar from your hands and drive outward. With 2 actions, the area is a 60-foot cone; with 3 actions, range 500 feet and area a 30-foot burst."
+      "summary": "Rank 5 spell (arcane, primal; air, cold, concentrate, manipulate). 2 or 3 actions. Defense: basic Reflex. Icy winds roar from your hands and drive outward. With 2 actions, the area is a 60-foot cone; with 3 actions, range 500 feet and area a 30-foot burst.",
+      "variants": ["howling-blizzard-2", "howling-blizzard-3"]
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "howling-blizzard-2",
+      "label": "Howling Blizzard (2 actions)",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "10d6" },
+        "area": { "shape": "cone", "size": 60 },
+        "cost": [{ "amount": 1, "pool": "slots_5" }],
+        "damageType": "cold",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 12
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Howling Blizzard",
+            "prepared": false,
+            "rank": 5,
+            "text": "2 or 3 actions. Defense: basic Reflex. Icy winds roar from your hands and drive outward. With 2 actions, the area is a 60-foot cone; with 3 actions, range 500 feet and area a 30-foot burst. Every creature there takes 10d6 cold damage. Snowdrifts and freezing gusts make the area difficult terrain until the start of your next turn. Heightened (+1): 2d6 more damage."
+          }
+        }
+      ],
+      "summary": "Howling Blizzard (2 actions): one way to cast Howling Blizzard.",
+      "variantOf": "howling-blizzard"
+    },
+    {
+      "filters": { "step": "none" },
+      "id": "howling-blizzard-3",
+      "label": "Howling Blizzard (3 actions)",
+      "mechanics": {
+        "actions": 3,
+        "amount": { "dice": "10d6" },
+        "area": { "shape": "burst", "size": 30 },
+        "cost": [{ "amount": 1, "pool": "slots_5" }],
+        "damageType": "cold",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 500,
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 6
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "spell",
+            "name": "Howling Blizzard",
+            "prepared": false,
+            "rank": 5,
+            "text": "2 or 3 actions. Defense: basic Reflex. Icy winds roar from your hands and drive outward. With 2 actions, the area is a 60-foot cone; with 3 actions, range 500 feet and area a 30-foot burst. Every creature there takes 10d6 cold damage. Snowdrifts and freezing gusts make the area difficult terrain until the start of your next turn. Heightened (+1): 2d6 more damage."
+          }
+        }
+      ],
+      "summary": "Howling Blizzard (3 actions): one way to cast Howling Blizzard.",
+      "variantOf": "howling-blizzard"
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "occult", "primal"] },
@@ -4703,6 +4813,17 @@
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["primal"] },
       "id": "hydraulic-torrent",
       "label": "Hydraulic Torrent",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "8d6" },
+        "area": { "shape": "line", "size": 60 },
+        "cost": [{ "amount": 1, "pool": "slots_4" }],
+        "damageType": "bludgeoning",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 2
+      },
       "offeredWhen": { "derived": "casts_primal" },
       "rows": [
         {
@@ -4959,6 +5080,22 @@
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "impaling-spike",
       "label": "Impaling Spike",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "8d6" },
+        "applies": [
+          { "condition": "immobilized", "duration": { "rounds": 10 }, "on": ["failure"] },
+          { "condition": "immobilized", "duration": { "rounds": 10 }, "on": ["critical_failure"] },
+          { "condition": "off_guard", "duration": { "rounds": 10 }, "on": ["critical_failure"] }
+        ],
+        "cost": [{ "amount": 1, "pool": "slots_5" }],
+        "damageType": "piercing",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 30,
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -5363,6 +5500,17 @@
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "lightning-bolt",
       "label": "Lightning Bolt",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "4d12" },
+        "area": { "shape": "line", "size": 120 },
+        "cost": [{ "amount": 1, "pool": "slots_3" }],
+        "damageType": "electricity",
+        "kind": "attack",
+        "perCostStep": { "dice": "1d12" },
+        "save": { "onSuccess": "basic", "save": "reflex" },
+        "targetCount": 4
+      },
       "offeredWhen": { "derived": "casts_arcane_or_primal" },
       "rows": [
         {
@@ -5687,6 +5835,19 @@
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "occult", "primal"] },
       "id": "mariners-curse",
       "label": "Mariner's Curse",
+      "mechanics": {
+        "actions": 2,
+        "applies": [
+          { "condition": "sickened", "duration": "instant", "on": ["success"], "value": 1 },
+          { "condition": "sickened", "duration": "instant", "on": ["failure"], "value": 1 },
+          { "condition": "sickened", "duration": "instant", "on": ["critical_failure"], "value": 2 }
+        ],
+        "cost": [{ "amount": 1, "pool": "slots_5" }],
+        "kind": "debuff",
+        "range": 5,
+        "save": { "onSuccess": "none", "save": "will" },
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "casts_arcane_or_occult_or_primal" },
       "rows": [
         {
@@ -8314,6 +8475,19 @@
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "occult", "primal"] },
       "id": "slow",
       "label": "Slow",
+      "mechanics": {
+        "actions": 2,
+        "applies": [
+          { "condition": "slowed", "duration": { "rounds": 1 }, "on": ["success"], "value": 1 },
+          { "condition": "slowed", "duration": { "rounds": 10 }, "on": ["failure"], "value": 1 },
+          { "condition": "slowed", "duration": { "rounds": 10 }, "on": ["critical_failure"], "value": 2 }
+        ],
+        "cost": [{ "amount": 1, "pool": "slots_3" }],
+        "kind": "debuff",
+        "range": 30,
+        "save": { "onSuccess": "none", "save": "fortitude" },
+        "targetCount": 1
+      },
       "offeredWhen": { "derived": "casts_arcane_or_occult_or_primal" },
       "rows": [
         {
@@ -10225,6 +10399,18 @@
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
       "id": "vampiric-feast",
       "label": "Vampiric Feast",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "6d6" },
+        "cost": [{ "amount": 1, "pool": "slots_3" }],
+        "damageType": "void",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 5,
+        "save": { "onSuccess": "basic", "save": "fortitude" },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["living"] } }
+      },
       "offeredWhen": { "derived": "casts_arcane_or_divine_or_occult" },
       "rows": [
         {
@@ -10401,6 +10587,23 @@
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "vision-of-death",
       "label": "Vision of Death",
+      "mechanics": {
+        "actions": 2,
+        "amount": { "dice": "8d6" },
+        "applies": [
+          { "condition": "frightened", "duration": "instant", "on": ["success"], "value": 1 },
+          { "condition": "frightened", "duration": "instant", "on": ["failure"], "value": 2 },
+          { "condition": "frightened", "duration": "instant", "on": ["critical_failure"], "value": 4 }
+        ],
+        "cost": [{ "amount": 1, "pool": "slots_4" }],
+        "damageType": "mental",
+        "kind": "attack",
+        "perCostStep": { "dice": "2d6" },
+        "range": 120,
+        "save": { "onSuccess": "basic", "save": "will" },
+        "targetCount": 1,
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["mindless"] } }
+      },
       "offeredWhen": { "derived": "casts_arcane_or_occult" },
       "rows": [
         {

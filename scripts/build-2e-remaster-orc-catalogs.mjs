@@ -2277,6 +2277,7 @@ const REFUSE_REASONS = new Set([
   "penalty",
   "random-effect",
   "reaction",
+  "save-choice",
   "save-degree",
   "summon",
   "sustained-damage",
@@ -2366,8 +2367,12 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
     if (extra) fail(`refuses, so it records how it is cast and nothing it does ("${extra}")`);
   }
   const listed = Array.isArray(fight.actions);
-  // a reaction is refused and has no action count; every other spell names its actions
-  const counts = fight.refuse === "reaction" && fight.actions === undefined ? [1] : [fight.actions].flat();
+  // a reaction, or a spell with nothing a fight uses (ten minutes to cast), may have no action count; every other
+  // spell names its actions
+  const counts =
+    (fight.refuse === "reaction" || fight.refuse === "no-fight-effect") && fight.actions === undefined
+      ? [1]
+      : [fight.actions].flat();
   if (
     !counts.length ||
     counts.some((count) => ![1, 2, 3].includes(count)) ||
@@ -2387,6 +2392,10 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
       if (!counts.includes(Number(count))) fail(`${key} names ${count} actions, which actions does not list`);
       if (!test(each)) fail(`${key} for ${count} actions is ${words}`);
     }
+    // every variant deals or heals something: no count may go without
+    if (key === "damage" || key === "heal")
+      for (const count of counts)
+        if (!(count in value)) fail(`${key} leaves out the count ${count}, which actions lists`);
   };
   check("range", (value) => value === "touch" || value === "self" || isFeet(value), 'feet, "touch" or "self"');
   check("area", isArea, `{ shape: ${FIGHT_SHAPES.join(", ")}; size in feet }`);
