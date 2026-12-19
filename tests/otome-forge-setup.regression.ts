@@ -2628,11 +2628,13 @@ test("#2925: a made file is saved from the tap: the iPhone's share sheet, else t
   const { saveFileToDevice } =
     await import("../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/image-download.ts");
   const service = (ios: boolean) => ({
-    downloadUrlToDevice: async (url: string, filename: string) => void calls.push(["download", url, filename]),
+    downloadUrlToDevice: async () => {
+      throw new TypeError("connect-src refuses fetch of a blob URL");
+    },
     prepareImageSave: async () => {
       throw new Error("a made file is never fetched");
     },
-    savePreparedImageToDevice: async (prepared: Saved) => void calls.push(["share", prepared]),
+    savePreparedImageToDevice: async (prepared: Saved) => void calls.push([ios ? "share" : "save", prepared]),
     shouldUseIosImageShare: () => ios,
   });
   const file = new File(["{}"], "otome-hearth-bibles-lanterns.json", { type: "application/json" });
@@ -2651,13 +2653,14 @@ test("#2925: a made file is saved from the tap: the iPhone's share sheet, else t
 
   calls.length = 0;
   host.services = { imageDownloads: service(false) };
-  const downloaded = saveFileToDevice(file);
-  assert.deepEqual(
-    calls.map(([name, , filename]) => [name, filename]),
-    [["download", "otome-hearth-bibles-lanterns.json"]],
-    "elsewhere the Engine's download, by the file's own URL",
-  );
-  await downloaded;
+  // #3017: the Engine saves the file's bytes directly on desktop and Android, with no fetch of its blob URL.
+  await saveFileToDevice(file);
+  assert.equal(calls.length, 1);
+  const [action, saved] = calls[0] as [string, Saved];
+  assert.equal(action, "save");
+  assert.equal(saved.file, file);
+  assert.equal(saved.blob, file);
+  assert.equal(saved.filename, file.name);
 
   calls.length = 0;
   host.services = {};

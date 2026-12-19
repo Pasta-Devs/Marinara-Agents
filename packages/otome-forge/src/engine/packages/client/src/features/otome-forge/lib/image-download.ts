@@ -123,9 +123,8 @@ export async function saveFileToDevice(file: File): Promise<void> {
   try {
     const service = imageDownloads();
     if (service) {
-      await (service.shouldUseIosImageShare()
-        ? service.savePreparedImageToDevice({ blob: file, file, filename: file.name, url })
-        : service.downloadUrlToDevice(url, file.name));
+      // #3017: the Engine saves the bytes directly. Fetching the blob URL would violate connect-src.
+      await service.savePreparedImageToDevice({ blob: file, file, filename: file.name, url });
       return;
     }
     const link = document.createElement("a");

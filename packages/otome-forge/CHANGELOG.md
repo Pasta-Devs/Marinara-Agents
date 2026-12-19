@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.83.5 — 2026-12-19
+
+- Export Bibles saves the cast file again in Safari and Chrome. (#3017)
+
 ## 0.83.4 — 2026-12-18
 
 - Story and chapter plans now use your allowed tags even at SFW Heat. If you enter the same limit twice, the stricter setting wins. Dark romance plans carry betrayals forward. Under Explicit Heat, the narrator gets a reminder for each planned sex scene, even when Story writes it. (#3015)
