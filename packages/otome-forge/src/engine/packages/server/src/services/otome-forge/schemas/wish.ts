@@ -138,6 +138,7 @@ function normalizeShownReactions(value: unknown): Record<LiId, { line: string; f
 }
 
 export function normalizeItem(data: unknown): Item {
+  const kind = field(data, "kind");
   return readFields<Item>(
     {
       id: z.string().max(80),
@@ -146,12 +147,16 @@ export function normalizeItem(data: unknown): Item {
       li: z.string().max(80).nullable(),
       title: text(TITLE_MAX),
       premise: text(PREMISE_MAX).optional(),
+      sex:
+        kind === "memory5" || kind === "moment4" || kind === "date5" || kind === "date4"
+          ? z.literal(true).optional()
+          : z.undefined(),
       text: text(SNAPSHOT_MAX).optional(),
       look: LookSchema.optional(),
       coupleWith: z.string().max(80).optional(),
       place: PlaceSchema.optional(),
       scenes: z.number().int().min(DATE_SCENES.four.min).max(DATE_SCENES.five.max).optional(),
-      cg: (field(data, "kind") === "snapshot3" ? SnapshotCgSchema : CgSchema).optional(),
+      cg: (kind === "snapshot3" ? SnapshotCgSchema : CgSchema).optional(),
       art: PaintSchema.nullable(),
       story: z.object({ key: z.string().max(120) }).nullable(),
       voicedLine: text(LINE_MAX).optional(),

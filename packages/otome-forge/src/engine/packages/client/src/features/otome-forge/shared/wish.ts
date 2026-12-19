@@ -372,7 +372,7 @@ export interface ItemLook {
 
 /**
  * `${R}:item:${itemId}`: written with its banner (P20); `art`, `story` and `voicedLine` are filled on first open
- * (S/items/open.ts). Hidden from the client: `cg` (an English brief) and, until owned, a Snapshot's `text`.
+ * (S/items/open.ts). Hidden from the client: `sex`, `cg` (an English brief) and, until owned, a Snapshot's `text`.
  * #2583: a costume is an item no banner writes (SH/costumes.ts, S/items/costume.ts): its `look` is written by its own
  * call, at purchase or on its first open.
  */
@@ -389,6 +389,8 @@ export interface Item {
   title: string;
   /** memory5 and moment4: the situation, never a plot turn; how close they are follows their stage when opened. */
   premise?: string;
+  /** The Memory, Moment or Date calls for sex in the story. Its illustration has a separate rating. */
+  sex?: true;
   /** snapshot3: the vignette. */
   text?: string;
   look?: ItemLook;

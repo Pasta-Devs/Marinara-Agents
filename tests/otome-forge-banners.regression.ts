@@ -354,6 +354,42 @@ test("every banner stores a Snapshot's optional English illustration brief witho
   assert.equal(t.calls.length, 1);
 });
 
+test("only Explicit Heat saves story intent for Memories, Moments and Dates, privately and apart from their pictures", async () => {
+  const plan = rotationPlan();
+  for (const banner of Object.values(plan)) {
+    Object.assign(banner.featured, { sex: true });
+    banner.four.forEach((entry, i) => Object.assign(entry, { sex: [true, "true", 1][i], cgBrief: "At the pier." }));
+    Object.assign(banner.snapshots[0]!, { sex: true });
+  }
+  for (const heat of ["explicit", "fade", "sfw"] as const) {
+    const t = await wishWorld({ runKey: `r-wish${heat}-aaaaaa`, images: NO_IMAGES, replies: [JSON.stringify(plan)] });
+    await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+      ...world,
+      content: enforceContent({ ...world.content, heat }, true),
+    }));
+    const { body } = await t.call("POST", "/runs/:run/wish/open");
+    assert.deepEqual(body.failed, []);
+    assert.equal(t.calls.length, 1);
+    const marked: string[] = [];
+    for (const banner of (body.wish as wish.WishView).banners) {
+      for (const view of [banner.five, ...banner.four, ...banner.three]) {
+        assert.ok(!("sex" in view));
+        const item = await readItem(t.store, t.runId, view.id);
+        assert.ok(item);
+        if (item.sex) marked.push(item.id);
+        assert.equal(item.cg?.explicit, undefined);
+      }
+    }
+    assert.deepEqual(
+      marked,
+      heat === "explicit" ? ["memories-0-f", "memories-0-a1", "dates-0-f", "dates-0-a1"] : [],
+      heat,
+    );
+  }
+  assert.equal(normalizeItem({ kind: "date5", sex: "true" }).sex, undefined);
+  assert.equal(normalizeItem({ kind: "snapshot3", sex: true }).sex, undefined);
+});
+
 test("a Memory's cover is never explicit (#2467): the plan keeps no mark, and an older mark paints its clothed brief", async () => {
   const kai = { id: KAI, name: "Kai" } as Unit;
   const cast = [kai, { id: MIR, name: "Mireille" } as Unit, { id: SOL, name: "Sol" } as Unit];

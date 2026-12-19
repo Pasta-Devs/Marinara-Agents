@@ -53,6 +53,7 @@ import {
   expressionPrompt,
   keepsakePrompt,
   lookPrompt,
+  nodeCgOpen,
   otomeContentContract,
   placePrompt,
   prestigePlanMessages,
@@ -67,7 +68,12 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
-import { sideStoryNodes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/character-story.ts";
+import { planBoundaries } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/chapters.ts";
+import {
+  normalizeStoryPlan,
+  sideStoryNodes,
+  singleStoryChapter,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/character-story.ts";
 import { normalizeDatePlanReply } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
@@ -641,6 +647,8 @@ test("P20: premises span the Heat; a Memory's cover stays at most Suggestive (#2
   };
   // Explicit Heat and the Explicit rating: explicit premises, but the cover is never explicit (#2467, was #1951).
   const explicit = banner("explicit", "explicit");
+  assert.equal(explicit.match(/"sex": false/g)?.length, 2, "the Memory and each Moment declare their own intent");
+  assert.doesNotMatch(banner("fade", "explicit"), /"sex":/);
   assert.match(explicit, /SFW ones, suggestive ones \(desire, tension, a near miss\) and explicit ones \(sex between/);
   assert.match(explicit, /The key image at this rating: follow the actual scene; neutral moments stay neutral/);
   assert.doesNotMatch(explicit, /set "explicit"|"explicit": false|clothedBrief/, "no explicit cover, no clothed twin");
@@ -1302,6 +1310,92 @@ test("#2728: on, a planner marks the node that reaches sex, and only that node i
   };
   assert.deepEqual(marks(true), [false, true, false]);
   assert.deepEqual(marks(false), [false, false, false]);
+});
+
+test("a Moment carries its own premise into narration without requesting another illustration", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const unit = input.units[0]!;
+  const at = "2026-01-05T00:00:00.000Z";
+  const item = {
+    kind: "moment4" as const,
+    id: "memories-0-a1",
+    banner: "memories-0",
+    li: unit.id,
+    title: "Rain",
+    premise: "They spend the night together.",
+    sex: true as const,
+    createdAt: at,
+    art: null,
+    story: null,
+  };
+  const make = (world: typeof input.world, card = item) => singleStoryChapter(card, unit, at, world)!;
+  const chapter = make(input.world);
+  const node = chapter.nodes[0]!;
+  assert.equal(node.intimate, true);
+  assert.equal(node.sex, undefined);
+  const task = (world: typeof input.world, current = chapter) =>
+    beatMessages({ ...input, world, chapter: current, node: current.nodes[0]!, memory: "", storySoFar: [] }).at(-1)!
+      .content;
+  assert.match(task(input.world), /The plan calls for sex/);
+  const other = { ...input.world, sexScenes: true, connections: { ...input.world.connections, sex: "other" } };
+  const routed = make(other).nodes[0]!;
+  assert.equal(routed.sex, true);
+  assert.equal(nodeCgOpen({ images: { ...other.images, connectionId: "art" } }, routed), false);
+  for (const heat of ["sfw", "fade"] as const) {
+    const lower = { ...other, content: stored(heat, "angst") };
+    assert.equal(make(lower).nodes[0]!.sex, undefined);
+    assert.doesNotMatch(task(lower), /The plan calls for sex/);
+  }
+  const ordinary = singleStoryChapter({ ...item, sex: undefined }, unit, at, other)!;
+  assert.equal(ordinary.nodes[0]!.sex, undefined);
+  assert.doesNotMatch(task(other, ordinary), /The plan calls for sex/);
+  assert.match(task(other, ordinary), /event this Moment promises/);
+  assert.doesNotMatch(task(other, { ...ordinary, key: "story-his-wardrobe-0-f" }), /event this Moment promises/);
+});
+
+test("a promised Memory scene must survive planning unless a supplied limit rules it out", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const unit = input.units[0]!;
+  const story = { ...input, unit, memory: "", item: { title: "Rain", premise: "A first night.", sex: true as const } };
+  assert.match(systemOf(storyPlanMessages(story)), /This Memory promises/);
+  const memory =
+    "They saw the sea.\n[Canonical player choice by Ines: Wait until shore.]\nInes: Poczekajmy.\nKai: Yes.\n[Canonical player choice by Ines: Answered in their own words.]\nInes: Not tonight.";
+  const premiseLimits = planBoundaries(
+    input.world,
+    input.player,
+    [{ ...unit, bible: { ...unit.bible!, redLines: ["no intimacy at sea"] } }],
+    memory,
+  );
+  const context = { ...input, key: "story-memories-0-f", li: unit.id, premiseLimits };
+  const plan = {
+    title: "Rain",
+    tags: [],
+    summary: "A long night.",
+    voicedLine: "Stay.",
+    ledger: { relationship: [], conflict: [], offscreen: [] },
+    nodes: ["They arrive.", "A long night.", "Dawn."].map((guide) => ({
+      kind: "beat" as const,
+      guide,
+      cast: [unit.id],
+    })),
+  };
+  assert.match(String(normalizeStoryPlan(plan, context)), /sex: true/);
+  for (const limited of ["fabricated", "They saw the sea.", "sea", "Kai: Yes.", "Answered in their own words."]) {
+    assert.equal(typeof normalizeStoryPlan({ ...plan, limited }, context), "string", limited);
+  }
+  for (const limited of ["Wait until shore.", "Poczekajmy.", "Not tonight."]) {
+    assert.equal(typeof normalizeStoryPlan({ ...plan, limited }, context), "object", limited);
+  }
+  const limited = normalizeStoryPlan({ ...plan, limited: "no intimacy at sea" }, context);
+  assert.ok(typeof limited !== "string" && !("limited" in limited));
+  const marked = { ...plan, nodes: plan.nodes.map((node, i) => ({ ...node, sex: i === 1 })) };
+  assert.match(String(normalizeStoryPlan({ ...marked, limited: "no intimacy at sea" }, context)), /cannot also mark/);
+  const result = normalizeStoryPlan(marked, context);
+  assert.ok(typeof result !== "string" && result.nodes[1]!.intimate);
+  const handedOff = normalizeStoryPlan(marked, { ...context, sex: true });
+  assert.ok(typeof handedOff !== "string" && handedOff.nodes[1]!.sex);
+  assert.equal(nodeCgOpen({ images: { ...input.world.images, connectionId: "art" } }, handedOff.nodes[1]!), false);
+  assert.equal(typeof normalizeStoryPlan(plan, { ...context, premiseLimits: undefined }), "object");
 });
 
 test("an unmarked reply to an Explicit scene gets one repair, a player limit gets none", async () => {

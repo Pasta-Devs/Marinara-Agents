@@ -635,6 +635,66 @@ test("a date keeps its Explicit narration cue on the server without a hand-off",
   assert.ok(!JSON.stringify(started).includes('"intimate"'));
 });
 
+test("a promised Wish Date scene gets one repair, even on a one-scene date", async () => {
+  let plans = 0;
+  const t = await dateWorld("r-dateheat-aa0002", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () => datePlan({ beats: [{ guide: "Their night together.", sex: ++plans === 2 }] }),
+  });
+  await giveDate(t, DATE_ITEM, { scenes: 1, sex: true });
+  const started = await startDate(t);
+  assert.equal(plans, 2);
+  assert.match(system(t.calls[0]!.messages), /This Date promises/);
+  assert.match(t.calls[1]!.messages.at(-1)!.content, /sex: true/);
+  const chapter = (await t.store.readDoc(chapterId(t.runId, started.date.key), normalizeChapter))!;
+  assert.deepEqual(
+    chapter.nodes.map((node) => node.intimate),
+    [true],
+  );
+  assert.ok(!JSON.stringify(started).includes('"intimate"'));
+  await startDate(t);
+  assert.equal(plans, 2, "resuming a date never replans it");
+});
+
+test("an older Wish Date can identify a promise in its premise without a stored marker", async () => {
+  const request = "chcą uprawiać seks";
+  let calls = 0;
+  const t = await dateWorld("r-dateheat-aa0007", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () =>
+      datePlan({
+        requestedSex: request,
+        beats: [{ guide: "Their night.", sex: ++calls === 2 }],
+      }),
+  });
+  await giveDate(t, DATE_ITEM, { scenes: 1, premise: `Po kolacji ${request}.` });
+  await startDate(t);
+  assert.match(system(t.calls[0]!.messages), /requestedSex: read the Date premise/);
+  assert.equal(calls, 2);
+});
+
+test("a Wish Date respects current Heat and accepts only a supplied limit in place of its promised scene", async () => {
+  for (const heat of ["sfw", "fade", "explicit"] as const) {
+    let calls = 0;
+    const t = await dateWorld(`r-dateheat-${heat.slice(0, 3)}003`, {
+      content: { ...defaultContent(), heat, custom: [{ text: "No intimacy at sea", level: "line" }] },
+      plan: () =>
+        datePlan({
+          beats: Array.from({ length: 4 }, () => ({ guide: "They sail together." })),
+          limited: ++calls === 1 ? "invented" : "No intimacy at sea",
+        }),
+    });
+    await giveDate(t, "dates-0-f", { kind: "date5", scenes: 4, sex: true });
+    const date = await startDate(t, { ...START, item: "dates-0-f" });
+    assert.equal(calls, heat === "explicit" ? 2 : 1);
+    assert.equal(system(t.calls[0]!.messages).includes("This Date promises"), heat === "explicit");
+    const chapter = (await t.store.readDoc(chapterId(t.runId, date.date.key), normalizeChapter))!;
+    assert.ok(chapter.nodes.every((node) => !node.sex && !node.intimate));
+    assert.equal(chapter.nodes.filter((node) => node.cg).length, 1);
+    assert.ok(!JSON.stringify(chapter).includes("No intimacy at sea"));
+  }
+});
+
 test("a date respects a stricter custom copy of a built-in tag", () => {
   const content = defaultContent();
   content.limits.gore = "allow";
@@ -1706,6 +1766,102 @@ async function nextMonday(t: DateWorld) {
     plannedWeekly: { days: { [lastWeek]: state.plannedWeekly!.days[thisWeek()]! } },
   }));
 }
+
+test("a date in the player's words checks the original request and keeps it through repair", async () => {
+  const request = "chcemy uprawiać seks";
+  let plans = 0;
+  const t = await dateWorld("r-dateheat-aa0004", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () => datePlan({ requestedSex: ++plans === 1 ? request : false }),
+  });
+  await giveGifts(t, { flowers: 1 });
+  const failed = await t.call("POST", "/runs/:run/dates/planned", {
+    ...PLANNED,
+    plan: `Po kolacji ${request}.`,
+    gift: "flowers",
+  });
+  assert.equal(failed.status, 502);
+  assert.equal(plans, 2);
+  assert.match(system(t.calls[0]!.messages), /requestedSex/);
+  assert.match(t.calls[1]!.messages.at(-1)!.content, /sex: true/);
+  assert.equal((await t.state()).plannedWeekly, undefined);
+  assert.deepEqual((await t.state()).owned.gifts, { flowers: 1 });
+  assert.ok(!t.fake.rows.has(chapterId(t.runId, "date-1")));
+});
+
+test("a player-planned date sends only its marked beat to the separate writer and keeps the quote private", async () => {
+  const request = "chcemy uprawiać seks";
+  let calls = 0;
+  const t = await dateWorld("r-dateheat-aa0005", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () =>
+      datePlan({
+        requestedSex: request,
+        beats: [{ guide: "They arrive." }, { guide: "Their night.", sex: ++calls === 2 }, { guide: "Dawn." }],
+      }),
+  });
+  await t.store.mutateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    sexScenes: true,
+    connections: { ...world.connections, sex: "conn-sex" },
+  }));
+  const started = await planOwnDate(t, { ...PLANNED, plan: `Po kolacji ${request}.` });
+  const chapter = (await t.store.readDoc(chapterId(t.runId, started.date.key), normalizeChapter))!;
+  assert.equal(calls, 2);
+  assert.deepEqual(
+    chapter.nodes.map((node) => node.sex),
+    [undefined, true, undefined],
+  );
+  assert.ok(!JSON.stringify([started, chapter]).includes(request));
+});
+
+test("a date plan distinguishes a negative, a blank and an invented request", async () => {
+  let calls = 0;
+  const t = await dateWorld("r-dateheat-aa0006", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () => datePlan({ requestedSex: ++calls === 1 ? "invented" : false }),
+  });
+  const date = await planOwnDate(t, { ...PLANNED, plan: "Tylko flirt. Bez seksu." });
+  assert.equal(calls, 2, "the first quote was absent from the player's plan");
+  const chapter = (await t.store.readDoc(chapterId(t.runId, date.date.key), normalizeChapter))!;
+  assert.ok(chapter.nodes.every((node) => !node.sex && !node.intimate));
+  await planOwnDate(t, { ...PLANNED, cast: [MIR], plan: "   " });
+  assert.equal(calls, 3);
+  assert.doesNotMatch(system(t.calls.filter((call) => isDatePlanner(call.messages)).at(-1)!.messages), /requestedSex/);
+});
+
+test("a restriction in the player's own plan can displace a request, but the request cannot excuse itself", async () => {
+  const request = "We want to have sex";
+  const limit = "never on the water";
+  let calls = 0;
+  const t = await dateWorld("r-dateheat-aa0008", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () => datePlan({ requestedSex: request, limited: ++calls === 1 ? request : limit }),
+  });
+  const result = await planOwnDate(t, { ...PLANNED, place: "seaside", plan: `${request}, but ${limit}.` });
+  assert.equal(calls, 2);
+  const chapter = (await t.store.readDoc(chapterId(t.runId, result.date.key), normalizeChapter))!;
+  assert.ok(chapter.nodes.every((node) => !node.sex && !node.intimate));
+  assert.ok(!JSON.stringify(chapter).includes(limit));
+});
+
+test("even without a promised scene a Date cannot mark a scene and claim a limit at once", async () => {
+  let calls = 0;
+  const t = await dateWorld("r-dateheat-aa0009", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () =>
+      ++calls === 1
+        ? datePlan({
+            requestedSex: false,
+            limited: "Just tea",
+            beats: [1, 2, 3].map((n) => ({ guide: "Tea.", sex: n === 2 })),
+          })
+        : datePlan({ requestedSex: false }),
+  });
+  await planOwnDate(t, { ...PLANNED, plan: "Just tea" });
+  assert.equal(calls, 2);
+  assert.match(t.calls[1]!.messages.at(-1)!.content, /cannot also mark/);
+});
 
 test("#2933: each love interest comes on one date she plans a week; the others stay free, and Monday frees them all", async () => {
   const t = await dateWorld("r-plandate-aa0001");

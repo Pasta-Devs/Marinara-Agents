@@ -338,6 +338,7 @@ In a story started on 0.51.0 or later, **Wish** starts locked in the menu: it is
   - A **look** (5★ or 4★) is a complete outfit.
   - A **Snapshot** (3★ on every banner, including Memories) is a short vignette with a saved illustration. The vignette joins that love interest's Love Timeline, and only they remember it.
 - **Heat:** a Memories banner's Memory and Moments follow your story's Heat. Under SFW they are SFW. Under NSFW: Fade they mix SFW and suggestive situations, and under NSFW: Explicit explicit ones too. Snapshots always stay SFW.
+  - Under **NSFW: Explicit**, new Memories banners tell the writer which 4★ Moments and 5★ Memories include a sex scene. This information stays hidden on the card. When you first open the card, Otome Hearth checks your current Heat. Your choices, character boundaries, Lines and Veils still apply. Replaying a finished card shows the saved story.
 - **Pity:** the count is exact and shown as "5★ in 23".
   - A 5★ starts at 1.5% a wish, rises from the 46th wish without one, and the 60th is always one.
   - Every 10th wish is at least a 4★.
@@ -416,6 +417,8 @@ Lay out three cards of the Major Arcana with your love interest, as Past, Presen
 
 Date Night left Games, then called Dates, in 0.33.0. Dates are won on the Dates banner in Wish, and you plan one from the date's page in Wish or from Album → Dates.
 
+Under **NSFW: Explicit**, Otome Hearth checks the plan for a sex scene if the Date promises one. New banners pass that information to the writer privately. For older cards, the planner reads the description. Your current Heat, choices and boundaries still apply.
+
 1. **Choose who's coming:** one love interest, several or everyone you've met, at any affection level. Someone who holds a grievance against you can't come. Someone who has been on this date can only read it again: take someone new along and a new date is written for all of you, or read one of its dates again from the list under it.
 2. **Pick what you wear:** your everyday look or any painted look of yours. You wear it for the date only, and Home keeps the look you wear there. Your love interests choose their own looks in the date's first scene. **Cancel** while the date is being planned stops it and keeps nothing. If you press it just as the plan is being saved, the date is kept and waits in Album → Dates.
    - **Bring a gift:** with a gift from the Shop in your Wardrobe, you can also bring one. You give it in the first scene, a special exchange where they react in their own voice, and it can change how the date goes. An aphrodisiac is offered only under NSFW Heat: desire builds through the date, as far as your content settings allow. The gift is used up once the date is planned, never on a resumed date, a plan that failed or one cancelled before it was saved. When the date is counted it earns its own affection on top of the date's (40, 60, 120 or 200 by gift), shared by everyone on it, even past the daily cap.
@@ -430,6 +433,8 @@ While a love interest holds a grievance against you, every date with them waits 
 ### Dates you plan
 
 **Invite on a date**, in Album → Dates above your won dates, plans a date of your own. Choose who comes (one love interest or more), where you go (one of Date Night's places or a place your story has painted), what you wear, a gift if you have one, and, if you like, what you do there (up to 300 characters). Leave that empty and the place sets the date. It's three scenes with one choice each, planned in 1 call, and it opens on the date screen like any date. **Close** while it's being planned stops it and keeps nothing. If you close it just as the plan is being saved, the date is kept and waits in Album → Dates.
+
+Under **NSFW: Explicit**, the planner looks for a direct request for a sex scene in your own words. If it finds one, it checks that the plan includes the scene unless a boundary or earlier choice rules it out. Flirting or bringing a gift alone leaves the outcome open.
 
 - **Once a week each:** you can invite each love interest on one date you plan per week, counted from Monday in your time zone. A date counts once it's planned, even before you finish it, and a plan that's refused or fails doesn't count. Invite only some of them and the others stay free that week. Once you've invited everyone, the button waits until Monday. Someone who holds a grievance against you shows **Needs space** and can't come. Dates a love interest asks you on in Messages and hangouts with friends don't count toward it.
 - **What it pays:** the same as a new date from Wish: 120 Starlight within the day's Starlight cap, and 100 affection shared evenly by everyone on it, never capped and never counted toward the games' 150. A gift adds its own affection on top. Reading it again pays nothing.

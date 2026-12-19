@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.86.1 — 2026-12-19
+
+- Under Explicit Heat, Otome Hearth checks for a sex scene when a new Moment, Memory or Wish Date promises one. On Dates you plan, the writer looks for a direct request in your own words. Your choices, Lines and Veils still apply. Saved scenes stay as you read them.
+
 ## 0.86.0 — 2026-12-19
 
 - Choose No one to lead a main chapter yourself. Explore alone, meet someone new or run into a love interest the arc has plans for. A chapter like this can end with a riddle or an important choice. It skips Confrontations and Closers.

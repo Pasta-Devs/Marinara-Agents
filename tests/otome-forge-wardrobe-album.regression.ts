@@ -330,6 +330,48 @@ test("a Memory's first open paints its CG once and writes its Character Story on
   assert.equal(t.paid.length, 1, "a later open paints nothing");
 });
 
+test("first opening a marked Memory repairs an omitted scene once and accepts a quoted Veil without repair", async () => {
+  const { id } = ITEMS.memory;
+  const veil = "intimacy in the lamp room";
+  const corrected = storyPlan();
+  corrected.nodes[1] = { kind: "beat", guide: "Kai and Ines spend the night together.", cast: [KAI], sex: true };
+  for (const limited of [false, true]) {
+    const t = await itemsWorld(limited ? "r-veil-aaaaaa" : "r-repair-aaaaaa", {
+      heat: "explicit",
+      images: { connectionId: null },
+      replies: limited
+        ? [json(storyPlan({ limited: veil }))]
+        : [json(storyPlan({ limited: "Ines likes tea." })), json(corrected)],
+    });
+    await t.store.updateDoc(runDocTarget("item", itemId(t.runId, id)), normalizeItem, (memory) => ({
+      ...memory,
+      premise: "Kai and Ines spend their first night together in the lamp room.",
+      sex: true,
+    }));
+    if (!limited) {
+      await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+        ...player,
+        about: "Ines likes tea.",
+        bible: undefined,
+      }));
+    } else {
+      await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+        ...world,
+        content: { ...world.content, custom: [{ text: veil, level: "veil" }] },
+      }));
+    }
+    const opened = await t.open(id);
+    assert.equal(opened.status, 200, JSON.stringify(opened.body));
+    const chapter = await t.store.readDoc(chapterId(t.runId, itemStoryKey(id)), normalizeChapter);
+    assert.ok(chapter);
+    const marked = chapter.nodes.filter((node) => node.intimate).map((node) => node.i);
+    assert.deepEqual(marked, limited ? [] : [1]);
+    assert.equal(t.calls.length, limited ? 1 : 2);
+    assert.equal((await t.open(id)).status, 200);
+    assert.equal(t.calls.length, limited ? 1 : 2, "reopening the saved plan makes no calls");
+  }
+});
+
 test("an existing owned Snapshot paints its saved vignette once without rewriting its text, history or private memory", async () => {
   const t = await itemsWorld("r-snaplegacy-aaaaaa");
   const original = await t.stored(ITEMS.snapshot.id);
@@ -634,6 +676,33 @@ test("four-star Moment art respects consent, prompt review and explicit failed-p
     assert.doesNotMatch(request.negativePrompt, AGE_WORDS);
     assert.deepEqual(t.calls, []);
   }
+});
+
+test("a marked Moment repairs a jump to the aftermath without making a planning call", async () => {
+  const { id } = ITEMS.moment;
+  const repaired = beatReply();
+  for (const segment of repaired.segments.slice(0, 2)) segment.intimate = segment.text;
+  const t = await itemsWorld("r-moment-aaaaaa", {
+    heat: "explicit",
+    images: { connectionId: null },
+    replies: [json(beatReply({ segments: [{ speaker: "", text: "The next morning." }] })), json(repaired)],
+  });
+  await t.store.updateDoc(runDocTarget("item", itemId(t.runId, id)), normalizeItem, (moment) => ({
+    ...moment,
+    sex: true,
+    premise: "They spend the night together after the storm.",
+  }));
+  const opened = await t.open(id);
+  assert.equal(opened.status, 200);
+  assert.equal(t.calls.length, 0);
+  const scene = () => t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: itemStoryKey(id), i: "0" });
+  const result = await scene();
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.match(t.calls[0]!.messages.at(-1)!.content, /The plan calls for sex/);
+  assert.match(t.calls[1]!.messages.at(-1)!.content, /at least two segments/);
+  assert.doesNotMatch(JSON.stringify(result.body), /"intimate"|The next morning/);
+  assert.equal((await scene()).status, 200);
+  assert.equal(t.calls.length, 2);
 });
 
 test("a Character Story plays privately, and an already-read four-star Moment gains art without replay or new charges", async () => {

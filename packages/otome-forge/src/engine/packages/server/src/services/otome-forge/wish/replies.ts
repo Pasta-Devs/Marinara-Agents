@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { isRecord } from "@helper-kit/readers";
 import type { Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type { Heat } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import {
   DEFAULT_PIECE_COLORS,
@@ -60,6 +61,7 @@ export const BannerPlanSchema = z.object({
   featured: z.object({
     title: z.string().min(1),
     premise: z.string().optional(),
+    sex: z.unknown().optional(),
     look: Look.optional(),
     cgBrief: z.string().optional(),
     cgCast: z.array(z.string()).optional(),
@@ -71,6 +73,7 @@ export const BannerPlanSchema = z.object({
       li: z.string().optional(),
       title: z.string().min(1),
       premise: z.string().optional(),
+      sex: z.unknown().optional(),
       look: Look.optional(),
       cgBrief: z.string().optional(),
       cgCast: z.array(z.string()).optional(),
@@ -119,6 +122,7 @@ export interface BannerPlan {
   featured: {
     title: string;
     premise?: string;
+    sex?: true;
     look?: ItemLook;
     cg?: { brief: string; cast: string[]; explicit?: true; clothed?: string };
   } & Partial<DatePlace>;
@@ -127,6 +131,7 @@ export interface BannerPlan {
       li: string | null;
       title: string;
       premise?: string;
+      sex?: true;
       look?: ItemLook;
       cg?: { brief: string; cast: string[] };
     } & Partial<DatePlace>
@@ -296,12 +301,14 @@ export function normalizeBannerPlan(
     featured,
     playerName,
     moments = false,
+    heat,
   }: {
     kind: RotationKind;
     units: readonly Unit[];
     featured: Unit;
     playerName?: string;
     moments?: boolean;
+    heat?: Heat;
   },
 ): BannerPlan | string {
   const liOf = (value: string | undefined) => {
@@ -309,6 +316,7 @@ export function normalizeBannerPlan(
     return units.find((unit) => unit.id === named) ?? units.find((unit) => sameName(named, unit.name)) ?? null;
   };
   const { featured: top } = reply;
+  const storyIntent = (sex: unknown) => (heat === "explicit" && sex === true ? { sex: true as const } : {});
   const snapshots = snapshotsOf(kind);
   const looks3 = !!BANNER_ITEM_KINDS[kind].looks3;
   if (reply.four.length < BANNER_SIZES.four) return `"four" needs ${BANNER_SIZES.four} entries`;
@@ -325,11 +333,11 @@ export function normalizeBannerPlan(
     if (!top.premise?.trim()) return "featured.premise is missing";
     const date = cleanDate(top, DATE_SCENES.five, "featured");
     if (typeof date === "string") return date;
-    Object.assign(plan.featured, { premise: clip(top.premise, ITEM_LIMITS.premise), ...date });
+    Object.assign(plan.featured, { premise: clip(top.premise, ITEM_LIMITS.premise) }, date, storyIntent(top.sex));
   } else if (kind === "memories") {
     const memory = cleanMemory(top, featured);
     if (typeof memory === "string") return memory;
-    Object.assign(plan.featured, memory);
+    Object.assign(plan.featured, memory, storyIntent(top.sex));
   } else {
     if (!top.look) return "featured.look is missing";
     plan.featured.look = cleanLook(top.look);
@@ -346,6 +354,7 @@ export function normalizeBannerPlan(
         title: clip(entry.title, ITEM_LIMITS.title),
         premise: clip(entry.premise, ITEM_LIMITS.premise),
         ...date,
+        ...storyIntent(entry.sex),
       });
       continue;
     }
@@ -367,6 +376,7 @@ export function normalizeBannerPlan(
         li: li.id,
         title: clip(entry.title, ITEM_LIMITS.title),
         premise: clip(entry.premise, ITEM_LIMITS.premise),
+        ...storyIntent(entry.sex),
         ...(entry.cgBrief?.trim()
           ? {
               cg: {
