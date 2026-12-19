@@ -769,7 +769,7 @@ async function hostConfirm(options) {
         // Defer (not drop) the refresh while saving or editing, so a re-render never wipes unsaved input.
         if (this._pendingRefresh && this._panel.status !== "saving" && !this.isEditing()) {
           this._pendingRefresh = false;
-          await this.loadPanel(chatId);
+          await this.loadPanel(chatId, { fromPoll: true });
         }
       } catch {
         if (generation !== this._statusGeneration || chatId !== this.currentChatId()) return;
@@ -796,9 +796,7 @@ async function hostConfirm(options) {
       // An open Engine picker has focus outside the view; a render would close it under the user.
       if (this.querySelector('[role="combobox"][aria-expanded="true"]')) return true;
       const active = document.activeElement;
-      return Boolean(this.contains(active) &&
-        active.closest("[data-relationship-editor], [data-persona-editor], [data-history-review]") &&
-        active.matches('input, textarea, select, [role="combobox"]'));
+      return this.contains(active) && active.matches('input, textarea, select, [role="combobox"]');
     }
 
     setActiveLineLabel(key) {
@@ -876,8 +874,9 @@ async function hostConfirm(options) {
       }
     }
 
-    async loadPanel(chatId) {
+    async loadPanel(chatId, { fromPoll = false } = {}) {
       const token = ++this._requestToken;
+      let panel;
       try {
         const response = await apiFetch(`/api/relationship-tracker/v1/chats/${encodeURIComponent(chatId)}/panel`);
         const body = await response.json().catch(() => ({}));
@@ -887,11 +886,9 @@ async function hostConfirm(options) {
           character.characterId,
           await this.loadPortrait(character.characterId),
         ])));
-        if (token !== this._requestToken || chatId !== this.currentChatId()) return;
-        this._panel = { chatId, status: "ready", value: body, portraits, error: "" };
+        panel = { chatId, status: "ready", value: body, portraits, error: "" };
       } catch (error) {
-        if (token !== this._requestToken || chatId !== this.currentChatId()) return;
-        this._panel = {
+        panel = {
           chatId,
           status: "error",
           value: null,
@@ -899,6 +896,13 @@ async function hostConfirm(options) {
           error: error instanceof Error ? error.message : String(error),
         };
       }
+      if (token !== this._requestToken || chatId !== this.currentChatId()) return;
+      // Editing may have started while the panel or its portraits were loading.
+      if (fromPoll && this.isEditing()) {
+        this._pendingRefresh = true;
+        return;
+      }
+      this._panel = panel;
       this.render();
     }
 

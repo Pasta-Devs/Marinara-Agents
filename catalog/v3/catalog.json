@@ -4066,8 +4066,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "464c8aa91460aceddee7ea3bd65ee8d580950e096b3c285284adcf279e3609db",
-            "bytes": 108664
+            "sha256": "2f0a4484185348791df20e3185367479785d3052efdf39b5e3cafe22a8e57632",
+            "bytes": 108721
           },
           {
             "path": "contracts/relationship-state-v1.schema.json",
@@ -4099,8 +4099,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/relationship-tracker.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/relationship-tracker-0.9.1.zip",
-        "sha256": "104354081e6ccedaa6f475aee79473ea6f59fd432fb1652e96670a1195f259c0",
-        "bytes": 267586
+        "sha256": "6d4ca242d99cf090a8309aed861cf1c8efe27c3dd16fe85e8a95bed8730e2ba5",
+        "bytes": 267643
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md"
     },
