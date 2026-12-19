@@ -383,8 +383,8 @@ applies it.
     more is theirs. Chilling Darkness's counteracting of magical light along its ray, and Holy Light's of
     magical darkness, are the Game Master's too.
   - A creature that isn't undead but has void healing keeps its own type and takes the void healing tag.
-    Vitality then harms it and void doesn't, and Harm mends it where Heal doesn't. The sheet has no such
-    tag, so the Game Master runs these spells by hand on a character who gains void healing.
+    Vitality Lash then reaches it, vitality healing and void damage don't, and Harm mends it. The sheet has
+    no such tag, so the Game Master runs these spells by hand on a character who gains void healing.
   - An opponent with no creature type is reached by no spell that tests for one: Heal and Harm neither mend
     nor hurt it. The Game Master gives every opponent a type.
 - _Pushes and ground:_ Hydraulic Push's knockback, Pummeling Rubble's push on a failure, Hydraulic

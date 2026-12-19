@@ -5705,7 +5705,7 @@ try {
       not: { tags: ["void_healing"] },
     });
     assert.equal(mech("soothing-mist-undead").damageType, "vitality");
-    assert.deepEqual(mech("soothing-mist-undead").targetTypes, { is: { types: ["undead"], tags: ["void_healing"] } });
+    assert.deepEqual(mech("soothing-mist-undead").targetTypes, { is: { types: ["undead"] } });
     // no two catalog entries share an id
     for (const [id, document] of Object.entries(built.catalogs)) {
       const ids = document.entries.map((each) => each.id);
@@ -5717,7 +5717,7 @@ try {
     ]);
     // a focus spell above rank 1 heightens from its own rank
     const eradicate = mech("eradicate-undeath");
-    assert.deepEqual(eradicate.targetTypes, { is: { types: ["undead"], tags: ["void_healing"] } });
+    assert.deepEqual(eradicate.targetTypes, { is: { types: ["undead"] } });
     assert.equal(eradicate.targetCount, 6);
     assert.deepEqual(eradicate.scales, { from: { derived: "cantrip_rank" }, table: byRank(4) });
     assert.deepEqual(eradicate.cost, [{ pool: "focus_points", amount: 1 }]);
@@ -5970,6 +5970,10 @@ try {
     assert.doesNotThrow(() => check(linked("sickened")));
     for (const wrong of ["slowed", "frightened", "stunned"])
       assert.throws(() => check(linked(wrong)), /endsWith names another condition/u);
+    // voidHealing widens damage to the undead, nothing else
+    const lash = { ...blast, vs: "undead", voidHealing: true, damage: [{ dice: "2d6", type: "vitality" }] };
+    assert.doesNotThrow(() => check(lash));
+    assert.throws(() => check({ ...lash, vs: "living" }), /voidHealing is true/u);
     // vitality and void need the void healing tag to tell their targets apart
     assert.throws(
       () =>

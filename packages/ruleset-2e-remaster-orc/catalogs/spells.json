@@ -3097,7 +3097,7 @@
           ]
         },
         "targetCount": 6,
-        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } }
+        "targetTypes": { "is": { "types": ["undead"] } }
       },
       "offeredWhen": { "derived": "has_domain_death" },
       "rows": [
@@ -4545,7 +4545,7 @@
         "range": 5,
         "save": { "onSuccess": "basic", "save": "fortitude" },
         "targetCount": 1,
-        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } }
+        "targetTypes": { "is": { "types": ["undead"] } }
       },
       "rows": [
         {
@@ -4608,7 +4608,7 @@
         "range": 30,
         "save": { "onSuccess": "basic", "save": "fortitude" },
         "targetCount": 1,
-        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } }
+        "targetTypes": { "is": { "types": ["undead"] } }
       },
       "rows": [
         {
@@ -9081,7 +9081,7 @@
           ]
         },
         "targetCount": 1,
-        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } }
+        "targetTypes": { "is": { "types": ["undead"] } }
       },
       "rows": [
         {

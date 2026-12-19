@@ -296,6 +296,7 @@
       "save": { "save": "fortitude", "basic": true },
       "damage": [{ "dice": "2d6", "type": "vitality" }],
       "vs": "undead",
+      "voidHealing": true,
       "byDegree": { "criticalFailure": [{ "condition": "enfeebled", "value": 1 }] },
       "duration": { "rounds": 1, "at": "turn-start", "of": "caster" },
       "heightened": { "every": 1, "add": { "damage": [{ "dice": "1d6" }] } }

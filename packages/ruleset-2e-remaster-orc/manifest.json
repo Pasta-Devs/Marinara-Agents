@@ -85,8 +85,8 @@
     },
     {
       "path": "catalogs/spells.json",
-      "sha256": "25276d932e75a6ad7474040267bab3e737d5a162f10ba725aa728c9039c733ac",
-      "bytes": 678901
+      "sha256": "92b4887ad22fbb525739cbed13cdb019486a3ed92980f859ef58420dfa3bfb0c",
+      "bytes": 678797
     },
     {
       "path": "catalogs/weapons.json",

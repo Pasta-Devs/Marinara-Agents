@@ -2253,6 +2253,7 @@ const FIGHT_KEYS = new Set([
   "damage",
   "heal",
   "vs",
+  "voidHealing",
   "byDegree",
   "duration",
   "sustained",
@@ -2433,6 +2434,8 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   if (fight.vs !== undefined && !FIGHT_TYPES.includes(fight.vs)) fail(`vs is ${FIGHT_TYPES.join(" or ")}`);
   if (damages.some((each) => each.type === "vitality") && !fight.vs)
     fail("deals vitality damage, so it needs vs (whom it harms): a target with no type matches nothing");
+  if (fight.voidHealing !== undefined && !(fight.voidHealing === true && damage && fight.vs === "undead"))
+    fail("voidHealing is true, on damage to the undead that also reaches other creatures with void healing");
   if (damage && fight.heal && !fight.vs) fail("heals and harms, so it needs vs (whom it harms; the others are healed)");
   if (fight.byDegree !== undefined) {
     if (!isPlain(fight.byDegree) || !Object.keys(fight.byDegree).length) fail("byDegree is an object of results");
@@ -2683,15 +2686,17 @@ export function spellMechanics(spell) {
     }
     // whom it reaches: vs is whom the damage harms, and a heal beside it mends the other kind
     const whom = heals && fight.damage ? other[fight.vs] : fight.vs;
-    // vitality and void read a creature with void healing as they read the undead, whatever its type
+    // A creature with void healing, whatever its type: vitality doesn't mend it, void doesn't harm it, and void that
+    // mends the undead mends it too. Damage to the undead reaches it only where the spell says so (voidHealing).
     const traits = spell.traits ?? [];
     const energy = traits.includes("vitality") || traits.includes("void");
+    const widened = whom === "undead" && (heals ? energy : fight.voidHealing);
     const spared = [
       ...(traits.includes("mental") ? ["mindless"] : []),
       ...(energy && whom === "living" ? ["void_healing"] : []),
     ];
     const targetTypes = {
-      is: whom ? { types: [whom], tags: energy && whom === "undead" ? ["void_healing"] : undefined } : undefined,
+      is: whom ? { types: [whom], tags: widened ? ["void_healing"] : undefined } : undefined,
       not: spared.length ? { tags: spared } : undefined,
     };
     if (whom || targetTypes.not) mechanics.targetTypes = targetTypes;
