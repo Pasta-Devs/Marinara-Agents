@@ -4882,14 +4882,17 @@ try {
           name: "fixture occult primal 1",
           prepared: false,
           rank: 1,
+          repertoire: false,
           text: "fixture-occult-primal-1.",
         },
       },
     ]);
     // a focus spell's row is prepared wherever it is written (a step, a grant or the list's picker), so the fight
     // always offers it; a cantrip is offered by its kind, and a spell or ritual is written unprepared
-    for (const entry of spCatalogs.spells)
+    for (const entry of spCatalogs.spells) {
       assert.equal(entry.rows[0].values.prepared, entry.filters.kind === "focus", `${entry.id} prepared`);
+      assert.equal(entry.rows[0].values.repertoire, false, `${entry.id} repertoire`);
+    }
     assert.match(spEntry("spells", "fixture-occult-primal-1").summary, /^Rank 1 spell \(occult, primal; mental\)\./u);
     assert.equal(spEntry("spells", "fixture-divine-1").rows[0].values.text.length, 1000);
     // a spell of two traditions reads the larger of the two casters' values
@@ -4905,12 +4908,16 @@ try {
         ["rank", "number", 10, 0],
         ["kind", "enum", undefined, undefined],
         ["prepared", "boolean", undefined, undefined],
+        ["repertoire", "boolean", undefined, undefined],
         ["text", "longtext", 1000, undefined],
       ],
     );
     assert.deepEqual(list.columns[2].values, ["cantrip", "spell", "focus", "ritual"]);
     // prepared: a tick on the sheet, off unless a row says otherwise
     assert.deepEqual(list.columns[3], { id: "prepared", label: "Prepared", type: "boolean", default: false });
+    // repertoire: the Repertoire step stamps it, and every catalog row writes it false, so the bard's Prepared spells
+    // step (which reads a row's own cell) can leave repertoire picks out
+    assert.deepEqual(list.columns[4], { id: "repertoire", label: "Repertoire", type: "boolean", default: false });
     assert.equal(list.display.mark, "prepared");
     assert.deepEqual(
       sp.ruleset.gm.sheetSummary.lists.find((each) => each.list === "spells"),
@@ -4956,7 +4963,7 @@ try {
       max: 60,
       filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
       upTo: { filter: "rank", value: { derived: "castable_rank" } },
-      stamp: { prepared: true },
+      stamp: { prepared: true, repertoire: true },
       when: { derived: "is_class_bard" },
     });
     {
@@ -5175,6 +5182,18 @@ try {
         await writeSpells(root, { ...fixtureSpells, "extra.json": openers });
       },
       /has_prepared_spells would read 13 values .*over a maximum's 12/u,
+    );
+    // the bard's Prepared spells step is gated on the one spontaneous caster class: a second (the cleric made
+    // spontaneous) stops the build with a named error
+    await refused(
+      "second-spontaneous",
+      async (root) => {
+        const path = join(root, "classes.json");
+        const classes = JSON.parse(await readFile(path, "utf8"));
+        classes.entries.find((each) => each.id === "cleric").spellcasting.kind = "spontaneous";
+        await writeFile(path, JSON.stringify(classes));
+      },
+      /Prepared spells step reads one spontaneous caster class, and the package has 2/u,
     );
     // the focus pool is a sum of focus_max and one term per 10 focus-feat rows, and a sum takes at most 12 terms:
     // giving every fighter feat a Focus Point makes more than 110 rows, which stops the build with a named error
@@ -6244,6 +6263,38 @@ try {
     assert.ok(markedBard.visible.includes("granted_prepared") && !markedBard.visible.includes("prepared"));
     assert.ok(markedBard.offers.granted_prepared.includes("spells/sure-strike"));
     assert.equal(preparedOf(markedBard, "Sure Strike"), true, "the muse spell is ticked at the mark step");
+    // a bard 3 with repertoire picks: the step offers only the muse spell, never a repertoire row, and once the muse
+    // spell is marked nothing is left to mark
+    {
+      const picks = {
+        ancestry: ["human"],
+        class: ["bard"],
+        advancement: ["bard-01-muse-warrior"],
+        repertoire: ["force-barrage", "soothe"],
+      };
+      const unmarked = make({ fields: { level: 3 }, picks });
+      assert.deepEqual(unmarked.offers.granted_prepared, ["spells/fear"]);
+      for (const id of ["force-barrage", "soothe"]) {
+        const row = unmarked.build.rows.find((each) => each._catalog === `spells/${id}`);
+        assert.deepEqual([row.values.prepared, row.values.repertoire], [true, true], id);
+      }
+      const remaining = (made) => {
+        const step = definition.sheet.builder.steps.find((each) => each.id === "granted_prepared");
+        const offered = made.offers.granted_prepared.length;
+        const marked = made.build.rows.filter(
+          (row) => made.offers.granted_prepared.includes(row._catalog) && row.values.prepared,
+        ).length;
+        return Math.min(offered, Math.floor(derivedOrRead(made, step.countFrom))) - marked;
+      };
+      const derivedOrRead = (made, ref) =>
+        made.build.rows.filter(
+          (row) => row.list === ref.listSum.list && row.values[ref.listSum.where.column] === ref.listSum.where.equals,
+        ).length;
+      assert.equal(remaining(unmarked), 1);
+      const marked = make({ fields: { level: 3 }, picks, marks: { granted_prepared: ["spells/fear"] } });
+      assert.equal(preparedOf(marked, "Fear"), true);
+      assert.equal(remaining(marked), 0);
+    }
     // a prepared caster's Prepared spells step offers spells only (no cantrip, no focus spell) and ticks no more
     // than the spell slots the sheet has
     {

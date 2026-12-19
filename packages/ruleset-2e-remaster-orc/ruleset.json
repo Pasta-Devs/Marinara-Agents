@@ -9341,6 +9341,7 @@
             "default": "spell"
           },
           { "id": "prepared", "label": "Prepared", "type": "boolean", "default": false },
+          { "id": "repertoire", "label": "Repertoire", "type": "boolean", "default": false },
           { "id": "text", "label": "What it does", "type": "longtext", "maxLength": 1000 }
         ]
       }
@@ -9630,7 +9631,7 @@
           "when": { "derived": "has_prepared_spells" }
         },
         {
-          "$comment": "The spells a spontaneous caster knows, picked as at the Spells step. Each is written prepared: the caster can cast any spell it knows.",
+          "$comment": "The spells a spontaneous caster knows, picked as at the Spells step. Each is written prepared, since the caster can cast any spell it knows, and marked as a repertoire pick so the bard's Prepared spells step leaves it out.",
           "id": "repertoire",
           "label": "Spell repertoire",
           "kind": "catalog",
@@ -9639,7 +9640,7 @@
           "max": 60,
           "filters": { "kind": ["cantrip", "spell", "focus"], "step": "spells" },
           "upTo": { "filter": "rank", "value": { "derived": "castable_rank" } },
-          "stamp": { "prepared": true },
+          "stamp": { "prepared": true, "repertoire": true },
           "when": { "derived": "is_class_bard" }
         },
         {
@@ -9689,15 +9690,15 @@
           "when": { "derived": "has_prepared_spells" }
         },
         {
-          "$comment": "A bard's repertoire comes in prepared; this marks the one spell a grant writes unprepared, the muse's spell.",
+          "$comment": "A bard's repertoire picks come in prepared and marked as repertoire, so this offers only the spells a grant writes unprepared: the muse's spell and a spell a feat grants.",
           "id": "granted_prepared",
           "label": "Prepared spells",
           "kind": "mark",
           "list": "spells",
           "column": "prepared",
-          "where": { "kind": "spell" },
+          "where": { "kind": "spell", "repertoire": false },
           "countFrom": {
-            "listSum": { "list": "spells", "count": true, "where": { "column": "kind", "equals": "spell" } }
+            "listSum": { "list": "spells", "count": true, "where": { "column": "repertoire", "equals": false } }
           },
           "when": { "derived": "is_class_bard" }
         },

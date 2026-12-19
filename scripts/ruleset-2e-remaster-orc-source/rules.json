@@ -1808,6 +1808,7 @@
             "default": "spell"
           },
           { "id": "prepared", "label": "Prepared", "type": "boolean", "default": false },
+          { "id": "repertoire", "label": "Repertoire", "type": "boolean", "default": false },
           { "id": "text", "label": "What it does", "type": "longtext", "maxLength": 1000 }
         ]
       }

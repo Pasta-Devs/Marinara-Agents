@@ -297,8 +297,8 @@ attack penalty, and a save rolls against the sheet's spell DC.
   slots last.
 - **The Prepared spells step.** After the spell steps, the builder offers the spells on your sheet and
   ticks the ones you mark. A prepared caster marks up to its spell slots in all, of any rank it casts. A
-  bard's step has no limit and is there for a spell a grant writes unticked, such as the muse spell or a
-  spell a feat or patron grants. Reopening the builder keeps your marks.
+  bard's step offers only the spells a grant wrote unticked, such as the muse spell or a spell a feat
+  grants, and you can mark them all. Reopening the builder keeps your marks.
 - **Changing the list in play.** Tick or clear **Prepared** on the Spells list, or ask the Game Master
   to prepare a spell. The Game Master can't prepare more than the step allows. A spell added from the
   Spells list's own picker comes in unticked.
@@ -317,7 +317,8 @@ MODELING.md names what each spell leaves to the Game Master, grouped by cause.
 A spell row made before 0.7.0 has no **Prepared** tick, and a fight offers only ticked rows. Reopen the
 builder and mark the character's spells at **Prepared spells**. That step offers no focus spell, so tick
 a focus spell on the Spells list. A bard's spells picked at the old **Spells** step drop from the sheet
-when the builder reopens: pick them again at **Spell repertoire**, and they come in ticked.
+when the builder reopens: pick them again at **Spell repertoire**, and they come in ticked. The bard's
+**Prepared spells** step doesn't offer a muse spell written before 0.7.0, so tick it on the Spells list.
 
 ## Sheets made before 0.6.0
 

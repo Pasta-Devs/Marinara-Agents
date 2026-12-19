@@ -3001,7 +3001,11 @@ function spellParts(sourceSpells, context, definition, tools) {
       summary = `${summary} ${part}`;
     }
     const { mechanics, variants = [] } = spellMechanics(spell);
-    const rows = [{ list: "spells", values: { name: label, rank, kind, prepared: kind === "focus", text } }];
+    // repertoire: false on every catalog row, since the bard's Prepared spells step filters on it and the Engine's mark
+    // step reads a row's own cell, never the column's default; the Repertoire step stamps it true
+    const rows = [
+      { list: "spells", values: { name: label, rank, kind, prepared: kind === "focus", repertoire: false, text } },
+    ];
     entries.push(
       finish("spells", {
         id,
@@ -3087,13 +3091,13 @@ function spellParts(sourceSpells, context, definition, tools) {
       ? [
           {
             $comment:
-              "The spells a spontaneous caster knows, picked as at the Spells step. Each is written prepared: the caster can cast any spell it knows.",
+              "The spells a spontaneous caster knows, picked as at the Spells step. Each is written prepared, since the caster can cast any spell it knows, and marked as a repertoire pick so the bard's Prepared spells step leaves it out.",
             id: "repertoire",
             label: "Spell repertoire",
             kind: "catalog",
             catalog: "spells",
             ...spellStep,
-            stamp: { prepared: true },
+            stamp: { prepared: true, repertoire: true },
             when:
               spontaneousGate.length === 1
                 ? spontaneousGate[0]
@@ -3172,19 +3176,27 @@ function spellParts(sourceSpells, context, definition, tools) {
       }),
       when: hasPreparedSpells,
     },
+    // The bard's step is written for one spontaneous caster class; a second would need its own gate here.
+    ...(spontaneousGate.length > 1
+      ? (() => {
+          throw new Error(
+            `the bard's Prepared spells step reads one spontaneous caster class, and the package has ${spontaneousGate.length}`,
+          );
+        })()
+      : []),
     ...(spontaneousGate.length === 1
       ? [
           {
             $comment:
-              "A bard's repertoire comes in prepared; this marks the one spell a grant writes unprepared, the muse's spell.",
+              "A bard's repertoire picks come in prepared and marked as repertoire, so this offers only the spells a grant writes unprepared: the muse's spell and a spell a feat grants.",
             id: "granted_prepared",
             label: "Prepared spells",
             kind: "mark",
             list: "spells",
             column: "prepared",
-            where: { kind: "spell" },
-            // no cap: as many as the spell rows the sheet holds
-            countFrom: { listSum: { list: "spells", count: true, where: { column: "kind", equals: "spell" } } },
+            where: { kind: "spell", repertoire: false },
+            // as many as the rows not from the repertoire, so every granted spell can be marked
+            countFrom: { listSum: { list: "spells", count: true, where: { column: "repertoire", equals: false } } },
             when: spontaneousGate[0],
           },
         ]

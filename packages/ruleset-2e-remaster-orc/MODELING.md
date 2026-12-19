@@ -312,17 +312,21 @@ fight is no bigger than one of spells that don't.
   a step or a grant wrote and ticks **Prepared** on each one marked. A prepared caster marks up to its spell
   slots in all, counted across ranks: a 1st-level wizard with two slots marks two spells, of any rank it
   casts. The step counts no slot of a given rank and marks a spell once, so the Game Master holds the player
-  to a spell per slot of its rank, and to a spell prepared twice. Reopening the builder keeps the marks.
-- In play, the player ticks or clears **Prepared** on the Spells list, or the Game Master prepares a spell
-  with the sheet's prepare command, never past the step's count.
+  to a spell per slot of its rank, and to a spell prepared twice. The count leaves out a wizard's
+  curriculum slot and a cleric's divine font, which stay text, as they are in the slot pools. Reopening the
+  builder keeps the marks.
+- In play, the player ticks or clears **Prepared** on the Spells list, with no limit, or the Game Master
+  prepares a spell with the sheet's prepare command, which never goes past the step's count.
 - Cantrips are offered whether ticked or not. Focus spells come in ticked. Neither is offered at the
   Prepared spells step.
 - A bard's Spell repertoire step writes each spell it picks ticked, since a bard can cast any spell it
-  knows. A bard has its own **Prepared spells** step, with no count, for a spell a grant writes unticked,
-  such as its muse spell (see Focus spells above).
+  knows, and marks it as a repertoire pick. A bard has its own **Prepared spells** step, which offers only
+  the spells a grant wrote, such as its muse spell (see Focus spells above) or a spell a feat grants, and
+  lets the bard mark every one.
 - A spell a feat or patron grants, such as an ancestry feat's innate spell, a lesson's spell or a witch
   familiar's spell, comes in unticked: an Engine grant writes the row as the catalog has it, and can't set
-  **Prepared** yet. The Prepared spells step marks it. A spell added from the Spells list's picker comes in
+  **Prepared** yet. The Prepared spells step marks it. A character with no spell slots gets no such step,
+  and couldn't cast that spell in a fight anyway. A spell added from the Spells list's picker comes in
   unticked too, and the step marks it when the builder reopens.
 - An innate spell is the same row as the spell cast from a slot, so a fight charges it a slot of its rank
   like any other spell. The Game Master runs an innate spell's daily cast from its text.
@@ -614,6 +618,9 @@ applies it.
   that granted it and pick it again, which rewrites the row ticked.
 - A bard's spells picked at the old **Spells** step drop from the sheet once the builder reopens, since a
   bard now picks at **Spell repertoire**. Pick them again there, and they come in ticked.
+- A bard's muse spell written before 0.7.0 has no **Repertoire** value, so the bard's Prepared spells step
+  doesn't offer it. Tick it on the Spells list, or remove the muse and pick it again, which rewrites the
+  row for the step to offer.
 
 ## Waiting on an Engine feature
 
