@@ -7873,7 +7873,14 @@ try {
   );
   // battle lends no skills, and only spells and the features a `fight` names carry fight mechanics
   assert.ok(battle.skills === undefined || battle.skills.length === 0);
-  const withFight = new Set(["feats/shield-block", "feats/reactive-shield", "feats/reactive-shield-buckler"]);
+  const withFight = new Set([
+    "feats/shield-block",
+    "feats/reactive-shield",
+    "feats/reactive-shield-buckler",
+    "classes/fighter",
+    "classes/ranger",
+    "advancement/ranger-01-edge-precision",
+  ]);
   for (const [id, entries] of Object.entries(catalogs)) {
     if (id === "spells") continue;
     for (const entry of entries)
@@ -7902,6 +7909,8 @@ try {
       [
         ["actions", "turn", 3],
         ["reaction", "turn", 1],
+        // nobody's until Reactive Strike's condition gives one
+        ["reactive_strike", "turn", 0],
       ],
     );
     assert.deepEqual(c.economy.movement, { derived: "speed_total" });
@@ -8034,6 +8043,11 @@ try {
         "shield_raised",
         "shield_raised_buckler",
         "shield_block",
+        "reactive_strike",
+        "hunted",
+        "precision_1",
+        "precision_2",
+        "precision_3",
       ]);
       // off-guard: -2 circumstance to AC
       assert.deepEqual(cond("off_guard").modifiers, [offGuard]);
@@ -8483,6 +8497,112 @@ try {
     // with no class picked yet, nobody gives it, so it is offered
     assert.ok(
       make({ fields: { level: 3 }, picks: { ancestry: ["human"] } }).offers.general_feats.includes("shield-block"),
+    );
+  }
+
+  // ── class features in fights: Reactive Strike, Hunt Prey and Precision ──
+  {
+    const combat = definition.combat;
+    const conditionOf = (id) => combat.conditions.find((each) => each.condition === id);
+    // Reactive Strike: a budget nobody has until its condition gives one, which is also the opportunity budget; it and
+    // the one reaction are spent together
+    assert.deepEqual(
+      combat.economy.budgets.find((each) => each.id === "reactive_strike"),
+      { id: "reactive_strike", label: "Reactive Strike", per: "turn", count: 0 },
+    );
+    assert.deepEqual(combat.opportunity, { budget: "reactive_strike" });
+    assert.deepEqual(conditionOf("reactive_strike").budgets, [{ budget: "reactive_strike", flat: 1 }]);
+    assert.deepEqual(conditionOf("reactive_strike").exclusive, ["reactive_strike", "reaction"]);
+    // the prey, and one 1d8 for each of Precision's three dice, each once a turn and only on the prey
+    assert.equal(conditionOf("hunted").modifiers, undefined);
+    for (const id of ["precision_1", "precision_2", "precision_3"])
+      assert.deepEqual(
+        conditionOf(id).modifiers,
+        [{ to: "damage", dice: "1d8", targetHoldsFromSelf: ["hunted"], oncePer: "own-turn" }],
+        id,
+      );
+    for (const id of ["reactive_strike", "hunted", "precision_1", "precision_2", "precision_3"])
+      assert.equal(sheet.live.conditions.find((each) => each.id === id).pickable, false, `${id} is picked by hand`);
+    // the levels past 10 and past 18, hidden on the sheet
+    for (const [id, past] of [
+      ["precision_from_11", -10],
+      ["precision_from_19", -18],
+    ]) {
+      const derived = sheet.derived.find((each) => each.id === id);
+      assert.deepEqual(derived.of, [{ field: "level" }, { const: past }], id);
+      assert.deepEqual(derived.hideWhen, { field: "key_ability", in: ["str", "dex", "con", "int", "wis", "cha"] }, id);
+      for (const [level, expected] of [
+        [1, 1 + past],
+        [11, 11 + past],
+        [19, 19 + past],
+      ])
+        assert.equal(
+          evaluateSheet(definition, { level, abilities: {}, ranks: {}, fields: { level } }).derived.get(id),
+          expected,
+        );
+    }
+    // Reactive Strike goes on the fighter alone, Hunt Prey on the ranger alone, Precision on its edge alone
+    assert.deepEqual(entryOf("classes", "fighter").mechanics, { kind: "utility", keepsOn: ["reactive_strike"] });
+    assert.deepEqual(entryOf("classes", "ranger").mechanics, {
+      kind: "debuff",
+      targets: "enemy",
+      range: 1000,
+      budget: "actions",
+      applies: [{ condition: "hunted", duration: "until-dispelled" }],
+    });
+    assert.deepEqual(entryOf("advancement", "ranger-01-edge-precision").mechanics, {
+      kind: "utility",
+      keepsOn: [
+        "precision_1",
+        { condition: "precision_2", when: { derived: "precision_from_11" } },
+        { condition: "precision_3", when: { derived: "precision_from_19" } },
+      ],
+    });
+    // the rows a sheet already holds name these entries
+    const rowOf = (entry, name) => entry.rows.filter((row) => row.values.name === name);
+    assert.equal(rowOf(entryOf("classes", "fighter"), "Reactive Strike").length, 1);
+    assert.equal(rowOf(entryOf("classes", "ranger"), "Hunt Prey").length, 1);
+    assert.equal(rowOf(entryOf("advancement", "ranger-01-edge-precision"), "Hunter's edge: Precision").length, 1);
+    // a new fighter and ranger hold those rows once
+    const rowsOf = (made, name) => made.build.rows.filter((row) => row.list === "features" && row.values.name === name);
+    assert.equal(
+      rowsOf(make({ fields: { level: 3 }, picks: { ancestry: ["human"], class: ["fighter"] } }), "Reactive Strike")
+        .length,
+      1,
+    );
+    const ranger = make({
+      fields: { level: 3 },
+      picks: { ancestry: ["human"], class: ["ranger"], advancement: ["ranger-01-edge-precision"] },
+    });
+    assert.equal(rowsOf(ranger, "Hunt Prey").length, 1);
+    assert.equal(rowsOf(ranger, "Hunter's edge: Precision").length, 1);
+
+    // featureMechanics takes the three new keys, and the keys stay one to a fight
+    for (const [key, entry] of [
+      ["reactiveStrike", entryOf("classes", "fighter")],
+      ["huntPrey", entryOf("classes", "ranger")],
+      ["precisionEdge", entryOf("advancement", "ranger-01-edge-precision")],
+    ])
+      assert.deepEqual(featureMechanics({ [key]: true }, "x"), entry.mechanics, key);
+    assert.throws(() => featureMechanics({ huntPrey: true, precisionEdge: true }, "x"), /x/u);
+
+    // a class source or a subclass pick with a fight key the generator doesn't know stops the build
+    const bad = (change) => async () => {
+      const odd = await mkdtemp(join(temp, "odd-fight-"));
+      await cp(sourceDir, odd, { recursive: true });
+      const path = join(odd, "classes.json");
+      const classes = JSON.parse(await readFile(path, "utf8"));
+      change(classes);
+      await writeFile(path, JSON.stringify(classes));
+      await buildPackage({ sourceDir: odd, packageRoot: join(temp, "odd-fight-out") });
+    };
+    await assert.rejects(
+      bad((classes) => (classes.entries.find((each) => each.id === "fighter").fight = { nothing: true })),
+      /fighter.*"nothing"/u,
+    );
+    await assert.rejects(
+      bad((classes) => (classes.entries.find((each) => each.id === "ranger").edges[0].fight = { nothing: true })),
+      /ranger.*flurry.*"nothing"/u,
     );
   }
 

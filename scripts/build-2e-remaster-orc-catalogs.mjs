@@ -394,6 +394,7 @@ function classEntry(source, skillLabels, classFeats, featFlags) {
     id,
     label,
     summary,
+    ...(source.fight ? { mechanics: featureMechanics(source.fight, `classes.json entry ${id}`) } : {}),
     filters: {
       key: keyAbility.map(attribute),
       hp,
@@ -875,6 +876,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
             summary: wholeSentences(option.text),
             filters: { kind: "choice", level: 1, ...filters },
             grants: subclassGrants(id, family, option, classFeats, featFlags),
+            ...(option.fight ? { mechanics: featureMechanics(option.fight, `${id} ${family} "${option.id}"`) } : {}),
             rows: [feature("class", { name: `${noun}: ${option.label}`, text: option.text })],
           }),
         );
@@ -1115,6 +1117,29 @@ const FEATURE_FIGHTS = {
   // A reaction to a melee hit: the shield goes up in time to count against that blow. This form is for a shield
   // of +2; a buckler's +1 is its variant below, and each is usable only with its own kind of shield.
   reactiveShield: () => reactiveShieldWay("shield_raised", { atLeast: 2 }),
+  // The fighter's class feature: its holder gets a Reactive Strike budget of one a round, shared with the one
+  // reaction (reactive_strike in rules.json), and the fight offers a Strike when a foe leaves their reach. The other
+  // triggers (a manipulate action, a ranged attack) stay text.
+  reactiveStrike: () => ({ kind: "utility", keepsOn: ["reactive_strike"] }),
+  // The ranger's class feature: one action names an opponent the prey, for the rest of the fight. Its Seek and Track
+  // bonuses stay text.
+  huntPrey: () => ({
+    kind: "debuff",
+    targets: "enemy",
+    range: 1000,
+    budget: "actions",
+    applies: [{ condition: "hunted", duration: "until-dispelled" }],
+  }),
+  // The Precision edge: the first hit each turn on the prey adds 1d8, a second die from 11th level and a third from
+  // 19th (the derived values are the levels past 10 and past 18).
+  precisionEdge: () => ({
+    kind: "utility",
+    keepsOn: [
+      "precision_1",
+      { condition: "precision_2", when: { derived: "precision_from_11" } },
+      { condition: "precision_3", when: { derived: "precision_from_19" } },
+    ],
+  }),
 };
 function reactiveShieldWay(condition, bounds) {
   return {

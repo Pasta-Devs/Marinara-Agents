@@ -2884,6 +2884,21 @@
         "section": "about"
       },
       {
+        "$comment": "A ranger's Precision edge adds a second die from 11th level and a third from 19th: each die's condition is kept on while its level less the level it starts at reads above 0.",
+        "id": "precision_from_11",
+        "label": "Levels past 10",
+        "op": "sum",
+        "of": [{ "field": "level" }, { "const": -10 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "precision_from_19",
+        "label": "Levels past 18",
+        "op": "sum",
+        "of": [{ "field": "level" }, { "const": -18 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "$comment": "Untrained Improvisation: an untrained skill check adds the level less 2, less 1 from 5th level, and the whole level from 7th. Each skill's untrained rule adds this; it reads no skill, as the Engine requires.",
         "id": "improvisation_step",
         "label": "Untrained Improvisation step",
@@ -9500,7 +9515,12 @@
         { "id": "shielded", "label": "Shielded" },
         { "id": "shield_raised", "label": "Shield raised", "pickable": false },
         { "id": "shield_raised_buckler", "label": "Buckler raised", "pickable": false },
-        { "id": "shield_block", "label": "Shield Block", "pickable": false }
+        { "id": "shield_block", "label": "Shield Block", "pickable": false },
+        { "id": "reactive_strike", "label": "Reactive Strike", "pickable": false },
+        { "id": "hunted", "label": "Hunted", "pickable": false },
+        { "id": "precision_1", "label": "Precision", "pickable": false },
+        { "id": "precision_2", "label": "Precision (11th level)", "pickable": false },
+        { "id": "precision_3", "label": "Precision (19th level)", "pickable": false }
       ]
     },
     "builder": {
@@ -10364,12 +10384,14 @@
     "economy": {
       "budgets": [
         { "id": "actions", "label": "Action", "per": "turn", "count": 3 },
-        { "id": "reaction", "label": "Reaction", "per": "turn", "count": 1 }
+        { "id": "reaction", "label": "Reaction", "per": "turn", "count": 1 },
+        { "id": "reactive_strike", "label": "Reactive Strike", "per": "turn", "count": 0 }
       ],
       "movement": { "derived": "speed_total" },
       "movementCosts": { "budget": "actions" }
     },
     "distance": { "label": "ft", "perCell": 5 },
+    "opportunity": { "budget": "reactive_strike" },
     "standard": ["ready"],
     "standardCosts": { "ready": 2 },
     "readying": { "budget": "reaction" },
@@ -10534,6 +10556,26 @@
             "minus": true
           }
         ]
+      },
+      {
+        "$comment": "Reactive Strike is held by the fighter's class entry: it gives its holder one Reactive Strike a round, and a turn has one reaction between it and Shield Block.",
+        "condition": "reactive_strike",
+        "budgets": [{ "budget": "reactive_strike", "flat": 1 }],
+        "exclusive": ["reactive_strike", "reaction"]
+      },
+      { "condition": "hunted" },
+      {
+        "$comment": "Precision: one 1d8 on the first hit each turn on the prey the hunter named; the second and third dice are kept on from 11th and 19th level.",
+        "condition": "precision_1",
+        "modifiers": [{ "to": "damage", "dice": "1d8", "targetHoldsFromSelf": ["hunted"], "oncePer": "own-turn" }]
+      },
+      {
+        "condition": "precision_2",
+        "modifiers": [{ "to": "damage", "dice": "1d8", "targetHoldsFromSelf": ["hunted"], "oncePer": "own-turn" }]
+      },
+      {
+        "condition": "precision_3",
+        "modifiers": [{ "to": "damage", "dice": "1d8", "targetHoldsFromSelf": ["hunted"], "oncePer": "own-turn" }]
       }
     ],
     "checks": [

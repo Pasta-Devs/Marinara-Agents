@@ -418,6 +418,7 @@
       },
       "id": "fighter",
       "label": "Fighter",
+      "mechanics": { "keepsOn": ["reactive_strike"], "kind": "utility" },
       "rows": [
         {
           "list": "training",
@@ -539,6 +540,13 @@
       },
       "id": "ranger",
       "label": "Ranger",
+      "mechanics": {
+        "applies": [{ "condition": "hunted", "duration": "until-dispelled" }],
+        "budget": "actions",
+        "kind": "debuff",
+        "range": 1000,
+        "targets": "enemy"
+      },
       "rows": [
         {
           "list": "training",

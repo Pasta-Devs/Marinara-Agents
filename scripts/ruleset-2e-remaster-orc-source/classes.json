@@ -360,6 +360,7 @@
       "classDc": "trained",
       "spellcasting": null,
       "grantsFeats": ["shield-block"],
+      "fight": { "reactiveStrike": true },
       "features": [
         {
           "name": "Reactive Strike",
@@ -445,6 +446,7 @@
       "classDc": "trained",
       "spellcasting": null,
       "spellRank": "trained",
+      "fight": { "huntPrey": true },
       "edges": [
         {
           "id": "flurry",
@@ -453,6 +455,7 @@
         },
         {
           "id": "precision",
+          "fight": { "precisionEdge": true },
           "label": "Precision",
           "text": "The first time each round that you hit your prey, you deal extra precision damage: 1d8, 2d8 from 11th level and 3d8 from 19th. A creature with no vital organs or weak points takes none. From 17th level your second hit on your prey each round adds 1d8 as well; from 19th that second hit adds 2d8 and your third hit adds 1d8."
         },
