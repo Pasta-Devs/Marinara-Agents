@@ -1,5 +1,13 @@
 # 2e Remaster (ORC)
 
+## 0.7.0 - 2026-12-18
+
+- Spells cast in fights: 59 of them, cantrips, focus spells and spells of ranks 1 to 5, with spell attacks, saves against the spell DC, slots, Focus Points and heightening from a higher slot. The rest stay text.
+- Casting is 5e style for now: a fight offers cantrips, focus spells and spells ticked Prepared, from any slot of their rank or higher. A bard's repertoire comes in ticked. Tick a bard's muse spell, spells added from the Spells list's picker, and spells a feat grants, which come in unticked.
+- Opponents the Game Master invents never cast spells, boss or not.
+- For the Game Master: give every opponent a creature type, since Heal and Harm read it, and run what MODELING.md lists as left out.
+- A chat moving to version 7 keeps its spell rows unticked: tick each spell and focus spell to cast. A bard's spells from the old Spells step drop when the builder reopens; pick them again at Spell repertoire.
+
 ## 0.6.0 - 2026-12-17
 
 - Fights follow the 2e rules: three actions and a reaction a turn, walking costs an action, and Initiative is Perception.

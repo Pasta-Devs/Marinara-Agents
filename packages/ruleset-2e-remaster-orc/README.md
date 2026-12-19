@@ -2,14 +2,14 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
-book" below means the Remaster's Player Core. This version (0.6.0) covers checks, the character sheet, rests, the core book's ancestries,
-heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, its weapons, armor, shields and gear, Armor Class, a guided builder, and fights by the 2e rules. Spells
-and the dying rule are not run in a fight yet.
+book" below means the Remaster's Player Core. This version (0.7.0) covers checks, the character sheet, rests, the core book's ancestries,
+heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, its weapons, armor, shields and gear, Armor Class, a guided builder, and fights by the 2e rules, in which
+59 spells of ranks up to 5 are cast. The dying rule is not run in a fight yet.
 
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
 and no restart is needed after install.
 
-**Requires** an Engine with Capability API 1.864, which is Engine `staging` until the next release.
+**Requires** an Engine with Capability API 1.874, which is Engine `staging` until the next release.
 Older Engines refuse the manifest and cannot install it. The package is listed for Engine `staging` users only while it is
 being tested.
 
@@ -70,7 +70,7 @@ type a class's features row by row. This package ships ten:
 | Classes           | 8       | Features, Weapon and armor training | `catalogs/classes.json`     |
 | Class advancement | 233     | Features, Weapon and armor training | `catalogs/advancement.json` |
 | Feats             | 1031    | Features, Languages, skills         | `catalogs/feats.json`       |
-| Spells            | 491     | Spells                              | `catalogs/spells.json`      |
+| Spells            | 512     | Spells                              | `catalogs/spells.json`      |
 | Weapons           | 85      | Inventory                           | `catalogs/weapons.json`     |
 | Armor and shields | 16      | Inventory                           | `catalogs/armor.json`       |
 | Gear and services | 141     | Inventory                           | `catalogs/gear.json`        |
@@ -99,7 +99,8 @@ type a class's features row by row. This package ships ten:
   61 ranger, 81 rogue, 39 witch and 44 wizard.
 - **Spells**: the core book's 25 cantrips, 300 spells of ranks 1 to 10, 19 rituals and the 147 focus
   spells of its classes (19 bard, 74 cleric, 9 druid, 11 ranger, 20 witch and 14 wizard). Each fills
-  one row of the Spells list.
+  one row of the Spells list. 59 of them cast in a fight, and 21 more entries are the versions a fight
+  offers for a spell cast with 1 to 3 actions or at more than one kind of target.
 - **Weapons**: 81 simple, martial and advanced weapons and 4 kinds of ammunition, each with
   its price, Bulk, hands, damage, range and traits. Every weapon but the heavy crossbow, shield boss
   and shield spikes is a Strike in a fight.
@@ -202,7 +203,8 @@ rank the class casts at its level: rank 1 at 1st level, rank 2 at 3rd and one mo
 - **Prepared.** A fight offers only the spells ticked **Prepared** on the Spells list, plus cantrips
   and focus spells. The bard's Spell repertoire step ticks the spells it picks. A bard's muse spell
   (sure strike, soothe, phantasmal minion or fear) comes in unticked, so tick it once. A wizard,
-  cleric, druid or witch ticks the spells it prepared for the day.
+  cleric, druid or witch ticks the spells it prepared for the day. A spell a feat grants, and any spell
+  added from the Spells list's own picker, comes in unticked too, a bard's included.
 - **How many.** The step does not count how many spells a class knows or prepares at a level. Pick
   the repertoire or spellbook you want, and the spell slots count what you cast.
 - **Spells you already have.** A muse, patron, school, order or feat that gives a focus spell or an
@@ -236,7 +238,8 @@ cannot hold them yet. The main ones:
 - Lore checks, which the Game Master calls as the closest skill.
 - Focus pools past 3 points, and Inspirational Focus refilling the pool on Refocus.
 - A negative Intelligence modifier costing a trained skill.
-- What a spell does. Its row on the Spells list holds the text, and the Game Master applies it.
+- What a spell does outside a fight, and in a fight for a spell that doesn't cast there. Its row on the
+  Spells list holds the text, and the Game Master applies it.
 
 ## Fights
 
@@ -267,13 +270,50 @@ in either style.
   Strikes as its own one-action action, and give it saves near its level's: Grapple, Shove, Trip
   and Demoralize roll against them. Give one that can grab or restrain an Athletics modifier too,
   since Escape rolls against its Athletics DC.
-- **Casters** only Strike for now. The Game Master runs a spell from its text.
-- **At 0 Hit Points** a character is out for the rest of the fight: nothing in a fight heals yet, so
-  the Game Master restores Hit Points once it ends. There is no dying rule in a fight yet
-  (Engine issue Pasta-Devs/Marinara-Engine#11045).
+- **Spells.** Casters cast cantrips, focus spells and the spells ticked **Prepared**. See
+  [Spells in fights](#spells-in-fights).
+- **At 0 Hit Points** a character is out of the fight until healing lifts them above 0. There is no
+  dying rule in a fight yet (Engine issue Pasta-Devs/Marinara-Engine#11045), so the Game Master adds
+  wounded on the sheet once the fight ends.
 
 Fist attacks, cover, Hide, Disarm and Feint are among what the Game Master still runs.
 MODELING.md lists everything a fight runs and what it leaves out.
+
+## Spells in fights
+
+A caster's fight menu shows each spell it can cast now, with the slot or Focus Point it costs. Pick a
+higher slot to heighten a spell that grows by rank: Fireball from a 5th-rank slot deals 10d6. A spell
+attack rolls the sheet's spell attack modifier against Armor Class and counts toward the multiple
+attack penalty, and a save rolls against the sheet's spell DC.
+
+- **What casts.** 59 spells: 11 cantrips, 30 spells of ranks 1 to 5 and 18 focus spells, among them
+  Electric Arc, Fear, Force Barrage, Heal, Harm, Fireball and False Vitality. Each spell's own text
+  says what it does. The rest, along with every spell of rank 6 or higher, rituals, summons and
+  counteracting, stay text for the Game Master to run.
+- **Prepared.** A fight offers cantrips, focus spells and the spells ticked **Prepared** on the Spells
+  list. 2e fills each slot with one spell at daily preparations; the Engine can't hold that yet, so
+  this package plays prepared casting the way 5e does. A wizard, cleric, druid or witch ticks the
+  spells readied for the day, then casts any of them from any slot of the spell's rank or higher while
+  slots last.
+- **What to tick yourself.** A bard's repertoire comes in ticked, but tick a bard's muse spell, a spell
+  a feat grants (an ancestry feat's innate spell, for one) and any spell added from the Spells list's
+  own picker.
+- **Versions.** A spell cast with 1 to 3 actions shows once for each count, such as **Force Barrage (2
+  actions)**. Heal and Harm show a version for each kind of target: Heal mends an ally and burns the
+  undead. Their 3-action area version is the Game Master's.
+- **Areas.** On the **Tactical** board an area reaches whoever stands in it.
+- **Opponents never cast.** An opponent the Game Master invents gets no spells, boss or not. A spell
+  named for one is dropped, and the fight says so.
+- **A ranger's warden spells** use Wisdom for their attack and DC.
+
+MODELING.md names what each spell leaves to the Game Master, grouped by cause.
+
+## Sheets made before 0.7.0
+
+A spell row made before 0.7.0 has no **Prepared** tick, and a fight offers only ticked rows. Tick each
+spell and focus spell the character should cast; reopening the builder doesn't tick them. A bard's
+spells picked at the old **Spells** step drop from the sheet when the builder reopens: pick them again
+at **Spell repertoire**, and they come in ticked.
 
 ## Sheets made before 0.6.0
 

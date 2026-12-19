@@ -8118,13 +8118,14 @@ try {
 
   // the package asks for the Capability API its keys need: takesAll (1.766), unansweredAtDefault (1.788), items (1.791),
   // condition values and kinds (1.860), contests against the target's own DC (1.862), the threat scale's wildLevels
-  // (1.863) and walking that costs an action (1.864)
+  // (1.863), walking that costs an action (1.864), and a spell list closed to invented opponents and extra
+  // targets every few ranks (1.874)
   const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
-  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 864 });
+  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 874 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
   // (the first release shipped version 1); the sheet layout only gained fields, so its version stays
-  assert.equal(definition.version, 6);
+  assert.equal(definition.version, 7);
   assert.equal(definition.sheet.version, 1);
 
   // coined language names are reserved; the catalogs use plain names
