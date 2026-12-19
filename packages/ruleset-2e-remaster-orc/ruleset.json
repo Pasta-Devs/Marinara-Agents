@@ -8605,6 +8605,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "slots_total",
+        "label": "Spell slots in all",
+        "op": "sum",
+        "of": [
+          { "field": "slots_1_max" },
+          { "field": "slots_2_max" },
+          { "field": "slots_3_max" },
+          { "field": "slots_4_max" },
+          { "field": "slots_5_max" },
+          { "field": "slots_6_max" },
+          { "field": "slots_7_max" },
+          { "field": "slots_8_max" },
+          { "field": "slots_9_max" },
+          { "field": "slots_10_max" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "focus_feats_1",
         "label": "Focus feats held, group 1",
         "op": "sum",
@@ -9658,6 +9676,30 @@
           "countFrom": { "derived": "advanced_domain_spells_count" },
           "filters": { "kind": "focus", "step": "advanced_domain_spells" },
           "when": { "field": "feat_advanced_domain" }
+        },
+        {
+          "$comment": "Mark the spells prepared for the day, up to one per spell slot the character has. A fight offers the marked spells, cantrips and focus spells; a marked spell casts from any slot of its rank or higher.",
+          "id": "prepared",
+          "label": "Prepared spells",
+          "kind": "mark",
+          "list": "spells",
+          "column": "prepared",
+          "where": { "kind": "spell" },
+          "countFrom": { "derived": "slots_total" },
+          "when": { "derived": "has_prepared_spells" }
+        },
+        {
+          "$comment": "A bard's repertoire comes in prepared; this marks the one spell a grant writes unprepared, the muse's spell.",
+          "id": "granted_prepared",
+          "label": "Prepared spells",
+          "kind": "mark",
+          "list": "spells",
+          "column": "prepared",
+          "where": { "kind": "spell" },
+          "countFrom": {
+            "listSum": { "list": "spells", "count": true, "where": { "column": "kind", "equals": "spell" } }
+          },
+          "when": { "derived": "is_class_bard" }
         },
         { "id": "gear", "label": "Gear", "kind": "startingGear", "strict": true },
         {

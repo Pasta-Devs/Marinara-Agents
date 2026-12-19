@@ -3150,6 +3150,45 @@ function spellParts(sourceSpells, context, definition, tools) {
         when: { field: featField(feat) },
       };
     }),
+    // Prepared marks the spells a fight offers. A prepared caster marks up to one spell per spell slot it has
+    // (the Engine has no slot-by-slot preparation, so a marked spell casts from any slot of its rank or higher). The
+    // repertoire already stamps a bard's picks, so the bard's own step, uncapped, is for the rows a grant writes
+    // unprepared, such as the muse's spell. Cantrips are always offered and focus spells come in prepared, so only
+    // spells are offered. Marks come after every step that writes a spell row.
+    {
+      $comment:
+        "Mark the spells prepared for the day, up to one per spell slot the character has. A fight offers the marked spells, cantrips and focus spells; a marked spell casts from any slot of its rank or higher.",
+      id: "prepared",
+      label: "Prepared spells",
+      kind: "mark",
+      list: "spells",
+      column: "prepared",
+      where: { kind: "spell" },
+      countFrom: add({
+        id: "slots_total",
+        label: "Spell slots in all",
+        op: "sum",
+        of: Array.from({ length: 10 }, (_, rank) => ({ field: `slots_${rank + 1}_max` })),
+      }),
+      when: hasPreparedSpells,
+    },
+    ...(spontaneousGate.length === 1
+      ? [
+          {
+            $comment:
+              "A bard's repertoire comes in prepared; this marks the one spell a grant writes unprepared, the muse's spell.",
+            id: "granted_prepared",
+            label: "Prepared spells",
+            kind: "mark",
+            list: "spells",
+            column: "prepared",
+            where: { kind: "spell" },
+            // no cap: as many as the spell rows the sheet holds
+            countFrom: { listSum: { list: "spells", count: true, where: { column: "kind", equals: "spell" } } },
+            when: spontaneousGate[0],
+          },
+        ]
+      : []),
   ];
   return { entries, steps };
 }

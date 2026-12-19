@@ -148,17 +148,17 @@ function itemStat(items, spec) {
  * `countFrom`, `quotas`, a plain `stamp`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
  * outright training and rows, entries of another catalog added outright (rows only), and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
- * `held`, `countFrom`, `onDuplicate: "replace"`), `exclusiveDefault`, and a `startingGear` step's offer (the gear whose
+ * `held`, `countFrom`, `onDuplicate: "replace"`), `exclusiveDefault`, `mark` steps (`where` and `countFrom`), and a `startingGear` step's offer (the gear whose
  * `fits` reads true, plus gear without `fits`, when the step is `strict`; every gear otherwise). Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
  * own choices `step//choiceId`. Anything else it refuses.
  *
- * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices }`. Returns
+ * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices, marks: { stepId: [catalogRef] } }`. Returns
  * `{ build: { level, abilities, ranks, fields, rows }, abilitySlots, trainedSlots, offers, visible, known }`.
  */
 export function applyBuilder(definition, catalogs, state) {
   const { sheet, resolution } = definition;
   const steps = sheet.builder?.steps ?? fail("the sheet has no guided builder");
-  const known = new Set(["catalog", "fields", "abilities", "trained", "startingGear"]);
+  const known = new Set(["catalog", "fields", "abilities", "trained", "startingGear", "mark"]);
   for (const step of steps) if (!known.has(step.kind)) fail(`the builder restatement cannot run a "${step.kind}" step`);
   const rank = (tier) => resolution.proficiencyTiers.findIndex((each) => each.id === tier);
   const skillIds = new Set([...sheet.skills, ...(sheet.saves ?? [])].map((each) => each.id));
@@ -404,13 +404,29 @@ export function applyBuilder(definition, catalogs, state) {
         trainedSlots.push({ key: `${key}/replacement`, count: duplicates.length, chosen: replacement });
       }
     }
+    // Mark steps: a row a catalog wrote on the step's list, matching its `where`, is offered by its ref; the marks
+    // stored for the step that are offered, the earliest first and no more than its count, tick the column.
+    for (const step of steps) {
+      if (step.kind !== "mark" || !visible.includes(step.id)) continue;
+      const matches = (row) =>
+        Object.entries(step.where ?? {}).every(([id, want]) =>
+          typeof want === "object" ? row.values[id] >= want.atLeast : row.values[id] === want,
+        );
+      const rows = build.rows.filter((row) => row.list === step.list && row._catalog && matches(row));
+      offers[step.id] = [...new Set(rows.map((row) => row._catalog))];
+      const count = step.countFrom ? Math.max(0, Math.floor(read(step.countFrom))) : step.max;
+      const marked = [...new Set(state.marks?.[step.id] ?? [])].filter((ref) => offers[step.id].includes(ref));
+      for (const ref of marked.slice(0, count))
+        for (const row of rows) if (row._catalog === ref) row.values = { ...row.values, [step.column]: true };
+    }
     const heldNow = new Map([...picks].map(([id, entries]) => [id, new Set(entries.map((entry) => entry.id))]));
     // What each step offers as already known: an entry whose rows are on the sheet by its own mark (a spell a
     // school grants), as the Engine's rulesetBuilderEntryHeld reads it.
     const known = Object.fromEntries(
-      Object.entries(offers).map(([stepId, ids]) => {
+      Object.entries(offers).flatMap(([stepId, ids]) => {
         const { catalog } = steps.find((step) => step.id === stepId);
-        return [stepId, ids.filter((id) => build.rows.some((row) => row._catalog === `${catalog}/${id}`))];
+        if (!catalog) return [];
+        return [[stepId, ids.filter((id) => build.rows.some((row) => row._catalog === `${catalog}/${id}`))]];
       }),
     );
     return { build, abilitySlots, trainedSlots, offers, visible, known, held: heldNow };

@@ -591,6 +591,8 @@ try {
       "witch_hex",
       "domain_spells",
       "advanced_domain_spells",
+      "prepared",
+      "granted_prepared",
       "gear",
       "skills",
     ],
@@ -4925,6 +4927,8 @@ try {
       "repertoire",
       "domain_spells",
       "advanced_domain_spells",
+      "prepared",
+      "granted_prepared",
       "gear",
       "skills",
     ]);
@@ -5239,8 +5243,8 @@ try {
     // with armor_rank, feat_armor_proficiency_heavy, feat_unburdened_iron and the four weapon ranks
     assert.equal(fields.length, 239);
     assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
-    // with the Spells, Repertoire, Domain spells, Advanced domain spells, Witch hex and Gear steps
-    assert.equal(definition.sheet.builder.steps.length, 26);
+    // with the Spells, Repertoire, Domain spells, Advanced domain spells, Witch hex, both Prepared spells and Gear steps
+    assert.equal(definition.sheet.builder.steps.length, 28);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
     assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
@@ -6231,6 +6235,44 @@ try {
     assert.equal(preparedOf(plainBard, "Sure Strike"), false, "the muse spell is ticked by hand");
     assert.equal(preparedOf(plainBard, "Courageous Anthem"), true);
     assert.equal(preparedOf(plainBard, "Counter Performance"), true);
+    // the bard's own Prepared spells step offers the rows a grant writes unprepared, and ticks the muse spell
+    const markedBard = make({
+      fields: { level: 1 },
+      picks: { ancestry: ["human"], class: ["bard"], advancement: ["bard-01-muse-enigma"] },
+      marks: { granted_prepared: ["spells/sure-strike"] },
+    });
+    assert.ok(markedBard.visible.includes("granted_prepared") && !markedBard.visible.includes("prepared"));
+    assert.ok(markedBard.offers.granted_prepared.includes("spells/sure-strike"));
+    assert.equal(preparedOf(markedBard, "Sure Strike"), true, "the muse spell is ticked at the mark step");
+    // a prepared caster's Prepared spells step offers spells only (no cantrip, no focus spell) and ticks no more
+    // than the spell slots the sheet has
+    {
+      const picked = ["fear", "force-barrage", "mystic-armor", "sleep", "grease"];
+      const wizard = make({
+        fields: { level: 1 },
+        picks: {
+          ancestry: ["human"],
+          class: ["wizard"],
+          advancement: ["wizard-01-school-battle-magic"],
+          spells: ["electric-arc", ...picked],
+        },
+        marks: { prepared: ["spells/electric-arc", "spells/force-bolt", ...picked.map((id) => `spells/${id}`)] },
+      });
+      const slots = derivedOf(wizard).get("slots_total");
+      assert.ok(slots > 0 && slots < picked.length, `a 1st-level wizard has ${slots} slots`);
+      assert.deepEqual(
+        wizard.offers.prepared,
+        picked.map((id) => `spells/${id}`),
+      );
+      const ticked = wizard.build.rows.filter(
+        (row) => row.list === "spells" && row.values.kind === "spell" && row.values.prepared,
+      );
+      assert.deepEqual(
+        ticked.map((row) => row._catalog),
+        picked.slice(0, slots).map((id) => `spells/${id}`),
+      );
+      assert.ok(!wizard.visible.includes("granted_prepared"));
+    }
     {
       const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
       const readme = await readFile(join(committedRoot, "README.md"), "utf8");
@@ -6776,7 +6818,7 @@ try {
       },
     );
     const stepIds = gDef.sheet.builder.steps.map((step) => step.id);
-    assert.deepEqual(stepIds.slice(-3), ["advanced_domain_spells", "gear", "skills"]);
+    assert.deepEqual(stepIds.slice(-4), ["prepared", "granted_prepared", "gear", "skills"]);
     // an item entry: its item block, with the armor helper stats the generator works out
     const plate = itemOf("fx-full-plate");
     assert.equal(plate.summary, "Fixture full plate, for the tests.");
@@ -7011,7 +7053,7 @@ try {
       assert.equal(fields.length, 239);
       assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
       assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
-      assert.equal(steps, 26);
+      assert.equal(steps, 28);
       assert.equal(gDef.catalogs.length, 10);
       assert.ok(rulesetBytes < 524288);
     }
@@ -7626,7 +7668,7 @@ try {
     const wizardOffers = make(wizardAt(1)).offers.gear;
     assert.deepEqual(wizardOffers, ["wizard_kit", "buy_your_own"]);
     assert.deepEqual(make(fighterAt(1)).offers.gear, ["fighter_kit", "buy_your_own"]);
-    assert.equal(definition.sheet.builder.steps.length, 26, "gear budgets: 26 steps");
+    assert.equal(definition.sheet.builder.steps.length, 28, "gear budgets: 28 steps");
   }
 
   // ── the battle block ──
