@@ -100,7 +100,8 @@ test("installed Calls package stays responsive when browser blocks voice playbac
           voiceMode: "single",
           voiceAssignments: [],
           progressivePlayback: false,
-          callAudioEnabled: false,
+          callAudioEnabled: true,
+          callAudioInputMode: "local_whisper",
         },
       }),
     );
@@ -154,7 +155,90 @@ test("installed Calls package stays responsive when browser blocks voice playbac
     expect((await readProof()).plays).toBe(before.plays);
     await page.screenshot({ path: info.outputPath("calls-blocked-playback-responsive.png") });
     if (isMobile) await page.getByRole("button", { name: "Close call chat", exact: true }).click();
+    // Use a silent Web Audio track so the installed package exercises capture without a real microphone.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "mediaDevices", {
+        configurable: true,
+        value: {
+          getUserMedia: async ({ audio }: MediaStreamConstraints) => {
+            const context = new AudioContext();
+            const stream = context.createMediaStreamDestination().stream;
+            const track = stream.getAudioTracks()[0]!;
+            const fixture = window as unknown as {
+              captures: { track: MediaStreamTrack; audio: unknown }[];
+              grant?: () => void;
+            };
+            (fixture.captures ??= []).push({ track, audio });
+            if (fixture.captures.length === 2)
+              await new Promise<void>((resolve) => {
+                fixture.grant = resolve;
+              });
+            return stream;
+          },
+        },
+      });
+    });
+    const tracks = () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { captures?: { track: MediaStreamTrack }[] }).captures?.map(
+            ({ track }) => track.readyState,
+          ) ?? [],
+      );
+    const controls = page.getByRole("button", { name: /Character volume:/ });
+    await controls.click();
+    const timeout = page.getByRole("slider", { name: /End turn after silence/ });
+    await expect(timeout).toHaveValue("3");
+    await timeout.fill("7");
+    await page.getByLabel("Noise suppression").uncheck();
+    await page.getByLabel("Pause mic during replies").check();
+    await page.getByRole("slider", { name: /Resume after/ }).fill("0.8");
+    await page.getByLabel("Push to talk").check();
+    await page.getByLabel("Hold key or mic button").selectOption("B");
+    await page.screenshot({ path: info.outputPath("calls-microphone.png") });
+    await controls.click();
+    const mic = page.getByRole("button", { name: "Hold to talk (B)" });
+    await expect(mic).toBeVisible();
+    if (isMobile) await page.getByRole("button", { name: "Open call chat", exact: true }).click();
+    await input.fill("");
+    await input.press("b");
+    await expect(input).toHaveValue("b");
+    expect(await tracks()).toEqual([]);
+    if (isMobile) await page.getByRole("button", { name: "Close call chat", exact: true }).click();
+    await mic.focus();
+    await page.keyboard.press("Control+b");
+    expect(await tracks()).toEqual([]);
+    await page.keyboard.down("b");
+    await expect.poll(tracks).toEqual(["live"]);
+    expect(
+      await page.evaluate(() => (window as unknown as { captures: { audio: unknown }[] }).captures[0]!.audio),
+    ).toMatchObject({ echoCancellation: true, noiseSuppression: false });
+    // A modifier or layout change can change the released letter without changing the physical key.
+    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keyup", { key: "ß", code: "KeyB" })));
+    await expect.poll(tracks).toEqual(["ended"]);
+    await page.keyboard.up("b");
+    await page.keyboard.down("b");
+    await expect.poll(tracks).toEqual(["ended", "live"]);
+    await page.keyboard.up("b");
+    await page.evaluate(() => (window as unknown as { grant: () => void }).grant());
+    await expect.poll(tracks).toEqual(["ended", "ended"]);
+    await page.keyboard.down("b");
+    await expect.poll(tracks).toEqual(["ended", "ended", "live"]);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await expect.poll(tracks).toEqual(["ended", "ended", "ended"]);
+    await page.keyboard.up("b");
+    const box = (await mic.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect.poll(tracks).toEqual(["ended", "ended", "ended", "live"]);
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+    await expect.poll(tracks).toEqual(["ended", "ended", "ended", "ended"]);
+    await page.keyboard.down("b");
+    await expect.poll(tracks).toEqual(["ended", "ended", "ended", "ended", "live"]);
     await page.getByRole("button", { name: "End call", exact: true }).click();
+    await expect.poll(tracks).toEqual(["ended", "ended", "ended", "ended", "ended"]);
+    await page.keyboard.up("b");
     await expect.poll(() => ended).toBe(true);
     await expect(input).toHaveCount(0);
   } finally {

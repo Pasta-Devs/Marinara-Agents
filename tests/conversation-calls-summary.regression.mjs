@@ -86,7 +86,7 @@ assert.deepEqual(buildCallSummaryCompletionOptions(selected.model), {
 
 const packageRoot = join(repoRoot, "packages/conversation-calls");
 const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));
-assert.equal(manifest.version, "1.5.0");
+assert.equal(manifest.version, "1.6.0");
 assert.equal(manifest.engine.min, "2.5.3");
 // Calls keeps its files in the Engine's package folder (Capability API 1.866) and copies the two old folders in once.
 // It reads avatars through api.media (1.867).
