@@ -1,5 +1,20 @@
 # Quartermaster changelog
 
+## 0.3.2 — 2026-12-19
+- Build Wardrobe keeps each chat's waiting result apart, and a review left open while the chat
+  changed is added only to its own chat.
+- Between outfits made of the same items, the one equipped or saved most recently stays marked.
+- With "replace persona's real avatar on equip" on, saving or updating an outfit and the agent
+  equipping one change the avatar too, and a portrait that can't be read brings back the persona's
+  own avatar.
+
+## 0.3.1 — 2026-12-18
+- Build Wardrobe keeps its result if you close the dock while it works; the review opens by itself.
+- Only one outfit shows as equipped when several share the same items, and the appearance feed and
+  the avatar swap follow the same one.
+- Item and outfit names sit on their own row, so long names are readable. Click, tap, Enter or
+  Space unfolds a long name.
+
 ## 0.3.0 — 2026-12-18 [quiet]
 - With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
   portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into

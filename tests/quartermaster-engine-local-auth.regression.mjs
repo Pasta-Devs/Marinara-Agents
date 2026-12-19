@@ -70,6 +70,7 @@ async function startQuartermaster({
     Object.entries(inventory).map(([id, data]) => [id, { id, revision: 1, data: structuredClone(data) }]),
   );
   const routes = new Map();
+  const services = new Map();
   const { activate } = await import("../packages/quartermaster/server.mjs");
   const release = await activate({
     api: {
@@ -95,8 +96,9 @@ async function startQuartermaster({
           return files.adoptLegacyFolder(...args);
         },
       },
-      registerService: () => {
+      registerService: (key, service) => {
         log.push("service");
+        services.set(key, service);
         return () => {};
       },
       registerPromptContext: () => {
@@ -120,7 +122,7 @@ async function startQuartermaster({
         : { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } };
     return handler(new Request("http://127.0.0.1/api/quartermaster", init), { params });
   }
-  return { call, release, documents };
+  return { call, release, documents, services };
 }
 
 async function generateItemImage(dataDir) {
@@ -399,6 +401,67 @@ test("replace persona's real avatar on equip saves the portrait's copy through a
     assert.equal(lastCopy(), null);
     qm.release();
     assert.deepEqual((await readdir(dataDir)).sort(), ["gallery", "package-data"], "nothing in the Engine's folders");
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("the persona avatar follows a newly saved outfit and the agent's equip, and an unreadable portrait never leaves it on a removed copy", async () => {
+  const { dataDir } = await legacyDataFolder();
+  try {
+    const files = fakeFiles(dataDir);
+    const media = fakeMedia();
+    const original = "/api/avatars/file/aria.png";
+    const persona = { name: "Aria", avatarPath: original };
+    const inventory = {
+      "c:persona": {
+        items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
+        outfits: [
+          { id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" },
+          { id: "ghost", name: "Ghost", slots: { head: "hat" }, portraitFile: "ghost-1.png" },
+        ],
+        replaceRealAvatarOnEquip: true,
+      },
+    };
+    const qm = await startQuartermaster({
+      files,
+      media,
+      inventory,
+      chats: { c: { id: "c", personaId: "aria", metadata: {} } },
+      resources: {
+        listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
+        updatePersona: async (_id, patch) => Object.assign(persona, patch),
+      },
+    });
+    const ok = async (response) => assert.equal(response.status, 200, await response.clone().text());
+    const equip = (outfitId) =>
+      qm.call("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/equip", { ...CHAT, outfitId }).then(ok);
+
+    await equip("travel");
+    const [travelUrl] = media.saved.keys();
+    assert.equal(persona.avatarPath, travelUrl);
+
+    // Saved from the same items, the new outfit is the one worn; it has no portrait yet.
+    await ok(await qm.call("POST", "/inventory/:chatId/:ownerId/outfits", CHAT, { name: "Twin" }));
+    assert.equal(persona.avatarPath, original, "the avatar follows the outfit the dock marks");
+    assert.deepEqual(media.removed, [travelUrl]);
+
+    await equip("travel");
+    const [againUrl] = media.saved.keys();
+    // Ghost's portrait file is missing: the persona's own avatar comes back, not a removed copy.
+    await equip("ghost");
+    assert.equal(persona.avatarPath, original);
+    assert.ok(media.removed.includes(againUrl));
+    assert.equal(qm.documents.get("c:persona").data.lastAvatarNpcFile, null);
+
+    // The tracker agent equips Travel (tag A) during a turn: the avatar follows it too.
+    await qm.services.get("agent-runtime:quartermaster").finalizeResult({
+      context: { chatId: "c", chatMode: "roleplay" },
+      result: { success: true, data: { addItem: [], updateItem: [], removeItem: [], equipOutfit: "A" } },
+    });
+    assert.equal(persona.avatarPath, [...media.saved.keys()].at(-1));
+    assert.equal(media.saved.get(persona.avatarPath), "travel portrait");
+    qm.release();
   } finally {
     await rm(dataDir, { recursive: true, force: true });
   }

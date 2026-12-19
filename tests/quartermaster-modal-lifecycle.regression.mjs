@@ -53,6 +53,7 @@ const QM = {
 const context = vm.createContext({
   QM,
   QM_OWNER_ID: "persona",
+  qmAccessModeShows: (mode) => mode === "userShown" || mode === "agentShown",
   QM_COLOR_SUCCESS: "green",
   QM_COLOR_SUCCESS_FG: "white",
   Error,
@@ -119,9 +120,9 @@ for (const change of ["none", "reopen", "chat", "reset"]) {
         settle = () => (reject ? fail(new Error("Confirmation failed")) : resolve({ summary: "saved" }));
       });
     dock._renderWardrobeBuilderContent = () => renders++;
-    dock._wardrobeSummary = null;
-    dock._wardrobeError = null;
-    dock._wardrobeViewState = "preview";
+    const run = { sheet: dock._wardrobeCurrentSheet(), viewState: "preview", hiddenChoices: {}, summary: null };
+    dock._wardrobeRuns.set(run.sheet, run);
+    dock._wardrobeRun = run;
     const button = element();
     const pending = dock._submitWardrobeConfirm(button);
     if (change === "reopen") dock._closeWardrobeBuilder();
@@ -129,17 +130,30 @@ for (const change of ["none", "reopen", "chat", "reset"]) {
     if (change === "reset") dock._resetCachedNodes();
     settle();
     await pending;
+    // The answer always lands on its own run; only the window still showing it repaints.
     const current = change === "none";
-    assert.equal(dock._wardrobeSummary, current && !reject ? "saved" : null, `${change}: confirmation summary`);
-    assert.equal(
-      dock._wardrobeError,
-      current && reject ? "Confirmation failed" : null,
-      `${change}: confirmation error`,
-    );
-    assert.equal(dock._wardrobeViewState, current && reject ? "error" : "preview");
+    assert.equal(run.summary, reject ? null : "saved", `${change}: confirmation summary`);
+    assert.equal(run.error ?? null, reject ? "Confirmation failed" : null, `${change}: confirmation error`);
+    assert.equal(run.viewState, reject ? "error" : "preview");
     assert.equal(button.disabled, !(current && reject));
     assert.equal(renders, current ? 1 : 0);
   }
+}
+
+// A review left open while the chat changed is never added to the new chat.
+{
+  QM.state.chatId = "chat-a";
+  const run = { sheet: dock._wardrobeCurrentSheet(), viewState: "preview", hiddenChoices: {}, summary: null };
+  dock._wardrobeRuns.set(run.sheet, run);
+  dock._wardrobeRun = run;
+  let confirmed = 0;
+  QM.state.confirmWardrobe = async () => confirmed++;
+  QM.state.chatId = "chat-b";
+  await dock._submitWardrobeConfirm(element());
+  assert.equal(confirmed, 0, "nothing is sent for another chat");
+  assert.equal(dock._wardrobeRuns.get(run.sheet), run, "it waits for its own chat");
+  dock._wardrobeRuns.clear();
+  dock._wardrobeRun = null;
 }
 
 const resetRemoved = [];
@@ -2116,6 +2130,121 @@ await test("the pending popup opens for new changes, stays shut once deferred, a
   api.state.pendingHiddenChanges = [];
   api.state._notify();
   assert.equal(popup.backdrop, null);
+});
+
+await test("only one outfit counts as worn when several match what is equipped", async () => {
+  const server = await startServer();
+  const chat = "chat-active";
+  const wear = (name, slot) => server.addItem(chat, { name, location: `equipped:${slot}`, defaultSlot: slot });
+  // The outfit the server counts as worn, as the appearance macro names it.
+  const worn = async () => {
+    const text = server.appearance(chat);
+    return ["Light", "Full", "Twin"].find((name) => text.includes(name)) ?? null;
+  };
+  await server.settings(chat, { appearanceFeedMode: "outfitName" });
+  const outfitId = async (name) => (await server.get(chat)).outfits.find((outfit) => outfit.name === name).id;
+
+  await wear("Boots", "feet");
+  await wear("Shirt", "head");
+  await server.saveOutfit(chat, { name: "Light" });
+  const coat = (await wear("Coat", "back")).body.items.find((item) => item.name === "Coat");
+  await server.saveOutfit(chat, { name: "Full" });
+  await server.saveOutfit(chat, { name: "Twin" });
+
+  // All three match; Light covers fewer slots, and Twin was the last one saved.
+  assert.equal(await worn(), "Twin");
+  await server.equipOutfit(chat, await outfitId("Full"));
+  assert.equal(await worn(), "Full", "of two outfits made of the same items, the one equipped by name");
+  await server.equipOutfit(chat, await outfitId("Light"));
+  assert.equal(await worn(), "Light");
+  // The coat goes back on: the outfits that include it describe what is worn better.
+  await server.patchItem(chat, coat.id, { location: "equipped:back" });
+  assert.equal(await worn(), "Full");
+  // The order is kept when the newest choice stops matching: of Full and
+  // Twin, the one chosen more recently still wins.
+  await server.equipOutfit(chat, await outfitId("Twin"));
+  await server.equipOutfit(chat, await outfitId("Light"));
+  await server.patchItem(chat, coat.id, { location: "equipped:back" });
+  assert.equal(await worn(), "Twin");
+  await server.equipOutfit(chat, await outfitId("Full"));
+
+  // The dock marks the same single outfit.
+  const sheet = await server.get(chat);
+  const before = { items: QM.state.items, outfits: QM.state.outfits };
+  Object.assign(QM.state, { items: sheet.items, outfits: sheet.outfits });
+  try {
+    const marked = sheet.outfits.filter((outfit) => QM.state.activeOutfit() === outfit);
+    assert.deepEqual(
+      marked.map((outfit) => outfit.name),
+      ["Full"],
+    );
+  } finally {
+    Object.assign(QM.state, before);
+  }
+});
+
+await test("a wardrobe asked for before the dock closed is still there to review", async () => {
+  QM.state.chatId = "chat-a";
+  dock.isOpenFlag = true;
+  dock.wardrobeBuilderBackdrop = null;
+  dock._renderWardrobeBuilderContent = () => {};
+  let opened = 0;
+  const realOpen = dock._openWardrobeBuilder;
+  dock._openWardrobeBuilder = () => opened++;
+  let settle;
+  QM.state.hiddenItemAccess = "userHidden";
+  QM.state.generateWardrobe = () => new Promise((resolve) => (settle = resolve));
+  const realDialog = dock._openDialog;
+  try {
+    dock._wardrobeRuns.clear();
+    dock._wardrobeRun = null;
+    const sheetA = dock._wardrobeCurrentSheet();
+    const pending = dock._submitWardrobeGeneration();
+    dock.close(); // the user shuts the dock while the model is still working
+    // The user moves to chat B, whose hidden items show, and opens Build Wardrobe there.
+    QM.state.chatId = "chat-b";
+    QM.state.hiddenItemAccess = "userShown";
+    dock._openDialog = () => ({ remove() {} });
+    realOpen.call(dock);
+    assert.equal(dock._wardrobeRun, null, "chat B gets an empty form");
+    dock._closeWardrobeBuilder();
+    settle({
+      proposal: { items: [], outfits: [{ name: "Road" }] },
+      hiddenMatches: [{ itemId: "tights" }],
+    });
+    await pending;
+    const runA = dock._wardrobeRuns.get(sheetA);
+    assert.equal(runA.proposal.outfits[0].name, "Road", "chat A's reply is kept");
+    assert.deepEqual(
+      { ...runA.hiddenChoices.tights },
+      { action: "skip", show: false },
+      "Show starts from chat A's setting, not chat B's",
+    );
+    assert.equal(opened, 0, "nothing opens over a closed dock");
+
+    dock._resumeWardrobe();
+    assert.equal(opened, 0, "another chat does not get this chat's wardrobe");
+    QM.state.chatId = "chat-a";
+    dock._resumeWardrobe();
+    assert.equal(opened, 1, "the review opens when the dock next opens on that sheet");
+
+    // With the dock open and only the window closed, the review opens by itself.
+    dock.isOpenFlag = true;
+    const second = dock._submitWardrobeGeneration();
+    dock._closeWardrobeBuilder();
+    settle({ proposal: { items: [], outfits: [] } });
+    await second;
+    assert.equal(opened, 2);
+
+    // Cancel is the end of it.
+    dock._discardWardrobe();
+    dock._resumeWardrobe();
+    assert.equal(opened, 2);
+  } finally {
+    dock._openWardrobeBuilder = realOpen;
+    dock._openDialog = realDialog;
+    dock.isOpenFlag = false;
+  }
 });
 
 await test("each dialog opens in the Engine's Modal, or in its own shell on an Engine without one", async () => {
