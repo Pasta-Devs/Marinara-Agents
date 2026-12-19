@@ -1,5 +1,12 @@
 # 2e Remaster (ORC)
 
+## 0.8.0 - 2026-12-19
+
+- Shields act in fights: Raise a Shield for anyone holding one, Shield Block for fighters, druids, warpriests and whoever takes the feat, and the fighter's Reactive Shield.
+- Class features act too: the fighter's Reactive Strike, the ranger's Hunt Prey and Precision edge, the rogue's Nimble Dodge and the bard's Courageous Anthem. Sneak attack and the other features and feats stay text.
+- For the Game Master: give every opponent's attack a damage type, or Shield Block can't reduce it. MODELING.md names what each feature leaves to you.
+- Sheets made before 0.8.0: a fighter or druid adds Shield Block from the Features list's own picker (the guided builder adds it at the next change made there). Warpriests already have it. A fighter's old row is renamed Shield Block (class text) and can be deleted. The other features work as they are.
+
 ## 0.7.0 - 2026-12-18
 
 - Spells cast in fights: 59 cantrips, focus spells and spells of ranks 1 to 5, with spell attacks, saves, slots, Focus Points and heightening. The rest stay text.

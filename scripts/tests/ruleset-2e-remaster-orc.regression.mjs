@@ -8667,6 +8667,11 @@ try {
     assert.match(note, /Courageous Anthem[\s\S]*saves against fear/u);
     assert.match(note, /pick\s+themself among the six/u);
     assert.match(note, /Nimble Dodge[\s\S]*encumbered/u);
+    const { gmReference } = definition;
+    assert.match(gmReference, /Shields and class features\. /u);
+    assert.match(gmReference, /Give every attack a damage type/u);
+    assert.match(gmReference, /the damage a shield takes when it blocks/u);
+    assert.match(gmReference, /manipulate action, a ranged attack/u);
 
     // `boost` on a spell's fight: checked like its neighbours, and a bad one stops the build
     const conditionIds = new Set(combat.conditions.map((each) => each.condition));
@@ -8725,10 +8730,11 @@ try {
   assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 874 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
-  // (the first release shipped version 1); the sheet layout is at 2, whose one migration ticks a sheet's old focus
-  // rows Prepared and marks every old spell row as not from a bard's repertoire
-  assert.equal(definition.version, 7);
-  assert.equal(definition.sheet.version, 2);
+  // (the first release shipped version 1); the sheet layout is at 3: the first migration ticks a sheet's old focus
+  // rows Prepared and marks every old spell row as not from a bard's repertoire, and the second renames a fighter's old
+  // Shield Block text row, which would share its name with the feat's row and leave the fight offering neither
+  assert.equal(definition.version, 8);
+  assert.equal(definition.sheet.version, 3);
   assert.deepEqual(
     definition.sheet.migrations.map(({ from, steps }) => [from, steps.map((step) => step.setColumn)]),
     [
@@ -8739,8 +8745,24 @@ try {
           { list: "spells", where: { kind: ["cantrip", "spell", "focus", "ritual"] }, column: "repertoire", to: false },
         ],
       ],
+      [
+        2,
+        [
+          {
+            list: "features",
+            where: { name: ["Shield Block"], source: ["class"] },
+            column: "name",
+            to: "Shield Block (class text)",
+          },
+        ],
+      ],
     ],
   );
+  // no row a catalog writes today is one that migration would rename
+  for (const { id } of definition.catalogs)
+    for (const entry of entriesOf(id))
+      for (const row of entry.rows ?? [])
+        assert.ok(!(row.values?.name === "Shield Block" && row.values.source === "class"), `${id}/${entry.id}`);
 
   // coined language names are reserved; the catalogs use plain names
   for (const name of ["Jotun", "Kholo", "Petran"]) {
