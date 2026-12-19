@@ -1261,7 +1261,7 @@ test("Otome Hearth: No one keeps the player in the lead through retry and backgr
   const dialog = page.getByRole("dialog", { name: "Who walks with you this chapter?" });
   const solo = dialog.getByRole("button", { name: "No one", exact: true });
   await expect(solo).toHaveAccessibleDescription(/50 Starlight per scene · No affection/u);
-  await page.screenshot({ path: testInfo.outputPath("no-one.png") });
+  await page.screenshot({ path: testInfo.outputPath("no-one.png"), animations: "disabled" });
   await solo.click();
   const retry = dialog.getByRole("button", { name: "Try again" });
   await expect(retry).toBeFocused();

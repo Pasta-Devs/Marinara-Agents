@@ -731,7 +731,7 @@ export async function planNextChapter(
       query: { plan: (solo ? run.player.goal : leadUnit?.bible?.want) ?? "", speakers: units.map((u) => u.name) },
       // Long-term recall (see the header): their own chapters and public events from other main chapters,
       // saved below for its scenes.
-      ...(solo ? {} : { recallLed: lead }),
+      recallLed: solo ? null : lead,
       chooseBy: [
         arc?.plan.find((entry) => entry.n === number)?.purpose ?? "",
         solo

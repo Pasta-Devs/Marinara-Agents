@@ -804,7 +804,8 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    * A main chapter's lead. Their chapters rank ahead of similar public events from other leads. The plan and scenes
    * may recall their route and repair chapters, titled private, though those are not every call's to know.
    */
-  recallLed?: LiId;
+  // An explicit null means the MC leads alone. Guests cannot inherit a lead's private recall.
+  recallLed?: LiId | null;
   /**
    * #2615, the plan of a chapter whose scenes are `cached` as this (a date, a Character Story or a friend's story for
    * its love interest or friend, `{ li }`; the epilogue for everyone, `{}`; see the header), written without `cached`:
@@ -1421,7 +1422,7 @@ export async function recallText(
           (!recallFor || !completed.audience || completed.audience[0] === recallFor.li)));
   // Outside the original lead's own prompt, match and show only a main summary's marked public lines.
   // Never bring the original title or a private line back with them, even on a saved plan's next scene.
-  const detailOwner = recallLed ?? recallFor?.li ?? cached?.li ?? recall.reader;
+  const detailOwner = recallLed === null ? null : (recallLed ?? recallFor?.li ?? cached?.li ?? recall.reader);
   const shared = new Map<Completed, string>();
   const candidates = chapters.filter((completed) => {
     if (!recallable(completed)) return false;
@@ -1434,6 +1435,7 @@ export async function recallText(
       shared.set(completed, events);
       return true;
     }
+    if (recallLed === null) return false;
     // Older unmarked chapters retain their existing audience. For the new cross-lead selection,
     // require both leads in every node and no private revelation.
     if (!recallLed || continues !== "main") return true;
