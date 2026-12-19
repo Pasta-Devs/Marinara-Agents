@@ -2403,7 +2403,8 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   // several of its own targets may be one creature (a shard each), so it needs targets, and never an area or self
   if (fight.repeat !== undefined) {
     if (fight.repeat !== true) fail("repeat is true or left out");
-    if (fight.targets === undefined) fail("repeat needs targets, the picks that may be the same creature");
+    if (counts.some((count) => atActions(fight.targets, count) === undefined))
+      fail("repeat needs targets, the picks that may be the same creature, for every action count");
     // each action count's own range and area, where they vary by actions spent
     if (counts.some((count) => atActions(fight.area, count) !== undefined || atActions(fight.range, count) === "self"))
       fail("repeat is for creatures picked one by one, not an area or self");
@@ -2441,8 +2442,8 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
       if (!save && degree !== "success") fail("byDegree without a save or an attack is its effect, under success");
       if (!Array.isArray(list) || !list.length) fail(`byDegree.${degree} is a list of conditions`);
       for (const each of list) {
-        if (!onlyKeys(each, ["condition", "value", "rounds", "untilTurnStart"]))
-          fail(`byDegree.${degree} holds { condition, value, rounds, untilTurnStart }`);
+        if (!onlyKeys(each, ["condition", "value", "rounds", "untilTurnStart", "endsWith"]))
+          fail(`byDegree.${degree} holds { condition, value, rounds, untilTurnStart, endsWith }`);
         if (!conditionIds.has(each.condition) && !UNRUN_CONDITIONS.has(each.condition))
           fail(`byDegree.${degree} names an unknown condition "${each.condition}"`);
         if (each.value !== undefined && !(Number.isInteger(each.value) && each.value >= 1 && each.value <= 4))
@@ -2451,6 +2452,13 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
           fail(`byDegree.${degree}: rounds is 1 to 100`);
         if (each.untilTurnStart !== undefined && each.untilTurnStart !== true)
           fail(`byDegree.${degree}: untilTurnStart is true or left out`);
+        if (
+          each.endsWith !== undefined &&
+          (each.endsWith === each.condition ||
+            !conditionIds.has(each.endsWith) ||
+            !list.some((other) => other.condition === each.endsWith))
+        )
+          fail(`byDegree.${degree}: endsWith names another condition of the same list, one the fight runs`);
       }
     }
   }
@@ -2483,6 +2491,9 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   // the conditions go on the harming variant)
   if (fight.heal !== undefined && fight.damage === undefined && Object.values(fight.byDegree ?? {}).flat().length)
     fail("heal and a condition in one cast: the healing version drops the condition, so leave it text with refuse");
+  // nor does the healing version roll anything: an attack or a save beside it would be lost
+  if (fight.heal !== undefined && fight.damage === undefined && (fight.attack || save))
+    fail("heal and a roll in one cast: the healing version drops the attack or save, so leave it text with refuse");
   const { persistent } = fight;
   if (
     persistent !== undefined &&
@@ -2495,6 +2506,12 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   )
     fail("persistent is { dice, type }");
   if (fight.incapacitation !== undefined && fight.incapacitation !== true) fail("incapacitation is true or left out");
+  if (
+    fight.vs !== undefined &&
+    (spell.traits ?? []).some((trait) => trait === "vitality" || trait === "void") &&
+    !creatureTags.has("void_healing")
+  )
+    fail('tells the living from the undead by vitality or void, and the fight has no "void_healing" tag');
   if ((spell.traits ?? []).includes("mental") && !creatureTags.has("mindless"))
     fail('is mental, which the mindless ignore, and the fight has no "mindless" tag');
   const automatic = spell.kind === "cantrip" || spell.kind === "focus";
@@ -2532,6 +2549,9 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
     }
     if (add.temporary !== undefined && !(fight.temporary && addAmount(add.temporary)))
       fail("heightened.add.temporary is { dice, flat } on a spell that grants temporary Hit Points");
+    // a slot's extra ranks grow one amount, and a damaging spell's is its damage
+    if (add.temporary !== undefined && damage)
+      fail("heightened.add.temporary is for a spell with no damage: the fight would grow the damage alone");
     if (add.area !== undefined && !(fight.area && isFeet(add.area) && every === 1))
       fail("heightened.add.area is feet added each rank to a spell with an area");
     if (automatic) {
@@ -2655,6 +2675,7 @@ export function spellMechanics(spell) {
                     : fight.duration
                       ? { ...fight.duration, of: fight.duration.of && "source" }
                       : "instant",
+            endsWith: each.endsWith,
           })),
       );
       if (applies.length) mechanics.applies = applies;
@@ -2662,9 +2683,16 @@ export function spellMechanics(spell) {
     }
     // whom it reaches: vs is whom the damage harms, and a heal beside it mends the other kind
     const whom = heals && fight.damage ? other[fight.vs] : fight.vs;
+    // vitality and void read a creature with void healing as they read the undead, whatever its type
+    const traits = spell.traits ?? [];
+    const energy = traits.includes("vitality") || traits.includes("void");
+    const spared = [
+      ...(traits.includes("mental") ? ["mindless"] : []),
+      ...(energy && whom === "living" ? ["void_healing"] : []),
+    ];
     const targetTypes = {
-      is: whom ? { types: [whom] } : undefined,
-      not: (spell.traits ?? []).includes("mental") ? { tags: ["mindless"] } : undefined,
+      is: whom ? { types: [whom], tags: energy && whom === "undead" ? ["void_healing"] : undefined } : undefined,
+      not: spared.length ? { tags: spared } : undefined,
     };
     if (whom || targetTypes.not) mechanics.targetTypes = targetTypes;
     if (area) mechanics.targetCount = areaTargetCount(area.shape, area.size);

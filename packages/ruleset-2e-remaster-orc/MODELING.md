@@ -271,8 +271,9 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - **Spells.** Cantrips, focus spells and the spells ticked **Prepared** cast with the sheet's spell
   attack and spell DC, from slots or Focus Points. See [Spells in a fight](#spells-in-a-fight).
 - **0 Hit Points.** A character at 0 Hit Points drops out of the fight. Healing that lifts them above 0
-  brings them back in. The fight has no wounded condition, so the Game Master adds wounded (or raises it
-  by 1) on the sheet once the fight ends.
+  brings them back in. The fight has no dying or wounded. Wounded rises by 1 when the character recovers,
+  except by Rebuke Death, and counts if they fall again in the same fight. A fight overwrites a change to
+  the sheet at its next step, so the Game Master keeps count and sets the track once the fight ends.
 
 ### Spells in a fight
 
@@ -294,7 +295,9 @@ fight is no bigger than one of spells that don't.
   run, as Force Barrage (1 action), (2 actions) and (3 actions). Heal and Harm are also offered once for
   each kind of target: Heal's healing version reaches the living, and its other version deals vitality
   damage to the undead.
-- **Temporary Hit Points** from a spell, such as False Vitality's, sit on top of the hit point pool.
+- **Temporary Hit Points** from a spell, such as False Vitality's, sit on top of the hit point pool. What
+  is left when the fight ends stays on the sheet, for the next fight too. Nothing takes it off when the
+  spell's 8 hours are up, a rest included, so the Game Master does.
 - **Areas.** On the **Tactical** board a burst, cone, line or emanation reaches whoever is in it. A
   **Turn-Based** fight has no board, so the spell takes as many targets as its area is written to hold.
 - **Not cast in 0.7.0.** Spells of ranks 6 to 10, rituals, summons and counteracting stay text.
@@ -379,8 +382,9 @@ applies it.
     caster. Divine Immolation always deals fire: the spirit damage the Game Master picks when it would hurt
     more is theirs. Chilling Darkness's counteracting of magical light along its ray, and Holy Light's of
     magical darkness, are the Game Master's too.
-  - Vitality Lash reaches the undead only, so the Game Master gives a creature with void healing the undead
-    type.
+  - A creature that isn't undead but has void healing keeps its own type and takes the void healing tag.
+    Vitality then harms it and void doesn't, and Harm mends it where Heal doesn't. The sheet has no such
+    tag, so the Game Master runs these spells by hand on a character who gains void healing.
   - An opponent with no creature type is reached by no spell that tests for one: Heal and Harm neither mend
     nor hurt it. The Game Master gives every opponent a type.
 - _Pushes and ground:_ Hydraulic Push's knockback, Pummeling Rubble's push on a failure, Hydraulic
@@ -396,7 +400,6 @@ applies it.
   - Impaling Spike deals only its damage in a fight. Its immobilized, and its off-guard on a critical
     failure, are the Game Master's: 2e lets the target Escape against the spell DC, and the fight's Escape
     ends only grabbed and restrained. So is the cold iron weakness damage while the spike holds it.
-  - Scramble Body's slowed lasts the fight, as its sickened does, where 2e ends it with the sickened.
 - _Damage written one way:_
   - Cry of Destruction always rolls d8s. The d12s it rolls once its caster has already damaged an enemy that
     turn are the Game Master's.
@@ -407,13 +410,14 @@ applies it.
     are the Game Master's.
 - _Hit Points the fight can't count:_ Vampiric Feast's temporary Hit Points, half the damage its target
   takes, are the Game Master's.
-- _Other riders:_ Speed penalties are the Game Master's: Clinging Ice's, Acid Grip's while its persistent
-  damage lasts, and Overstuff's while sickened. So are Mariner's Curse's end on a success once the sickened
-  is gone, its slowed far out on the water, Soothe's bonus to saves against mental effects, Overstuff's easy
-  end to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra mental damage and
-  waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of Undeath's halved vitality
-  healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing a dying target's wounded
-  value.
+- _Other riders:_ Speed penalties are the Game Master's: Clinging Ice's, Acid Grip's while its
+  persistent damage lasts, and Overstuff's while sickened. So are Mariner's Curse's sickened staying at
+  1 or more after a failed save until the curse lifts, its end on a success once the sickened is gone,
+  its slowed far out on the water, Soothe's bonus to saves against mental effects, Overstuff's easy end
+  to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra mental damage and
+  waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of Undeath's halved
+  vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing a dying target's
+  wounded value.
 
 **Spells that stay text, by cause**
 
@@ -625,6 +629,10 @@ applies it.
   bard now picks at **Spell repertoire**, a step of its own. The builder keeps a step's picks by the
   step, and no step reads another's, so the package can't carry them over. Pick them again at Spell
   repertoire, and they come in ticked.
+- A warden ranger's sheet still has no spellcasting attribute, so its spell attack and DC read too low.
+  Opening the builder doesn't change that: the sheet is written at the next change made there. Take a warden
+  spell off and pick it again, which sets Wisdom and the rank for the level. A sheet filled in by hand sets
+  both on the full sheet. A migration can't: it fills only number and text fields, and these are choices.
 
 ## Waiting on an Engine feature
 

@@ -5338,7 +5338,7 @@ try {
     assert.equal(heal1.actions, 1);
     assert.equal(heal1.range, 5);
     assert.equal(heal1.targets, "ally");
-    assert.deepEqual(heal1.targetTypes, { is: { types: ["living"] } });
+    assert.deepEqual(heal1.targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
     assert.deepEqual(heal1.amount, { dice: "1d8" });
     assert.deepEqual(heal1.perCostStep, { dice: "1d8" });
     assert.deepEqual(heal1.cost, slot(1));
@@ -5381,10 +5381,10 @@ try {
       }),
       { text: "split-area" },
     );
-    assert.deepEqual(mech("harm-2").targetTypes, { is: { types: ["undead"] } });
+    assert.deepEqual(mech("harm-2").targetTypes, { is: { types: ["undead"], tags: ["void_healing"] } });
     assert.deepEqual(mech("harm-2").amount, { dice: "1d8", flat: 8 });
     assert.equal(mech("harm-1-living").damageType, "void");
-    assert.deepEqual(mech("harm-1-living").targetTypes, { is: { types: ["living"] } });
+    assert.deepEqual(mech("harm-1-living").targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
     // Fear: a condition for each result of a Will save; the mindless ignore it (it is mental)
     const fear = mech("fear");
     assert.equal(fear.kind, "debuff");
@@ -5681,8 +5681,8 @@ try {
     assert.equal(mech("daze").applies, undefined);
     assert.equal(mech("divine-lance").attackRoll, true);
     assert.equal(mech("divine-lance").damageType, "spirit");
-    assert.deepEqual(mech("vitality-lash").targetTypes, { is: { types: ["undead"] } });
-    assert.deepEqual(mech("void-warp").targetTypes, { is: { types: ["living"] } });
+    assert.deepEqual(mech("vitality-lash").targetTypes, { is: { types: ["undead"], tags: ["void_healing"] } });
+    assert.deepEqual(mech("void-warp").targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
     // enfeebled 1 on a critical failure, until the caster's next turn starts
     for (const id of ["vitality-lash", "void-warp"])
       assert.deepEqual(
@@ -5700,9 +5700,12 @@ try {
     // Soothing Mist, one action count: the heal and the harm each have an id of their own, not the parent's
     assert.deepEqual(spell("soothing-mist").variants, ["soothing-mist-living", "soothing-mist-undead"]);
     assert.equal(mech("soothing-mist-living").kind, "heal");
-    assert.deepEqual(mech("soothing-mist-living").targetTypes, { is: { types: ["living"] } });
+    assert.deepEqual(mech("soothing-mist-living").targetTypes, {
+      is: { types: ["living"] },
+      not: { tags: ["void_healing"] },
+    });
     assert.equal(mech("soothing-mist-undead").damageType, "vitality");
-    assert.deepEqual(mech("soothing-mist-undead").targetTypes, { is: { types: ["undead"] } });
+    assert.deepEqual(mech("soothing-mist-undead").targetTypes, { is: { types: ["undead"], tags: ["void_healing"] } });
     // no two catalog entries share an id
     for (const [id, document] of Object.entries(built.catalogs)) {
       const ids = document.entries.map((each) => each.id);
@@ -5714,7 +5717,7 @@ try {
     ]);
     // a focus spell above rank 1 heightens from its own rank
     const eradicate = mech("eradicate-undeath");
-    assert.deepEqual(eradicate.targetTypes, { is: { types: ["undead"] } });
+    assert.deepEqual(eradicate.targetTypes, { is: { types: ["undead"], tags: ["void_healing"] } });
     assert.equal(eradicate.targetCount, 6);
     assert.deepEqual(eradicate.scales, { from: { derived: "cantrip_rank" }, table: byRank(4) });
     assert.deepEqual(eradicate.cost, [{ pool: "focus_points", amount: 1 }]);
@@ -5726,7 +5729,7 @@ try {
       assert.equal(each.kind, "heal");
       assert.equal(each.targetCount, n);
       assert.deepEqual(each.amount, { dice: "3d6" });
-      assert.deepEqual(each.targetTypes, { is: { types: ["living"] } });
+      assert.deepEqual(each.targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
     }
     assert.deepEqual(mech("localized-quake").applies, [
       { condition: "prone", on: ["failure"], duration: "instant" },
@@ -5754,6 +5757,12 @@ try {
       [9, 4],
     ]);
     assert.deepEqual(mech("scramble-body").targetTypes, { is: { types: ["living"] } });
+    // its slowed goes when its sickened does
+    assert.deepEqual(mech("scramble-body").applies, [
+      { condition: "sickened", value: 1, on: ["failure"], duration: "instant" },
+      { condition: "sickened", value: 2, on: ["critical_failure"], duration: "instant" },
+      { condition: "slowed", value: 1, on: ["critical_failure"], duration: "instant", endsWith: "sickened" },
+    ]);
     // rank 1 and 2: until the caster's next turn starts on a success, a minute on a failure
     assert.deepEqual(mech("enfeeble").applies, [
       { condition: "enfeebled", value: 1, on: ["success"], duration: { rounds: 1, at: "turn-start", of: "source" } },
@@ -5766,7 +5775,7 @@ try {
     // Heightened (+2) from slots: the dice every second rank above the spell's own
     assert.deepEqual(mech("acid-grip").perCostStep, { dice: "2d8" });
     assert.equal(mech("acid-grip").perCostStepsEvery, 2);
-    assert.deepEqual(mech("grim-tendrils").targetTypes, { is: { types: ["living"] } });
+    assert.deepEqual(mech("grim-tendrils").targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
     assert.equal(mech("grim-tendrils").targetCount, 1);
     assert.deepEqual(mech("soothe").amount, { dice: "1d10", flat: 4 });
     assert.deepEqual(mech("soothe").perCostStep, { dice: "1d10", flat: 4 });
@@ -5803,7 +5812,10 @@ try {
     assert.equal(mech("hydraulic-torrent").targetCount, 2);
     assert.equal(mech("chilling-darkness").attackRoll, true);
     assert.equal(mech("chilling-darkness").plus, undefined);
-    assert.deepEqual(mech("vampiric-feast").targetTypes, { is: { types: ["living"] } });
+    assert.deepEqual(mech("vampiric-feast").targetTypes, {
+      is: { types: ["living"] },
+      not: { tags: ["void_healing"] },
+    });
     assert.equal(mech("vampiric-feast").temporary, undefined);
     // a mental spell against the living passes over the mindless too
     assert.deepEqual(mech("vision-of-death").targetTypes, { is: { types: ["living"] }, not: { tags: ["mindless"] } });
@@ -5887,6 +5899,18 @@ try {
       () => check({ ...untargeted, repeat: true, damage: [{ dice: "1d4", type: "force" }] }),
       /repeat needs targets/u,
     );
+    // targets for every action count it lists, or the missing one repeats nothing
+    assert.throws(
+      () =>
+        check({
+          actions: [1, 2],
+          range: 30,
+          targets: { 1: 1 },
+          repeat: true,
+          damage: [{ dice: "1d4", type: "force" }],
+        }),
+      /repeat needs targets/u,
+    );
     // dice notation is a string: an array that reads "1d6" once stringified is refused
     assert.throws(() => check({ ...blast, damage: [{ dice: ["2d6"], type: "fire" }] }), /damage/u);
     // repeat checks each action count's own range: self at one count is refused
@@ -5919,6 +5943,43 @@ try {
           byDegree: { failure: [{ condition: "frightened", value: 1 }] },
         }),
       /heal and a condition in one cast/u,
+    );
+    // healing alone rolls nothing: an attack or a save beside it is refused
+    const mend = { actions: 2, range: 30, targets: 1, heal: { dice: "1d8" } };
+    assert.doesNotThrow(() => check(mend));
+    assert.throws(() => check({ ...mend, attack: true }), /heal and a roll in one cast/u);
+    assert.throws(() => check({ ...mend, save: { save: "will", basic: false } }), /heal and a roll in one cast/u);
+    // heightened temporary Hit Points beside damage would be lost: refused, and kept on a spell with none
+    const buffer = { temporary: { flat: 2 }, heightened: { every: 1, add: { temporary: { flat: 2 } } } };
+    assert.doesNotThrow(() => check({ actions: 2, range: "self", ...buffer }));
+    assert.throws(
+      () => check({ ...blast, damage: [{ dice: "2d6", type: "fire" }], ...buffer }),
+      /add\.temporary is for a spell with no damage/u,
+    );
+    // endsWith names another condition of the same list
+    const linked = (endsWith) => ({
+      ...blast,
+      save: { save: "will", basic: false },
+      byDegree: {
+        failure: [
+          { condition: "sickened", value: 1 },
+          { condition: "slowed", value: 1, endsWith },
+        ],
+      },
+    });
+    assert.doesNotThrow(() => check(linked("sickened")));
+    for (const wrong of ["slowed", "frightened", "stunned"])
+      assert.throws(() => check(linked(wrong)), /endsWith names another condition/u);
+    // vitality and void need the void healing tag to tell their targets apart
+    assert.throws(
+      () =>
+        checkSpellFight(
+          "fixture",
+          { ...base, traits: ["void"], fight: { ...blast, vs: "living", damage: [{ dice: "2d6", type: "void" }] } },
+          conditionIds,
+          new Set(["mindless"]),
+        ),
+      /void_healing/u,
     );
     // a condition the fight runs is kept beside one it doesn't; one it doesn't run alone stays text
     const scare = { actions: 2, range: 30, targets: 1, save: { save: "will", basic: false } };
@@ -7868,13 +7929,13 @@ try {
     );
     assert.equal(c.creatureTypes.default, "living");
     assert.equal(c.creatureTypes.field, undefined);
-    for (const tag of ["mindless", "fiend", "spirit"])
+    for (const tag of ["mindless", "fiend", "spirit", "void_healing"])
       assert.ok(
         c.creatureTypes.tags.some((each) => each.id === tag),
         `${tag} is a creature tag`,
       );
     assert.match(gmReference, /Opponents\.[^\n]*living, undead or construct/u);
-    assert.match(gmReference, /Opponents\.[^\n]*mindless, fiend or spirit/u);
+    assert.match(gmReference, /Opponents\.[^\n]*mindless, fiend, spirit or void healing/u);
     assert.match(gmReference, /Opponents\.[^\n]*never casts? spells/u);
     assert.match(gmReference, /Opponents\.[^\n]*Give every opponent a type/u);
     // temporary Hit Points sit on top of the hp pool

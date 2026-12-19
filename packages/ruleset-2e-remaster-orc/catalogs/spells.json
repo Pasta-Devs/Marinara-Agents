@@ -3097,7 +3097,7 @@
           ]
         },
         "targetCount": 6,
-        "targetTypes": { "is": { "types": ["undead"] } }
+        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } }
       },
       "offeredWhen": { "derived": "has_domain_death" },
       "rows": [
@@ -4212,7 +4212,7 @@
         "perCostStep": { "dice": "2d4" },
         "save": { "onSuccess": "basic", "save": "fortitude" },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } }
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } }
       },
       "offeredWhen": { "derived": "casts_arcane_or_occult" },
       "rows": [
@@ -4344,7 +4344,7 @@
         "perCostStep": { "dice": "1d8" },
         "range": 5,
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["undead"] } },
+        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } },
         "targets": "ally"
       },
       "rows": [
@@ -4377,7 +4377,7 @@
         "range": 5,
         "save": { "onSuccess": "basic", "save": "fortitude" },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } }
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } }
       },
       "rows": [
         {
@@ -4407,7 +4407,7 @@
         "perCostStep": { "dice": "1d8", "flat": 8 },
         "range": 30,
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["undead"] } },
+        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } },
         "targets": "ally"
       },
       "rows": [
@@ -4440,7 +4440,7 @@
         "range": 30,
         "save": { "onSuccess": "basic", "save": "fortitude" },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } }
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } }
       },
       "rows": [
         {
@@ -4512,7 +4512,7 @@
         "perCostStep": { "dice": "1d8" },
         "range": 5,
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } },
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } },
         "targets": "ally"
       },
       "rows": [
@@ -4545,7 +4545,7 @@
         "range": 5,
         "save": { "onSuccess": "basic", "save": "fortitude" },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["undead"] } }
+        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } }
       },
       "rows": [
         {
@@ -4575,7 +4575,7 @@
         "perCostStep": { "dice": "1d8", "flat": 8 },
         "range": 30,
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } },
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } },
         "targets": "ally"
       },
       "rows": [
@@ -4608,7 +4608,7 @@
         "range": 30,
         "save": { "onSuccess": "basic", "save": "fortitude" },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["undead"] } }
+        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } }
       },
       "rows": [
         {
@@ -7842,7 +7842,7 @@
           ]
         },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } },
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } },
         "targets": "ally"
       },
       "rows": [
@@ -7884,7 +7884,7 @@
           ]
         },
         "targetCount": 2,
-        "targetTypes": { "is": { "types": ["living"] } },
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } },
         "targets": "ally"
       },
       "rows": [
@@ -7926,7 +7926,7 @@
           ]
         },
         "targetCount": 3,
-        "targetTypes": { "is": { "types": ["living"] } },
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } },
         "targets": "ally"
       },
       "rows": [
@@ -8449,7 +8449,13 @@
         "applies": [
           { "condition": "sickened", "duration": "instant", "on": ["failure"], "value": 1 },
           { "condition": "sickened", "duration": "instant", "on": ["critical_failure"], "value": 2 },
-          { "condition": "slowed", "duration": "instant", "on": ["critical_failure"], "value": 1 }
+          {
+            "condition": "slowed",
+            "duration": "instant",
+            "endsWith": "sickened",
+            "on": ["critical_failure"],
+            "value": 1
+          }
         ],
         "cost": [{ "amount": 1, "pool": "focus_points" }],
         "kind": "debuff",
@@ -9029,7 +9035,7 @@
           ]
         },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } },
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } },
         "targets": "ally"
       },
       "rows": [
@@ -9075,7 +9081,7 @@
           ]
         },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["undead"] } }
+        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } }
       },
       "rows": [
         {
@@ -10398,7 +10404,7 @@
           ]
         },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } }
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } }
       },
       "offeredWhen": { "derived": "has_domain_undeath" },
       "rows": [
@@ -10879,7 +10885,7 @@
         "range": 5,
         "save": { "onSuccess": "basic", "save": "fortitude" },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } }
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } }
       },
       "offeredWhen": { "derived": "casts_arcane_or_divine_or_occult" },
       "rows": [
@@ -11174,7 +11180,7 @@
           ]
         },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["undead"] } }
+        "targetTypes": { "is": { "tags": ["void_healing"], "types": ["undead"] } }
       },
       "offeredWhen": { "derived": "casts_divine_or_primal" },
       "rows": [
@@ -11227,7 +11233,7 @@
           ]
         },
         "targetCount": 1,
-        "targetTypes": { "is": { "types": ["living"] } }
+        "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } }
       },
       "offeredWhen": { "derived": "casts_arcane_or_divine_or_occult" },
       "rows": [

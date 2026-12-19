@@ -275,7 +275,8 @@ in either style.
 - **Spells.** Casters cast cantrips and the spells and focus spells ticked **Prepared**. See
   [Spells in fights](#spells-in-fights).
 - **At 0 Hit Points** a character is out of the fight until healing lifts them above 0. The Engine
-  can't run dying in a fight yet, so the Game Master adds wounded on the sheet once the fight ends.
+  can't run dying in a fight yet, so the Game Master keeps count of wounded as characters recover and
+  sets it on the sheet once the fight ends.
 
 Fist attacks, cover, Hide, Disarm and Feint are among what the Game Master still runs.
 MODELING.md lists everything a fight runs and what it leaves out.
@@ -320,6 +321,10 @@ unticked, and a fight offers only ticked rows: reopen the builder and mark the c
 **Prepared spells**, a bard's muse spell or other granted spell included. A bard's spells picked at the
 old **Spells** step drop from the sheet when the builder reopens, and can't be carried over: pick them
 again at **Spell repertoire**, and they come in ticked.
+
+A ranger with Initiate Warden needs one step before casting: in the builder, take a warden spell off and
+pick it again. Opening the builder isn't enough. That sets the spellcasting attribute to Wisdom and the
+spell rank for the level. On a sheet filled in by hand, set both on the full sheet.
 
 ## Sheets made before 0.6.0
 

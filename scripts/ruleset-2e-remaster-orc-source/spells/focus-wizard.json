@@ -121,7 +121,7 @@
         "failure": [{ "condition": "sickened", "value": 1 }],
         "criticalFailure": [
           { "condition": "sickened", "value": 2 },
-          { "condition": "slowed", "value": 1 }
+          { "condition": "slowed", "value": 1, "endsWith": "sickened" }
         ]
       }
     }
