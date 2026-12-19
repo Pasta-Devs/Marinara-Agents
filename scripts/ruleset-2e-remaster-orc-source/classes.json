@@ -446,6 +446,7 @@
       "defenses": { "unarmored": "trained", "light": "trained", "medium": "trained" },
       "classDc": "trained",
       "spellcasting": null,
+      "spellRank": "trained",
       "edges": [
         {
           "id": "flurry",
@@ -480,14 +481,7 @@
           },
           { "level": 7, "feature": "Natural reflexes", "targets": ["reflex"], "rank": "master" },
           { "level": 7, "feature": "Perception mastery", "targets": ["perception"], "rank": "master" },
-          { "level": 9, "feature": "Ranger expertise", "targets": ["class_dc"], "rank": "expert" },
-          {
-            "level": 9,
-            "feature": "Ranger expertise",
-            "targets": ["spell"],
-            "rank": "expert",
-            "note": "if you have warden spells"
-          },
+          { "level": 9, "feature": "Ranger expertise", "targets": ["class_dc", "spell"], "rank": "expert" },
           { "level": 11, "feature": "Warden's endurance", "targets": ["fortitude"], "rank": "master" },
           {
             "level": 11,
@@ -506,16 +500,9 @@
           {
             "level": 17,
             "feature": "Masterful hunter",
-            "targets": ["class_dc"],
+            "targets": ["class_dc", "spell"],
             "rank": "master",
             "text": "You ignore the range penalty against your prey at the second and third increments of a ranged weapon you are master with. With master Perception you get a +4 circumstance bonus to Seek your prey, and with master Survival the same bonus to Track it."
-          },
-          {
-            "level": 17,
-            "feature": "Masterful hunter",
-            "targets": ["spell"],
-            "rank": "master",
-            "note": "if you have warden spells"
           },
           {
             "level": 19,

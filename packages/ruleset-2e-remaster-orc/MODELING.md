@@ -87,8 +87,12 @@ See the [README](README.md) for what the package holds and how to install it.
 - **Spells.** A spell is a row on the **Spells** list: its name, rank, kind and rules text, grouped by
   rank, up to 80 rows. The Engine groups a list by one number column, so a focus spell or a ritual sits
   under its rank with the other spells (a focus cantrip under Cantrips), and the Kind column marks it. The **Spells** step comes after the feat steps and offers the cantrips and spells
-  of the character's tradition: arcane for a wizard, divine for a cleric, occult for a bard, primal for a
-  druid, and the patron's tradition for a witch, so a new patron changes what is offered. A spell is
+  of the character's tradition: arcane for a wizard, divine for a cleric, primal for a druid, and the
+  patron's tradition for a witch, so a new patron changes what is offered. A bard, who casts spontaneously,
+  picks occult cantrips and spells at the **Spell repertoire** step instead. It offers the same as the Spells
+  step would and writes each row with **Prepared** ticked, since a bard can cast any spell it knows. A
+  prepared caster's rows come in unticked: mark the day's spells at the **Prepared spells** step (see How
+  prepared casting works). A spell is
   offered up to the highest rank the class casts at the character's level: rank 1 at 1st level, rank 2
   at 3rd, one more every two levels, rank 10 at 19th. A spell on several traditions' lists is offered to
   each of them. The step takes up to 60 picks and does not count how many spells a class knows or
@@ -99,7 +103,10 @@ See the [README](README.md) for what the package holds and how to install it.
   entry and checks none of this (see Known gaps in the guided builder).
 - **Focus spells.** A focus spell is a row on the **Spells** list. What grants it writes it, and the Spells
   step shows it as held:
-  - a bard's muse writes counter performance, courageous anthem and its muse spell;
+  - a bard's muse writes counter performance, courageous anthem and its muse spell. The muse spell (sure
+    strike, soothe, phantasmal minion or fear) comes in with **Prepared** unticked: the Engine writes a
+    granted row as the catalog has it, and only a step's own picks take the Repertoire step's tick. Mark it
+    at the bard's **Prepared spells** step so a fight offers it;
   - a witch's patron writes its hex cantrip and its familiar's spell;
   - a wizard's school writes its school spell;
   - each composition feat writes its composition, and Cackle writes cackle;
@@ -155,8 +162,9 @@ See the [README](README.md) for what the package holds and how to install it.
   the rank or what grants it. A feat added by hand from the Features picker writes no spell row, so
   the player adds its spell from the Spells list's picker too.
 
-  **No combat mechanics.** A spell's row is text, and no spell carries combat mechanics. In a fight a
-  caster Strikes, and the Game Master runs a spell from its text (see [Combat](#combat)).
+  **Fight mechanics.** A spell's row is text. A spell that casts in a fight carries its numbers on its
+  catalog entry, and the fight reads them through the row's reference (see
+  [Spells in a fight](#spells-in-a-fight)).
 
 ## Game Master text for now
 
@@ -185,19 +193,23 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
   The sheet does not mark which actions they are.
 - **Focus pool size and extra slots.** The focus pool starts at its 1st-level size and grows only through feats marked for it (see Class feats), up to 3. A wizard's
   curriculum slot and a cleric's divine font are text on the class.
-- **Ranks a class gets in part.** An increase for one weapon group only, or for warden spells only,
-  is a feature row, and the rank on the sheet stays as it was.
+- **Ranks a class gets in part.** An increase for one weapon group only is a feature row, and the rank
+  on the sheet stays as it was. A ranger's rank in spell attacks and DCs is trained from 1st level, expert
+  from 9th and master from 17th, whether or not it has warden spells; it shows and counts only once
+  Initiate Warden sets the spellcasting attribute to Wisdom.
 - **Weapon and armor ranks.** Each increase adds a row to the **Weapon and armor training** list.
   The earlier row stays, and the highest rank listed applies. The armor rank and the four weapon ranks
   Armor Class and Strikes read are sheet fields the same increases set.
 - **Class features and feats.** Features are text rows on the **Features** list.
 - **Spell effects.** A spell's effect, heightening, duration and save are text on its row. The Game
-  Master's sheet summary lists the spells by kind and rank, and the row holds the text.
+  Master's sheet summary lists the spells by kind and rank, and the row holds the text. Outside a fight,
+  and for a spell that doesn't cast in one, the Game Master applies that text.
 
 ## Combat
 
 A fight follows the `combat` block in `ruleset.json`. The first list below is what the Engine runs.
-The second is what it leaves out or runs differently, for the Game Master to handle. The Game
+Spells come next: what casts, how prepared casting works, and what each spell leaves out. The last list
+is what the fight leaves out or runs differently, for the Game Master to handle. The Game
 Master's text in `ruleset.json` spells out the conditions, contests and opponents among them.
 
 ### Enforced in a fight
@@ -256,8 +268,216 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   - AC, Strike bonus and save DCs at most 2 over the high AC, high Strike attack bonus and high
     spell DC columns, and contest checks at most 2 over the high Strike attack bonus;
   - its heaviest action's average damage at most the Extreme column.
-- **0 Hit Points.** A character at 0 Hit Points is out for the rest of the fight. Nothing in a fight
-  heals yet (spells and item uses come later), so the Game Master restores Hit Points once it ends.
+- **Spells.** Cantrips, focus spells and the spells ticked **Prepared** cast with the sheet's spell
+  attack and spell DC, from slots or Focus Points. See [Spells in a fight](#spells-in-a-fight).
+- **0 Hit Points.** A character at 0 Hit Points drops out of the fight. Healing that lifts them above 0
+  brings them back in. The fight has no dying or wounded. Wounded rises by 1 when the character recovers,
+  except by Rebuke Death, and counts if they fall again in the same fight. A fight overwrites a change to
+  the sheet at its next step, so the Game Master keeps count and sets the track once the fight ends.
+
+### Spells in a fight
+
+A spell casts in a fight when its catalog entry carries fight mechanics: 59 of the 491 spells, 11 cantrips,
+30 spells of ranks 1 to 5 and 18 focus spells. The rest stay text, and the Game Master runs them from their
+rows. The row on the sheet keeps only the name, rank, kind, **Prepared** and the text. The fight looks up the
+spell's numbers in the catalog by the row's reference when it starts, so a spellbook full of spells that
+fight is no bigger than one of spells that don't.
+
+- **Rolls.** A spell attack is the d20 plus the sheet's spell attack modifier against Armor Class, with the
+  four results and the multiple attack penalty a Strike has: cast after a Strike, it takes -5. A save rolls
+  against the sheet's spell DC, and a basic save deals none, half, full or double damage. A ranger's warden
+  spells read Wisdom for both, since Initiate Warden sets the spellcasting attribute to Wisdom.
+- **Costs.** A spell costs a slot of its rank, or of any higher rank the caster has left, and its actions.
+  A spell with heightening by steps grows by each rank paid above its own: Fireball from a 5th-rank slot
+  deals 10d6. A cantrip costs no slot, and it and a focus spell heighten to half the level, rounded up. A
+  focus spell costs a Focus Point, and an empty pool refuses it.
+- **Versions by actions.** A spell cast with 1 to 3 actions is offered once for each count the fight can
+  run, as Force Barrage (1 action), (2 actions) and (3 actions). Heal and Harm are also offered once for
+  each kind of target: Heal's healing version reaches the living, and its other version deals vitality
+  damage to the undead.
+- **Temporary Hit Points** from a spell, such as False Vitality's, sit on top of the hit point pool. What
+  is left when the fight ends stays on the sheet, for the next fight too. Nothing takes it off when the
+  spell's 8 hours are up, a rest included, so the Game Master does.
+- **Areas.** On the **Tactical** board a burst, cone, line or emanation reaches whoever is in it. A
+  **Turn-Based** fight has no board, so the spell takes as many targets as its area is written to hold.
+- **Not cast in 0.7.0.** Spells of ranks 6 to 10, rituals, summons and counteracting stay text.
+- **Opponents never cast.** The Spells list is closed to opponents the Game Master invents
+  (`invented: false`). A spell named in an invented opponent's sheet or attacks is dropped, and the
+  fight says so. A boss is no exception.
+
+**How prepared casting works**
+
+- A 2e prepared caster puts one spell in each slot at its daily preparations and casts only what it put
+  there. The Engine can't prepare a spell into a given slot yet, so this package casts the way a 5e caster
+  does: a wizard, cleric, druid or witch marks the day's spells and casts any of them from any slot of its
+  rank or higher, while slots last.
+- The builder's **Prepared spells** step, after the spell steps, offers the spells on the Spells list that
+  a step or a grant wrote and ticks **Prepared** on each one marked. A prepared caster marks up to its spell
+  slots in all, counted across ranks: a 1st-level wizard with two slots marks two spells, of any rank it
+  casts. The step counts no slot of a given rank and marks a spell once, so the Game Master holds the player
+  to a spell per slot of its rank, and to a spell prepared twice. The count leaves out a wizard's
+  curriculum slot and a cleric's divine font, which stay text, as they are in the slot pools. Reopening the
+  builder keeps the marks.
+- In play, the player ticks or clears **Prepared** on the Spells list, with no limit, or the Game Master
+  prepares a spell with the sheet's prepare command, which never goes past the step's count.
+- Cantrips are offered whether ticked or not. Focus spells come in ticked. Neither is offered at the
+  Prepared spells step.
+- A bard's Spell repertoire step writes each spell it picks ticked, since a bard can cast any spell it
+  knows, and marks it as a repertoire pick. A bard has its own **Prepared spells** step, which offers only
+  the spells a grant wrote, such as its muse spell (see Focus spells above) or a spell a feat grants, and
+  lets the bard mark every one.
+- A spell a feat or patron grants, such as an ancestry feat's innate spell, a lesson's spell or a witch
+  familiar's spell, comes in unticked: an Engine grant writes the row as the catalog has it, and can't set
+  **Prepared** yet. The Prepared spells step marks it. A character with no spell slots gets no such step,
+  and couldn't cast that spell in a fight anyway. A spell added from the Spells list's picker comes in
+  unticked too, and the step marks it when the builder reopens.
+- An innate spell is the same row as the spell cast from a slot, so a fight charges it a slot of its rank
+  like any other spell. The Game Master runs an innate spell's daily cast from its text.
+
+**Heightening, actions and sustaining**
+
+- In a fight, heightening that adds targets or area at a set rank is the Game Master's: a spell with it
+  (Fear's five targets at 3rd, Slow's ten at 6th) casts at its base effect from any slot. The Engine charges
+  a version of a spell by its own catalog entry, so a Fear (3rd) version would cast from a 1st-rank slot. The
+  Engine can't price a version by its rank yet.
+- Force Bolt's heightening adds 1d4 every 2 ranks. The +1 that comes with each 1d4 is the Game Master's,
+  because the fight can only grow a focus spell or cantrip by its own dice so far.
+- Thunderstrike casts at its base damage from any slot: the fight would add each rank's 1d12 to its sonic
+  damage as well, since the Engine can't yet grow an extra damage part by dice of its own. Its heightening,
+  and its save penalty and clumsy against a metal target, are the Game Master's.
+- Heal and Harm are cast with 1 or 2 actions in a fight. The 3-action version, which reaches every living
+  and undead creature in the emanation (the caster too, if they choose), is the Game Master's. One cast
+  would have to heal one kind and harm the other, and the Engine can't yet cast one version at two kinds.
+- Force Barrage rolls and resists each shard on its own; 2e adds the shards that hit one creature together
+  before bonuses, penalties, resistances and weaknesses. The Game Master adjusts a resisted total.
+- Blazing Bolt's rays all take the same multiple attack penalty, as in 2e, but the fight counts the cast
+  as one attack where 2e counts each ray. The Game Master raises the penalty on the caster's later attacks.
+- One hex a turn is the Game Master's: the fight doesn't stop a witch casting two in one turn.
+- A sustained spell (Laughing Fit) is offered again as a one-action Sustain while the condition it put on
+  lasts. Each casting is kept up on its own, so a caster can keep two going at an action each, as in 2e.
+  Laughing Fit's lost reactions are the Game Master's. Its critical failure puts on prone and paralyzed for
+  1 round, for a target that can't act, then slowed 1 while the caster sustains.
+
+**Riders left out, by cause**
+
+Each spell below casts in a fight with its main effect. The part named is left out, and the Game Master
+applies it.
+
+- _Persistent damage_, which the Engine can't run yet: an amount the spell sets, ended by a flat check
+  with no modifier, and not stacking with persistent damage of its type:
+  - Caustic Blast's, Gouging Claw's, Ignition's, Savor the Sting's, Acid Grip's and Divine Immolation's
+    persistent damage is the Game Master's, as all persistent damage is. So is Grim Tendrils' bleed, and the
+    bleed its heightening adds, and the persistent damage Divine Immolation doubles on a critical failure and
+    adds when heightened.
+  - Soothing Mist's end to one persistent damage on a living target, and its persistent vitality damage on
+    an undead one, are the Game Master's.
+- _Resistance and weakness_, which 2e writes as a flat amount. A creature's `resist` and weakness lists
+  halve or double damage and can't take a flat amount yet. No spell here gives either. The Game Master
+  gives an invented opponent none and applies a resistance or weakness to the damage by hand.
+  Frostbite's weakness and Impaling Spike's cold iron weakness are below.
+- _Creature kinds the fight doesn't name:_
+  - The fight's creature types name no holy or unholy creature and no divine caster. Chilling Darkness's
+    spirit damage against a holy target and Holy Light's against an unholy one are the Game Master's, and so
+    are Crisis of Faith's d8s, its stupefied on a failure and its ban on divine spells against a divine
+    caster. Divine Immolation always deals fire: the spirit damage the Game Master picks when it would hurt
+    more is theirs. Chilling Darkness's counteracting of magical light along its ray, and Holy Light's of
+    magical darkness, are the Game Master's too.
+  - A creature that isn't undead but has void healing keeps its own type and takes the void healing tag.
+    Vitality Lash then reaches it, vitality healing and void damage don't, and Harm mends it. The sheet has
+    no such tag, so the Game Master runs these spells by hand on a character who gains void healing.
+  - An opponent with no creature type is reached by no spell that tests for one: Heal and Harm neither mend
+    nor hurt it. The Game Master gives every opponent a type.
+- _Pushes and ground:_ Hydraulic Push's knockback, Pummeling Rubble's push on a failure, Hydraulic
+  Torrent's push and Acid Grip's drag, which moves a target that succeeds too, are the Game Master's. So is
+  Howling Blizzard's difficult terrain.
+- _Conditions and effects the fight doesn't run:_
+  - Daze's stunned 1, Noise Blast's deafened and stunned 1, Moonbeam's dazzled and its damage counting as
+    silver, Frostbite's weakness to bludgeoning and Hurtling Stone's push are the Game Master's, as is Fire
+    Ray's burning ground.
+  - Vision of Death's fleeing on a critical failure is the Game Master's. So is its death at 0 Hit Points:
+    the fight counts a target it drops as out until healed above 0, and the Game Master rules it dead, so no
+    healing brings it back.
+  - Impaling Spike deals only its damage in a fight. Its immobilized, and its off-guard on a critical
+    failure, are the Game Master's: 2e lets the target Escape against the spell DC, and the fight's Escape
+    ends only grabbed and restrained. So is the cold iron weakness damage while the spike holds it.
+  - Scramble Body's slowed ends with its sickened, but retching is the Game Master's and nothing else in a
+    fight lowers sickened, so both last the fight. Afterwards the Game Master takes the slowed off when the
+    sickened reaches 0.
+- _Damage written one way:_
+  - Cry of Destruction always rolls d8s. The d12s it rolls once its caster has already damaged an enemy that
+    turn are the Game Master's.
+  - Gouging Claw always deals slashing and Telekinetic Projectile bludgeoning. A piercing claw, or a thrown
+    object that pierces or slashes, is the Game Master's.
+  - Ignition is always the ranged attack. The melee version with d6s is the Game Master's.
+  - Localized Quake is always the cone. The emanation, and sparing a creature that isn't on solid ground,
+    are the Game Master's.
+- _Hit Points the fight can't count:_ Vampiric Feast's temporary Hit Points, half the damage its target
+  takes, are the Game Master's.
+- _Other riders:_ Speed penalties are the Game Master's: Clinging Ice's, Acid Grip's while its
+  persistent damage lasts, and Overstuff's while sickened. So are Mariner's Curse's sickened staying at
+  1 or more after a failed save until the curse lifts, its end on a success once the sickened is gone,
+  its slowed far out on the water, Soothe's bonus to saves against mental effects, Overstuff's easy end
+  to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra mental damage and
+  waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of Undeath's halved
+  vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing a dying target's
+  wounded value.
+
+**Spells that stay text, by cause**
+
+- These spells stay text, for the Game Master to run, until the package or the Engine can do what
+  they need:
+  - a reaction: the Engine can cast a catalog entry on its reaction budget, but the package doesn't yet
+    give a spell one: Ignite Ambition, Death's Call, Retributive Pain, Community Restoration, Disperse into
+    Air, Flame Barrier, Enduring Might, Protector's Sacrifice, Phase Familiar, Energy Absorption, Gentle
+    Landing, Blood Vendetta and Breath of Life;
+  - a buff for the caster or an ally (a bonus, resistance, form or extra damage), which no fight condition
+    gives: Courageous Anthem, Rallying Anthem, Stoke the Heart, Gravity Weapon, Weapon Surge, Healer's
+    Blessing, Magic's Vessel, Mystic Beacon, Touch of the Moon, Protector's Sphere, Precious Metals,
+    Untamed Shift, Shifting Form, Infuse Vitality, Pest Form, Runic Body, Runic Weapon, Animal Form,
+    Enlarge, Ghostly Carrier, Oaken Resilience, Resist Energy, Share Life, Insect Form, Aerial Form,
+    Dinosaur Form, Elemental Form, Plant Form, Fire Shield, Flicker, Mountain Resilience, Vapor Form and
+    Moon Frenzy;
+  - healing that reaches only an animal or an animal companion, a kind the fight's creature types don't
+    name: Heal Animal and Heal Companion. Earthbind reaches only a flying creature, which a fight doesn't
+    have either;
+  - a push the fight can't give as 2e does, since it pushes one distance on any failed save: Pushing Gust,
+    which pushes on a success as well, and Gust of Wind, which pushes and deals damage on a critical
+    failure only;
+  - fast healing, which the Engine runs as a condition that regenerates and the package doesn't yet use:
+    Hymn of Healing, Life Boost and Malignant Sustenance, and Spirit Link, which also takes what it gives
+    from the caster;
+  - a dying creature, which a fight doesn't have: Stabilize;
+  - a condition set by an attack roll's result, where the fight sets them only by a save: Tangle Vine,
+    and Telekinetic Maneuver's Disarm, Reposition, Shove or Trip;
+  - an area or wall that lasts, or one moved on later turns: the Engine runs lasting zones and walls, but
+    the package doesn't map these yet: Ranger's Bramble, House of Imaginary Walls, Aqueous Orb, Wall of
+    Thorns, Wall of Fire, Slither, Toxic Cloud, Wall of Ice, Wall of Stone and Floating Flame;
+  - a penalty no fight condition gives: Delusional Pride, Veil of Dreams, Wilding Word, Bane, Ill Omen's
+    and Outcast's Curse's worse of two rolls, and Wave of Despair's lost reactions and new save each turn;
+  - damage that follows the save's results in a way the fight's saves don't: Phantom Pain, which deals its
+    full damage on a success too, and Divine Wrath, which deals full damage, not double, on a critical
+    failure;
+  - a save its target picks: Shadow Blast, whose target rolls Reflex or Will;
+  - an effect picked by a die roll: Creative Splash;
+  - an affliction, an illusion or a command: Take its Course, Goblin Pox, Spider Sting and Cleanse
+    Affliction; Trickster's Twin, Illusory Creature and Paranoia; Commanding Lash and Command;
+  - counteracting: Sound Body and Planar Tether;
+  - healing or damage that comes later, when something else happens: Cornucopia, Nature's Bounty, Vibrant
+    Thorns, Needle of Vengeance, Vital Luminance and Vital Beacon, which takes a minute to cast and heals
+    whoever lays hands on its caster;
+  - damage again on each Sustain, or by stages: Malicious Shadow, Personal Blizzard, Curse of Death,
+    Spiritual Armament, Invoke Spirits and Spiritual Guardian;
+  - a weapon's own damage: Hand of the Apprentice's thrown weapon and Weapon Storm's copies;
+  - the incapacitation trait, which the Engine can't run yet: Dreamer's
+    Call, Shared Nightmare, Charming Touch, Charming Push, Charm, Dizzying Colors, Sleep, Calm, Blindness,
+    Paralyze, Suggestion, Banishment, Subconscious Suggestion and Synaptic Pulse;
+  - fascinated, confused, dazzled, blinded, concealed and deafened, which the fight doesn't run:
+    Captivating Adoration, Appearance of Wealth, Dazzling Flash, Shroud of Night, Revealing Light,
+    Deafness, Enthrall, Hypnotize and Confusion.
+- One with Plants and Shatter, which harms only an unattended object, do nothing a fight uses, so they stay
+  text. Nor do Mind Reading, One with Stone, Ring of Truth, Safe Passage, Rewrite Memory and Control Water.
+  Mending, Marvelous Mount, Nightmare and Talking Corpse take 10 minutes to cast, and Mind Probe and
+  Scouting Eye a minute, so no fight casts them.
 
 ### Known limits in a fight
 
@@ -385,12 +605,11 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - `wildLevels` (1 to 20) is declared for the world map's random encounters, which the Engine does not
   run yet.
 
-**Spells, dying and hero points**
+**Dying and hero points**
 
-- Spells are not on a fight's menu yet: a caster Strikes, and the Game Master runs a spell from its
-  text. No spell attack or spell DC is rolled in a fight.
-- There is no dying in a fight (Engine issue Pasta-Devs/Marinara-Engine#11045). A character at 0 Hit
-  Points is out for the rest of the fight, and the dying, wounded and doomed tracks stay the Game Master's.
+- The Engine can't run dying in a fight yet. A character at 0 Hit
+  Points is out of the fight until healed above 0, and the dying, wounded and doomed tracks stay the Game
+  Master's.
 - Hero point rerolls are the Game Master's.
 
 **Sheets made before 0.6.0**
@@ -401,6 +620,22 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   A described character's picks don't write the sheet, and ending describing records the class's
   ranks as given without writing them, so the player ends describing, then removes the class and
   picks it again.
+
+**Sheets made before 0.7.0**
+
+- A sheet made before 0.7.0 has its focus spell rows ticked **Prepared**, as 0.7.0 writes them, and
+  every spell row marked as not from a bard's repertoire.
+- Its other spell rows stay unticked, and the fight offers only a ticked row (a cantrip excepted).
+  Reopen the builder and mark the character's spells at the **Prepared spells** step. A bard marks a
+  muse spell or other granted spell at its own Prepared spells step.
+- A bard's spells picked at the old **Spells** step drop from the sheet once the builder reopens, since a
+  bard now picks at **Spell repertoire**, a step of its own. The builder keeps a step's picks by the
+  step, and no step reads another's, so the package can't carry them over. Pick them again at Spell
+  repertoire, and they come in ticked.
+- A warden ranger's sheet still has no spellcasting attribute, so its spell attack and DC read too low.
+  Opening the builder doesn't change that: the sheet is written at the next change made there. Take a warden
+  spell off and pick it again, which sets Wisdom and the rank for the level. A sheet filled in by hand sets
+  both on the full sheet. A migration can't: it fills only number and text fields, and these are choices.
 
 ## Waiting on an Engine feature
 

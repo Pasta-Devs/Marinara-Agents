@@ -32,7 +32,12 @@
     "class": "ranger",
     "repeatable": 3,
     "focusPoints": 1,
-    "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
+    "grants": {
+      "sets": {
+        "spellcasting_ability": "wis"
+      }
+    },
+    "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time. Your warden spells use Wisdom, which the sheet sets."
   },
   {
     "id": "monster-hunter",

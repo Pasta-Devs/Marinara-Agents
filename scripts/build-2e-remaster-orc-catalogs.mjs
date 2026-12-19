@@ -418,7 +418,8 @@ function classEntry(source, skillLabels) {
         ...weaponRankSets(attacks),
         ...(keyAbility.length === 1 ? { key_ability: keyAbility[0] } : {}),
         spellcasting_ability: spellcasting?.ability ?? "none",
-        spellcasting_rank: spellcasting?.rank ?? "untrained",
+        // a class without slots whose focus spells have a rank of their own (a ranger's warden spells) starts at spellRank
+        spellcasting_rank: spellcasting?.rank ?? source.spellRank ?? "untrained",
         focus_max: spellcasting?.focus ?? source.focus ?? 0,
         slots_1_max: spellcasting?.slots ?? 0,
         ...trainingSets(
@@ -736,7 +737,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
               : `${listWords(names)} (${ordinal(group.level)} level)`,
           ...group,
           filters,
-          spellcaster: Boolean(spellcasting),
+          spellcaster: Boolean(spellcasting || source.spellRank),
         }),
       );
     }
@@ -2140,7 +2141,8 @@ function featParts(sourceFeats, context, definition) {
 // spell and refused on the others (an innate spell is written by the feat that grants it, with `spells`). text is
 // the Spells-list row's text, at most 1000 characters: the build stops on a longer one, naming the spell.
 //
-// Each entry writes one Spells row (name, rank, kind, text). Its filters: kind, traditions (cantrips and spells),
+// Each entry writes one Spells row (name, rank, kind, prepared, text): prepared is true on a focus spell's row, so a
+// fight offers it however the row was written, and false on the others. Its filters: kind, traditions (cantrips and spells),
 // rank (cantrips and spells, which the Spells step's upTo caps), focus_rank or ritual_rank (never capped), and step,
 // the builder step that offers it ("spells", "domain_spells", "advanced_domain_spells", a choice step such as
 // "witch_hex" for its exclusive group, or "none" for a ritual).
@@ -2158,13 +2160,26 @@ function featParts(sourceFeats, context, definition) {
 // druid's own. Several parts are multiplied into one value. A domain spell (grantedBy.domain with Domain Initiate or Advanced
 // Domain) is offered at its own step, which that feat's flag shows, behind has_domain_<id>: the larger of an enum
 // table on domain_1 and one on domain_2. A focus spell whose gate no caster class implies (a ranger's warden spell)
-// also opens the Spells step: has_spells is the larger of casts_<tradition> and those gates.
+// also opens the Spells step: has_prepared_spells is the larger of casts_<tradition> and those gates. A spontaneous
+// class (the bard) picks at the Repertoire step instead, which writes its rows prepared; has_prepared_spells reads a
+// tradition such a class casts through its other parts (the witch patrons of that tradition).
 //
 // A feat, a feat option or a subclass pick with `spells: [ids]` writes those spells' rows (`grants.entries.add`), so
 // the step shows them as held. A feat granted outright by a background or another feat would not write them: refused.
 const TRADITIONS = ["arcane", "divine", "occult", "primal"];
 const SPELL_KINDS = ["cantrip", "spell", "focus", "ritual"];
-const SPELL_KEYS = new Set(["id", "label", "kind", "rank", "traditions", "traits", "grantedBy", "exclusive", "text"]);
+const SPELL_KEYS = new Set([
+  "id",
+  "label",
+  "kind",
+  "rank",
+  "traditions",
+  "traits",
+  "grantedBy",
+  "exclusive",
+  "text",
+  "fight",
+]);
 const GRANTED_BY_KEYS = new Set(["feat", "subclass", "domain", "order"]);
 // The steps a domain spell is offered at, by the feat that grants it; each takes one spell per copy of it held.
 const DOMAIN_STEPS = [
@@ -2225,6 +2240,522 @@ function checkSpell(file, spell, seen) {
     throw new Error(`${where}: exclusive is a group id (lowercase, underscores) on a focus spell`);
 }
 
+// A spell's `fight` holds its 2e facts (README, "Spells in fights"); spellMechanics turns them into the Engine's
+// mechanics, or names why the spell stays text. A later Engine feature is a change here, not a reread of the spells.
+const FIGHT_KEYS = new Set([
+  "actions",
+  "range",
+  "area",
+  "targets",
+  "repeat",
+  "attack",
+  "save",
+  "damage",
+  "heal",
+  "vs",
+  "voidHealing",
+  "byDegree",
+  "duration",
+  "sustained",
+  "temporary",
+  "persistent",
+  "incapacitation",
+  "heightened",
+  "heightenedAt",
+  "refuse",
+]);
+// why a spell stays text (README, "Spells in fights"): `refuse` names one, or spellMechanics reads it from the facts
+const REFUSE_REASONS = new Set([
+  "affliction",
+  "attack-degree",
+  "buff",
+  "command",
+  "counteract",
+  "fast-healing",
+  "forced-movement",
+  "illusion",
+  "no-fight-effect",
+  "penalty",
+  "random-effect",
+  "reaction",
+  "save-choice",
+  "save-degree",
+  "summon",
+  "sustained-damage",
+  "target-kind",
+  "triggered",
+  "weapon-damage",
+  "zone",
+]);
+// the facts a refused spell may still record: how it is cast, never what it does
+const REFUSE_KEEPS = new Set(["refuse", "actions", "range", "area", "targets", "attack", "save", "sustained"]);
+// the keys that may differ by the actions spent, written { "1": …, "2": …, "3": … } beside an actions list
+const BY_ACTIONS_KEYS = new Set(["range", "area", "targets", "heal", "damage"]);
+const FIGHT_SAVES = ["fortitude", "reflex", "will"];
+const FIGHT_SHAPES = ["burst", "cone", "line", "emanation"];
+const FIGHT_TYPES = ["living", "undead"];
+const DEGREE_BANDS = {
+  criticalSuccess: "critical_success",
+  success: "success",
+  failure: "failure",
+  criticalFailure: "critical_failure",
+};
+// 2e conditions the fight does not run: a spell naming only these, with no damage, healing, temporary Hit Points or
+// condition the fight runs, stays text, and beside any of those it is left out
+const UNRUN_CONDITIONS = new Set([
+  "blinded",
+  "broken",
+  "concealed",
+  "confused",
+  "controlled",
+  "dazzled",
+  "deafened",
+  "doomed",
+  "dying",
+  "encumbered",
+  "fascinated",
+  "hidden",
+  "invisible",
+  "observed",
+  "petrified",
+  "quickened",
+  "stunned",
+  "undetected",
+  "unnoticed",
+  "wounded",
+]);
+// conditions with their own way of ending (prone ends when its holder stands), which never take a spell's duration
+const SELF_ENDING = new Set(["prone"]);
+const FIGHT_DICE = /^[1-9]\d?d(?:4|6|8|10|12)$/u;
+// a regex test turns an array into a string (["1d6"] reads "1d6"), so the type is checked first
+const isFightDice = (value) => typeof value === "string" && FIGHT_DICE.test(value);
+const isPlain = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+const byActions = (value) =>
+  isPlain(value) && Object.keys(value).length > 0 && Object.keys(value).every((key) => /^[1-3]$/u.test(key));
+const atActions = (value, count) => (byActions(value) ? value[count] : value);
+const onlyKeys = (value, allowed) => isPlain(value) && Object.keys(value).every((key) => allowed.includes(key));
+const isAmount = (value) =>
+  onlyKeys(value, ["dice", "flat"]) &&
+  (value.dice !== undefined || value.flat !== undefined) &&
+  (value.dice === undefined || isFightDice(value.dice)) &&
+  (value.flat === undefined || (Number.isInteger(value.flat) && value.flat > 0));
+const isFeet = (value) => Number.isInteger(value) && value > 0 && value % 5 === 0 && value <= 10000;
+const isArea = (value) =>
+  onlyKeys(value, ["shape", "size"]) && FIGHT_SHAPES.includes(value.shape) && isFeet(value.size);
+const diceCount = (dice) => Number(dice.split("d")[0]);
+const dieOf = (dice) => dice.split("d")[1];
+// how many creatures an area holds in a fight without a board: a burst, emanation or cone one per 5 feet, a line one
+// per 30, at least 1 and at most 20
+const areaTargetCount = (shape, size) => Math.min(20, Math.max(1, Math.floor(size / (shape === "line" ? 30 : 5))));
+
+/**
+ * Checks a spell's `fight` facts. `conditionIds` are the fight's conditions, `creatureTags` its creature tags and
+ * `damageTypes` (when given) its damage types. Throws on an unknown key, a bad value, an unknown condition or tag,
+ * or an action count outside 1 to 3.
+ */
+export function checkSpellFight(where, spell, conditionIds, creatureTags, damageTypes) {
+  const { fight } = spell;
+  const fail = (message) => {
+    throw new Error(`${where}: fight ${message}`);
+  };
+  if (!isPlain(fight)) fail("is an object of 2e facts");
+  for (const key of Object.keys(fight)) if (!FIGHT_KEYS.has(key)) fail(`has an unknown key "${key}"`);
+  if (fight.refuse !== undefined) {
+    const unrun = /^condition:(.+)$/u.exec(fight.refuse)?.[1];
+    if (!REFUSE_REASONS.has(fight.refuse) && !UNRUN_CONDITIONS.has(unrun))
+      fail(
+        `refuse names a reason id: ${[...REFUSE_REASONS].join(", ")} or condition:<a condition the fight doesn't run>`,
+      );
+    const extra = Object.keys(fight).find((key) => !REFUSE_KEEPS.has(key));
+    if (extra) fail(`refuses, so it records how it is cast and nothing it does ("${extra}")`);
+  }
+  const listed = Array.isArray(fight.actions);
+  // a refused spell that can't be cast within a turn (a reaction, or a minute or longer to cast) has no action
+  // count; every other spell names its actions
+  const counts = fight.refuse !== undefined && fight.actions === undefined ? [1] : [fight.actions].flat();
+  if (
+    !counts.length ||
+    counts.some((count) => ![1, 2, 3].includes(count)) ||
+    (listed && (counts.length < 2 || counts.some((count, at) => at > 0 && count <= counts[at - 1])))
+  )
+    fail("actions is 1, 2 or 3, or a rising list of them such as [1, 2, 3]");
+  const check = (key, test, words) => {
+    const value = fight[key];
+    if (value === undefined) return;
+    if (!byActions(value)) {
+      if (!test(value)) fail(`${key} is ${words}`);
+      return;
+    }
+    if (!listed || !BY_ACTIONS_KEYS.has(key))
+      fail(`${key} by actions spent needs an actions list, and only range, area, targets, heal and damage take one`);
+    for (const [count, each] of Object.entries(value)) {
+      if (!counts.includes(Number(count))) fail(`${key} names ${count} actions, which actions does not list`);
+      if (!test(each)) fail(`${key} for ${count} actions is ${words}`);
+    }
+    // every variant deals or heals something: no count may go without
+    if (key === "damage" || key === "heal")
+      for (const count of counts)
+        if (!(count in value)) fail(`${key} leaves out the count ${count}, which actions lists`);
+  };
+  check("range", (value) => value === "touch" || value === "self" || isFeet(value), 'feet, "touch" or "self"');
+  check("area", isArea, `{ shape: ${FIGHT_SHAPES.join(", ")}; size in feet }`);
+  check("targets", (value) => Number.isInteger(value) && value >= 1 && value <= 20, "a count from 1 to 20");
+  check("heal", isAmount, "{ dice, flat }, either or both");
+  // several of its own targets may be one creature (a shard each), so it needs targets, and never an area or self
+  if (fight.repeat !== undefined) {
+    if (fight.repeat !== true) fail("repeat is true or left out");
+    if (counts.some((count) => atActions(fight.targets, count) === undefined))
+      fail("repeat needs targets, the picks that may be the same creature, for every action count");
+    // each action count's own range and area, where they vary by actions spent
+    if (counts.some((count) => atActions(fight.area, count) !== undefined || atActions(fight.range, count) === "self"))
+      fail("repeat is for creatures picked one by one, not an area or self");
+  }
+  if (fight.attack !== undefined && fight.attack !== true) fail("attack is true or left out");
+  const { save } = fight;
+  if (
+    save !== undefined &&
+    !(onlyKeys(save, ["save", "basic"]) && FIGHT_SAVES.includes(save.save) && typeof save.basic === "boolean")
+  )
+    fail(`save is { save: ${FIGHT_SAVES.join(", ")}; basic: true or false }`);
+  if (fight.attack && save) fail("rolls an attack or a save, not both");
+  const isDamage = (each) =>
+    onlyKeys(each, ["dice", "flat", "type"]) &&
+    isAmount({ dice: each.dice, flat: each.flat }) &&
+    typeof each.type === "string" &&
+    (!damageTypes || damageTypes.includes(each.type));
+  const { damage } = fight;
+  check(
+    "damage",
+    (value) => Array.isArray(value) && value.length >= 1 && value.length <= 2 && value.every(isDamage),
+    "one or two { dice, flat, type }, of the fight's damage types",
+  );
+  // every damage it can deal, whatever the actions spent
+  const damages = (byActions(damage) ? Object.values(damage) : damage ? [damage] : []).flat();
+  if (fight.vs !== undefined && !FIGHT_TYPES.includes(fight.vs)) fail(`vs is ${FIGHT_TYPES.join(" or ")}`);
+  if (damages.some((each) => each.type === "vitality") && !fight.vs)
+    fail("deals vitality damage, so it needs vs (whom it harms): a target with no type matches nothing");
+  if (fight.voidHealing !== undefined && !(fight.voidHealing === true && damage && fight.vs === "undead"))
+    fail("voidHealing is true, on damage to the undead that also reaches other creatures with void healing");
+  if (damage && fight.heal && !fight.vs) fail("heals and harms, so it needs vs (whom it harms; the others are healed)");
+  if (fight.byDegree !== undefined) {
+    if (!isPlain(fight.byDegree) || !Object.keys(fight.byDegree).length) fail("byDegree is an object of results");
+    if (fight.attack) fail("byDegree needs a save: the fight puts nothing on by the result of an attack roll");
+    for (const [degree, list] of Object.entries(fight.byDegree)) {
+      if (!DEGREE_BANDS[degree]) fail(`byDegree has an unknown result "${degree}"`);
+      if (!save && degree !== "success") fail("byDegree without a save or an attack is its effect, under success");
+      if (!Array.isArray(list) || !list.length) fail(`byDegree.${degree} is a list of conditions`);
+      for (const each of list) {
+        if (!onlyKeys(each, ["condition", "value", "rounds", "untilTurnStart", "endsWith"]))
+          fail(`byDegree.${degree} holds { condition, value, rounds, untilTurnStart, endsWith }`);
+        if (!conditionIds.has(each.condition) && !UNRUN_CONDITIONS.has(each.condition))
+          fail(`byDegree.${degree} names an unknown condition "${each.condition}"`);
+        if (each.value !== undefined && !(Number.isInteger(each.value) && each.value >= 1 && each.value <= 4))
+          fail(`byDegree.${degree}: a condition's value is 1 to 4`);
+        if (each.rounds !== undefined && !(Number.isInteger(each.rounds) && each.rounds >= 1 && each.rounds <= 100))
+          fail(`byDegree.${degree}: rounds is 1 to 100`);
+        if (each.untilTurnStart !== undefined && each.untilTurnStart !== true)
+          fail(`byDegree.${degree}: untilTurnStart is true or left out`);
+        if (
+          each.endsWith !== undefined &&
+          (each.endsWith === each.condition ||
+            !conditionIds.has(each.endsWith) ||
+            !list.some((other) => other.condition === each.endsWith))
+        )
+          fail(`byDegree.${degree}: endsWith names another condition of the same list, one the fight runs`);
+      }
+    }
+  }
+  const { duration } = fight;
+  if (
+    duration !== undefined &&
+    !(
+      (onlyKeys(duration, ["rounds"]) &&
+        Number.isInteger(duration.rounds) &&
+        duration.rounds >= 1 &&
+        duration.rounds <= 100) ||
+      (onlyKeys(duration, ["rounds", "of"]) && duration.rounds === 1 && duration.of === "caster") ||
+      (onlyKeys(duration, ["rounds", "at"]) && duration.rounds === 1 && duration.at === "turn-start") ||
+      (onlyKeys(duration, ["rounds", "at", "of"]) &&
+        duration.rounds === 1 &&
+        duration.at === "turn-start" &&
+        duration.of === "caster")
+    )
+  )
+    fail(
+      'duration is { rounds }, { rounds: 1, of: "caster" }, { rounds: 1, at: "turn-start" } or { rounds: 1, at: "turn-start", of: "caster" }',
+    );
+  if (fight.sustained !== undefined && fight.sustained !== true) fail("sustained is true or left out");
+  if (fight.sustained && duration) fail("is sustained or has a duration, not both");
+  if (fight.temporary !== undefined && !isAmount(fight.temporary)) fail("temporary is { dice, flat }, either or both");
+  // a healing cast is written without temporary Hit Points, so a spell giving both would lose them: refused
+  if (fight.temporary !== undefined && fight.heal !== undefined)
+    fail("heal and temporary in one cast: the healing version drops the temporary Hit Points, so leave it text");
+  // a heal with no damage is written as healing alone, so a condition beside it would be lost: refused (with damage,
+  // the conditions go on the harming variant)
+  if (fight.heal !== undefined && fight.damage === undefined && Object.values(fight.byDegree ?? {}).flat().length)
+    fail("heal and a condition in one cast: the healing version drops the condition, so leave it text with refuse");
+  // nor does the healing version roll anything: an attack or a save beside it would be lost
+  if (fight.heal !== undefined && fight.damage === undefined && (fight.attack || save))
+    fail("heal and a roll in one cast: the healing version drops the attack or save, so leave it text with refuse");
+  const { persistent } = fight;
+  if (
+    persistent !== undefined &&
+    !(
+      onlyKeys(persistent, ["dice", "type"]) &&
+      isFightDice(persistent.dice) &&
+      typeof persistent.type === "string" &&
+      (!damageTypes || damageTypes.includes(persistent.type))
+    )
+  )
+    fail("persistent is { dice, type }");
+  if (fight.incapacitation !== undefined && fight.incapacitation !== true) fail("incapacitation is true or left out");
+  if (
+    fight.vs !== undefined &&
+    (spell.traits ?? []).some((trait) => trait === "vitality" || trait === "void") &&
+    !creatureTags.has("void_healing")
+  )
+    fail('tells the living from the undead by vitality or void, and the fight has no "void_healing" tag');
+  if ((spell.traits ?? []).includes("mental") && !creatureTags.has("mindless"))
+    fail('is mental, which the mindless ignore, and the fight has no "mindless" tag');
+  const automatic = spell.kind === "cantrip" || spell.kind === "focus";
+  if (fight.heightened !== undefined) {
+    const { every, add } = fight.heightened;
+    if (!onlyKeys(fight.heightened, ["every", "add"]) || !Number.isInteger(every) || every < 1 || every > 4)
+      fail("heightened is { every: 1 to 4 ranks, add }");
+    if (!onlyKeys(add, ["damage", "heal", "temporary", "targets", "area"]) || !Object.keys(add).length)
+      fail("heightened.add holds damage, heal, temporary, targets or area");
+    const addAmount = (value) => isAmount(value);
+    if (add.damage !== undefined) {
+      if (!damage) fail("heightened adds damage to a spell that deals none");
+      const addsOne = (value) => Array.isArray(value) && value.length === 1 && addAmount(value[0]);
+      if (byActions(add.damage)) {
+        if (!listed) fail("heightened.add.damage by actions spent needs an actions list");
+        for (const [count, one] of Object.entries(add.damage))
+          if (!counts.includes(Number(count)) || !addsOne(one))
+            fail(`heightened.add.damage for ${count} actions is one { dice, flat }, added to the first damage`);
+        for (const count of counts)
+          if (!(count in add.damage)) fail(`heightened.add.damage leaves out the count ${count}, which actions lists`);
+      } else if (!addsOne(add.damage)) fail("heightened.add.damage is one { dice, flat }, added to the first damage");
+    }
+    for (const key of ["heal", "targets"]) {
+      const value = add[key];
+      if (value === undefined) continue;
+      if (fight[key] === undefined) fail(`heightened adds ${key} to a spell that has none`);
+      const test = key === "heal" ? addAmount : (one) => Number.isInteger(one) && one >= 1 && one <= 10;
+      const each = byActions(value) ? Object.entries(value) : [[null, value]];
+      if (byActions(value) && !listed) fail(`heightened.add.${key} by actions spent needs an actions list`);
+      for (const [count, one] of each)
+        if ((count !== null && !counts.includes(Number(count))) || !test(one)) fail(`heightened.add.${key} is bad`);
+      if (key === "heal" && byActions(value))
+        for (const count of counts)
+          if (!(count in value)) fail(`heightened.add.heal leaves out the count ${count}, which actions lists`);
+    }
+    if (add.temporary !== undefined && !(fight.temporary && addAmount(add.temporary)))
+      fail("heightened.add.temporary is { dice, flat } on a spell that grants temporary Hit Points");
+    // a slot's extra ranks grow one amount, and a damaging spell's is its damage
+    if (add.temporary !== undefined && damage)
+      fail("heightened.add.temporary is for a spell with no damage: the fight would grow the damage alone");
+    if (add.area !== undefined && !(fight.area && isFeet(add.area) && every === 1))
+      fail("heightened.add.area is feet added each rank to a spell with an area");
+    if (automatic) {
+      // a cantrip or focus spell heightens by itself, and the Engine's scales adds only more of the amount's own die
+      const grows = (base, more) =>
+        base?.dice && more?.dice && more.flat === undefined && dieOf(base.dice) === dieOf(more.dice);
+      const healGrows = (count) => grows(atActions(fight.heal, count), atActions(add.heal, count));
+      if (
+        Object.keys(add).some((key) => key !== "damage" && key !== "heal") ||
+        (add.damage &&
+          !counts.every((count) => grows(atActions(damage, count)?.[0], atActions(add.damage, count)?.[0]))) ||
+        (add.heal && !counts.every(healGrows))
+      )
+        fail(`heightened: a ${spell.kind} grows only by more of its own damage or healing dice`);
+    }
+  }
+  if (fight.heightenedAt !== undefined) {
+    if (spell.kind !== "spell") fail("heightenedAt is for a spell cast from slots");
+    if (!isPlain(fight.heightenedAt) || !Object.keys(fight.heightenedAt).length)
+      fail('heightenedAt is { "<rank>": what changes }');
+    for (const [rank, change] of Object.entries(fight.heightenedAt)) {
+      const at = Number(rank);
+      if (!/^\d+$/u.test(rank) || at <= spell.rank || at > 10)
+        fail(`heightenedAt rank ${rank} is above ${spell.rank}, at most 10`);
+      if (!onlyKeys(change, ["targets", "area", "damage"]) || !Object.keys(change).length)
+        fail(`heightenedAt.${rank} holds targets, area or damage`);
+      if (
+        change.targets !== undefined &&
+        !(Number.isInteger(change.targets) && change.targets >= 1 && change.targets <= 20)
+      )
+        fail(`heightenedAt.${rank}.targets is a count from 1 to 20`);
+      if (change.area !== undefined && !(fight.area && isFeet(change.area)))
+        fail(`heightenedAt.${rank}.area is the area's size in feet`);
+      if (change.damage !== undefined && !(damage && Array.isArray(change.damage) && change.damage.every(isDamage)))
+        fail(`heightenedAt.${rank}.damage is a damage list`);
+    }
+  }
+}
+
+/**
+ * The Engine mechanics a spell's `fight` maps to: `mechanics` for one way to cast it, `variants` ({ id, label,
+ * mechanics }) for several (actions spent, or heal and harm), or `text` naming why it stays text.
+ * A spell with no `fight` gives {}.
+ */
+export function spellMechanics(spell) {
+  const { fight } = spell;
+  if (!fight) return {};
+  if (fight.refuse) return { text: fight.refuse };
+  if (fight.incapacitation) return { text: "incapacitation" };
+  if ((spell.traits ?? []).includes("summon")) return { text: "summon" };
+  const effects = Object.values(fight.byDegree ?? {}).flat();
+  const effect = fight.damage || fight.heal || fight.temporary;
+  const unrun = effects.find((each) => UNRUN_CONDITIONS.has(each.condition));
+  const run = effects.filter((each) => !UNRUN_CONDITIONS.has(each.condition));
+  if (!effect && unrun && !run.length) return { text: `condition:${unrun.condition}` };
+  if (!effect && !effects.length) return { text: fight.persistent ? "persistent-only" : "no-fight-effect" };
+
+  const counts = [fight.actions].flat();
+  const automatic = spell.kind === "cantrip" || spell.kind === "focus";
+  const cost =
+    spell.kind === "spell"
+      ? [{ pool: `slots_${spell.rank}`, amount: 1 }]
+      : spell.kind === "focus" && spell.rank > 0
+        ? [{ pool: "focus_points", amount: 1 }]
+        : undefined;
+  const { every = 1, add = {} } = fight.heightened ?? {};
+  // what a heightened cantrip or focus spell adds: its own dice, by cantrip_rank from its own rank
+  const scales = (more) => {
+    const from = Math.max(spell.rank, 1);
+    const table = [];
+    for (let rank = from; rank <= 10; rank += 1) {
+      const dice = Math.floor((rank - from) / every) * diceCount(more.dice);
+      if (!table.length || table.at(-1)[1] !== dice) table.push([rank, dice]);
+    }
+    return { from: { derived: "cantrip_rank" }, table };
+  };
+  const other = { living: "undead", undead: "living" };
+  // one way to cast it: `count` actions, its healing (`heals`) or the rest
+  const way = (count, heals) => {
+    const range = atActions(fight.range, count);
+    const area = atActions(fight.area, count);
+    const targets = atActions(fight.targets, count);
+    const mechanics = {
+      kind: heals ? "heal" : fight.damage ? "attack" : fight.save ? "debuff" : "buff",
+      actions: count,
+    };
+    if (range !== undefined) mechanics.range = range === "self" ? 0 : range === "touch" ? 5 : range;
+    if (area)
+      mechanics.area =
+        area.shape === "emanation"
+          ? { shape: "burst", size: area.size, around: true }
+          : { shape: area.shape, size: area.size };
+    if (range === "self" && !area) mechanics.targets = "self";
+    else if (heals || (fight.temporary && !fight.damage)) mechanics.targets = "ally";
+    const damage = atActions(fight.damage, count);
+    const amount = heals ? atActions(fight.heal, count) : damage?.[0];
+    if (amount) mechanics.amount = { dice: amount.dice, flat: amount.flat };
+    if (!heals && damage) {
+      mechanics.damageType = damage[0].type;
+      if (damage[1]) mechanics.plus = [damage[1]];
+    }
+    if (!heals) {
+      if (fight.attack) mechanics.attackRoll = true;
+      else if (fight.save) mechanics.save = { save: fight.save.save, onSuccess: fight.save.basic ? "basic" : "none" };
+      else if (fight.damage) mechanics.autoHit = true;
+      const applies = Object.entries(fight.byDegree ?? {}).flatMap(([degree, list]) =>
+        list
+          .filter((each) => !UNRUN_CONDITIONS.has(each.condition))
+          .map((each) => ({
+            condition: each.condition,
+            value: each.value,
+            on: fight.save ? [DEGREE_BANDS[degree]] : undefined,
+            duration: each.untilTurnStart
+              ? { rounds: each.rounds ?? 1, at: "turn-start" }
+              : each.rounds
+                ? { rounds: each.rounds }
+                : SELF_ENDING.has(each.condition)
+                  ? "instant"
+                  : fight.sustained
+                    ? { rounds: 1, of: "source" }
+                    : fight.duration
+                      ? { ...fight.duration, of: fight.duration.of && "source" }
+                      : "instant",
+            endsWith: each.endsWith,
+          })),
+      );
+      if (applies.length) mechanics.applies = applies;
+      if (fight.temporary) mechanics.temporary = { dice: fight.temporary.dice, flat: fight.temporary.flat };
+    }
+    // whom it reaches: vs is whom the damage harms, and a heal beside it mends the other kind
+    const whom = heals && fight.damage ? other[fight.vs] : fight.vs;
+    // A creature with void healing, whatever its type: vitality doesn't mend it, void doesn't harm it, and void that
+    // mends the undead mends it too. Damage to the undead reaches it only where the spell says so (voidHealing).
+    const traits = spell.traits ?? [];
+    const energy = traits.includes("vitality") || traits.includes("void");
+    const widened = whom === "undead" && (heals ? energy : fight.voidHealing);
+    const spared = [
+      ...(traits.includes("mental") ? ["mindless"] : []),
+      ...(energy && whom === "living" ? ["void_healing"] : []),
+    ];
+    const targetTypes = {
+      is: whom ? { types: [whom], tags: widened ? ["void_healing"] : undefined } : undefined,
+      not: spared.length ? { tags: spared } : undefined,
+    };
+    if (whom || targetTypes.not) mechanics.targetTypes = targetTypes;
+    if (area) mechanics.targetCount = areaTargetCount(area.shape, area.size);
+    else if (targets) mechanics.targetCount = targets;
+    if (fight.repeat) mechanics.targetsRepeat = true;
+    if (cost) mechanics.cost = cost;
+    // heightening
+    const more = heals ? atActions(add.heal, count) : fight.damage ? atActions(add.damage, count)?.[0] : add.temporary;
+    if (automatic) {
+      if (more) mechanics.scales = scales(more);
+    } else {
+      if (more) {
+        mechanics.perCostStep = { dice: more.dice, flat: more.flat };
+        if (every > 1) mechanics.perCostStepsEvery = every;
+      }
+      const moreTargets = atActions(add.targets, count);
+      if (moreTargets) {
+        mechanics.targetsPerCostStep = moreTargets;
+        if (every > 1) mechanics.targetsPerCostStepsEvery = every;
+      }
+      if (add.area && mechanics.area) mechanics.area.sizePerCostStep = add.area;
+    }
+    if (fight.sustained) mechanics.sustains = { budget: "actions" };
+    return JSON.parse(JSON.stringify(mechanics));
+  };
+
+  const split = !!(fight.damage && fight.heal);
+  // One cast that heals one kind and harms the other over an area (Heal's 3 actions) can't be split: each half
+  // would be a cast of its own, paid twice, and the area never takes in its caster. Those counts stay text.
+  const castable = split ? counts.filter((count) => !atActions(fight.area, count)) : counts;
+  if (!castable.length) return { text: "split-area" };
+  const ways = castable.flatMap((count) =>
+    (split ? [true, false] : [!!fight.heal]).map((heals) => {
+      // with one action count the heal names whom it mends, or it would take its parent's id
+      const healsWhom = split && heals && counts.length === 1 ? other[fight.vs] : "";
+      const words = [
+        counts.length > 1 ? `${count} action${count > 1 ? "s" : ""}` : "",
+        split && !heals ? `against the ${fight.vs}` : "",
+        healsWhom ? `healing the ${healsWhom}` : "",
+      ].filter(Boolean);
+      const suffix = [counts.length > 1 ? count : "", split && !heals ? fight.vs : "", healsWhom]
+        .filter(Boolean)
+        .join("-");
+      return {
+        id: suffix ? `${spell.id}-${suffix}` : spell.id,
+        label: words.length ? `${spell.label} (${words.join(", ")})` : spell.label,
+        mechanics: way(count, heals),
+      };
+    }),
+  );
+  // The Engine charges a variant to the row it is cast from, that is to its parent's cost: the parent carries the
+  // cost as a utility nobody takes, and each variant names it too, so it is upcast from the same pool family.
+  if (ways.length > 1) return { ...(cost ? { mechanics: { kind: "utility", cost } } : {}), variants: ways };
+  // Heightened (Xth) is recorded, not emitted: a variant's own cost is not what the Engine charges, so a variant
+  // per rank would be cast from the base slot. MODELING leaves that heightening to the Game Master.
+  return { mechanics: ways[0].mechanics };
+}
+
 /**
  * The spells catalog's entries, the derived values that gate them, and the Spells steps. `tools` are the feat
  * parts' own (featParts), so the class flags and subclass values are shared.
@@ -2233,7 +2764,14 @@ function spellParts(sourceSpells, context, definition, tools) {
   const { sheet } = definition;
   const { add, once, isClass, subclassIs, anyOfFeats, featField, feats, subclassValues } = tools;
   const seen = new Set();
-  for (const [file, spell] of sourceSpells) checkSpell(file, spell, seen);
+  const { combat } = definition;
+  const conditionIds = new Set(combat.conditions.map((each) => each.condition));
+  const creatureTags = new Set((combat.creatureTypes?.tags ?? []).map((each) => each.id));
+  for (const [file, spell] of sourceSpells) {
+    checkSpell(file, spell, seen);
+    if (spell.fight !== undefined)
+      checkSpellFight(`spells/${file} entry ${spell.id}`, spell, conditionIds, creatureTags, combat.damageTypes);
+  }
   const groups = Object.groupBy(
     sourceSpells.filter(([, spell]) => spell.exclusive),
     ([, spell]) => spell.exclusive,
@@ -2248,6 +2786,8 @@ function spellParts(sourceSpells, context, definition, tools) {
   // (a cleric's stored sheet may still say witch_patron "faith"), so the field alone never opens a spell.
   const casters = context.classSources.filter((each) => each.spellcasting);
   const castsOf = new Map();
+  // each tradition's parts, which the Spells step's gate reads without the spontaneous classes
+  const partsOf = new Map();
   for (const tradition of TRADITIONS) {
     const classes = casters.filter((each) => each.spellcasting.tradition === tradition);
     const patronClasses = casters.filter((each) =>
@@ -2285,6 +2825,7 @@ function spellParts(sourceSpells, context, definition, tools) {
       of: [...parts, { const: 0 }, { const: 0 }].slice(0, Math.max(2, parts.length)),
     });
     if (parts.length) castsOf.set(tradition, casts);
+    partsOf.set(tradition, parts);
   }
   const castsAny = add({
     id: "casts_any_tradition",
@@ -2503,6 +3044,12 @@ function spellParts(sourceSpells, context, definition, tools) {
       if (summary.length + 1 + part.length > SUMMARY_MAX) break;
       summary = `${summary} ${part}`;
     }
+    const { mechanics, variants = [] } = spellMechanics(spell);
+    // repertoire: false on every catalog row, since the bard's Prepared spells step filters on it and the Engine's mark
+    // step reads a row's own cell, never the column's default; the Repertoire step stamps it true
+    const rows = [
+      { list: "spells", values: { name: label, rank, kind, prepared: kind === "focus", repertoire: false, text } },
+    ];
     entries.push(
       finish("spells", {
         id,
@@ -2520,37 +3067,112 @@ function spellParts(sourceSpells, context, definition, tools) {
         },
         ...(offeredWhen ? { offeredWhen } : {}),
         ...(spell.exclusive ? { exclusive: spell.exclusive } : {}),
-        rows: [{ list: "spells", values: { name: label, rank, kind, text } }],
+        // a focus spell's row is always prepared, so the fight offers it however the row was written
+        rows,
+        ...(mechanics ? { mechanics } : {}),
+        ...(variants.length ? { variants: variants.map((each) => each.id) } : {}),
       }),
     );
+    // each way to cast it is a variant on the menu, cast from this spell's row; no step offers a variant
+    for (const variant of variants)
+      entries.push(
+        finish("spells", {
+          id: variant.id,
+          label: variant.label,
+          summary: `${variant.label}: one way to cast ${label}.`,
+          filters: { step: "none" },
+          rows,
+          mechanics: variant.mechanics,
+          variantOf: id,
+        }),
+      );
   }
 
-  // the Engine's maximum takes at most 12 values: the four traditions and the gates no caster class implies
-  const openingValues = TRADITIONS.length + openers.length;
+  // A prepared caster (and a ranger with a warden spell) picks at the Spells step, whose rows are written unprepared
+  // but for focus spells; a spontaneous caster (the bard) at the Repertoire step, which stamps its rows prepared, since
+  // it casts any spell it knows. The Spells step's gate is each tradition's casts_<tradition>, or, for a tradition a
+  // spontaneous class casts, that tradition's other parts (the occult witch patrons), and the gates no caster class
+  // implies. The Engine's maximum takes at most 12 values.
+  const spontaneous = new Set(
+    casters.filter((each) => each.spellcasting.kind === "spontaneous").map((each) => JSON.stringify(isClass(each.id))),
+  );
+  const preparedParts = TRADITIONS.flatMap((tradition) => {
+    const parts = partsOf.get(tradition);
+    const kept = parts.filter((part) => !spontaneous.has(JSON.stringify(part)));
+    return kept.length === parts.length ? [{ derived: `casts_${tradition}` }] : kept;
+  });
+  const openingValues = preparedParts.length + openers.length;
   if (openingValues > 12)
     throw new Error(
-      `has_spells would read ${openingValues} values (4 traditions and ${openers.length} gates no caster class implies), over a maximum's 12`,
+      `has_prepared_spells would read ${openingValues} values (${preparedParts.length} of the casters and ${openers.length} gates no caster class implies), over a maximum's 12`,
     );
-  const hasSpells = add({
-    id: "has_spells",
-    label: "Has spells to pick",
+  const hasPreparedSpells = add({
+    id: "has_prepared_spells",
+    label: "Has spells to pick at the Spells step",
     op: "max",
-    of: [...TRADITIONS.map((each) => ({ derived: `casts_${each}` })), ...openers],
+    of: [...preparedParts, ...openers],
   });
+  const spontaneousGate = [...spontaneous].map((each) => JSON.parse(each));
+  const spellStep = {
+    min: 0,
+    max: 60,
+    filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
+    upTo: { filter: "rank", value: { derived: "castable_rank" } },
+  };
+  // The Prepared spells steps' counts and gates. The prepared caster's step needs spell slots (a warden ranger picks
+  // focus spells only and has none), and a bard, who has slots, marks at its own step.
+  const slotsTotal = add({
+    id: "slots_total",
+    label: "Spell slots in all",
+    op: "sum",
+    of: Array.from({ length: 10 }, (_, rank) => ({ field: `slots_${rank + 1}_max` })),
+  });
+  const preparesIntoSlots = add({
+    id: "prepares_into_slots",
+    label: "Prepares spells into slots",
+    op: "min",
+    of: [hasPreparedSpells, slotsTotal],
+  });
+  // The bard's step is written for one spontaneous caster class; a second would need its own gate.
+  if (spontaneousGate.length > 1)
+    throw new Error(
+      `the bard's Prepared spells step reads one spontaneous caster class, and the package has ${spontaneousGate.length}`,
+    );
   const steps = [
     {
       $comment:
-        "The spells the character can cast, picked by hand: cantrips and spells of the class's tradition (a witch's by the patron) up to the highest rank it casts at its level, and focus spells behind the feat or pick that grants them. A spell a feat or pick grants outright is already on the sheet and shows as held. Rituals are added from the Spells list's own picker.",
+        "The spells a prepared caster can cast, picked by hand: cantrips and spells of the class's tradition (a witch's by the patron) up to the highest rank it casts at its level, and focus spells behind the feat or pick that grants them. A spell a feat or pick grants outright is already on the sheet and shows as held. Rituals are added from the Spells list's own picker.",
       id: "spells",
       label: "Spells",
       kind: "catalog",
       catalog: "spells",
-      min: 0,
-      max: 60,
-      filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
-      upTo: { filter: "rank", value: { derived: "castable_rank" } },
-      when: hasSpells,
+      ...spellStep,
+      when: hasPreparedSpells,
     },
+    // a spontaneous caster's step, when the package has one
+    ...(spontaneousGate.length
+      ? [
+          {
+            $comment:
+              "The spells a spontaneous caster knows, picked as at the Spells step. Each is written prepared, since the caster can cast any spell it knows, and marked as a repertoire pick so the bard's Prepared spells step leaves it out.",
+            id: "repertoire",
+            label: "Spell repertoire",
+            kind: "catalog",
+            catalog: "spells",
+            ...spellStep,
+            stamp: { prepared: true, repertoire: true },
+            when:
+              spontaneousGate.length === 1
+                ? spontaneousGate[0]
+                : add({
+                    id: "casts_spontaneously",
+                    label: "Casts spells spontaneously",
+                    op: "max",
+                    of: spontaneousGate,
+                  }),
+          },
+        ]
+      : []),
     // a choice step only when its group's spells are there, as a domain step only when a domain spell is
     ...CHOICE_STEPS.filter((each) => groups[each.exclusive]).map(({ id, label, class: cls }) => ({
       $comment: `Every ${cls} picks one of these focus spells; another class never sees the step.`,
@@ -2595,6 +3217,40 @@ function spellParts(sourceSpells, context, definition, tools) {
         when: { field: featField(feat) },
       };
     }),
+    // Prepared marks the spells a fight offers. A prepared caster marks up to one spell per spell slot it has
+    // (the Engine has no slot-by-slot preparation, so a marked spell casts from any slot of its rank or higher). The
+    // repertoire already stamps a bard's picks, so the bard's own step, uncapped, is for the rows a grant writes
+    // unprepared, such as the muse's spell. Cantrips are always offered and focus spells come in prepared, so only
+    // spells are offered. Marks come after every step that writes a spell row.
+    {
+      $comment:
+        "Mark the spells prepared for the day, up to one per spell slot the character has. A fight offers the marked spells, cantrips and focus spells; a marked spell casts from any slot of its rank or higher.",
+      id: "prepared",
+      label: "Prepared spells",
+      kind: "mark",
+      list: "spells",
+      column: "prepared",
+      where: { kind: "spell" },
+      countFrom: slotsTotal,
+      when: preparesIntoSlots,
+    },
+    ...(spontaneousGate.length === 1
+      ? [
+          {
+            $comment:
+              "A bard's repertoire picks come in prepared and marked as repertoire, so this offers only the spells a grant writes unprepared: the muse's spell and a spell a feat grants.",
+            id: "granted_prepared",
+            label: "Prepared spells",
+            kind: "mark",
+            list: "spells",
+            column: "prepared",
+            where: { kind: "spell", repertoire: false },
+            // as many as the rows not from the repertoire, so every granted spell can be marked
+            countFrom: { listSum: { list: "spells", count: true, where: { column: "repertoire", equals: false } } },
+            when: spontaneousGate[0],
+          },
+        ]
+      : []),
   ];
   return { entries, steps };
 }

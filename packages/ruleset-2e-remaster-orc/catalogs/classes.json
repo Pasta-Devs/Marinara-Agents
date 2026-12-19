@@ -456,7 +456,7 @@
           "martial_trained": 1,
           "slots_1_max": 0,
           "spellcasting_ability": "none",
-          "spellcasting_rank": "untrained",
+          "spellcasting_rank": "trained",
           "weapon_rank_martial": "trained",
           "weapon_rank_simple": "trained",
           "weapon_rank_unarmed": "trained"

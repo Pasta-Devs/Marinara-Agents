@@ -11,7 +11,14 @@
         "is": "mentalism"
       }
     },
-    "text": "1 action. Range 30 feet; one creature. Defense: Will. Duration: until your next turn starts. School spell of mentalism. You shove at the target's mind to turn its anger away from you. Critical success: no effect. Success: a -1 circumstance penalty to attack and damage rolls against you. Failure: it can't use hostile actions against you. Critical failure: as failure, and it is stunned 1."
+    "text": "1 action. Range 30 feet; one creature. Defense: Will. Duration: until your next turn starts. School spell of mentalism. You shove at the target's mind to turn its anger away from you. Critical success: no effect. Success: a -1 circumstance penalty to attack and damage rolls against you. Failure: it can't use hostile actions against you. Critical failure: as failure, and it is stunned 1.",
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "incapacitation": true
+    }
   },
   {
     "id": "earthworks",
@@ -39,7 +46,14 @@
         "is": "battle-magic"
       }
     },
-    "text": "1 action. Range 30 feet; one creature. School spell of battle magic. A bolt of force shaped like an arrow strikes the target without fail, for 1d4+1 force damage. Heightened (+2): 1d4+1 more damage."
+    "text": "1 action. Range 30 feet; one creature. School spell of battle magic. A bolt of force shaped like an arrow strikes the target without fail, for 1d4+1 force damage. Heightened (+2): 1d4+1 more damage.",
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "damage": [{ "dice": "1d4", "flat": 1, "type": "force" }],
+      "heightened": { "every": 2, "add": { "damage": [{ "dice": "1d4" }] } }
+    }
   },
   {
     "id": "fortify-summoning",
@@ -67,7 +81,8 @@
         "is": "unified-magical-theory"
       }
     },
-    "text": "1 action. Range 500 feet; one creature. Defense: AC. School spell of unified magical theory. You hurl a melee weapon you hold and are trained with at the target, with a spell attack roll. On a success it deals the weapon's damage as though you had hit with a melee Strike, adding your spellcasting attribute modifier to the damage in place of your Strength modifier. On a critical success the damage is doubled and the weapon's critical specialization effect applies. Hit or miss, the weapon flies back into your hand."
+    "text": "1 action. Range 500 feet; one creature. Defense: AC. School spell of unified magical theory. You hurl a melee weapon you hold and are trained with at the target, with a spell attack roll. On a success it deals the weapon's damage as though you had hit with a melee Strike, adding your spellcasting attribute modifier to the damage in place of your Strength modifier. On a critical success the damage is doubled and the weapon's critical specialization effect applies. Hit or miss, the weapon flies back into your hand.",
+    "fight": { "actions": 1, "range": 500, "targets": 1, "attack": true, "refuse": "weapon-damage" }
   },
   {
     "id": "protective-wards",
@@ -95,7 +110,21 @@
         "is": "protean-form"
       }
     },
-    "text": "2 actions. Range 30 feet; one living creature. Defense: Fortitude. School spell of protean form. You throw the target's body into disorder, with nausea and fever. Success: no effect. Failure: sickened 1. Critical failure: sickened 2, and slowed 1 for as long as it stays sickened."
+    "text": "2 actions. Range 30 feet; one living creature. Defense: Fortitude. School spell of protean form. You throw the target's body into disorder, with nausea and fever. Success: no effect. Failure: sickened 1. Critical failure: sickened 2, and slowed 1 for as long as it stays sickened.",
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "fortitude", "basic": false },
+      "vs": "living",
+      "byDegree": {
+        "failure": [{ "condition": "sickened", "value": 1 }],
+        "criticalFailure": [
+          { "condition": "sickened", "value": 2 },
+          { "condition": "slowed", "value": 1, "endsWith": "sickened" }
+        ]
+      }
+    }
   },
   {
     "id": "community-restoration",
@@ -106,7 +135,8 @@
     "grantedBy": {
       "feat": "advanced-school-spell"
     },
-    "text": "Reaction. Trigger: a spell you cast from a wizard spell slot affects one or more willing allies and damages none of them. Advanced school spell of civic wizardry. Helping your allies strengthens you all: you gain temporary Hit Points equal to twice the triggering spell's rank, and may share out that amount again, split as you like, among the allies that spell affects. These temporary Hit Points last 1 minute."
+    "text": "Reaction. Trigger: a spell you cast from a wizard spell slot affects one or more willing allies and damages none of them. Advanced school spell of civic wizardry. Helping your allies strengthens you all: you gain temporary Hit Points equal to twice the triggering spell's rank, and may share out that amount again, split as you like, among the allies that spell affects. These temporary Hit Points last 1 minute.",
+    "fight": { "refuse": "reaction" }
   },
   {
     "id": "energy-absorption",
@@ -117,7 +147,8 @@
     "grantedBy": {
       "feat": "advanced-school-spell"
     },
-    "text": "Reaction. Trigger: you are about to take acid, cold, electricity or fire damage from an effect. Advanced school spell of battle magic. Pick acid, cold, electricity or fire: you have resistance 15 to that type against the triggering effect, for its initial damage only. Heightened (+1): the resistance rises by 5."
+    "text": "Reaction. Trigger: you are about to take acid, cold, electricity or fire damage from an effect. Advanced school spell of battle magic. Pick acid, cold, electricity or fire: you have resistance 15 to that type against the triggering effect, for its initial damage only. Heightened (+1): the resistance rises by 5.",
+    "fight": { "refuse": "reaction" }
   },
   {
     "id": "interdisciplinary-incantation",
@@ -161,7 +192,8 @@
     "grantedBy": {
       "feat": "advanced-school-spell"
     },
-    "text": "1 action. Duration: 1 minute. Advanced school spell of protean form. You reshape your body for the moment and gain one of these, your choice: a +20-foot status bonus to your Speed; a climb Speed or a swim Speed of half your Speed; darkvision; two claws, agile and finesse unarmed attacks that deal 1d8 slashing damage; or imprecise scent 60 feet. You can Dismiss the spell."
+    "text": "1 action. Duration: 1 minute. Advanced school spell of protean form. You reshape your body for the moment and gain one of these, your choice: a +20-foot status bonus to your Speed; a climb Speed or a swim Speed of half your Speed; darkvision; two claws, agile and finesse unarmed attacks that deal 1d8 slashing damage; or imprecise scent 60 feet. You can Dismiss the spell.",
+    "fight": { "actions": 1, "range": "self", "refuse": "buff" }
   },
   {
     "id": "spiral-of-horrors",

@@ -8,7 +8,8 @@
     "grantedBy": {
       "feat": "initiate-warden"
     },
-    "text": "1 action. Duration: 1 minute. Initiate warden spell. You gather the pull of gravity into your attacks, with blade or bow alike. Your first weapon Strike each round gets a status bonus to damage of 2 for each of the weapon's damage dice."
+    "text": "1 action. Duration: 1 minute. Initiate warden spell. You gather the pull of gravity into your attacks, with blade or bow alike. Your first weapon Strike each round gets a status bonus to damage of 2 for each of the weapon's damage dice.",
+    "fight": { "actions": 1, "range": "self", "refuse": "buff" }
   },
   {
     "id": "heal-companion",
@@ -19,7 +20,8 @@
     "grantedBy": {
       "feat": "initiate-warden"
     },
-    "text": "1 or 2 actions. Range varies; your animal companion. Initiate warden spell. Your companion's wounds close: it regains 1d10 Hit Points. 1 action (manipulate): range touch. 2 actions (concentrate, manipulate): range 30 feet, and it regains 8 more Hit Points. Heightened (+1): 1d10 more, and the 2-action version's extra healing grows by 8."
+    "text": "1 or 2 actions. Range varies; your animal companion. Initiate warden spell. Your companion's wounds close: it regains 1d10 Hit Points. 1 action (manipulate): range touch. 2 actions (concentrate, manipulate): range 30 feet, and it regains 8 more Hit Points. Heightened (+1): 1d10 more, and the 2-action version's extra healing grows by 8.",
+    "fight": { "actions": [1, 2], "range": { "1": "touch", "2": 30 }, "targets": 1, "refuse": "target-kind" }
   },
   {
     "id": "magic-hide",
@@ -74,7 +76,17 @@
     "grantedBy": {
       "feat": "advanced-warden"
     },
-    "text": "2 actions. Range 30 feet; one willing living creature or one undead creature. Advanced warden spell. A healing mist wraps the target. A living target regains 2d8 Hit Points, and one persistent acid, bleed, fire, poison or void damage on it ends (you pick which if there are several). An undead target takes 2d8 vitality damage (basic Fortitude) and, if it fails the save, 2 persistent vitality damage as well. Heightened (+1): 1d8 more healing or damage, and 1 more persistent vitality damage."
+    "text": "2 actions. Range 30 feet; one willing living creature or one undead creature. Advanced warden spell. A healing mist wraps the target. A living target regains 2d8 Hit Points, and one persistent acid, bleed, fire, poison or void damage on it ends (you pick which if there are several). An undead target takes 2d8 vitality damage (basic Fortitude) and, if it fails the save, 2 persistent vitality damage as well. Heightened (+1): 1d8 more healing or damage, and 1 more persistent vitality damage.",
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "fortitude", "basic": true },
+      "heal": { "dice": "2d8" },
+      "damage": [{ "dice": "2d8", "type": "vitality" }],
+      "vs": "undead",
+      "heightened": { "every": 1, "add": { "heal": { "dice": "1d8" }, "damage": [{ "dice": "1d8" }] } }
+    }
   },
   {
     "id": "ephemeral-tracking",
@@ -96,7 +108,14 @@
     "grantedBy": {
       "feat": "masterful-warden"
     },
-    "text": "2 actions. Range 100 feet; area a 5-foot burst, only its squares that hold plants. Duration: 1 minute. Master warden spell. The plants there grab at your foes, as entangling flora. A creature that critically fails its save is immobilized and also takes 2d4 persistent bleed damage, which goes on even if it Escapes the bramble. Heightened (+1): the bleed on a critical failure grows by 1d4."
+    "text": "2 actions. Range 100 feet; area a 5-foot burst, only its squares that hold plants. Duration: 1 minute. Master warden spell. The plants there grab at your foes, as entangling flora. A creature that critically fails its save is immobilized and also takes 2d4 persistent bleed damage, which goes on even if it Escapes the bramble. Heightened (+1): the bleed on a critical failure grows by 1d4.",
+    "fight": {
+      "actions": 2,
+      "range": 100,
+      "area": { "shape": "burst", "size": 5 },
+      "save": { "save": "reflex", "basic": false },
+      "refuse": "zone"
+    }
   },
   {
     "id": "hunters-vision",

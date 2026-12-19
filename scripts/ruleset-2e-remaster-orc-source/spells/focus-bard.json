@@ -25,7 +25,8 @@
         "is": ["enigma", "maestro", "polymath", "warrior"]
       }
     },
-    "text": "Cantrip 1. 1 action. Area a 60-foot emanation. Duration: 1 round. Your encouragement lifts your side: you and every ally in the area add a +1 status bonus to attack and damage rolls, and to saves against fear effects. Every bard starts with this composition cantrip."
+    "text": "Cantrip 1. 1 action. Area a 60-foot emanation. Duration: 1 round. Your encouragement lifts your side: you and every ally in the area add a +1 status bonus to attack and damage rolls, and to saves against fear effects. Every bard starts with this composition cantrip.",
+    "fight": { "actions": 1, "area": { "shape": "emanation", "size": 60 }, "refuse": "buff" }
   },
   {
     "id": "hymn-of-healing",
@@ -36,7 +37,8 @@
     "grantedBy": {
       "feat": "hymn-of-healing"
     },
-    "text": "2 actions. Range 30 feet; you or one ally. Duration: sustained, 4 rounds at most. Your song knits the target's wounds, giving it fast healing 2. It also gains 2 temporary Hit Points, lasting 1 round, as you cast the spell and on your first Sustain of it each round. Heightened (+1): the fast healing and the temporary Hit Points each rise by 2."
+    "text": "2 actions. Range 30 feet; you or one ally. Duration: sustained, 4 rounds at most. Your song knits the target's wounds, giving it fast healing 2. It also gains 2 temporary Hit Points, lasting 1 round, as you cast the spell and on your first Sustain of it each round. Heightened (+1): the fast healing and the temporary Hit Points each rise by 2.",
+    "fight": { "actions": 2, "range": 30, "targets": 1, "sustained": true, "refuse": "fast-healing" }
   },
   {
     "id": "lingering-composition",
@@ -91,7 +93,8 @@
     "grantedBy": {
       "feat": "rallying-anthem"
     },
-    "text": "Cantrip 2. 1 action. Area a 60-foot emanation. Duration: 1 round. Your song spurs your side to guard itself: you and every ally in the area get a +1 status bonus to AC and saves, and resistance to physical damage equal to half the spell's rank."
+    "text": "Cantrip 2. 1 action. Area a 60-foot emanation. Duration: 1 round. Your song spurs your side to guard itself: you and every ally in the area get a +1 status bonus to AC and saves, and resistance to physical damage equal to half the spell's rank.",
+    "fight": { "actions": 1, "area": { "shape": "emanation", "size": 60 }, "refuse": "buff" }
   },
   {
     "id": "triple-time",
@@ -157,7 +160,8 @@
     "grantedBy": {
       "feat": "house-of-imaginary-walls"
     },
-    "text": "Cantrip 5. 1 action. Duration: 1 round. You mime an invisible wall, 10 feet by 10 feet, next to you and within your reach. It is solid to any creature that doesn't disbelieve it, incorporeal ones included, and you and your allies may choose to believe in it and treat it as solid (to climb onto it, say). A creature that disbelieves it is temporarily immune to this spell for 1 minute. It doesn't stop objects, or creatures that didn't see your visual performance. The wall has AC 10, Hardness twice the spell's rank and Hit Points four times the spell's rank."
+    "text": "Cantrip 5. 1 action. Duration: 1 round. You mime an invisible wall, 10 feet by 10 feet, next to you and within your reach. It is solid to any creature that doesn't disbelieve it, incorporeal ones included, and you and your allies may choose to believe in it and treat it as solid (to climb onto it, say). A creature that disbelieves it is temporarily immune to this spell for 1 minute. It doesn't stop objects, or creatures that didn't see your visual performance. The wall has AC 10, Hardness twice the spell's rank and Hit Points four times the spell's rank.",
+    "fight": { "actions": 1, "refuse": "zone" }
   },
   {
     "id": "symphony-of-the-unfettered-heart",

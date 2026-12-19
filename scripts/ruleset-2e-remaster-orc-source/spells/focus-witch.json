@@ -33,7 +33,15 @@
         "is": "winter"
       }
     },
-    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Reflex. Duration: sustained, 1 minute at most. Hex cantrip of the Winter patron. Sleet and snow pile onto the target's legs for 1d4 cold damage. Critical success: no effect. Success: half damage. Failure: full damage, and its Speeds take a -5-foot circumstance penalty while the spell lasts. Critical failure: double damage, and the penalty is -10 feet. Heightened (+1): 1d4 more damage."
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Reflex. Duration: sustained, 1 minute at most. Hex cantrip of the Winter patron. Sleet and snow pile onto the target's legs for 1d4 cold damage. Critical success: no effect. Success: half damage. Failure: full damage, and its Speeds take a -5-foot circumstance penalty while the spell lasts. Critical failure: double damage, and the penalty is -10 feet. Heightened (+1): 1d4 more damage.",
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "reflex", "basic": true },
+      "damage": [{ "dice": "1d4", "type": "cold" }],
+      "heightened": { "every": 1, "add": { "damage": [{ "dice": "1d4" }] } }
+    }
   },
   {
     "id": "discern-secrets",
@@ -72,7 +80,17 @@
         "is": "spite"
       }
     },
-    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Spite patron. A jealous, hateful stare: on a failed save the target is sickened 1 (sickened 2 on a critical failure), and while the spell lasts and you can see the target, its sickened value can't go below 1."
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Spite patron. A jealous, hateful stare: on a failed save the target is sickened 1 (sickened 2 on a critical failure), and while the spell lasts and you can see the target, its sickened value can't go below 1.",
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "byDegree": {
+        "failure": [{ "condition": "sickened", "value": 1 }],
+        "criticalFailure": [{ "condition": "sickened", "value": 2 }]
+      }
+    }
   },
   {
     "id": "life-boost",
@@ -83,7 +101,8 @@
     "grantedBy": {
       "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
     },
-    "text": "1 action. Range 30 feet; one creature. Duration: 4 rounds. Hex of the lesson of life. Your patron's life force fills the target, which gets fast healing 2. Heightened (+1): the fast healing rises by 2."
+    "text": "1 action. Range 30 feet; one creature. Duration: 4 rounds. Hex of the lesson of life. Your patron's life force fills the target, which gets fast healing 2. Heightened (+1): the fast healing rises by 2.",
+    "fight": { "actions": 1, "range": 30, "targets": 1, "refuse": "fast-healing" }
   },
   {
     "id": "needle-of-vengeance",
@@ -94,7 +113,15 @@
     "grantedBy": {
       "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
     },
-    "text": "1 action. Range 30 feet; one enemy. Defense: basic Will. Duration: sustained, 1 minute at most. Hex of the lesson of vengeance. Name yourself or an ally. Each time the target uses a hostile action against that creature, a psychic needle stabs it for 2 mental damage, with a basic Will save. Heightened (+1): 2 more damage."
+    "text": "1 action. Range 30 feet; one enemy. Defense: basic Will. Duration: sustained, 1 minute at most. Hex of the lesson of vengeance. Name yourself or an ally. Each time the target uses a hostile action against that creature, a psychic needle stabs it for 2 mental damage, with a basic Will save. Heightened (+1): 2 more damage.",
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": true },
+      "sustained": true,
+      "refuse": "triggered"
+    }
   },
   {
     "id": "nudge-fate",
@@ -138,7 +165,8 @@
         "is": ["faith", "script", "spite", "winter", "fate", "night", "wilds"]
       }
     },
-    "text": "Reaction. Trigger: damage is about to hit your familiar. Range 60 feet; your familiar. Every witch learns this hex or patron's puppet, one of the two. Your patron turns the familiar ghostly for a moment: against the triggering damage it gets resistance 5 to all damage and immunity to precision damage. Heightened (+1): the resistance rises by 2."
+    "text": "Reaction. Trigger: damage is about to hit your familiar. Range 60 feet; your familiar. Every witch learns this hex or patron's puppet, one of the two. Your patron turns the familiar ghostly for a moment: against the triggering damage it gets resistance 5 to all damage and immunity to precision damage. Heightened (+1): the resistance rises by 2.",
+    "fight": { "range": 60, "targets": 1, "refuse": "reaction" }
   },
   {
     "id": "shroud-of-night",
@@ -152,7 +180,15 @@
         "is": "night"
       }
     },
-    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Night patron. Darkness covers the target's eyes. A willing ally (one with light blindness, say) can choose its result without rolling. Success: no effect. Failure: bright light is dim light to it, and unless it has greater darkvision every creature is concealed to it."
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Night patron. Darkness covers the target's eyes. A willing ally (one with light blindness, say) can choose its result without rolling. Success: no effect. Failure: bright light is dim light to it, and unless it has greater darkvision every creature is concealed to it.",
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "byDegree": { "failure": [{ "condition": "concealed" }] },
+      "sustained": true
+    }
   },
   {
     "id": "stoke-the-heart",
@@ -166,7 +202,8 @@
         "is": "faith"
       }
     },
-    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Faith patron. Zeal fills the target, which gets a +2 status bonus to its damage rolls. Heightened (+2): the bonus rises by 1."
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Faith patron. Zeal fills the target, which gets a +2 status bonus to its damage rolls. Heightened (+2): the bonus rises by 1.",
+    "fight": { "actions": 1, "range": 30, "targets": 1, "sustained": true, "refuse": "buff" }
   },
   {
     "id": "veil-of-dreams",
@@ -177,7 +214,15 @@
     "grantedBy": {
       "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
     },
-    "text": "1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex of the lesson of dreams. Your patron fogs the target with drowsy daydreams. Critical success: no effect. Success: a -1 status penalty to Will saves, attack rolls and Perception (the Will penalty is -2 against sleep effects). Failure: as success, and each concentrate action it uses is disrupted unless it passes a DC 5 flat check."
+    "text": "1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex of the lesson of dreams. Your patron fogs the target with drowsy daydreams. Critical success: no effect. Success: a -1 status penalty to Will saves, attack rolls and Perception (the Will penalty is -2 against sleep effects). Failure: as success, and each concentrate action it uses is disrupted unless it passes a DC 5 flat check.",
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "sustained": true,
+      "refuse": "penalty"
+    }
   },
   {
     "id": "wilding-word",
@@ -191,7 +236,15 @@
         "is": "wilds"
       }
     },
-    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Wilds patron. Your patron growls through you, and the target balks at harming you; an animal, fungus or plant takes a -1 circumstance penalty to the save. Critical success: no effect. Success: a -2 status penalty to its attack rolls and skill checks that would harm you. Failure: as success, and it becomes sickened 1 whenever it damages you. Critical failure: as failure, but sickened 2."
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Wilds patron. Your patron growls through you, and the target balks at harming you; an animal, fungus or plant takes a -1 circumstance penalty to the save. Critical success: no effect. Success: a -2 status penalty to its attack rolls and skill checks that would harm you. Failure: as success, and it becomes sickened 1 whenever it damages you. Critical failure: as failure, but sickened 2.",
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "will", "basic": false },
+      "sustained": true,
+      "refuse": "penalty"
+    }
   },
   {
     "id": "deceivers-cloak",
@@ -213,7 +266,15 @@
     "grantedBy": {
       "feat": ["greater-lesson", "major-lesson"]
     },
-    "text": "2 actions. Range 30 feet; one creature. Defense: AC. Duration: sustained, 1 minute at most. Hex of the lesson of shadow. Your patron twists the target's shadow into a deadly shape (choking hands, a blade, biting runes) that stays within reach of it. The shadow Strikes the target as you cast the spell and again on each Sustain: a melee spell attack for 2d10 bludgeoning, piercing or slashing damage (chosen as you cast), which uses and adds to your multiple attack penalty. The shadow takes no space, can't flank and makes no other attack. It vanishes if the target stops casting a shadow (usually in complete darkness or light). If another effect controls the target's shadow, you can try to counteract it to take the shadow for this spell's duration. Heightened (+2): 1d10 more damage."
+    "text": "2 actions. Range 30 feet; one creature. Defense: AC. Duration: sustained, 1 minute at most. Hex of the lesson of shadow. Your patron twists the target's shadow into a deadly shape (choking hands, a blade, biting runes) that stays within reach of it. The shadow Strikes the target as you cast the spell and again on each Sustain: a melee spell attack for 2d10 bludgeoning, piercing or slashing damage (chosen as you cast), which uses and adds to your multiple attack penalty. The shadow takes no space, can't flank and makes no other attack. It vanishes if the target stops casting a shadow (usually in complete darkness or light). If another effect controls the target's shadow, you can try to counteract it to take the shadow for this spell's duration. Heightened (+2): 1d10 more damage.",
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 1,
+      "attack": true,
+      "sustained": true,
+      "refuse": "sustained-damage"
+    }
   },
   {
     "id": "personal-blizzard",
@@ -224,7 +285,15 @@
     "grantedBy": {
       "feat": ["greater-lesson", "major-lesson"]
     },
-    "text": "1 action. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of snow. A storm of icy breath from your patron follows the target. Critical success: no effect. Success: 1d6 cold damage, and the spell ends. Failure: 1d6 cold damage and 1d6 persistent cold damage, which stops when the spell ends; the target and other creatures are concealed to each other. Critical failure: as failure, with 2d6 for each. Heightened (+1): both kinds of cold damage rise by 1 (by 2 on a critical failure)."
+    "text": "1 action. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of snow. A storm of icy breath from your patron follows the target. Critical success: no effect. Success: 1d6 cold damage, and the spell ends. Failure: 1d6 cold damage and 1d6 persistent cold damage, which stops when the spell ends; the target and other creatures are concealed to each other. Critical failure: as failure, with 2d6 for each. Heightened (+1): both kinds of cold damage rise by 1 (by 2 on a critical failure).",
+    "fight": {
+      "actions": 1,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "fortitude", "basic": false },
+      "sustained": true,
+      "refuse": "sustained-damage"
+    }
   },
   {
     "id": "curse-of-death",
@@ -235,7 +304,15 @@
     "grantedBy": {
       "feat": "major-lesson"
     },
-    "text": "2 actions. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of death. Your patron grips the target's heart; whatever the result, the target is then temporarily immune to this spell for 1 day. Critical success: no effect. Success: the curse at stage 1, and it can't advance past stage 1. Failure: the curse at stage 1. Critical failure: the curse at stage 2. The curse (curse, death, void) ends when the spell does. Stage 1: 4d6 void damage. Stage 2: 8d6 void damage. Stage 3: 12d6 void damage. Each of these three stages also leaves it fatigued for 1 round. Stage 4: death. Heightened (+1): 1d6 more void damage on a success and at stages 1 to 3."
+    "text": "2 actions. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of death. Your patron grips the target's heart; whatever the result, the target is then temporarily immune to this spell for 1 day. Critical success: no effect. Success: the curse at stage 1, and it can't advance past stage 1. Failure: the curse at stage 1. Critical failure: the curse at stage 2. The curse (curse, death, void) ends when the spell does. Stage 1: 4d6 void damage. Stage 2: 8d6 void damage. Stage 3: 12d6 void damage. Each of these three stages also leaves it fatigued for 1 round. Stage 4: death. Heightened (+1): 1d6 more void damage on a success and at stages 1 to 3.",
+    "fight": {
+      "actions": 2,
+      "range": 30,
+      "targets": 1,
+      "save": { "save": "fortitude", "basic": false },
+      "sustained": true,
+      "refuse": "sustained-damage"
+    }
   },
   {
     "id": "restorative-moment",

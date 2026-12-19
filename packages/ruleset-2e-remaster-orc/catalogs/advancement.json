@@ -1225,20 +1225,10 @@
     },
     {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 9 },
-      "grants": { "sets": { "class_dc_rank": "expert" } },
+      "grants": { "sets": { "class_dc_rank": "expert", "spellcasting_rank": "expert" } },
       "id": "ranger-09-expert",
       "label": "Ranger expertise (9th level)",
-      "rows": [
-        {
-          "list": "features",
-          "values": {
-            "name": "Ranger expertise",
-            "source": "class",
-            "text": "Expert in spell attacks and DCs, if you have warden spells."
-          }
-        }
-      ],
-      "summary": "From 9th level: expert in class DC; spell attacks and DCs (if you have warden spells)."
+      "summary": "From 9th level: expert in class DC and spell attacks and DCs."
     },
     {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 11 },
@@ -1284,7 +1274,7 @@
     },
     {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 17 },
-      "grants": { "sets": { "class_dc_rank": "master" } },
+      "grants": { "sets": { "class_dc_rank": "master", "spellcasting_rank": "master" } },
       "id": "ranger-17-master",
       "label": "Masterful hunter (17th level)",
       "rows": [
@@ -1295,17 +1285,9 @@
             "source": "class",
             "text": "You ignore the range penalty against your prey at the second and third increments of a ranged weapon you are master with. With master Perception you get a +4 circumstance bonus to Seek your prey, and with master Survival the same bonus to Track it."
           }
-        },
-        {
-          "list": "features",
-          "values": {
-            "name": "Masterful hunter",
-            "source": "class",
-            "text": "Master in spell attacks and DCs, if you have warden spells."
-          }
         }
       ],
-      "summary": "From 17th level: master in class DC; spell attacks and DCs (if you have warden spells)."
+      "summary": "From 17th level: master in class DC and spell attacks and DCs."
     },
     {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 19 },

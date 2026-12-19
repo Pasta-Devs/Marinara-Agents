@@ -10,8 +10,10 @@ import { fileURLToPath } from "node:url";
 import {
   assertNoReservedNames,
   buildPackage,
+  checkSpellFight,
   ORC_ATTRIBUTION,
   ORC_RESERVED_NOTICE,
+  spellMechanics,
 } from "../build-2e-remaster-orc-catalogs.mjs";
 import { applyBuilder, evaluateSheet } from "../ruleset-2e-remaster-orc-sheet.mjs";
 
@@ -556,6 +558,8 @@ try {
   const make = (state) => applyBuilder(definition, catalogs, state);
   const checksOf = (made) => evaluateSheet(definition, made.build).checks;
   const derivedOf = (made) => evaluateSheet(definition, made.build).derived;
+  // what a class picks its spells from: the Spells step, or a spontaneous caster's Repertoire step
+  const spellOffers = (made) => made.offers.spells ?? made.offers.repertoire ?? [];
   const trainedSkills = (made) =>
     Object.entries(made.build.ranks).filter(
       ([id, rank]) => id !== "perception" && sheet.skills.some((skill) => skill.id === id) && rank !== "untrained",
@@ -583,9 +587,12 @@ try {
       "general_feats_by_level",
       "background_by_level",
       "spells",
+      "repertoire",
       "witch_hex",
       "domain_spells",
       "advanced_domain_spells",
+      "prepared",
+      "granted_prepared",
       "gear",
       "skills",
     ],
@@ -3627,9 +3634,9 @@ try {
       assert.equal(feat.class, "ranger");
       assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
       assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
-      // the sheet holds none of their effects: no mechanics, no grants
+      // the sheet holds none of their effects: no mechanics, and no grants but Initiate Warden's spellcasting
       assert.equal(feat.mechanics, undefined, feat.id);
-      assert.equal(feat.grants, undefined, feat.id);
+      if (feat.id !== "initiate-warden") assert.equal(feat.grants, undefined, feat.id);
     }
     // same-name feats keep (Ranger) and an id ending -ranger
     assert.deepEqual(
@@ -3793,6 +3800,42 @@ try {
       3,
       "capped at 3",
     );
+    // Initiate Warden makes the ranger a Wisdom caster; the ranger's own rank in spell attacks and DCs is trained, expert
+    // from 9th level (Ranger Expertise) and master from 17th (Masterful Hunter). The other warden feats need Initiate
+    // Warden, so it is the feat that first grants a warden spell.
+    {
+      const wisRanger = (level) =>
+        make({
+          fields: { level },
+          picks: { ancestry: ["human"], class: ["ranger"], class_feats: ["initiate-warden"] },
+          abilityChoices: { "ancestry_boosts/human-boosts-standard/human_free": ["wis", "dex"] },
+        });
+      for (const [level, rank, amount] of [
+        [1, "trained", 2],
+        [8, "trained", 2],
+        [9, "expert", 4],
+        [16, "expert", 4],
+        [17, "master", 6],
+        [20, "master", 6],
+      ]) {
+        const made = wisRanger(level);
+        assert.equal(made.build.fields.spellcasting_ability, "wis", `level ${level}`);
+        assert.equal(made.build.fields.spellcasting_rank, rank, `level ${level}`);
+        const wis = made.build.abilities.wis;
+        assert.ok(wis >= 1);
+        // 10 + Wisdom + the rank's amount + the level
+        assert.equal(derivedOf(made).get("spell_dc"), 10 + wis + amount + level, `level ${level}`);
+        assert.equal(derivedOf(made).get("spell_attack"), wis + amount + level, `level ${level}`);
+      }
+      assert.deepEqual(
+        rangerSource.filter((feat) => feat.grants?.sets).map((feat) => [feat.id, feat.grants.sets]),
+        [["initiate-warden", { spellcasting_ability: "wis" }]],
+      );
+      for (const id of ["advanced-warden", "masterful-warden", "peerless-warden"])
+        assert.equal(rangerSource.find((feat) => feat.id === id).prerequisites?.feat, "initiate-warden", id);
+      // a ranger without a warden feat casts nothing: no spellcasting attribute, so no spell attack or DC shown
+      assert.equal(rangerAt(1).build.fields.spellcasting_ability, "none", "no warden feat, no spellcasting");
+    }
     assert.ok(rangerOffer("advanced-warden", { feat_initiate_warden: 1 }, {}, 4));
     assert.ok(!rangerOffer("advanced-warden", {}, {}, 4));
     assert.ok(rangerOffer("masterful-warden", { feat_initiate_warden: 1 }, {}, 6));
@@ -4630,8 +4673,8 @@ try {
         "classes.json",
         (source) => {
           const increase = source.entries
-            .find((each) => each.id === "ranger")
-            .progression.increases.find((each) => each.note);
+            .flatMap((each) => each.progression?.increases ?? [])
+            .find((each) => each.note);
           increase.text = "Extra effect.";
         },
         /cannot have both note and text/u,
@@ -4834,9 +4877,22 @@ try {
     assert.deepEqual(spEntry("spells", "fixture-occult-primal-1").rows, [
       {
         list: "spells",
-        values: { kind: "spell", name: "fixture occult primal 1", rank: 1, text: "fixture-occult-primal-1." },
+        values: {
+          kind: "spell",
+          name: "fixture occult primal 1",
+          prepared: false,
+          rank: 1,
+          repertoire: false,
+          text: "fixture-occult-primal-1.",
+        },
       },
     ]);
+    // a focus spell's row is prepared wherever it is written (a step, a grant or the list's picker), so the fight
+    // always offers it; a cantrip is offered by its kind, and a spell or ritual is written unprepared
+    for (const entry of spCatalogs.spells) {
+      assert.equal(entry.rows[0].values.prepared, entry.filters.kind === "focus", `${entry.id} prepared`);
+      assert.equal(entry.rows[0].values.repertoire, false, `${entry.id} repertoire`);
+    }
     assert.match(spEntry("spells", "fixture-occult-primal-1").summary, /^Rank 1 spell \(occult, primal; mental\)\./u);
     assert.equal(spEntry("spells", "fixture-divine-1").rows[0].values.text.length, 1000);
     // a spell of two traditions reads the larger of the two casters' values
@@ -4851,10 +4907,18 @@ try {
         ["name", "text", 80, undefined],
         ["rank", "number", 10, 0],
         ["kind", "enum", undefined, undefined],
+        ["prepared", "boolean", undefined, undefined],
+        ["repertoire", "boolean", undefined, undefined],
         ["text", "longtext", 1000, undefined],
       ],
     );
     assert.deepEqual(list.columns[2].values, ["cantrip", "spell", "focus", "ritual"]);
+    // prepared: a tick on the sheet, off unless a row says otherwise
+    assert.deepEqual(list.columns[3], { id: "prepared", label: "Prepared", type: "boolean", default: false });
+    // repertoire: the Repertoire step stamps it, and every catalog row writes it false, so the bard's Prepared spells
+    // step (which reads a row's own cell) can leave repertoire picks out
+    assert.deepEqual(list.columns[4], { id: "repertoire", label: "Repertoire", type: "boolean", default: false });
+    assert.equal(list.display.mark, "prepared");
     assert.deepEqual(
       sp.ruleset.gm.sheetSummary.lists.find((each) => each.list === "spells"),
       { list: "spells", nameColumn: "name", columns: ["rank"], groupBy: "kind" },
@@ -4867,11 +4931,16 @@ try {
     assert.deepEqual(ids.slice(ids.indexOf("background_by_level")), [
       "background_by_level",
       "spells",
+      "repertoire",
       "domain_spells",
       "advanced_domain_spells",
+      "prepared",
+      "granted_prepared",
       "gear",
       "skills",
     ]);
+    // a prepared caster's spells (and a ranger's warden spells) are picked at the Spells step, written unprepared
+    // but for focus spells; a spontaneous caster's (the bard's) at the Repertoire step, written prepared
     const { $comment: _spellsComment, ...spellsStep } = stepOf("spells");
     assert.deepEqual(spellsStep, {
       id: "spells",
@@ -4882,8 +4951,55 @@ try {
       max: 60,
       filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
       upTo: { filter: "rank", value: { derived: "castable_rank" } },
-      when: { derived: "has_spells" },
+      when: { derived: "has_prepared_spells" },
     });
+    const { $comment: _repertoireComment, ...repertoireStep } = stepOf("repertoire");
+    assert.deepEqual(repertoireStep, {
+      id: "repertoire",
+      label: "Spell repertoire",
+      kind: "catalog",
+      catalog: "spells",
+      min: 0,
+      max: 60,
+      filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
+      upTo: { filter: "rank", value: { derived: "castable_rank" } },
+      stamp: { prepared: true, repertoire: true },
+      when: { derived: "is_class_bard" },
+    });
+    {
+      const bard = caster("bard", 1, { repertoire: ["fixture-occult-1"] });
+      assert.ok(bard.visible.includes("repertoire") && !bard.visible.includes("spells"), "the bard's step only");
+      assert.deepEqual(offered(bard, "repertoire"), ["fixture-occult-1", "fixture-occult-primal-1"]);
+      assert.deepEqual(
+        spellRows(bard).map((row) => [row.values.name, row.values.prepared]),
+        [["fixture occult 1", true]],
+      );
+      const wizard = caster("wizard", 1, { spells: ["fixture-arcane-1", "fixture-arcane-cantrip"] });
+      assert.ok(!wizard.visible.includes("repertoire"), "a prepared caster has no repertoire");
+      assert.deepEqual(
+        spellRows(wizard)
+          .map((row) => [row.values.name, row.values.prepared])
+          .sort(),
+        [
+          ["fixture arcane 1", false],
+          ["fixture arcane cantrip", false],
+        ],
+      );
+      // a witch whose patron teaches occult spells is a prepared caster: the Spells step
+      const occultWitch = caster("witch", 1, { advancement: ["witch-01-patron-spite"] });
+      assert.ok(occultWitch.visible.includes("spells") && !occultWitch.visible.includes("repertoire"));
+      // a focus spell, granted or picked, is written prepared
+      const school = caster("wizard", 1, { advancement: ["wizard-01-school-battle-magic"] });
+      assert.deepEqual(
+        spellRows(school).map((row) => row.values.prepared),
+        [true],
+      );
+      const warden = caster("ranger", 1, { class_feats: ["initiate-warden"], spells: ["fixture-warden-spell"] });
+      assert.deepEqual(
+        spellRows(warden).map((row) => row.values.prepared),
+        [true],
+      );
+    }
 
     // spells by tradition and rank: a 1st-level wizard gets arcane cantrips and 1st-rank spells, a 3rd-level one
     // 2nd rank too, and a cleric divine spells only
@@ -5046,8 +5162,9 @@ try {
       withSpell(spell("fixture-unflagged", "focus", 1, { grantedBy: { feat: "reach-spell" } })),
       /fixture-unflagged.*feat_reach_spell/u,
     );
-    // has_spells is the Engine's maximum of at most 12 values: the 4 traditions, the fixture warden spell's gate and 8
-    // more from fighter feats' flags make 13, which stops the build with a named error
+    // has_prepared_spells is the Engine's maximum of at most 12 values: the 4 traditions (the occult one through the
+    // witch alone), the fixture warden spell's gate and 8 more from fighter feats' flags make 13, which stops the build
+    // with a named error
     await refused(
       "openers",
       async (root) => {
@@ -5064,7 +5181,19 @@ try {
         const openers = featIds.map((feat) => spell(`fixture-opener-${feat}`, "focus", 1, { grantedBy: { feat } }));
         await writeSpells(root, { ...fixtureSpells, "extra.json": openers });
       },
-      /has_spells would read 13 values .*over a maximum's 12/u,
+      /has_prepared_spells would read 13 values .*over a maximum's 12/u,
+    );
+    // the bard's Prepared spells step is gated on the one spontaneous caster class: a second (the cleric made
+    // spontaneous) stops the build with a named error
+    await refused(
+      "second-spontaneous",
+      async (root) => {
+        const path = join(root, "classes.json");
+        const classes = JSON.parse(await readFile(path, "utf8"));
+        classes.entries.find((each) => each.id === "cleric").spellcasting.kind = "spontaneous";
+        await writeFile(path, JSON.stringify(classes));
+      },
+      /Prepared spells step reads one spontaneous caster class, and the package has 2/u,
     );
     // the focus pool is a sum of focus_max and one term per 10 focus-feat rows, and a sum takes at most 12 terms:
     // giving every fighter feat a Focus Point makes more than 110 rows, which stops the build with a named error
@@ -5133,8 +5262,8 @@ try {
     // with armor_rank, feat_armor_proficiency_heavy, feat_unburdened_iron and the four weapon ranks
     assert.equal(fields.length, 239);
     assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
-    // with the Spells, Domain spells, Advanced domain spells, Witch hex and Gear steps
-    assert.equal(definition.sheet.builder.steps.length, 25);
+    // with the Spells, Repertoire, Domain spells, Advanced domain spells, Witch hex, both Prepared spells and Gear steps
+    assert.equal(definition.sheet.builder.steps.length, 28);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
     assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
@@ -5147,6 +5276,813 @@ try {
     // the caster's divine source is "your patron", as in the cleric's feats: the sheet holds no deity
     for (const entry of entriesOf("spells"))
       assert.doesNotMatch(entry.rows[0].values.text, /\byour (?:\w+ )?deity/iu, entry.id);
+    // every catalog file is schemaVersion 1, the only catalog file version the Engine reads (a manifest's own
+    // schemaVersion is a separate number)
+    for (const [id, document] of Object.entries(built.catalogs))
+      assert.equal(document.schemaVersion, 1, `catalogs/${id}.json schemaVersion`);
+    // every focus spell's row is prepared, so the fight offers it however the row was written (a variant is
+    // cast from its parent's row)
+    for (const entry of entriesOf("spells").filter((each) => !each.variantOf))
+      assert.equal(entry.rows[0].values.prepared, entry.filters.kind === "focus", `${entry.id} prepared`);
+  }
+
+  // spells in a fight: a spell's 2e facts (its source `fight`) become Engine mechanics on its catalog entry, and a
+  // spell whose main effect the fight can't run stays text with the reason
+  {
+    const spell = (id) => entryOf("spells", id);
+    const mech = (id) => spell(id).mechanics;
+    const slot = (rank) => [{ pool: `slots_${rank}`, amount: 1 }];
+    const byRank = (from) => Array.from({ length: 11 - from }, (_, at) => [from + at, at]);
+    // a cantrip heightens off cantrip_rank: Electric Arc's 1d4 a rank from rank 2, with no cost
+    const arc = mech("electric-arc");
+    assert.deepEqual(arc.amount, { dice: "2d4" });
+    assert.equal(arc.damageType, "electricity");
+    assert.deepEqual(arc.save, { save: "reflex", onSuccess: "basic" });
+    assert.equal(arc.targetCount, 2);
+    assert.equal(arc.actions, 2);
+    assert.equal(arc.range, 30);
+    assert.deepEqual(arc.scales, { from: { derived: "cantrip_rank" }, table: byRank(1) });
+    assert.equal(arc.cost, undefined);
+    // 1 to 3 actions: one variant per count, each from a 1st-rank slot, a shard per action and one more per
+    // action every 2 ranks
+    // the Engine charges a variant to its parent's row, so the parent carries the cost as a utility nobody takes
+    const barrage = spell("force-barrage");
+    assert.deepEqual(barrage.mechanics, { kind: "utility", cost: slot(1) });
+    assert.deepEqual(barrage.variants, ["force-barrage-1", "force-barrage-2", "force-barrage-3"]);
+    for (const n of [1, 2, 3]) {
+      const variant = spell(`force-barrage-${n}`);
+      assert.equal(variant.variantOf, "force-barrage");
+      assert.equal(variant.variants, undefined);
+      assert.equal(variant.mechanics.actions, n);
+      assert.equal(variant.mechanics.autoHit, true);
+      assert.equal(variant.mechanics.targetCount, n);
+      assert.deepEqual(variant.mechanics.cost, slot(1));
+      assert.deepEqual(variant.mechanics.amount, { dice: "1d4", flat: 1 });
+      assert.equal(variant.mechanics.damageType, "force");
+      assert.equal(variant.mechanics.targetsPerCostStep, n);
+      assert.equal(variant.mechanics.targetsPerCostStepsEvery, 2);
+      // every shard may hit the same creature
+      assert.equal(variant.mechanics.targetsRepeat, true);
+      // a variant is never picked on its own: no builder step offers it
+      assert.equal(variant.filters.step, "none");
+    }
+    // Heal: the living healed, the undead harmed, never both in one variant
+    const heal = spell("heal");
+    assert.deepEqual(heal.mechanics, { kind: "utility", cost: slot(1) });
+    // the 3-action emanation heals the living and harms the undead in one cast, which two variants would not be:
+    // it stays the Game Master's
+    assert.deepEqual(heal.variants, ["heal-1", "heal-1-undead", "heal-2", "heal-2-undead"]);
+    for (const id of ["heal-3", "heal-3-undead", "harm-3", "harm-3-living"]) assert.equal(spell(id), undefined, id);
+    const heal1 = mech("heal-1");
+    assert.equal(heal1.kind, "heal");
+    assert.equal(heal1.actions, 1);
+    assert.equal(heal1.range, 5);
+    assert.equal(heal1.targets, "ally");
+    assert.deepEqual(heal1.targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
+    assert.deepEqual(heal1.amount, { dice: "1d8" });
+    assert.deepEqual(heal1.perCostStep, { dice: "1d8" });
+    assert.deepEqual(heal1.cost, slot(1));
+    const heal2 = mech("heal-2");
+    assert.equal(heal2.actions, 2);
+    assert.equal(heal2.range, 30);
+    assert.deepEqual(heal2.amount, { dice: "1d8", flat: 8 });
+    assert.deepEqual(heal2.perCostStep, { dice: "1d8", flat: 8 });
+    for (const id of heal.variants) {
+      const each = mech(id);
+      assert.ok(!(each.kind === "heal" && each.damageType !== undefined), `${id} heals and harms`);
+      assert.equal(each.kind === "heal", !id.endsWith("-undead"), id);
+    }
+    // untyped opponent is not harmed by vitality: a target the Game Master gave no type matches no `is`
+    for (const id of heal.variants.filter((each) => mech(each).damageType !== undefined)) {
+      assert.equal(mech(id).damageType, "vitality", id);
+      assert.deepEqual(mech(id).targetTypes.is.types, ["undead"], id);
+      assert.deepEqual(mech(id).save, { save: "fortitude", onSuccess: "basic" }, id);
+      assert.deepEqual(mech(id).perCostStep, { dice: "1d8" }, id);
+    }
+    // Harm, the other way round: void harms the living, and mends the undead
+    const harm = spell("harm");
+    assert.deepEqual(harm.variants, ["harm-1", "harm-1-living", "harm-2", "harm-2-living"]);
+    assert.deepEqual(harm.mechanics, { kind: "utility", cost: slot(1) });
+    // a spell that is only that split stays text
+    assert.deepEqual(
+      spellMechanics({
+        id: "x",
+        label: "X",
+        kind: "spell",
+        rank: 1,
+        fight: {
+          actions: 3,
+          area: { shape: "emanation", size: 30 },
+          save: { save: "fortitude", basic: true },
+          heal: { dice: "1d8" },
+          damage: [{ dice: "1d8", type: "vitality" }],
+          vs: "undead",
+        },
+      }),
+      { text: "split-area" },
+    );
+    assert.deepEqual(mech("harm-2").targetTypes, { is: { types: ["undead"], tags: ["void_healing"] } });
+    assert.deepEqual(mech("harm-2").amount, { dice: "1d8", flat: 8 });
+    assert.equal(mech("harm-1-living").damageType, "void");
+    assert.deepEqual(mech("harm-1-living").targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
+    // Fear: a condition for each result of a Will save; the mindless ignore it (it is mental)
+    const fear = mech("fear");
+    assert.equal(fear.kind, "debuff");
+    assert.deepEqual(fear.save, { save: "will", onSuccess: "none" });
+    assert.deepEqual(fear.applies, [
+      { condition: "frightened", value: 1, on: ["success"], duration: "instant" },
+      { condition: "frightened", value: 2, on: ["failure"], duration: "instant" },
+      { condition: "frightened", value: 3, on: ["critical_failure"], duration: "instant" },
+      { condition: "fleeing", on: ["critical_failure"], duration: { rounds: 1 } },
+    ]);
+    assert.deepEqual(fear.targetTypes, { not: { tags: ["mindless"] } });
+    assert.equal(fear.targetCount, 1);
+    assert.deepEqual(fear.cost, slot(1));
+    // Heightened (3rd), up to five creatures, is recorded but not emitted: the Engine charges a variant its
+    // parent's slot, so a rank variant would cast from a 1st-rank slot. Fear casts from any slot at its base
+    assert.equal(spell("fear").variants, undefined);
+    assert.equal(spell("fear-3"), undefined);
+    {
+      const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+      assert.match(modeling, /heightening that adds targets or area at a set rank is the Game Master's/u);
+      // every rider the fight leaves out has its line
+      assert.match(modeling, /3-action version[^.]*is the Game Master's/su);
+      assert.match(modeling, /Force Barrage rolls and resists each shard on its own/u);
+      assert.match(modeling, /Cry of Destruction always rolls d8s/u);
+      assert.match(modeling, /An opponent with no creature type/u);
+    }
+    // Fireball: a 20-foot burst, 2d6 more a rank
+    const fireball = mech("fireball");
+    assert.deepEqual(fireball.area, { shape: "burst", size: 20 });
+    assert.equal(fireball.targetCount, 4);
+    assert.equal(fireball.range, 500);
+    assert.deepEqual(fireball.amount, { dice: "6d6" });
+    assert.deepEqual(fireball.perCostStep, { dice: "2d6" });
+    assert.deepEqual(fireball.cost, slot(3));
+    // Shield: +1 circumstance to AC until the caster's next turn starts; Shield Block stays text
+    assert.deepEqual(mech("shield"), {
+      kind: "buff",
+      actions: 1,
+      range: 0,
+      targets: "self",
+      applies: [{ condition: "shielded", duration: { rounds: 1, at: "turn-start" } }],
+    });
+    assert.deepEqual(definition.combat.conditions.find((each) => each.condition === "shielded").modifiers, [
+      { to: "defense", flat: 1, kind: "circumstance" },
+    ]);
+    assert.match(spell("shield").rows[0].values.text, /Shield Block/u);
+    // a focus spell spends a Focus Point and heightens off cantrip_rank
+    const cry = mech("cry-of-destruction");
+    assert.deepEqual(cry.cost, [{ pool: "focus_points", amount: 1 }]);
+    assert.deepEqual(cry.area, { shape: "cone", size: 15 });
+    // a cone holds one creature per 5 feet in a fight without a board, as a burst does
+    assert.equal(cry.targetCount, 3);
+    assert.deepEqual(cry.save, { save: "fortitude", onSuccess: "basic" });
+    assert.deepEqual(cry.amount, { dice: "1d8" });
+    assert.equal(cry.damageType, "sonic");
+    assert.deepEqual(cry.scales, { from: { derived: "cantrip_rank" }, table: byRank(1) });
+    // each spell with a fight either casts in the fight ("mechanics", with variants or not) or stays text with the
+    // reason its source facts give; a spell with no fight has neither
+    const fought = {
+      "force-barrage": "mechanics",
+      heal: "mechanics",
+      harm: "mechanics",
+      fear: "mechanics",
+      fireball: "mechanics",
+      // cantrips
+      "caustic-blast": "mechanics",
+      daze: "mechanics",
+      "divine-lance": "mechanics",
+      "electric-arc": "mechanics",
+      frostbite: "mechanics",
+      "gouging-claw": "mechanics",
+      ignition: "mechanics",
+      shield: "mechanics",
+      stabilize: "condition:dying",
+      "tangle-vine": "attack-degree",
+      "telekinetic-projectile": "mechanics",
+      "vitality-lash": "mechanics",
+      "void-warp": "mechanics",
+      // bard, druid and ranger focus spells
+      "hymn-of-healing": "fast-healing",
+      cornucopia: "triggered",
+      "tempest-surge": "mechanics",
+      "rangers-bramble": "zone",
+      // cleric domain spells
+      "delusional-pride": "penalty",
+      "creative-splash": "random-effect",
+      "eradicate-undeath": "mechanics",
+      "cry-of-destruction": "mechanics",
+      "dreamers-call": "incapacitation",
+      "hurtling-stone": "mechanics",
+      "localized-quake": "mechanics",
+      "fire-ray": "mechanics",
+      "rebuke-death": "mechanics",
+      overstuff: "mechanics",
+      "take-its-course": "affliction",
+      moonbeam: "mechanics",
+      "vibrant-thorns": "triggered",
+      "natures-bounty": "triggered",
+      "waking-nightmare": "mechanics",
+      "shared-nightmare": "incapacitation",
+      "savor-the-sting": "mechanics",
+      "charming-touch": "incapacitation",
+      "captivating-adoration": "condition:fascinated",
+      "dazzling-flash": "condition:dazzled",
+      "vital-luminance": "triggered",
+      "tricksters-twin": "illusion",
+      "touch-of-obedience": "mechanics",
+      "commanding-lash": "command",
+      "touch-of-undeath": "mechanics",
+      "malignant-sustenance": "fast-healing",
+      "appearance-of-wealth": "condition:fascinated",
+      "weapon-surge": "buff",
+      // witch hexes
+      "clinging-ice": "mechanics",
+      "evil-eye": "mechanics",
+      "life-boost": "fast-healing",
+      "needle-of-vengeance": "triggered",
+      "shroud-of-night": "condition:concealed",
+      "veil-of-dreams": "penalty",
+      "wilding-word": "penalty",
+      "malicious-shadow": "sustained-damage",
+      "personal-blizzard": "sustained-damage",
+      "curse-of-death": "sustained-damage",
+      // reactions, ally buffs, a wall and a spell with no fight effect
+      prestidigitation: "no-fight-effect",
+      "courageous-anthem": "buff",
+      "rallying-anthem": "buff",
+      "house-of-imaginary-walls": "zone",
+      "untamed-shift": "buff",
+      "gravity-weapon": "buff",
+      "healers-blessing": "buff",
+      "magics-vessel": "buff",
+      "mystic-beacon": "buff",
+      "touch-of-the-moon": "buff",
+      "protectors-sphere": "buff",
+      "precious-metals": "buff",
+      "stoke-the-heart": "buff",
+      "shifting-form": "buff",
+      "ignite-ambition": "reaction",
+      "deaths-call": "reaction",
+      "retributive-pain": "reaction",
+      "community-restoration": "reaction",
+      "disperse-into-air": "reaction",
+      "flame-barrier": "reaction",
+      "enduring-might": "reaction",
+      "protectors-sacrifice": "reaction",
+      "phase-familiar": "reaction",
+      "energy-absorption": "reaction",
+      "pushing-gust": "forced-movement",
+      "heal-animal": "target-kind",
+      "heal-companion": "target-kind",
+      "soothing-mist": "mechanics",
+      // wizard school spells
+      "charming-push": "incapacitation",
+      "force-bolt": "mechanics",
+      "hand-of-the-apprentice": "weapon-damage",
+      "scramble-body": "mechanics",
+      // rank 1 and 2 spells
+      bane: "penalty",
+      "breathe-fire": "mechanics",
+      charm: "incapacitation",
+      command: "command",
+      "dizzying-colors": "incapacitation",
+      enfeeble: "mechanics",
+      "gentle-landing": "reaction",
+      "goblin-pox": "affliction",
+      "grim-tendrils": "mechanics",
+      "gust-of-wind": "forced-movement",
+      "hydraulic-push": "mechanics",
+      "ill-omen": "penalty",
+      "infuse-vitality": "buff",
+      "pest-form": "buff",
+      "phantom-pain": "save-degree",
+      "pummeling-rubble": "mechanics",
+      "runic-body": "buff",
+      "runic-weapon": "buff",
+      sleep: "incapacitation",
+      soothe: "mechanics",
+      "spider-sting": "affliction",
+      "spirit-link": "fast-healing",
+      thunderstrike: "mechanics",
+      "acid-grip": "mechanics",
+      "animal-form": "buff",
+      "blood-vendetta": "reaction",
+      calm: "incapacitation",
+      "cleanse-affliction": "affliction",
+      deafness: "condition:deafened",
+      enlarge: "buff",
+      "false-vitality": "mechanics",
+      "floating-flame": "sustained-damage",
+      "ghostly-carrier": "buff",
+      "illusory-creature": "illusion",
+      "laughing-fit": "mechanics",
+      "noise-blast": "mechanics",
+      "oaken-resilience": "buff",
+      "one-with-plants": "no-fight-effect",
+      paranoia: "illusion",
+      "resist-energy": "buff",
+      "revealing-light": "condition:dazzled",
+      "share-life": "buff",
+      shatter: "no-fight-effect",
+      "sound-body": "counteract",
+      "spiritual-armament": "sustained-damage",
+      "blazing-bolt": "mechanics",
+      stupefy: "mechanics",
+      "telekinetic-maneuver": "attack-degree",
+      // ten minutes to cast: no action count, and nothing a fight uses
+      mending: "no-fight-effect",
+      "marvelous-mount": "no-fight-effect",
+      // rank 3 to 5 spells
+      "aqueous-orb": "zone",
+      blindness: "incapacitation",
+      "chilling-darkness": "mechanics",
+      "crisis-of-faith": "mechanics",
+      earthbind: "target-kind",
+      enthrall: "condition:fascinated",
+      "holy-light": "mechanics",
+      hypnotize: "condition:fascinated",
+      "insect-form": "buff",
+      "lightning-bolt": "mechanics",
+      "mind-reading": "no-fight-effect",
+      "one-with-stone": "no-fight-effect",
+      paralyze: "incapacitation",
+      "ring-of-truth": "no-fight-effect",
+      "safe-passage": "no-fight-effect",
+      slow: "mechanics",
+      "vampiric-feast": "mechanics",
+      "wall-of-thorns": "zone",
+      "aerial-form": "buff",
+      confusion: "condition:confused",
+      "dinosaur-form": "buff",
+      "divine-wrath": "save-degree",
+      "fire-shield": "buff",
+      flicker: "buff",
+      "hydraulic-torrent": "mechanics",
+      "mountain-resilience": "buff",
+      nightmare: "no-fight-effect",
+      "outcasts-curse": "penalty",
+      "planar-tether": "counteract",
+      "rewrite-memory": "no-fight-effect",
+      suggestion: "incapacitation",
+      "talking-corpse": "no-fight-effect",
+      "vapor-form": "buff",
+      "vision-of-death": "mechanics",
+      "vital-beacon": "triggered",
+      "wall-of-fire": "zone",
+      "weapon-storm": "weapon-damage",
+      banishment: "incapacitation",
+      "breath-of-life": "reaction",
+      "control-water": "no-fight-effect",
+      "divine-immolation": "mechanics",
+      "elemental-form": "buff",
+      "howling-blizzard": "mechanics",
+      "impaling-spike": "mechanics",
+      "invoke-spirits": "sustained-damage",
+      "mariners-curse": "mechanics",
+      "mind-probe": "no-fight-effect",
+      "moon-frenzy": "buff",
+      "plant-form": "buff",
+      "scouting-eye": "no-fight-effect",
+      "shadow-blast": "save-choice",
+      slither: "zone",
+      "spiritual-guardian": "sustained-damage",
+      "subconscious-suggestion": "incapacitation",
+      "synaptic-pulse": "incapacitation",
+      "toxic-cloud": "zone",
+      "wall-of-ice": "zone",
+      "wall-of-stone": "zone",
+      "wave-of-despair": "penalty",
+    };
+    const sourceSpells = new Map();
+    for (const file of (await readdir(join(sourceDir, "spells"))).filter((each) => each.endsWith(".json")))
+      for (const each of JSON.parse(await readFile(join(sourceDir, "spells", file), "utf8")))
+        sourceSpells.set(each.id, each);
+    for (const [id, expected] of Object.entries(fought)) {
+      assert.ok(sourceSpells.get(id)?.fight, `${id} has a fight in its source`);
+      const { text } = spellMechanics(sourceSpells.get(id));
+      assert.equal(text ?? "mechanics", expected, id);
+    }
+    for (const entry of entriesOf("spells").filter((each) => !each.variantOf))
+      assert.equal(!!(entry.mechanics || entry.variants), fought[entry.id] === "mechanics", entry.id);
+    for (const [id, each] of sourceSpells)
+      if (each.fight) assert.ok(fought[id], `${id} has a fight but no expectation`);
+    // a damaging cantrip heightens by its own dice off cantrip_rank, every 2 ranks for a Heightened (+2)
+    assert.deepEqual(mech("caustic-blast").scales.table, [
+      [1, 0],
+      [3, 1],
+      [5, 2],
+      [7, 3],
+      [9, 4],
+    ]);
+    assert.equal(mech("caustic-blast").targetCount, 1);
+    assert.deepEqual(mech("daze").targetTypes, { not: { tags: ["mindless"] } });
+    assert.equal(mech("daze").applies, undefined);
+    assert.equal(mech("divine-lance").attackRoll, true);
+    assert.equal(mech("divine-lance").damageType, "spirit");
+    assert.deepEqual(mech("vitality-lash").targetTypes, { is: { types: ["undead"], tags: ["void_healing"] } });
+    assert.deepEqual(mech("void-warp").targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
+    // enfeebled 1 on a critical failure, until the caster's next turn starts
+    for (const id of ["vitality-lash", "void-warp"])
+      assert.deepEqual(
+        mech(id).applies,
+        [
+          {
+            condition: "enfeebled",
+            value: 1,
+            on: ["critical_failure"],
+            duration: { rounds: 1, at: "turn-start", of: "source" },
+          },
+        ],
+        id,
+      );
+    // Soothing Mist, one action count: the heal and the harm each have an id of their own, not the parent's
+    assert.deepEqual(spell("soothing-mist").variants, ["soothing-mist-living", "soothing-mist-undead"]);
+    assert.equal(mech("soothing-mist-living").kind, "heal");
+    assert.deepEqual(mech("soothing-mist-living").targetTypes, {
+      is: { types: ["living"] },
+      not: { tags: ["void_healing"] },
+    });
+    assert.equal(mech("soothing-mist-undead").damageType, "vitality");
+    assert.deepEqual(mech("soothing-mist-undead").targetTypes, { is: { types: ["undead"] } });
+    // no two catalog entries share an id
+    for (const [id, document] of Object.entries(built.catalogs)) {
+      const ids = document.entries.map((each) => each.id);
+      assert.equal(new Set(ids).size, ids.length, `catalogs/${id}.json has a repeated id`);
+    }
+    assert.deepEqual(mech("tempest-surge").applies, [
+      { condition: "clumsy", value: 2, on: ["failure"], duration: { rounds: 1 } },
+      { condition: "clumsy", value: 2, on: ["critical_failure"], duration: { rounds: 1 } },
+    ]);
+    // a focus spell above rank 1 heightens from its own rank
+    const eradicate = mech("eradicate-undeath");
+    assert.deepEqual(eradicate.targetTypes, { is: { types: ["undead"] } });
+    assert.equal(eradicate.targetCount, 6);
+    assert.deepEqual(eradicate.scales, { from: { derived: "cantrip_rank" }, table: byRank(4) });
+    assert.deepEqual(eradicate.cost, [{ pool: "focus_points", amount: 1 }]);
+    // Rebuke Death: one living creature for each action, the Focus Point on the parent
+    assert.deepEqual(spell("rebuke-death").mechanics, { kind: "utility", cost: [{ pool: "focus_points", amount: 1 }] });
+    assert.deepEqual(spell("rebuke-death").variants, ["rebuke-death-1", "rebuke-death-2", "rebuke-death-3"]);
+    for (const n of [1, 2, 3]) {
+      const each = mech(`rebuke-death-${n}`);
+      assert.equal(each.kind, "heal");
+      assert.equal(each.targetCount, n);
+      assert.deepEqual(each.amount, { dice: "3d6" });
+      assert.deepEqual(each.targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
+    }
+    assert.deepEqual(mech("localized-quake").applies, [
+      { condition: "prone", on: ["failure"], duration: "instant" },
+      { condition: "prone", on: ["critical_failure"], duration: "instant" },
+    ]);
+    assert.deepEqual(mech("savor-the-sting").save, { save: "will", onSuccess: "basic" });
+    assert.deepEqual(mech("touch-of-obedience").applies, [
+      { condition: "stupefied", value: 1, on: ["success"], duration: { rounds: 1, of: "source" } },
+      { condition: "stupefied", value: 2, on: ["failure"], duration: { rounds: 1, of: "source" } },
+      { condition: "stupefied", value: 2, on: ["critical_failure"], duration: { rounds: 10 } },
+      // prone ends when its holder stands, not with the spell's duration
+      { condition: "prone", on: ["critical_failure"], duration: "instant" },
+    ]);
+    // a hex cantrip costs nothing
+    assert.equal(mech("evil-eye").cost, undefined);
+    assert.equal(mech("clinging-ice").cost, undefined);
+    // Force Bolt hits without a roll, and heightens by 1d4 every 2 ranks
+    assert.equal(mech("force-bolt").autoHit, true);
+    assert.deepEqual(mech("force-bolt").amount, { dice: "1d4", flat: 1 });
+    assert.deepEqual(mech("force-bolt").scales.table, [
+      [1, 0],
+      [3, 1],
+      [5, 2],
+      [7, 3],
+      [9, 4],
+    ]);
+    assert.deepEqual(mech("scramble-body").targetTypes, { is: { types: ["living"] } });
+    // its slowed goes when its sickened does
+    assert.deepEqual(mech("scramble-body").applies, [
+      { condition: "sickened", value: 1, on: ["failure"], duration: "instant" },
+      { condition: "sickened", value: 2, on: ["critical_failure"], duration: "instant" },
+      { condition: "slowed", value: 1, on: ["critical_failure"], duration: "instant", endsWith: "sickened" },
+    ]);
+    // rank 1 and 2: until the caster's next turn starts on a success, a minute on a failure
+    assert.deepEqual(mech("enfeeble").applies, [
+      { condition: "enfeebled", value: 1, on: ["success"], duration: { rounds: 1, at: "turn-start", of: "source" } },
+      { condition: "enfeebled", value: 2, on: ["failure"], duration: { rounds: 10 } },
+      { condition: "enfeebled", value: 3, on: ["critical_failure"], duration: { rounds: 10 } },
+    ]);
+    // a second damage rides on the first, and grows by nothing from a higher slot
+    assert.deepEqual(mech("thunderstrike").plus, [{ dice: "1d4", type: "sonic" }]);
+    assert.equal(mech("thunderstrike").perCostStep, undefined);
+    // Heightened (+2) from slots: the dice every second rank above the spell's own
+    assert.deepEqual(mech("acid-grip").perCostStep, { dice: "2d8" });
+    assert.equal(mech("acid-grip").perCostStepsEvery, 2);
+    assert.deepEqual(mech("grim-tendrils").targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
+    assert.equal(mech("grim-tendrils").targetCount, 1);
+    assert.deepEqual(mech("soothe").amount, { dice: "1d10", flat: 4 });
+    assert.deepEqual(mech("soothe").perCostStep, { dice: "1d10", flat: 4 });
+    assert.deepEqual(mech("false-vitality").temporary, { flat: 10 });
+    assert.equal(mech("false-vitality").targets, "self");
+    assert.deepEqual(mech("false-vitality").perCostStep, { flat: 3 });
+    // damage by the actions spent: each variant its own amount, targets and heightening
+    assert.deepEqual(spell("blazing-bolt").variants, ["blazing-bolt-1", "blazing-bolt-2", "blazing-bolt-3"]);
+    for (const [n, dice, more] of [
+      [1, "2d6", "1d6"],
+      [2, "4d6", "2d6"],
+      [3, "4d6", "2d6"],
+    ]) {
+      const bolt = mech(`blazing-bolt-${n}`);
+      assert.deepEqual(bolt.amount, { dice }, `blazing-bolt-${n}`);
+      assert.deepEqual(bolt.perCostStep, { dice: more }, `blazing-bolt-${n}`);
+      assert.equal(bolt.targetCount, n);
+      assert.equal(bolt.targetsRepeat, undefined);
+      assert.equal(bolt.attackRoll, true);
+      assert.equal(bolt.damageType, "fire");
+    }
+    assert.deepEqual(spell("blazing-bolt").mechanics, { kind: "utility", cost: [{ pool: "slots_2", amount: 1 }] });
+    // Laughing Fit: sustained conditions, and a critical failure that can't act for a round
+    assert.deepEqual(mech("laughing-fit").sustains, { budget: "actions" });
+    assert.deepEqual(mech("laughing-fit").applies, [
+      { condition: "slowed", value: 1, on: ["failure"], duration: { rounds: 1, of: "source" } },
+      { condition: "prone", on: ["critical_failure"], duration: "instant" },
+      { condition: "paralyzed", on: ["critical_failure"], duration: { rounds: 1 } },
+      { condition: "slowed", value: 1, on: ["critical_failure"], duration: { rounds: 1, of: "source" } },
+    ]);
+    // rank 3 to 5: a 120-foot line holds four creatures, and a ray's critical hit doubles by the attack's rule
+    assert.equal(mech("lightning-bolt").targetCount, 4);
+    assert.deepEqual(mech("lightning-bolt").perCostStep, { dice: "1d12" });
+    assert.equal(mech("hydraulic-torrent").targetCount, 2);
+    assert.equal(mech("chilling-darkness").attackRoll, true);
+    assert.equal(mech("chilling-darkness").plus, undefined);
+    assert.deepEqual(mech("vampiric-feast").targetTypes, {
+      is: { types: ["living"] },
+      not: { tags: ["void_healing"] },
+    });
+    assert.equal(mech("vampiric-feast").temporary, undefined);
+    // a mental spell against the living passes over the mindless too
+    assert.deepEqual(mech("vision-of-death").targetTypes, { is: { types: ["living"] }, not: { tags: ["mindless"] } });
+    assert.deepEqual(mech("vision-of-death").save, { save: "will", onSuccess: "basic" });
+    assert.deepEqual(mech("crisis-of-faith").applies, [
+      { condition: "stupefied", value: 1, on: ["critical_failure"], duration: { rounds: 1 } },
+    ]);
+    // Slow's ten targets at 6th are recorded, not cast
+    assert.equal(mech("slow").targetCount, 1);
+    assert.equal(mech("slow").targetsPerCostStep, undefined);
+    assert.deepEqual(mech("slow").applies, [
+      { condition: "slowed", value: 1, on: ["success"], duration: { rounds: 1 } },
+      { condition: "slowed", value: 1, on: ["failure"], duration: { rounds: 10 } },
+      { condition: "slowed", value: 2, on: ["critical_failure"], duration: { rounds: 10 } },
+    ]);
+    // nothing in the fight ends Impaling Spike's hold (Escape ends only grabbed and restrained): damage only
+    assert.equal(mech("impaling-spike").applies, undefined);
+    assert.deepEqual(mech("impaling-spike").amount, { dice: "8d6" });
+    assert.deepEqual(mech("mariners-curse").applies, [
+      { condition: "sickened", value: 1, on: ["success"], duration: "instant" },
+      { condition: "sickened", value: 1, on: ["failure"], duration: "instant" },
+      { condition: "sickened", value: 2, on: ["critical_failure"], duration: "instant" },
+    ]);
+    assert.equal(mech("divine-immolation").targetCount, 4);
+    assert.deepEqual(mech("divine-immolation").save, { save: "reflex", onSuccess: "basic" });
+    // Howling Blizzard: a cone for 2 actions, a burst at range for 3, the slot on the parent
+    assert.deepEqual(spell("howling-blizzard").variants, ["howling-blizzard-2", "howling-blizzard-3"]);
+    assert.deepEqual(spell("howling-blizzard").mechanics, { kind: "utility", cost: [{ pool: "slots_5", amount: 1 }] });
+    assert.deepEqual(mech("howling-blizzard-2").area, { shape: "cone", size: 60 });
+    assert.equal(mech("howling-blizzard-2").range, undefined);
+    assert.equal(mech("howling-blizzard-2").targetCount, 12);
+    assert.deepEqual(mech("howling-blizzard-3").area, { shape: "burst", size: 30 });
+    assert.equal(mech("howling-blizzard-3").range, 500);
+    assert.equal(mech("howling-blizzard-3").targetCount, 6);
+    for (const n of [2, 3]) {
+      assert.deepEqual(mech(`howling-blizzard-${n}`).amount, { dice: "10d6" });
+      assert.deepEqual(mech(`howling-blizzard-${n}`).perCostStep, { dice: "2d6" });
+    }
+    {
+      const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+      for (const line of [
+        /Force Bolt's heightening adds 1d4/u,
+        /fast healing/u,
+        /One hex a turn/u,
+        /Localized Quake is always the cone/u,
+        /Gouging Claw always deals slashing/u,
+        /the package doesn't yet\s+give a spell one/u,
+        /regenerates and the package doesn't yet use/u,
+        /Phantom Pain/u,
+        /Thunderstrike casts at its base damage/u,
+        /the fight counts the cast\s+as one attack/u,
+        /counting as\s+silver/u,
+        /a buff for the caster or an ally/u,
+        /only an animal or an animal companion/u,
+        /Pushing Gust/u,
+        /Slow's ten at 6th/u,
+        /Shadow Blast, whose target rolls Reflex or Will/u,
+        /Divine Wrath, which deals full damage, not double/u,
+        /Vampiric Feast's temporary Hit Points/u,
+        /no fight casts them/u,
+      ])
+        assert.match(modeling, line);
+    }
+
+    // the facts the generator refuses
+    const conditionIds = new Set(definition.combat.conditions.map((each) => each.condition));
+    const creatureTags = new Set(definition.combat.creatureTypes.tags.map((each) => each.id));
+    const base = { id: "x", label: "X", kind: "spell", rank: 1, traditions: ["arcane"], text: "X." };
+    const check = (fight) => checkSpellFight("fixture", { ...base, fight }, conditionIds, creatureTags);
+    const blast = { actions: 2, range: 30, targets: 1, save: { save: "reflex", basic: true } };
+    assert.doesNotThrow(() => check({ ...blast, damage: [{ dice: "2d6", type: "fire" }] }));
+    assert.throws(() => check({ ...blast, damage: [{ dice: "2d6", type: "fire" }], blast: 1 }), /unknown key "blast"/u);
+    assert.throws(() => check({ ...blast, actions: 4, damage: [{ dice: "2d6", type: "fire" }] }), /actions/u);
+    assert.throws(
+      () => check({ ...blast, save: { save: "will", basic: false }, byDegree: { failure: [{ condition: "dazed" }] } }),
+      /unknown condition "dazed"/u,
+    );
+    assert.throws(() => check({ ...blast, damage: [{ dice: "2d6", type: "vitality" }] }), /vitality.*vs/u);
+    const { targets: _targets, ...untargeted } = blast;
+    assert.throws(
+      () => check({ ...untargeted, repeat: true, damage: [{ dice: "1d4", type: "force" }] }),
+      /repeat needs targets/u,
+    );
+    // targets for every action count it lists, or the missing one repeats nothing
+    assert.throws(
+      () =>
+        check({
+          actions: [1, 2],
+          range: 30,
+          targets: { 1: 1 },
+          repeat: true,
+          damage: [{ dice: "1d4", type: "force" }],
+        }),
+      /repeat needs targets/u,
+    );
+    // dice notation is a string: an array that reads "1d6" once stringified is refused
+    assert.throws(() => check({ ...blast, damage: [{ dice: ["2d6"], type: "fire" }] }), /damage/u);
+    // repeat checks each action count's own range: self at one count is refused
+    assert.throws(
+      () =>
+        check({
+          actions: [1, 2],
+          range: { 1: "self", 2: 30 },
+          targets: 2,
+          repeat: true,
+          attack: true,
+          damage: [{ dice: "1d4", type: "force" }],
+        }),
+      /repeat is for creatures picked one by one/u,
+    );
+    // healing and temporary Hit Points in one cast would lose the temporary Hit Points: refused
+    assert.throws(
+      () => check({ actions: 2, range: 30, targets: 1, heal: { dice: "1d8" }, temporary: { flat: 2 } }),
+      /heal and temporary in one cast/u,
+    );
+    // healing alone with a condition would lose the condition: refused; beside damage it goes on the harming variant
+    assert.throws(
+      () =>
+        check({
+          actions: 2,
+          range: 30,
+          targets: 1,
+          save: { save: "will", basic: false },
+          heal: { dice: "1d8" },
+          byDegree: { failure: [{ condition: "frightened", value: 1 }] },
+        }),
+      /heal and a condition in one cast/u,
+    );
+    // healing alone rolls nothing: an attack or a save beside it is refused
+    const mend = { actions: 2, range: 30, targets: 1, heal: { dice: "1d8" } };
+    assert.doesNotThrow(() => check(mend));
+    assert.throws(() => check({ ...mend, attack: true }), /heal and a roll in one cast/u);
+    assert.throws(() => check({ ...mend, save: { save: "will", basic: false } }), /heal and a roll in one cast/u);
+    // heightened temporary Hit Points beside damage would be lost: refused, and kept on a spell with none
+    const buffer = { temporary: { flat: 2 }, heightened: { every: 1, add: { temporary: { flat: 2 } } } };
+    assert.doesNotThrow(() => check({ actions: 2, range: "self", ...buffer }));
+    assert.throws(
+      () => check({ ...blast, damage: [{ dice: "2d6", type: "fire" }], ...buffer }),
+      /add\.temporary is for a spell with no damage/u,
+    );
+    // endsWith names another condition of the same list
+    const linked = (endsWith) => ({
+      ...blast,
+      save: { save: "will", basic: false },
+      byDegree: {
+        failure: [
+          { condition: "sickened", value: 1 },
+          { condition: "slowed", value: 1, endsWith },
+        ],
+      },
+    });
+    assert.doesNotThrow(() => check(linked("sickened")));
+    for (const wrong of ["slowed", "frightened", "stunned"])
+      assert.throws(() => check(linked(wrong)), /endsWith names another condition/u);
+    // voidHealing widens damage to the undead, nothing else
+    const lash = { ...blast, vs: "undead", voidHealing: true, damage: [{ dice: "2d6", type: "vitality" }] };
+    assert.doesNotThrow(() => check(lash));
+    assert.throws(() => check({ ...lash, vs: "living" }), /voidHealing is true/u);
+    // vitality and void need the void healing tag to tell their targets apart
+    assert.throws(
+      () =>
+        checkSpellFight(
+          "fixture",
+          { ...base, traits: ["void"], fight: { ...blast, vs: "living", damage: [{ dice: "2d6", type: "void" }] } },
+          conditionIds,
+          new Set(["mindless"]),
+        ),
+      /void_healing/u,
+    );
+    // a condition the fight runs is kept beside one it doesn't; one it doesn't run alone stays text
+    const scare = { actions: 2, range: 30, targets: 1, save: { save: "will", basic: false } };
+    const both = spellMechanics({
+      ...base,
+      fight: {
+        ...scare,
+        byDegree: {
+          failure: [
+            { condition: "frightened", value: 1 },
+            { condition: "stunned", value: 1 },
+          ],
+        },
+      },
+    });
+    assert.deepEqual(
+      both.mechanics?.applies?.map((each) => each.condition),
+      ["frightened"],
+    );
+    assert.deepEqual(
+      spellMechanics({ ...base, fight: { ...scare, byDegree: { failure: [{ condition: "stunned", value: 1 }] } } }),
+      {
+        text: "condition:stunned",
+      },
+    );
+    // an incapacitation spell stays text: no mechanics
+    const sleepy = {
+      ...base,
+      fight: {
+        ...blast,
+        save: { save: "will", basic: false },
+        byDegree: { failure: [{ condition: "unconscious", rounds: 10 }] },
+        incapacitation: true,
+      },
+    };
+    assert.doesNotThrow(() => checkSpellFight("fixture", sleepy, conditionIds, creatureTags));
+    assert.deepEqual(spellMechanics(sleepy), { text: "incapacitation" });
+    // refuse names a known reason, keeps only how the spell is cast, and may leave out a reaction's actions
+    assert.doesNotThrow(() => check({ refuse: "reaction" }));
+    // a refused spell that can't be cast within a turn (a minute or longer) leaves out its actions; a cast one never
+    assert.doesNotThrow(() => check({ range: "self", refuse: "triggered" }));
+    assert.doesNotThrow(() => check({ range: "touch", refuse: "no-fight-effect" }));
+    assert.throws(
+      () => check({ range: 30, targets: 1, damage: [{ dice: "2d6", type: "fire" }] }),
+      /actions is 1, 2 or 3/u,
+    );
+    assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "no-fight-effect" } }), { text: "no-fight-effect" });
+    assert.doesNotThrow(() => check({ actions: 2, refuse: "save-choice" }));
+    assert.doesNotThrow(() => check({ actions: 2, refuse: "buff" }));
+    // damage by the actions spent takes the same per-count shape as range and the rest
+    const bolt = { actions: [1, 2], range: 60, targets: 1, attack: true };
+    assert.doesNotThrow(() =>
+      check({ ...bolt, damage: { 1: [{ dice: "2d6", type: "fire" }], 2: [{ dice: "4d6", type: "fire" }] } }),
+    );
+    assert.throws(
+      () => check({ ...bolt, damage: { 1: [{ dice: "2d6", type: "fire" }], 3: [{ dice: "4d6", type: "fire" }] } }),
+      /damage names 3 actions/u,
+    );
+    assert.throws(
+      () => check({ ...blast, damage: { 2: [{ dice: "4d6", type: "fire" }] } }),
+      /damage by actions spent needs an actions list/u,
+    );
+    // every count the list names deals or heals something
+    assert.throws(
+      () => check({ ...bolt, damage: { 1: [{ dice: "2d6", type: "fire" }] } }),
+      /damage leaves out the count 2/u,
+    );
+    assert.throws(
+      () => check({ actions: [1, 2], range: 30, targets: 1, heal: { 2: { dice: "1d8" } } }),
+      /heal leaves out the count 1/u,
+    );
+    assert.throws(
+      () =>
+        check({
+          ...bolt,
+          damage: { 1: [{ dice: "2d6", type: "fire" }], 2: [{ dice: "4d6", type: "fire" }] },
+          heightened: { every: 1, add: { damage: { 2: [{ dice: "2d6" }] } } },
+        }),
+      /heightened.add.damage leaves out the count 1/u,
+    );
+    assert.throws(
+      () =>
+        check({
+          actions: [1, 2],
+          range: 30,
+          targets: 1,
+          heal: { 1: { dice: "1d8" }, 2: { dice: "2d8" } },
+          heightened: { every: 1, add: { heal: { 1: { dice: "1d8" } } } },
+        }),
+      /heightened.add.heal leaves out the count 2/u,
+    );
+    assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "reaction" } }), { text: "reaction" });
+    assert.doesNotThrow(() => check({ ...blast, refuse: "condition:dying" }));
+    assert.throws(() => check({ ...blast, refuse: "too-hard" }), /refuse names a reason id/u);
+    assert.throws(() => check({ ...blast, refuse: "condition:frightened" }), /refuse names a reason id/u);
+    assert.throws(
+      () => check({ ...blast, refuse: "buff", damage: [{ dice: "2d6", type: "fire" }] }),
+      /refuses, so it records how it is cast and nothing it does \("damage"\)/u,
+    );
   }
 
   // a stored sheet stays under the Engine's 64 KiB (RULESET_SHEET_MAX_BYTES, the UTF-8 bytes of the stored
@@ -5222,7 +6158,7 @@ try {
     assert.equal(cantrips.length, 25);
     for (const entry of cantrips) assert.equal(entry.filters.rank, 0, entry.id);
     const offeredTo = (cls, level, picks = {}) =>
-      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }).offers.spells ?? [];
+      spellOffers(make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }));
     // one cantrip of each tradition, and a two-tradition one offered to both classes
     for (const [id, yes, no] of [
       ["caustic-blast", ["wizard", "druid"], ["cleric", "bard"]], // arcane, primal
@@ -5250,7 +6186,7 @@ try {
     assert.equal(ranked.filter((entry) => entry.filters.rank === 1).length, 58);
     assert.equal(ranked.filter((entry) => entry.filters.rank === 2).length, 55);
     const offeredTo = (cls, level, picks = {}) =>
-      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }).offers.spells ?? [];
+      spellOffers(make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }));
     // one single-tradition rank 1 spell of each tradition, at 1st level, to its class only; a two-tradition one to both
     for (const [id, yes, no] of [
       ["summon-construct", ["wizard"], ["cleric", "bard", "druid"]], // arcane
@@ -5293,7 +6229,7 @@ try {
     assert.equal(ranked.filter((entry) => entry.filters.rank === 4).length, 33);
     assert.equal(ranked.filter((entry) => entry.filters.rank === 5).length, 39);
     const offeredTo = (cls, level) =>
-      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }).offers.spells ?? [];
+      spellOffers(make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }));
     // the level edge, per tradition; fireball (arcane, primal) reaches both classes
     for (const [id, classes, level] of [
       ["fireball", ["wizard", "druid"], 5], // arcane, primal
@@ -5341,7 +6277,7 @@ try {
     }
     assert.equal(rituals.find((entry) => entry.id === "wish")?.filters.ritual_rank, 10);
     const offeredTo = (cls, level) =>
-      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }).offers.spells ?? [];
+      spellOffers(make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }));
     // the level edge, per tradition; chain lightning (arcane, primal) reaches both classes
     for (const [id, classes, level] of [
       ["chain-lightning", ["wizard", "druid"], 11], // arcane, primal
@@ -5404,8 +6340,9 @@ try {
       make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } });
     const spellRows = (made, name) =>
       made.build.rows.filter((row) => row.list === "spells" && row.values?.name === name).length;
-    const held = (made, id) => (made.known?.spells ?? []).includes(id);
-    const offered = (made, id, step = "spells") => (made.offers[step] ?? []).includes(id);
+    // a bard picks at the Repertoire step, every other caster at the Spells step
+    const held = (made, id) => (made.known?.spells ?? made.known?.repertoire ?? []).includes(id);
+    const offered = (made, id, step) => (step ? (made.offers[step] ?? []) : spellOffers(made)).includes(id);
 
     // a wizard's school grants its school spell: one row, held at the Spells step; another school's is not offered
     const battle = hero("wizard", 1, { advancement: ["wizard-01-school-battle-magic"] });
@@ -5432,6 +6369,108 @@ try {
     assert.ok(!offered(plainBard, "hymn-of-healing"));
     // every bard's muse writes counter performance and courageous anthem, and its muse spell, held
     for (const id of ["counter-performance", "courageous-anthem", "sure-strike"]) assert.ok(held(plainBard, id), id);
+    // a granted row is written as the catalog has it (an Engine grant sets no row values, and a step's stamp
+    // skips granted rows), so the muse spell comes in unprepared and MODELING and the README send the player to
+    // the bard's Prepared spells step; the muse's focus spells come in prepared
+    const preparedOf = (made, name) =>
+      made.build.rows.find((row) => row.list === "spells" && row.values?.name === name)?.values.prepared;
+    assert.equal(preparedOf(plainBard, "Sure Strike"), false, "the muse spell comes in unticked");
+    assert.equal(preparedOf(plainBard, "Courageous Anthem"), true);
+    assert.equal(preparedOf(plainBard, "Counter Performance"), true);
+    // the bard's own Prepared spells step offers the rows a grant writes unprepared, and ticks the muse spell
+    const markedBard = make({
+      fields: { level: 1 },
+      picks: { ancestry: ["human"], class: ["bard"], advancement: ["bard-01-muse-enigma"] },
+      marks: { granted_prepared: ["spells/sure-strike"] },
+    });
+    assert.ok(markedBard.visible.includes("granted_prepared") && !markedBard.visible.includes("prepared"));
+    assert.ok(markedBard.offers.granted_prepared.includes("spells/sure-strike"));
+    assert.equal(preparedOf(markedBard, "Sure Strike"), true, "the muse spell is ticked at the mark step");
+    // a bard 3 with repertoire picks: the step offers only the muse spell, never a repertoire row, and once the muse
+    // spell is marked nothing is left to mark
+    {
+      const picks = {
+        ancestry: ["human"],
+        class: ["bard"],
+        advancement: ["bard-01-muse-warrior"],
+        repertoire: ["force-barrage", "soothe"],
+      };
+      const unmarked = make({ fields: { level: 3 }, picks });
+      assert.deepEqual(unmarked.offers.granted_prepared, ["spells/fear"]);
+      for (const id of ["force-barrage", "soothe"]) {
+        const row = unmarked.build.rows.find((each) => each._catalog === `spells/${id}`);
+        assert.deepEqual([row.values.prepared, row.values.repertoire], [true, true], id);
+      }
+      const remaining = (made) => {
+        const step = definition.sheet.builder.steps.find((each) => each.id === "granted_prepared");
+        const offered = made.offers.granted_prepared.length;
+        const marked = made.build.rows.filter(
+          (row) => made.offers.granted_prepared.includes(row._catalog) && row.values.prepared,
+        ).length;
+        return Math.min(offered, Math.floor(derivedOrRead(made, step.countFrom))) - marked;
+      };
+      const derivedOrRead = (made, ref) =>
+        made.build.rows.filter(
+          (row) => row.list === ref.listSum.list && row.values[ref.listSum.where.column] === ref.listSum.where.equals,
+        ).length;
+      assert.equal(remaining(unmarked), 1);
+      const marked = make({ fields: { level: 3 }, picks, marks: { granted_prepared: ["spells/fear"] } });
+      assert.equal(preparedOf(marked, "Fear"), true);
+      assert.equal(remaining(marked), 0);
+    }
+    // the prepared caster's Prepared spells step needs spell slots: a ranger with Initiate Warden gets the Spells step
+    // (has_prepared_spells reads 1) but no Prepared spells step, and a slotted wizard gets both
+    {
+      const warden = make({
+        fields: { level: 2 },
+        picks: { ancestry: ["human"], class: ["ranger"], class_feats: ["initiate-warden"] },
+      });
+      assert.equal(derivedOf(warden).get("has_prepared_spells"), 1);
+      assert.ok(warden.visible.includes("spells") && !warden.visible.includes("prepared"), warden.visible.join(", "));
+      const slotted = make({ fields: { level: 1 }, picks: { ancestry: ["human"], class: ["wizard"] } });
+      assert.ok(slotted.visible.includes("spells") && slotted.visible.includes("prepared"));
+    }
+    // a prepared caster's Prepared spells step offers spells only (no cantrip, no focus spell) and ticks no more
+    // than the spell slots the sheet has
+    {
+      const picked = ["fear", "force-barrage", "mystic-armor", "sleep", "grease"];
+      const wizard = make({
+        fields: { level: 1 },
+        picks: {
+          ancestry: ["human"],
+          class: ["wizard"],
+          advancement: ["wizard-01-school-battle-magic"],
+          spells: ["electric-arc", ...picked],
+        },
+        marks: { prepared: ["spells/electric-arc", "spells/force-bolt", ...picked.map((id) => `spells/${id}`)] },
+      });
+      const slots = derivedOf(wizard).get("slots_total");
+      assert.ok(slots > 0 && slots < picked.length, `a 1st-level wizard has ${slots} slots`);
+      assert.deepEqual(
+        wizard.offers.prepared,
+        picked.map((id) => `spells/${id}`),
+      );
+      const ticked = wizard.build.rows.filter(
+        (row) => row.list === "spells" && row.values.kind === "spell" && row.values.prepared,
+      );
+      assert.deepEqual(
+        ticked.map((row) => row._catalog),
+        picked.slice(0, slots).map((id) => `spells/${id}`),
+      );
+      assert.ok(!wizard.visible.includes("granted_prepared"));
+    }
+    {
+      const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+      const readme = await readFile(join(committedRoot, "README.md"), "utf8");
+      assert.match(
+        modeling.replace(/\s+/gu, " "),
+        /muse spell \(sure strike, soothe, phantasmal minion or fear\) comes in with \*\*Prepared\*\* unticked/u,
+      );
+      assert.match(
+        readme.replace(/\s+/gu, " "),
+        /muse spell \(sure strike, soothe, phantasmal minion or fear\) comes in unticked/u,
+      );
+    }
     // the maestro's Lingering Composition, granted with the muse, writes its spell too
     const maestro = hero("bard", 1, { advancement: ["bard-01-muse-maestro"] });
     assert.equal(spellRows(maestro, "Lingering Composition"), 1);
@@ -5965,7 +7004,7 @@ try {
       },
     );
     const stepIds = gDef.sheet.builder.steps.map((step) => step.id);
-    assert.deepEqual(stepIds.slice(-3), ["advanced_domain_spells", "gear", "skills"]);
+    assert.deepEqual(stepIds.slice(-4), ["prepared", "granted_prepared", "gear", "skills"]);
     // an item entry: its item block, with the armor helper stats the generator works out
     const plate = itemOf("fx-full-plate");
     assert.equal(plate.summary, "Fixture full plate, for the tests.");
@@ -6200,7 +7239,7 @@ try {
       assert.equal(fields.length, 239);
       assert.ok(fields.length <= 240, `${fields.length} fields, over the limit of 240`);
       assert.ok(derived.length <= 685, `${derived.length} derived values, over the 685 cap`);
-      assert.equal(steps, 25);
+      assert.equal(steps, 28);
       assert.equal(gDef.catalogs.length, 10);
       assert.ok(rulesetBytes < 524288);
     }
@@ -6815,7 +7854,7 @@ try {
     const wizardOffers = make(wizardAt(1)).offers.gear;
     assert.deepEqual(wizardOffers, ["wizard_kit", "buy_your_own"]);
     assert.deepEqual(make(fighterAt(1)).offers.gear, ["fighter_kit", "buy_your_own"]);
-    assert.equal(definition.sheet.builder.steps.length, 25, "gear budgets: 25 steps");
+    assert.equal(definition.sheet.builder.steps.length, 28, "gear budgets: 28 steps");
   }
 
   // ── the battle block ──
@@ -6827,9 +7866,10 @@ try {
     battle.slots.map(({ pool, level: rank }) => [pool, rank]),
     [1, 2, 3, 4, 5, 6, 7, 8, 9].map((rank) => [`slots_${rank}`, rank]),
   );
-  // battle lends no skills and no entry carries combat mechanics
+  // battle lends no skills, and only spells carry fight mechanics
   assert.ok(battle.skills === undefined || battle.skills.length === 0);
   for (const [id, entries] of Object.entries(catalogs)) {
+    if (id === "spells") continue;
     for (const entry of entries) assert.equal(entry.mechanics, undefined, `${id}/${entry.id} has mechanics`);
   }
 
@@ -6868,6 +7908,65 @@ try {
     // Hide is not offered: the Engine's hidden is unseen and untargetable, 2e's is a flat check
     assert.equal(c.hiding, undefined);
     assert.equal(c.dying, undefined);
+    // spells in a fight: the Spells list's prepared rows, cantrips whatever the tick says, and focus spells through
+    // their always-prepared rows; on the action budget, with the spell attack and spell DC; never for an opponent
+    // the Game Master invents
+    assert.deepEqual(c.abilities, [
+      {
+        list: "spells",
+        onlyWhen: "prepared",
+        alwaysWhen: { column: "kind", equals: "cantrip" },
+        invented: false,
+        budget: "actions",
+        toHit: { derived: "spell_attack" },
+        saveDifficulty: { derived: "spell_dc" },
+      },
+    ]);
+    // what a combatant is: a character is living; an invented opponent takes the type and tags the Game Master gives
+    assert.deepEqual(
+      c.creatureTypes.types.map((type) => [type.id, type.label]),
+      [
+        ["living", "Living"],
+        ["undead", "Undead"],
+        ["construct", "Construct"],
+      ],
+    );
+    assert.equal(c.creatureTypes.default, "living");
+    assert.equal(c.creatureTypes.field, undefined);
+    for (const tag of ["mindless", "fiend", "spirit", "void_healing"])
+      assert.ok(
+        c.creatureTypes.tags.some((each) => each.id === tag),
+        `${tag} is a creature tag`,
+      );
+    assert.match(gmReference, /Opponents\.[^\n]*living, undead or construct/u);
+    assert.match(gmReference, /Opponents\.[^\n]*mindless, fiend, spirit or void healing/u);
+    assert.match(gmReference, /Opponents\.[^\n]*never casts? spells/u);
+    assert.match(gmReference, /Opponents\.[^\n]*Give every opponent a type/u);
+    // temporary Hit Points sit on top of the hp pool
+    assert.equal(definition.sheet.live.pools.find((pool) => pool.id === "hp").allowTemp, true);
+    // a heal brings a downed ally back into the fight; wounded is the Game Master's afterward
+    assert.doesNotMatch(c.$comment ?? "", /nothing in it heals/u);
+    assert.match(c.$comment, /healing above 0 brings them back into the fight/u);
+    assert.match(c.$comment, /wounded/u);
+    {
+      const modeling = await readFile(join(committedRoot, "MODELING.md"), "utf8");
+      const zero = modeling.split("\n").findIndex((line) => line.startsWith("- **0 Hit Points.**"));
+      assert.ok(zero >= 0, "MODELING has its 0 Hit Points line");
+      const entry = modeling
+        .split("\n")
+        .slice(zero, zero + 4)
+        .join(" ");
+      assert.doesNotMatch(entry, /Nothing in a fight\s+heals yet/u);
+      assert.match(entry, /wounded/u);
+    }
+    // cantrips and focus spells heighten to half the level, rounded up
+    for (const [level, rank] of [
+      [1, 1],
+      [2, 1],
+      [9, 5],
+      [20, 10],
+    ])
+      assert.equal(evaluateSheet(definition, { level }).derived.get("cantrip_rank"), rank, `level ${level}`);
     // the damage types: physical, energy, mental, poison, spirit and bleed, and every type a weapon deals
     assert.deepEqual(c.damageTypes, [
       "bludgeoning",
@@ -6922,6 +8021,7 @@ try {
         "paralyzed",
         "slowed",
         "fleeing",
+        "shielded",
       ]);
       // off-guard: -2 circumstance to AC
       assert.deepEqual(cond("off_guard").modifiers, [offGuard]);
@@ -7246,14 +8346,28 @@ try {
 
   // the package asks for the Capability API its keys need: takesAll (1.766), unansweredAtDefault (1.788), items (1.791),
   // condition values and kinds (1.860), contests against the target's own DC (1.862), the threat scale's wildLevels
-  // (1.863) and walking that costs an action (1.864)
+  // (1.863), walking that costs an action (1.864), and a spell list closed to invented opponents and extra
+  // targets every few ranks (1.874)
   const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
-  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 864 });
+  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 874 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
-  // (the first release shipped version 1); the sheet layout only gained fields, so its version stays
-  assert.equal(definition.version, 6);
-  assert.equal(definition.sheet.version, 1);
+  // (the first release shipped version 1); the sheet layout is at 2, whose one migration ticks a sheet's old focus
+  // rows Prepared and marks every old spell row as not from a bard's repertoire
+  assert.equal(definition.version, 7);
+  assert.equal(definition.sheet.version, 2);
+  assert.deepEqual(
+    definition.sheet.migrations.map(({ from, steps }) => [from, steps.map((step) => step.setColumn)]),
+    [
+      [
+        1,
+        [
+          { list: "spells", where: { kind: ["focus"] }, column: "prepared", to: true },
+          { list: "spells", where: { kind: ["cantrip", "spell", "focus", "ritual"] }, column: "repertoire", to: false },
+        ],
+      ],
+    ],
+  );
 
   // coined language names are reserved; the catalogs use plain names
   for (const name of ["Jotun", "Kholo", "Petran"]) {
