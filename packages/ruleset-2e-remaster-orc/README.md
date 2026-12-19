@@ -201,8 +201,8 @@ rank the class casts at its level: rank 1 at 1st level, rank 2 at 3rd and one mo
   witch is offered the tradition of its patron. A bard picks its occult spells at **Spell repertoire**
   instead, the same offer. A fighter or rogue gets no Spells step, and a ranger gets one only with
   Initiate Warden, for warden spells alone.
-- **Prepared.** A fight offers only the spells ticked **Prepared** on the Spells list, plus cantrips
-  and focus spells. The bard's Spell repertoire step ticks the spells it picks. A bard's muse spell
+- **Prepared.** A fight offers only the spells ticked **Prepared** on the Spells list, plus cantrips;
+  focus spells come in ticked. The bard's Spell repertoire step ticks the spells it picks. A bard's muse spell
   (sure strike, soothe, phantasmal minion or fear) comes in unticked, so mark it at the bard's
   **Prepared spells** step. A wizard, cleric, druid or witch marks the day's spells at its own
   **Prepared spells** step, up to its spell slots. A spell a feat or patron grants comes in unticked too,
@@ -315,7 +315,7 @@ MODELING.md names what each spell leaves to the Game Master, grouped by cause.
 
 ## Sheets made before 0.7.0
 
-A chat moving to version 7 has its focus spells ticked **Prepared**. Its other spell rows stay
+A sheet made before 0.7.0 has its focus spells ticked **Prepared**. Its other spell rows stay
 unticked, and a fight offers only ticked rows: reopen the builder and mark the character's spells at
 **Prepared spells**, a bard's muse spell or other granted spell included. A bard's spells picked at the
 old **Spells** step drop from the sheet when the builder reopens, and can't be carried over: pick them

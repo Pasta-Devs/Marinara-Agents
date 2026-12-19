@@ -298,9 +298,9 @@ fight is no bigger than one of spells that don't.
 - **Areas.** On the **Tactical** board a burst, cone, line or emanation reaches whoever is in it. A
   **Turn-Based** fight has no board, so the spell takes as many targets as its area is written to hold.
 - **Not cast in 0.7.0.** Spells of ranks 6 to 10, rituals, summons and counteracting stay text.
-- **Opponents never cast.** The Spells list is closed to opponents the Game Master invents (`invented:
-false`). A spell named in an invented opponent's sheet or attacks is dropped, and the fight says so. A
-  boss is no exception.
+- **Opponents never cast.** The Spells list is closed to opponents the Game Master invents
+  (`invented: false`). A spell named in an invented opponent's sheet or attacks is dropped, and the
+  fight says so. A boss is no exception.
 
 **How prepared casting works**
 
@@ -369,9 +369,9 @@ applies it.
   - Soothing Mist's end to one persistent damage on a living target, and its persistent vitality damage on
     an undead one, are the Game Master's.
 - _Resistance and weakness_, which 2e writes as a flat amount. A creature's `resist` and weakness lists
-  halve or double damage and can't take a flat amount yet. No spell here gives either. The Game Master gives an invented
-  opponent none and applies a resistance or weakness to the damage by hand. Frostbite's weakness and
-  Impaling Spike's cold iron weakness are below.
+  halve or double damage and can't take a flat amount yet. No spell here gives either. The Game Master
+  gives an invented opponent none and applies a resistance or weakness to the damage by hand.
+  Frostbite's weakness and Impaling Spike's cold iron weakness are below.
 - _Creature kinds the fight doesn't name:_
   - The fight's creature types name no holy or unholy creature and no divine caster. Chilling Darkness's
     spirit damage against a holy target and Holy Light's against an unholy one are the Game Master's, and so
@@ -417,7 +417,8 @@ applies it.
 
 **Spells that stay text, by cause**
 
-- These spells stay text, for the Game Master to run, until the package or the Engine can do what they need:
+- These spells stay text, for the Game Master to run, until the package or the Engine can do what
+  they need:
   - a reaction: the Engine can cast a catalog entry on its reaction budget, but the package doesn't yet
     give a spell one: Ignite Ambition, Death's Call, Retributive Pain, Community Restoration, Disperse into
     Air, Flame Barrier, Enduring Might, Protector's Sacrifice, Phase Familiar, Energy Absorption, Gentle
@@ -615,8 +616,8 @@ applies it.
 
 **Sheets made before 0.7.0**
 
-- A chat moving to sheet version 2 has its focus spell rows ticked **Prepared**, as 0.7.0 writes them,
-  and every spell row marked as not from a bard's repertoire.
+- A sheet made before 0.7.0 has its focus spell rows ticked **Prepared**, as 0.7.0 writes them, and
+  every spell row marked as not from a bard's repertoire.
 - Its other spell rows stay unticked, and the fight offers only a ticked row (a cantrip excepted).
   Reopen the builder and mark the character's spells at the **Prepared spells** step. A bard marks a
   muse spell or other granted spell at its own Prepared spells step.

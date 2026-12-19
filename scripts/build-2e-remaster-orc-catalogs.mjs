@@ -2479,6 +2479,10 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
   // a healing cast is written without temporary Hit Points, so a spell giving both would lose them: refused
   if (fight.temporary !== undefined && fight.heal !== undefined)
     fail("heal and temporary in one cast: the healing version drops the temporary Hit Points, so leave it text");
+  // a heal with no damage is written as healing alone, so a condition beside it would be lost: refused (with damage,
+  // the conditions go on the harming variant)
+  if (fight.heal !== undefined && fight.damage === undefined && Object.values(fight.byDegree ?? {}).flat().length)
+    fail("heal and a condition in one cast: the healing version drops the condition, so leave it text with refuse");
   const { persistent } = fight;
   if (
     persistent !== undefined &&
@@ -3082,6 +3086,25 @@ function spellParts(sourceSpells, context, definition, tools) {
     filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
     upTo: { filter: "rank", value: { derived: "castable_rank" } },
   };
+  // The Prepared spells steps' counts and gates. The prepared caster's step needs spell slots (a warden ranger picks
+  // focus spells only and has none), and a bard, who has slots, marks at its own step.
+  const slotsTotal = add({
+    id: "slots_total",
+    label: "Spell slots in all",
+    op: "sum",
+    of: Array.from({ length: 10 }, (_, rank) => ({ field: `slots_${rank + 1}_max` })),
+  });
+  const preparesIntoSlots = add({
+    id: "prepares_into_slots",
+    label: "Prepares spells into slots",
+    op: "min",
+    of: [hasPreparedSpells, slotsTotal],
+  });
+  // The bard's step is written for one spontaneous caster class; a second would need its own gate.
+  if (spontaneousGate.length > 1)
+    throw new Error(
+      `the bard's Prepared spells step reads one spontaneous caster class, and the package has ${spontaneousGate.length}`,
+    );
   const steps = [
     {
       $comment:
@@ -3166,27 +3189,7 @@ function spellParts(sourceSpells, context, definition, tools) {
     // repertoire already stamps a bard's picks, so the bard's own step, uncapped, is for the rows a grant writes
     // unprepared, such as the muse's spell. Cantrips are always offered and focus spells come in prepared, so only
     // spells are offered. Marks come after every step that writes a spell row.
-    // Shown to a prepared caster with spell slots: a warden ranger picks focus spells only and has none, and a bard,
-    // who has slots, marks at its own step below.
-    ...(() => {
-      const slotsTotal = add({
-        id: "slots_total",
-        label: "Spell slots in all",
-        op: "sum",
-        of: Array.from({ length: 10 }, (_, rank) => ({ field: `slots_${rank + 1}_max` })),
-      });
-      return [
-        {
-          slotsTotal,
-          gate: add({
-            id: "prepares_into_slots",
-            label: "Prepares spells into slots",
-            op: "min",
-            of: [hasPreparedSpells, slotsTotal],
-          }),
-        },
-      ];
-    })().map(({ slotsTotal, gate }) => ({
+    {
       $comment:
         "Mark the spells prepared for the day, up to one per spell slot the character has. A fight offers the marked spells, cantrips and focus spells; a marked spell casts from any slot of its rank or higher.",
       id: "prepared",
@@ -3196,16 +3199,8 @@ function spellParts(sourceSpells, context, definition, tools) {
       column: "prepared",
       where: { kind: "spell" },
       countFrom: slotsTotal,
-      when: gate,
-    })),
-    // The bard's step is written for one spontaneous caster class; a second would need its own gate here.
-    ...(spontaneousGate.length > 1
-      ? (() => {
-          throw new Error(
-            `the bard's Prepared spells step reads one spontaneous caster class, and the package has ${spontaneousGate.length}`,
-          );
-        })()
-      : []),
+      when: preparesIntoSlots,
+    },
     ...(spontaneousGate.length === 1
       ? [
           {

@@ -8586,6 +8586,31 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "slots_total",
+        "label": "Spell slots in all",
+        "op": "sum",
+        "of": [
+          { "field": "slots_1_max" },
+          { "field": "slots_2_max" },
+          { "field": "slots_3_max" },
+          { "field": "slots_4_max" },
+          { "field": "slots_5_max" },
+          { "field": "slots_6_max" },
+          { "field": "slots_7_max" },
+          { "field": "slots_8_max" },
+          { "field": "slots_9_max" },
+          { "field": "slots_10_max" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "prepares_into_slots",
+        "label": "Prepares spells into slots",
+        "op": "min",
+        "of": [{ "derived": "has_prepared_spells" }, { "derived": "slots_total" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "domain_spells_count",
         "label": "Domain spells to pick",
         "op": "sum",
@@ -8619,31 +8644,6 @@
             }
           }
         ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "slots_total",
-        "label": "Spell slots in all",
-        "op": "sum",
-        "of": [
-          { "field": "slots_1_max" },
-          { "field": "slots_2_max" },
-          { "field": "slots_3_max" },
-          { "field": "slots_4_max" },
-          { "field": "slots_5_max" },
-          { "field": "slots_6_max" },
-          { "field": "slots_7_max" },
-          { "field": "slots_8_max" },
-          { "field": "slots_9_max" },
-          { "field": "slots_10_max" }
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "prepares_into_slots",
-        "label": "Prepares spells into slots",
-        "op": "min",
-        "of": [{ "derived": "has_prepared_spells" }, { "derived": "slots_total" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

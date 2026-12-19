@@ -8,7 +8,7 @@
 - Healing brings a character at 0 Hit Points back.
 - A warden ranger's spells use Wisdom and rise in rank at 9th and 17th; the old feature rows are gone.
 - For the Game Master: give every opponent a creature type, and run what MODELING.md leaves out.
-- A chat moving to version 7 gets its focus spells ticked. Tick the rest at Prepared spells, an old bard's muse spell too. A bard's spells from the old Spells step drop when the builder reopens; pick them again at Spell repertoire.
+- A sheet made before 0.7.0 gets its focus spells ticked. Tick the rest at Prepared spells, an old bard's muse spell too. A bard's spells from the old Spells step drop when the builder reopens; pick them again at Spell repertoire.
 
 ## 0.6.0 - 2026-12-17
 

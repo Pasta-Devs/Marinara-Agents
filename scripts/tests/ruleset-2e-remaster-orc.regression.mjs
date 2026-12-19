@@ -5907,6 +5907,19 @@ try {
       () => check({ actions: 2, range: 30, targets: 1, heal: { dice: "1d8" }, temporary: { flat: 2 } }),
       /heal and temporary in one cast/u,
     );
+    // healing alone with a condition would lose the condition: refused; beside damage it goes on the harming variant
+    assert.throws(
+      () =>
+        check({
+          actions: 2,
+          range: 30,
+          targets: 1,
+          save: { save: "will", basic: false },
+          heal: { dice: "1d8" },
+          byDegree: { failure: [{ condition: "frightened", value: 1 }] },
+        }),
+      /heal and a condition in one cast/u,
+    );
     // a condition the fight runs is kept beside one it doesn't; one it doesn't run alone stays text
     const scare = { actions: 2, range: 30, targets: 1, save: { save: "will", basic: false } };
     const both = spellMechanics({
@@ -6339,6 +6352,18 @@ try {
       const marked = make({ fields: { level: 3 }, picks, marks: { granted_prepared: ["spells/fear"] } });
       assert.equal(preparedOf(marked, "Fear"), true);
       assert.equal(remaining(marked), 0);
+    }
+    // the prepared caster's Prepared spells step needs spell slots: a ranger with Initiate Warden gets the Spells step
+    // (has_prepared_spells reads 1) but no Prepared spells step, and a slotted wizard gets both
+    {
+      const warden = make({
+        fields: { level: 2 },
+        picks: { ancestry: ["human"], class: ["ranger"], class_feats: ["initiate-warden"] },
+      });
+      assert.equal(derivedOf(warden).get("has_prepared_spells"), 1);
+      assert.ok(warden.visible.includes("spells") && !warden.visible.includes("prepared"), warden.visible.join(", "));
+      const slotted = make({ fields: { level: 1 }, picks: { ancestry: ["human"], class: ["wizard"] } });
+      assert.ok(slotted.visible.includes("spells") && slotted.visible.includes("prepared"));
     }
     // a prepared caster's Prepared spells step offers spells only (no cantrip, no focus spell) and ticks no more
     // than the spell slots the sheet has
