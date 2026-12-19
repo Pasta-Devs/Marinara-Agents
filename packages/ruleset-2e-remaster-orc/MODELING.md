@@ -312,11 +312,11 @@ opponent the Game Master invents gets none of them.
   - an opponent's own Reactive Strike.
 - **Hunt Prey** (ranger) costs one action and marks one opponent until the fight ends. Each ranger has their
   own prey, and two can hunt the same one. A new prey ends that ranger's old mark and nobody else's. A marked
-  opponent may show as "Hunted 1"; the number means nothing. Left to the Game Master:
+  opponent may show as "Hunted 1"; the number means nothing. A ranger the computer plays never chooses Hunt
+  Prey, so it gets no Precision dice. Left to the Game Master:
   - the bonuses to Seek and Track the prey;
   - whether the ranger can see or hear the prey: the fight offers any opponent;
-  - more than one prey at a time, from Double Prey or Triple Threat.
-  - a ranger the computer plays never chooses Hunt Prey, so it gets no Precision dice.
+  - the other prey that Double Prey and Triple Threat allow: the fight keeps only the newest mark.
 - **The Precision edge** (ranger) adds 1d8 to the first hit on the prey on each of the ranger's own turns,
   2d8 from 11th level and 3d8 from 19th. Left to the Game Master:
   - any attack roll that hits counts, a spell attack included, and a critical hit doubles the extra dice with
