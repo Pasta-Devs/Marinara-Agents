@@ -422,8 +422,9 @@ applies it.
   vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing a dying target's
   wounded value. Courageous Anthem's bonus to saves against fear is the Game Master's: the fight gives its
   bard and up to five picked allies within 60 feet the bonus to attack and damage rolls and nothing else,
-  and an ally past 60 feet is the Game Master's to add. Nimble Dodge works as 2e states it except its
-  requirement that its holder isn't encumbered, which the Game Master checks.
+  an ally past 60 feet is the Game Master's to add, and the bard must pick themself among the six, since
+  the fight doesn't add the caster on its own. Nimble Dodge answers melee and ranged attack rolls as 2e
+  states it, except its requirement that its holder isn't encumbered, which the Game Master checks.
 
 **Spells that stay text, by cause**
 

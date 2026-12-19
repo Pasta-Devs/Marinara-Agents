@@ -8626,10 +8626,21 @@ try {
       kind: "buff",
       targets: "self",
       budget: "reaction",
-      reaction: { on: "aimed", seesSource: true },
+      reaction: {
+        on: "aimed",
+        blow: "melee",
+        seesSource: true,
+        also: [{ on: "aimed", blow: "ranged", seesSource: true }],
+      },
       applies: [{ condition: "nimble_dodge", duration: { rounds: 1 }, endsAfter: "attacked" }],
     });
     assert.deepEqual(featureMechanics({ nimbleDodge: true }, "x"), entryOf("feats", "nimble-dodge").mechanics);
+    // it answers an attack roll, melee or ranged, never an effect that only targets: "aimed" alone would open for
+    // a Reflex save, so the blow kind narrows both moments
+    const dodge = entryOf("feats", "nimble-dodge").mechanics.reaction;
+    assert.ok(dodge.blow && dodge.also.length === 1 && dodge.also[0].blow && dodge.blow !== dodge.also[0].blow);
+    // the trigger is worded in the package's own words
+    assert.ok(!/targets you with an attack/u.test(entryOf("feats", "nimble-dodge").rows[0].values.text));
     // Nimble Roll keeps its text: its Reflex-save use and its Stride are the Game Master's
     assert.equal(entryOf("feats", "nimble-roll").mechanics, undefined);
     // the anthem: one action, no Focus Point, a picked list of six (the bard and five allies) within 60 feet, over at
@@ -8654,6 +8665,7 @@ try {
     // the modelling notes say what stays with the Game Master
     const note = await readFile(join(committedRoot, "MODELING.md"), "utf8");
     assert.match(note, /Courageous Anthem[\s\S]*saves against fear/u);
+    assert.match(note, /pick\s+themself among the six/u);
     assert.match(note, /Nimble Dodge[\s\S]*encumbered/u);
 
     // `boost` on a spell's fight: checked like its neighbours, and a bad one stops the build

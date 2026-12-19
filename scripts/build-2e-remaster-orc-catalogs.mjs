@@ -1130,13 +1130,20 @@ const FEATURE_FIGHTS = {
     budget: "actions",
     applies: [{ condition: "hunted", duration: "until-dispelled" }],
   }),
-  // A reaction when a creature you see targets you with an attack, before it rolls: +2 circumstance to AC against that
-  // attack alone. The requirement that its holder isn't encumbered stays with the Game Master.
+  // A reaction when a creature you see aims an attack roll at you, before it rolls: +2 circumstance to AC against that
+  // attack alone. The Engine opens "aimed" for anything that targets its holder and narrows it to attacks only by the
+  // kind of blow, so it answers a melee attack and, as a second moment, a ranged one (a spell attack is one or the
+  // other). The requirement that its holder isn't encumbered stays with the Game Master.
   nimbleDodge: () => ({
     kind: "buff",
     targets: "self",
     budget: "reaction",
-    reaction: { on: "aimed", seesSource: true },
+    reaction: {
+      on: "aimed",
+      blow: "melee",
+      seesSource: true,
+      also: [{ on: "aimed", blow: "ranged", seesSource: true }],
+    },
     applies: [{ condition: "nimble_dodge", duration: { rounds: 1 }, endsAfter: "attacked" }],
   }),
   // The Precision edge: the first hit each turn on the prey adds 1d8, a second die from 11th level and a third from
