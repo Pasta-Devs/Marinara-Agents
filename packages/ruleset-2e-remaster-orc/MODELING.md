@@ -34,7 +34,8 @@ See the [README](README.md) for what the package holds and how to install it.
   each level.
 - Hit points, hero points (at most 3, starting at 1), focus points and spell slots of ranks 1 to 10
   are pools the Engine counts.
-- Dying, wounded and doomed are tracks the Engine counts.
+- Dying, wounded and doomed are tracks. The Engine moves dying and wounded itself as a character is hurt
+  and healed, in a fight and out of one. See [Dying](#dying).
 
 ### Rests
 
@@ -176,19 +177,12 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
 - **Hit points from a night's rest.** A rest step restores a fixed amount or a share of the
   maximum, never a value from the sheet. The sheet works out the amount as **Night's rest
   healing**, and the Game Master restores that number.
-- **Recovery checks and other flat checks.** The Engine has no plain d20 roll without a sheet
-  number. A dying character stays dying until an ally heals or stabilises them, or a hero point
-  saves them.
-- **Gaining dying and wounded when knocked out.** A table in the Game Master text gives the dying
-  value by wounded value, and the value for a critical hit.
-- **Doomed lowering the dying value that kills.** The dying track's maximum cannot read another
-  track, so it is 5 for everyone (Diehard needs the fifth step). The Game Master text gives the value that kills at each doomed value, with and without Diehard.
+- **Recovery checks outside a fight, and other flat checks.** A fight rolls the recovery checks. In the
+  story the Game Master asks for a plain d20 roll and holds it against the recovery DC the sheet shows.
 - **Wounded ending.** Wounded ends with Treat Wounds, or at full hit points after 10 minutes of
   rest. No rest step clears it, and the Game Master text says when to set it to 0.
-- **Damage while dying.** Raising dying when a dying character is hit is a table in the Game Master
-  text.
-- **Hero points.** Rerolling a check and avoiding death are Game Master text. The pool only counts
-  the points.
+- **Hero points.** Rerolling a check is Game Master text. The Engine spends every point itself when
+  dying would kill, and nothing asks the player first.
 - **Lore checks.** A Lore row is not rolled as a check. The Game Master calls the closest skill at
   an easier DC instead.
 - **Trained-only skill actions.** The Game Master text says an untrained character cannot try them.
@@ -276,10 +270,39 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
   - its heaviest action's average damage at most the Extreme column.
 - **Spells.** Cantrips, focus spells and the spells ticked **Prepared** cast with the sheet's spell
   attack and spell DC, from slots or Focus Points. See [Spells in a fight](#spells-in-a-fight).
-- **0 Hit Points.** A character at 0 Hit Points drops out of the fight. Healing that lifts them above 0
-  brings them back in. The fight has no dying or wounded. Wounded rises by 1 when the character recovers,
-  except by Rebuke Death, and counts if they fall again in the same fight. A fight overwrites a change to
-  the sheet at its next step, so the Game Master keeps count and sets the track once the fight ends.
+- **0 Hit Points.** A character at 0 Hit Points is dying, and healing that lifts them above 0 brings them
+  back in. See [Dying](#dying). An opponent, or a party member with no sheet, is
+  out of the fight at 0.
+
+### Dying
+
+This is what a fight runs. Outside one, the Game Master's damage and healing also move dying and wounded, and
+hero points are spent the same way. What the Game Master does by hand there is in
+[Known limits in a fight](#known-limits-in-a-fight), under dying and hero points.
+
+- **Dropping.** A character at 0 Hit Points falls unconscious at dying 1, or 2 from a critical hit or a
+  critically failed save, plus their wounded value. Their turn moves to just before the one that dropped
+  them.
+- **Recovery checks.** At the start of each turn a dying character rolls a d20 against 10 plus their dying
+  value. A success takes dying down 1 and a critical success 2, a failure puts it up 1 and a critical
+  failure 2.
+- **Getting hurt.** Damage to a dying character puts dying up 1, or 2 from a critical hit or a critically
+  failed save.
+- **Coming back.** At dying 0 the character is stable and their wounded value goes up 1. Healing a
+  dying character above 0 Hit Points ends dying, puts wounded up 1 and wakes them.
+- **Death.** Dying 4 kills, and doomed lowers that by its value. The sheet shows the limit and the recovery
+  DC, as in "Dying 2 of 4 (recovery DC 12)".
+- **Feats.** Each works from its row on the Features list, so on an older sheet as well:
+  - Diehard makes it dying 5. A hold-scarred orc and a nephilim with Grimspawn have it too;
+  - the DC's 10 becomes 9 with Toughness, Mountain's Stoutness or Defy Death, 8 with Defy Death and
+    Toughness, and 6 with Mountain's Stoutness and Toughness. With all three the lowest counts. Toughness
+    and Mountain's Stoutness read the mark the builder sets, as their Hit Points do.
+- **Hero points.** When dying would kill a character with any hero points, the Engine spends them all: the
+  character is stable at 0 Hit Points and wounded stays as it was.
+- **Administer First Aid.** Two actions, on a dying ally next to you, for anyone carrying a healer's toolkit.
+  It rolls Medicine against 5 over the ally's recovery DC. A success makes them stable, and a critical
+  failure puts dying up 1. The expanded toolkit adds its +1.
+- **Stabilize** makes a dying ally within 30 feet stable. **Rebuke Death** heals without raising wounded.
 
 ### Class features and feats in a fight
 
@@ -358,7 +381,7 @@ Every other class feature and class feat is text in a fight. These are the ones 
 
 ### Spells in a fight
 
-A spell casts in a fight when its catalog entry carries fight mechanics: 60 of the 491 spells, 11 cantrips,
+A spell casts in a fight when its catalog entry carries fight mechanics: 61 of the 491 spells, 12 cantrips,
 30 spells of ranks 1 to 5 and 19 focus spells. The rest stay text, and the Game Master runs them from their
 rows. The row on the sheet keeps only the name, rank, kind, **Prepared** and the text. The fight looks up the
 spell's numbers in the catalog by the row's reference when it starts, so a spellbook full of spells that
@@ -500,8 +523,7 @@ applies it.
   its slowed far out on the water, Soothe's bonus to saves against mental effects, Overstuff's easy end
   to sickened on a success, Evil Eye's hold on sickened 1, Waking Nightmare's extra mental damage and
   waking a sleeper paralyzed, Savor the Sting's bonus against its target, Touch of Undeath's halved
-  vitality healing, Touch of Obedience's immunity for an hour, and Rebuke Death sparing a dying target's
-  wounded value.
+  vitality healing, and Touch of Obedience's immunity for an hour.
 - _Courageous Anthem:_ the fight gives up to six picked creatures within 60 feet +1 to attack rolls and
   damage. The bard must pick themself among the six, since the fight doesn't add the caster on its own. It
   adds the anthem's damage only to attacks that hit. Left to the Game Master:
@@ -536,7 +558,6 @@ applies it.
   - fast healing, which the Engine runs as a condition that regenerates and the package doesn't yet use:
     Hymn of Healing, Life Boost and Malignant Sustenance, and Spirit Link, which also takes what it gives
     from the caster;
-  - a dying creature, which a fight doesn't have: Stabilize;
   - a condition set by an attack roll's result, where the fight sets them only by a save: Tangle Vine,
     and Telekinetic Maneuver's Disarm, Reposition, Shove or Trip;
   - an area or wall that lasts, or one moved on later turns: the Engine runs lasting zones and walls, but
@@ -626,8 +647,7 @@ applies it.
 
 **Conditions**
 
-- Confused, controlled, stunned, doomed, wounded and dying are not fight conditions. Dying, wounded
-  and doomed stay sheet tracks the Game Master runs.
+- Confused, controlled and stunned are not fight conditions.
 - Persistent damage, blinded, dazzled and quickened are the Game Master's. Blinded and dazzled need
   flat checks the Engine lacks, and quickened's extra action depends on its source.
 - Drained: only the Fortitude penalty is run. The lost Hit Points, the lower maximum and the drop of
@@ -699,10 +719,37 @@ applies it.
 
 **Dying and hero points**
 
-- The Engine can't run dying in a fight yet. A character at 0 Hit
-  Points is out of the fight until healed above 0, and the dying, wounded and doomed tracks stay the Game
-  Master's.
-- Hero point rerolls are the Game Master's.
+- Outside a fight the Game Master rolls the recovery checks and First Aid, and applies Stabilize and Rebuke
+  Death. The rules text gives the commands for each.
+- Outside a fight the Engine counts a critical hit or a critically failed save as an ordinary one, so the Game
+  Master sets dying to the higher value.
+- Massive damage is the Game Master's: one blow of at least double a character's maximum Hit Points kills
+  outright in 2e, and here they drop as usual.
+- A nonlethal blow should leave a character unconscious without dying. Here it starts dying like any other.
+- The Engine spends hero points only when dying would kill, and never asks. Spending them earlier, at the
+  start of a turn, is the Game Master's. So is a reroll.
+- Orc Ferocity, Bounce Back, Deathward Ode and Breath of Life are the Game Master's.
+- A fight overwrites a change to the sheet at its next step, so for anything above that comes up in a fight,
+  the Game Master sets the result once the fight ends.
+- A dead character comes back only when one reply sets dying to 0 and restores Hit Points. To undo a death and
+  leave the character down, as Deathward Ode or a nonlethal blow would, the Game Master writes these in one
+  reply: dying to 0, heal 1, wounded to 0, 1 damage, dying to the value the rule gives, wounded back.
+- Deathward Ode on a drop that would kill, from wounded 3 or more: wounded to 0, the damage, dying to one below
+  the limit, wounded back.
+- A nonlethal drop at doomed 3 or more still kills, or spends hero points, because dying 1 is already the limit.
+- When a stable character at 0 Hit Points wakes on their own is the Game Master's.
+- First Aid asks only that the toolkit is carried. A free hand, and wearing or holding the toolkit, are the
+  Game Master's. So is First Aid to stop bleeding.
+- The fight is lost once nobody in the party is standing, even with somebody still dying, and the Game
+  Master carries on from there.
+- A party member the Engine plays doesn't choose First Aid on their own.
+
+**Sheets made before 0.9.0**
+
+- Heal a character at 0 Hit Points and dying 0 above 0 before their next fight. The Engine doesn't know they
+  were stabilized, so the fight would start them dying again.
+- Nothing else needs doing. Diehard, Defy Death and a healer's toolkit already on the sheet count as they stand,
+  if the builder or a picker put them there. A character left dying walks into the next fight at that value.
 
 **Sheets made before 0.8.0**
 
@@ -866,15 +913,12 @@ hold. Each is text on the feat's row, and the Game Master applies it.
   field Ancestral Paragon sets. The Engine refuses that, because the step's own catalog holds the
   feat that sets the field. A grant that chooses a feat writes the feat's row but not what the feat
   grants. The player adds the extra 1st-level ancestry feat to the Features list by hand.
-- **Diehard.** The dying value that kills cannot read the sheet, so the dying track stays the same
-  for every character. The Game Master text gives the values with Diehard.
 - **Incredible Initiative.** A fight rolls initiative as plain Perception and doesn't add the feat's +2, so the
   Game Master adds it.
 - **Dream May's rest.** A rest step lowers a track by a fixed amount for everyone, so **Rest for 8
   hours** lowers doomed by 1, not 2. The feat's text tells the player to lower it one more step.
-- **Toughness's easier recovery checks and Fast Recovery's afflictions and drained.** The Engine has
-  no recovery checks, afflictions or drained condition yet. The hit point parts of both feats are
-  enforced.
+- **Fast Recovery's afflictions and drained.** The Engine runs no afflictions, and drained's recovery is the
+  Game Master's. The feat's hit point part is enforced.
 - **Incredible Investiture.** The sheet does not count invested items.
 
 Level 1 skill feats whose effect is text only, because the sheet holds nothing for it:
@@ -909,8 +953,8 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   as martial). The rank on those weapons follows the class's own simple and martial rows, and a training
   row cannot follow another row, so the player reads it from those rows (see engine-issues.md,
   "A row's rank that follows another row"). The critical specialization effect from 5th level is text.
-- **Dwarf.** Mountain's Stoutness adds the level to maximum Hit Points (its easier recovery check is
-  text). Unburdened Iron undoes armor's Speed penalty (see Gear and armor class). Stonewalker and
+- **Dwarf.** Mountain's Stoutness adds the level to maximum Hit Points and lowers the
+  recovery DC. Unburdened Iron undoes armor's Speed penalty (see Gear and armor class). Stonewalker and
   Stonegate write their innate spells (see Innate spells).
   Stonemason's Eye trains Crafting; for a character already trained the sheet gives no
   extra skill, and the player adds the Specialty Crafting feat for stonemasonry by hand.
@@ -949,9 +993,9 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
 - **Orc.** Orc Lore trains its two skills and writes its Lore row. Beast Trainer trains Nature and grants
   either the Pet or the Train Animal row (one option each). Hold Mark is one option per emblem, each
   training its skill; the +1 status bonus to saves against that tradition's spells is text. Tusks and
-  Iron Fists change unarmed attacks, and the sheet holds no attack list. Orc Ferocity, Defy Death,
-  Undying Ferocity and the rest are reactions, recovery checks and temporary Hit Points the sheet does
-  not track, so they are text. Ferocious Beasts enforces Orc Ferocity only: "Bonded Animal, Pet or animal
+  Iron Fists change unarmed attacks, and the sheet holds no attack list. Defy Death lowers the recovery DC.
+  Orc Ferocity, Undying Ferocity and the rest are reactions and temporary Hit Points a fight does not run,
+  so they are text. Ferocious Beasts enforces Orc Ferocity only: "Bonded Animal, Pet or animal
   companion" is text, because an animal companion is not on the sheet.
 
 Versatile heritage feats follow the same rules. A character whose heritage is a versatile one is offered that
@@ -973,7 +1017,7 @@ ancestry's feats).
   Society, writes the Empyrean row and grants the Multilingual row, setting the Multilingual flag so Legendary
   Linguist can read it; the Multilingual languages it gives at master and legendary Society are Angelkin's own
   later steps, since the Multilingual skill feat step does not take them for a granted copy. Infernal Spawn trains Deception, writes a Legal Lore row that stays trained (the book grants no Additional Lore) and grants Lie to Me;
-  Grimspawn grants Diehard (itself text, see above). Pitborn trains Athletics and is one option for each of the
+  Grimspawn grants Diehard. Pitborn trains Athletics and is one option for each of the
   five 1st-level Athletics skill feats, each granting that feat's row. Nephilim Lore trains Religion and one of
   Diplomacy or Intimidation (another skill where already trained) and writes a plane's Lore row for the player
   to name. Nimble Hooves adds 5 feet to Speed, and the larger of it and Nimble Elf counts, as the feat says

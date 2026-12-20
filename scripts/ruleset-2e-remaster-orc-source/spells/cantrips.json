@@ -234,7 +234,7 @@
     "traditions": ["divine", "primal"],
     "traits": ["concentrate", "healing", "manipulate", "vitality"],
     "text": "2 actions. Range 30 feet; one dying creature. Vital energy pulls the target back from the brink: it is no longer dying, but stays unconscious at 0 Hit Points.",
-    "fight": { "actions": 2, "range": 30, "targets": 1, "refuse": "condition:dying" }
+    "fight": { "actions": 2, "range": 30, "targets": 1, "stabilizes": true }
   },
   {
     "id": "summon-instrument",

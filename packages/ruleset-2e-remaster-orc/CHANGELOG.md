@@ -1,5 +1,13 @@
 # 2e Remaster (ORC)
 
+## 0.9.0 - 2026-12-20
+
+- Dying runs by the 2e rules: recovery checks, worse when hurt, wounded and doomed counted, and death at dying 4, or 5 with Diehard. Toughness, Mountain's Stoutness and Defy Death lower the recovery DC.
+- When dying would kill a character, the Engine spends all their hero points to leave them stable. It doesn't ask first.
+- Administer First Aid, for anyone carrying a healer's toolkit, and Stabilize steady a dying ally. Rebuke Death heals without raising wounded.
+- For the Game Master: the Engine sets dying and wounded after damage and healing. Critical hits outside a fight, massive damage, nonlethal blows and feats such as Orc Ferocity are yours.
+- Sheets made before 0.9.0: heal anyone left at 0 Hit Points and dying 0 before their next fight, or they start it dying. Nothing else needs doing.
+
 ## 0.8.0 - 2026-12-19
 
 - Shields act in fights: Raise a Shield for anyone holding one, Shield Block for whoever has the feat, and the fighter's Reactive Shield.
