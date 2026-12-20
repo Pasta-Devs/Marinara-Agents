@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.87.1",
+          "date": "2026-12-20",
+          "notes": "- On Dates and in Memories, Allow means a theme can appear when it fits. The planner uses the premise and your choices to decide what belongs in the scene. The narrator follows that plan and your limits.\n- An ordinary conversation choice on a Date could hide a planned scene. Hearth now checks which paths contain the marked lines. If the narrator cites a reason to change the plan, Hearth looks for a complete match in the supplied context. It cannot tell whether that reason applies. If the writer puts its own refusal there, Hearth can now show “Your model declined this scene” without spending a correction on it.",
+          "highlight": false
+        },
+        {
           "version": "0.87.0",
           "date": "2026-12-20",
           "notes": "- Invite someone on a date and leave the screen while Hearth plans it. Come back to Album → Dates to play when you're ready.\n- If you saved your birthday in Remind Me, look for a cake on Home that day. Choose Play to start a scene with your lead. Hearth tells the writer it's your birthday and keeps the saved date on your device.",
@@ -966,12 +972,6 @@
           "date": "2026-12-16",
           "notes": "- Settings → Images has a new Explicit pictures connection, shown under NSFW: Explicit Heat with the Explicit image rating. Pick one and it paints the story CGs and selfies that show nudity or sex, while every other picture stays on the connection it uses now. Until you pick one, Scene art paints them as before. If that connection can't paint one, the picture says so and offers Retry. (#2923)",
           "highlight": true
-        },
-        {
-          "version": "0.76.8",
-          "date": "2026-12-16",
-          "notes": "- Nothing changes in play. Otome Hearth's server now makes the errors it sends with one shared set of helpers instead of copies in each part, and the last copy of a value check in its screens uses the shared one. (#2869)",
-          "highlight": false
         }
       ]
     },

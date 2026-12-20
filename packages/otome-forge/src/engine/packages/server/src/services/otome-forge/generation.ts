@@ -41,9 +41,9 @@
 // 6. Parse: parseJsonish (or the request's own `parse` for a plain-text shape), then the schema, then `normalize`. On
 //    failure one repair turn (fitted the same way) unless the job promises a single call;
 //    if that fails too, two declines are a 422 `declined` and anything else a 502 `bad-format`. A decline is an empty
-//    reply, a content filter, or refusal wording in a reply that is not a JSON object (inside one it is a character's
-//    own words). A reply cut off at the token limit is never parsed and never a decline. Text is never retried in any
-//    other way.
+//    reply, a content filter, or refusal wording outside a JSON object. A marked scene can also identify the
+//    writer's own refusal in its private limit field and stop immediately. A reply cut off at the token limit is
+//    never parsed and never a decline.
 //
 // The foreground lane is serial per run: runForeground queues a task behind the run's earlier ones, and readOrGenerate
 // re-reads the stored result inside the queue, so a request that lands behind the lookahead returns what it wrote
@@ -107,6 +107,8 @@ export interface GenerateJsonRequest<T extends object> {
    */
   parse?: (text: string) => object | undefined;
   replyShape?: string;
+  /** Stop before schema validation or a paid repair if the writer declined in a dedicated field. */
+  isRefusal?: (reply: Record<string, unknown>) => boolean;
   /**
    * What the schema cannot check (an adult age, no school role…): return the value, possibly fixed, or a string naming
    * the problem, or null. A string or null sends the one repair turn. `repair` is true for that turn's own reply,
@@ -156,6 +158,17 @@ export function resolveConnectionId(world: Pick<World, "connections"> | null, jo
 
 const REFUSAL =
   /\b(?:I(?:'|’)?m (?:not able|unable)|I (?:can(?:no|'|’)?t|cannot|won(?:'|’)t|am unable|am not able)|I must decline)\b[^.]{0,120}\b(?:write|continue|help|assist|comply|create|provide|produce|generate|engage)\b|\bagainst (?:my|the) (?:guidelines|content policy|usage polic(?:y|ies))\b/i;
+
+/** Only check the writer's own words. Never scan a character's dialogue for a refusal. */
+export function writerDeclined(text: string): boolean {
+  return REFUSAL.test(text);
+}
+
+function declinedReply(label: string, job: GenerationJob): OtomeForgeError {
+  const error = new OtomeForgeError(422, `The model declined ${label}.`, "declined");
+  error.job = job;
+  return error;
+}
 
 /** Finish reasons that mean the reply stopped at its token limit (the Engine maps most providers to "length"). */
 const CUT_OFF = new Set(["length", "max_tokens", "max_output_tokens"]);
@@ -216,12 +229,13 @@ function check<T extends object>(
   } catch {
     raw = undefined;
   }
-  // Refusal wording counts only outside a JSON object: inside one it is the character's own voice ("I can't let anyone
-  // help me"), and a reply that parsed but fails its checks is a format problem.
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+  // The generic parser must not mistake character dialogue inside JSON for a refusal. Only the
+  // scene writer knows which fields are its own and whether they quote a real player decision.
+  if (!isRecord(raw)) {
     const issue = request.parse ? "the reply was not in the required format" : "the reply was not one JSON object";
-    return fail(issue, filtered || REFUSAL.test(text.slice(0, 600)));
+    return fail(issue, filtered || writerDeclined(text.slice(0, 600)));
   }
+  if (request.isRefusal?.(raw)) throw declinedReply(request.label, request.job);
   const parsed = request.schema.safeParse(raw);
   if (!parsed.success) {
     return fail(
@@ -495,14 +509,12 @@ export async function generateJson<T extends object>(
   if (second?.ok) return { value: second.value, connectionId, model: model.model };
 
   // #2728: the job goes along, so Switch connection changes the connection that wrote it.
-  const failure =
-    first.declined && (!second || second.declined)
-      ? new OtomeForgeError(422, `The model declined ${request.label}.`, "declined")
-      : new OtomeForgeError(
-          502,
-          `The model's reply for ${request.label} did not match: ${second?.issues ?? first.issues}`,
-          "bad-format",
-        );
+  if (first.declined && (!second || second.declined)) throw declinedReply(request.label, request.job);
+  const failure = new OtomeForgeError(
+    502,
+    `The model's reply for ${request.label} did not match: ${second?.issues ?? first.issues}`,
+    "bad-format",
+  );
   failure.job = request.job;
   throw failure;
 }

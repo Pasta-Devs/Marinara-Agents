@@ -140,7 +140,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { hapticsOn, normalizeHapticCues } from "../../../../../client/src/features/otome-forge/shared/haptics.js";
 import { MEMORY_TOKENS_DEFAULT } from "../../../../../client/src/features/otome-forge/shared/memory.js";
-import { generateJson, readOrGenerate, runForeground } from "../generation.js";
+import { generateJson, readOrGenerate, runForeground, writerDeclined } from "../generation.js";
 import type { OtomeArt } from "../art/expressions.js";
 import type { OtomeHaptics } from "../haptics.js";
 import { friendCards, friendsHeard } from "./friends.js";
@@ -151,6 +151,7 @@ import {
   closerMessages,
   confrontationMessages,
   explicitBeat,
+  matchesSceneBoundary,
   sceneBoundaries,
   nodeCgOpen,
   prologueEnding,
@@ -295,12 +296,25 @@ export interface BeatContext {
   sounds?: boolean;
 }
 
+// Allow minor copying differences. Segmenter also finds words in text written without spaces.
+const evidenceText = (text: string) => text.normalize("NFC").trim().toLowerCase().replace(/\s+/gu, " ");
+// Some writers fill unused optional strings with blanks.
+const hasEvidence = (value: unknown) => (typeof value === "string" ? !!value.trim() : value != null && value !== false);
+const words = new Intl.Segmenter(undefined, { granularity: "word" });
+function hasPhrase(quote: string) {
+  let count = 0;
+  for (const word of words.segment(quote)) {
+    if (word.isWordLike && ++count === 2) return true;
+  }
+  return false;
+}
+
 interface NormalizeOptions {
   start?: string;
   cgOpen?: boolean;
   context: BeatContext;
   /** Temporary evidence keyed by the displayed lines. Never copy a quote into a saved scene. */
-  marks?: Map<Segment, boolean>;
+  marks?: Map<Segment, string>;
 }
 
 interface BeatBody {
@@ -598,9 +612,9 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
     const cued = !!(cues || sounds) && (soundLine ? SOUND_CUES : CUES).first.test(written);
     const text = cued ? withoutCues(written, soundLine) || "…" : written;
     const segment: Segment = { speaker, text };
-    if (options.marks && source.intimate != null && source.intimate !== false) {
-      const quote = typeof source.intimate === "string" ? source.intimate.trim() : "";
-      options.marks.set(segment, !!quote && text.includes(quote));
+    if (options.marks && hasEvidence(source.intimate)) {
+      const quote = typeof source.intimate === "string" ? evidenceText(source.intimate) : "";
+      options.marks.set(segment, /\p{L}/u.test(quote) && evidenceText(text).includes(quote) ? quote : "");
     }
     if (thought) segment.thought = true;
     // Narration and thoughts are never voiced, so their cues are only dropped.
@@ -783,7 +797,7 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   // note did not list (an "at" past the last segment, a fifth place, a big choice before the last beat) came back
   // broken the same way, and the scene failed.
   let refused = "";
-  const marks = context.explicitSources ? new Map<Segment, boolean>() : undefined;
+  const marks = context.explicitSources ? new Map<Segment, string>() : undefined;
   const beat = forgeNormalizeChoiceBeat(
     reply,
     { start: context.node.place, cgOpen: context.cgOpen ?? !!context.node.cg, context, marks } as NormalizeOptions,
@@ -828,10 +842,9 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   const body: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
   const result = context.riddle ? riddleOf(reply, body) : body;
   if (typeof result === "string" || !marks || !context.explicitSources) return result;
-  if (reply.limited != null && reply.limited !== false) {
-    const quote = typeof reply.limited === "string" ? reply.limited.trim() : "";
-    if (!quote || !context.explicitSources.some((source) => source.includes(quote))) {
-      return 'for a changed plan, "limited" must quote the applicable limit or prior choice from context exactly. Respect the boundary. Otherwise follow the planned scene and quote the words in its marked segments';
+  if (hasEvidence(reply.limited)) {
+    if (!matchesSceneBoundary(reply.limited, context.explicitSources)) {
+      return 'for a changed plan, "limited" must quote the complete applicable limit or player decision. Respect the boundary. Do not cite unrelated details';
     }
     if (marks.size) return "a limited scene cannot include intimate segments. Honour the limit or choice";
     // A boundary or a changed choice displaced this scene. The old plan cannot authorize its picture.
@@ -840,14 +853,24 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   }
   // Check only lines the player can read, after cue removal and any choices displaced by a riddle.
   // Two mutually exclusive branches cannot supply a line each.
-  const count = (lines: Segment[]) => lines.filter((line) => marks.get(line)).length;
-  const main = count(result.segments);
-  const branches = result.choices.flatMap((choice) => choice.options.map((option) => count(option.segments)));
-  const branched = branches.some(Boolean);
-  if (main && branched)
+  const quotes = (lines: Segment[]) => lines.flatMap((line) => marks.get(line) || []);
+  const main = quotes(result.segments);
+  const branches = result.choices.flatMap((choice) => choice.options.map((option) => quotes(option.segments)));
+  const branched = branches.some((path) => path.length);
+  if (main.length && branched)
     return "when sex depends on a choice, put it only in the branch that chooses it, never on the shared path";
-  if ((!branched && main < 2) || branches.includes(1) || [...marks.values()].includes(false)) {
-    return 'on at least two segments showing the act itself in the main scene or a single consenting branch, set "intimate" to the exact anatomical word or phrase used in that segment. If a limit or choice prevents it, honour it and quote it exactly in "limited" instead';
+  const paths = branched ? branches.filter((path) => path.length) : [main];
+  if (paths.some((path) => path.length < 2 || !path.some(hasPhrase)) || [...marks.values()].includes("")) {
+    return 'on at least two segments showing the act itself, copy a short action phrase or the whole line into "intimate". Keep them together on the same path. If a limit or choice prevents it, honour it and quote the full decision in "limited" instead';
+  }
+  // Every Date has exactly one scored choice. A routine pick must not silently skip the entire scene.
+  if (context.date) {
+    const choice = Array.isArray(reply.choices) ? reply.choices[0] : undefined;
+    const consent = choice?.consent === true || choice?.consent === "true";
+    const optional = branched && branches.some((path) => !path.length);
+    if (consent !== optional) {
+      return 'keep the planned scene on the shared path for an ordinary Date choice. If the choice decides whether to proceed, set "consent": true on it and include both an accepting and a declining path. Respect any refusal';
+    }
   }
   // A shared image would show the unchosen branch to players who declined.
   if (branched && result.cg?.explicit) delete result.cg;
@@ -1603,6 +1626,12 @@ async function generateBeat(
       messages: beatMessages(input),
       memory,
       schema: BeatReplySchema,
+      // Only the writer's private explanation can be a refusal. A real player decision still counts.
+      isRefusal: ({ limited }) =>
+        !!context.explicitSources &&
+        typeof limited === "string" &&
+        writerDeclined(limited) &&
+        !matchesSceneBoundary(limited, context.explicitSources),
       normalize: (reply) => {
         const beat = normalizeBeatReply(reply, context);
         if (typeof beat === "string") return beat;

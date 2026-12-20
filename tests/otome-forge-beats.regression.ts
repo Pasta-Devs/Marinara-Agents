@@ -743,7 +743,7 @@ test("a marked scene checks each path after deduplication and keeps a changed ch
     cgExplicit: true,
     cgOpen: true,
   };
-  const part = { speaker: "", text: "A long stretch of rain across the quay.", intimate: "rain" };
+  const part = { speaker: "", text: "A long stretch of rain across the quay.", intimate: "rain across the quay" };
   const story = { segments: [part, { ...part, text: "The lantern swings.", intimate: "lantern" }] };
   for (const intimate of [true, "lantern", "", null]) {
     const mismatch = { segments: [{ ...part, intimate }, story.segments[1]] };
@@ -788,11 +788,17 @@ test("a marked scene checks each path after deduplication and keeps a changed ch
       /honour the limit/i,
     );
   }
+  assert.match(String(normalizeBeatReply({ ...limited, limited: "" }, context)), /at least two segments/);
+  assert.deepEqual(normalizeBeatReply({ ...story, limited: " " }, context), reply);
   const changed = normalizeBeatReply(limited, context);
+  assert.deepEqual(
+    normalizeBeatReply({ ...limited, segments: [{ ...limited.segments[0], intimate: "" }] }, context),
+    changed,
+  );
   assert.ok(typeof changed !== "string");
   assert.equal(changed.cg, undefined);
   assert.doesNotMatch(JSON.stringify(changed), /"limited"/);
-  for (const unsupported of [true, "", "Ines refused.", "true"]) {
+  for (const unsupported of [true, "Ines refused.", "true"]) {
     assert.match(String(normalizeBeatReply({ ...limited, limited: unsupported }, context)), /must quote/);
   }
   assert.ok(

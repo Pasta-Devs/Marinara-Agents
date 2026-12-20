@@ -389,6 +389,7 @@ import {
 import { STICKER_LABEL_MAX, STICKER_LOOK_MAX } from "./schemas/unit.js";
 import { type CastMember, castOf } from "./setup/cast.js";
 import type { ArcPlanInput as StoryArcPlanInput } from "./story/arc.js";
+import { EASE_OFF_MARKER, OWN_ANSWER_LABEL, POOL_HEADING } from "./story/canon.js";
 import {
   ANGST_TYPES,
   BEAT_PLACES_MAX,
@@ -465,7 +466,7 @@ const noStop = (text: string) => text.trim().replace(/[.。]+$/u, "");
  * #2570: the protagonist's bible as labeled lines, each left out when it has nothing to say. Their look is image tags
  * and their intimacy is NSFW only (protagonistIntimacyLine), so neither rides here.
  */
-function playerBibleLines(bible: PlayerBible): string {
+function playerBibleLines(bible: PlayerBible): string[] {
   const list = (label: string, items: readonly string[]) => (items.length ? `${label}: ${items.join("; ")}` : "");
   const text = (label: string, value: string) => (value.trim() ? `${label}: ${value.trim()}` : "");
   const love = [
@@ -495,9 +496,7 @@ function playerBibleLines(bible: PlayerBible): string {
     text("Their own goal", bible.goal),
     love.length ? `In love: ${love.join("; ")}` : "",
     talk.length ? `How they talk: ${talk.join("; ")}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].filter(Boolean);
 }
 
 /**
@@ -506,7 +505,7 @@ function playerBibleLines(bible: PlayerBible): string {
  */
 export function aboutLine(player: Pick<Player, "about" | "bible">): string {
   if (player.bible) {
-    return `Who they are (their character bible):\n${playerBibleLines(player.bible)}\n${PROTAGONIST_CANON}`;
+    return `Who they are (their character bible):\n${playerBibleLines(player.bible).join("\n")}\n${PROTAGONIST_CANON}`;
   }
   const about = player.about?.trim();
   return about ? `Who they are (their persona): ${about}\n${PROTAGONIST_CANON}` : "";
@@ -659,6 +658,8 @@ export interface ContentContractInput {
   kind: ContractKind;
   /** The shared chapter prefix. Goodnights also use scene limits but have their own writing directions. */
   chapter?: boolean;
+  /** Dates and Memories use separate planners. Their narrators never write guides. */
+  standalone?: boolean;
   /** A world or arc outline names the events to plan without writing the scenes. */
   outline?: boolean;
 }
@@ -726,7 +727,7 @@ const SFW_LANGUAGE =
   "Characters may swear (fuck, shit, damn and the like) when it fits their voice; explicit sexual words are left out.";
 /** Only while dubious consent or non-consent is not a Line (SH/content.ts limitIsFixed: Dark, NSFW Heat, the gate). */
 const CONSENT =
-  "The player agreed to this scenario outside the story. Within the Lines and Veils, a character may hesitate, struggle, resist or fight back as their personality would; that is part of the story, never an out-of-character stop. The only real stops are the player's own: Ease off, and their Lines. The protagonist's refusal is the protagonist's own: written as a refusal, never as secret wanting, and it has consequences between them. That refusal binds only the protagonist: whether the other character stops, presses on or takes what they want is theirs, within the Lines and Veils.";
+  "Within the Lines and Veils, a character may hesitate, struggle, resist or fight back as their personality would; that is part of the story, never an out-of-character stop. The only real stops are the player's own: Ease off, and their Lines. The protagonist's refusal is the protagonist's own: written as a refusal, never as secret wanting, and it has consequences between them. That refusal binds only the protagonist: whether the other character stops, presses on or takes what they want is theirs, within the Lines and Veils.";
 /** #2279: what each consent limit means here, said only for one the player set to Allow. */
 const CONSENT_DEFINITION: Partial<Record<LimitId, string>> = {
   "dubious-consent":
@@ -739,12 +740,16 @@ const CONSENT_DEFINITION: Partial<Record<LimitId, string>> = {
  * means here: the bare "Allowed on the page" list is a permission the model otherwise reads past. Only the limits at
  * Allow are named and defined, so one held at a Line or a Veil is never opened by it.
  */
-const consentAllowedText = (ids: readonly LimitId[]) =>
-  [
-    `${ids.map((id) => LIMIT_PROMPT_TEXT[id]).join(" and ")} ${ids.length > 1 ? "are" : "is"} part of what this story may be about, not only something it tolerates: when it fits who a character is and where things stand, a planner may plan it into an arc's purpose or a node's guide, and a scene that holds it carries it through at this Heat and within the Lines and Veils, never turning it into a rescue, an interruption or consent after all.`,
+const consentAllowedText = (ids: readonly LimitId[], standalone: boolean) => {
+  const role = standalone
+    ? "."
+    : ", not only something it tolerates: when it fits who a character is and where things stand, a planner may plan it into an arc's purpose or a node's guide, and a scene that holds it carries it through at this Heat and within the Lines and Veils, never turning it into a rescue, an interruption or consent after all.";
+  return [
+    `${ids.map((id) => LIMIT_PROMPT_TEXT[id]).join(" and ")} ${ids.length > 1 ? "are" : "is"} part of what this story may be about${role}`,
     ...ids.map((id) => CONSENT_DEFINITION[id]),
     `${ids.length > 1 ? "Either" : "It"} may come from a love interest as readily as from an antagonist.`,
   ].join(" ");
+};
 const LIMITS_WIN = "The Lines and Veils win over everything above in this contract.";
 
 function names(lis: readonly ContractPerson[]): string {
@@ -793,10 +798,14 @@ export function otomeContentContract({
   lis,
   kind,
   chapter = false,
-  outline = false,
+  standalone: separatePlan = false,
+  outline: planOutline,
 }: ContentContractInput): string {
   if (kind === "image") return otomeImageTags({ world, people: lis, use: "clothed" });
   const content = effectiveContent(world.content);
+  // Only the adult writing rules differ. Keep SFW prompts and their cache prefixes intact.
+  const standalone = separatePlan && content.heat !== "sfw";
+  const outline = planOutline ?? (standalone && kind === "planner");
   const story = chapter || outline;
   const { lines, veils, allowed } = limitLines(content);
   // #2279: the Settings notice reads the same consentOpen, so the two always agree on whether a refusal stops a scene.
@@ -824,21 +833,33 @@ export function otomeContentContract({
       rules.push(romanceRule(open, story), story ? language : LANGUAGE);
       if (intimacyOpen(content) && content.mcRole) rules.push(MC_ROLE_TEXT[content.mcRole]);
       if (content.darkness === "dark") rules.push(open ? DARK_ADDITION_OPEN : DARK_ADDITION);
-      if (open) rules.push(CONSENT);
+      if (open) {
+        const scope = standalone
+          ? "Keep consensual scenes consensual. The following rule applies only if the premise, guide or player's choices establish a conflict over consent."
+          : "The player agreed to this scenario outside the story.";
+        rules.push(`${scope} ${CONSENT}`);
+      }
     }
     // Heat governs intimacy. Nonsexual limits, including gore, can be set independently in an SFW chapter.
     if ((nsfw || story) && allowed.length) {
       rules.push(`Allowed on the page (the player opted in): ${allowed.join("; ")}.`);
-      if (outline)
+      if (standalone) {
+        rules.push(
+          "Allow is permission, never a request. Respect the player's decisions and each character's red lines.",
+          outline
+            ? "When the premise or the player's choices call for an allowed element, give it a place in the relevant guide."
+            : "Follow the scene guide and the player's decisions. Leave unrelated themes out.",
+        );
+      } else if (outline)
         rules.push(
           "When the premise calls for an allowed element, keep it in the plan. Permission alone is no reason to add it.",
         );
-      if (chapter)
+      else if (chapter)
         rules.push(
           "When the scene calls for an allowed element, put it in that node’s guide and depict it directly in the scene. Leave it out when it has no reason to be there.",
         );
     }
-    if (nsfw && consentAllowed.length) rules.push(consentAllowedText(consentAllowed));
+    if (nsfw && consentAllowed.length) rules.push(consentAllowedText(consentAllowed, standalone));
     if (lines.length) rules.push(`Lines (never written, not even implied): ${lines.join("; ")}.`);
     if (veils.length)
       rules.push(`Veils (may happen only off the page; cut away and show at most the aftermath): ${veils.join("; ")}.`);
@@ -1329,12 +1350,16 @@ export function castEntry({ unit, canon }: CastMember): string {
     .join("\n");
 }
 
+function playerGoalLine(goal: string): string {
+  return goal.trim() ? `Their own goal: ${goal.trim()}` : "";
+}
+
 /** With their own bible (#2570) the traits and the goal are the bible's, so the lines of their own are left out. */
 export function protagonistEntry(player: Player): string {
   return [
     `${player.name || "The protagonist"} (${pronounText(player.pronouns)})`,
     !player.bible && player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
-    !player.bible && player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
+    player.bible ? "" : playerGoalLine(player.goal),
     aboutLine(player),
   ]
     .filter(Boolean)
@@ -1715,7 +1740,7 @@ export function playerBibleMessages({
     "THE PROTAGONIST",
     `${name} (${pronounText(player.pronouns)})`,
     player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
-    player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
+    playerGoalLine(player.goal),
     "",
     ...(source === "persona"
       ? ["THEIR PERSONA", persona?.trim() || "(the persona says nothing more)"]
@@ -2077,40 +2102,137 @@ export const explicitBeat = (world: Pick<World, "content">, node: ChapterNode) =
   world.content.heat === "explicit" && (node.intimate === true || node.sex === true);
 
 const INTIMATE_TASK =
-  'The plan calls for sex between adults here. Give the act itself the middle of the scene. Write what the viewpoint character physically does and feels as it happens, using direct anatomical language in their voice. A summary, euphemism, or cut to the aftermath misses this scene. On at least two segments describing the act directly, include "intimate" with the exact anatomical word or phrase used in that segment’s text. If sex depends on a choice, put those segments only in the branch that chooses it. If a Line, Veil, character boundary or prior choice rules it out, honour that instead. In that case alone, put the exact words of the applicable limit or prior decision from the supplied context in the top-level string "limited", with no marked segments.';
+  'The plan calls for sex between adults here. Give the act itself the middle of the scene. Write what the viewpoint character physically does and feels as it happens, using direct anatomical language in their voice. A promise, a kiss or a cut to the aftermath misses this event. On two segments showing the act, copy a short action phrase from each line into its "intimate" field. Copying the whole line is fine. If a Line, Veil, character boundary or prior choice rules it out, respect it instead: omit the marks and put the complete applicable limit or player decision in "limited" at the top level. Never cite background details or an unrelated choice.';
+
+const DATE_INTIMATE_CHOICE =
+  'Keep the planned scene on the shared path. The usual scored choice changes how the Date goes. Only if the player is deciding whether to proceed, set "consent": true on the choice, make the alternatives clear, and put the marked lines only in options that accept. Leave a way to decline.';
 
 export function contentBoundaries(world: World, units: readonly Unit[]) {
   const { lines, veils } = limitLines(effectiveContent(world.content));
   return [...lines, ...veils, ...units.flatMap((unit) => unit.bible?.redLines ?? [])];
 }
 
-/** Only the player's existing limits and story can explain a change of plan. Keep the evidence out of saved scenes. */
+/** The chosen label and performed line in forgeCanonicalSegments and confrontationCanon. */
+export function choiceBoundaries(
+  player: Pick<Player, "name">,
+  text: string,
+  cast: readonly Pick<Unit, "name">[],
+): string[] {
+  const sources: string[] = [];
+  const lines = text.split(/\r?\n/);
+  const speaker = `${player.name}: `;
+  for (const [i, line] of lines.entries()) {
+    // Only the two round markers put a move between the header and the player's label.
+    const pick =
+      /^\[Canonical player choice\b[^:]*: (.+)\]$/u.exec(line) ??
+      /^\[Canonical player (?:stance|answer)\b[^:]*: [^:]+: (.+)\]$/u.exec(line);
+    if (!pick) continue;
+    if (pick[1] !== OWN_ANSWER_LABEL) sources.push(pick[1]!);
+    const selection = lines[i + 1];
+    if (!selection || /^(?:\[|# |\(thought\) |[^:]+ \(thought\): )/u.test(selection)) continue;
+    if (selection.startsWith(speaker)) sources.push(selection.slice(speaker.length));
+    else if (!cast.some(({ name }) => selection.startsWith(`${name}: `))) sources.push(selection);
+  }
+  return sources;
+}
+
+/** Match whole entries, tolerating typography but keeping questions and negations distinct. */
+export function matchesSceneBoundary(quote: unknown, sources: readonly string[]): boolean {
+  if (typeof quote !== "string") return false;
+  const key = (text: string) => {
+    const normalized = text
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/\s+/gu, " ")
+      .trim()
+      .replace(/^\p{Quotation_Mark}|\p{Quotation_Mark}$/gu, "")
+      .trim();
+    let end = normalized.length;
+    while (end && ".!…。！．।۔".includes(normalized[end - 1]!)) end--;
+    return normalized.slice(0, end);
+  };
+  const wanted = key(quote);
+  return /[\p{L}\p{N}]/u.test(wanted) && sources.some((source) => key(source) === wanted);
+}
+
+/** Accept a whole displayed field or its value, only from the profile protagonistBlock actually shows. */
+function playerBoundaries({ about, bible, goal }: Pick<Player, "about" | "bible" | "goal">): string[] {
+  if (!bible) {
+    // personaStoryAbout puts the description first and labels the other three authored fields.
+    const fields = (about ?? "")
+      .split(/\r?\n(?=(?:Personality|Backstory|Appearance): )/u)
+      .flatMap((field) => [field, field.replace(/^(?:Personality|Backstory|Appearance): /u, "")]);
+    if (goal.trim()) fields.push(goal.trim(), playerGoalLine(goal));
+    return fields;
+  }
+  const labeled = playerBibleLines(bible).filter((line) =>
+    /^(?:Description|Personality|Backstory|Old wounds|Fears|Dislikes|Their own goal|In love): /u.test(line),
+  );
+  return [
+    ...labeled,
+    bible.description,
+    bible.personality,
+    bible.backstory,
+    ...bible.traumas,
+    ...bible.fears,
+    ...bible.dislikes,
+    bible.goal,
+    ...Object.values(bible.love),
+  ];
+}
+
+// A summarized chapter no longer carries its choice markers. Match a whole sentence in a summary,
+// never its heading or arbitrary dialogue from an adjacent full transcript (story/canon.ts).
+const sentences = new Intl.Segmenter(undefined, { granularity: "sentence" });
+function summaryBoundaries(text: string): string[] {
+  const sources: string[] = [];
+  let summary = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith("# ")) {
+      summary =
+        /^# (?:Canon to date(?:, continued)?$|Recent canon summary:|Last Character Story, by its summary:|Recalled memory:|[^:]+ in detail[:,])/u.test(
+          line,
+        );
+    } else if (summary && line.trim() && !line.startsWith("[")) {
+      for (const { segment } of sentences.segment(line)) sources.push(segment.trim());
+    }
+  }
+  return sources;
+}
+
+/** Only complete entries the narrator saw. Keep the evidence out of saved scenes. */
 export function sceneBoundaries({
   world,
   player,
   chapter,
   node,
   units,
+  friends = [],
   storySoFar,
   memory,
   recalls,
-  pool,
+  pool = "",
   prologue,
 }: BeatMessagesInput) {
+  // recallText gives each small memory a title. A single plain entry has no header.
+  const entries = pool.split(/^# Recalled memory:[^\r\n]*(?:\r?\n|$)/mu);
+  const cast = [...units, ...friends.map(({ unit }) => unit)];
   return [
     ...contentBoundaries(
       world,
       units.filter((unit) => node.cast.includes(unit.id)),
     ),
-    aboutLine(player),
-    ...storySoFar,
-    memory,
-    recalls ?? "",
-    pool ?? "",
-    prologue ?? "",
-    chapter.thoughts ?? "",
+    ...playerBoundaries(player),
+    ...summaryBoundaries(memory),
+    ...summaryBoundaries(recalls ?? ""),
+    // A cut in this chapter is a player decision. An unrelated old chapter cannot supply it.
+    ...(storySoFar.some((scene) => scene.trimEnd().endsWith(EASE_OFF_MARKER)) ? [EASE_OFF_MARKER] : []),
+    ...[...storySoFar, memory, recalls ?? "", prologue ?? ""].flatMap((text) => choiceBoundaries(player, text, cast)),
+    ...(entries.length > 1 ? entries.slice(1) : pool.trim() === POOL_HEADING ? [] : entries),
+    // Only the main chapter carries the player's own Home input into the scene (thoughtsLines).
+    ...(chapter.kind === "main" && chapter.thoughts ? [chapter.thoughts] : []),
     ...(chapter.questions ?? []).filter((entry) => entry.node === node.i).map((entry) => entry.answer ?? ""),
-  ];
+  ].filter(Boolean);
 }
 
 /** P6's and P12's line on what the cg brief may show at this world's rating, when it has one. */
@@ -2501,7 +2623,7 @@ export function protagonistBlock(player: Player, { wearing = true } = {}): strin
     `${player.name || "The protagonist"} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
     // #2570: with their own bible, the traits and the goal are the bible's.
     !player.bible && player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
-    !player.bible && player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
+    player.bible ? "" : playerGoalLine(player.goal),
     aboutLine(player),
     wearing ? protagonistLook(player) : "",
   ]
@@ -2644,6 +2766,7 @@ export function sceneCardBlock(
 // scene of the chapter; P5's own recalls still follow its cached part.
 
 export interface StoryContextInput {
+  standalone?: boolean;
   world: World;
   player: Player;
   /** Every love interest, in cast order: the content contract names them all. */
@@ -2686,7 +2809,16 @@ export function friendsBlock(friends: readonly FriendCard[], units: readonly Uni
 }
 
 /** The story context every story prompt opens with (see above), the same for each of a chapter's calls. */
-export function storyContext({ world, player, units, number, arc, memory, friends = [] }: StoryContextInput): string {
+export function storyContext({
+  world,
+  player,
+  units,
+  number,
+  arc,
+  memory,
+  friends = [],
+  standalone,
+}: StoryContextInput): string {
   const purpose = arc && number ? (arc.plan.find((entry) => entry.n === number)?.purpose ?? arc.goal) : "";
   const centralMystery = world.centralMystery !== false;
   return [
@@ -2697,7 +2829,13 @@ export function storyContext({ world, player, units, number, arc, memory, friend
     "",
     otomeWritingRules({ story: true, chapter: true, style: world.writingStyle, banned: world.bannedPhrases }),
     "",
-    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "scene", chapter: true }),
+    otomeContentContract({
+      world,
+      lis: units.map((unit) => ({ name: unit.name })),
+      kind: "scene",
+      chapter: true,
+      standalone,
+    }),
     "",
     "WORLD",
     world.setting.trim() || world.premise.trim(),
@@ -3859,7 +3997,12 @@ export function beatMessages({
     "",
     `Narrate node ${node.i + 1} of ${chapter.nodes.length}${last ? ", the chapter's last" : ""}:`,
     `What happens: ${node.guide}`,
-    ...(!pov && explicitBeat(world, node) ? [INTIMATE_TASK] : []),
+    ...(!pov && explicitBeat(world, node)
+      ? [
+          INTIMATE_TASK,
+          date ? DATE_INTIMATE_CHOICE : "If the player can decline, mark only the branch that chooses it.",
+        ]
+      : []),
     // Earlier Moments have only the premise in their guide. Let the narrator interpret it in the story's language.
     ...(chapter.key?.startsWith("story-memories-") &&
     chapter.nodes.length === 1 &&
@@ -3910,6 +4053,11 @@ export function beatMessages({
     // choice-effects, cg and voices blocks above from reading as optional extras a strict "ONLY" would drop.
     ...toysLines(world, toys),
     `Reply with ONLY the JSON object, no markdown and no code fence, in the shape above (plus the extra keys this node asks for, such as "choices", "effects", "cg" or "voices"): ${beatShape}`,
+    ...(!pov && explicitBeat(world, node)
+      ? [
+          'For this scene remember "intimate" inside two segments, or "limited" once outside them if a boundary or decision changes the plan.',
+        ]
+      : []),
     otomeContractReminder("scene"),
   ];
   return storyMessages(
@@ -3917,6 +4065,8 @@ export function beatMessages({
       world,
       player,
       units,
+      // On a Welcome banner, only the Memory (f) and Moment (a1) tell a story beyond the first wear.
+      standalone: chapter.kind === "date" || /^story-(?:memories-|welcome-\d+-(?:f|a1)$)/u.test(chapter.key ?? ""),
       number: chapter.kind === "main" ? chapter.number : null,
       arc,
       memory,
@@ -6688,7 +6838,12 @@ export function datePlanMessages({
     STORY_PACING_INSTRUCTION,
     otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
     "",
-    otomeContentContract({ world, lis: [unit, ...others].map((member) => ({ name: member.name })), kind: "planner" }),
+    otomeContentContract({
+      world,
+      lis: [unit, ...others].map((member) => ({ name: member.name })),
+      kind: "planner",
+      standalone: true,
+    }),
   ].join("\n");
   // What she wears is in protagonistBlock: the caller dresses her in the look picked for the date (#2509). The love
   // interests are planned in their everyday looks (bibleBlock); each chooses what to wear in the date's first scene.
@@ -7445,7 +7600,7 @@ export function storyPlanMessages({ world, player, unit, state, item, memory }: 
     STORY_PACING_INSTRUCTION,
     otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
     "",
-    otomeContentContract({ world, lis: [{ name }], kind: "planner" }),
+    otomeContentContract({ world, lis: [{ name }], kind: "planner", standalone: true }),
   ].join("\n");
   const user = [
     "WORLD",

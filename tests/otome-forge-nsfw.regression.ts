@@ -68,6 +68,7 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { EASE_OFF_MARKER } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import { planBoundaries } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/chapters.ts";
 import {
   normalizeStoryPlan,
@@ -1353,6 +1354,57 @@ test("a Moment carries its own premise into narration without requesting another
   assert.doesNotMatch(task(other, { ...ordinary, key: "story-his-wardrobe-0-f" }), /event this Moment promises/);
 });
 
+test("Date and Memory writers treat Allow as permission and keep the player's decisions", () => {
+  const content = stored("explicit", "dark", { "dubious-consent": "allow", "non-consent": "veil" });
+  content.custom = [{ text: "spiders", level: "line" }];
+  const input = storyInputs(content);
+  const own = { ...input, unit: input.units[0]!, memory: "" };
+  const premise = "They both choose to dance.";
+  const item = { title: "Rain", premise };
+  const date = { ...own, place: "cafe" as const, makeItRight: null };
+  const pulled = { ...item, placeName: "The old café", placeTags: "café", scenes: 3 };
+  const plans = [
+    datePlanMessages({ ...date, planned: premise }),
+    datePlanMessages({ ...date, pulled }),
+    storyPlanMessages({ ...own, item }),
+  ];
+  const node = { ...cgNode(), guide: premise };
+  const scenes = ["date-1", "story-memories-0-f", "story-welcome-1-f"].map((key) =>
+    beatMessages({
+      ...own,
+      chapter: {
+        kind: key.startsWith("date-") ? "date" : "story",
+        key,
+        title: item.title,
+        li: KAI,
+        lead: KAI,
+        nodes: [node],
+      },
+      node,
+      storySoFar: ["[Canonical player choice by Ines: Just a dance.]"],
+    }),
+  );
+  for (const messages of [...plans, ...scenes]) {
+    const prompt = systemOf(messages);
+    assert.match(prompt, /Allow is permission, never a request/);
+    assert.match(prompt, /Keep consensual scenes consensual/);
+    assert.match(prompt, /Allowed on the page [^\n]*dubious consent/);
+    assert.match(prompt, /Veils [^\n]*non-consent/);
+    assert.match(prompt, /Lines [^\n]*spiders/);
+    assert.match(prompt, /The player can always stop with Ease off/);
+    assert.doesNotMatch(prompt, /The player agreed to this scenario|a planner may plan it|never asks permission/);
+  }
+  for (const messages of plans) {
+    assert.match(systemOf(messages), /When the premise or the player's choices call for an allowed element/);
+    assert.match(systemOf(messages), /Leave the scene itself to the narrator/);
+  }
+  for (const messages of scenes) {
+    assert.match(systemOf(messages), /Follow the scene guide and the player's decisions/);
+    assert.doesNotMatch(systemOf(messages), /put it in that node|keep it in the plan|arc's purpose/);
+    assert.ok(messages.some(({ content }) => content.includes("Just a dance.")));
+  }
+});
+
 test("a promised Memory scene must survive planning unless a supplied limit rules it out", () => {
   const input = storyInputs(stored("explicit", "dark"));
   const unit = input.units[0]!;
@@ -1436,6 +1488,167 @@ test("a changed plan can quote the protagonist and small memories the narrator s
       const result = normalizeBeatReply(beatReply({ limited }) as never, context);
       assert.equal(typeof result !== "string", expected, limited);
     }
+  }
+});
+
+test("a narrator can quote a whole labeled field from the active persona or bible", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const node = { ...cgNode(), intimate: true as const };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  const about = "A quiet person.\nPersonality: Slow to trust.\nAppearance: Always wears gloves.";
+  const profile = fakePlayerBible({
+    personality: "Shy and guarded",
+    fears: ["deep water", "crowds"],
+    goal: "Wait until marriage.",
+    love: {
+      gives: "letters only",
+      wants: "privacy, always",
+      whenDrawn: "asks for time",
+      whenHurt: "needs space",
+      inConflict: "keeps their distance",
+    },
+  });
+  for (const bible of [undefined, profile]) {
+    const goal = "Take things slowly.";
+    const player = { ...input.player, goal, about, bible };
+    const scene = { ...input, player, chapter, node, storySoFar: [], memory: "" };
+    const prompt = systemOf(beatMessages(scene));
+    const context = { ...input, node, last: true, explicitSources: sceneBoundaries(scene) };
+    const personaLines = [
+      "Personality: Slow to trust.",
+      "Appearance: Always wears gloves.",
+      `Their own goal: ${goal}`,
+      goal,
+    ];
+    const bibleLines = [
+      "Personality: Shy and guarded",
+      "Fears: deep water; crowds",
+      "In love: shows it through letters only; wants privacy, always; around someone they want, asks for time; when hurt, needs space; in a fight, keeps their distance",
+      "Their own goal: Wait until marriage.",
+      profile.goal,
+      ...Object.values(profile.love),
+    ];
+    for (const limited of [...personaLines, ...bibleLines]) {
+      const shown = (bible ? bibleLines : personaLines).includes(limited);
+      assert.equal(prompt.includes(limited), shown, limited);
+      assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context) !== "string", shown, limited);
+    }
+    const bare = bible ? "deep water" : "Slow to trust.";
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited: bare }) as never, context), "object");
+    for (const limited of [
+      "Fears: deep water",
+      "Backstory: Slow to trust.",
+      "Rule: Shy and guarded",
+      "guarded",
+      "until marriage",
+      "things slowly",
+      "privacy always",
+      "In love: shows it through letters only",
+      "Age: 27",
+      profile.voice.register,
+      profile.look.identityLine,
+    ]) {
+      assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "string", limited);
+    }
+  }
+});
+
+test("a scene can honour a short decision in context without accepting unrelated narration", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const node = { ...cgNode(), intimate: true as const };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  const scene = {
+    ...input,
+    chapter,
+    node,
+    player: { ...input.player, name: "Ines", bible: undefined, about: "Never on the pier." },
+    storySoFar: ["A neutral line.\n[Canonical player choice by Ines: Answered in their own words.]\nInes: Nie dziś!"],
+    memory: "[Canonical player choice by Ines: Wait.]\nKai: Yes.",
+    pool: "RECALLED MEMORIES (each title says who knows it)\n# Recalled memory: old title\nNot tonight...\n\n# Recalled memory: new title\nWait until spring.",
+  };
+  const context = { ...input, node, last: true, explicitSources: sceneBoundaries(scene) };
+  const cut = beatReply({ limited: EASE_OFF_MARKER }) as never;
+  assert.equal(typeof normalizeBeatReply(cut, context), "string");
+  const explicitSources = sceneBoundaries({ ...scene, storySoFar: [`The light dims.\n${EASE_OFF_MARKER}`] });
+  assert.equal(typeof normalizeBeatReply(cut, { ...context, explicitSources }), "object");
+  for (const limited of [
+    "„NIE   DZIŚ”",
+    "Wait.",
+    "Not tonight.",
+    "Not tonight",
+    "Wait…!!",
+    "Wait until spring.",
+    "Never on the pier.",
+  ]) {
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "object", limited);
+  }
+  for (const limited of [
+    "Nie",
+    "Nie dziś?",
+    "Not tonight?...",
+    ".",
+    "A neutral line.",
+    "Kai: Yes.",
+    "old title",
+    "on the pier.",
+    "Answered in their own words.",
+  ]) {
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "string", limited);
+  }
+});
+
+test("the scene and planner recognise recorded action text and the labels of both climax moves", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const node = { ...cgNode(), intimate: true as const };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  const memory = [
+    "[Canonical player stance by Ines, round 1 of the confrontation: yield: Wait until morning.]",
+    "Ines: Tomorrow.",
+    "[Canonical player answer by Ines, round 2 of the closer: ask: I have a rule: ask me first.]",
+    "Kai: Let's stay.",
+    "[Canonical player choice by Ines: A condition: stay here.]",
+    "Ines: No.",
+    "[Canonical player choice by Ines: Answered in their own words.]",
+    "You set a rule: not tonight.",
+  ].join("\n");
+  const player = { ...input.player, name: "Ines" };
+  const scene = { ...input, player, chapter, node, storySoFar: [], memory };
+  const choices = planBoundaries(input.world, player, input.units, memory);
+  const context = { ...input, node, last: true, explicitSources: sceneBoundaries(scene) };
+  for (const limited of [
+    "Wait until morning.",
+    "I have a rule: ask me first.",
+    "A condition: stay here.",
+    "You set a rule: not tonight.",
+    "No.",
+  ]) {
+    assert.ok(choices.includes(limited), limited);
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "object", limited);
+  }
+  for (const limited of ["Kai: Let's stay.", "yield: Wait until morning.", "ask me first.", "not tonight."]) {
+    assert.ok(!choices.includes(limited), limited);
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "string", limited);
+  }
+});
+
+test("a summary can carry a complete decision without turning a chapter title or fragment into one", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const node = { ...cgNode(), intimate: true as const };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  const decision = "Ines decided to wait until spring before becoming intimate with Kai.";
+  const memory = `# Recent canon summary: By the sea\nThey met in winter. ${decision} They went home.\n\n# Canon in full: Dawn\nA lantern swings.\n\n# Canon to date\nInes poprosiła o czas.`;
+  const recalls = "# Last Character Story, by its summary: Fog\nShe chose to wait.";
+  const context = {
+    ...input,
+    node,
+    last: true,
+    explicitSources: sceneBoundaries({ ...input, chapter, node, storySoFar: [], memory, recalls }),
+  };
+  for (const limited of [decision, "Ines poprosiła o czas.", "She chose to wait."]) {
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "object", limited);
+  }
+  for (const limited of ["By the sea", "A lantern swings.", "Ines decided to wait", "until spring", "Fog"]) {
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "string", limited);
   }
 });
 

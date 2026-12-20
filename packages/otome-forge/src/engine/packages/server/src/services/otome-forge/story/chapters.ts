@@ -122,7 +122,6 @@ import { hisSideOffers } from "./his-side.js";
 import { removeLoveInterest } from "./introduce.js";
 import type { RecallIndex } from "../memory/recall-index.js";
 import {
-  OWN_ANSWER_LABEL,
   chapterContextOf,
   readBeat,
   recallAtPlaces,
@@ -131,7 +130,7 @@ import {
   type StoryMemory,
 } from "./canon.js";
 import { waitingBondRank } from "./bond.js";
-import { chapterPlanMessages, contentBoundaries, knownRows } from "../prompts.js";
+import { chapterPlanMessages, choiceBoundaries, contentBoundaries, knownRows } from "../prompts.js";
 import {
   ANGST_TYPES,
   CHAPTER_TAGS,
@@ -332,20 +331,9 @@ export function planTags(
   return lines.length ? `the ${subject} reaches for a Line (${lines.join(", ")}); plan around it instead` : tags;
 }
 
-/** Only an actual player choice in recalled canon can excuse an omitted scene at planning time.
- * The choice label and the performed line follow forgeCanonicalSegments and confrontationCanon. */
+/** Only a limit or an actual player choice in recalled canon can excuse an omitted scene at planning time. */
 export function planBoundaries(world: World, player: Pick<Player, "name">, units: readonly Unit[], memory: string) {
-  const sources = contentBoundaries(world, units);
-  const lines = memory.split(/\r?\n/);
-  const speaker = `${player.name}: `;
-  for (const [i, line] of lines.entries()) {
-    const pick = /^\[Canonical player (?:choice|stance|answer)\b[^:]*: (.+)\]$/.exec(line);
-    if (!pick) continue;
-    if (pick[1] !== OWN_ANSWER_LABEL) sources.push(pick[1]!);
-    const selection = lines[i + 1];
-    if (selection) sources.push(selection.startsWith(speaker) ? selection.slice(speaker.length) : selection);
-  }
-  return sources;
+  return [...contentBoundaries(world, units), ...choiceBoundaries(player, memory, units)];
 }
 
 /** A Memory or Date may depart from a promised scene only for a limit or choice from the supplied context. */

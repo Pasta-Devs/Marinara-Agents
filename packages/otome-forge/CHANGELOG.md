@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.87.1 — 2026-12-20
+
+- On Dates and in Memories, Allow means a theme can appear when it fits. The planner uses the premise and your choices to decide what belongs in the scene. The narrator follows that plan and your limits.
+- An ordinary conversation choice on a Date could hide a planned scene. Hearth now checks which paths contain the marked lines. If the narrator cites a reason to change the plan, Hearth looks for a complete match in the supplied context. It cannot tell whether that reason applies. If the writer puts its own refusal there, Hearth can now show “Your model declined this scene” without spending a correction on it.
+
 ## 0.87.0 — 2026-12-20
 
 - Invite someone on a date and leave the screen while Hearth plans it. Come back to Album → Dates to play when you're ready.
