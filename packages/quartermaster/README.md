@@ -246,6 +246,9 @@ take a moment to visually catch up — a Marinara caching quirk outside Quarterm
 dock's own portrait display always updates instantly either way; this setting only affects the
 persona's *real* avatar elsewhere in Marinara.
 
+It works only when the chat's player is a persona. In a chat where you play a character card, the
+setting can't be turned on and the character's avatar is never changed.
+
 ## Planned
 
 - **Party / multi-character support** — persona-only today; the storage layer's already built to
@@ -287,6 +290,22 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.4
+- **The Agent changes the item it was shown.** Items and outfits are tagged by their place in the
+  list the Agent reads. If you deleted or added something in the dock while it was answering, a
+  tag could land on a different item. Tags now name the items the Agent was shown, and a change
+  aimed at one you deleted meanwhile is skipped.
+
+### 0.3.3
+- **Chats where you play a character card work.** Marinara lets you play a character card in place
+  of a persona. In those chats the dock now shows that character's avatar, and outfit portrait
+  prompts and Build Wardrobe use the character's name and appearance. "Replace persona's real
+  avatar on equip" can't be turned on there, since only a persona's avatar can be replaced.
+- **The Agent's changes aren't skipped when the model writes a tag with its brackets**, as in
+  `"[3]"` or `"[A]"`.
+- **An outfit portrait isn't lost** when replacing it or deleting its outfit doesn't save: the old
+  file is removed only once the sheet is saved, and the dock is told the change didn't go through.
 
 ### 0.3.2
 - **Build Wardrobe keeps each chat's result apart.** Opening Build Wardrobe in another chat no

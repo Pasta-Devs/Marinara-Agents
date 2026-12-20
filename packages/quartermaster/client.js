@@ -1,4 +1,4 @@
-// Quartermaster 0.3.2 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.3.4 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (11 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -1116,6 +1116,7 @@ function qmStateSnapshotForChangeDetection() {
     showArmor: QM.state.showArmor,
     showWeapons: QM.state.showWeapons,
     personaAvatarUrl: QM.state.personaAvatarUrl,
+    playerIsCharacter: QM.state.playerIsCharacter,
     replaceRealAvatarOnEquip: QM.state.replaceRealAvatarOnEquip,
     previousSnapshot: QM.state.previousSnapshot,
     lastTrackerChange: QM.state.lastTrackerChange,
@@ -1188,6 +1189,8 @@ QM.state = {
   showArmor: true,
   showWeapons: true,
   personaAvatarUrl: null,
+  // The chat plays a Characters card, whose avatar Quartermaster can't replace.
+  playerIsCharacter: false,
   replaceRealAvatarOnEquip: false,
   // Set (server-side, via reconcileTrackerOutput) right before each
   // tracker-agent turn applies its changes — non-null means "Restore
@@ -1238,6 +1241,7 @@ QM.state = {
     this.showArmor = true;
     this.showWeapons = true;
     this.personaAvatarUrl = null;
+    this.playerIsCharacter = false;
     this.replaceRealAvatarOnEquip = false;
     this.previousSnapshot = null;
     this.lastTrackerChange = null;
@@ -1302,6 +1306,7 @@ QM.state = {
         showArmor: result.showArmor !== false,
         showWeapons: result.showWeapons !== false,
         personaAvatarUrl: result.personaAvatarUrl || null,
+        playerIsCharacter: result.playerIsCharacter === true,
         replaceRealAvatarOnEquip: result.replaceRealAvatarOnEquip === true,
         previousSnapshot: result.previousSnapshot ?? null,
         lastTrackerChange: result.lastTrackerChange ?? null,
@@ -1330,6 +1335,7 @@ QM.state = {
         showArmor: this.showArmor,
         showWeapons: this.showWeapons,
         personaAvatarUrl: this.personaAvatarUrl,
+        playerIsCharacter: this.playerIsCharacter,
         replaceRealAvatarOnEquip: this.replaceRealAvatarOnEquip,
         previousSnapshot: this.previousSnapshot,
         lastTrackerChange: this.lastTrackerChange,
@@ -3229,6 +3235,13 @@ QM.dock = {
     this.armorToggle.checked = QM.state.showArmor;
     this.weaponsToggle.checked = QM.state.showWeapons;
     this.replaceRealAvatarToggle.checked = QM.state.replaceRealAvatarOnEquip;
+    // A played Characters card's avatar can't be replaced, so the setting can't be
+    // turned on there; one already on can still be turned off.
+    const avatarLocked = QM.state.playerIsCharacter && !QM.state.replaceRealAvatarOnEquip;
+    this.replaceRealAvatarToggle.disabled = avatarLocked;
+    this.replaceRealAvatarToggle.title = QM.state.playerIsCharacter
+      ? "This chat plays a character card. Only a persona's avatar can be replaced."
+      : "";
     for (const [key, control] of Object.entries(this.hiddenSettingControls)) {
       if (control.type === "checkbox") control.checked = QM.state[key];
       else control.value = QM.state[key];

@@ -1004,6 +1004,18 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.3.4",
+          "date": "2026-12-20",
+          "notes": "- The Agent's changes land on the items and outfits it was shown, even if you changed the sheet\n  while it answered; a change aimed at one you deleted meanwhile is skipped.",
+          "highlight": false
+        },
+        {
+          "version": "0.3.3",
+          "date": "2026-12-20",
+          "notes": "- Chats where you play a character card instead of a persona show that character's avatar, and\n  portrait prompts and Build Wardrobe use its name and appearance. \"Replace persona's real avatar\n  on equip\" can't be turned on there.\n- The Agent's changes apply when the model writes tags with brackets (\"[3]\", \"[A]\").\n- An outfit portrait is kept when replacing it or deleting its outfit doesn't save, and the dock\n  is told the change didn't go through.",
+          "highlight": false
+        },
+        {
           "version": "0.3.2",
           "date": "2026-12-19",
           "notes": "- Build Wardrobe keeps each chat's waiting result apart, and a review left open while the chat\n  changed is added only to its own chat.\n- Between outfits made of the same items, the one equipped or saved most recently stays marked.\n- With \"replace persona's real avatar on equip\" on, saving or updating an outfit and the agent\n  equipping one change the avatar too, and a portrait that can't be read brings back the persona's\n  own avatar.",
@@ -1109,18 +1121,6 @@
           "version": "0.1.25",
           "date": "2026-10-11",
           "notes": "- With an Admin Secret saved, each image now loads once and is reused, instead of reloading after\n  every change in the dock.\n- An image that failed to load for a reason other than having no image tries again when the dock is\n  reopened, and changing the saved Admin Secret retries every image.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.24",
-          "date": "2026-10-10",
-          "notes": "- Works from other devices and remote access: Quartermaster now sends the Admin Secret saved in\n  Settings → Advanced → Admin Access, fixing \"Invalid or missing X-Admin-Secret header\".\n- Item images, outfit portraits and slot icons also load from other devices.\n- A missing or mismatched Admin Secret now explains how to fix it.",
-          "highlight": true
-        },
-        {
-          "version": "0.1.23",
-          "date": "2026-10-01",
-          "notes": "- The description now says what it does in plain words.",
           "highlight": false
         }
       ]

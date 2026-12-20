@@ -6,6 +6,9 @@
 //   anything reads it, keeps the old folder, and refuses to start when the copy fails rather than start without them.
 // - The persona's real avatar. The outfit portrait's copy is saved and removed through api.media; activate()
 //   gets no data folder.
+// - A chat that plays a Characters card (Capability API 1.844): personaId is empty and chat.player names the
+//   card, so its name, appearance and avatar come from the character, and the real-avatar swap leaves it alone.
+// - A save the Engine refuses keeps the old portrait file and refuses the upload.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -65,6 +68,8 @@ async function startQuartermaster({
   log = [],
   chats = {},
   resources = {},
+  // Return false to have the next documents.update lose a revision race (the Engine answers null).
+  acceptUpdate = () => true,
 }) {
   const documents = new Map(
     Object.entries(inventory).map(([id, data]) => [id, { id, revision: 1, data: structuredClone(data) }]),
@@ -77,9 +82,15 @@ async function startQuartermaster({
       runtime: {
         persistence: {
           documents: {
-            getById: async (_packageId, id) => documents.get(id) ?? null,
+            // A copy, as a real store returns: a route's edits never reach another reader's state.
+            getById: async (_packageId, id) => structuredClone(documents.get(id) ?? null),
             create: async (doc) => void documents.set(doc.id, { ...doc, revision: 1 }),
-            update: async (doc) => void documents.set(doc.id, { ...doc, revision: documents.get(doc.id).revision + 1 }),
+            update: async (doc) => {
+              if (!acceptUpdate(doc)) return null;
+              const next = { ...doc, revision: documents.get(doc.id).revision + 1 };
+              documents.set(doc.id, next);
+              return next;
+            },
           },
           withChatLock: (_chatId, operation) => operation(),
           getChat: async (chatId) => chats[chatId] ?? null,
@@ -461,6 +472,112 @@ test("the persona avatar follows a newly saved outfit and the agent's equip, and
     });
     assert.equal(persona.avatarPath, [...media.saved.keys()].at(-1));
     assert.equal(media.saved.get(persona.avatarPath), "travel portrait");
+    qm.release();
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("a chat that plays a character card shows that card, and the avatar swap leaves it alone", async () => {
+  const { dataDir } = await legacyDataFolder();
+  try {
+    const files = fakeFiles(dataDir);
+    const media = fakeMedia();
+    const card = {
+      name: "Bram",
+      extensions: { appearance: "Broad, red-bearded. {{getvar::quartermaster_appearance_persona}}" },
+    };
+    const qm = await startQuartermaster({
+      files,
+      media,
+      inventory: {
+        "c:persona": {
+          items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
+          outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" }],
+          replaceRealAvatarOnEquip: true,
+        },
+      },
+      chats: { c: { id: "c", personaId: null, player: { id: "bram", library: "character" }, metadata: {} } },
+      resources: {
+        listPersonas: async () => assert.fail("a character card is not looked up as a persona"),
+        listCharacters: async (ids) => ids.map((id) => ({ id, data: JSON.stringify(card), comment: "" })),
+        listCharacterSummaries: async (ids) =>
+          ids.map((id) => ({ id, name: "Bram", avatarUrl: "/api/avatars/file/bram.png" })),
+        updatePersona: async () => assert.fail("a character card's avatar is never written"),
+      },
+    });
+    const ok = async (response) => {
+      assert.equal(response.status, 200, await response.clone().text());
+      return response.json();
+    };
+
+    const sheet = await ok(await qm.call("GET", "/inventory/:chatId/:ownerId", CHAT));
+    assert.equal(sheet.personaAvatarUrl, "/api/avatars/file/bram.png");
+    assert.equal(sheet.playerIsCharacter, true);
+
+    await ok(
+      await qm.call("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/equip", { ...CHAT, outfitId: "travel" }),
+    );
+    assert.equal(media.saved.size, 0);
+
+    const { prompt } = await ok(
+      await qm.call(
+        "POST",
+        "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait/prompt-preview",
+        { ...CHAT, outfitId: "travel" },
+        {},
+      ),
+    );
+    assert.match(prompt, /Bram/);
+    assert.match(prompt, /red-bearded/);
+    assert.doesNotMatch(prompt, /getvar/);
+    qm.release();
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("a portrait upload or an outfit delete that doesn't save keeps the old portrait file", async () => {
+  const { dataDir } = await legacyDataFolder();
+  try {
+    const files = fakeFiles(dataDir);
+    let refuse = false;
+    const qm = await startQuartermaster({
+      files,
+      inventory: {
+        "c:persona": {
+          items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
+          outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" }],
+        },
+      },
+      chats: { c: { id: "c", personaId: "aria", metadata: {} } },
+      resources: { listPersonas: async (ids) => ids.map((id) => ({ id, data: {} })) },
+      acceptUpdate: () => !refuse,
+    });
+    await files.write("portraits/c/travel-1.png", "old portrait");
+    const png = `data:image/png;base64,${Buffer.from("new portrait").toString("base64")}`;
+    const kept = async () => (await files.read("portraits/c/travel-1.png").catch(() => null)) !== null;
+
+    refuse = true;
+    const upload = await qm.call(
+      "POST",
+      "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait",
+      { ...CHAT, outfitId: "travel" },
+      { imageDataUrl: png },
+    );
+    assert.equal(upload.status, 409, "the upload says it didn't save");
+    assert.ok(await kept(), "the saved outfit still points at the old file");
+    assert.deepEqual(
+      (await readdir(join(dataDir, "package-data", "quartermaster", "portraits", "c"))).sort(),
+      ["travel-1.png"],
+      "the new file isn't left behind",
+    );
+    await qm.call("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId", { ...CHAT, outfitId: "travel" });
+    assert.ok(await kept(), "the outfit is still saved, so its portrait stays");
+
+    refuse = false;
+    await qm.call("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId", { ...CHAT, outfitId: "travel" });
+    assert.ok(!(await kept()), "once the delete saves, the file goes");
     qm.release();
   } finally {
     await rm(dataDir, { recursive: true, force: true });

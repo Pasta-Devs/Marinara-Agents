@@ -1558,7 +1558,11 @@ function applyAgentItemChange(state, item, change, ctx) {
 // more: only an explicit "removeItem" entry removes anything.
 // `syncAvatar(state, outfit)` moves the persona avatar to the outfit now worn
 // when this turn changes which one that is (syncRealAvatarForOutfit).
-async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, data, logger, syncAvatar) {
+// `shown` is { itemIds, outfitIds }: the items and outfits prepareContext
+// listed for this turn, in tag order, so a tag names what the model was shown
+// even if the dock changed the sheet while it answered. Without it the tags
+// follow the sheet as it is now.
+async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, data, logger, syncAvatar, shown) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return;
 
   const addEntries = Array.isArray(data.addItem) ? data.addItem : [];
@@ -1591,21 +1595,34 @@ async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, 
     outfits: state.outfits.map((savedOutfit) => ({ ...savedOutfit, slots: { ...savedOutfit.slots } })),
   };
 
-  // Tag maps built from the same visible-to-the-agent lists, in their stored
-  // (never re-sorted) order — must match formatAgentRuntimeContext's own
-  // assignment exactly, which it does as long as nothing mutates
-  // state.items/state.outfits between this turn's prepareContext and
-  // finalizeResult (true: the agent-runtime service below only reads/writes
-  // through this same store, and one pipeline turn never interleaves with
-  // another). Hidden items/outfits get no tag, so the agent can't target them.
-  const itemByTag = new Map(agentVisibleItems(state).map((item, index) => [index + 1, item]));
-  const outfitByTag = new Map(
-    agentVisibleOutfits(state).map((savedOutfit, index) => [qmOutfitTagLetter(index), savedOutfit]),
-  );
+  // Tag maps, in formatAgentRuntimeContext's order. With `shown`, each tag
+  // names the item or outfit the model was shown; one since deleted or hidden
+  // has no tag, so a change aimed at it is skipped rather than landing on
+  // whatever took its place. Hidden items/outfits get no tag, so the agent
+  // can't target them.
+  const visibleItems = agentVisibleItems(state);
+  const visibleOutfits = agentVisibleOutfits(state);
+  const byShownIds = (ids, list, tagOf) => {
+    const map = new Map();
+    ids.forEach((id, index) => {
+      const entry = list.find((candidate) => candidate.id === id);
+      if (entry) map.set(tagOf(index), entry);
+    });
+    return map;
+  };
+  const itemByTag = shown
+    ? byShownIds(shown.itemIds, visibleItems, (index) => index + 1)
+    : new Map(visibleItems.map((item, index) => [index + 1, item]));
+  const outfitByTag = shown
+    ? byShownIds(shown.outfitIds, visibleOutfits, qmOutfitTagLetter)
+    : new Map(visibleOutfits.map((savedOutfit, index) => [qmOutfitTagLetter(index), savedOutfit]));
 
+  // The context shows tags as [3] and [A], and models often send them back
+  // with the brackets ("[3]", " [a] "), so those are read the same.
+  const bareTag = (tag) => String(tag).replace(/[[\]\s]/gu, "");
   let outfit = null;
   if (data.equipOutfit !== null && data.equipOutfit !== undefined) {
-    outfit = outfitByTag.get(String(data.equipOutfit).trim().toUpperCase()) || null;
+    outfit = outfitByTag.get(bareTag(data.equipOutfit).toUpperCase()) || null;
     if (!outfit) {
       logger?.warn("[quartermaster] tracker equipOutfit targeted an unknown tag %s -- skipped", JSON.stringify(data.equipOutfit));
     }
@@ -1658,7 +1675,7 @@ async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, 
 
   for (const entry of updateEntries) {
     if (!entry || typeof entry !== "object") continue;
-    const item = itemByTag.get(Number(entry.target));
+    const item = itemByTag.get(Number(bareTag(entry.target)));
     if (!item) {
       logger?.warn("[quartermaster] tracker updateItem targeted an unknown tag %s -- skipped", JSON.stringify(entry.target));
       continue;
@@ -1678,7 +1695,7 @@ async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, 
   }
 
   for (const tag of removeEntries) {
-    const item = itemByTag.get(Number(tag));
+    const item = itemByTag.get(Number(bareTag(tag)));
     if (!item) {
       logger?.warn("[quartermaster] tracker removeItem targeted an unknown tag %s -- skipped", JSON.stringify(tag));
       continue;
@@ -1948,11 +1965,40 @@ async function loadInventoryState(documents, chatId, ownerId) {
 // Engine's own client reads (persona.avatarPath, persona.name) for the
 // identical purpose. One lookup shared by both resolvers below, rather than
 // two copies of the same chat→persona round trip.
+//
+// The user may play a Characters card instead of a persona (Capability API
+// 1.844): `chat.player` names the played card and its library, and
+// `personaId` is then empty. Engines before 1.844 only have `personaId`.
+function chatPlayer(chat) {
+  if (!chat) return null;
+  if (chat.player !== undefined) {
+    const player = chat.player;
+    return player && typeof player.id === "string" && player.id ? player : null;
+  }
+  return chat.personaId ? { id: chat.personaId, library: "persona" } : null;
+}
+
+// A Characters card's `data` is the stored card JSON (a string), and its
+// avatar comes from the summaries; a persona record carries both already.
 async function resolveChatPersonaData(persistence, resources, chatId) {
-  const chat = await persistence.getChat(chatId);
-  if (!chat || !chat.personaId) return null;
-  const [persona] = await resources.listPersonas([chat.personaId]);
-  return persona?.data ?? null;
+  const player = chatPlayer(await persistence.getChat(chatId));
+  if (!player) return null;
+  if (player.library !== "character") {
+    const [persona] = await resources.listPersonas([player.id]);
+    return persona?.data ?? null;
+  }
+  const [character] = await resources.listCharacters([player.id]);
+  let data = character?.data;
+  if (typeof data === "string") {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      data = null;
+    }
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const [summary] = (await resources.listCharacterSummaries?.([player.id]).catch(() => [])) ?? [];
+  return { ...data, avatarPath: summary?.avatarUrl ?? null };
 }
 
 async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
@@ -1975,8 +2021,9 @@ async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
 // { files: api.files, media: api.media }.
 async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit) {
   if (!state.replaceRealAvatarOnEquip) return;
-  const chat = await persistence.getChat(chatId);
-  const personaId = chat?.personaId;
+  // Only a persona's avatar can be changed: a played Characters card is left alone.
+  const player = chatPlayer(await persistence.getChat(chatId));
+  const personaId = player?.library === "persona" ? player.id : null;
   if (!personaId) return;
 
   if (!state.originalAvatarCaptured) {
@@ -2063,9 +2110,11 @@ async function saveInventoryState(documents, chatId, ownerId, state) {
       createdAt: now,
       updatedAt: now,
     });
-    return;
+    return true;
   }
-  await documents.update({
+  // The Engine answers null, without an error, when another write got in
+  // between; callers that remove files wait for a true.
+  const saved = await documents.update({
     id,
     packageId: PACKAGE_ID,
     expectedRevision: existing.revision,
@@ -2074,6 +2123,7 @@ async function saveInventoryState(documents, chatId, ownerId, state) {
     data,
     updatedAt: now,
   });
+  return saved !== null && saved !== false;
 }
 
 // Copies gallery/quartermaster (item images and outfit portraits from before
@@ -2141,9 +2191,11 @@ export async function activate({ api }) {
   // Every route below calls this instead of saveInventoryState directly, so
   // the appearance macro can never fall out of sync with an equip/outfit/
   // settings change — there's exactly one path to disk, and it's this one.
+  // Resolves false when the save didn't land (see saveInventoryState).
   async function persistState(chatId, ownerId, state) {
-    await saveInventoryState(documents, chatId, ownerId, state);
+    const saved = await saveInventoryState(documents, chatId, ownerId, state);
     await syncAppearanceMacro(persistence, chatId, ownerId, state);
+    return saved;
   }
 
   // Wires the "quartermaster" agent's post_processing pipeline run to this
@@ -2156,13 +2208,22 @@ export async function activate({ api }) {
   // prompt template) — sourced from our own canonical store rather than
   // depending on the engine's generic committed-tracker-state carryback,
   // which isn't confirmed to apply to third-party packages.
+  // What prepareContext showed the tracker in each chat, for its finalizeResult.
+  const shownToTracker = new Map();
+
   const releaseAgentRuntime = api.registerService(`agent-runtime:${PACKAGE_ID}`, {
     async prepareContext({ context }) {
       if (context.chatMode !== "roleplay") return null;
       const state = await loadInventoryState(documents, context.chatId, QM_TRACKER_OWNER_ID);
+      const items = agentVisibleItems(state);
+      const outfits = agentVisibleOutfits(state);
+      shownToTracker.set(context.chatId, {
+        itemIds: items.map((item) => item.id),
+        outfitIds: outfits.map((outfit) => outfit.id),
+      });
       return formatAgentRuntimeContext(
-        agentVisibleItems(state),
-        agentVisibleOutfits(state).map((outfit) => outfit.name),
+        items,
+        outfits.map((outfit) => outfit.name),
       );
     },
     async finalizeResult({ context, result }) {
@@ -2176,7 +2237,9 @@ export async function activate({ api }) {
             result.data,
             logger,
             (state, outfit) => syncRealAvatarForOutfit(persistence, resources, storage, context.chatId, state, outfit),
+            shownToTracker.get(context.chatId),
           );
+          shownToTracker.delete(context.chatId);
         } catch (error) {
           // A bad or malformed turn must never break generation — the next
           // turn's full-snapshot output self-corrects, same as every other
@@ -2249,7 +2312,8 @@ export async function activate({ api }) {
         const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const personaAvatarUrl = await resolvePersonaAvatarUrl(persistence, resources, chatId);
-        return json({ ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl });
+        const playerIsCharacter = chatPlayer(await persistence.getChat(chatId))?.library === "character";
+        return json({ ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl, playerIsCharacter });
       });
 
       route("POST", "/inventory/:chatId/:ownerId/items", async (request, { params }) => {
@@ -2899,13 +2963,14 @@ export async function activate({ api }) {
         const wasActive = activeOutfit(state) === outfit;
         state.outfits = state.outfits.filter((candidate) => candidate.id !== outfitId);
 
-        if (outfit.portraitFile) {
-          await removeStoredFile(files, portraitPath(chatId, outfit.portraitFile));
-        }
         // Another saved outfit may still match what is worn; the avatar follows the dock's choice.
         if (wasActive) await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, activeOutfit(state));
 
-        await persistState(chatId, ownerId, state);
+        // The portrait file goes only once the outfit is gone from the saved sheet.
+        if (!(await persistState(chatId, ownerId, state))) {
+          return json({ error: "The sheet changed while saving; try again" }, 409);
+        }
+        if (outfit.portraitFile) await removeStoredFile(files, portraitPath(chatId, outfit.portraitFile));
         return json({ items: state.items, outfits: state.outfits });
       });
 
@@ -2931,13 +2996,17 @@ export async function activate({ api }) {
         await files.write(portraitPath(chatId, filename), decoded.buffer);
         const previousFile = outfit.portraitFile;
         outfit.portraitFile = filename;
-        if (previousFile) await removeStoredFile(files, portraitPath(chatId, previousFile));
 
         if (activeOutfit(state) === outfit) {
           await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit);
         }
 
-        await persistState(chatId, ownerId, state);
+        // The old file goes only once the outfit is saved pointing at the new one.
+        if (!(await persistState(chatId, ownerId, state))) {
+          await removeStoredFile(files, portraitPath(chatId, filename));
+          return json({ error: "The sheet changed while saving; try again" }, 409);
+        }
+        if (previousFile) await removeStoredFile(files, portraitPath(chatId, previousFile));
         return json({ items: state.items, outfits: state.outfits });
       });
 
