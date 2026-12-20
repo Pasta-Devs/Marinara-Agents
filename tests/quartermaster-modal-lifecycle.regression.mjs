@@ -1173,14 +1173,11 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
       (await call("GET", "/inventory/:chatId/:ownerId/export", { params: inv(chatId) })).body,
     importSheet: (chatId, body) => call("POST", "/inventory/:chatId/:ownerId/import", { params: inv(chatId), body }),
     agentContext: (chatId) => agent.prepareContext({ context: { chatId, chatMode: "roleplay" } }),
-    agentTurn: async (chatId, data) => {
-      const result = await agent.finalizeResult({
+    agentTurn: (chatId, data) =>
+      agent.finalizeResult({
         context: { chatId, chatMode: "roleplay" },
         result: { success: true, data: { addItem: [], updateItem: [], removeItem: [], equipOutfit: null, ...data } },
-      });
-      await agent.settled();
-      return result;
-    },
+      }),
     narratorText: async (chatId) =>
       (
         await narrator({

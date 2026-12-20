@@ -43,8 +43,8 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "fbc3de011e7597ae205ef1e2b83950635b00667879f323e971e6636c12bf74c6",
-      "bytes": 174064
+      "sha256": "3b04bcd116febdae165047afa5708031602244580518daba59e722e252b2f25c",
+      "bytes": 173746
     },
     {
       "path": "icons/armor_legs.webp",

@@ -304,10 +304,9 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 - **The Agent's changes aren't lost when the model writes a tag with its brackets**, as in `"[3]"`
   or `"[A]"`.
 - **An outfit portrait isn't lost** when replacing it or deleting the outfit doesn't save: the old
-  file is removed only once the sheet is saved.
-- **The Agent finishes within Marinara's time limit.** Each turn saves the sheet first; the
-  appearance macro and the avatar follow right after, so a slow device no longer reports the
-  Agent as failed when its changes were applied.
+  file is removed only once the sheet is saved, and the dock is told the change didn't go through.
+- **A persona isn't left on an outfit picture** when the chat switches to playing a character card:
+  the persona gets its own avatar back at the next change of outfit.
 
 ### 0.3.2
 - **Build Wardrobe keeps each chat's result apart.** Opening Build Wardrobe in another chat no

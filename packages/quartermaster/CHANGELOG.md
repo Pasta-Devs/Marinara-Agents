@@ -7,9 +7,9 @@
 - "Replace persona's real avatar on equip" never puts back an avatar another chat removed or undoes
   one you picked, and no longer adds a persona version when the outfit didn't change.
 - The Agent's changes apply when the model writes tags with brackets ("[3]", "[A]").
-- An outfit portrait is kept when replacing it or deleting its outfit doesn't save.
-- The Agent saves the sheet within Marinara's time limit and updates the appearance and avatar
-  right after, so it is no longer reported as failed on slow devices.
+- An outfit portrait is kept when replacing it or deleting its outfit doesn't save, and the dock
+  is told the change didn't go through.
+- A persona isn't left on an outfit picture when the chat switches to playing a character card.
 
 ## 0.3.2 — 2026-12-19
 - Build Wardrobe keeps each chat's waiting result apart, and a review left open while the chat

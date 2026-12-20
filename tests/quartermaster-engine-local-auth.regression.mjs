@@ -9,7 +9,8 @@
 // - A chat that plays a Characters card (Capability API 1.844): personaId is empty and chat.player names the
 //   card, so its name, appearance and avatar come from the character, and the real-avatar swap leaves it alone.
 // - The real-avatar swap with two chats on one persona, an avatar the user picks, and a repeated equip.
-// - A save the Engine refuses keeps the old portrait file; a tracker turn returns without waiting on the chat lock.
+// - A save the Engine refuses keeps the old portrait file and refuses the upload.
+// - The persona keeps no outfit picture after the chat switches to playing a character card.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -71,7 +72,6 @@ async function startQuartermaster({
   resources = {},
   // Return false to have the next documents.update lose a revision race (the Engine answers null).
   acceptUpdate = () => true,
-  withChatLock = (_chatId, operation) => operation(),
 }) {
   const documents = new Map(
     Object.entries(inventory).map(([id, data]) => [id, { id, revision: 1, data: structuredClone(data) }]),
@@ -84,7 +84,8 @@ async function startQuartermaster({
       runtime: {
         persistence: {
           documents: {
-            getById: async (_packageId, id) => documents.get(id) ?? null,
+            // A copy, as a real store returns: a route's edits never reach another reader's state.
+            getById: async (_packageId, id) => structuredClone(documents.get(id) ?? null),
             create: async (doc) => void documents.set(doc.id, { ...doc, revision: 1 }),
             update: async (doc) => {
               if (!acceptUpdate(doc)) return null;
@@ -93,7 +94,7 @@ async function startQuartermaster({
               return next;
             },
           },
-          withChatLock,
+          withChatLock: (_chatId, operation) => operation(),
           getChat: async (chatId) => chats[chatId] ?? null,
           updateChatMetadata: async ({ chatId, metadata }) => void (chats[chatId].metadata = metadata),
         },
@@ -471,7 +472,6 @@ test("the persona avatar follows a newly saved outfit and the agent's equip, and
       context: { chatId: "c", chatMode: "roleplay" },
       result: { success: true, data: { addItem: [], updateItem: [], removeItem: [], equipOutfit: "A" } },
     });
-    await qm.services.get("agent-runtime:quartermaster").settled();
     assert.equal(persona.avatarPath, [...media.saved.keys()].at(-1));
     assert.equal(media.saved.get(persona.avatarPath), "travel portrait");
     qm.release();
@@ -625,15 +625,19 @@ test("a portrait upload or an outfit delete that doesn't save keeps the old port
     const kept = async () => (await files.read("portraits/c/travel-1.png").catch(() => null)) !== null;
 
     refuse = true;
-    await qm.call(
+    const upload = await qm.call(
       "POST",
       "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait",
       { ...CHAT, outfitId: "travel" },
-      {
-        imageDataUrl: png,
-      },
+      { imageDataUrl: png },
     );
+    assert.equal(upload.status, 409, "the upload says it didn't save");
     assert.ok(await kept(), "the saved outfit still points at the old file");
+    assert.deepEqual(
+      (await readdir(join(dataDir, "package-data", "quartermaster", "portraits", "c"))).sort(),
+      ["travel-1.png"],
+      "the new file isn't left behind",
+    );
     await qm.call("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId", { ...CHAT, outfitId: "travel" });
     assert.ok(await kept(), "the outfit is still saved, so its portrait stays");
 
@@ -646,48 +650,44 @@ test("a portrait upload or an outfit delete that doesn't save keeps the old port
   }
 });
 
-test("a tracker turn returns without waiting on the chat lock, then updates the appearance", async () => {
+test("a persona left on an outfit picture gets its own avatar back once the chat plays a character card", async () => {
   const { dataDir } = await legacyDataFolder();
   try {
-    let openLock;
-    const lockOpen = new Promise((resolve) => (openLock = resolve));
-    const chats = { c: { id: "c", personaId: "aria", metadata: {} } };
+    const files = fakeFiles(dataDir);
+    const media = fakeMedia();
+    const original = "/api/avatars/file/aria.png";
+    const persona = { name: "Aria", avatarPath: original };
+    const chats = { c: { id: "c", personaId: "aria", player: { id: "aria", library: "persona" }, metadata: {} } };
     const qm = await startQuartermaster({
-      files: fakeFiles(dataDir),
+      files,
+      media,
       inventory: {
         "c:persona": {
           items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
-          appearanceFeedMode: "equippedNames",
+          outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" }],
+          replaceRealAvatarOnEquip: true,
         },
       },
       chats,
-      resources: { listPersonas: async (ids) => ids.map((id) => ({ id, data: {} })) },
-      // Another metadata write holds the chat until the test lets it go.
-      withChatLock: async (_chatId, operation) => {
-        await lockOpen;
-        return operation();
-      },
-    });
-    const agent = qm.services.get("agent-runtime:quartermaster");
-    const turn = agent.finalizeResult({
-      context: { chatId: "c", chatMode: "roleplay" },
-      result: {
-        success: true,
-        data: {
-          addItem: [],
-          updateItem: [{ target: 1, location: "equipped:head" }],
-          removeItem: [],
-          equipOutfit: null,
+      resources: {
+        listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
+        listCharacters: async (ids) => ids.map((id) => ({ id, data: JSON.stringify({ name: "Bram" }), comment: "" })),
+        updatePersona: async (id, patch) => {
+          assert.equal(id, "aria");
+          Object.assign(persona, patch);
         },
       },
     });
-    const returned = await Promise.race([turn.then(() => true), new Promise((r) => setTimeout(() => r(false), 200))]);
-    assert.ok(returned, "the hook returns while the lock is still held");
-    assert.equal(qm.documents.get("c:persona").data.items[0].location, "equipped:head", "the sheet is already saved");
+    await files.write("portraits/c/travel-1.png", "travel portrait");
+    const at = { ...CHAT, outfitId: "travel" };
+    const ok = async (response) => assert.equal(response.status, 200, await response.clone().text());
 
-    openLock();
-    await agent.settled();
-    assert.match(JSON.stringify(chats.c.metadata), /Hat/, "the appearance macro follows once the lock opens");
+    await ok(await qm.call("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/equip", at));
+    assert.notEqual(persona.avatarPath, original);
+    chats.c.personaId = null;
+    chats.c.player = { id: "bram", library: "character" };
+    await ok(await qm.call("POST", "/inventory/:chatId/:ownerId/unequip-all", CHAT));
+    assert.equal(persona.avatarPath, original, "Aria isn't left on the outfit picture");
     qm.release();
   } finally {
     await rm(dataDir, { recursive: true, force: true });
