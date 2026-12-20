@@ -1354,6 +1354,57 @@ test("a Moment carries its own premise into narration without requesting another
   assert.doesNotMatch(task(other, { ...ordinary, key: "story-his-wardrobe-0-f" }), /event this Moment promises/);
 });
 
+test("Date and Memory writers treat Allow as permission and keep the player's decisions", () => {
+  const content = stored("explicit", "dark", { "dubious-consent": "allow", "non-consent": "veil" });
+  content.custom = [{ text: "spiders", level: "line" }];
+  const input = storyInputs(content);
+  const own = { ...input, unit: input.units[0]!, memory: "" };
+  const premise = "They both choose to dance.";
+  const item = { title: "Rain", premise };
+  const date = { ...own, place: "cafe" as const, makeItRight: null };
+  const pulled = { ...item, placeName: "The old café", placeTags: "café", scenes: 3 };
+  const plans = [
+    datePlanMessages({ ...date, planned: premise }),
+    datePlanMessages({ ...date, pulled }),
+    storyPlanMessages({ ...own, item }),
+  ];
+  const node = { ...cgNode(), guide: premise };
+  const scenes = ["date-1", "story-memories-0-f", "story-welcome-1-f"].map((key) =>
+    beatMessages({
+      ...own,
+      chapter: {
+        kind: key.startsWith("date-") ? "date" : "story",
+        key,
+        title: item.title,
+        li: KAI,
+        lead: KAI,
+        nodes: [node],
+      },
+      node,
+      storySoFar: ["[Canonical player choice by Ines: Just a dance.]"],
+    }),
+  );
+  for (const messages of [...plans, ...scenes]) {
+    const prompt = systemOf(messages);
+    assert.match(prompt, /Allow is permission, never a request/);
+    assert.match(prompt, /Keep consensual scenes consensual/);
+    assert.match(prompt, /Allowed on the page [^\n]*dubious consent/);
+    assert.match(prompt, /Veils [^\n]*non-consent/);
+    assert.match(prompt, /Lines [^\n]*spiders/);
+    assert.match(prompt, /The player can always stop with Ease off/);
+    assert.doesNotMatch(prompt, /The player agreed to this scenario|a planner may plan it|never asks permission/);
+  }
+  for (const messages of plans) {
+    assert.match(systemOf(messages), /When the premise or the player's choices call for an allowed element/);
+    assert.match(systemOf(messages), /Leave the scene itself to the narrator/);
+  }
+  for (const messages of scenes) {
+    assert.match(systemOf(messages), /Follow the scene guide and the player's decisions/);
+    assert.doesNotMatch(systemOf(messages), /put it in that node|keep it in the plan|arc's purpose/);
+    assert.ok(messages.some(({ content }) => content.includes("Just a dance.")));
+  }
+});
+
 test("a promised Memory scene must survive planning unless a supplied limit rules it out", () => {
   const input = storyInputs(stored("explicit", "dark"));
   const unit = input.units[0]!;

@@ -660,6 +660,8 @@ export interface ContentContractInput {
   kind: ContractKind;
   /** The shared chapter prefix. Goodnights also use scene limits but have their own writing directions. */
   chapter?: boolean;
+  /** Dates and Memories use separate planners. Their narrators never write guides. */
+  standalone?: boolean;
   /** A world or arc outline names the events to plan without writing the scenes. */
   outline?: boolean;
 }
@@ -727,7 +729,7 @@ const SFW_LANGUAGE =
   "Characters may swear (fuck, shit, damn and the like) when it fits their voice; explicit sexual words are left out.";
 /** Only while dubious consent or non-consent is not a Line (SH/content.ts limitIsFixed: Dark, NSFW Heat, the gate). */
 const CONSENT =
-  "The player agreed to this scenario outside the story. Within the Lines and Veils, a character may hesitate, struggle, resist or fight back as their personality would; that is part of the story, never an out-of-character stop. The only real stops are the player's own: Ease off, and their Lines. The protagonist's refusal is the protagonist's own: written as a refusal, never as secret wanting, and it has consequences between them. That refusal binds only the protagonist: whether the other character stops, presses on or takes what they want is theirs, within the Lines and Veils.";
+  "Within the Lines and Veils, a character may hesitate, struggle, resist or fight back as their personality would; that is part of the story, never an out-of-character stop. The only real stops are the player's own: Ease off, and their Lines. The protagonist's refusal is the protagonist's own: written as a refusal, never as secret wanting, and it has consequences between them. That refusal binds only the protagonist: whether the other character stops, presses on or takes what they want is theirs, within the Lines and Veils.";
 /** #2279: what each consent limit means here, said only for one the player set to Allow. */
 const CONSENT_DEFINITION: Partial<Record<LimitId, string>> = {
   "dubious-consent":
@@ -740,12 +742,16 @@ const CONSENT_DEFINITION: Partial<Record<LimitId, string>> = {
  * means here: the bare "Allowed on the page" list is a permission the model otherwise reads past. Only the limits at
  * Allow are named and defined, so one held at a Line or a Veil is never opened by it.
  */
-const consentAllowedText = (ids: readonly LimitId[]) =>
-  [
-    `${ids.map((id) => LIMIT_PROMPT_TEXT[id]).join(" and ")} ${ids.length > 1 ? "are" : "is"} part of what this story may be about, not only something it tolerates: when it fits who a character is and where things stand, a planner may plan it into an arc's purpose or a node's guide, and a scene that holds it carries it through at this Heat and within the Lines and Veils, never turning it into a rescue, an interruption or consent after all.`,
+const consentAllowedText = (ids: readonly LimitId[], standalone: boolean) => {
+  const role = standalone
+    ? "."
+    : ", not only something it tolerates: when it fits who a character is and where things stand, a planner may plan it into an arc's purpose or a node's guide, and a scene that holds it carries it through at this Heat and within the Lines and Veils, never turning it into a rescue, an interruption or consent after all.";
+  return [
+    `${ids.map((id) => LIMIT_PROMPT_TEXT[id]).join(" and ")} ${ids.length > 1 ? "are" : "is"} part of what this story may be about${role}`,
     ...ids.map((id) => CONSENT_DEFINITION[id]),
     `${ids.length > 1 ? "Either" : "It"} may come from a love interest as readily as from an antagonist.`,
   ].join(" ");
+};
 const LIMITS_WIN = "The Lines and Veils win over everything above in this contract.";
 
 function names(lis: readonly ContractPerson[]): string {
@@ -794,10 +800,14 @@ export function otomeContentContract({
   lis,
   kind,
   chapter = false,
-  outline = false,
+  standalone: separatePlan = false,
+  outline: planOutline,
 }: ContentContractInput): string {
   if (kind === "image") return otomeImageTags({ world, people: lis, use: "clothed" });
   const content = effectiveContent(world.content);
+  // Only the adult writing rules differ. Keep SFW prompts and their cache prefixes intact.
+  const standalone = separatePlan && content.heat !== "sfw";
+  const outline = planOutline ?? (standalone && kind === "planner");
   const story = chapter || outline;
   const { lines, veils, allowed } = limitLines(content);
   // #2279: the Settings notice reads the same consentOpen, so the two always agree on whether a refusal stops a scene.
@@ -825,21 +835,33 @@ export function otomeContentContract({
       rules.push(romanceRule(open, story), story ? language : LANGUAGE);
       if (intimacyOpen(content) && content.mcRole) rules.push(MC_ROLE_TEXT[content.mcRole]);
       if (content.darkness === "dark") rules.push(open ? DARK_ADDITION_OPEN : DARK_ADDITION);
-      if (open) rules.push(CONSENT);
+      if (open) {
+        const scope = standalone
+          ? "Keep consensual scenes consensual. The following rule applies only if the premise, guide or player's choices establish a conflict over consent."
+          : "The player agreed to this scenario outside the story.";
+        rules.push(`${scope} ${CONSENT}`);
+      }
     }
     // Heat governs intimacy. Nonsexual limits, including gore, can be set independently in an SFW chapter.
     if ((nsfw || story) && allowed.length) {
       rules.push(`Allowed on the page (the player opted in): ${allowed.join("; ")}.`);
-      if (outline)
+      if (standalone) {
+        rules.push(
+          "Allow is permission, never a request. Respect the player's decisions and each character's red lines.",
+          outline
+            ? "When the premise or the player's choices call for an allowed element, give it a place in the relevant guide."
+            : "Follow the scene guide and the player's decisions. Leave unrelated themes out.",
+        );
+      } else if (outline)
         rules.push(
           "When the premise calls for an allowed element, keep it in the plan. Permission alone is no reason to add it.",
         );
-      if (chapter)
+      else if (chapter)
         rules.push(
           "When the scene calls for an allowed element, put it in that node’s guide and depict it directly in the scene. Leave it out when it has no reason to be there.",
         );
     }
-    if (nsfw && consentAllowed.length) rules.push(consentAllowedText(consentAllowed));
+    if (nsfw && consentAllowed.length) rules.push(consentAllowedText(consentAllowed, standalone));
     if (lines.length) rules.push(`Lines (never written, not even implied): ${lines.join("; ")}.`);
     if (veils.length)
       rules.push(`Veils (may happen only off the page; cut away and show at most the aftermath): ${veils.join("; ")}.`);
@@ -2724,6 +2746,7 @@ export function sceneCardBlock(
 // scene of the chapter; P5's own recalls still follow its cached part.
 
 export interface StoryContextInput {
+  standalone?: boolean;
   world: World;
   player: Player;
   /** Every love interest, in cast order: the content contract names them all. */
@@ -2766,7 +2789,16 @@ export function friendsBlock(friends: readonly FriendCard[], units: readonly Uni
 }
 
 /** The story context every story prompt opens with (see above), the same for each of a chapter's calls. */
-export function storyContext({ world, player, units, number, arc, memory, friends = [] }: StoryContextInput): string {
+export function storyContext({
+  world,
+  player,
+  units,
+  number,
+  arc,
+  memory,
+  friends = [],
+  standalone,
+}: StoryContextInput): string {
   const purpose = arc && number ? (arc.plan.find((entry) => entry.n === number)?.purpose ?? arc.goal) : "";
   const centralMystery = world.centralMystery !== false;
   return [
@@ -2777,7 +2809,13 @@ export function storyContext({ world, player, units, number, arc, memory, friend
     "",
     otomeWritingRules({ story: true, chapter: true, style: world.writingStyle, banned: world.bannedPhrases }),
     "",
-    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "scene", chapter: true }),
+    otomeContentContract({
+      world,
+      lis: units.map((unit) => ({ name: unit.name })),
+      kind: "scene",
+      chapter: true,
+      standalone,
+    }),
     "",
     "WORLD",
     world.setting.trim() || world.premise.trim(),
@@ -4007,6 +4045,8 @@ export function beatMessages({
       world,
       player,
       units,
+      // On a Welcome banner, only the Memory (f) and Moment (a1) tell a story beyond the first wear.
+      standalone: chapter.kind === "date" || /^story-(?:memories-|welcome-\d+-(?:f|a1)$)/u.test(chapter.key ?? ""),
       number: chapter.kind === "main" ? chapter.number : null,
       arc,
       memory,
@@ -6778,7 +6818,12 @@ export function datePlanMessages({
     STORY_PACING_INSTRUCTION,
     otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
     "",
-    otomeContentContract({ world, lis: [unit, ...others].map((member) => ({ name: member.name })), kind: "planner" }),
+    otomeContentContract({
+      world,
+      lis: [unit, ...others].map((member) => ({ name: member.name })),
+      kind: "planner",
+      standalone: true,
+    }),
   ].join("\n");
   // What she wears is in protagonistBlock: the caller dresses her in the look picked for the date (#2509). The love
   // interests are planned in their everyday looks (bibleBlock); each chooses what to wear in the date's first scene.
@@ -7535,7 +7580,7 @@ export function storyPlanMessages({ world, player, unit, state, item, memory }: 
     STORY_PACING_INSTRUCTION,
     otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
     "",
-    otomeContentContract({ world, lis: [{ name }], kind: "planner" }),
+    otomeContentContract({ world, lis: [{ name }], kind: "planner", standalone: true }),
   ].join("\n");
   const user = [
     "WORLD",
