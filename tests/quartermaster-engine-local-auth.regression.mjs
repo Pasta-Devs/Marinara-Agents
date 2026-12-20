@@ -866,3 +866,45 @@ for (const enable of [true, false]) {
     }
   });
 }
+
+test("a delayed portrait write keeps the newer appearance setting, even if the Engine reports an error after saving", async () => {
+  const { dataDir } = await legacyDataFolder();
+  try {
+    const files = fakeFiles(dataDir);
+    const media = fakeMedia();
+    const chat = { id: "c", personaId: "aria", metadata: {} };
+    const persona = { avatarPath: null };
+    const qm = await startQuartermaster({
+      files,
+      media,
+      chats: { c: chat },
+      inventory: {
+        "c:persona": {
+          items: [{ id: "hat", name: "Hat", location: "equipped:head", defaultSlot: "head" }],
+          outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel.png" }],
+        },
+      },
+      resources: {
+        listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
+        updatePersona: async (_id, change) => {
+          Object.assign(persona, change);
+          const newer = await settings({ appearanceFeedMode: "off" });
+          assert.equal(newer.status, 200);
+          throw new Error("persona saved but acknowledgement failed");
+        },
+      },
+    });
+    const settings = (body) => qm.call("PATCH", "/inventory/:chatId/:ownerId/settings", CHAT, body);
+    await files.write("portraits/c/travel.png", "travel");
+    const result = await settings({ replaceRealAvatarOnEquip: true, appearanceFeedMode: "outfitName" });
+    assert.equal(result.status, 200);
+    assert.equal(media.saved.get(persona.avatarPath), "travel");
+    const saved = qm.documents.get("c:persona").data;
+    assert.equal(saved.replaceRealAvatarOnEquip, true);
+    assert.equal(saved.appearanceFeedMode, "off");
+    assert.equal(chat.metadata.macroVariables.quartermaster_appearance_persona, "");
+    qm.release();
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});

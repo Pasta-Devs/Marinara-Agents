@@ -1809,12 +1809,13 @@ function stripAppearanceMacroToken(text, ownerId) {
     .trim();
 }
 
-async function syncAppearanceMacro(persistence, chatId, ownerId, state) {
+async function syncAppearanceMacro(persistence, chatId, ownerId) {
   const variableName = appearanceVariableName(ownerId);
-  const text = computeAppearanceText(state);
   await persistence.withChatLock(chatId, async () => {
     const chat = await persistence.getChat(chatId);
     if (!chat) return;
+    // A newer sheet can reach disk while a portrait write holds this lock.
+    const text = computeAppearanceText(await loadInventoryState(persistence.documents, chatId, ownerId));
     const rawMetadata = chat.metadata;
     const metadata =
       typeof rawMetadata === "string"
@@ -2013,11 +2014,11 @@ async function withPersonaAvatarLock(personaId, swap) {
 // normal avatar, never a stale one from a previously-equipped outfit.
 //
 // Mutates `state` (originalAvatarCaptured/originalPersonaAvatarPath/
-// lastAvatarNpcFile) — caller is responsible for persisting it afterward,
-// same as every other state-mutating helper in this file. `storage` is
+// lastAvatarNpcFile). Settings commit before publishing the avatar. Other
+// callers persist their outfit edit after the swap. `storage` is
 // { files: api.files, media: api.media }. Returns true only after a persona write.
-async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit, disabling = false, saveSettings) {
-  if (!state.replaceRealAvatarOnEquip && !saveSettings) return false;
+async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit, disabling = false, settings) {
+  if (!state.replaceRealAvatarOnEquip && !settings) return false;
   return persistence.withChatLock(chatId, async () => {
     const player = chatPlayer(await persistence.getChat(chatId));
     if (player?.library !== "persona" || !player.id) return false;
@@ -2077,20 +2078,35 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
       }
     }
     state.lastAvatarNpcFile = nextCopy;
-    if (saveSettings) {
+    const discardCopy = async () => {
+      if (!nextCopy) return;
+      await media.removeChatAvatar(avatarPath).catch(() => false);
+      await removeStoredFile(files, record(nextCopy));
+    };
+    if (settings) {
       let committed = false;
       try {
-        committed = await saveSettings();
+        committed = await settings.save();
       } finally {
-        if (!committed && nextCopy) {
-          await media.removeChatAvatar(avatarPath).catch(() => false);
-          await removeStoredFile(files, record(nextCopy));
-        }
+        if (!committed) await discardCopy();
       }
       if (!committed) return false;
     }
     const keepActive = disabling && otherChat;
-    if (!keepActive) await resources.updatePersona(personaId, { avatarPath });
+    if (!keepActive) {
+      try {
+        await resources.updatePersona(personaId, { avatarPath });
+      } catch (error) {
+        if (!settings) throw error;
+        // A write can throw after publishing. Never retire a live portrait.
+        const [after] = await resources.listPersonas([personaId]);
+        if (!after || (after.data?.avatarPath ?? null) !== avatarPath) {
+          await settings.restore();
+          if (after) await discardCopy();
+          throw error;
+        }
+      }
+    }
     for (const file of copies) {
       const url = chatAvatarUrl(chatId, file);
       if (url === avatarPath || url === state.originalPersonaAvatarPath) continue;
@@ -2251,7 +2267,7 @@ export async function activate({ api }) {
   // Resolves false when the save didn't land (see saveInventoryState).
   async function persistState(chatId, ownerId, state, loadedDoc) {
     const saved = await saveInventoryState(documents, chatId, ownerId, state, loadedDoc);
-    if (saved) await syncAppearanceMacro(persistence, chatId, ownerId, state);
+    if (saved) await syncAppearanceMacro(persistence, chatId, ownerId);
     return saved;
   }
 
@@ -3433,13 +3449,34 @@ export async function activate({ api }) {
             saved = await saveInventoryState(documents, chatId, ownerId, state, doc);
             return saved;
           };
+          const restore = async () => {
+            // Keep unrelated edits. Revert only this swap, against the current
+            // revision, including the only original path on older sheets.
+            const latest = await loadInventoryDoc(documents, chatId, ownerId);
+            if (!latest) return;
+            const before = inventoryStateFromDoc(doc);
+            const current = inventoryStateFromDoc(latest);
+            const keys = ["replaceRealAvatarOnEquip", "originalAvatarCaptured", "originalPersonaAvatarPath", "lastAvatarNpcFile"];
+            if (keys.some((key) => current[key] !== state[key])) return;
+            const restored = { ...latest.data };
+            for (const key of keys) restored[key] = before[key];
+            if (!(await saveInventoryState(documents, chatId, ownerId, restored, latest))) {
+              throw new Error("The sheet changed while restoring portrait settings. Reload Marinara and check your avatar.");
+            }
+          };
           const outfit = toggle ? activeOutfit(state) : null;
-          await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit, !toggle, saveSettings);
-          // No persona or no copy to restore. The setting still needs a save.
-          if (saved === undefined) await saveSettings();
+          try {
+            await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit, !toggle, {
+              save: saveSettings,
+              restore,
+            });
+            // No persona or no copy to restore. The setting still needs a save.
+            if (saved === undefined) await saveSettings();
+          } finally {
+            // The swap holds the chat lock, including any recovery attempt.
+            if (saved) await syncAppearanceMacro(persistence, chatId, ownerId);
+          }
           if (!saved) return outfitConflict(false);
-          // The avatar swap holds the chat lock. Sync the macro after it releases.
-          await syncAppearanceMacro(persistence, chatId, ownerId, state);
         } else if (!(await persistState(chatId, ownerId, state, doc))) {
           return outfitConflict(false);
         }
