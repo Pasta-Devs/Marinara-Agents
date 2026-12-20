@@ -253,6 +253,9 @@ A persona has one real avatar across all its chats. When you turn replacement of
 Quartermaster removes that chat's copies. If another chat's outfit is still on the
 persona, its picture stays in place. Turning replacement off there restores the original.
 
+If another edit reaches the sheet before your settings save, reload Marinara and try
+again. The portrait stays in place.
+
 If the sheet rejects an outfit after the avatar changes, check the persona in the
 original chat. If you switched chats and left the tab, the warning waits for the
 browser to display it before the countdown begins.
@@ -298,6 +301,10 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.7
+- A rejected settings save now leaves your persona's avatar in place. If another edit
+  reached the sheet first, reload Marinara before changing portrait replacement again.
 
 ### 0.3.6
 - Two chats that share a persona now restore the original avatar when you turn off

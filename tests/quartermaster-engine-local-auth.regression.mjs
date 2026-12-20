@@ -746,6 +746,7 @@ test("two chats sharing a persona restore its original avatar after a rejected e
     await rm(dataDir, { recursive: true, force: true });
   }
 });
+
 for (const [reason, patch, status] of [
   ["a sheet conflict", {}, 409],
   ["an invalid image connection", { imageConnectionId: 7 }, 400],
@@ -785,6 +786,8 @@ for (const [reason, patch, status] of [
       assert.equal(rejected.status, status);
       assert.equal(qm.documents.get("two:persona").data.replaceRealAvatarOnEquip, false);
       assert.equal(persona.avatarPath, firstPortrait, "the first chat still owns the avatar");
+      assert.deepEqual([...media.saved.keys()], [firstPortrait]);
+      assert.equal((await files.list("avatar-copies/")).length, 1);
       assert.equal(media.saved.get(firstPortrait), "one");
       assert.equal((await settings("one", { replaceRealAvatarOnEquip: false })).status, 200);
       assert.equal(persona.avatarPath, original);
