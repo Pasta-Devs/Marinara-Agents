@@ -344,9 +344,10 @@ try {
   assert.deepEqual(
     ["dying", "wounded", "doomed"].map((id) => [tracks.get(id).min, tracks.get(id).max]),
     [
+      // dying and doomed reach Diehard's 5, and wounded the 4 that kills at the next drop
       [0, 5],
-      [0, 3],
-      [0, 3],
+      [0, 4],
+      [0, 5],
     ],
   );
 
@@ -5461,7 +5462,7 @@ try {
       "gouging-claw": "mechanics",
       ignition: "mechanics",
       shield: "mechanics",
-      stabilize: "condition:dying",
+      stabilize: "mechanics",
       "tangle-vine": "attack-degree",
       "telekinetic-projectile": "mechanics",
       "vitality-lash": "mechanics",
@@ -5733,7 +5734,24 @@ try {
       assert.equal(each.targetCount, n);
       assert.deepEqual(each.amount, { dice: "3d6" });
       assert.deepEqual(each.targetTypes, { is: { types: ["living"] }, not: { tags: ["void_healing"] } });
+      assert.equal(each.sparesWounded, true);
     }
+    // no other heal spares wounded
+    assert.deepEqual(
+      entriesOf("spells")
+        .filter((entry) => entry.mechanics?.sparesWounded)
+        .map((entry) => entry.id),
+      ["rebuke-death-1", "rebuke-death-2", "rebuke-death-3"],
+    );
+    // Stabilize ends dying and heals nothing
+    assert.deepEqual(mech("stabilize"), {
+      actions: 2,
+      kind: "utility",
+      range: 30,
+      stabilizes: true,
+      targetCount: 1,
+      targets: "ally",
+    });
     assert.deepEqual(mech("localized-quake").applies, [
       { condition: "prone", on: ["failure"], duration: "instant" },
       { condition: "prone", on: ["critical_failure"], duration: "instant" },
@@ -6081,6 +6099,20 @@ try {
     assert.deepEqual(spellMechanics({ ...base, fight: { refuse: "reaction" } }), { text: "reaction" });
     assert.doesNotThrow(() => check({ ...blast, refuse: "condition:dying" }));
     assert.throws(() => check({ ...blast, refuse: "too-hard" }), /refuse names a reason id/u);
+    // steadying the dying: one action count, a range and targets, and nothing else
+    const steady = { actions: 2, range: 30, targets: 1, stabilizes: true };
+    assert.doesNotThrow(() => check(steady));
+    assert.throws(() => check({ ...steady, stabilizes: 1 }), /stabilizes is true or left out/u);
+    assert.throws(
+      () => check({ ...steady, heal: { dice: "1d8" } }),
+      /stabilizes takes only actions, range and targets/u,
+    );
+    assert.throws(() => check({ ...steady, actions: [1, 2] }), /stabilizes needs one action count, range and targets/u);
+    assert.throws(() => check({ actions: 2, range: 30, stabilizes: true }), /stabilizes needs one action count/u);
+    assert.doesNotThrow(() =>
+      check({ actions: 2, range: 30, targets: 1, heal: { dice: "1d8" }, vs: "living", sparesWounded: true }),
+    );
+    assert.throws(() => check({ ...blast, sparesWounded: true }), /sparesWounded is true, on a spell that heals/u);
     assert.throws(() => check({ ...blast, refuse: "condition:frightened" }), /refuse names a reason id/u);
     assert.throws(
       () => check({ ...blast, refuse: "buff", damage: [{ dice: "2d6", type: "fire" }] }),
@@ -7924,7 +7956,93 @@ try {
     assert.deepEqual(c.readying, { budget: "reaction" });
     // Hide is not offered: the Engine's hidden is unseen and untargetable, 2e's is a flat check
     assert.equal(c.hiding, undefined);
-    assert.equal(c.dying, undefined);
+    // dying is one value: the sheet works out where it kills and what a recovery check must meet, and hero points are
+    // spent at the value that would kill
+    assert.deepEqual(c.dying, {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      doomed: "doomed",
+      diesAt: { derived: "dies_at" },
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: { derived: "recovery_dc" } },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+      movesInitiative: true,
+      rescue: { pool: "hero_points" },
+    });
+    // Diehard by its own row or a hold-scarred orc's, however many of them there are
+    const rowsNamed = (...names) => ({ rows: names.map((name) => ({ list: "features", values: { name } })) });
+    for (const [names, limit] of [
+      [[], 4],
+      [["Diehard"], 5],
+      [["Scarred"], 5],
+      [["Diehard", "Scarred"], 5],
+      [["Diehard", "Diehard"], 5],
+    ])
+      assert.equal(evaluateSheet(definition, rowsNamed(...names)).derived.get("dies_at"), limit, names.join(" and "));
+    const rowNames = (id, catalog) =>
+      entriesOf(catalog)
+        .find((entry) => entry.id === id)
+        .rows.map((row) => row.values.name);
+    assert.deepEqual(rowNames("diehard", "feats"), ["Diehard"]);
+    assert.deepEqual(rowNames("defy-death", "feats"), ["Defy Death"]);
+    assert.deepEqual(rowNames("orc-hold-scarred", "heritages"), ["Scarred"]);
+    for (const [toughness, stoutness, names, dc] of [
+      [0, 0, [], 10],
+      [1, 0, [], 9],
+      [0, 1, [], 9],
+      [1, 1, [], 6],
+      [0, 0, ["Defy Death"], 9],
+      [1, 0, ["Defy Death"], 8],
+      [0, 1, ["Defy Death"], 9],
+      [1, 1, ["Defy Death"], 6],
+      [1, 0, ["Defy Death", "Defy Death"], 8],
+    ])
+      assert.equal(
+        evaluateSheet(definition, {
+          ...rowsNamed(...names),
+          fields: { feat_toughness: toughness, feat_mountains_stoutness: stoutness },
+        }).derived.get("recovery_dc"),
+        dc,
+        JSON.stringify([toughness, stoutness, names]),
+      );
+    // Administer First Aid: two actions, next to a dying ally, with a toolkit carried; the expanded one adds 1
+    assert.deepEqual(
+      c.contests.find((each) => each.id === "first_aid"),
+      {
+        id: "first_aid",
+        label: "Administer First Aid",
+        budget: "actions",
+        actions: 2,
+        attacker: { checks: ["medicine"] },
+        targets: "ally",
+        targetDying: true,
+        recoveryDc: 5,
+        actorHolds: ["healers_toolkit"],
+        onWin: { stabilizes: true },
+        onCriticalLoss: { raisesDying: 1 },
+      },
+    );
+    assert.deepEqual(
+      entriesOf("gear")
+        .filter((entry) => entry.item.carried)
+        .map((entry) => [entry.id, entry.item.carried]),
+      [
+        ["healers-toolkit", { keepsOn: ["healers_toolkit"] }],
+        ["healers-toolkit-expanded", { keepsOn: ["healers_toolkit", "healers_toolkit_expanded"] }],
+      ],
+    );
+    assert.deepEqual(
+      c.conditions.filter((each) => each.condition.startsWith("healers_toolkit")),
+      [
+        { condition: "healers_toolkit" },
+        {
+          condition: "healers_toolkit_expanded",
+          modifiers: [{ to: "checks", skills: ["medicine"], flat: 1, kind: "item" }],
+        },
+      ],
+    );
     // spells in a fight: the Spells list's prepared rows, cantrips whatever the tick says, and focus spells through
     // their always-prepared rows; on the action budget, with the spell attack and spell DC; never for an opponent
     // the Game Master invents
@@ -8051,6 +8169,8 @@ try {
         "precision_1",
         "precision_2",
         "precision_3",
+        "healers_toolkit",
+        "healers_toolkit_expanded",
       ]);
       // off-guard: -2 circumstance to AC
       assert.deepEqual(cond("off_guard").modifiers, [offGuard]);
@@ -8183,6 +8303,7 @@ try {
         { id: "athletics", label: "Athletics", value: { skillMod: "athletics" } },
         { id: "acrobatics", label: "Acrobatics", value: { skillMod: "acrobatics" } },
         { id: "intimidation", label: "Intimidation", value: { skillMod: "intimidation" } },
+        { id: "medicine", label: "Medicine", value: { skillMod: "medicine" } },
       ]);
       for (const check of c.checks)
         assert.ok(
@@ -8192,7 +8313,7 @@ try {
       const k = (id) => c.contests.find((x) => x.id === id);
       assert.deepEqual(
         c.contests.map((x) => x.id),
-        ["grapple", "shove", "trip", "escape", "demoralize"],
+        ["grapple", "shove", "trip", "escape", "demoralize", "first_aid"],
       );
       const athleticsVs = (save) => ({ attacker: { checks: ["athletics"] }, defenderDc: { save } });
       const proneOnActor = { appliesToActor: [{ condition: "prone" }] };

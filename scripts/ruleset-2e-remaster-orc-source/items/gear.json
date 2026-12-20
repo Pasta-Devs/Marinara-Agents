@@ -613,6 +613,7 @@
     "id": "healers-toolkit",
     "label": "Healer's Toolkit",
     "category": "tool",
+    "carried": { "keepsOn": ["healers_toolkit"] },
     "stats": {
       "bulk": 1
     },
@@ -626,6 +627,7 @@
     "id": "healers-toolkit-expanded",
     "label": "Healer's Toolkit (Expanded)",
     "category": "tool",
+    "carried": { "keepsOn": ["healers_toolkit", "healers_toolkit_expanded"] },
     "stats": {
       "bulk": 1
     },

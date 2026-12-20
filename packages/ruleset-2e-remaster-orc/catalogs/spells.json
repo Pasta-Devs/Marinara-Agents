@@ -7852,6 +7852,7 @@
             [10, 6]
           ]
         },
+        "sparesWounded": true,
         "targetCount": 1,
         "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } },
         "targets": "ally"
@@ -7894,6 +7895,7 @@
             [10, 6]
           ]
         },
+        "sparesWounded": true,
         "targetCount": 2,
         "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } },
         "targets": "ally"
@@ -7936,6 +7938,7 @@
             [10, 6]
           ]
         },
+        "sparesWounded": true,
         "targetCount": 3,
         "targetTypes": { "is": { "types": ["living"] }, "not": { "tags": ["void_healing"] } },
         "targets": "ally"
@@ -9360,6 +9363,14 @@
       "filters": { "kind": "cantrip", "rank": 0, "step": "spells", "traditions": ["divine", "primal"] },
       "id": "stabilize",
       "label": "Stabilize",
+      "mechanics": {
+        "actions": 2,
+        "kind": "utility",
+        "range": 30,
+        "stabilizes": true,
+        "targetCount": 1,
+        "targets": "ally"
+      },
       "offeredWhen": { "derived": "casts_divine_or_primal" },
       "rows": [
         {

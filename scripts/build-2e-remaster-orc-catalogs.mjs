@@ -2434,6 +2434,8 @@ const FIGHT_KEYS = new Set([
   "heightened",
   "heightenedAt",
   "boost",
+  "stabilizes",
+  "sparesWounded",
   "refuse",
 ]);
 // why a spell stays text (README, "Spells in fights"): `refuse` names one, or spellMechanics reads it from the facts
@@ -2582,6 +2584,16 @@ export function checkSpellFight(where, spell, conditionIds, creatureTags, damage
     if (counts.some((count) => atActions(fight.area, count) !== undefined || atActions(fight.range, count) === "self"))
       fail("repeat is for creatures picked one by one, not an area or self");
   }
+  // Stabilize: it ends dying and does nothing else
+  if (fight.stabilizes !== undefined) {
+    if (fight.stabilizes !== true) fail("stabilizes is true or left out");
+    const extra = Object.keys(fight).find((key) => !["stabilizes", "actions", "range", "targets"].includes(key));
+    if (extra) fail(`stabilizes takes only actions, range and targets ("${extra}")`);
+    if (listed || fight.range === undefined || fight.targets === undefined)
+      fail("stabilizes needs one action count, range and targets");
+  }
+  if (fight.sparesWounded !== undefined && !(fight.sparesWounded === true && fight.heal))
+    fail("sparesWounded is true, on a spell that heals");
   if (fight.attack !== undefined && fight.attack !== true) fail("attack is true or left out");
   const { save } = fight;
   if (
@@ -2833,7 +2845,8 @@ export function spellMechanics(spell) {
     };
   }
   const effects = Object.values(fight.byDegree ?? {}).flat();
-  const effect = fight.damage || fight.heal || fight.temporary;
+  const steadies = fight.stabilizes;
+  const effect = steadies || fight.damage || fight.heal || fight.temporary;
   const unrun = effects.find((each) => UNRUN_CONDITIONS.has(each.condition));
   const run = effects.filter((each) => !UNRUN_CONDITIONS.has(each.condition));
   if (!effect && unrun && !run.length) return { text: `condition:${unrun.condition}` };
@@ -2865,7 +2878,7 @@ export function spellMechanics(spell) {
     const area = atActions(fight.area, count);
     const targets = atActions(fight.targets, count);
     const mechanics = {
-      kind: heals ? "heal" : fight.damage ? "attack" : fight.save ? "debuff" : "buff",
+      kind: heals ? "heal" : steadies ? "utility" : fight.damage ? "attack" : fight.save ? "debuff" : "buff",
       actions: count,
     };
     if (range !== undefined) mechanics.range = range === "self" ? 0 : range === "touch" ? 5 : range;
@@ -2875,7 +2888,9 @@ export function spellMechanics(spell) {
           ? { shape: "burst", size: area.size, around: true }
           : { shape: area.shape, size: area.size };
     if (range === "self" && !area) mechanics.targets = "self";
-    else if (heals || (fight.temporary && !fight.damage)) mechanics.targets = "ally";
+    else if (heals || steadies || (fight.temporary && !fight.damage)) mechanics.targets = "ally";
+    if (steadies) mechanics.stabilizes = true;
+    if (heals && fight.sparesWounded) mechanics.sparesWounded = true;
     const damage = atActions(fight.damage, count);
     const amount = heals ? atActions(fight.heal, count) : damage?.[0];
     if (amount) mechanics.amount = { dice: amount.dice, flat: amount.flat };
@@ -3513,6 +3528,7 @@ const ITEM_KEYS = new Set([
   "service",
   "requires",
   "worn",
+  "carried",
   "summary",
 ]);
 const ITEM_HELPER_STATS = new Set(["category_neg", "strength_neg", "speed_relief"]);
@@ -3540,6 +3556,7 @@ function itemEntry(source, where, items, raised) {
     service,
     requires,
     worn,
+    carried,
     summary,
   } = source;
   const named = (list, value) => (list ?? []).some((each) => each.id === value);
@@ -3579,8 +3596,8 @@ function itemEntry(source, where, items, raised) {
   if (!items.currencies.some((family) => family.units.some((unit) => unit.id === cost.unit)))
     throw new Error(`${where} has an unknown coin unit "${cost.unit}"`);
   if (service !== undefined && service !== true) throw new Error(`${where}: service is true or left out`);
-  if (service && (slots || stack !== undefined || requires || worn))
-    throw new Error(`${where} is a service, which takes no slots, stack, requires or worn`);
+  if (service && (slots || stack !== undefined || requires || worn || carried))
+    throw new Error(`${where} is a service, which takes no slots, stack, requires, worn or carried`);
   if (typeof summary !== "string" || !summary.trim()) throw new Error(`${where} needs a summary`);
   if (summary.length > SUMMARY_MAX)
     throw new Error(`${where}'s summary is ${summary.length} characters, over ${SUMMARY_MAX}`);
@@ -3621,6 +3638,7 @@ function itemEntry(source, where, items, raised) {
       ...(service ? { service } : {}),
       ...(requires !== undefined ? { requires } : {}),
       ...(worn !== undefined ? { worn } : {}),
+      ...(carried !== undefined ? { carried } : {}),
       ...(use ? { use } : {}),
     },
   };

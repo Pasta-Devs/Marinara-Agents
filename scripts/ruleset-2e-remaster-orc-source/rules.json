@@ -1190,6 +1190,97 @@
         "section": "health"
       },
       {
+        "$comment": "Diehard, by the feat's own row or a hold-scarred orc's Scarred row, so a character made before this value existed has it too.",
+        "id": "diehard_rows",
+        "label": "Diehard rows",
+        "op": "sum",
+        "of": [
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Diehard" } } },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Scarred" } } }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "diehard_held",
+        "label": "Has Diehard",
+        "op": "min",
+        "of": [{ "const": 1 }, { "derived": "diehard_rows" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "The dying value that kills, before doomed lowers it.",
+        "id": "dies_at",
+        "label": "Dies at dying",
+        "op": "sum",
+        "of": [{ "const": 4 }, { "derived": "diehard_held" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "defy_death_held",
+        "label": "Has Defy Death",
+        "op": "min",
+        "of": [
+          { "const": 1 },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Defy Death" } } }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "The recovery DC before dying is counted in: 10, or 9 with Toughness, Mountain's Stoutness or Defy Death. Toughness makes Mountain's Stoutness 6 and Defy Death 8, and the lower of the two counts.",
+        "id": "recovery_toughness",
+        "label": "Recovery DC from Toughness",
+        "op": "multiply",
+        "of": [{ "const": -1 }, { "field": "feat_toughness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_defy_death",
+        "label": "Recovery DC from Defy Death",
+        "op": "multiply",
+        "of": [{ "const": -1 }, { "derived": "defy_death_held" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_stoutness",
+        "label": "Recovery DC from Mountain's Stoutness",
+        "op": "multiply",
+        "of": [{ "const": -1 }, { "field": "feat_mountains_stoutness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_stoutness_toughness",
+        "label": "Recovery DC from both",
+        "op": "multiply",
+        "of": [{ "const": -2 }, { "field": "feat_mountains_stoutness" }, { "field": "feat_toughness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_dc_defy_death",
+        "label": "Recovery DC by Defy Death",
+        "op": "sum",
+        "of": [{ "const": 10 }, { "derived": "recovery_toughness" }, { "derived": "recovery_defy_death" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_dc_stoutness",
+        "label": "Recovery DC by Mountain's Stoutness",
+        "op": "sum",
+        "of": [
+          { "const": 10 },
+          { "derived": "recovery_toughness" },
+          { "derived": "recovery_stoutness" },
+          { "derived": "recovery_stoutness_toughness" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_dc",
+        "label": "Recovery DC before dying",
+        "op": "min",
+        "of": [{ "derived": "recovery_dc_defy_death" }, { "derived": "recovery_dc_stoutness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "rest_con",
         "label": "Rest Constitution",
         "op": "max",
@@ -1937,8 +2028,8 @@
       ],
       "tracks": [
         { "id": "dying", "label": "Dying", "min": 0, "max": 5 },
-        { "id": "wounded", "label": "Wounded", "min": 0, "max": 3 },
-        { "id": "doomed", "label": "Doomed", "min": 0, "max": 3 }
+        { "id": "wounded", "label": "Wounded", "min": 0, "max": 4 },
+        { "id": "doomed", "label": "Doomed", "min": 0, "max": 5 }
       ],
       "conditions": [
         { "id": "off_guard", "label": "Off-guard" },
@@ -1967,7 +2058,9 @@
         { "id": "hunted", "label": "Hunted", "pickable": false },
         { "id": "precision_1", "label": "Precision", "pickable": false },
         { "id": "precision_2", "label": "Precision (11th level)", "pickable": false },
-        { "id": "precision_3", "label": "Precision (19th level)", "pickable": false }
+        { "id": "precision_3", "label": "Precision (19th level)", "pickable": false },
+        { "id": "healers_toolkit", "label": "Healer's toolkit", "pickable": false },
+        { "id": "healers_toolkit_expanded", "label": "Healer's toolkit (expanded)", "pickable": false }
       ]
     },
     "builder": {
@@ -2465,12 +2558,31 @@
       {
         "condition": "precision_3",
         "modifiers": [{ "to": "damage", "dice": "1d8", "targetHoldsFromSelf": ["hunted"], "oncePer": "own-turn" }]
+      },
+      { "condition": "healers_toolkit" },
+      {
+        "condition": "healers_toolkit_expanded",
+        "modifiers": [{ "to": "checks", "skills": ["medicine"], "flat": 1, "kind": "item" }]
       }
     ],
+    "dying": {
+      "kind": "value",
+      "track": "dying",
+      "wounded": "wounded",
+      "doomed": "doomed",
+      "diesAt": { "derived": "dies_at" },
+      "down": { "normal": 1, "critical": 2 },
+      "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": { "derived": "recovery_dc" } },
+      "damageWhileDown": { "normal": 1, "critical": 2 },
+      "condition": "unconscious",
+      "movesInitiative": true,
+      "rescue": { "pool": "hero_points" }
+    },
     "checks": [
       { "id": "athletics", "label": "Athletics", "value": { "skillMod": "athletics" } },
       { "id": "acrobatics", "label": "Acrobatics", "value": { "skillMod": "acrobatics" } },
-      { "id": "intimidation", "label": "Intimidation", "value": { "skillMod": "intimidation" } }
+      { "id": "intimidation", "label": "Intimidation", "value": { "skillMod": "intimidation" } },
+      { "id": "medicine", "label": "Medicine", "value": { "skillMod": "medicine" } }
     ],
     "contests": [
       {
@@ -2534,6 +2646,19 @@
         "defenderDc": { "save": "will" },
         "onWin": { "applies": [{ "condition": "frightened", "value": 1 }] },
         "onCriticalWin": { "applies": [{ "condition": "frightened", "value": 2 }] }
+      },
+      {
+        "id": "first_aid",
+        "label": "Administer First Aid",
+        "budget": "actions",
+        "actions": 2,
+        "attacker": { "checks": ["medicine"] },
+        "targets": "ally",
+        "targetDying": true,
+        "recoveryDc": 5,
+        "actorHolds": ["healers_toolkit"],
+        "onWin": { "stabilizes": true },
+        "onCriticalLoss": { "raisesDying": 1 }
       }
     ]
   },

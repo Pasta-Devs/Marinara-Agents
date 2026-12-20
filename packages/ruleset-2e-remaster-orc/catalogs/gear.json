@@ -448,13 +448,23 @@
     },
     {
       "id": "healers-toolkit",
-      "item": { "category": "tool", "cost": { "amount": 5, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "item": {
+        "carried": { "keepsOn": ["healers_toolkit"] },
+        "category": "tool",
+        "cost": { "amount": 5, "unit": "gp" },
+        "stats": { "bulk": 1 }
+      },
       "label": "Healer's Toolkit",
       "summary": "Bandages, herbs and suturing tools. Medicine work on first aid, disease, poison and wounds needs them. Drawn as part of using it when worn; one hand worn, two held."
     },
     {
       "id": "healers-toolkit-expanded",
-      "item": { "category": "tool", "cost": { "amount": 50, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "item": {
+        "carried": { "keepsOn": ["healers_toolkit", "healers_toolkit_expanded"] },
+        "category": "tool",
+        "cost": { "amount": 50, "unit": "gp" },
+        "stats": { "bulk": 1 }
+      },
       "label": "Healer's Toolkit (Expanded)",
       "summary": "A fuller healer's kit that adds a +1 item bonus to those Medicine checks."
     },

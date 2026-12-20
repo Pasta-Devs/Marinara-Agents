@@ -436,6 +436,7 @@
       "targets": { "1": 1, "2": 2, "3": 3 },
       "heal": { "dice": "3d6" },
       "vs": "living",
+      "sparesWounded": true,
       "heightened": { "every": 1, "add": { "heal": { "dice": "1d6" } } }
     }
   },
