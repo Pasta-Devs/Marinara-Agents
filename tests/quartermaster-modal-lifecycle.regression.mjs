@@ -1173,11 +1173,14 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
       (await call("GET", "/inventory/:chatId/:ownerId/export", { params: inv(chatId) })).body,
     importSheet: (chatId, body) => call("POST", "/inventory/:chatId/:ownerId/import", { params: inv(chatId), body }),
     agentContext: (chatId) => agent.prepareContext({ context: { chatId, chatMode: "roleplay" } }),
-    agentTurn: (chatId, data) =>
-      agent.finalizeResult({
+    agentTurn: async (chatId, data) => {
+      const result = await agent.finalizeResult({
         context: { chatId, chatMode: "roleplay" },
         result: { success: true, data: { addItem: [], updateItem: [], removeItem: [], equipOutfit: null, ...data } },
-      }),
+      });
+      await agent.settled();
+      return result;
+    },
     narratorText: async (chatId) =>
       (
         await narrator({
@@ -1285,6 +1288,23 @@ await test("a worn hidden item can be taken off by the agent, but not otherwise 
   assert.equal(after.location, "bag");
   assert.equal(after.hidden, true);
   assert.doesNotMatch(await server.agentContext("chat-2"), /Cloak/);
+});
+
+await test("the tracker reads tags sent back with their brackets", async () => {
+  const server = await startServer();
+  await server.seed("brackets", [
+    { name: "Hat", defaultSlot: "head", location: "equipped:head" },
+    { name: "Rope", location: "bag" },
+  ]);
+  await server.saveOutfit("brackets", { name: "Hat Only" });
+  await server.unequipAll("brackets");
+  await server.agentTurn("brackets", {
+    updateItem: [{ target: "[2]", description: "frayed" }],
+    removeItem: [" [1] "],
+    equipOutfit: "[a]",
+  });
+  assert.equal((await server.item("brackets", "Rope")).description, "frayed");
+  assert.equal(await server.item("brackets", "Hat"), undefined, "removed by its bracketed tag");
 });
 
 await test("an outfit equips its hidden pieces, whoever equips it, and swapping it takes them off", async () => {

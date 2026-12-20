@@ -296,6 +296,18 @@ overwrite an already-released version's artifact file if you forget to bump `VER
   of a persona. In those chats the dock now shows that character's avatar, and outfit portrait
   prompts and Build Wardrobe use the character's name and appearance. "Replace persona's real
   avatar on equip" is greyed out there, since only a persona's avatar can be replaced.
+- **"Replace persona's real avatar on equip" never leaves a broken or stale avatar.** With the same
+  persona in two chats, taking an outfit off in one chat no longer puts back a picture the other
+  chat had already removed, and an avatar you picked yourself while an outfit was worn is kept.
+  Equipping the outfit already worn, accepting a pending change or reverting one item no longer
+  adds a persona version when the avatar stays the same.
+- **The Agent's changes aren't lost when the model writes a tag with its brackets**, as in `"[3]"`
+  or `"[A]"`.
+- **An outfit portrait isn't lost** when replacing it or deleting the outfit doesn't save: the old
+  file is removed only once the sheet is saved.
+- **The Agent finishes within Marinara's time limit.** Each turn saves the sheet first; the
+  appearance macro and the avatar follow right after, so a slow device no longer reports the
+  Agent as failed when its changes were applied.
 
 ### 0.3.2
 - **Build Wardrobe keeps each chat's result apart.** Opening Build Wardrobe in another chat no

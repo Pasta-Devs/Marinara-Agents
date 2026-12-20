@@ -4,6 +4,12 @@
 - Chats where you play a character card instead of a persona show that character's avatar, and
   portrait prompts and Build Wardrobe use its name and appearance. "Replace persona's real avatar
   on equip" is greyed out there.
+- "Replace persona's real avatar on equip" never puts back an avatar another chat removed or undoes
+  one you picked, and no longer adds a persona version when the outfit didn't change.
+- The Agent's changes apply when the model writes tags with brackets ("[3]", "[A]").
+- An outfit portrait is kept when replacing it or deleting its outfit doesn't save.
+- The Agent saves the sheet within Marinara's time limit and updates the appearance and avatar
+  right after, so it is no longer reported as failed on slow devices.
 
 ## 0.3.2 — 2026-12-19
 - Build Wardrobe keeps each chat's waiting result apart, and a review left open while the chat
