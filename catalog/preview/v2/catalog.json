@@ -7,7 +7,7 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 874
+          "minor": 876
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
@@ -15,8 +15,8 @@
         },
         "id": "ruleset-2e-remaster-orc",
         "name": "2e Remaster (ORC)",
-        "version": "0.8.0",
-        "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track; the 8-hour rest and Refocus; the core book's ancestries, heritages, backgrounds and classes, with its ancestry, general, skill and class feats and its spells, focus spells and rituals; its weapons, armor, shields and gear with Armor Class and class kits; a guided builder that makes a character at any level from 1 to 20; and fights by the 2e rules: three actions and a reaction a turn, every weapon a Strike against Armor Class with the multiple attack penalty, conditions with values, and Grapple, Shove, Trip, Escape and Demoralize, with shields, class features such as Reactive Strike and Hunt Prey, and 60 spells of ranks up to 5 cast from the spells a character ticks as prepared. The dying rule is not run in fights yet. This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+        "version": "0.9.0",
+        "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track; the 8-hour rest and Refocus; the core book's ancestries, heritages, backgrounds and classes, with its ancestry, general, skill and class feats and its spells, focus spells and rituals; its weapons, armor, shields and gear with Armor Class and class kits; a guided builder that makes a character at any level from 1 to 20; and fights by the 2e rules: three actions and a reaction a turn, every weapon a Strike against Armor Class with the multiple attack penalty, conditions with values, and Grapple, Shove, Trip, Escape and Demoralize, with shields, class features such as Reactive Strike and Hunt Prey, 61 spells of ranks up to 5 cast from the spells a character ticks as prepared, and dying with recovery checks, First Aid and hero points. This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
         "engine": {
           "min": "2.5.2",
           "maxExclusive": "4.0.0"
@@ -45,8 +45,8 @@
         "files": [
           {
             "path": "ruleset.json",
-            "sha256": "8c754a92dfb5cc96cf973358d9511e88bc708ddbfe9984ba9d5558f91747c889",
-            "bytes": 431476
+            "sha256": "c37d83a39651235e51efc0015148f6e7d2d140d13c4587d3d7aff422923b3ccb",
+            "bytes": 432333
           },
           {
             "path": "catalogs/advancement.json",
@@ -105,9 +105,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.8.0.ruleset.json",
-        "sha256": "bbd184b134a3f51759305279448f42ac15c91c0e51a8f090cf78e32d3322bba5",
-        "bytes": 3503066
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.9.0.ruleset.json",
+        "sha256": "3c552558fb7955be5fcf274ceeee9a996e114dc6d6915a3e14931af74213d8da",
+        "bytes": 3504220
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
     },

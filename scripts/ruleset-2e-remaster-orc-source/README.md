@@ -53,6 +53,8 @@ A spell the fight can cast carries `fight`, its 2e facts in our own small format
 - `persistent`: `{ dice, type }`, recorded and not run; a spell that is only persistent damage stays text. `incapacitation: true` keeps the spell text.
 - `heightened`: `{ every, add }` for Heightened (+N), adding `damage` (one entry, added to the first), `heal`, `temporary` (on a spell with no damage), `targets` or `area` feet every `every` ranks. A spell cast from slots adds them per slot rank above its own; a cantrip or focus spell heightens to `cantrip_rank` and grows only by more of its own dice.
 - `boost`: `{ condition, allies }`, for a cantrip that puts one of the fight's conditions on its caster and up to `allies` creatures it picks (the caster counts) within `range` feet, for `duration` (Courageous Anthem). It needs `actions` (one count), `range` and `duration`, and takes no `area`, `targets`, damage, heal, save, attack or `byDegree`; what the condition does is written in `rules.json`.
+- `stabilizes`: `true`, for a spell that ends dying and does nothing else (Stabilize). It takes one action count, `range` and `targets`, and no other key.
+- `sparesWounded`: `true`, beside `heal`, when a target healed from dying doesn't become more wounded (Rebuke Death).
 - `refuse`: a reason id, for a spell whose main effect the fight can't run as 2e states it. The spell stays text with that reason. Beside it a fight may record only how the spell is cast (`actions`, left out for a spell that can't be cast within a turn: a reaction, or one that takes a minute or longer, `range`, `area`, `targets`, `attack`, `save` and `sustained`), never an effect.
 - `heightenedAt`: `{ "<rank>": { targets?, area?, damage? } }` for Heightened (Xth), recorded and not run: the Engine charges a variant to its parent's slot, so heightening at a set rank is the Game Master's.
 
@@ -62,7 +64,7 @@ The reasons a spell stays text, which `spellMechanics` returns as `text`. `refus
 - `attack-degree`: it puts on conditions by an attack roll's result, and the fight puts them on only by a save.
 - `buff`: a bonus, resistance, form or extra damage for the caster or an ally.
 - `command`: it orders the target what to do.
-- `condition:<id>`: its effect is a condition the fight doesn't run (`dying`, `fascinated` and the like). Also read from `byDegree` when that holds only such conditions.
+- `condition:<id>`: its effect is a condition the fight doesn't run (`fascinated`, `stunned` and the like). Also read from `byDegree` when that holds only such conditions.
 - `counteract`: it counteracts another effect.
 - `fast-healing`: it heals a little each turn.
 - `forced-movement`: it pushes or pulls by distances the fight can't give it.
@@ -99,12 +101,9 @@ Every sentence here is written fresh. Copy no rules text from the book or the Ar
 Rules the Engine's sheet, rest and check format cannot hold yet. Each is written as Game Master text in `rules.json` (`gm` or `gmReference`) instead; MODELING.md will carry this list.
 
 - **Hit points from a night's rest.** A rest step restores a fixed amount or a share of the maximum, never a value off the sheet. The sheet works the amount out as Night's rest healing (`rest_hp`), and the Game Master restores that number.
-- **Recovery checks and other flat checks.** The Engine has no plain d20 roll without a sheet number. A dying character stays dying until an ally heals or stabilises them, or a hero point saves them.
-- **Gaining dying and wounded when knocked out.** Written as a table to pick from: the dying value by wounded, and the critical version.
-- **Doomed lowering the dying value that kills.** The dying track's maximum cannot read another track, so it stays 4 and the Game Master text gives the value that kills at each doomed value.
+- **Recovery checks outside a fight, and other flat checks.** A fight rolls the recovery checks. In the story the Game Master asks for a plain d20 roll and holds it against the recovery DC the sheet shows.
 - **Wounded ending.** Wounded ends with Treat Wounds, or at full hit points after 10 minutes of rest. No rest step clears it, and the Game Master text says when to set it to 0.
-- **Damage while dying.** Raising dying when a dying character is hit is a pick table in the Game Master text.
-- **Hero points.** Rerolling a check and avoiding death are Game Master text; the pool only counts the points.
+- **Hero points.** Rerolling a check is Game Master text. The Engine spends every point itself when dying would kill.
 - **Lore checks.** A Lore row is not rolled as a check; the Game Master calls the closest skill at an easier DC.
 - **Focus pool size and extra slots.** The guided builder writes each caster's slots by level, but the focus pool stays at its 1st-level size, and a wizard's curriculum slot and a cleric's divine font are text on the class.
 - **A negative Intelligence modifier.** It should cost the character a trained skill; the builder's count of extra skills stops at 0, so it never takes one away.
@@ -118,4 +117,4 @@ Rules the Engine's sheet, rest and check format cannot hold yet. Each is written
 - **Repeatable feats.** Each is a fixed number of numbered copies, so it can be taken at most that many times.
 - **Feat steps before the skills step.** The Engine refuses a catalog step after the skills step's Intelligence count, so the feat steps come first; a skill feat whose rank prerequisite the skills step meets is offered once those skills are picked.
 - **Trained-only skill actions.** The Game Master text says an untrained character cannot try them; the sheet does not mark which actions they are.
-- **General feats the Engine can't apply.** Ancestral Paragon's extra ancestry feat, Diehard, Incredible Initiative, Toughness's recovery checks, Fast Recovery's afflictions and Incredible Investiture stay text; MODELING.md says why for each.
+- **General feats the Engine can't apply.** Ancestral Paragon's extra ancestry feat, Incredible Initiative, Fast Recovery's afflictions and Incredible Investiture stay text; MODELING.md says why for each.

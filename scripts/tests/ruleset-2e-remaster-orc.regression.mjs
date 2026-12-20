@@ -362,16 +362,17 @@ try {
   assert.ok(rests.every((each) => each.restore.every((step) => step.track !== "wounded")));
   assert.match(gmReference, /wounded ends only when someone restores the character's hit points with Treat Wounds/u);
   assert.match(gmReference, /back at full hit points and rests for 10 minutes/u);
-  // damage while dying raises dying, more on a critical
-  assert.match(gmReference, /A dying character who takes damage gets worse: dying 1 becomes 2/u);
-  assert.match(
-    gmReference,
-    /critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4; with Diehard, dying 3 or more becomes 5\./u,
-  );
-  // Diehard (a hold-scarred orc) dies at dying 5, so the track and every step reach 5
-  assert.match(gmReference, /dying 3 becomes 4, and with Diehard dying 4 becomes 5\./u);
-  assert.match(gmReference, /with Diehard, wounded 3 gives dying 5\./u);
-  assert.match(gmReference, /DC 19 at dying 4, DC 20 at dying 5\)/u);
+  // the Engine moves dying and wounded, so the Game Master is told not to, and is given what it leaves out
+  assert.match(gmReference, /Never move dying or wounded yourself after damage or healing/u);
+  assert.match(gmReference, /roll a plain 1d20 with the dice command/u);
+  // the Engine refuses a ruleset whose Game Master text holds a square bracket
+  for (const text of [gm.checkGuidance, gm.sheetGuidance, gmReference]) assert.doesNotMatch(text, /[[\]]/u);
+  assert.match(gmReference, /7 needs 12, .*14 needs 19\./u);
+  for (const rule of [/double a character's maximum hit points/u, /nonlethal/u, /Orc Ferocity/u, /Breath of Life/u])
+    assert.match(gmReference, rule);
+  assert.doesNotMatch(gmReference, /wounded 0 gives dying 1|dying 1 becomes/u);
+  assert.match(gm.sheetGuidance, /Engine spends every hero point they have when dying would kill them/u);
+  assert.doesNotMatch(definition.coverage.summary, /no dying/u);
   assert.deepEqual(rest("refocus"), [{ pool: "focus_points", by: { const: 1 } }]);
 
   // Game Master reference: the DC-by-level table, each level's adjusted DCs written out to pick from
@@ -8094,7 +8095,8 @@ try {
         .slice(zero, zero + 4)
         .join(" ");
       assert.doesNotMatch(entry, /Nothing in a fight\s+heals yet/u);
-      assert.match(entry, /wounded/u);
+      assert.match(entry, /is dying/u);
+      assert.match(modeling, /^### Dying$/mu);
     }
     // cantrips and focus spells heighten to half the level, rounded up
     for (const [level, rank] of [
@@ -8861,15 +8863,16 @@ try {
   // the package asks for the Capability API its keys need: takesAll (1.766), unansweredAtDefault (1.788), items (1.791),
   // condition values and kinds (1.860), contests against the target's own DC (1.862), the threat scale's wildLevels
   // (1.863), walking that costs an action (1.864), and a spell list closed to invented opponents and extra
-  // targets every few ranks (1.874)
+  // targets every few ranks (1.874), dying as a value (1.875), and First Aid, hero point rescue, Stabilize and wounded
+  // spared (1.876)
   const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
-  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 874 });
+  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 876 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
   // (the first release shipped version 1); the sheet layout is at 3: the first migration ticks a sheet's old focus
   // rows Prepared and marks every old spell row as not from a bard's repertoire, and the second renames a fighter's old
   // Shield Block text row, which would share its name with the feat's row and leave the fight offering neither
-  assert.equal(definition.version, 8);
+  assert.equal(definition.version, 9);
   assert.equal(definition.sheet.version, 3);
   assert.deepEqual(
     definition.sheet.migrations.map(({ from, steps }) => [from, steps.map((step) => step.setColumn)]),
