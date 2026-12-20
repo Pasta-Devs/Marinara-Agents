@@ -746,3 +746,53 @@ test("two chats sharing a persona restore its original avatar after a rejected e
     await rm(dataDir, { recursive: true, force: true });
   }
 });
+for (const [reason, patch, status] of [
+  ["a sheet conflict", {}, 409],
+  ["an invalid image connection", { imageConnectionId: 7 }, 400],
+]) {
+  test(`a second chat cannot take over the shared persona's avatar after ${reason}`, async () => {
+    const { dataDir } = await legacyDataFolder();
+    try {
+      const files = fakeFiles(dataDir);
+      const media = fakeMedia();
+      const original = "/api/avatars/file/aria.png";
+      const persona = { avatarPath: original };
+      const sheet = {
+        replaceRealAvatarOnEquip: false,
+        items: [{ id: "hat", name: "Hat", location: "equipped:head", defaultSlot: "head" }],
+        outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel.png" }],
+      };
+      const chats = ["one", "two"];
+      const qm = await startQuartermaster({
+        files,
+        media,
+        inventory: { "one:persona": sheet, "two:persona": sheet },
+        chats: Object.fromEntries(chats.map((id) => [id, { id, personaId: "aria", metadata: {} }])),
+        resources: {
+          listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
+          updatePersona: async (_id, change) => Object.assign(persona, change),
+        },
+        acceptUpdate: (doc) => status !== 409 || doc.id !== "two:persona",
+      });
+      for (const id of chats) await files.write("portraits/" + id + "/travel.png", id);
+      const settings = (chatId, body) =>
+        qm.call("PATCH", "/inventory/:chatId/:ownerId/settings", { chatId, ownerId: "persona" }, body);
+      assert.equal((await settings("one", { replaceRealAvatarOnEquip: true })).status, 200);
+      const firstPortrait = persona.avatarPath;
+      assert.equal(media.saved.get(firstPortrait), "one");
+
+      const rejected = await settings("two", { replaceRealAvatarOnEquip: true, ...patch });
+      assert.equal(rejected.status, status);
+      assert.equal(qm.documents.get("two:persona").data.replaceRealAvatarOnEquip, false);
+      assert.equal(persona.avatarPath, firstPortrait, "the first chat still owns the avatar");
+      assert.equal(media.saved.get(firstPortrait), "one");
+      assert.equal((await settings("one", { replaceRealAvatarOnEquip: false })).status, 200);
+      assert.equal(persona.avatarPath, original);
+      assert.equal(media.saved.size, 0);
+      assert.deepEqual(await files.list("avatar-copies/"), []);
+      qm.release();
+    } finally {
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
+}
