@@ -1295,13 +1295,27 @@ await test("the tracker reads tags sent back with their brackets", async () => {
   ]);
   await server.saveOutfit("brackets", { name: "Hat Only" });
   await server.unequipAll("brackets");
-  await server.agentTurn("brackets", {
-    updateItem: [{ target: "[2]", description: "frayed" }],
-    removeItem: [" [1] "],
-    equipOutfit: "[a]",
-  });
+  await server.agentTurn("brackets", { updateItem: [{ target: "[2]", description: "frayed" }], equipOutfit: "[a]" });
   assert.equal((await server.item("brackets", "Rope")).description, "frayed");
+  assert.equal((await server.item("brackets", "Hat")).location, "equipped:head", "the bracketed outfit is worn");
+  await server.agentTurn("brackets", { removeItem: [" [1] "] });
   assert.equal(await server.item("brackets", "Hat"), undefined, "removed by its bracketed tag");
+});
+
+await test("a tag names what the tracker was shown, even after the dock changed the sheet", async () => {
+  const server = await startServer();
+  const items = await server.seed("shown", [
+    { name: "Apple", location: "bag" },
+    { name: "Bread", location: "bag" },
+    { name: "Cheese", location: "bag" },
+  ]);
+  assert.match(await server.agentContext("shown"), /\[2\] Bread/);
+  // The user deletes Apple while the model is answering, so Bread and Cheese move up a place.
+  await server.deleteItem("shown", items.Apple.id);
+  await server.agentTurn("shown", { updateItem: [{ target: 2, description: "stale" }], removeItem: [1] });
+  assert.equal((await server.item("shown", "Bread")).description, "stale", "[2] is still Bread");
+  assert.notEqual((await server.item("shown", "Cheese"))?.description, "stale");
+  assert.ok(await server.item("shown", "Cheese"), "[1] was Apple, already gone, so nothing else is removed");
 });
 
 await test("an outfit equips its hidden pieces, whoever equips it, and swapping it takes them off", async () => {

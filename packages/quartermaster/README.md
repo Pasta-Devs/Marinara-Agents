@@ -291,6 +291,12 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
+### 0.3.4
+- **The Agent changes the item it was shown.** Items and outfits are tagged by their place in the
+  list the Agent reads. If you deleted or added something in the dock while it was answering, a
+  tag could land on a different item. Tags now name the items the Agent was shown, and a change
+  aimed at one you deleted meanwhile is skipped.
+
 ### 0.3.3
 - **Chats where you play a character card work.** Marinara lets you play a character card in place
   of a persona. In those chats the dock now shows that character's avatar, and outfit portrait

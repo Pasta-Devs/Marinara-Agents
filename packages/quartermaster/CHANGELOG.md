@@ -1,5 +1,9 @@
 # Quartermaster changelog
 
+## 0.3.4 — 2026-12-20
+- The Agent's changes land on the items and outfits it was shown, even if you changed the sheet
+  while it answered; a change aimed at one you deleted meanwhile is skipped.
+
 ## 0.3.3 — 2026-12-20
 - Chats where you play a character card instead of a persona show that character's avatar, and
   portrait prompts and Build Wardrobe use its name and appearance. "Replace persona's real avatar

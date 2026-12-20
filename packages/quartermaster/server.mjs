@@ -1558,7 +1558,11 @@ function applyAgentItemChange(state, item, change, ctx) {
 // more: only an explicit "removeItem" entry removes anything.
 // `syncAvatar(state, outfit)` moves the persona avatar to the outfit now worn
 // when this turn changes which one that is (syncRealAvatarForOutfit).
-async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, data, logger, syncAvatar) {
+// `shown` is { itemIds, outfitIds }: the items and outfits prepareContext
+// listed for this turn, in tag order, so a tag names what the model was shown
+// even if the dock changed the sheet while it answered. Without it the tags
+// follow the sheet as it is now.
+async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, data, logger, syncAvatar, shown) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return;
 
   const addEntries = Array.isArray(data.addItem) ? data.addItem : [];
@@ -1591,17 +1595,27 @@ async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, 
     outfits: state.outfits.map((savedOutfit) => ({ ...savedOutfit, slots: { ...savedOutfit.slots } })),
   };
 
-  // Tag maps built from the same visible-to-the-agent lists, in their stored
-  // (never re-sorted) order — must match formatAgentRuntimeContext's own
-  // assignment exactly, which it does as long as nothing mutates
-  // state.items/state.outfits between this turn's prepareContext and
-  // finalizeResult (true: the agent-runtime service below only reads/writes
-  // through this same store, and one pipeline turn never interleaves with
-  // another). Hidden items/outfits get no tag, so the agent can't target them.
-  const itemByTag = new Map(agentVisibleItems(state).map((item, index) => [index + 1, item]));
-  const outfitByTag = new Map(
-    agentVisibleOutfits(state).map((savedOutfit, index) => [qmOutfitTagLetter(index), savedOutfit]),
-  );
+  // Tag maps, in formatAgentRuntimeContext's order. With `shown`, each tag
+  // names the item or outfit the model was shown; one since deleted or hidden
+  // has no tag, so a change aimed at it is skipped rather than landing on
+  // whatever took its place. Hidden items/outfits get no tag, so the agent
+  // can't target them.
+  const visibleItems = agentVisibleItems(state);
+  const visibleOutfits = agentVisibleOutfits(state);
+  const byShownIds = (ids, list, tagOf) => {
+    const map = new Map();
+    ids.forEach((id, index) => {
+      const entry = list.find((candidate) => candidate.id === id);
+      if (entry) map.set(tagOf(index), entry);
+    });
+    return map;
+  };
+  const itemByTag = shown
+    ? byShownIds(shown.itemIds, visibleItems, (index) => index + 1)
+    : new Map(visibleItems.map((item, index) => [index + 1, item]));
+  const outfitByTag = shown
+    ? byShownIds(shown.outfitIds, visibleOutfits, qmOutfitTagLetter)
+    : new Map(visibleOutfits.map((savedOutfit, index) => [qmOutfitTagLetter(index), savedOutfit]));
 
   // The context shows tags as [3] and [A], and models often send them back
   // with the brackets ("[3]", " [a] "), so those are read the same.
@@ -2194,13 +2208,22 @@ export async function activate({ api }) {
   // prompt template) — sourced from our own canonical store rather than
   // depending on the engine's generic committed-tracker-state carryback,
   // which isn't confirmed to apply to third-party packages.
+  // What prepareContext showed the tracker in each chat, for its finalizeResult.
+  const shownToTracker = new Map();
+
   const releaseAgentRuntime = api.registerService(`agent-runtime:${PACKAGE_ID}`, {
     async prepareContext({ context }) {
       if (context.chatMode !== "roleplay") return null;
       const state = await loadInventoryState(documents, context.chatId, QM_TRACKER_OWNER_ID);
+      const items = agentVisibleItems(state);
+      const outfits = agentVisibleOutfits(state);
+      shownToTracker.set(context.chatId, {
+        itemIds: items.map((item) => item.id),
+        outfitIds: outfits.map((outfit) => outfit.id),
+      });
       return formatAgentRuntimeContext(
-        agentVisibleItems(state),
-        agentVisibleOutfits(state).map((outfit) => outfit.name),
+        items,
+        outfits.map((outfit) => outfit.name),
       );
     },
     async finalizeResult({ context, result }) {
@@ -2214,7 +2237,9 @@ export async function activate({ api }) {
             result.data,
             logger,
             (state, outfit) => syncRealAvatarForOutfit(persistence, resources, storage, context.chatId, state, outfit),
+            shownToTracker.get(context.chatId),
           );
+          shownToTracker.delete(context.chatId);
         } catch (error) {
           // A bad or malformed turn must never break generation — the next
           // turn's full-snapshot output self-corrects, same as every other
