@@ -249,6 +249,10 @@ persona's *real* avatar elsewhere in Marinara.
 It works only when the chat's player is a persona. In a chat where you play a character card, the
 setting can't be turned on and the character's avatar is never changed.
 
+Quartermaster records each avatar copy in its package folder until the next swap removes
+the copy. If the outfit fails to save after the avatar changes, you still see a warning
+even if you switched chats. Check the persona from the original chat.
+
 ## Planned
 
 - **Party / multi-character support** — persona-only today; the storage layer's already built to
@@ -290,6 +294,13 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.5
+- Overlapping tracker replies now use the items and outfits each request saw. A malformed tag
+  like `[1] [2]` can no longer remove item 12.
+- If the sheet rejects a portrait replacement or outfit deletion, chat keeps the saved
+  appearance. The dock warns you if your persona's avatar already changed. Reload Marinara
+  and check the avatar before trying again.
 
 ### 0.3.4
 - **The Agent changes the item it was shown.** Items and outfits are tagged by their place in the

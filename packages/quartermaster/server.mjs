@@ -1183,13 +1183,7 @@ function qmNormalizeMatchKey(name) {
   return typeof name === "string" ? name.trim().toLowerCase().replace(/[-_\s]+/g, "") : "";
 }
 
-// Base-26 letter tag for outfits (A, B, ... Z, AA, AB, ...) -- shared between
-// formatAgentRuntimeContext (assigning the tag the model sees) and
-// reconcileTrackerOutput (resolving the model's returned tag back to a real
-// outfit). Both sides must stay in lockstep with the plain array order of
-// state.outfits -- never a re-sorted view -- since they read the exact same
-// array within one pipeline turn (see the agent-runtime service comment
-// below for why nothing can mutate it in between).
+// A, B, ... Z, AA, AB, ... in the order shown to this turn.
 function qmOutfitTagLetter(index) {
   let n = index;
   let letters = "";
@@ -1200,22 +1194,8 @@ function qmOutfitTagLetter(index) {
   return letters;
 }
 
-// The tracker agent's own <agent_runtime_context> — plain dash-list text
-// instead of a JSON object. A returned object gets JSON.stringify'd and
-// HTML-entity-escaped by the engine when it's embedded into the prompt
-// (confirmed by reading it back from a live debug log — a wall of `&quot;`),
-// which burns tokens and is harder for the model to scan than a flat list.
-// Matches the plain-list style the built-in Background agent's own
-// <available_backgrounds> block uses for the same reason.
-//
-// Each item/outfit carries a bracketed tag ([1], [2]... / [A], [B]...) so
-// the model can target an EXISTING one exactly, instead of having to retype
-// its name closely enough for qmNormalizeMatchKey to fuzzy-match it back —
-// a wrong or slightly-off retyped name under a targeted-update scheme risks
-// silently mutating the wrong item, where a garbled tag just fails to match
-// anything. Tags are plain array-index based (item N -> index N-1, outfit
-// letter -> qmOutfitTagLetter(index)) -- reconcileTrackerOutput rebuilds the
-// identical mapping from the same freshly-loaded arrays to resolve them.
+// The prompt gets one flat list. The runtime keeps the IDs separately
+// so later dock edits cannot change which item or outfit a tag denotes.
 function formatAgentRuntimeContext(items, outfitNames) {
   const lines = ["Items:"];
   if (items.length === 0) {
@@ -1558,10 +1538,7 @@ function applyAgentItemChange(state, item, change, ctx) {
 // more: only an explicit "removeItem" entry removes anything.
 // `syncAvatar(state, outfit)` moves the persona avatar to the outfit now worn
 // when this turn changes which one that is (syncRealAvatarForOutfit).
-// `shown` is { itemIds, outfitIds }: the items and outfits prepareContext
-// listed for this turn, in tag order, so a tag names what the model was shown
-// even if the dock changed the sheet while it answered. Without it the tags
-// follow the sheet as it is now.
+// Each tag refers to the visible item or outfit from this specific turn.
 async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, data, logger, syncAvatar, shown) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return;
 
@@ -1582,7 +1559,12 @@ async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, 
     return;
   }
 
-  const state = await loadInventoryState(documents, chatId, ownerId);
+  if (shown?.chatId !== chatId && (updateEntries.length || removeEntries.length || data.equipOutfit != null)) {
+    logger?.warn("[quartermaster] no matching tracker context for these tags -- skipping turn");
+    return;
+  }
+  const doc = await loadInventoryDoc(documents, chatId, ownerId);
+  const state = inventoryStateFromDoc(doc);
   const wornBefore = activeOutfit(state)?.id ?? null;
 
   // Snapshot exactly as this turn found it, before any of this turn's own
@@ -1595,31 +1577,27 @@ async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, 
     outfits: state.outfits.map((savedOutfit) => ({ ...savedOutfit, slots: { ...savedOutfit.slots } })),
   };
 
-  // Tag maps, in formatAgentRuntimeContext's order. With `shown`, each tag
-  // names the item or outfit the model was shown; one since deleted or hidden
-  // has no tag, so a change aimed at it is skipped rather than landing on
-  // whatever took its place. Hidden items/outfits get no tag, so the agent
-  // can't target them.
-  const visibleItems = agentVisibleItems(state);
-  const visibleOutfits = agentVisibleOutfits(state);
+  // Keep the original positions, but skip entries hidden or removed since.
   const byShownIds = (ids, list, tagOf) => {
+    const visible = new Map(list.map((entry) => [entry.id, entry]));
     const map = new Map();
     ids.forEach((id, index) => {
-      const entry = list.find((candidate) => candidate.id === id);
+      const entry = visible.get(id);
       if (entry) map.set(tagOf(index), entry);
     });
     return map;
   };
-  const itemByTag = shown
-    ? byShownIds(shown.itemIds, visibleItems, (index) => index + 1)
-    : new Map(visibleItems.map((item, index) => [index + 1, item]));
-  const outfitByTag = shown
-    ? byShownIds(shown.outfitIds, visibleOutfits, qmOutfitTagLetter)
-    : new Map(visibleOutfits.map((savedOutfit, index) => [qmOutfitTagLetter(index), savedOutfit]));
+  const itemByTag = byShownIds(shown?.itemIds ?? [], agentVisibleItems(state), (index) => index + 1);
+  const outfitByTag = byShownIds(shown?.outfitIds ?? [], agentVisibleOutfits(state), qmOutfitTagLetter);
 
   // The context shows tags as [3] and [A], and models often send them back
   // with the brackets ("[3]", " [a] "), so those are read the same.
-  const bareTag = (tag) => String(tag).replace(/[[\]\s]/gu, "");
+  const bareTag = (tag) => {
+    if (typeof tag !== "string" && typeof tag !== "number") return "";
+    const text = String(tag).trim();
+    const value = text.startsWith("[") && text.endsWith("]") ? text.slice(1, -1).trim() : text;
+    return /^(?:[0-9]+|[A-Za-z]+)$/u.test(value) ? value : "";
+  };
   let outfit = null;
   if (data.equipOutfit !== null && data.equipOutfit !== undefined) {
     outfit = outfitByTag.get(bareTag(data.equipOutfit).toUpperCase()) || null;
@@ -1754,7 +1732,9 @@ async function reconcileTrackerOutput(documents, persistState, chatId, ownerId, 
 
   const worn = activeOutfit(state);
   if ((worn?.id ?? null) !== wornBefore) await syncAvatar?.(state, worn);
-  await persistState(chatId, ownerId, state);
+  if (!(await persistState(chatId, ownerId, state, doc))) {
+    logger?.warn("[quartermaster] inventory changed during tracker finalization -- skipped sheet update");
+  }
 }
 
 // The narrator-facing summary — deliberately separate from
@@ -1863,7 +1843,10 @@ async function loadInventoryDoc(documents, chatId, ownerId) {
 }
 
 async function loadInventoryState(documents, chatId, ownerId) {
-  const doc = await loadInventoryDoc(documents, chatId, ownerId);
+  return inventoryStateFromDoc(await loadInventoryDoc(documents, chatId, ownerId));
+}
+
+function inventoryStateFromDoc(doc) {
   const outfits = Array.isArray(doc?.data?.outfits) ? doc.data.outfits : [];
   return {
     items: Array.isArray(doc?.data?.items) ? doc.data.items : [],
@@ -2018,44 +2001,71 @@ async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
 // Mutates `state` (originalAvatarCaptured/originalPersonaAvatarPath/
 // lastAvatarNpcFile) — caller is responsible for persisting it afterward,
 // same as every other state-mutating helper in this file. `storage` is
-// { files: api.files, media: api.media }.
-async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit) {
-  if (!state.replaceRealAvatarOnEquip) return;
-  // Only a persona's avatar can be changed: a played Characters card is left alone.
-  const player = chatPlayer(await persistence.getChat(chatId));
-  const personaId = player?.library === "persona" ? player.id : null;
-  if (!personaId) return;
-
-  if (!state.originalAvatarCaptured) {
+// { files: api.files, media: api.media }. Returns true only after a persona write.
+async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit, disabling = false) {
+  if (!state.replaceRealAvatarOnEquip) return false;
+  return persistence.withChatLock(chatId, async () => {
+    const player = chatPlayer(await persistence.getChat(chatId));
+    if (player?.library !== "persona" || !player.id) return false;
+    const personaId = player.id;
     const [persona] = await resources.listPersonas([personaId]);
-    const currentAvatarPath =
-      persona?.data && typeof persona.data.avatarPath === "string" ? persona.data.avatarPath : null;
-    state.originalPersonaAvatarPath = currentAvatarPath;
-    state.originalAvatarCaptured = true;
-  }
+    const current = typeof persona?.data?.avatarPath === "string" ? persona.data.avatarPath : null;
 
-  // A portrait whose file can't be read counts as no portrait: the persona's
-  // own avatar comes back rather than a stale one.
-  const bytes = outfit?.portraitFile
-    ? await storage.files.read(portraitPath(chatId, outfit.portraitFile)).catch(() => null)
-    : null;
-  // The new avatar goes in before the old copy is removed, so the persona
-  // never points at a removed file.
-  const previousCopy = state.lastAvatarNpcFile;
-  if (bytes) {
-    const avatarPath = await storage.media.saveChatAvatar(chatId, bytes);
+    // The persona and the sheet save independently. Remember each copy before
+    // publishing it so the next swap can retire it even after a sheet conflict
+    // and restart. Serialize the swap so another writer can't retire it early.
+    const { files, media } = storage;
+    const folder = `avatar-copies/chat-${encodeURIComponent(chatId)}/persona-${encodeURIComponent(personaId)}/`;
+    const copyName = /^quartermaster_[0-9a-f]{32}\.(?:png|jpg|webp|gif|avif)$/u;
+    const record = (file) => folder + file + ".json";
+    const copies = new Set();
+    for (const entry of await files.list(folder)) {
+      if (!entry.path.endsWith(".json")) continue;
+      const file = entry.path.slice(folder.length, -5);
+      if (copyName.test(file)) copies.add(file);
+    }
+    const held = [...copies].find((file) => chatAvatarUrl(chatId, file) === current);
+    if (held || !state.originalAvatarCaptured) {
+      if (disabling && copies.size === 0) return false;
+      const original = held ? JSON.parse((await files.readText(record(held))) ?? "") : current;
+      if (original !== null && typeof original !== "string") throw new Error("Invalid saved avatar path");
+      state.originalPersonaAvatarPath = original;
+      state.originalAvatarCaptured = true;
+    }
+
+    // Before 0.3.5, the only record was in the sheet. Use it only for the
+    // copy this persona is still wearing. Engine enforces media ownership.
+    const previous = state.lastAvatarNpcFile;
+    if (previous && copyName.test(previous) && current === chatAvatarUrl(chatId, previous)) copies.add(previous);
+    const bytes = outfit?.portraitFile
+      ? await files.read(portraitPath(chatId, outfit.portraitFile)).catch(() => null)
+      : null;
+    let avatarPath = state.originalPersonaAvatarPath;
+    let nextCopy = null;
+    if (bytes) {
+      avatarPath = await media.saveChatAvatar(chatId, bytes);
+      nextCopy = avatarPath.slice(avatarPath.lastIndexOf("/") + 1);
+      try {
+        await files.write(record(nextCopy), JSON.stringify(state.originalPersonaAvatarPath));
+      } catch (error) {
+        await media.removeChatAvatar(avatarPath).catch(() => false);
+        throw error;
+      }
+    }
     await resources.updatePersona(personaId, { avatarPath });
-    state.lastAvatarNpcFile = avatarPath.slice(avatarPath.lastIndexOf("/") + 1);
-  } else {
-    await resources.updatePersona(personaId, { avatarPath: state.originalPersonaAvatarPath });
-    state.lastAvatarNpcFile = null;
-  }
-  if (previousCopy && previousCopy !== state.lastAvatarNpcFile) {
-    // Best effort: a copy that's already gone must never fail the request
-    // that's replacing or clearing it. The Engine removes only a copy it saved
-    // for Quartermaster, so one from before 0.3.0 (named qm-…) stays.
-    await storage.media.removeChatAvatar(chatAvatarUrl(chatId, previousCopy)).catch(() => false);
-  }
+    state.lastAvatarNpcFile = nextCopy;
+    for (const file of copies) {
+      const url = chatAvatarUrl(chatId, file);
+      if (url === avatarPath || url === state.originalPersonaAvatarPath) continue;
+      try {
+        await media.removeChatAvatar(url);
+        await removeStoredFile(files, record(file));
+      } catch {
+        // Keep the record for the next avatar change.
+      }
+    }
+    return true;
+  });
 }
 
 // Falls back to a generic label rather than failing the whole prompt-context
@@ -2094,10 +2104,12 @@ async function resolvePersonaWardrobeContext(persistence, resources, chatId) {
   return Object.keys(context).length > 0 ? context : null;
 }
 
-async function saveInventoryState(documents, chatId, ownerId, state) {
+async function saveInventoryState(documents, chatId, ownerId, state, loadedDoc) {
   const id = inventoryDocId(chatId, ownerId);
   const now = new Date().toISOString();
-  const existing = await documents.getById(PACKAGE_ID, id);
+  // A tracker or portrait edit must commit against the version it read,
+  // even if an avatar write gave another edit time to finish.
+  const existing = loadedDoc === undefined ? await documents.getById(PACKAGE_ID, id) : loadedDoc;
   const data = { chatId, ownerId, ...state };
   if (!existing) {
     await documents.create({
@@ -2169,6 +2181,15 @@ async function adoptLegacyPictures(api, logger) {
 
 const json = (body, status = 200) => Response.json(body, { status });
 
+// A persona write has its own permanent version history. A sheet conflict
+// cannot roll it back, so tell both the dock and API callers what survived.
+function outfitConflict(avatarUpdated) {
+  const error = avatarUpdated
+    ? "Your avatar was updated, but the outfit didn't save. Reload Marinara and check your persona's avatar before trying again."
+    : "The sheet changed while saving. Reload Marinara and try again.";
+  return json({ error, avatarUpdated }, 409);
+}
+
 // A JSON body arrives as JSON text; a request without one reads as {}.
 async function readBody(request) {
   const text = await request.text();
@@ -2192,9 +2213,9 @@ export async function activate({ api }) {
   // the appearance macro can never fall out of sync with an equip/outfit/
   // settings change — there's exactly one path to disk, and it's this one.
   // Resolves false when the save didn't land (see saveInventoryState).
-  async function persistState(chatId, ownerId, state) {
-    const saved = await saveInventoryState(documents, chatId, ownerId, state);
-    await syncAppearanceMacro(persistence, chatId, ownerId, state);
+  async function persistState(chatId, ownerId, state, loadedDoc) {
+    const saved = await saveInventoryState(documents, chatId, ownerId, state, loadedDoc);
+    if (saved) await syncAppearanceMacro(persistence, chatId, ownerId, state);
     return saved;
   }
 
@@ -2208,8 +2229,10 @@ export async function activate({ api }) {
   // prompt template) — sourced from our own canonical store rather than
   // depending on the engine's generic committed-tracker-state carryback,
   // which isn't confirmed to apply to third-party packages.
-  // What prepareContext showed the tracker in each chat, for its finalizeResult.
-  const shownToTracker = new Map();
+
+  // The Engine returns this exact object to finalizeResult. Keep IDs out of
+  // the serialized prompt and let abandoned preparations be collected.
+  const shownToTracker = new WeakMap();
 
   const releaseAgentRuntime = api.registerService(`agent-runtime:${PACKAGE_ID}`, {
     async prepareContext({ context }) {
@@ -2217,16 +2240,17 @@ export async function activate({ api }) {
       const state = await loadInventoryState(documents, context.chatId, QM_TRACKER_OWNER_ID);
       const items = agentVisibleItems(state);
       const outfits = agentVisibleOutfits(state);
-      shownToTracker.set(context.chatId, {
+      const prepared = {
+        inventory: formatAgentRuntimeContext(items, outfits.map((outfit) => outfit.name)),
+      };
+      shownToTracker.set(prepared, {
+        chatId: context.chatId,
         itemIds: items.map((item) => item.id),
         outfitIds: outfits.map((outfit) => outfit.id),
       });
-      return formatAgentRuntimeContext(
-        items,
-        outfits.map((outfit) => outfit.name),
-      );
+      return prepared;
     },
-    async finalizeResult({ context, result }) {
+    async finalizeResult({ context, preparedContext, result }) {
       if (context.chatMode === "roleplay" && result?.success && result.data && typeof result.data === "object") {
         try {
           await reconcileTrackerOutput(
@@ -2237,9 +2261,8 @@ export async function activate({ api }) {
             result.data,
             logger,
             (state, outfit) => syncRealAvatarForOutfit(persistence, resources, storage, context.chatId, state, outfit),
-            shownToTracker.get(context.chatId),
+            shownToTracker.get(preparedContext),
           );
-          shownToTracker.delete(context.chatId);
         } catch (error) {
           // A bad or malformed turn must never break generation — the next
           // turn's full-snapshot output self-corrects, same as every other
@@ -2957,19 +2980,19 @@ export async function activate({ api }) {
 
       route("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId", async (request, { params }) => {
         const { chatId, ownerId, outfitId } = params;
-        const state = await loadInventoryState(documents, chatId, ownerId);
+        const doc = await loadInventoryDoc(documents, chatId, ownerId);
+        const state = inventoryStateFromDoc(doc);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
         if (!outfit) return json({ error: "Outfit not found" }, 404);
         const wasActive = activeOutfit(state) === outfit;
         state.outfits = state.outfits.filter((candidate) => candidate.id !== outfitId);
 
         // Another saved outfit may still match what is worn; the avatar follows the dock's choice.
-        if (wasActive) await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, activeOutfit(state));
+        const avatarUpdated =
+          wasActive && (await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, activeOutfit(state)));
 
         // The portrait file goes only once the outfit is gone from the saved sheet.
-        if (!(await persistState(chatId, ownerId, state))) {
-          return json({ error: "The sheet changed while saving; try again" }, 409);
-        }
+        if (!(await persistState(chatId, ownerId, state, doc))) return outfitConflict(avatarUpdated);
         if (outfit.portraitFile) await removeStoredFile(files, portraitPath(chatId, outfit.portraitFile));
         return json({ items: state.items, outfits: state.outfits });
       });
@@ -2988,7 +3011,8 @@ export async function activate({ api }) {
         const decoded = decodePortraitDataUrl(body.imageDataUrl);
         if (!decoded) return json({ error: "Invalid or oversized portrait image" }, 400);
 
-        const state = await loadInventoryState(documents, chatId, ownerId);
+        const doc = await loadInventoryDoc(documents, chatId, ownerId);
+        const state = inventoryStateFromDoc(doc);
         const outfit = state.outfits.find((candidate) => candidate.id === outfitId);
         if (!outfit) return json({ error: "Outfit not found" }, 404);
 
@@ -2997,14 +3021,13 @@ export async function activate({ api }) {
         const previousFile = outfit.portraitFile;
         outfit.portraitFile = filename;
 
-        if (activeOutfit(state) === outfit) {
-          await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit);
-        }
+        const avatarUpdated =
+          activeOutfit(state) === outfit && (await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit));
 
         // The old file goes only once the outfit is saved pointing at the new one.
-        if (!(await persistState(chatId, ownerId, state))) {
+        if (!(await persistState(chatId, ownerId, state, doc))) {
           await removeStoredFile(files, portraitPath(chatId, filename));
-          return json({ error: "The sheet changed while saving; try again" }, 409);
+          return outfitConflict(avatarUpdated);
         }
         if (previousFile) await removeStoredFile(files, portraitPath(chatId, previousFile));
         return json({ items: state.items, outfits: state.outfits });
@@ -3350,13 +3373,13 @@ export async function activate({ api }) {
           const wasOn = state.replaceRealAvatarOnEquip;
           const nowOn = body.replaceRealAvatarOnEquip;
 
-          if (wasOn && !nowOn && state.originalAvatarCaptured) {
+          if (wasOn && !nowOn) {
             // Restore whatever the real avatar was before Quartermaster ever
             // touched it. Called while the flag is still true — syncRealAvatarForOutfit
             // no-ops when it's false — then reset capture state so a future
             // re-enable starts fresh from whatever's actually there then,
             // not this stale snapshot.
-            await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, null);
+            await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, null, true);
             state.originalAvatarCaptured = false;
             state.originalPersonaAvatarPath = null;
           }

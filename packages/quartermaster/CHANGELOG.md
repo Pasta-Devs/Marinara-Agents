@@ -1,5 +1,12 @@
 # Quartermaster changelog
 
+## 0.3.5 — 2026-12-20
+- Overlapping tracker replies now use the items and outfits each request saw. A malformed tag
+  like `[1] [2]` can no longer remove item 12.
+- If the sheet rejects a portrait replacement or outfit deletion, chat keeps the saved
+  appearance. The dock warns you if your persona's avatar already changed. Reload Marinara
+  and check the avatar before trying again.
+
 ## 0.3.4 — 2026-12-20
 - The Agent's changes land on the items and outfits it was shown, even if you changed the sheet
   while it answered; a change aimed at one you deleted meanwhile is skipped.
