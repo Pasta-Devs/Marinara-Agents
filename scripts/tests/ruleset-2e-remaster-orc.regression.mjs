@@ -371,11 +371,11 @@ try {
   // each recipe is one the Engine accepts in that order: the dead return only when one reply clears dying and heals
   for (const rule of [
     /A drop gives 2 at wounded 0, 3 at wounded 1 and 4 at wounded 2/u,
-    /double a character's maximum hit points kills outright: spend every hero point, then set dying to its limit/u,
+    /double a character's maximum hit points kills outright: in place of the damage, spend every hero point, then set dying to 5/u,
     /nonlethal drop: set wounded to 0, deal the damage, set dying to 0, set wounded back/u,
-    /Stabilize: set dying to 0\. Rebuke Death and Bounce Back: heal, then set wounded back/u,
+    /Stabilize: set dying to 0\. Rebuke Death: heal, set wounded back/u,
     /Orc Ferocity: in place of the drop/u,
-    /Breath of Life: set dying to 0 and heal/u,
+    /Breath of Life, once they die: set dying to 0, heal, move wounded 1 up/u,
   ])
     assert.match(gmReference, rule);
   assert.doesNotMatch(gmReference, /wounded 0 gives dying 1|dying 1 becomes/u);

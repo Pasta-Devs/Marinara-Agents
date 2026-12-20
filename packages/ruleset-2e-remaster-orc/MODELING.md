@@ -731,7 +731,12 @@ applies it.
 - Orc Ferocity, Bounce Back, Deathward Ode and Breath of Life are the Game Master's.
 - A fight overwrites a change to the sheet at its next step, so for anything above that comes up in a fight,
   the Game Master sets the result once the fight ends.
-- A dead character comes back only when one reply sets dying to 0 and restores Hit Points.
+- A dead character comes back only when one reply sets dying to 0 and restores Hit Points. To undo a death and
+  leave the character down, as Deathward Ode or a nonlethal blow would, the Game Master writes these in one
+  reply: dying to 0, heal 1, wounded to 0, 1 damage, dying to the value the rule gives, wounded back.
+- Deathward Ode on a drop that would kill, from wounded 3 or more: wounded to 0, the damage, dying to one below
+  the limit, wounded back.
+- A nonlethal drop at doomed 3 or more still kills, or spends hero points, because dying 1 is already the limit.
 - When a stable character at 0 Hit Points wakes on their own is the Game Master's.
 - First Aid asks only that the toolkit is carried. A free hand, and wearing or holding the toolkit, are the
   Game Master's. So is First Aid to stop bleeding.
