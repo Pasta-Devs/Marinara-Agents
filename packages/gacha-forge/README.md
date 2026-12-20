@@ -1,3 +1,7 @@
+## Reading a conversation while Home updates (1.29.1)
+
+A conversation stays on the newest message when its text wraps during a Vigor refill or a message notice. If you scroll up to read older messages, you keep your place.
+
 ## The game's server on standard web routes (1.29.0)
 
 Gacha Forge's server answers the game through Marinara's standard web routes instead of the older route system. Every route keeps its address and answers as before, so nothing changes in play and your worlds, units, saved clips and voice lines stay as they are.

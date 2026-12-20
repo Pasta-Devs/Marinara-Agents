@@ -1,4 +1,4 @@
-/* global forgeUnitMessagesEnglish, forgeChatGenerationError */
+/* global forgeUnitMessagesEnglish, forgeChatGenerationError, forgeChatAtBottom */
 // A letter card in the Home panel style. It lives in .gf-view, below the stats bar, where the type scale is defined,
 // above an open Letters panel (z-index 20) and below dialogs.
 const forgeUnitMessageStyle = `
@@ -60,7 +60,7 @@ export function adoptForgeUnitMessage(host, delivery) {
     return false;
   const log = root.querySelector("[data-chat-log]");
   const top = log?.scrollTop || 0;
-  const atBottom = !log || log.scrollHeight - log.clientHeight - top <= 24;
+  const atBottom = !log || forgeChatAtBottom(log);
   host._chat = {
     ...chat,
     messages: [...(chat.messages || []), delivery.said],

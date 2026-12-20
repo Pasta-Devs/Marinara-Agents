@@ -425,3 +425,55 @@ for (const theme of ["dark", "light"]) {
     }
   });
 }
+
+test("a redraw between text reflow and the resize callback keeps the latest message in view", async ({
+  page,
+}, testInfo) => {
+  const f = await openForge(page, testInfo, "dark");
+  try {
+    await page.clock.install();
+    await f.forge.evaluate((node, id) => {
+      const game = node as any;
+      game._hudView = "home";
+      game._renderBrowser();
+      game._chatWith(id);
+    }, f.unitId);
+    const composer = f.forge.locator("[data-chat-text]");
+    await composer.fill("Still typing");
+    const before = await settledChatGeometry(page, f.forge, true);
+    expect(before.scrollHeight - before.clientHeight - before.top).toBeLessThanOrEqual(1);
+
+    // Make the last row taller and redraw Home in one frame, before ResizeObserver can pin the list.
+    const { gap, firstWidth, width } = await f.forge.evaluate((node) => {
+      const game = node as any;
+      const root = game._root;
+      const log = root.querySelector("[data-chat-log]");
+      const width = root.querySelector(".hm-pk.chat").clientWidth;
+      const style = new CSSStyleSheet();
+      style.replaceSync(`[data-chat-log] > :last-child { min-height: ${log.lastElementChild.offsetHeight + 120}px; }`);
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, style];
+      const distance = log.scrollHeight - log.clientHeight - log.scrollTop;
+      game._renderKey = null;
+      game._renderBrowser();
+      return { gap: distance, firstWidth: root.querySelector(".hm-pk.chat").clientWidth, width };
+    });
+    // With reduced motion the conversation should fill the window on the first frame too.
+    expect(firstWidth).toBe(width);
+    expect(gap).toBeGreaterThan(24);
+    const after = await settledChatGeometry(page, f.forge, true);
+    expect(after.scrollHeight - after.clientHeight - after.top).toBeLessThanOrEqual(1);
+    await expect(composer).toHaveValue("Still typing");
+    await expect(composer).toBeFocused();
+
+    // A real move into history wins even if the scroll event hasn't fired yet.
+    await f.forge.evaluate((node) => {
+      const game = node as any;
+      game._root.querySelector("[data-chat-log]").scrollTop = 100;
+      game._renderKey = null;
+      game._renderBrowser();
+    });
+    expect((await settledChatGeometry(page, f.forge, true)).top).toBeCloseTo(100, 0);
+  } finally {
+    await f.runtime.close();
+  }
+});

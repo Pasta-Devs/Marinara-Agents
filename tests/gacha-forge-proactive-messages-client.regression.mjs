@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { forgeChatAtBottom } from "../packages/gacha-forge/src/chat-place-client.mjs";
 import * as chatContinuity from "../packages/gacha-forge/src/chat-continuity-client.mjs";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -119,6 +120,7 @@ function fixture({ count = 2, view = "browser", field = false } = {}) {
     _chatWith: (id) => navigation.push(id),
   };
   const context = vm.createContext({
+    forgeChatAtBottom,
     forgeChatGenerationError: chatContinuity.forgeChatGenerationError,
     Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: zone }) }) },
     document: { createElement: (tag) => new Element(tag) },
@@ -313,6 +315,18 @@ test("passive incoming rows deduplicate, use quiet rendering and preserve histor
     assert.equal(f.adopt(incoming()), true);
     assert.equal(f.host._chat.messages.length, 1);
     assert.equal(f.renders.length, 1);
+  }
+});
+
+test("delivery after a reflow follows the last bottom offset until the reader scrolls", () => {
+  for (const top of [100, 200]) {
+    const f = fixture();
+    const log = f.log();
+    log._forgeChatBottom = log.scrollTop;
+    log.scrollHeight += 48;
+    log.scrollTop = top;
+    assert.equal(f.adopt(incoming()), true);
+    assert.equal(f.log().scrollTop, top === 100 ? top : f.log().scrollHeight);
   }
 });
 
