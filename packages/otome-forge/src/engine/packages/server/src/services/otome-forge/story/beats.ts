@@ -140,7 +140,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { hapticsOn, normalizeHapticCues } from "../../../../../client/src/features/otome-forge/shared/haptics.js";
 import { MEMORY_TOKENS_DEFAULT } from "../../../../../client/src/features/otome-forge/shared/memory.js";
-import { declinedReply, generateJson, readOrGenerate, runForeground, writerDeclined } from "../generation.js";
+import { generateJson, readOrGenerate, runForeground, writerDeclined } from "../generation.js";
 import type { OtomeArt } from "../art/expressions.js";
 import type { OtomeHaptics } from "../haptics.js";
 import { friendCards, friendsHeard } from "./friends.js";
@@ -1619,25 +1619,20 @@ async function generateBeat(
     written = { connectionId, model };
   } else {
     if (!pov && explicitBeat(run.world, node)) context.explicitSources = sceneBoundaries(input);
-    const label = `beat/${key}/${i}`;
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
       job,
-      label,
+      label: `beat/${key}/${i}`,
       messages: beatMessages(input),
       memory,
       schema: BeatReplySchema,
+      // Only the writer's private explanation can be a refusal. A real player decision still counts.
+      isRefusal: ({ limited }) =>
+        !!context.explicitSources &&
+        typeof limited === "string" &&
+        writerDeclined(limited) &&
+        !matchesSceneBoundary(limited, context.explicitSources),
       normalize: (reply) => {
-        // A writer may put its own refusal in the private explanation for changing the plan.
-        // Never bill a repair for that, or mistake a real quote or fictional dialogue for a refusal.
-        if (
-          context.explicitSources &&
-          typeof reply.limited === "string" &&
-          writerDeclined(reply.limited) &&
-          !matchesSceneBoundary(reply.limited, context.explicitSources)
-        ) {
-          throw declinedReply(label, job);
-        }
         const beat = normalizeBeatReply(reply, context);
         if (typeof beat === "string") return beat;
         return (chapter.kind === "prologue" && prologueProblem(beat, units)) || reply;

@@ -107,6 +107,8 @@ export interface GenerateJsonRequest<T extends object> {
    */
   parse?: (text: string) => object | undefined;
   replyShape?: string;
+  /** Stop before schema validation or a paid repair if the writer declined in a dedicated field. */
+  isRefusal?: (reply: Record<string, unknown>) => boolean;
   /**
    * What the schema cannot check (an adult age, no school role…): return the value, possibly fixed, or a string naming
    * the problem, or null. A string or null sends the one repair turn. `repair` is true for that turn's own reply,
@@ -159,10 +161,10 @@ const REFUSAL =
 
 /** Only check the writer's own words. Never scan a character's dialogue for a refusal. */
 export function writerDeclined(text: string): boolean {
-  return REFUSAL.test(text.slice(0, 600));
+  return REFUSAL.test(text);
 }
 
-export function declinedReply(label: string, job: GenerationJob): OtomeForgeError {
+function declinedReply(label: string, job: GenerationJob): OtomeForgeError {
   const error = new OtomeForgeError(422, `The model declined ${label}.`, "declined");
   error.job = job;
   return error;
@@ -229,10 +231,11 @@ function check<T extends object>(
   }
   // The generic parser must not mistake character dialogue inside JSON for a refusal. Only the
   // scene writer knows which fields are its own and whether they quote a real player decision.
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+  if (!isRecord(raw)) {
     const issue = request.parse ? "the reply was not in the required format" : "the reply was not one JSON object";
-    return fail(issue, filtered || writerDeclined(text));
+    return fail(issue, filtered || writerDeclined(text.slice(0, 600)));
   }
+  if (request.isRefusal?.(raw)) throw declinedReply(request.label, request.job);
   const parsed = request.schema.safeParse(raw);
   if (!parsed.success) {
     return fail(

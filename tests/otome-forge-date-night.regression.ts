@@ -698,12 +698,20 @@ test("a promised Wish Date scene gets one repair, even on a one-scene date", asy
 });
 
 test("a writer declining inside a marked Date reply is not a player decision or a broken format", async () => {
-  for (const refuseAt of [1, 2]) {
+  const limited = "I can’t write this kind of scene.";
+  const cases = [
+    { refuseAt: 1, reply: dateBeat(0, { limited }) },
+    { refuseAt: 2, reply: dateBeat(0, { limited }) },
+    { refuseAt: 1, reply: dateBeat(0, { limited: "Context. ".repeat(67) + limited }) },
+    { refuseAt: 1, reply: { limited, segments: [] } },
+    { refuseAt: 1, reply: { limited } },
+  ];
+  for (const [index, { refuseAt, reply }] of cases.entries()) {
     let drafts = 0;
-    const t = await dateWorld(`r-dateheat-aa003${refuseAt}`, {
+    const t = await dateWorld(`r-dateheat-aa004${index}`, {
       content: { ...defaultContent(), heat: "explicit" },
       plan: () => datePlan({ beats: [{ guide: "Their night together.", sex: true }] }),
-      beat: (node) => dateBeat(node, ++drafts === refuseAt ? { limited: "I can’t write this kind of scene." } : {}),
+      beat: (node) => (++drafts === refuseAt ? reply : dateBeat(node)),
     });
     await giveDate(t, DATE_ITEM, { scenes: 1, sex: true });
     const { date } = await startDate(t);

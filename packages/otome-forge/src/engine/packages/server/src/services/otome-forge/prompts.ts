@@ -2135,15 +2135,18 @@ export function choiceBoundaries(
 /** Match whole entries, tolerating typography but keeping questions and negations distinct. */
 export function matchesSceneBoundary(quote: unknown, sources: readonly string[]): boolean {
   if (typeof quote !== "string") return false;
-  const key = (text: string) =>
-    text
+  const key = (text: string) => {
+    const normalized = text
       .normalize("NFC")
       .toLowerCase()
       .replace(/\s+/gu, " ")
       .trim()
       .replace(/^\p{Quotation_Mark}|\p{Quotation_Mark}$/gu, "")
-      .trim()
-      .replace(/[.!…。！．।۔]$/u, "");
+      .trim();
+    let end = normalized.length;
+    while (end && ".!…。！．।۔".includes(normalized[end - 1]!)) end--;
+    return normalized.slice(0, end);
+  };
   const wanted = key(quote);
   return /[\p{L}\p{N}]/u.test(wanted) && sources.some((source) => key(source) === wanted);
 }
@@ -2157,7 +2160,7 @@ function playerBoundaries({ about, bible }: Pick<Player, "about" | "bible">): st
       .flatMap((field) => [field, field.replace(/^(?:Personality|Backstory|Appearance): /u, "")]);
   }
   const labeled = playerBibleLines(bible).filter((line) =>
-    /^(?:Description|Personality|Backstory|Old wounds|Fears|Dislikes): /u.test(line),
+    /^(?:Description|Personality|Backstory|Old wounds|Fears|Dislikes|Their own goal|In love): /u.test(line),
   );
   return [
     ...labeled,
@@ -2167,6 +2170,8 @@ function playerBoundaries({ about, bible }: Pick<Player, "about" | "bible">): st
     ...bible.traumas,
     ...bible.fears,
     ...bible.dislikes,
+    bible.goal,
+    ...Object.values(bible.love),
   ];
 }
 
