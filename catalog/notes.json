@@ -1004,6 +1004,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.3.5",
+          "date": "2026-12-20",
+          "notes": "- Overlapping tracker replies now use the items and outfits each request saw. A malformed tag\n  like `[1] [2]` can no longer remove item 12.\n- If the sheet rejects a portrait replacement or outfit deletion, chat keeps the saved\n  appearance. The dock warns you if your persona's avatar already changed. Reload Marinara\n  and check the avatar before trying again.",
+          "highlight": false
+        },
+        {
           "version": "0.3.4",
           "date": "2026-12-20",
           "notes": "- The Agent's changes land on the items and outfits it was shown, even if you changed the sheet\n  while it answered; a change aimed at one you deleted meanwhile is skipped.",
@@ -1116,12 +1122,6 @@
           "date": "2026-10-12",
           "notes": "- Layered clothing: torso and legs each have Inner, Mid and Outer clothing slots, so a shirt,\n  waistcoat and jacket (or tights under shorts) can be worn together. Existing clothing becomes the\n  Inner layer.\n- New Socks slot, plus three Extra Wearable slots for anything no other slot fits.\n- The tracker agent and Build Wardrobe use the new slots. If you customized the tracker prompt,\n  reset it to the default to pick them up.",
           "highlight": true
-        },
-        {
-          "version": "0.1.25",
-          "date": "2026-10-11",
-          "notes": "- With an Admin Secret saved, each image now loads once and is reused, instead of reloading after\n  every change in the dock.\n- An image that failed to load for a reason other than having no image tries again when the dock is\n  reopened, and changing the saved Admin Secret retries every image.",
-          "highlight": false
         }
       ]
     },

@@ -291,6 +291,13 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ## Changelog
 
+### 0.3.5
+- Overlapping tracker replies now use the items and outfits each request saw. A malformed tag
+  like `[1] [2]` can no longer remove item 12.
+- If the sheet rejects a portrait replacement or outfit deletion, chat keeps the saved
+  appearance. The dock warns you if your persona's avatar already changed. Reload Marinara
+  and check the avatar before trying again.
+
 ### 0.3.4
 - **The Agent changes the item it was shown.** Items and outfits are tagged by their place in the
   list the Agent reads. If you deleted or added something in the dock while it was answering, a

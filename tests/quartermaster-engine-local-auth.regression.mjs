@@ -86,7 +86,7 @@ async function startQuartermaster({
             getById: async (_packageId, id) => structuredClone(documents.get(id) ?? null),
             create: async (doc) => void documents.set(doc.id, { ...doc, revision: 1 }),
             update: async (doc) => {
-              if (!acceptUpdate(doc)) return null;
+              if (doc.expectedRevision !== documents.get(doc.id).revision || !acceptUpdate(doc)) return null;
               const next = { ...doc, revision: documents.get(doc.id).revision + 1 };
               documents.set(doc.id, next);
               return next;
@@ -466,8 +466,11 @@ test("the persona avatar follows a newly saved outfit and the agent's equip, and
     assert.equal(qm.documents.get("c:persona").data.lastAvatarNpcFile, null);
 
     // The tracker agent equips Travel (tag A) during a turn: the avatar follows it too.
-    await qm.services.get("agent-runtime:quartermaster").finalizeResult({
-      context: { chatId: "c", chatMode: "roleplay" },
+    const tracker = qm.services.get("agent-runtime:quartermaster");
+    const context = { chatId: "c", chatMode: "roleplay" };
+    await tracker.finalizeResult({
+      context,
+      preparedContext: await tracker.prepareContext({ context }),
       result: { success: true, data: { addItem: [], updateItem: [], removeItem: [], equipOutfit: "A" } },
     });
     assert.equal(persona.avatarPath, [...media.saved.keys()].at(-1));
@@ -541,42 +544,83 @@ test("a portrait upload or an outfit delete that doesn't save keeps the old port
   const { dataDir } = await legacyDataFolder();
   try {
     const files = fakeFiles(dataDir);
+    const media = fakeMedia();
+    const chat = { id: "c", personaId: "aria", metadata: {} };
+    const persona = { avatarPath: "/api/avatars/file/aria.png" };
     let refuse = false;
+    let editDuringAvatarWrite = false;
     const qm = await startQuartermaster({
       files,
+      media,
       inventory: {
         "c:persona": {
+          replaceRealAvatarOnEquip: true,
+          appearanceFeedMode: "outfitName",
           items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
           outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" }],
         },
       },
-      chats: { c: { id: "c", personaId: "aria", metadata: {} } },
-      resources: { listPersonas: async (ids) => ids.map((id) => ({ id, data: {} })) },
+      chats: { c: chat },
+      resources: {
+        listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
+        updatePersona: async (_id, patch) => {
+          if (editDuringAvatarWrite) {
+            const sheet = qm.documents.get("c:persona");
+            sheet.revision++;
+            sheet.data.items[0].description = "dock edit";
+          }
+          return Object.assign(persona, patch);
+        },
+      },
       acceptUpdate: () => !refuse,
     });
     await files.write("portraits/c/travel-1.png", "old portrait");
     const png = `data:image/png;base64,${Buffer.from("new portrait").toString("base64")}`;
     const kept = async () => (await files.read("portraits/c/travel-1.png").catch(() => null)) !== null;
 
+    const params = { ...CHAT, outfitId: "travel" };
+    const upload = () =>
+      qm.call("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait", params, { imageDataUrl: png });
     refuse = true;
-    const upload = await qm.call(
-      "POST",
-      "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait",
-      { ...CHAT, outfitId: "travel" },
-      { imageDataUrl: png },
-    );
-    assert.equal(upload.status, 409, "the upload says it didn't save");
+    const unworn = await upload();
+    assert.equal(unworn.status, 409);
+    assert.equal((await unworn.json()).avatarUpdated, false);
+    assert.equal(media.saved.size, 0);
+
+    refuse = false;
+    const equip = await qm.call("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/equip", params);
+    assert.equal(equip.status, 200);
+    const appearance = () => chat.metadata.macroVariables.quartermaster_appearance_persona;
+    assert.equal(appearance(), "Travel");
+    assert.equal(media.saved.get(persona.avatarPath), "old portrait");
+
+    const expectAvatarConflict = async (response) => {
+      assert.equal(response.status, 409);
+      const body = await response.json();
+      assert.equal(body.avatarUpdated, true);
+      assert.match(body.error, /avatar was updated.*Reload Marinara/u);
+      assert.equal(appearance(), "Travel", "a refused edit cannot publish an unsaved appearance");
+    };
+    editDuringAvatarWrite = true;
+    await expectAvatarConflict(await upload());
+    editDuringAvatarWrite = false;
+    assert.equal(qm.documents.get("c:persona").data.items[0].description, "dock edit");
+    assert.equal(media.saved.get(persona.avatarPath), "new portrait");
     assert.ok(await kept(), "the saved outfit still points at the old file");
     assert.deepEqual(
       (await readdir(join(dataDir, "package-data", "quartermaster", "portraits", "c"))).sort(),
       ["travel-1.png"],
       "the new file isn't left behind",
     );
-    await qm.call("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId", { ...CHAT, outfitId: "travel" });
+    const remove = () => qm.call("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId", params);
+    refuse = true;
+    await expectAvatarConflict(await remove());
+    assert.equal(persona.avatarPath, "/api/avatars/file/aria.png");
     assert.ok(await kept(), "the outfit is still saved, so its portrait stays");
 
     refuse = false;
-    await qm.call("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId", { ...CHAT, outfitId: "travel" });
+    assert.equal((await remove()).status, 200);
+    assert.notEqual(appearance(), "Travel", "the committed deletion updates the appearance");
     assert.ok(!(await kept()), "once the delete saves, the file goes");
     qm.release();
   } finally {

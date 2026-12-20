@@ -724,6 +724,8 @@ QM.state = {
     } catch (error) {
       if (this.chatId !== chatId || chatToken !== this._chatToken) return;
       this.error = error && error.message ? error.message : String(error);
+      // A background reload can clear the inline error before the player sees it.
+      if (error?.status === 409 && error.body?.avatarUpdated === true) qmShowToast(this.error);
       outcome = { ok: false, error: this.error };
     }
     // A read already in flight must not undo this completed edit or its error.

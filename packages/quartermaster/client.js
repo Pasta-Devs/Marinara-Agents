@@ -1,4 +1,4 @@
-// Quartermaster 0.3.4 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.3.5 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (11 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -1416,6 +1416,8 @@ QM.state = {
     } catch (error) {
       if (this.chatId !== chatId || chatToken !== this._chatToken) return;
       this.error = error && error.message ? error.message : String(error);
+      // A background reload can clear the inline error before the player sees it.
+      if (error?.status === 409 && error.body?.avatarUpdated === true) qmShowToast(this.error);
       outcome = { ok: false, error: this.error };
     }
     // A read already in flight must not undo this completed edit or its error.
