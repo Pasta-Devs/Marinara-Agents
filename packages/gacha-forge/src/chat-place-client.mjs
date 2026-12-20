@@ -11,8 +11,13 @@
 
 const forgeChatBottomSlack = 24;
 
-function forgeChatAtBottom(log) {
-  return log.scrollHeight - log.clientHeight - log.scrollTop <= forgeChatBottomSlack;
+// A row can grow before ResizeObserver runs. If the reader hasn't moved
+// from the last bottom offset, a same-frame redraw must still follow it.
+export function forgeChatAtBottom(log) {
+  return (
+    log.scrollTop === log._forgeChatBottom ||
+    log.scrollHeight - log.clientHeight - log.scrollTop <= forgeChatBottomSlack
+  );
 }
 
 /** What the drawn conversation shows: the same key means the same rows. "" when no conversation is open. */
@@ -51,10 +56,15 @@ export function forgeChatPlaceKept(host, place) {
 function pinForgeChatLog(log) {
   if (!log || log._forgeChatPinned || typeof ResizeObserver !== "function") return;
   log._forgeChatPinned = true;
-  let atBottom = forgeChatAtBottom(log);
-  log.addEventListener("scroll", () => (atBottom = forgeChatAtBottom(log)), { passive: true });
+  const remember = () => {
+    log._forgeChatBottom = forgeChatAtBottom(log) ? log.scrollTop : null;
+  };
+  remember();
+  log.addEventListener("scroll", remember, { passive: true });
   const pin = new ResizeObserver(() => {
-    if (atBottom && log.isConnected) log.scrollTop = log.scrollHeight;
+    if (!log.isConnected || !forgeChatAtBottom(log)) return;
+    log.scrollTop = log.scrollHeight;
+    remember();
   });
   pin.observe(log);
   for (const row of log.children) pin.observe(row);
@@ -66,13 +76,11 @@ export function keepForgeChatPlace(host, place) {
   const log = root?.querySelector?.("[data-chat-log]");
   host._forgeChatPlaceKey = log ? forgeChatPlaceKey(host) : "";
   if (!log) return;
+  // Browser anchoring can move the offset partway through reflow before
+  // the resize callback. Only this list manages its own scroll position.
+  log.style.overflowAnchor = "none";
   if (forgeChatPlaceKept(host, place)) {
-    if (place.atBottom) log.scrollTop = log.scrollHeight;
-    else {
-      // WebKit otherwise adjusts this restored position again when the rebuilt rows finish layout.
-      log.style.overflowAnchor = "none";
-      log.scrollTop = place.top;
-    }
+    log.scrollTop = place.atBottom ? log.scrollHeight : place.top;
     const text = root.querySelector("[data-chat-text]");
     if (place.focused && text) {
       text.focus({ preventScroll: true });

@@ -1,3 +1,7 @@
+## 1.29.1 — 2026-12-20
+
+- A conversation stays on the newest message when its text wraps during a Vigor refill or a message notice. If you scroll up to read older messages, you keep your place.
+
 ## 1.29.0 — 2026-12-18 [quiet]
 
 - Maintenance release: Gacha Forge's server now answers the game through Marinara's standard web routes instead of the older route system. Nothing changes in play, and your worlds, units, saved clips and voice lines stay as they are.

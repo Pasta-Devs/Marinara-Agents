@@ -2434,6 +2434,20 @@
               "replace": "var oy=[{version:null,fixed:[\"Maintenance rebuild: Gacha Forge's server now answers through Marinara's standard web routes. Gacha Forge plays exactly as before.\"]},{version:\"1.28.0\",changed:["
             }
           ]
+        },
+        {
+          "version": "1.29.1",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.29.0\"",
+              "replace": "ds=\"1.29.1\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,fixed:[\"The newest message stays in view when the chat changes size.\"]},{version:\"1.29.0\",fixed:["
+            }
+          ]
         }
       ]
     },
