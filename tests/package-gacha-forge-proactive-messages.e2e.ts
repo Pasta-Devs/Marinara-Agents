@@ -444,18 +444,21 @@ test("a redraw between text reflow and the resize callback keeps the latest mess
     expect(before.scrollHeight - before.clientHeight - before.top).toBeLessThanOrEqual(1);
 
     // Make the last row taller and redraw Home in one frame, before ResizeObserver can pin the list.
-    const gap = await f.forge.evaluate((node) => {
+    const { gap, firstWidth, width } = await f.forge.evaluate((node) => {
       const game = node as any;
       const root = game._root;
       const log = root.querySelector("[data-chat-log]");
+      const width = root.querySelector(".hm-pk.chat").clientWidth;
       const style = new CSSStyleSheet();
       style.replaceSync(`[data-chat-log] > :last-child { min-height: ${log.lastElementChild.offsetHeight + 120}px; }`);
       root.adoptedStyleSheets = [...root.adoptedStyleSheets, style];
       const distance = log.scrollHeight - log.clientHeight - log.scrollTop;
       game._renderKey = null;
       game._renderBrowser();
-      return distance;
+      return { gap: distance, firstWidth: root.querySelector(".hm-pk.chat").clientWidth, width };
     });
+    // With reduced motion the conversation should fill the window on the first frame too.
+    expect(firstWidth).toBe(width);
     expect(gap).toBeGreaterThan(24);
     const after = await settledChatGeometry(page, f.forge, true);
     expect(after.scrollHeight - after.clientHeight - after.top).toBeLessThanOrEqual(1);
