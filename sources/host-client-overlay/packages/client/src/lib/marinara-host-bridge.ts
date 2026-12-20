@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's client host namespace, as package overlays reach it
-// ──────────────────────────────────────────────
 // Since capability API 1.341 the Engine sets `globalThis.__MARINARA_HOST__ = { version: 1, ... }` before it evaluates
 // any package client. Package builds stack sources/host-client-overlay over the vendored Engine stores, services and
 // components, so every import of them lands on the Engine's live object instead of a bundled copy that keeps its own
@@ -44,6 +42,8 @@ interface MarinaraHostNamespace {
     Spinner?: unknown;
     Tabs?: unknown;
     SearchInput?: unknown;
+    Select?: unknown;
+    Popover?: unknown;
   };
   data?: { emojiCatalog?: unknown };
   api?: unknown;

@@ -108,7 +108,7 @@ export function SlpCreatorOverviewSection({ creator, active }: SlpCreatorSetting
             <ArrowUpRight size={15} aria-hidden="true" />
           </button>
           {creator.bio && <p className="w-full text-sm leading-6 text-[var(--slurp-muted)]">{creator.bio}</p>}
-          {/* R6: a page from before some fields existed (hard noes, wardrobe) fills in through the sign-up chat. */}
+          {/* A page from before some fields existed (hard noes, wardrobe) fills in through the sign-up chat. */}
           {!personaBacked && (
             <div className="w-full">
               <SlpSceneUpdate creator={creator} />
@@ -147,7 +147,7 @@ export function SlpCreatorOverviewSection({ creator, active }: SlpCreatorSetting
           title={t("ui.slurp.settings.creators.tabs.posting", { defaultValue: "Posting" })}
           block="automation"
         >
-          {/* A persona Creator posts only by hand, so the switch could only fail (R1-074). */}
+          {/* A persona Creator posts only by hand, so the switch could only fail. */}
           {personaBacked ? (
             <p className={noteClass}>{t("ui.slurp.settings.creators.personaAutomationDetail")}</p>
           ) : (

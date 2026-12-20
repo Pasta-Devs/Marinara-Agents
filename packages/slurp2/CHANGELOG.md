@@ -1,5 +1,100 @@
 # Slurp release notes
 
+## 0.7.1 — 2026-12-18
+
+- Changed: Slurp's background work (automatic refreshes and posts, the audience, messages and follow-ups, the world clock, payment recovery and the automatic purge) no longer uses the Engine's web server. The automatic refresh asks Slurp's own refresh route directly, and everything stops through Slurp's own cleanup when Slurp is turned off or Marinara closes. No behaviour changes. (#3004)
+
+## 0.7.0 — 2026-12-18
+
+- Changed: Slurp asks the Engine for the Engine's own pictures instead of opening its folders. That covers character and persona avatars (for the small copies the feed shows), the gallery pictures a post links to (when a model looks at them) and Professor Mari's sprites (references for her pictures).
+- Changed: new backup archives, restore uploads waiting for Apply and timeline checkpoints are again readable only by the account that runs Marinara, as they were before 0.6.0. Files that 0.6.0 wrote keep the access they have. On Windows they keep the data folder's access rules.
+- Changed: Slurp's routes now run on the Engine's standard web routes. Their addresses, answers and size limits stay the same: a backup upload still takes up to 2 GB, a picture upload up to 20 MB.
+- Needs a Marinara Engine with capability API 1.868 or newer; an older Engine keeps the Slurp it has.
+
+## 0.6.0 — 2026-12-17
+
+- Changed: Slurp keeps its pictures, timeline checkpoints and backup archives in its own folder, `package-data/slurp2` in the data folder. On its first start it copies `gallery/slurp2-media` and `slurp2-checkpoints` there, checks every copy and leaves both old folders as they were, so everything saved before the update keeps working. If a copy fails its check, Slurp does not start and names the folder; nothing is removed, and the next start tries again. Links in the old folders are not copied; Slurp's log names each one. Once 0.6.0 works for you, copy the files those links point to into the same place under `package-data/slurp2`, then delete the two old folders to free the space.
+- Changed: the Engine's file store sends the pictures, so a request for part of one gets only those bytes. An Engine avatar at a width Slurp does not keep now opens from the Engine's own avatar address.
+- Needs a Marinara Engine with capability API 1.866 or newer; an older Engine keeps 0.5.0.
+
+## 0.5.0 — 2026-12-17
+
+- Changed: the Posts, Media, Stories, Subscribers and Followers tabs on a Creator's profile are now the ones Marinara Engine hands to packages, like Stir's tabs since 0.4.45. They keep their counts, the line before Subscribers and the Creator's colour under the selected tab, and they still stick under the top as you scroll. Opening a profile or moving between its tabs with the arrow keys, Home and End no longer scrolls the page; only the tab row scrolls sideways when it is wider than the screen.
+- Needs a Marinara Engine with capability API 1.865 or newer; an older Engine does not load this version.
+
+## 0.4.47 — 2026-12-17
+
+- Changed: character hooks and gallery path helpers that Slurp never used are gone from the shared host code it builds from. No behaviour changes. (#2956)
+
+## 0.4.46 — 2026-12-16
+
+- Added: two image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in the Image style lists under Backstage → Basic → Pictures and in Creator settings → Images. Pony starts the prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and its negative prompt holds score_5 to score_1 with the usual quality negatives. Pony (AutismMix) starts with the same score tags, and its negative prompt holds only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. Thanks to Teashrock for the request.
+- Changed: with a tag model, a drawn Creator's art style (such as "anime illustration, cel-shaded, 2D") now follows the image style's tags instead of leading the prompt, so score and quality tags come first. Natural-language prompts are unchanged.
+
+## 0.4.45 — 2026-12-16
+
+- Changed: the Love, Work, Drama, Life and World tabs above Stir's deck, the section list beside Creator settings and Slurp's search fields are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. The arrow keys, Home and End move between those tabs and sections. A search field shows a clear button once you type, and in a dialog Escape empties the field before it closes the dialog. Searching a conversation still closes on Escape, and Find a setting still opens with Ctrl K and walks its results with the arrow keys. The tabs on a Creator's profile stay as they were.
+
+## 0.4.44 — 2026-12-16
+
+- Changed: the rest of the interface text that was written in English inside the code now has locale keys, so it can be translated. That covers a conversation's overview panel (its sections, figure names, values, hints and status lines, while the edit fields keep saving under the same names), the field names in the Creator workshop's proposals, and the errors shown when a backup or restore fails, a wardrobe file does not load, a post image cannot be edited, a sign-up stops, a Ties action fails or an audience configuration has the wrong version. A few errors and the "Not enough coins" message used the Engine's translations instead of Slurp's and now use Slurp's. English text stays the same, except that the overview shows the coins spent as the amount and the coin glyph, like the rest of Slurp, and "1 strike" now reads right for one. The start screen is unchanged.
+
+## 0.4.43 — 2026-12-16
+
+- Changed: the Summary, Flowchart and Canvas views of a post's Deep details now take their text from locale keys, so they can be translated. That covers the story of how the post was made, the step and data source names, row labels, notes, the "where it came from" lines and the Canvas controls. English text stays the same, except that "1 message" and "1 character" now read right for one. The conversation overview and some error messages are still English only.
+
+## 0.4.42 — 2026-12-16
+
+- Changed: interface text that was written in English inside the code now has locale keys, so it can be translated. That covers Story Packs, the All data view of a post's Deep details, a message's Deep details, the thread's connection switcher and follow-up times, the Creator workshop, the prompt recipe names and descriptions, picture and photo tools in messages, and a few errors, labels and screen-reader names elsewhere. English text stays the same, except that a few counts now read right for one, such as "1 arc" and "1 field change selected". The Summary, Flowchart and Canvas views of Deep details, the conversation overview and some error messages are still English only.
+
+## 0.4.41 — 2026-12-16
+
+- Changed: most dropdowns in Backstage, Creator settings and the Creator profile form are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and, outside Creator settings, a sheet on a phone. That includes the profile form's relationship and connection pickers and the section picker in Creator settings on a phone. Dropdowns inside Slurp's own sheets, the ones that pick several items and a few others stay as they were. Your settings stay as they are.
+
+## 0.4.40 — 2026-12-16
+
+- Changed: the server makes its ids with the Web Crypto API instead of Node's crypto module, and the gamble unlock's coin flip uses the shared helper kit's `randomInt`, which gives the same 0 or 1. Ids keep their format. Nothing changes for users.
+
+## 0.4.39 — 2026-12-16
+
+- Changed: client helpers Slurp carried word for word like Noodle (the poll emoji split, the markdown syntax readers, the crop geometry and the Long-Term Memory status check) now come from the same shared copy, the social kit. No behaviour changes.
+
+## 0.4.38 — 2026-12-16
+
+- Changed: server code Slurp carried word for word like Noodle (the refresh schedule, response-format parts, shared prompt lines, image and vision limits, handles and sampling options) now comes from one shared copy, the social kit. No behaviour changes.
+
+## 0.4.37 — 2026-12-16
+
+- Changed: Slurp's stylesheet drops 34 classes that only unused copies of Engine files named. No behaviour changes.
+
+## 0.4.36 — 2026-12-16
+
+- Changed: Slurp's client code no longer carries unused imports, locals and parameters, screens, components and hooks that nothing mounted or called (among them the old Stir drama view, the post composer shell and two popover hooks), helpers and types that nothing used, or plan codes in comments. No behaviour changes.
+- Changed: the client's two copies of the record check are gone. The package store and the prompt presets use the shared helper kit's `isRecord`, which returns the same for every input.
+
+## 0.4.35 — 2026-12-16
+
+- Changed: Slurp's server features and modules no longer carry unused imports, locals and parameters, helpers and types that nothing called, the leftovers of the retired timeline generation pipeline, or task-letter plan codes in comments. No behaviour changes.
+- Changed: the server's remaining copies of the record and string-list readers are gone. The storage model, image generation, settings, continuity routes and generated activity read with the shared helper kit's readers, which return the same for every input.
+
+## 0.4.34 — 2026-12-15
+
+- Changed: Slurp's storage code no longer carries unused imports and context members, helpers and types that nothing used, or date arguments that the canon anchor and tracker readers never read. No behaviour changes.
+- Changed: the storage files read records and string lists with the shared helper kit's readers in place of Slurp's own copies, which return the same for every input. Two readers that read some values differently keep their own code under new names, `parseNestedRecord` and `parseJsonOr`.
+
+## 0.4.33 — 2026-12-03
+
+- Linked Marinara card outfits join Slurp’s photo rotation and Guided picker. In Creator settings, you can follow a chat’s wardrobe for new photos.
+- Requires Marinara Engine 2.5.3 with Capability API 1.842.
+
+## 0.4.32 — 2026-12-01
+
+- Added: Backstage → Publishing → Background generation hours. Choose up to five daily ranges for automatic text and image generation.
+
+## 0.4.31 — 2026-12-01 [highlight]
+
+- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Slurp versions would read a persona's creator profile, appearance and avatar there as blank. Slurp now reads personas in both formats. Your personas and chats stay as they are. (#2554)
+
 ## 0.4.30 — 2026-11-28
 
 - With **Lorebook context** on, Slurp sends images from matching lorebook entries to compatible image connections.

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's voice playback, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // A call's voice plays through the Engine's own TTS service (`__MARINARA_HOST__.services.tts`), so it and the chat's
 // read-aloud stop each other and share one audio cache. A bundled copy played over the Engine's voice and opened the
 // Engine's audio cache database itself. On an Engine without the member, the call says voice playback is unavailable.
@@ -19,6 +17,12 @@ export interface TTSService {
   generateAudio: (text: string, options?: object) => Promise<Blob>;
   speak: (text: string, id?: string, options?: object) => Promise<void>;
   speakSequence: (requests: object[], id?: string, options?: object) => Promise<void>;
+  /** Capability API 1.835: makes a line's clip into the audio cache, found later by its `cacheKey`. */
+  prepareAudio?: (text: string, options?: object) => Promise<void>;
+  /** Capability API 1.858: a line's text after the user's saved TTS cleanup, or "" when nothing is left to say. */
+  cleanSpeechText?: (text: string) => string;
+  /** Drops these clips from the audio cache. */
+  clearCachedAudio?: (requests: Array<{ cacheKey?: string; cacheAliases?: string[] }>) => Promise<void>;
   stop: () => void;
   pause: () => void;
   resume: () => void;

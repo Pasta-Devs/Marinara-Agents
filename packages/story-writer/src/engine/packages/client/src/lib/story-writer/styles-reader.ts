@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: reader styles (the open book, the e-reader, pagination, the page turn and the paperless document)
-// ──────────────────────────────────────────────
 // Colors and fonts come from the shell's custom properties on the Story Writer root (--sw-ink, --sw-page-bg, ...); the
 // values after them are only fallbacks. Geometry comes from the reader's own properties (--sw-text-w, --sw-gap, ...),
 // which StoryReader sets from computeReaderLayout so the column grid and the page grid stay identical.

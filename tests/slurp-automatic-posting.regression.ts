@@ -52,15 +52,15 @@ assert.match(
 );
 assert.match(
   refreshScheduler,
-  /payload: \{ mode: "noodler" \}/u,
+  /const body = \{ mode: "noodler" \};/u,
   "the Slurp refresh scheduler must call the supported NoodleR route mode",
 );
 const viewerHook = hooks.slice(
   hooks.indexOf("export function useCreatorViewer"),
   hooks.indexOf("/**\n * Unseen-post count"),
 );
-// Step 3.1 (user): the feed keeps itself fresh instead of a refresh button. 0.3.6: the cheap unseen count
-// polls every 30 s and refreshes the feed on new posts; the full feed only polls slowly.
+// The feed keeps itself fresh instead of a refresh button. The cheap unseen count polls every 30 s
+// and refreshes the feed on new posts; the full feed only polls slowly.
 assert.match(viewerHook, /refetchInterval: enabled && personaId \? 180_000 : false/u);
 assert.match(hooks, /refetchInterval: enabled && personaId \? 30_000 : false/u);
 assert.match(hooks, /invalidateQueries\(\{ queryKey: slpKeys\.viewer\(personaId\) \}\)/u);
@@ -271,7 +271,7 @@ const reschedule = storage.slice(
 );
 assert.match(
   reschedule,
-  // 0.2.56: the fingerprint carries the content hash staleness is judged on.
+  // The fingerprint carries the content hash staleness is judged on.
   /policyFingerprint: await slpCreatorReserveFingerprintFor\(db, account, settings, source\)/u,
 );
 

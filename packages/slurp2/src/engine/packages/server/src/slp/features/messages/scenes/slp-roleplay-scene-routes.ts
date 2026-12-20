@@ -2,7 +2,7 @@
  * Roleplay scenes from a DM thread (docs/SCENES.md): plan one, change how far a recap travels,
  * decline an invite. Starting the scene is the Engine's `startScene`; the lock is its claim.
  */
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../../base/host/slp-web-routes.js";
 import {
   readSlpSceneLine,
   slpScenePlanRequestSchema,
@@ -17,7 +17,7 @@ import type { SlpMessagesContext } from "../slp-messages-context.js";
 import { writeSlpSceneFact } from "./slp-roleplay-scene-origin.js";
 import { planSlpRoleplayScene, SlpScenePlanRefusal } from "./slp-roleplay-scene-planner.js";
 
-export async function slpRoleplaySceneRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpRoleplaySceneRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { messages, requireViewer, slurp } = messaging;
   const connections = createConnectionsStorage(app.db);
 

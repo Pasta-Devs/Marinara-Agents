@@ -1,5 +1,5 @@
 /**
- * Stir (W): one lever system over the action layer. Three ways in (the Stir tab, the ✦ sheet on a
+ * Stir: one lever system over the action layer. Three ways in (the Stir tab, the ✦ sheet on a
  * Creator or post, plain words in the box or in a Slurp Support thread), one preview, one "Do it".
  * These are the shapes both sides share: a preview card, a planned step, a play in the ledger, and
  * what the Stir tab shows ("In play", suggestions). See docs/architecture/README.md ("Stir").
@@ -50,7 +50,7 @@ export type SlpStirNote = {
     | "capped"
     | "alreadyRunning"
     | "notAutomatic"
-    // Brand deals (R): the product is spicier than the page, the Creator dislikes ads, not their thing.
+    // Brand deals: the product is spicier than the page, the Creator dislikes ads, not their thing.
     | "spice"
     | "noAds"
     | "offBrand"
@@ -103,7 +103,7 @@ export const slpStirPlaySchema = z
     origin: z.enum(SLP_STIR_ORIGINS).default("deck"),
     /** A Support thread's plan: the Creator's reply that proposed it (marked as played). */
     supportMessageId: z.string().trim().min(1).max(200).optional(),
-    /** The persona playing: another persona's pages are out of reach, and the play is theirs (0.3.11). */
+    /** The persona playing: another persona's pages are out of reach, and the play is theirs. */
     personaId: z.string().trim().min(1).max(200).optional(),
   })
   .strict();
@@ -115,9 +115,9 @@ export const slpStirPlanRequestSchema = z
     creatorId: z.string().trim().min(1).max(200).optional(),
     /** The post the ✦ sheet came from. */
     postId: z.string().trim().min(1).max(200).optional(),
-    /** The persona playing: only their pages are "the player's own" (0.3.1). */
+    /** The persona playing: only their pages are "the player's own". */
     personaId: z.string().trim().min(1).max(200).optional(),
-    /** The planner asked a question about `text`; this is the player's answer (0.3.1). */
+    /** The planner asked a question about `text`; this is the player's answer. */
     followUp: z
       .object({
         question: z.string().trim().min(1).max(300),
@@ -211,7 +211,7 @@ export type SlpStirView = {
     id: string;
     aId: string;
     bId: string;
-    /** Polyamory (0.3.5): more partners. */
+    /** Polyamory: more partners. */
     moreIds?: string[];
     stage: string;
     page: "open" | "closed" | null;
@@ -223,7 +223,7 @@ export type SlpStirView = {
   collabs: { id: string; hostId: string; partnerId: string; status: string }[];
   rivalries: { id: string; fromId: string; toId: string; stage: string }[];
   storylines: { accountId: string; projectId: string; title: string; chapter: string; held: boolean }[];
-  /** 0.3.11: friends, roommates, coworkers and exes; drama packs switched on, and the ones running. */
+  /** Friends, roommates, coworkers and exes; drama packs switched on, and the ones running. */
   bonds: NonNullable<SlpStirWorld["bonds"]>;
   dramas: NonNullable<SlpStirWorld["dramas"]>;
   runs: NonNullable<SlpStirWorld["runs"]>;

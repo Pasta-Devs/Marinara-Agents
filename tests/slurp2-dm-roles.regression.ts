@@ -1,6 +1,6 @@
 /**
- * 7b-m "message roles": every DM thread kind builds a role header and a transcript in which the model
- * can tell who it is, who it writes to, who wrote first, who said each line, and what was an event.
+ * Message roles: every DM thread kind builds a role header and a transcript in which the model can
+ * tell who it is, who it writes to, who wrote first, who said each line, and what was an event.
  * Runs the real builders on fixture threads; a few wiring pins at the end keep both prompts on them.
  */
 import assert from "node:assert/strict";
@@ -404,14 +404,14 @@ const keptSupport = slpSceneThreadMessages({
     /asSupport: parsed\.data\.asSupport === true/u,
   );
   assert.match(read("client/src/slp/features/messages/SlpMessages.tsx"), /startAsSupport=\{startAsSupport\}/u);
-  // 0.3.6: a persona chat can switch to Support; Support's own thread is a console with no way back.
+  // A persona chat can switch to Support; Support's own thread is a console with no way back.
   const header = read("client/src/slp/features/messages/SlpThreadHeader.tsx");
   assert.match(header, /setSupportChoice\(true\)/u);
   assert.match(header, /const canSwitchVoice = Boolean\([^)]*&& !asSupport\);/u);
 }
 
-// 7c M-001. Payment markers (the exact strings `reactToSlurpPayment` stores as the payer's text line)
-// are events, never the fan's words, from both seats.
+// Payment markers (the exact strings `reactToSlurpPayment` stores as the payer's text line) are
+// events, never the fan's words, from both seats.
 {
   const marker = (kind: string, content: string) => line("viewer", content, { metadata: { paymentReaction: kind } });
   const history = [

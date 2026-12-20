@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 import {
   SLP_SPICE_LANGUAGES,
@@ -28,7 +28,7 @@ function view(state: SlpSpiceState) {
  * Backstage › Spice: the Slurp-wide limit, the player's taste with a strength per chip, the never
  * list, and the "Slurp noticed you like …" answers. No AI calls.
  */
-export async function slpSpiceRoutes(app: FastifyInstance) {
+export async function slpSpiceRoutes(app: SlpRouter) {
   app.get("/slurp/spice", async () => view(await readSlurpSpice(app.db)));
 
   app.patch("/slurp/spice", async (req, reply) => {
@@ -48,7 +48,7 @@ export async function slpSpiceRoutes(app: FastifyInstance) {
           .max(SLP_TASTES_MAX)
           .optional(),
         never: z.array(chip).max(SLP_TASTE_NEVER_MAX).optional(),
-        /** Which words once it gets naked (0.3.17). */
+        /** Which words once it gets naked. */
         language: z.enum(SLP_SPICE_LANGUAGES).optional(),
       })
       .strict()

@@ -1,4 +1,4 @@
-// Otome Forge's story arcs (#1980): the arc a run of main chapters follows. An arc's schedule is code, not prose: the
+// Otome Hearth's story arcs (#1980): the arc a run of main chapters follows. An arc's schedule is code, not prose: the
 // model gives purposes and 1-based positions and the server stamps every chapter number (off-by-one in a twelve-chapter
 // schedule is the likeliest failure); a breathing arc has no reveals, no big event and no antagonist; a reveal outside
 // the arc or out of order is dropped; the truth comes only in the arc's last chapter, after its pieces, and never twice
@@ -14,7 +14,9 @@ import type {
   ChapterNode,
   StoryArc,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import { altFormItemId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/alternate-form.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
+import { addDays } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import {
   defaultLiState,
   normalizeState,
@@ -40,28 +42,72 @@ import {
   type PlanContext,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/chapters.ts";
 import {
+  GROWTH_PROTAGONIST,
   arcPlanMessages,
   beatMessages,
+  bibleGrowthMessages,
   chapterPlanMessages,
+  withLore,
+  worldPlanMessages,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import {
+  dueFields,
+  growthChanges,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/growth.ts";
 import {
   ChapterPlanSchema,
   type ChapterPlanReply,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/replies.ts";
 import {
+  RUN_DOC_KINDS,
+  arcId,
+  bannerId,
   beatId,
   chapterId,
+  growthId,
+  itemId,
+  playerId,
   runDocTarget,
   stateId,
+  unitId,
+  worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { normalizeGrowth } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/growth.ts";
+import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { readRun } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { introduceLoveInterest } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/introduce.ts";
+import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
+import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import {
+  listArcs,
   planArc,
   revealedSoFar,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/arc.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
-import { CAST, HE, KAI, MIR, SOL, bible, json, planReply, storyWorld } from "./fixtures/otome-forge-story.ts";
+import { normalizeBanner } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
+import {
+  bannerItemIds,
+  readBanner,
+  readItem,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
+import { pullWish } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/pull.ts";
+import { until } from "./fixtures/otome-forge-art.ts";
+import { createFakeImageClient, fakePlayerBible, isGrowthCall } from "./fixtures/otome-forge-fakes.ts";
+import {
+  CAST,
+  HE,
+  KAI,
+  MIR,
+  SOL,
+  beatReply,
+  bible,
+  closerPlanReply,
+  json,
+  planReply,
+  saveStoryMemory,
+  storyWorld,
+} from "./fixtures/otome-forge-story.ts";
+import { ageWorld, rotationReplies, welcomeReply, wishRoutes } from "./fixtures/otome-forge-wish.ts";
 
 const at = "2026-10-31T10:00:00.000Z";
 
@@ -402,6 +448,68 @@ const reply = (changes: Record<string, unknown> = {}) => {
   return parsed.data as ChapterPlanReply;
 };
 
+test("a blank purpose cannot shift an appearance to a different chapter", () => {
+  const chapters = purposes(10);
+  const appearances = [{ chapter: 3, li: KAI }];
+  const reveals = [{ chapter: 5, kind: "piece", li: KAI, what: "Kai knew the bell was rung on purpose" }];
+  chapters[1] = "   ";
+  const planned = normalizeArcPlan(parse(arcReply({ chapters, appearances, reveals })), context());
+  assert.equal(planned, "chapter 2 needs a purpose");
+  chapters[1] = "  Investigate the bell.  ";
+  const fixed = arc({ chapters, appearances, reveals });
+  assert.equal(fixed.plan[1]?.purpose, "Investigate the bell.");
+  assert.equal(fixed.plan[2]?.purpose, chapters[2]);
+  assert.deepEqual(fixed.plan[2]?.appearances, [KAI]);
+});
+
+test("the arc planner must repair an appearance outside the arc's chapter range", () => {
+  for (const chapter of [-1, 0, 11]) {
+    const reply = parse(arcReply({ appearances: [{ chapter, li: KAI }] }));
+    const result = normalizeArcPlan(reply, context({ from: 11 }));
+    assert.equal(result, `appearance in chapter ${chapter} is outside this arc. Use a chapter from 1 to 10`);
+  }
+});
+
+test("No one keeps scheduled appearances, reveals and the arc ending without a relationship climax", () => {
+  const planned = normalizeArc(
+    arc(
+      {
+        appearances: [
+          { chapter: 2, li: KAI },
+          { chapter: 2, li: "Kai" },
+          { chapter: 2, li: "Unknown" },
+        ],
+      },
+      { from: 11 },
+    ),
+  )!;
+  assert.deepEqual(planned.plan.find(({ n }) => n === 12)?.appearances, [KAI]);
+  assert.equal(planned.plan[0]!.appearances, undefined);
+  const solo = (number: number) => ({ ...planContext(planned, number), lead: "" });
+  const calm = reply({
+    nodes: Array.from({ length: 6 }, () => ({ kind: "beat", guide: "Follow the tracks.", cast: [] })),
+    ledger: {
+      relationship: [],
+      conflict: [],
+      offscreen: CAST.map(({ id }) => ({ li: id, line: "Away." })),
+    },
+  });
+  assert.match(String(normalizeChapterPlan(calm, solo(12))), /arc requires/u);
+  assert.match(String(normalizeChapterPlan({ ...calm, revealNode: 2 }, solo(15))), /must be in the node/u);
+  calm.nodes[2]!.cast = [KAI];
+  assert.equal(typeof normalizeChapterPlan(calm, solo(12)), "object");
+  const clue = normalizeChapterPlan({ ...calm, revealNode: 2 }, solo(15));
+  assert.ok(typeof clue !== "string");
+  assert.deepEqual(clue.nodes[2]!.reveal, { kind: "piece", li: KAI });
+  const judgment = { question: "Who rang the bell?", answers: ["A sailor", "A guard"] };
+  const last = normalizeChapterPlan({ ...calm, revealNode: 5 }, { ...solo(20), judgment });
+  assert.ok(typeof last !== "string");
+  assert.equal(last.nodes.at(-1)!.arcEvent, true);
+  assert.equal(last.nodes.at(-1)!.kind, "beat");
+  assert.deepEqual(last.nodes.at(-1)!.reveal, { kind: "truth" });
+  assert.deepEqual(last.nodes.at(-1)!.judgment, judgment);
+});
+
 test("a scheduled chapter must place its reveal on a node whose cast holds the holder", () => {
   const planned = arc();
   const missing = normalizeChapterPlan(reply(), planContext(planned, 5));
@@ -436,7 +544,7 @@ test("a chapter that reveals nothing never carries a reveal, and the last chapte
   if (typeof last === "string") return;
   assert.equal(last.nodes[5]!.arcEvent, true);
   assert.deepEqual(last.nodes[5]!.reveal, { kind: "truth" }, "the truth reveal is stamped from the schedule");
-  // 0.19.1: a chapter may go without a climax, but a story arc's last one keeps it for the big event; a breathing
+  // A chapter may go without a climax, but a story arc's last one keeps it for the big event; a breathing
   // arc's last chapter has none to carry.
   const calm = reply({
     eventNode: 5,
@@ -493,7 +601,7 @@ test("a broken arc document still reads, and its usable parts survive", () => {
   void SOL;
 });
 
-// ── M2: the end-of-arc choice (#1983) ──
+// ── The end-of-arc choice (#1983) ──
 
 test("the ways on: breathing room and the story going on always, someone new only while the cast has room", () => {
   const three = normalizeState({ lis: Object.fromEntries(CAST.map((li) => [li.id, defaultLiState()])) });
@@ -604,7 +712,8 @@ test("two end-of-arc choices at once plan one arc and bring in one newcomer: the
     [200, 409],
     JSON.stringify(answers.map((answer) => answer.body)),
   );
-  assert.equal(paid() - before, 2, "one bible and one arc plan, both for the first request");
+  // #2689: and, between them, the one call that asks what the arc just ended changed in the cast.
+  assert.equal(paid() - before, 3, "one bible, the cast's growth and one arc plan, all for the first request");
   const run = (await readRun(t.store, t.runId))!;
   assert.deepEqual(Object.keys(run.state.lis), [...CAST.map((li) => li.id), answers[0]!.body.li]);
   assert.equal(run.units.filter((unit) => unit.name === "Wren").length, 1, "nobody stays in the cast unintroduced");
@@ -636,14 +745,895 @@ test("a failed newcomer arc takes them out of the cast but keeps their bible, an
   const before = t.calls.length;
   const again = await t.call("POST", "/runs/:run/arcs", { choice: "newcomer", newcomer: WREN });
   assert.equal(again.status, 200, JSON.stringify(again.body));
-  assert.equal(t.calls.length - before, 1, "the arc plan alone: no second bible");
+  assert.equal(t.calls.length - before, 1, "the arc plan alone: no second bible, and no second growth call (#2689)");
   assert.equal(again.body.li, kept[0]!.id, "the same newcomer, under the same id");
   const run = (await readRun(t.store, t.runId))!;
   assert.deepEqual(Object.keys(run.state.lis), [...cast, kept[0]!.id], "back in the cast, last");
   assert.equal(run.world.web.filter((row) => row.a === kept[0]!.id).length, CAST.length, "with a tie to each of them");
 });
 
-// ── M3: someone new arrives (#1983) ──
+test("#2982: while the next arc plans, a Messages reply goes through, and Story shows the plan, then its failure", async () => {
+  // Arc plans: chapter 1's is good; the next arc's first plan waits, then it and its repair turn do not match.
+  let arcCalls = 0;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const t = await storyWorld({
+    runKey: "r-arcs-dddddd",
+    replies: [json(planReply())],
+    arcReply: async () => {
+      const n = (arcCalls += 1);
+      if (n === 2) await held;
+      return n === 2 || n === 3 ? json({}) : json(arcReply({ reveals: [] }));
+    },
+  });
+  await finishFirstArc(t);
+  const plan = async () => (await t.call("GET", "/runs/:run/story")).body.plan;
+  const planning = t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  await until(() => arcCalls === 2, "the next arc's plan");
+  // Messages replies, invites and games queue on the run's foreground queue; the arc plan is not in it.
+  const replied = await Promise.race([
+    runForeground(t.runId, async () => "replied"),
+    new Promise((resolve) => setTimeout(() => resolve("still waiting"), 500)),
+  ]);
+  assert.equal(replied, "replied");
+  assert.deepEqual(await plan(), { kind: "arc", target: "continue", number: 2, state: "planning" });
+  release();
+  const failed = await planning;
+  assert.equal(failed.status, 502, JSON.stringify(failed.body));
+  // A player who left meanwhile sees the failure on coming back, until the next tap plans again.
+  const lost = await plan();
+  assert.deepEqual([lost.state, lost.status, lost.body.code], ["failed", 502, "bad-format"]);
+  assert.equal(lost.body.error, failed.body.error);
+  assert.equal((await t.call("POST", "/runs/:run/arcs", { choice: "continue" })).status, 200);
+  assert.equal(await plan(), null);
+});
+
+// ── #2689: what an arc changed in the cast is written into their bibles before the next arc is planned ──
+
+const isArcPlanCall = (call: { messages: Array<{ content: string }> }) =>
+  call.messages[0]!.content.includes("You are the arc planner");
+
+/** The first arc played out, with a story memory saved and (by default) a bible for the protagonist. */
+async function arcEnded(options: Parameters<typeof storyWorld>[0], { mc = true }: { mc?: boolean } = {}) {
+  const t = await storyWorld({ replies: [json(planReply())], ...options });
+  if (mc) {
+    await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+      ...player,
+      bible: fakePlayerBible(),
+      look: { ...fakePlayerBible().look },
+    }));
+  }
+  await finishFirstArc(t);
+  await saveStoryMemory(t.store, t.runId, { head: "GROWTH-MEMORY: the bell was raised, and Kai rang it himself." });
+  const growthCalls = () => t.calls.filter((call) => isGrowthCall(call.messages));
+  const record = () => t.store.readDoc(growthId(t.runId, 1), normalizeGrowth);
+  return { ...t, growthCalls, record };
+}
+
+test("#2689: the next arc's tap first asks once what the ended arc changed, with every bible whole and the story memory", async () => {
+  const t = await arcEnded({ runKey: "r-growth-aaaaaa" });
+  const { units, player, state } = (await readRun(t.store, t.runId))!;
+  const before = t.calls.length;
+  const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+  const made = t.calls.slice(before);
+  assert.deepEqual(
+    made.map((call) => (isGrowthCall(call.messages) ? "growth" : isArcPlanCall(call) ? "plan" : "other")),
+    ["growth", "plan"],
+    "one growth call, then the arc's plan",
+  );
+  const [system, user] = made[0]!.messages.map((message) => message.content) as [string, string];
+  assert.equal(made[0]!.messages.length, 2);
+  assert.match(system, /^You keep the character bibles of an otome visual novel\. A story arc has just ended\./u);
+  // A look that changes is still read by the image prompts, so its tags stay English in a story of any language.
+  assert.match(
+    system,
+    /\n- Write every text field in \S+, except look and alternateForm\.visualDescription: those stay English only, /u,
+  );
+  // Every love interest's bible as it is stored, its look too (the planners' own blocks leave that out).
+  for (const unit of units) {
+    assert.ok(unit.bible?.look, `${unit.name} has a look`);
+    assert.ok(
+      user.includes(
+        `id ${unit.id}: ${unit.name} (he/him/his), stage ${state.lis[unit.id]!.stage}.\nBIBLE: ${JSON.stringify(unit.bible)}\n`,
+      ),
+      `${unit.name}'s bible, whole`,
+    );
+  }
+  // And the protagonist's, under an id no love interest has.
+  assert.ok(
+    user.includes(
+      `PROTAGONIST\nid ${GROWTH_PROTAGONIST}: Ines (she/her/her).\nBIBLE: ${JSON.stringify(player.bible)}\n`,
+    ),
+    "the protagonist's bible, whole",
+  );
+  assert.match(
+    user,
+    /^WORLD\nA harbour city lit by lanterns that must never go out\.\n\nTHE ARC\nArc 1 "The drowned bell" \(story, chapters 1–10\): /u,
+  );
+  assert.match(user, /\nSTORY MEMORY\n[^]*GROWTH-MEMORY: the bell was raised, and Kai rang it himself\./u);
+  assert.match(user, /\nDecide who changed in arc 1, and rewrite their bibles\.\n/u);
+  // Nobody changed: no bible is touched, and the arc's record says so, so the call is never made again for it.
+  assert.deepEqual((await readRun(t.store, t.runId))!.units, units);
+  const record = (await t.record())!;
+  assert.deepEqual(
+    [record.arc, record.applied, record.characters],
+    [1, true, [...CAST.map((li) => ({ id: li.id, changed: false })), { id: GROWTH_PROTAGONIST, changed: false }]],
+  );
+  assert.ok((RUN_DOC_KINDS as readonly string[]).includes("growth"), "deleting a story sweeps its growth records");
+});
+
+test("#2689: a changed character's fields are saved with their look lines, an unchanged one is left alone, and the record keeps the old values", async () => {
+  let grown: unknown = { characters: [] };
+  const t = await arcEnded({
+    runKey: "r-growth-bbbbbb",
+    // Kai has learned the tell at index 2 ("won't sit").
+    lis: { [KAI]: { tellsLearned: [2] } },
+    growthReply: () => json(grown),
+  });
+  // Any paint would be paid for through this client.
+  const images = createFakeImageClient();
+  t.deps.images = images.client as NonNullable<typeof t.deps.images>;
+  const before = (await readRun(t.store, t.runId))!;
+  const kai = before.units.find((unit) => unit.id === KAI)!;
+  const mc = before.player.bible!;
+  const kaiLook = {
+    ...kai.bible!.look,
+    identityLine: "GROWN-IDENTITY: grey at the temples",
+    outfitLine: "GROWN-OUTFIT",
+  };
+  const kaiMask = { ...kai.bible!.mask, tells: ["won't sit", "hums off-key", "counts the bells"] };
+  const mcLook = { ...mc.look, outfitLine: "GROWN-MC-OUTFIT: the keeper's old coat" };
+  grown = {
+    characters: [
+      {
+        id: KAI,
+        changed: true,
+        bible: { want: "GROWN-WANT: to let someone else keep the lights", look: kaiLook, mask: kaiMask },
+      },
+      // changed false leaves them as they are, whatever else the entry holds; Sol has no entry at all.
+      { id: MIR, changed: false, bible: { want: "IGNORED" } },
+      { id: "li-ghost-0000", changed: true, bible: { want: "nobody the call was given" } },
+      // A field returned as it already is counts as unchanged.
+      {
+        id: GROWTH_PROTAGONIST,
+        changed: true,
+        bible: { goal: "GROWN-GOAL: keep the light herself", look: mcLook, age: mc.age },
+      },
+    ],
+  };
+  const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+  await t.settle();
+  const after = (await readRun(t.store, t.runId))!;
+  const unit = (id: string, run = after) => run.units.find((entry) => entry.id === id)!;
+  // Kai: the three fields, the rest of the bible word for word, and the unit's own look lines with them.
+  assert.deepEqual(unit(KAI).bible, {
+    ...kai.bible!,
+    want: "GROWN-WANT: to let someone else keep the lights",
+    look: kaiLook,
+    mask: kaiMask,
+  });
+  assert.deepEqual(
+    [unit(KAI).identityLine, unit(KAI).outfitLine, unit(KAI).pronouns],
+    ["GROWN-IDENTITY: grey at the temples", "GROWN-OUTFIT", kai.pronouns],
+  );
+  // The tell she had learned is followed to where the new list holds it.
+  assert.deepEqual(after.state.lis[KAI]!.tellsLearned, [0]);
+  // Not the player's edit, and nothing is painted for a look that changed.
+  assert.notEqual(unit(KAI).bibleEdited, true);
+  assert.notEqual(after.player.bibleEdited, true);
+  assert.equal(images.paid.length, 0, "no image is painted");
+  assert.deepEqual(unit(KAI).portrait, kai.portrait);
+  for (const id of [MIR, SOL]) assert.deepEqual(unit(id), unit(id, before), `${id} is untouched`);
+  // The protagonist: the bible, and the look every image prompt reads.
+  assert.deepEqual(after.player.bible, { ...mc, goal: "GROWN-GOAL: keep the light herself", look: mcLook });
+  assert.deepEqual(after.player.look, mcLook);
+  assert.equal(after.player.personaId, before.player.personaId);
+  // The record: each changed field as it was and as it is now, and nothing else.
+  const record = (await t.record())!;
+  assert.equal(record.applied, true);
+  assert.deepEqual(record.characters, [
+    {
+      id: KAI,
+      changed: true,
+      before: { want: kai.bible!.want, look: kai.bible!.look, mask: kai.bible!.mask },
+      after: { want: "GROWN-WANT: to let someone else keep the lights", look: kaiLook, mask: kaiMask },
+    },
+    { id: MIR, changed: false },
+    { id: SOL, changed: false },
+    {
+      id: GROWTH_PROTAGONIST,
+      changed: true,
+      before: { goal: mc.goal, look: mc.look },
+      after: { goal: "GROWN-GOAL: keep the light herself", look: mcLook },
+    },
+  ]);
+});
+
+test("#2689: after a plan that fails, the next tap makes no second growth call and plans from the bible as it is now", async () => {
+  // Arc plans: chapter 1's is good; the next arc's first plan and its repair turn do not match; the one after does.
+  let arcCalls = 0;
+  let planned = "";
+  const t = await arcEnded(
+    {
+      runKey: "r-growth-cccccc",
+      arcReply: (prompt) => {
+        planned = prompt;
+        return (arcCalls += 1) === 2 || arcCalls === 3 ? json({}) : json(arcReply({ reveals: [] }));
+      },
+      growthReply: () =>
+        json({ characters: [{ id: KAI, changed: true, bible: { want: "GROWN-WANT: to leave the harbour" } }] }),
+    },
+    { mc: false },
+  );
+  const failed = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(failed.status, 502, JSON.stringify(failed.body));
+  assert.equal(t.growthCalls().length, 1);
+  // The call was paid for and its change is kept, though no arc came of the tap.
+  const kai = async () => (await t.store.readDoc(unitId(t.runId, KAI), normalizeUnit))!.bible!;
+  assert.equal((await kai()).want, "GROWN-WANT: to leave the harbour");
+  assert.equal((await t.record())!.applied, true);
+  assert.equal((await listArcs(t.store, t.runId)).length, 1);
+  const before = t.calls.length;
+  const again = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(again.status, 200, JSON.stringify(again.body));
+  assert.equal(t.calls.length - before, 1, "the arc plan alone");
+  assert.equal(t.growthCalls().length, 1, "no second growth call");
+  assert.match(planned, /"want":"GROWN-WANT: to leave the harbour"/u, "the arc is planned from the bible as it is now");
+});
+
+test("#2689: a growth answer saved but not yet applied is finished from its record, with no call", async () => {
+  const t = await arcEnded({ runKey: "r-growth-dddddd" }, { mc: false });
+  // Kai has a second form whose Wardrobe item a save cut short never wrote.
+  const form = { name: "The Tide", visualDescription: "FORM-TAGS: sea-glass skin", keepLikeness: false };
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    bible: { ...unit.bible!, alternateForm: form },
+  }));
+  const kai = async () => (await t.store.readDoc(unitId(t.runId, KAI), normalizeUnit))!.bible!;
+  const stored = await kai();
+  const intimacy = { preferences: ["GROWN-PREFERENCE"], attractions: [] };
+  // As a request lost between the record and the bibles leaves it. Since the call read Kai's bible the player has
+  // reworded his wound (the record's `before` is no longer what is stored), and the story is SFW by now.
+  await t.store.mutateDoc(runDocTarget("growth", growthId(t.runId, 1)), normalizeGrowth, () => ({
+    arc: 1,
+    at,
+    applied: false,
+    characters: [
+      {
+        id: KAI,
+        changed: true,
+        before: { fear: stored.fear, wound: "WHAT-THE-CALL-READ", intimacy: stored.intimacy ?? null },
+        after: { fear: "GROWN-FEAR: the dark he made", wound: "GROWN-WOUND", intimacy },
+      },
+      { id: MIR, changed: false },
+    ],
+  }));
+  const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+  assert.equal(t.growthCalls().length, 0);
+  const grown = await kai();
+  assert.equal(grown.fear, "GROWN-FEAR: the dark he made");
+  assert.equal(grown.wound, stored.wound, "a field edited since the call read it keeps the player's words");
+  assert.deepEqual(grown.intimacy, stored.intimacy, "an SFW story's intimacy block stays as stored");
+  // Where the Heat allows it, the block is written like any other field.
+  const change = { id: KAI, changed: true, before: { intimacy: stored.intimacy ?? null }, after: { intimacy } };
+  assert.deepEqual(dueFields(stored, change, true), { intimacy });
+  assert.deepEqual(dueFields(stored, change, false), {});
+  assert.equal((await t.record())!.applied, true);
+  // The form's item follows the bible on every story save, so the cut-short one is finished: hidden and unpainted.
+  const item = await t.store.readDoc(itemId(t.runId, altFormItemId(KAI)), normalizeItem);
+  assert.deepEqual(
+    [item?.look?.outfitLine, item?.spoilered, item?.art],
+    ["FORM-TAGS: sea-glass skin", true, null],
+    "the alternate form's item is written without a paint or a reveal",
+  );
+});
+
+test("#2689: the repair turn's reply is taken as far as it goes, even when the first reply was not JSON", async () => {
+  let asked = 0;
+  const t = await arcEnded(
+    {
+      runKey: "r-growth-eeeeee",
+      growthReply: () =>
+        (asked += 1) === 1
+          ? "The arc changed them both."
+          : json({
+              characters: [
+                { id: KAI, changed: true, bible: { age: "older" } },
+                { id: MIR, changed: true, bible: { wound: "GROWN-WOUND" } },
+              ],
+            }),
+    },
+    { mc: false },
+  );
+  const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+  assert.equal(asked, 2, "the call and its one repair turn");
+  assert.equal((await t.store.readDoc(unitId(t.runId, MIR), normalizeUnit))!.bible!.wound, "GROWN-WOUND");
+  assert.deepEqual(
+    (await t.record())!.characters.map((entry) => [entry.id, entry.changed]),
+    [
+      [KAI, false],
+      [MIR, true],
+      [SOL, false],
+    ],
+  );
+});
+
+test("#2689: a growth answer that would break a bible is refused by the character's name, for the one repair turn", () => {
+  const input = {
+    world: world(),
+    units,
+    player: { ...normalizePlayer(undefined), name: "Ines", bible: fakePlayerBible() },
+  };
+  const refused = (id: string, bible: Record<string, unknown>) => {
+    const changes = growthChanges({ characters: [{ id, changed: true, bible }] }, input);
+    assert.equal(typeof changes, "string", JSON.stringify(changes));
+    return changes as string;
+  };
+  const secret = bible().secrets[0]!;
+  // A key no bible has.
+  assert.match(refused(KAI, { mood: "lighter" }), /^Kai \(id li-kai-ab12\): "mood" is not a field of their bible$/u);
+  assert.match(refused(GROWTH_PROTAGONIST, { role: "Keeper" }), /^Ines \(id protagonist\): "role" is not a field/u);
+  // The editor's own schema and checks, on the merged bible.
+  assert.match(refused(KAI, { age: "older" }), /^Kai \(id li-kai-ab12\): age: /u);
+  assert.match(
+    refused(MIR, { role: "High school student" }),
+    /^Mireille \(id li-mireille-cd34\): role must be an adult role/u,
+  );
+  assert.match(refused(GROWTH_PROTAGONIST, { age: 12 }), /^Ines \(id protagonist\): /u);
+  // What the state holds on to by id: a secret keeps its id and its stage; its truth may change.
+  assert.match(
+    refused(KAI, { secrets: [{ ...secret, id: "renamed" }] }),
+    /^Kai \(id li-kai-ab12\): secrets must keep the same ids/u,
+  );
+  assert.match(refused(KAI, { secrets: [secret, { ...secret, id: "another" }] }), /secrets must keep the same ids/u);
+  assert.deepEqual(
+    growthChanges(
+      { characters: [{ id: KAI, changed: true, bible: { secrets: [{ ...secret, truth: "GROWN-TRUTH" }] } }] },
+      input,
+    ),
+    [
+      {
+        id: KAI,
+        changed: true,
+        before: { secrets: [secret] },
+        after: { secrets: [{ ...secret, truth: "GROWN-TRUTH" }] },
+      },
+      { id: MIR, changed: false },
+      { id: SOL, changed: false },
+      { id: GROWTH_PROTAGONIST, changed: false },
+    ],
+  );
+  // A field given as null is one not given: no bible field is null, and none is taken away.
+  const nulled = growthChanges(
+    { characters: [{ id: KAI, changed: true, bible: { alternateForm: null, wound: "GROWN-WOUND" } }] },
+    input,
+  );
+  assert.ok(Array.isArray(nulled), String(nulled));
+  assert.deepEqual(nulled[0]!.after, { wound: "GROWN-WOUND" });
+  // The story never waits on a bible. After the repair turn (lenient) a change that still does not pass leaves that
+  // character as they are, and the others' changes are kept.
+  const why: string[] = [];
+  const afterRepair = growthChanges(
+    {
+      characters: [
+        { id: KAI, changed: true, bible: { mood: "lighter" } },
+        { id: MIR, changed: true, bible: { wound: "GROWN-WOUND" } },
+      ],
+    },
+    input,
+    { lenient: true, skipped: (reason) => why.push(reason) },
+  );
+  assert.ok(Array.isArray(afterRepair), String(afterRepair));
+  assert.deepEqual(
+    afterRepair.map((entry) => [entry.id, entry.changed]),
+    [
+      [KAI, false],
+      [MIR, true],
+      [SOL, false],
+      [GROWTH_PROTAGONIST, false],
+    ],
+  );
+  assert.deepEqual(why, ['Kai (id li-kai-ab12): "mood" is not a field of their bible']);
+  // A bible that does not pass its own checks as stored (an older story's) is never refused: no repair turn could
+  // mend it, so its character stays as they are.
+  const stale = units.map((unit) =>
+    unit.id === KAI ? { ...unit, bible: { ...unit.bible!, role: "High school student" } } : unit,
+  );
+  assert.deepEqual(
+    growthChanges(
+      { characters: [{ id: KAI, changed: true, bible: { wound: "GROWN-WOUND" } }] },
+      { ...input, units: stale },
+    ),
+    [
+      { id: KAI, changed: false },
+      { id: MIR, changed: false },
+      { id: SOL, changed: false },
+      { id: GROWTH_PROTAGONIST, changed: false },
+    ],
+  );
+});
+
+test("#2689: the story's lore goes in right after the growth call's WORLD block (#2637)", () => {
+  const messages = bibleGrowthMessages({
+    world: world(),
+    arc: arc(),
+    units,
+    state: planContext(null, 1).state,
+    // No bible of their own: the block after WORLD is the arc's.
+    player: normalizePlayer(undefined),
+    memory: "",
+  });
+  const lored = withLore(messages, [{ content: "The bells are cast from moon-iron.", keys: [], constant: true }]);
+  assert.match(
+    lored[1]!.content,
+    /^WORLD\nA harbour town that keeps one name quiet\.\n\nLORE\n.+\nThe bells are cast from moon-iron\.\n\nTHE ARC\nArc 1 /u,
+  );
+  assert.doesNotMatch(lored[1]!.content, /\nPROTAGONIST\n/u, "a protagonist with no bible is not sent");
+});
+
+// ── #2584: the newcomer's welcome banner ──
+
+type StoryWorldOptions = Parameters<typeof storyWorld>[0];
+
+/**
+ * Wren arrives with the second arc and the chapter that brings them in, the arc's first (11), is planned; `later` are
+ * the model's replies from there on. The world is created today, so Wish is in rotation 0. The story has the package's
+ * background lane, where the welcome banner is written by itself; `admissionRun` stands in for the Engine's admission
+ * (by default a background job runs at once), and `written` waits until that job has ended.
+ */
+async function wrenArrives(
+  runKey: string,
+  later: NonNullable<StoryWorldOptions["replies"]>,
+  admissionRun?: NonNullable<StoryWorldOptions["model"]>["admissionRun"],
+  rotationReady = false,
+) {
+  // Chapter 11 holds Wren beside a love interest, and its climax is a closer (finishFirstArc's ten chapters all ended
+  // on a confrontation).
+  const debut = closerPlanReply();
+  debut.nodes[1] = { kind: "beat", guide: "Wren comes in out of the rain.", cast: [KAI, "Wren"] };
+  const t = await storyWorld({
+    runKey,
+    replies: [json(planReply()), json(bible()), ...(rotationReady ? rotationReplies() : []), json(debut), ...later],
+    arcReply: () => ARC_WITH_WREN,
+    ...(admissionRun ? { model: { admissionRun } } : {}),
+  });
+  const background = createBackgroundQueue(t.runtime);
+  t.deps.background = background;
+  await ageWorld(t, 0);
+  await finishFirstArc(t);
+  const arrived = await t.call("POST", "/runs/:run/arcs", { choice: "newcomer", newcomer: WREN });
+  assert.equal(arrived.status, 200, JSON.stringify(arrived.body));
+  const wishes = wishRoutes(t.deps, runKey);
+  // In the cast, but the story has not brought them in yet: no banner is owed.
+  assert.deepEqual((await wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [], creating: false });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    connections: { narration: "conn-story", structured: "conn-plan" },
+  }));
+  if (rotationReady) {
+    const opened = await wishes("POST", "/runs/:run/wish/open");
+    assert.deepEqual(opened.body.wish.missing, [], "the rotation was ready before Wren appeared");
+  }
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  assert.equal(planned.body.chapter.number, 11);
+  // Queued before the plan answered, under the key of what it makes.
+  const job = `${t.runId}:banner:welcome-2`;
+  assert.ok(background.has(job), "the welcome banner's job is queued once the chapter is planned");
+  const written = () => until(() => !background.has(job), "the welcome banner's own job");
+  if (!admissionRun) await written();
+  /** How many times the welcome banner was asked for. */
+  const asked = () =>
+    t.calls.filter((call) => call.messages.at(-1)!.content.includes("Plan the welcome banner for Wren.")).length;
+  return { ...t, wren: arrived.body.li as string, wishes, asked, job, written };
+}
+
+const utcDay = () => new Date().toISOString().slice(0, 10);
+
+test("#2584: a newcomer's welcome banner is written by itself once their chapter is planned: eight items, all theirs, live 14 days", async () => {
+  const before = utcDay();
+  const t = await wrenArrives("r-welcome-aaaaaa", [json(welcomeReply({ li: KAI }))]);
+  const banner = (await readBanner(t.store, t.runId, "welcome-2"))!;
+  assert.ok(banner, "written with no tap");
+  assert.equal(t.asked(), 1);
+  assert.deepEqual(t.admissions, [{ connectionId: "conn-plan", mode: { kind: "background" } }]);
+  assert.equal(banner.connectionId, "conn-plan");
+  assert.equal(
+    t.calls.find((call) => call.messages.at(-1)!.content.includes("Plan the welcome banner for Wren."))?.connectionId,
+    "conn-plan",
+  );
+  // Its number is the story arc's; its 14 days start the day it was written; no season and no piece for her home.
+  assert.deepEqual(
+    [banner.kind, banner.rotation, banner.featuredLi, banner.season, banner.home],
+    ["welcome", 2, t.wren, undefined, undefined],
+  );
+  assert.ok(banner.startsDay >= before && banner.startsDay <= utcDay(), banner.startsDay);
+  assert.equal(banner.endsDay, addDays(banner.startsDay, 13));
+  assert.deepEqual(banner.items, {
+    five: ["welcome-2-f", "welcome-2-f2"],
+    four: ["welcome-2-a1", "welcome-2-a2"],
+    three: ["welcome-2-l1", "welcome-2-l2", "welcome-2-s1", "welcome-2-s2"],
+  });
+  const items = await Promise.all(bannerItemIds(banner).map((id) => readItem(t.store, t.runId, id)));
+  assert.deepEqual(
+    items.map((item) => [item!.kind, item!.title, item!.li]),
+    [
+      ["memory5", "First Light", t.wren],
+      ["his-look5", "Ferry Coat", t.wren],
+      ["moment4", "The Spare Key", t.wren],
+      ["his-look4", "Market Day", t.wren],
+      ["his-look3", "At Home 1", t.wren],
+      ["his-look3", "At Home 2", t.wren],
+      // The reply gave these to Kai: everything on the banner is the newcomer's.
+      ["snapshot3", "Welcome 1", t.wren],
+      ["snapshot3", "Welcome 2", t.wren],
+    ],
+  );
+
+  // Wish shows it as a tab of its own beside the rotation's (none are written here: a read creates nothing).
+  const view = (await t.wishes("GET", "/runs/:run/wish")).body;
+  assert.deepEqual(view.welcome, { owed: [], creating: false });
+  assert.deepEqual(
+    view.banners.map((tab: Record<string, any>) => [tab.key, tab.echo, tab.title, tab.five.id, tab.extraFive[0].id]),
+    [["welcome-2", false, "First Light", "welcome-2-f", "welcome-2-f2"]],
+  );
+  assert.deepEqual(view.missing, ["memories", "his-wardrobe", "my-wardrobe", "dates"]);
+
+  // Its own pity counter; and a 5★ is the one she does not have yet, the Memory first, then the look.
+  await pullWish(t.deps, t.runId, { banner: "welcome-2", count: 1, random: () => 0.5 });
+  const pity = (await t.state()).pity;
+  assert.deepEqual(
+    [pity.welcome, pity.memories],
+    [
+      { count: 1, since4: 1 },
+      { count: 0, since4: 0 },
+    ],
+  );
+  const fives = [];
+  for (let pull = 0; pull < 2; pull += 1) {
+    const { results } = await pullWish(t.deps, t.runId, { banner: "welcome-2", count: 1, random: () => 0.001 });
+    fives.push([results[0]!.item.id, results[0]!.rarity, results[0]!.isNew]);
+  }
+  assert.deepEqual(fives, [
+    ["welcome-2-f", 5, true],
+    ["welcome-2-f2", 5, true],
+  ]);
+
+  // Only the newest welcome banner is live: once a later arc's is written, this one is an Echo inside its 14 days.
+  const tabs = async () => {
+    const { banners, echoes } = (await t.wishes("GET", "/runs/:run/wish")).body;
+    return [banners, echoes].map((list: Array<{ key: string; echo: boolean }>) =>
+      list.map((tab) => [tab.key, tab.echo]),
+    );
+  };
+  await t.store.mutateDoc(runDocTarget("banner", bannerId(t.runId, "welcome-3")), normalizeBanner, () => ({
+    ...banner,
+    key: "welcome-3",
+    rotation: 3,
+  }));
+  assert.deepEqual(await tabs(), [[["welcome-3", false]], [["welcome-2", true]]]);
+  // And past its own 14 days the newest is one too: off the tabs, newest first, still pulled on the same counter.
+  for (const [key, days] of [
+    ["welcome-2", 20],
+    ["welcome-3", 14],
+  ] as const) {
+    await t.store.updateDoc(runDocTarget("banner", bannerId(t.runId, key)), normalizeBanner, (stored) => ({
+      ...stored,
+      startsDay: addDays(stored.startsDay, -days),
+      endsDay: addDays(stored.endsDay, -days),
+    }));
+  }
+  assert.deepEqual(await tabs(), [
+    [],
+    [
+      ["welcome-3", true],
+      ["welcome-2", true],
+    ],
+  ]);
+  await pullWish(t.deps, t.runId, { banner: "welcome-2", count: 1, random: () => 0.5 });
+  assert.deepEqual((await t.state()).pity.welcome, { count: 1, since4: 1 });
+  assert.equal(t.asked(), 1, "one call in all");
+});
+
+test("#2584: only the newest arc's newcomer is owed a welcome banner", async () => {
+  const t = await wrenArrives("r-welcome-cccccc", [new Error("the connection dropped")]);
+  const owed = async () => (await t.wishes("GET", "/runs/:run/wish")).body.welcome.owed;
+  assert.deepEqual(await owed(), [t.wren]);
+  // The story moves on to its next arc with Wren's banner never written (a story from before it): none is offered.
+  await t.store.mutateDoc(runDocTarget("arc", arcId(t.runId, 3)), normalizeArc, () => arc({}, { number: 3, from: 21 }));
+  assert.deepEqual(await owed(), []);
+});
+
+test("#2584: a welcome banner whose call failed stays owed, and opening Wish writes it; a failure there is retried by opening again", async () => {
+  const bad = "this is not the JSON you asked for";
+  const t = await wrenArrives("r-welcome-bbbbbb", [
+    new Error("the connection dropped"),
+    ...rotationReplies(),
+    bad,
+    bad,
+    json(welcomeReply()),
+  ]);
+  // The call made by itself failed: the background lane logs it, nothing is written, and the banner is still owed.
+  assert.equal(await readBanner(t.store, t.runId, "welcome-2"), null);
+  assert.equal(t.asked(), 1);
+  assert.ok(
+    t.logs.some(
+      (entry) => entry.level === "warn" && entry.message.includes("Background job") && entry.args[0] === t.job,
+    ),
+    JSON.stringify(t.logs),
+  );
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+
+  // The rotation and welcome banner each get one Planning call, even if the welcome reply is malformed.
+  const before = t.calls.length;
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.equal(opened.status, 200, JSON.stringify(opened.body));
+  assert.deepEqual(
+    t.calls.slice(before).map((call) => call.connectionId),
+    ["conn-plan", "conn-plan"],
+  );
+  assert.deepEqual(opened.body.failed, [{ kind: "welcome", code: "bad-format" }]);
+  assert.deepEqual(opened.body.wish.missing, []);
+  assert.deepEqual(opened.body.wish.welcome, { owed: [t.wren], creating: false });
+
+  // With only the welcome banner owed, concurrent opens share a failed call too. Neither spends the next reply.
+  const [failed, concurrent] = await Promise.all([
+    t.wishes("POST", "/runs/:run/wish/open"),
+    t.wishes("POST", "/runs/:run/wish/open"),
+  ]);
+  assert.equal(t.calls.length - before, 3);
+  assert.deepEqual(failed.body.failed, opened.body.failed);
+  assert.deepEqual(concurrent.body.failed, failed.body.failed);
+  assert.equal(await readBanner(t.store, t.runId, "welcome-2"), null);
+
+  // A later pair of opens shares the successful retry.
+  const calls = t.calls.length;
+  const [retried, twice] = await Promise.all([
+    t.wishes("POST", "/runs/:run/wish/open"),
+    t.wishes("POST", "/runs/:run/wish/open"),
+  ]);
+  assert.deepEqual([retried.body.failed, twice.body.failed], [[], []]);
+  assert.equal(t.calls.length - calls, 1);
+  // Once it is written, opening calls no model.
+  const after = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(after.body.failed, []);
+  assert.equal(t.calls.length - calls, 1);
+  assert.deepEqual(
+    after.body.wish.banners.map((tab: { key: string }) => tab.key),
+    ["memories-0", "his-wardrobe-0", "my-wardrobe-0", "dates-0", "welcome-2"],
+  );
+  assert.deepEqual(after.body.wish.welcome, { owed: [], creating: false });
+});
+
+test("#2584: the welcome banner's own call never holds the newcomer's first scene up, and Wish can write it while it waits", async () => {
+  // The Engine admits a background job only once the connection has been idle: here, once `admit` is called.
+  let admit!: () => void;
+  const idle = new Promise<void>((resolve) => (admit = resolve));
+  const t = await wrenArrives(
+    "r-welcome-dddddd",
+    // The chapter's first scene, the scene written ahead of the reader, then the banner's plan.
+    [json(beatReply()), json(beatReply()), json(welcomeReply())],
+    async (operation, mode) => {
+      if (mode.kind === "background") await idle;
+      return operation();
+    },
+  );
+  // Queued behind the player's own calls: nothing was asked for yet, and until it is written Wish offers to write it.
+  assert.equal(t.asked(), 0);
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+  // The reader opens the chapter as soon as it is planned: its first scene is the next call, not the banner's plan.
+  const scene = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-11", i: "0" });
+  assert.equal(scene.status, 200, JSON.stringify(scene.body));
+  await t.settle();
+  assert.equal(t.asked(), 0, "the scene and the one written ahead went first");
+  // The connection falls idle: the banner is written by itself.
+  admit();
+  await t.written();
+  assert.ok(await readBanner(t.store, t.runId, "welcome-2"), "written with no tap");
+  assert.equal(t.asked(), 1);
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [], creating: false });
+});
+
+async function queuedWelcome(runKey: string, later: NonNullable<StoryWorldOptions["replies"]>, rotationReady = false) {
+  let admit!: () => void;
+  const idle = new Promise<void>((resolve) => (admit = resolve));
+  const t = await wrenArrives(
+    runKey,
+    later,
+    async (operation, mode) => {
+      if (mode.kind === "background") await idle;
+      return operation();
+    },
+    rotationReady,
+  );
+  return { ...t, admit };
+}
+
+test("#3013: a queued welcome cannot retry a player's failed attempt when admitted", async () => {
+  const t = await queuedWelcome("r-welcome-gggggg", ["bad JSON", json(welcomeReply())], true);
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.failed, [{ kind: "welcome", code: "bad-format" }]);
+  assert.deepEqual(opened.body.wish.missing, []);
+  assert.equal(t.asked(), 1);
+  t.admit();
+  await t.written();
+  assert.equal(t.asked(), 1, "admission cannot spend the retry");
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+  const retry = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(retry.body.wish.welcome, { owed: [], creating: false });
+  assert.equal(t.asked(), 2, "a later tap can retry");
+});
+
+test("#3013: a queued welcome cannot send the story to a replaced Planning connection", async () => {
+  const t = await queuedWelcome("r-welcome-hhhhhh", [json(welcomeReply())], true);
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    connections: { narration: "conn-story", structured: "conn-replacement" },
+  }));
+  const before = t.calls.length;
+  t.admit();
+  await t.written();
+  assert.equal(t.calls.length, before, "the old admission authorizes no call on either connection");
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  assert.deepEqual(
+    t.calls.slice(before).map((call) => call.connectionId),
+    ["conn-replacement"],
+  );
+});
+
+test("#3013: a queued welcome for arc 2 cannot spend a call on arc 3's newcomer", async () => {
+  const t = await queuedWelcome("r-welcome-jjjjjj", [json(welcomeReply())], true);
+  const next = arc(
+    { newcomer: { how: "Sol steps off the ferry." } },
+    { number: 3, from: 21, choice: "newcomer", newcomer: { id: SOL } },
+  );
+  await t.store.mutateDoc(runDocTarget("arc", arcId(t.runId, 3)), normalizeArc, () => next);
+  const first = (await t.store.readDoc(chapterId(t.runId, "main-11"), normalizeChapter))!;
+  await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, "main-21")), normalizeChapter, () => ({
+    ...first,
+    key: "main-21",
+    number: 21,
+  }));
+  const welcome = async () => (await t.wishes("GET", "/runs/:run/wish")).body.welcome;
+  assert.deepEqual(await welcome(), { owed: [SOL], creating: false });
+  const before = t.calls.length;
+  t.admit();
+  await t.written();
+  assert.equal(t.calls.length, before, "the admitted job belonged to Wren");
+  assert.equal(await readBanner(t.store, t.runId, "welcome-2"), null);
+  assert.deepEqual(await welcome(), { owed: [SOL], creating: false });
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  assert.equal((await readBanner(t.store, t.runId, "welcome-3"))?.featuredLi, SOL);
+});
+
+test("#3013: changing Planning while the admitted welcome resolves its model prevents the call", async () => {
+  const t = await queuedWelcome("r-welcome-kkkkkk", [json(welcomeReply())], true);
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  let changed = false;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolve(request);
+    if (!changed && request.connectionId === "conn-plan") {
+      await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+        ...world,
+        connections: { narration: "conn-story", structured: "conn-replacement" },
+      }));
+      changed = true;
+    }
+    return model;
+  };
+  const before = t.calls.length;
+  t.admit();
+  await t.written();
+  assert.ok(changed, "the admitted job had begun to resolve the old Planning connection");
+  assert.equal(t.calls.length, before, "no story text left the run");
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  assert.equal(t.calls.at(-1)?.connectionId, "conn-replacement");
+});
+
+test("#3013: a refused rotation leaves the waiting welcome free to run once", async () => {
+  const t = await queuedWelcome("r-welcome-llllll", [new Error("Provider refused the rotation"), json(welcomeReply())]);
+  const before = t.calls.length;
+  const refused = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual([refused.status, refused.body.code], [502, "provider"]);
+  assert.equal(t.calls.length - before, 1);
+  assert.equal(t.asked(), 0, "the foreground attempt stopped before Wren's welcome");
+  t.admit();
+  await t.written();
+  assert.equal(t.asked(), 1, "the background welcome was never claimed by a foreground call");
+  assert.equal((await readBanner(t.store, t.runId, "welcome-2"))?.featuredLi, t.wren);
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [], creating: false });
+});
+
+test("#2584: a welcome banner Wish wrote while its own call waited is not written again", async () => {
+  const t = await queuedWelcome("r-welcome-eeeeee", [...rotationReplies(), json(welcomeReply())]);
+  // Her own tap, in the run's foreground queue: the fortnight's four, then the welcome banner.
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.failed, []);
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  const banner = (await readBanner(t.store, t.runId, "welcome-2"))!;
+  assert.ok(banner, "written on the tap");
+  // The job is admitted after all: it finds nothing owed, and calls no model.
+  const calls = t.calls.length;
+  t.admit();
+  await t.written();
+  assert.equal(t.calls.length, calls);
+  assert.equal(t.asked(), 1);
+  assert.equal((await readBanner(t.store, t.runId, "welcome-2"))!.createdAt, banner.createdAt);
+});
+
+async function holdWelcome(t: Awaited<ReturnType<typeof queuedWelcome>>, untilRotation = false) {
+  // The banner's own call, the first to ask for its plan, stays with the model until `finish` is called.
+  let finish!: () => void;
+  const gate = new Promise<void>((resolve) => (finish = resolve));
+  let held = false;
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolve(request);
+    return {
+      ...model,
+      chatComplete: async (messages, options) => {
+        const welcome = messages.at(-1)!.content.includes("Plan the welcome banner for Wren.");
+        if (!held && welcome) {
+          held = true;
+          await gate;
+        }
+        const reply = await model.chatComplete(messages, options);
+        if (!welcome && untilRotation) {
+          finish();
+          await t.written();
+        }
+        return reply;
+      },
+    };
+  };
+  t.admit();
+  await until(() => held, "the welcome banner's own call");
+  return finish;
+}
+
+test("#3013: a rotation cannot retry the background welcome that failed while the rotation was running", async () => {
+  const t = await queuedWelcome("r-welcome-iiiiii", [...rotationReplies(), "bad JSON", json(welcomeReply())]);
+  await holdWelcome(t, true);
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: true });
+  const before = t.calls.length;
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.equal(t.calls.length - before, 2, "one rotation and the already running welcome");
+  assert.equal(t.asked(), 1);
+  assert.deepEqual(opened.body.failed, []);
+  assert.deepEqual(opened.body.wish.missing, []);
+  assert.deepEqual(opened.body.wish.welcome, { owed: [t.wren], creating: false });
+  const retry = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(retry.body.wish.welcome, { owed: [], creating: false });
+  assert.equal(t.asked(), 2);
+});
+
+test("#2584: an open leaves the welcome banner to its own call while that is writing it", async () => {
+  const t = await queuedWelcome("r-welcome-ffffff", [...rotationReplies(), json(welcomeReply())]);
+  const finish = await holdWelcome(t);
+  const welcome = async () => (await t.wishes("GET", "/runs/:run/wish")).body.welcome;
+  assert.deepEqual(await welcome(), { owed: [t.wren], creating: true });
+  // An open meanwhile writes the fortnight's four and asks for no second welcome banner; nothing is reported failed.
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.failed, []);
+  assert.deepEqual(opened.body.wish.missing, []);
+  assert.deepEqual(opened.body.wish.welcome, { owed: [t.wren], creating: true });
+  assert.equal(t.asked(), 0);
+  finish();
+  await t.written();
+  assert.equal(t.asked(), 1, "one call in all");
+  assert.deepEqual(await welcome(), { owed: [], creating: false });
+});
+
+// ── Someone new arrives (#1983) ──
 
 test("a newcomer is written in: a unit with a bible, their ties to the cast, and last in the cast order", async () => {
   const t = await storyWorld({ runKey: "r-arrive-aaaaaa", replies: [json(bible())] });
@@ -840,6 +1830,44 @@ test("an arc keeps a valid judgment, its chapters before the truth, and drops a 
     "number",
     "read",
   ]);
+});
+
+test("world and arc outlines respect repeated limits and keep dark stakes out of breathing arcs", () => {
+  const content = defaultContent();
+  content.heat = "explicit";
+  content.darkness = "dark";
+  content.limits.gore = "allow";
+  content.custom = [{ text: "Gore", level: "line" }];
+  const input = {
+    world: world(content),
+    player: ines,
+    units,
+    state: planContext(null, 1).state,
+    memory: "",
+    previous: [],
+    chapters: [],
+    number: 1,
+    from: 1,
+  };
+  const cast = units.map((unit) => ({ unit }));
+  const setup = worldPlanMessages({ ...input, cast })[0]!.content;
+  const story = arcPlanMessages(input)[0]!.content;
+  for (const outline of [setup, story]) {
+    assert.match(outline, /^- Lines [^\n]*\bgore\b/imu);
+    assert.doesNotMatch(outline, /^- Allowed on the page[^\n]*\bgore\b/imu);
+    assert.doesNotMatch(outline, /Depth, real or fake|erotic fanfiction|depict it directly in the scene/u);
+  }
+  assert.match(setup, /what the protagonist stands to lose/u);
+  assert.match(story, /carry the consequences of a betrayal/u);
+  assert.ok(story.includes('{"kind": "story"'));
+  const breathing = arcPlanMessages({ ...input, choice: "breathe" })[0]!.content;
+  assert.match(breathing, /BREATHING arc: no antagonist/u);
+  assert.doesNotMatch(breathing, /carry the consequences of a betrayal/u);
+  assert.ok(breathing.includes('{"kind": "breathing"'));
+  assert.ok(breathing.includes('"endsWith": null'));
+  const ordinary = { ...input, world: world() };
+  assert.doesNotMatch(worldPlanMessages({ ...ordinary, cast })[0]!.content, /what the protagonist stands to lose/u);
+  assert.doesNotMatch(arcPlanMessages(ordinary)[0]!.content, /carry the consequences of a betrayal/u);
 });
 
 test("the arc planner sees which pieces and whether the truth are spent, and leaves reveals empty when nothing is left (#2172)", () => {
@@ -1074,4 +2102,48 @@ test("POST /chapters/next stamps the arc's judgment on a listed chapter's last n
   assert.match(planPrompt, /This chapter's end may close on a judgment .* put any climax second-to-last/u);
   assert.doesNotMatch(planPrompt, /Who rang the bell/u, "the chapter planner learns only that it is listed");
   assert.doesNotMatch(JSON.stringify(planned.body), /Who rang the bell|judgment/u, "nothing of it reaches the client");
+});
+
+test("an arc planned with centralMystery: false omits mystery instructions and drops stray mystery reveals", async () => {
+  const cozyWorld = { ...world(), centralMystery: false, mystery: { question: "", truth: "", pieces: {} } };
+  const messages = arcPlanMessages({
+    world: cozyWorld,
+    player: ines,
+    units,
+    state: planContext(null, 1).state,
+    memory: "",
+    previous: [],
+    chapters: [],
+    number: 1,
+    from: 1,
+    choice: "continue",
+  });
+  assert.match(messages[0]!.content, /character-driven romance\./u);
+  assert.match(messages[0]!.content, /- reveals: leave it empty\. This story has no central mystery\./u);
+  assert.doesNotMatch(messages[1]!.content, /WHAT THE MYSTERY HOLDS/u);
+
+  const t = await storyWorld({
+    runKey: "r-nomyst-aaaaaa",
+    replies: [json(planReply())],
+    arcReply: () =>
+      JSON.stringify(
+        arcReply({
+          reveals: [
+            { chapter: 1, kind: "piece", li: "not-a-cast-id", what: "Malformed stray piece" },
+            { chapter: 2, kind: "piece", li: KAI, what: "Stray piece" },
+            { chapter: 8, kind: "truth", what: "Stray truth" },
+            { chapter: 15, kind: "truth", what: "Past-end stray truth" },
+          ],
+        }),
+      ),
+  });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (current) => ({
+    ...current,
+    centralMystery: false,
+    mystery: { question: "", truth: "", pieces: {} },
+  }));
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const arcs = await listArcs(t.store, t.runId);
+  assert.deepEqual(arcs[0]!.reveals, [], "stray reveals are dropped on a no-mystery story");
 });

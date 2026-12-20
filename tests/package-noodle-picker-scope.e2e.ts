@@ -1,6 +1,6 @@
 // Noodle's sticker, emoji and poll pickers open inside Noodle's own element (or the layer of the dialog they sit in),
 // where Noodle's stylesheet applies. On document.body they were see-through and still showed the chat-only
-// "Selection preferences" settings, which have no chat to change in Noodle (Pasta-Devs/Marinara-Agents#1487, D5).
+// "Selection preferences" settings, which have no chat to change in Noodle (Pasta-Devs/Marinara-Agents#1487).
 // Run: node scripts/run-package-browser-tests.mjs noodle tests/package-noodle-picker-scope.e2e.ts
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";

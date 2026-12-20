@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the six soundtrack cues a beat may ask for, as the music brief (P14) describes each one
-// ──────────────────────────────────────────────
+// Otome Hearth: the six soundtrack cues a beat may ask for, as the music brief (P14) describes each one
 // Pure TypeScript shared by both bundles. The cue names live in SH/faces.ts (MUSIC_MOODS); the stock track standing in
 // for each cue is the client's (lib/audio.ts ENGINE_MUSIC_CUE). Each scene text goes into the kit's
 // forgeMusicBriefMessages as `soundtrackContext`: English prompt text, never localized, and it assumes no one's gender

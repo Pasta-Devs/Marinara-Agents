@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Remind Me. A month of the story's days: each love interest's birthday, the player's own (opt-in, kept
+// Otome Hearth: Remind Me. A month of the story's days: each love interest's birthday, the player's own (opt-in, kept
 // on this device), anniversaries, Wish banners' last days, and, when the period tracker is on, a heart on each period
 // day: filled for a logged day, outlined and labelled "predicted" for a forecast one, so colour is never the only
 // signal. The grid follows the date-grid pattern: arrow keys move by day and week, Home and End to the week's ends,
 // Page Up and Page Down by month.
-// ──────────────────────────────────────────────
 // GET /runs/:run/calendar → CalendarView, read defensively. Tracker data is read here and never sent anywhere: this
 // screen makes no request with it. It follows changes made in another tab (C/screens/home/HomeScreen.tsx useCycle).
 // Days follow the conversation's time zone.
@@ -12,7 +10,7 @@
 // Celebrate tops the screen: Celebrate opens BirthdaySheet, and a scene already made but not read offers Play the scene.
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Cake,
   CalendarHeart,
@@ -25,8 +23,10 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
+import { isRecord } from "@helper-kit/readers";
 import { useOtomeApi } from "../../api";
-import { runPath } from "../../hooks/use-reader";
+import { usePlayerBirthday } from "../../hooks/use-player-birthday";
+import { runPath, storyQueryKey } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
 import {
   addDays,
@@ -41,13 +41,13 @@ import {
   type CycleMark,
   type CycleToday,
 } from "../../lib/cycle";
-import { isMonthDay, readProfile, writeProfile } from "../../lib/cycle-storage";
+import { isMonthDay, writeProfile } from "../../lib/cycle-storage";
 import { localDay } from "../../lib/tap-mood";
 import { useOtomeProps } from "../../props";
-import type { CalendarView, LiId, RunLiView, RunView } from "../../shared/api-types";
+import type { CalendarView, LiId, PlayerBirthdayResult, RunLiView, RunView } from "../../shared/api-types";
 import { BIRTHDAY_LATE_DAYS, birthdayIn, birthdaySceneKey } from "../../shared/birthdays";
 import { PALETTE } from "../../theme/tokens";
-import { useCycle, useMinute } from "../home/HomeScreen";
+import { homeQueryKey, useCycle, useHome, useMinute } from "../home/HomeScreen";
 import { Section } from "../setup/parts";
 import { BirthdaySheet } from "./BirthdaySheet";
 
@@ -60,8 +60,6 @@ const RELATIVE_DAYS = 7;
 const FIRST_YEAR = 1900;
 const LAST_YEAR = 2199;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 const rows = (list: unknown) => (Array.isArray(list) ? list.filter(isRecord) : []);
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
@@ -84,7 +82,7 @@ export function readCalendar(value: unknown): CalendarView {
           ]
         : [],
     ),
-    // The last day of each Wish banner still running (M4's banners; none before a story's first Wish).
+    // The last day of each Wish banner still running (Wish's banners; none before a story's first Wish).
     bannerEnds: rows(answer.bannerEnds).flatMap((row) =>
       isDayKey(row.day) && text(row.banner) ? [{ day: row.day, banner: text(row.banner) }] : [],
     ),
@@ -98,7 +96,7 @@ export function readCalendar(value: unknown): CalendarView {
   };
 }
 
-// ── Days ──
+// Days
 
 const yearOf = (dayKey: string) => Number(dayKey.slice(0, 4));
 const monthKeyOf = (dayKey: string) => dayKey.slice(0, 7);
@@ -130,7 +128,7 @@ function weekStartOf(locale: string): number {
   return 1;
 }
 
-// ── What happens on a day ──
+// What happens on a day
 
 type DayEvent =
   | { kind: "birthday"; li: RunLiView }
@@ -230,7 +228,10 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
   const language = i18n.resolvedLanguage ?? "en";
   const today = localDay(timeZone, new Date(useMinute()));
   const { cycle, update } = useCycle();
-  const [birthday, setBirthday] = useState(() => readProfile().birthday);
+  // Read the same Home data on every visit, independent of the private date. The selected lead can change.
+  const home = useHome(runKey);
+  const { birthday, setBirthday, partner, unfinished } = usePlayerBirthday(today, view, home.data);
+  const sharingId = useId();
   const [selected, setSelected] = useState(today);
   // 0, or a count of the changes this browser didn't keep: each one is announced afresh.
   const [notKept, setNotKept] = useState(0);
@@ -247,6 +248,14 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
     queryFn: async () => readCalendar(await otome.get<unknown>(`${runPath(runKey)}/calendar`)),
   });
   const queryClient = useQueryClient();
+  const play = useMutation({
+    networkMode: "always",
+    mutationFn: (li: LiId) => otome.post<PlayerBirthdayResult>(`${runPath(runKey)}/home/player-birthday`, { li }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: homeQueryKey(runKey) });
+      void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
+    },
+  });
   const refreshCalendar = () => queryClient.invalidateQueries({ queryKey: calendarQueryKey(runKey) });
   const days = calendar.data ?? { birthdays: [], anniversaries: [], bannerEnds: [] };
   const sources: DaySources = { calendar: days, lis: view.lis, birthday, cycle, today };
@@ -261,7 +270,7 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
   const last = `${month}-${String(daysIn(month)).padStart(2, "0")}`;
   const events = eventsBetween(first, last, sources);
 
-  // ── Formatting (in the language the words are in; the week starts where the Engine's locale says) ──
+  // Formatting (in the language the words are in; the week starts where the Engine's locale says)
   const formats = useMemo(() => {
     const make = (options: Intl.DateTimeFormatOptions) =>
       new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" });
@@ -299,7 +308,7 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
     }
   };
 
-  // ── Moving through the grid ──
+  // Moving through the grid
   const moveTo = (day: string, focus: boolean) => {
     const year = yearOf(day);
     if (!isDayKey(day) || year < FIRST_YEAR || year > LAST_YEAR) return;
@@ -352,7 +361,7 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
   for (let index = 0; index < cells.length; index += 7) weeks.push(cells.slice(index, index + 7));
   const weekdays = Array.from({ length: 7 }, (_, index) => addDays("2023-01-01", (weekStart + index) % 7));
 
-  // ── The selected day, and logging a start from it ──
+  // The selected day, and logging a start from it
   const selectedEvents = events.get(selected) ?? [];
   const canLog = cycle.enabled && dayNumber(selected) <= dayNumber(today);
   const isStart = cycle.starts.includes(selected);
@@ -365,7 +374,7 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
     setNotKept((count) => (kept ? 0 : count + 1));
   };
 
-  // ── Coming up: the next two months, then the next predicted start ──
+  // Coming up: the next two months, then the next predicted start
   const ahead = eventsBetween(today, addDays(today, UPCOMING_DAYS), {
     ...sources,
     cycle: { ...cycle, enabled: false },
@@ -393,6 +402,45 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
         </h1>
         <p className="of-hint">{t("ui.otomeForge.remind.intro")}</p>
       </div>
+
+      {partner || unfinished.length ? (
+        <Section title={t("ui.otomeForge.birthday.playerHome")}>
+          <p className="of-hint" id={sharingId}>
+            {t("ui.otomeForge.birthday.playerSharing")}
+          </p>
+          {partner ? (
+            <button
+              type="button"
+              className="of-button of-button--primary of-player-birthday"
+              aria-describedby={sharingId}
+              aria-disabled={play.isPending}
+              onClick={() => {
+                if (play.isPending || localDay(timeZone, new Date()) !== today) return;
+                play.mutate(partner.id, { onSuccess: ({ key }) => onOpenStory(key) });
+              }}
+            >
+              <Cake size={16} aria-hidden="true" />
+              {t("ui.otomeForge.birthday.playerPlay", { name: partner.name })}
+            </button>
+          ) : null}
+          {unfinished.map(({ key, year }) => (
+            <button
+              key={key}
+              type="button"
+              className="of-button of-button--quiet of-glass of-player-birthday"
+              aria-describedby={sharingId}
+              onClick={() => onOpenStory(key)}
+            >
+              {t("ui.otomeForge.birthday.playerResume", { year })}
+            </button>
+          ))}
+          {play.isError ? (
+            <p className="of-notice of-notice--error" role="alert">
+              {otome.errorMessage(play.error)}
+            </p>
+          ) : null}
+        </Section>
+      ) : null}
 
       {celebrate.length ? (
         <Section title={t("ui.otomeForge.remind.celebrateTitle")}>

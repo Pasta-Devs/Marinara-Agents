@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 832
+    "minor": 868
   },
   "builtAgainst": {
-    "engineVersion": "2.5.2",
-    "engineCommit": "5c5cfedf6d31a09c5712422765cad3424fcaa31b"
+    "engineVersion": "2.5.3",
+    "engineCommit": "20e3323d400299504ead4432eb2e79b7a3f8ce62"
   },
   "id": "slurp2",
   "name": "Slurp",
-  "version": "0.4.30",
+  "version": "0.7.1",
   "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
   "localizations": {
     "de": {
@@ -39,7 +39,7 @@
     }
   },
   "engine": {
-    "min": "2.5.2",
+    "min": "2.5.3",
     "maxExclusive": "4.0.0"
   },
   "kind": [
@@ -79,13 +79,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "10acdb5589391c9373186674d25da32e67bd159d4bba2f28490939c059c650e4",
-      "bytes": 2168404
+      "sha256": "a7bd9db4b63f0c2c2160275bdeac637289a64feda25d5edafa4b45cc60bdbf08",
+      "bytes": 2174299
     },
     {
       "path": "client.js",
-      "sha256": "a600b930581c884a460730d5373a0fc730bc019fe301d157d0c758e9168d62b9",
-      "bytes": 2921292
+      "sha256": "67b6c7cb5228ce81c13d1d0aba8dcf7235f1ab0d2810285e463567384839bb6d",
+      "bytes": 3066836
     },
     {
       "path": "slurp2-logo.png",
@@ -109,18 +109,18 @@
     },
     {
       "path": "src/engine/packages/client/src/slp/locales/de.json",
-      "sha256": "c2cfa116ba723fab16244507958590a5781aeede4682b033d7926c388f113198",
-      "bytes": 247626
+      "sha256": "839740adf6f40da6b3a408f43245a5dbeecc08eb278816e96f651cefbf77018a",
+      "bytes": 248821
     },
     {
       "path": "src/engine/packages/client/src/slp/locales/ko.json",
-      "sha256": "84e3dc1900cff95e8a8d5202a417607aedca7915b9f42646eb98263b65f99845",
-      "bytes": 345385
+      "sha256": "857b8e932b96aaf37246b58e5b29223cf66c760bc11fc1b96958c4f01a80c4a8",
+      "bytes": 346610
     },
     {
       "path": "src/engine/packages/client/src/slp/locales/pl.json",
-      "sha256": "54fb019644eb8afab842b398aa34843686436211a3c1343c4b0d405ddb48fcbf",
-      "bytes": 249892
+      "sha256": "cabf100b496bd012d8787b9def5db842e8d7ec851d81da476aa0816c3726b3d7",
+      "bytes": 251074
     }
   ],
   "permissions": [
@@ -133,6 +133,10 @@
     "scenes",
     "storage",
     "ui"
+  ],
+  "legacyDataFolders": [
+    "slurp2-checkpoints",
+    "gallery/slurp2-media"
   ],
   "restartRequired": true
 }

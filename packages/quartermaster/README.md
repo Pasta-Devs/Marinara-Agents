@@ -4,8 +4,8 @@ A per-chat RPG character sheet and inventory manager with equip slots around you
 portrait, a full inventory with item locations, saved outfits, and AI-generated images — in a
 draggable floating dock, plus a native Tracker Panel view.
 
-**Requires Marinara Engine 2.4.6+.** Roleplay only (no Game Mode yet), persona only (no party/NPC
-support yet).
+**Requires a Marinara Engine release after 2.5.3** (Capability API 1.867). Roleplay only (no Game
+Mode yet), persona only (no party/NPC support yet).
 
 ## Install and enable
 
@@ -144,9 +144,9 @@ export.
 ## Item Images & Generated Art
 
 Give any item — or any saved outfit — its own picture, three ways:
-1. **Auto-match**: drop images into your Engine's `data/gallery/quartermaster/items` folder, named
-   to match; item pictures show up on their own. This makes sharing a full image pack with friends
-   as simple as sharing that folder.
+1. **Auto-match**: drop images into your Engine's `data/package-data/quartermaster/items` folder,
+   named to match; item pictures show up on their own. This makes sharing a full image pack with
+   friends as simple as sharing that folder.
 2. **Upload** one directly from the item or outfit's card.
 3. **Generate** one with AI: pick Generate, review (and optionally tweak) the filled-in prompt,
    then go. Uses whichever image connection you've picked in Settings → Image Generation, and both
@@ -170,7 +170,7 @@ its own shows the same picture. A new image never replaces an existing file; it'
   deleted from Quartermaster.
 
 Settings also has a **Refresh Images** button, which re-checks every item for a matching image. If
-you've just dropped new images into the gallery folder for items that were missing pictures, click
+you've just dropped new images into the items folder for items that were missing pictures, click
 Refresh Images and they'll pick up the new files.
 
 ## The Quartermaster Agent (automation)
@@ -246,6 +246,21 @@ take a moment to visually catch up — a Marinara caching quirk outside Quarterm
 dock's own portrait display always updates instantly either way; this setting only affects the
 persona's *real* avatar elsewhere in Marinara.
 
+It works only when the chat's player is a persona. In a chat where you play a character card, the
+setting can't be turned on and the character's avatar is never changed.
+
+A persona has one real avatar across all its chats. When you turn replacement off,
+Quartermaster removes that chat's copies. If another chat's outfit is still on the
+persona, its picture stays in place. Turning replacement off there restores the original.
+
+If another edit reaches the sheet before your settings save, reload Marinara and try
+again. The portrait stays in place. If Marinara couldn’t save the persona, check its
+picture and retry the switch after you reload.
+
+If the sheet rejects an outfit after the avatar changes, check the persona in the
+original chat. If you switched chats and left the tab, the warning waits for the
+browser to display it before the countdown begins.
+
 ## Planned
 
 - **Party / multi-character support** — persona-only today; the storage layer's already built to
@@ -287,6 +302,110 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.8
+- You can retry a portrait change after a failed persona save, even after a restart.
+  A delayed save now uses the latest appearance setting for the next reply.
+
+### 0.3.7
+- A rejected settings save now leaves your persona's avatar in place. If another edit
+  reached the sheet first, reload Marinara before changing portrait replacement again.
+
+### 0.3.6
+- Two chats that share a persona now restore the original avatar when you turn off
+  portrait replacement, even after a failed outfit save and a restart.
+- If you leave the tab during an avatar change, the warning gets its full four seconds
+  when the browser displays it.
+
+### 0.3.5
+- Overlapping tracker replies now use the items and outfits each request saw. A malformed tag
+  like `[1] [2]` can no longer remove item 12.
+- If the sheet rejects a portrait replacement or outfit deletion, chat keeps the saved
+  appearance. The dock warns you if your persona's avatar already changed. Reload Marinara
+  and check the avatar before trying again.
+
+### 0.3.4
+- **The Agent changes the item it was shown.** Items and outfits are tagged by their place in the
+  list the Agent reads. If you deleted or added something in the dock while it was answering, a
+  tag could land on a different item. Tags now name the items the Agent was shown, and a change
+  aimed at one you deleted meanwhile is skipped.
+
+### 0.3.3
+- **Chats where you play a character card work.** Marinara lets you play a character card in place
+  of a persona. In those chats the dock now shows that character's avatar, and outfit portrait
+  prompts and Build Wardrobe use the character's name and appearance. "Replace persona's real
+  avatar on equip" can't be turned on there, since only a persona's avatar can be replaced.
+- **The Agent's changes aren't skipped when the model writes a tag with its brackets**, as in
+  `"[3]"` or `"[A]"`.
+- **An outfit portrait isn't lost** when replacing it or deleting its outfit doesn't save: the old
+  file is removed only once the sheet is saved, and the dock is told the change didn't go through.
+
+### 0.3.2
+- **Build Wardrobe keeps each chat's result apart.** Opening Build Wardrobe in another chat no
+  longer throws away a result still waiting in the first one, and the hidden items' Show boxes start
+  from the setting of the chat that asked. A review left open while the chat changed is added only
+  to its own chat.
+- **The equipped outfit stays the most recent choice.** Between outfits made of the same items,
+  the one equipped or saved most recently is marked, even after a smaller outfit was worn in
+  between.
+- **The persona avatar follows every change of outfit** when "replace persona's real avatar on
+  equip" is on. Saving or updating an outfit from what is worn, and the agent equipping an outfit
+  during a turn, now change the avatar too.
+- **An outfit portrait that can't be read brings back the persona's own avatar.** Before, the old
+  copy was removed first and the persona could be left pointing at it.
+
+### 0.3.1
+- **Build Wardrobe keeps its result when you close the dock.** Closing the window or the dock while
+  the model was still working threw the reply away. It is now kept, and the review opens by itself:
+  at once if the dock is open, otherwise the next time you open it in that chat.
+- **Only one outfit shows as equipped.** Outfits that share items (one saved with a coat and one
+  without, or two saved from the same items) could all show as equipped at once. The one that
+  covers the most of what is worn is marked, and between outfits made of the same items, the one
+  you or the agent equipped or saved most recently. The appearance feed and the real-avatar swap use the same
+  outfit, and deleting the worn outfit hands the avatar to one that still matches.
+- **Item and outfit names get their own row** under the card's buttons, up to two lines. Hover to
+  see the full name, or click, tap, or press Enter or Space on it to unfold it.
+
+### 0.3.0
+- With "replace persona's real avatar on equip" on, Marinara now saves the copy of the outfit
+  portrait that becomes the persona's avatar, and removes it again. Quartermaster no longer writes into
+  Marinara's avatars folder itself, and the setting works as before.
+- A chat's copy from before this update stays in `data/avatars/npc`, because Marinara removes only
+  the copies it saved for Quartermaster.
+- Needs a Marinara release after 2.5.3 (Capability API 1.867). Older versions of Marinara keep
+  the Quartermaster they have.
+
+### 0.2.0
+- Item images and outfit portraits move to Quartermaster's own folder in Marinara's data folder,
+  `data/package-data/quartermaster`. The first start after the update copies them there from
+  `data/gallery/quartermaster`, checks every copy, and leaves the old folder as it was.
+- If that copy fails, 0.2.0 doesn't start and the old folder stays as it was. Marinara then goes
+  back to the Quartermaster you had, or shows the reason in **Agent Organizer**. If the reason
+  names a file, rename or move that file before you try again.
+- Image packs now go in `data/package-data/quartermaster/items`. Quartermaster no longer reads
+  `data/gallery/quartermaster`, which stays as it was.
+- Needs a Marinara release after 2.5.3. Older versions of Marinara keep Quartermaster 0.1.38.
+
+### 0.1.38
+- On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and
+  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending
+  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on
+  Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.
+- Older versions of Marinara keep Quartermaster's own dialogs.
+
+### 0.1.37
+- On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A
+  dropdown opens Marinara's picker, which is a sheet on a phone.
+- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory
+  ask in Marinara's confirm dialog.
+- Older versions of Marinara keep the browser's controls.
+
+### 0.1.36
+- The server makes ids with the web-standard crypto API instead of Node's, and two code
+  comments were corrected. Nothing changes in use.
+
+### 0.1.35
+- Tidied code comments and removed code nothing used. Nothing changes in use.
 
 ### 0.1.34
 - **Pictures paint in the Android app.** On a Marinara installed with its Android app, the Engine

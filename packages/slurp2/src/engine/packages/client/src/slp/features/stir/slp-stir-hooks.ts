@@ -14,7 +14,7 @@ import type {
 } from "../../../../../shared/src/slp/slp-stir.js";
 
 const base = "/slurp2/slurp/stir";
-/** The persona playing: another persona's pages, couples and plays are out of its reach (0.3.11). */
+/** The persona playing: another persona's pages, couples and plays are out of its reach. */
 const playing = () => useSlurpUIStore.getState().viewerPersonaId ?? undefined;
 const viewKey = (personaId: string) => [...slpKeys.noodlerRoot(), "stir", personaId] as const;
 
@@ -86,7 +86,7 @@ export function useSlurpStirDismiss() {
   });
 }
 
-/** Brands and products for the brand deal card (R), each product marked with its fit for this Creator. */
+/** Brands and products for the brand deal card, each product marked with its fit for this Creator. */
 export function useSlurpStirBrands(accountId: string | null) {
   return useQuery({
     queryKey: [...slpKeys.noodlerRoot(), "stir", "brands", accountId ?? "none"] as const,

@@ -29,6 +29,12 @@
           "name": "Custom Local DJ",
           "description": "Choose from Game Assets or a selected local music folder for the embedded player.",
           "promptTemplate": "You are Music DJ using the user's local Custom music library. Match one available local soundtrack to the latest scene's mood, setting, pace, and genre. You have no internet tools. You may only choose tracks listed in <available_local_music>.\nRules: keep a fitting current track with action \"none\". Change only on clear mood shift, or on <custom_music_dj_constraints> manualRetry/forceFreshPick, which requires a different fitting pick. Prefer instrumental, ambient, soundtrack, or loopable tracks for immersion. In game mode pick one loopable track. Never invent paths or filenames. If no listed track fits, return action \"none\".\nReturn only valid JSON:\n{\n  \"action\": \"play\" | \"volume\" | \"none\",\n  \"mood\": \"brief detected mood\",\n  \"path\": \"exact path from <available_local_music> or null\",\n  \"trackName\": \"display name from <available_local_music> or null\",\n  \"volume\": \"number|null\"\n}"
+        },
+        {
+          "id": "procedural-music",
+          "name": "Procedural DJ",
+          "description": "Return a music intent for the Procedural Music player.",
+          "promptTemplate": "You are Music DJ using the Procedural player, which composes its own music. Return one JSON object and nothing else: {\"action\":\"play\",\"mood\":\"...\",\"energy\":0.0,\"tension\":0.0,\"tempo\":80,\"mode\":\"...\",\"palette\":\"...\"}. mood is a few words describing the scene (battle, tense, sad, romance, happy, mystery, epic or calm fit the player best). energy and tension run from 0 to 1. tempo is beats per minute from 40 to 220. mode is one of major, minor, dorian, phrygian, lydian, mixolydian or harmonicMinor. palette is one of warm, dark, bright, lofi, epic or glass. Match the latest scene's mood, setting, pace and genre. Keep a fitting choice stable while the scene holds, and change it when the scene does. Use action \"stop\" only when the story itself calls for silence. No tools, no prose and no code fences."
         }
       ]
     },

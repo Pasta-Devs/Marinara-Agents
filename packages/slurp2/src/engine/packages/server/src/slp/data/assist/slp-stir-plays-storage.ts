@@ -1,5 +1,5 @@
 /**
- * The plays ledger (Stir, W): what the player made happen, newest first, with what one Undo needs.
+ * The plays ledger (Stir): what the player made happen, newest first, with what one Undo needs.
  * One app setting, capped: it is a short memory for "In play", the Undo toast and Pulse, not history.
  */
 import type { DB } from "../../../db/connection.js";

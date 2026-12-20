@@ -1,17 +1,14 @@
-import { randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { mkdir, readdir, readFile, rename, unlink } from "node:fs/promises";
-import { createInterface } from "node:readline";
-import { dirname, relative, sep } from "node:path";
+import { relative, sep } from "node:path";
 import { z } from "zod";
 import {
   ltmEventSchema,
   ltmSafeRelativePathSchema,
   type LtmEvent,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { appendJsonLineAtomic, writeJsonAtomic } from "./atomic-json.js";
+import { appendJsonLine, writeJsonAtomic } from "./atomic-json.js";
+import { movePath, readFolder, readLines, readText, removePath } from "./package-files.js";
 import { markLtmIndexesDirty, rebuildLtmNoteSummary, updateLtmNoteSummary } from "./index-state.js";
-import { isEnoent, nowIso } from "../ltm-utils.js";
+import { nowIso } from "../ltm-utils.js";
 import { assertInsideDirectory, getLongTermMemoryDirectories, safeJoin } from "./paths.js";
 import { logger } from "../package-runtime.js";
 import { appendLtmActivityEvents } from "./activity-index.js";
@@ -37,7 +34,7 @@ const journalPath = (root: string, id: string) =>
 function create(root: string, files: LtmMutationFileChange[], events: LtmEvent[]) {
   return ltmMutationTransactionSchema.parse({
     version: 1,
-    id: randomUUID(),
+    id: globalThis.crypto.randomUUID(),
     createdAt: nowIso(),
     status: "prepared",
     files: files.map((file) => ({
@@ -53,37 +50,27 @@ async function apply(root: string, tx: LtmMutationTransaction, state: "before" |
   for (const file of tx.files) {
     const path = safeJoin(root, file.path);
     const value = file[state];
-    if (value === null)
-      await unlink(path).catch((error) => {
-        if (!isEnoent(error)) throw error;
-      });
+    if (value === null) await removePath(path);
     else await writeJsonAtomic(path, value);
   }
 }
 async function remove(root: string, tx: LtmMutationTransaction) {
-  await unlink(journalPath(root, tx.id)).catch((error) => {
-    if (!isEnoent(error)) throw error;
-  });
+  await removePath(journalPath(root, tx.id));
 }
 async function publish(root: string, tx: LtmMutationTransaction, deduplicate = false) {
   const eventLog = getLongTermMemoryDirectories(root).eventLog;
   const pending = new Map(tx.events.map((event) => [event.id, event]));
   if (deduplicate)
-    try {
-      const lines = createInterface({ input: createReadStream(eventLog), crlfDelay: Infinity });
-      for await (const line of lines) {
-        if (!line.trim()) continue;
-        try {
-          const parsed = ltmEventSchema.safeParse(JSON.parse(line));
-          if (parsed.success) pending.delete(parsed.data.id);
-        } catch {
-          // Historical JSONL may contain a malformed line; new events remain publishable.
-        }
+    for (const line of (await readLines(eventLog)) ?? []) {
+      if (!line.trim()) continue;
+      try {
+        const parsed = ltmEventSchema.safeParse(JSON.parse(line));
+        if (parsed.success) pending.delete(parsed.data.id);
+      } catch {
+        // Historical JSONL may contain a malformed line; new events remain publishable.
       }
-    } catch (error) {
-      if (!isEnoent(error)) throw error;
     }
-  for (const event of deduplicate ? pending.values() : tx.events) await appendJsonLineAtomic(eventLog, event);
+  for (const event of deduplicate ? pending.values() : tx.events) await appendJsonLine(eventLog, event);
   await appendLtmActivityEvents(root, tx.events);
   await remove(root, tx);
 }
@@ -120,21 +107,20 @@ export async function commitLtmMutation(root: string, input: { files: LtmMutatio
 }
 export async function recoverLtmMutations(root: string) {
   const dir = getLongTermMemoryDirectories(root).transactions;
-  const entries = await readdir(dir, { withFileTypes: true }).catch((error) => {
-    if (isEnoent(error)) return [];
-    throw error;
-  });
+  const entries = await readFolder(dir);
   const transactions: LtmMutationTransaction[] = [];
   for (const entry of entries.filter((x) => x.isFile() && x.name.endsWith(".json"))) {
     const path = safeJoin(dir, entry.name);
-    const raw = await readFile(path, "utf8");
+    const raw = await readText(path);
     try {
       transactions.push(ltmMutationTransactionSchema.parse(JSON.parse(raw)));
     } catch (error) {
       if (!(error instanceof SyntaxError || error instanceof z.ZodError)) throw error;
-      const target = safeJoin(root, `quarantine/transactions/${Date.now()}-${randomUUID()}/${entry.name}`);
-      await mkdir(dirname(target), { recursive: true });
-      await rename(path, target);
+      const target = safeJoin(
+        root,
+        `quarantine/transactions/${Date.now()}-${globalThis.crypto.randomUUID()}/${entry.name}`,
+      );
+      await movePath(path, target);
       logger.warn(error, `[ltm] Quarantined invalid mutation journal ${entry.name}`);
     }
   }

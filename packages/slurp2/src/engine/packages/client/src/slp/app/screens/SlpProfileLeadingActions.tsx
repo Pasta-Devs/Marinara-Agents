@@ -18,9 +18,9 @@ import { SlpLiveGoLive } from "../../features/live/SlpLiveGoLive";
 const TIP_AMOUNTS = [5, 10, 25, 50];
 
 /**
- * The profile's action row (design step 3). Another Creator: full-width Subscribe (or Resume
+ * The profile's action row. Another Creator: full-width Subscribe (or Resume
  * subscription while a cancelled one is still paid), then Follow · Message · Tip; subscribed:
- * ✓ Subscribed · Message · Tip. The own Creator: New post · Edit profile · Dashboard (W: the old
+ * ✓ Subscribed · Message · Tip. The own Creator: New post · Edit profile · Dashboard (the old
  * Studio's own-page half), then a Settings row on phones (the Me tab; desktop has it in the sidebar).
  */
 export function SlpProfileLeadingActions({
@@ -83,7 +83,7 @@ export function SlpProfileLeadingActions({
           )}
         </div>
         <SlpLiveGoLive className="h-11 w-full justify-center text-[13px]" />
-        {/* Pulse + E (user): Settings was only behind ⋯ on the Me tab; a plain row finds it. */}
+        {/* Settings was only behind ⋯ on the Me tab; a plain row finds it. */}
         {onOpenSettings && (
           <button
             type="button"
@@ -152,10 +152,10 @@ export function SlpProfileLeadingActions({
       disabled={subscriptionPending}
       className="w-full whitespace-nowrap"
       onClick={(event) => {
-        // One tap, no confirmation: the spend moment is the feedback (design language §7).
+        // One tap, no confirmation: the spend moment is the feedback.
         const origin = event.currentTarget.getBoundingClientRect();
         void Promise.resolve(onToggleSubscription(profile.id, false)).then(
-          // Nothing is spent when SlurpCoins are off (price 0), so no coin moment (R1-077).
+          // Nothing is spent when SlurpCoins are off (price 0), so no coin moment.
           () => (slurpSubscriptionPriceOf(viewerCreator) > 0 ? playSlpSpendMoment(origin) : undefined),
           () => undefined,
         );
@@ -177,7 +177,7 @@ export function SlpProfileLeadingActions({
     </SlpPrimaryButton>
   );
 
-  // One tap cancels (design step 6); the toast offers Undo, which resumes inside the paid week.
+  // One tap cancels; the toast offers Undo, which resumes inside the paid week.
   const cancelSubscription = () => {
     const until = subscriptionState.kind === "active" ? subscriptionState.until : null;
     void Promise.resolve(onToggleSubscription(profile.id, true)).then(
@@ -328,7 +328,7 @@ export function SlpProfileLeadingActions({
 
 /**
  * Tip: a glass sheet with 5 / 10 / 25 / 50 © bubbles and a custom amount. One tap sends — no
- * confirmation (user decision); the bubble bursts and the coins fly to the balance chip.
+ * confirmation; the bubble bursts and the coins fly to the balance chip.
  */
 function SlpTipSheet({ model }: { model: StageProfileViewModel }) {
   const { customTip, localizeUi, profile, setCustomTip, setTipOpen, tipCreator, tipOpen, viewerAccount } = model;

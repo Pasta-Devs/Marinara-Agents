@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 
 import {
   SLP_STORY_PACK_FORMAT,
@@ -536,7 +536,7 @@ export function applySlpStoryPack(
     if ((source.contentId ?? source.id) !== choice.contentId) continue;
     const entry = {
       ...source,
-      id: choice.action === "copy" ? `custom-${randomUUID()}` : source.id,
+      id: choice.action === "copy" ? `custom-${globalThis.crypto.randomUUID()}` : source.id,
       enabled: choice.enabled ?? false,
       automation: choice.automation ?? "inherit",
       builtin: false,

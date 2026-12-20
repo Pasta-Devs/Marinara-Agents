@@ -507,17 +507,29 @@ assert.doesNotMatch(
 assert.match(read("features/feed/slp-shared-preseed-service.ts"), /failedUntil\.set\(key, Date\.now\(\)/u);
 assert.match(read("data/creators/slp-canon-anchor-storage.ts"), /failedUntil\.set\(accountId, Date\.now\(\)/u);
 
-// Sixth round: caches on the real clock, restore errors are not failures, archives are private, retry times convert.
+// Sixth round: caches on the real clock, restore errors are not failures, retry times convert.
 assert.match(read("data/creators/slp-creators-storage-3.ts"), /Date\.now\(\) - cached\.at < 15_000/u);
 assert.match(
   read("data/continuity/slp-continuity-storage.ts"),
   /at = new Date\(Math\.min\(Date\.now\(\), slurpWorldNow\(\)\.getTime\(\)\)\)/u,
   "continuity retention never runs ahead of the world date",
 );
+// Archives are written into Slurp's own folder (api.files) as private files, as are the checkpoint sidecar and an
+// uploaded backup held for inspection.
 assert.match(
   read("features/maintenance/slp-backup-jobs.ts"),
-  /createWriteStream\(filePath, \{ mode: 0o600 \}\)/u,
-  "archives are written owner-only",
+  /\(chunk\) => files\.append\(filePath, chunk, \{ private: true \}\)/u,
+  "archives are written into Slurp's own folder, owner-only",
+);
+assert.match(
+  read("features/maintenance/slp-timeline-jobs.ts"),
+  /files\.write\([^;]*\{ private: true \}\)/u,
+  "the checkpoint sidecar is owner-only",
+);
+assert.match(
+  read("features/maintenance/slp-backup-routes.ts"),
+  /slpFiles\(\)\.write\(filePath, body, \{ private: true \}\)/u,
+  "an uploaded backup is owner-only",
 );
 assert.match(
   read("features/messages/slp-continuity-extraction-service.ts"),

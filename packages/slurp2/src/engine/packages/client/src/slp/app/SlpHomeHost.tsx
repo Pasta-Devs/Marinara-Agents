@@ -39,7 +39,7 @@ import { slpExtensionOn, slpInlineAdsOn } from "../../../../shared/src/slp/slp-e
 /** Slurp's own tree and its portalled sheets. */
 const SLP_SCOPE_SELECTOR = 'marinara-capability-slurp2, [data-marinara-capability-scope="slurp2"]';
 
-/** W: Stir slides up over the page it was opened from, and any other move closes it. Leaving a chat for it
+/** Stir slides up over the page it was opened from, and any other move closes it. Leaving a chat for it
  * (the Support desk's back) lands on the feed under it. Stable like `onNavigate`, effects depend on it. */
 function useSlpStirDeckNavigate({ navigation, onNavigate }: Pick<SlurpHomeProps, "navigation" | "onNavigate">) {
   const latest = useRef({ navigation, onNavigate });
@@ -167,7 +167,6 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
       root.removeAttribute("data-slp-blur");
     };
   }, [blurPictures]);
-  const personaSourceIds = new Set(personas.map((persona) => persona.id));
   const storyRings = useSlurpStoryRings(model);
   // Task F: an older budget moved to the sized defaults; Pulse says so once, then this clears it.
   const budgetNoteBudget = slurpSettingsQuery.data?.modelBudget.raisedNotice
@@ -183,7 +182,7 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
       navigation.mode === "creator-settings"
         ? ("settings" as const)
         : navigation.mode === "creator" && navigation.view === "profile"
-          ? // Only the viewer's own Creator is "Profile"; another Creator's page highlights no tab (B14).
+          ? // Only the viewer's own Creator is "Profile"; another Creator's page highlights no tab.
             navigation.accountId === mainAuthorProfile?.id
             ? ("profile" as const)
             : null
@@ -249,7 +248,7 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
       slpExtensionOn(slurpSettingsQuery.data, "supportDesk")
         ? goToStir
         : undefined,
-    // Pulse's tap-through (task C): the post a task made, your chat it wrote in, or the Creator.
+    // Pulse's tap-through: the post a task made, your chat it wrote in, or the Creator.
     onOpenPulseTarget: (target: SlpPulseTarget) => {
       if ("chatCreatorId" in target) {
         onNavigate({ mode: "creator", view: "messages", creatorAccountId: target.chatCreatorId });
@@ -262,7 +261,7 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
     onOpenBudget: () =>
       onNavigate({ mode: "creator-settings", section: "basic", target: "audience", settingKey: "modelBudget" }),
     pulseStarts: {
-      // The Creator picker in Backstage; its Generate is a Pulse task (task B).
+      // The Creator picker in Backstage; its Generate is a Pulse task.
       onGeneratePosts: () =>
         onNavigate({ mode: "creator-settings", section: "overview", target: "overview", openRefresh: true }),
       // A failed task restored after a reload: the screen it started from (no dead end).
@@ -321,7 +320,7 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
       <>
         {/* The image prompt review, the share picker, the age gate and "What's new" belong to no one
             screen: mounted here, "Send in a chat" works on a profile and the gate and the release
-            sheet show wherever Slurp opens (R1-028, R1-135). */}
+            sheet show wherever Slurp opens. */}
         <ImagePromptReviewModal
           open={Boolean(imagePromptReview)}
           items={imagePromptReview?.items ?? []}
@@ -358,16 +357,19 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
         {postCardController.imageLightbox && (
           <ChatImageLightbox
             image={postCardController.imageLightbox}
-            alt={postCardController.imageLightbox.prompt || "Slurp image"}
+            alt={
+              postCardController.imageLightbox.prompt ||
+              localizeUi("ui.slurp.home.imageAlt", { defaultValue: "Slurp image" })
+            }
             pinEnabled={false}
             onClose={() => postCardController.setImageLightbox(null)}
           />
         )}
-        {/* B: a Stir plan that came back after the player left its box. */}
+        {/* A Stir plan that came back after the player left its box. */}
         <SlpStirReadyPlanHost />
-        {/* W: the Stir tab, sliding up over the page it was opened from. */}
+        {/* The Stir tab, sliding up over the page it was opened from. */}
         <SlpStirDeck model={model} onOpenTarget={(target) => shellProps.onOpenPulseTarget(target)} />
-        {/* W: the ✦ sheet, opened from a profile, a post's ⋯ or Creator tools. */}
+        {/* The ✦ sheet, opened from a profile, a post's ⋯ or Creator tools. */}
         <SlpStirCreatorSheet
           personaId={viewerPersonaId}
           onOpenSupport={(creatorAccountId) =>
@@ -560,7 +562,7 @@ export function SlurpHome({ navigation, onNavigate: navigateRaw, onLeave }: Slur
 }
 
 /**
- * The Story ring for every avatar under the shell (T): who has a live Story, seen or not, and a tap
+ * The Story ring for every avatar under the shell: who has a live Story, seen or not, and a tap
  * that opens them. The hub opens its own Story viewer; anywhere else the Creator's profile opens and
  * plays them there, so a closed Story leaves the player on that page.
  */
@@ -574,7 +576,7 @@ function useSlurpStoryRings({
   const [pending, setPending] = useState<string | null>(null);
   const lifetimeMs = (slurpSettingsQuery.data?.storyLifetimeHours ?? 72) * 60 * 60 * 1000;
   const creators = viewerQuery.data?.creators;
-  // Checked once a minute so a Story expires on screen (R1-040), but state changes only when the
+  // Checked once a minute so a Story expires on screen, but state changes only when the
   // live set does: a plain minute clock here re-rendered the whole app every minute.
   const [live, setLive] = useState(() => slurpLiveStories(creators ?? [], Date.now() - lifetimeMs));
   useEffect(() => {

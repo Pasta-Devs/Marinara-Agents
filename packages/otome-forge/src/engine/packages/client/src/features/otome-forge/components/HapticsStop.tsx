@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Stop the toys (0.34.0), always in reach while they play
-// ──────────────────────────────────────────────
+// Otome Hearth: Stop the toys, always in reach while they play
 // In the stage's top layer (components/Stage.tsx), which a dialog never makes inert and every screen shares, so it
 // stays usable over the reader with its tools hidden, a key image's pan, an open dialog or Messages.
 import { createPortal } from "react-dom";

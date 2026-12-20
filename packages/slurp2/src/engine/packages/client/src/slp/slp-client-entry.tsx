@@ -1,10 +1,10 @@
 import { Component, useEffect, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import i18next from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { queryClient } from "marinara:host";
-import english from "./locales/en.json";
+// Slurp's own i18next instance, never the Engine's global one.
+import { slpLocalization as localization } from "./base/ui/slp-localization";
 import { SlpApp } from "./app/SlpApp";
 import { api, ApiError } from "../lib/api-client";
 import { useSlurpUIStore } from "./base/state/slp-package-store";
@@ -31,19 +31,9 @@ const slurpQueryDefaults = {
 };
 for (const root of [slpKeys.all, slpKeys.settings().slice(0, 1)])
   queryClient.setQueryDefaults(root, slurpQueryDefaults);
-// Slurp's own instance, inside <I18nextProvider>. Never `.use(initReactI18next)`: that would make it the Engine's
-// global instance.
-const localization = i18next.createInstance();
-
-void localization.init({
-  fallbackLng: "en",
-  interpolation: { escapeValue: false },
-  lng: "en",
-  resources: { en: { translation: english } },
-});
 
 /**
- * Only English ships inside client.js (0.3.6): the other catalogs were about 650 KB the app parsed on
+ * Only English ships inside client.js: the other catalogs were about 650 KB the app parsed on
  * every start. They are package assets (`contributions.assets` in scripts/build-feature-packages.mjs),
  * fetched once when the Engine asks for that language. Until one arrives, or if it fails, English shows.
  */
@@ -90,16 +80,16 @@ const SLURP_HIDDEN_CHAT_SETTINGS =
   ':is(marinara-capability-slurp2,[data-marinara-capability-scope="slurp2"]) :is(button[aria-label="Selection preferences"],button[title="Selection preferences"]){display:none !important;}';
 
 /**
- * Shell polish (step 3.1). Screens scroll behind the floating nav, so only the end of the innermost
+ * Shell polish. Screens scroll behind the floating nav, so only the end of the innermost
  * page scroller keeps room for it. Pictures wait in a shimmering frame, then fade in and un-blur
  * (`SLP_IMG_FRAME_CLASS` / `slpImgFade` in base/chrome/SlpChrome.tsx).
  */
 const SLURP_SHELL_STYLES = `
   /* The nav slides away: only the bottom bars that follow it (\`slp-nav-live\`) restyle. Setting
-     --slp-nav-live on the scroll root restyled every post in the feed on each flick (0.3.6). */
+     --slp-nav-live on the scroll root restyled every post in the feed on each flick. */
   [data-slp-nav-hidden] .slp-nav-live { --slp-nav-live: 0px; }
-  /* Desktop only: off-screen feed cards skip restyles and layout (4 s → 1.5 s of restyling per scroll,
-     measured 0.3.6). Not on phones, where a fast flick outran it and showed half-black pages. An open
+  /* Desktop only: off-screen feed cards skip restyles and layout (measured 4 s → 1.5 s of restyling
+     per scroll). Not on phones, where a fast flick outran it and showed half-black pages. An open
      menu must not be clipped by the containment. */
   @media (min-width: 1024px) {
     [data-slurp-access-transition]:not([data-slp-menu-open]) {
@@ -149,7 +139,7 @@ const SLURP_SHELL_STYLES = `
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); opacity: 0.85;
   }
   [data-slp-whole] :has(> img.slp-crop[data-slp-cut])::after { content: none; }
-  /* Story tiles are small: the mark sat beside the Creator's avatar and read as clutter (G7). */
+  /* Story tiles are small: the mark sat beside the Creator's avatar and read as clutter. */
   [data-slp-no-crop-mark] :has(> img.slp-crop[data-slp-cut])::after { content: none; }
   /* A conversation on a phone is a full-screen task: its layer slides in from the side (push navigation). */
   @media (prefers-reduced-motion: no-preference) {

@@ -132,7 +132,7 @@ assert.deepEqual(
 );
 assert.deepEqual(slpBasicCleanState(null), { answers: {}, unlocked: false });
 
-// 8. Add extras (slice 4): the last question, several picks, Storylines preselected on a first run.
+// 8. Add extras: the last question, several picks, Storylines preselected on a first run.
 assert.equal(slpBasicNext({ answers: { ...fast.answers, extras: undefined }, unlocked: true }, ctx()), "extras");
 assert.equal(defaults.extras, "storylines", "a first run preselects Storylines only");
 assert.equal(

@@ -199,7 +199,7 @@ export function SaucelingsAlbumView({
       // Hidden instructions keep their words for next time but are not sent.
       const wish = instructionsOpen ? instructions.replace(/\s+/gu, " ").trim() : "";
       const prompt = portraitAppearance(target, reference !== null, wish);
-      const generated = await marinaraRequest<{ image: string }>("/api/characters/avatar-generation", "POST", {
+      const generated = await marinaraRequest<{ image: string }>("/characters/avatar-generation", "POST", {
         connectionId: settings.portraitConnectionId,
         // The name gives the override's id, so the request is exactly this prompt and none of the Engine's own, which
         // would ask for a face-and-shoulders chat avatar.

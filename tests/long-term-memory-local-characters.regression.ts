@@ -429,7 +429,7 @@ async function main() {
   assert.equal(resolved.units[1]!.subjects?.length, 2);
   assert.equal(new Set(resolved.units[1]!.subjects?.map((subject) => subject.key)).size, 2);
   // The pass reports the new characters its relationships use; the compile adds a minimal note only where no kept
-  // character unit covers one, so Rowan gets one and Mara does not (bundle 15 item 5).
+  // character unit covers one, so Rowan gets one and Mara does not.
   assert.deepEqual(resolved.minimalCharacters.map((character) => character.name).sort(), ["Mara", "Rowan"]);
   const shortNameContext = prepareLtmSubjectIdentityContext({
     units: [
@@ -2535,7 +2535,7 @@ async function main() {
     "issue #1448: the stripped-link warning keeps Mara's candidate index after Jordan is dropped",
   );
 
-  // Bundle 15 item 5: a relationship never points at a local character the Memory Vault cannot show.
+  // A relationship never points at a local character the Memory Vault cannot show.
   const family = ltmScopeFamilyId(scope)!;
   const localKey = (slug: string) => `local_character:${family}:${slug}`;
   const localEntry = (name: string, slug: string) => ({

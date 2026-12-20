@@ -7,9 +7,9 @@ import {
   slpLeadingPhotoSrc,
 } from "../packages/slurp2/src/engine/packages/client/src/slp/modules/chrome/slp-canvas-ambient";
 
-// Redesign step 3.3: 3.2 follow-ups (ending chip, resume toast, fading pill stars), the de-vibe
-// pass (own glyphs, no coloured stripes, new canvas art, no em dashes, a display face) and
-// in-universe copy.
+// Profile follow-ups (ending chip, resume toast, fading pill stars), the de-vibe pass (own
+// glyphs, no coloured stripes, new canvas art, no em dashes, a display face) and in-universe
+// copy.
 const root = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
 const client = (path: string) => readFileSync(join(root, path), "utf8");
 const walk = (dir: string): string[] =>
@@ -45,8 +45,8 @@ for (const { path, text } of sources) {
   assert.doesNotMatch(lucide, /\bSparkles\b/u, `${path} imports Lucide Sparkles`);
 }
 const shell = client("modules/chrome/SlpShell.tsx");
-// Release 0.3.0 (user): the last tab is "More" again (the persona's avatar, else the More glyph), and
-// the Stir spoon is a plain nav glyph like the others.
+// The last tab is "More" again (the persona's avatar, else the More glyph), and the Stir spoon is a
+// plain nav glyph like the others.
 for (const glyph of ["SlpHubGlyph", "SlpMoreGlyph", "SlpInboxGlyph", "SlpDiscoverGlyph", "SlpStirGlyph"])
   assert.match(shell, new RegExp(`<${glyph} size=\\{20\\} filled=`, "u"), `${glyph} fills when active`);
 assert.match(client("modules/post/SlpPostCard.tsx"), /<SlpHeartGlyph\s+size=\{18\}\s+filled=\{likedByPersona\}/u);
@@ -95,7 +95,7 @@ assert.match(font, /Open Font License/u, "the OFL notice travels with the font")
 assert.match(client("slp-client-entry.tsx"), /\$\{SLP_DISPLAY_FONT_STYLES\}/u);
 assert.match(shell, /className="slp-display text-xl leading-none">\{SLURP_NAME\}/u);
 assert.match(client("features/creators/SlpProfileSurface.tsx"), /"slp-display max-w-full text-\[28px\]/u);
-// Step 6 moved the earnings balance into the shared Collect card: still two Fraunces balances.
+// The earnings balance moved into the shared Collect card: still two Fraunces balances.
 assert.equal(
   (client("app/screens/SlpScreenWallet.tsx") + client("app/screens/SlpCollectCard.tsx")).match(/slp-display mt-/gu)
     ?.length,
@@ -129,8 +129,8 @@ for (const { path, text } of sources) {
 
 console.log("slurp2 step 3.3 de-vibe regression passed");
 
-// Fix phase 1b: the room never swaps its colour layer while the reader scrolls (a new layer under the
-// scroller stopped iOS momentum flings after a short distance).
+// The room never swaps its colour layer while the reader scrolls (a new layer under the scroller
+// stopped iOS momentum flings after a short distance).
 assert.equal(slpAmbientMayLook(10_000, Number.NEGATIVE_INFINITY), true, "no scroll yet");
 assert.equal(slpAmbientMayLook(10_000, 10_000 - 100), false, "mid-fling");
 assert.equal(slpAmbientMayLook(10_000, 10_000 - SLP_AMBIENT_SCROLL_QUIET_MS), true, "settled");

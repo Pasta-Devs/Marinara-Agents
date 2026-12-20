@@ -1,16 +1,12 @@
-// ──────────────────────────────────────────────
-// Blackjack — State, Moves, Config
-// ──────────────────────────────────────────────
 // Every seated player plays their own hands against one house dealer. The
 // engine plays the dealer itself; a Conversation character may VOICE the
 // dealer (announcements only) and, when that character is also seated, sits
 // out of the betting as the house.
 
-import { z } from "zod";
 import type { GameEvent } from "../engine.types.js";
 import type { Card } from "../poker/deck.js";
 
-// ── Config ───────────────────────────────────────────────────────────────────
+// Config
 
 export interface BlackjackConfig {
   /** Chips each player starts with. */
@@ -29,15 +25,6 @@ export interface BlackjackConfig {
    */
   dealerCharacterId: string | null;
 }
-
-export const blackjackConfigSchema = z.object({
-  startingBankroll: z.number(),
-  minBet: z.number(),
-  decks: z.number(),
-  dealerHitsSoft17: z.boolean(),
-  roundLimit: z.number(),
-  dealerCharacterId: z.string().nullable(),
-});
 
 export const DEFAULT_BLACKJACK_CONFIG: BlackjackConfig = {
   startingBankroll: 1000,
@@ -73,9 +60,7 @@ export const BLACKJACK_MIN_PLAYERS = 2;
 export const BLACKJACK_MAX_PLAYERS = 7;
 export const BLACKJACK_LOG_CAP = 30;
 
-// ── Moves ────────────────────────────────────────────────────────────────────
-
-export type BlackjackAction = "hit" | "stand" | "double" | "split";
+// Moves
 
 export type BlackjackMove =
   /** Betting phase: chips staked on this round's hand. */
@@ -89,16 +74,7 @@ export type BlackjackMove =
   /** Human-only pacing move: legal only in `round_over`, only for the seat `currentSeat` points to. */
   | { type: "next_round" };
 
-export const blackjackMoveSchema: z.ZodType<BlackjackMove> = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("bet"), amount: z.number() }),
-  z.object({ type: z.literal("hit") }),
-  z.object({ type: z.literal("stand") }),
-  z.object({ type: z.literal("double") }),
-  z.object({ type: z.literal("split") }),
-  z.object({ type: z.literal("next_round") }),
-]);
-
-// ── State ────────────────────────────────────────────────────────────────────
+// State
 
 export type BlackjackStatus = "betting" | "playing" | "round_over" | "finished";
 export type BlackjackHandStatus = "playing" | "stood" | "busted" | "blackjack";
@@ -155,7 +131,7 @@ export interface BlackjackState {
   log: GameEvent[];
 }
 
-// ── Public (per-viewer) view rendered by the client board ───────────────────
+// Public (per-viewer) view rendered by the client board
 
 export interface BlackjackPublicHand {
   /** Compact codes, e.g. ["Ah", "Td"]. */

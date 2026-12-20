@@ -1,5 +1,5 @@
 /**
- * The world levers of Stir (W) that are not ties: start an event now, move a storyline's chapter,
+ * The world levers of Stir that are not ties: start an event now, move a storyline's chapter,
  * wake the fans, a Creator's spice level, and `list-world`. Each runs the code its old button ran
  * (Backstage "Start now", the chapter controls, Pulse "Run audience", the steering card's spice);
  * nothing new happens in the world. Also the one Undo for every reversible action.
@@ -183,7 +183,7 @@ export async function runSlpSteerStoryline(
   const project = await storage.directProject(input.accountId, input.projectId, input.move, input.text);
   if (!project) return { ok: false, status: 409, error: "That does not apply to this storyline right now." };
   // hold and release undo each other. A skip, back, insert or label also moves day ranges, polls and
-  // chapter choices, which a chapter list cannot put back, so those stay (0.3.1 review).
+  // chapter choices, which a chapter list cannot put back, so those stay.
   if (input.move !== "hold" && input.move !== "release")
     return { ok: true, value: { projectId: input.projectId }, undo: null };
   return {
@@ -202,10 +202,10 @@ export async function runSlpSteerStoryline(
 
 /**
  * Wake the fans: Pulse's old "Run audience". A long run, so it starts and the play answers at once
- * (B: long actions never lock the player); Pulse shows it running and what it did.
+ * (long actions never lock the player); Pulse shows it running and what it did.
  */
 export async function runSlpRunAudience(db: DB): Promise<SlpAssistOutcome<{ started: boolean }>> {
-  // The player's tap: the AI budget's mode never blocks it (0.3.6).
+  // The player's tap: the AI budget's mode never blocks it.
   const settings = await createSlurpStorage(db).getSettings();
   if (!settings.fanActivityEnabled)
     return { ok: false, status: 409, error: "Fan activity is off. Turn it on under Audience." };
@@ -240,7 +240,7 @@ async function setSlpSpiceLevel(db: DB, accountId: string, level: SlurpPostGuida
 }
 
 /**
- * A new storyline for a Creator (0.3.1), the same as opening one in Creator settings; with `withIds`
+ * A new storyline for a Creator, the same as opening one in Creator settings; with `withIds`
  * a crossover the others share. Never "focus": that would quietly push their other arcs aside.
  */
 export async function runSlpStartStoryline(
@@ -268,7 +268,7 @@ export async function runSlpStartStoryline(
   };
 }
 
-/** A tip goal (0.3.1), the same as setting one on the Creator's page; the old one comes back on Undo. */
+/** A tip goal, the same as setting one on the Creator's page; the old one comes back on Undo. */
 export async function runSlpSetTipGoal(
   db: DB,
   input: SlpActionParsed<"set-tip-goal">,
@@ -314,7 +314,7 @@ async function slpCurrentLook(db: DB, account: LookAccount): Promise<string> {
 }
 
 /**
- * A lasting change of look (0.3.1): the change comes first, then the rest of how they look, so the
+ * A lasting change of look: the change comes first, then the rest of how they look, so the
  * rest stays and the change is never the part cut for length.
  * ponytail: a line, not merged by the model; "pink hair" over "blonde" leans on the picture model
  * reading "Now:" as the newer one.
@@ -342,7 +342,7 @@ export async function runSlpNewLook(
 }
 
 /**
- * An event in the player's words (0.3.1): saved like any Backstage event, so it can run again or be
+ * An event in the player's words: saved like any Backstage event, so it can run again or be
  * edited there, and started now. Undo stops it and takes the event away again.
  */
 export async function runSlpInventEvent(

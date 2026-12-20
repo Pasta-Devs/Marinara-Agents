@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the look picker (Midnight, Pearl, Follow system), kept on this device
-// ──────────────────────────────────────────────
+// Otome Hearth: the look picker (Midnight, Pearl, Follow system), kept on this device
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";

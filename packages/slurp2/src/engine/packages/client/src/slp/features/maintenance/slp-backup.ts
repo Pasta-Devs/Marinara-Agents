@@ -1,4 +1,5 @@
 import { api } from "../../../lib/api-client.js";
+import { slpLocalization } from "../../base/ui/slp-localization";
 
 export type SlurpBackupJob = {
   id: string;
@@ -28,23 +29,36 @@ export type SlurpRestoreInspection = {
   mediaBytes: number;
   hasSlurp2Settings: boolean;
 };
-const backupError = async (response: Response, fallback: string): Promise<never> => {
+/** Throws the server's reason, or Slurp's own words when it sent none. */
+const backupError = async (response: Response, [key, defaultValue]: readonly [string, string]): Promise<never> => {
   const body = (await response.json().catch(() => null)) as { error?: string } | null;
-  throw new Error(body?.error ?? fallback);
+  throw new Error(body?.error ?? slpLocalization.t(key, { defaultValue }));
 };
 export async function startSlurpBackup(): Promise<SlurpBackupJob> {
   const response = await api.raw("/slurp2/backup/jobs", { method: "POST" });
-  if (!response.ok) return backupError(response, "Could not start the Slurp backup.");
+  if (!response.ok)
+    return backupError(response, [
+      "ui.slurp.settings.maintenance.error.backupStart",
+      "Could not start the Slurp backup.",
+    ]);
   return response.json() as Promise<SlurpBackupJob>;
 }
 export async function getSlurpBackupJob(id: string): Promise<SlurpBackupJob> {
   const response = await api.raw(`/slurp2/backup/jobs/${encodeURIComponent(id)}`);
-  if (!response.ok) return backupError(response, "Could not read the backup status.");
+  if (!response.ok)
+    return backupError(response, [
+      "ui.slurp.settings.maintenance.error.backupStatus",
+      "Could not read the backup status.",
+    ]);
   return response.json() as Promise<SlurpBackupJob>;
 }
 export async function downloadSlurpBackup(id: string): Promise<void> {
   const response = await api.raw(`/slurp2/backup/jobs/${encodeURIComponent(id)}/download`);
-  if (!response.ok) return backupError(response, "Could not download the Slurp backup.");
+  if (!response.ok)
+    return backupError(response, [
+      "ui.slurp.settings.maintenance.error.backupDownload",
+      "Could not download the Slurp backup.",
+    ]);
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -60,7 +74,11 @@ export async function startSlurpRestore(archive: File | Blob, importSettings = f
     headers: { "Content-Type": "application/zip" },
     body: archive,
   });
-  if (!response.ok) return backupError(response, "Could not start the Slurp restore.");
+  if (!response.ok)
+    return backupError(response, [
+      "ui.slurp.settings.maintenance.error.restoreStart",
+      "Could not start the Slurp restore.",
+    ]);
   return response.json() as Promise<SlurpBackupJob>;
 }
 export async function inspectSlurpRestore(archive: File | Blob): Promise<SlurpRestoreInspection> {
@@ -69,7 +87,11 @@ export async function inspectSlurpRestore(archive: File | Blob): Promise<SlurpRe
     headers: { "Content-Type": "application/zip" },
     body: archive,
   });
-  if (!response.ok) return backupError(response, "Could not inspect the Slurp restore.");
+  if (!response.ok)
+    return backupError(response, [
+      "ui.slurp.settings.maintenance.error.restoreInspect",
+      "Could not inspect the Slurp restore.",
+    ]);
   return response.json() as Promise<SlurpRestoreInspection>;
 }
 export async function applySlurpRestoreInspection(
@@ -80,7 +102,11 @@ export async function applySlurpRestoreInspection(
     `/slurp2/restore/inspections/${encodeURIComponent(inspectionId)}/apply${importSettings ? "?importSettings=1" : ""}`,
     { method: "POST" },
   );
-  if (!response.ok) return backupError(response, "Could not start the inspected Slurp restore.");
+  if (!response.ok)
+    return backupError(response, [
+      "ui.slurp.settings.maintenance.error.restoreApply",
+      "Could not start the inspected Slurp restore.",
+    ]);
   return response.json() as Promise<SlurpBackupJob>;
 }
 export async function discardSlurpRestoreInspection(inspectionId: string): Promise<void> {

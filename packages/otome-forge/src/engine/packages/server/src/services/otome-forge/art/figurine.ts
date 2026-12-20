@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: a love interest's Shop figurine, painted once it is bought (#2138)
-// ──────────────────────────────────────────────
-// A figurine is one paid image (figurinePrompt): a small collectible figure of them in the look they wear now, on a
+// A figurine is one paid image (figurinePrompt): a small collectible figure of them in their standard outfit, on a
 // round display base, full figure on a look's chroma matte and at a look's size, with their likeness as a look gets it
 // (generateOutfit: their card or portrait, never a look they wear). Its record is `unit.figurine`, with the item art's
 // rules for paid work (S/art/outfits.ts, S/art/paint.ts):
@@ -18,7 +16,7 @@
 // Opening the Shop or Home never paints one.
 import type { LiId, Paint, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { FigurinePicture } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, locked, noConnection } from "../http.js";
 import { runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { type ImagePrompt, LOOK_SIZE, figurinePrompt } from "../prompts.js";
 import { normalizeState } from "../schemas/state.js";
@@ -32,9 +30,13 @@ import {
   paintRecord,
   paintView,
   readSubject,
+  releaseReplacedImage,
+  repainting,
+  samePicture,
   startPaint,
   tapPaint,
   updateIfChanged,
+  withKeptPicture,
   type PaintCheck,
   type PaintOwner,
 } from "./paint.js";
@@ -47,7 +49,6 @@ export interface FigurineDeps extends ItemArtDeps {
 /** The live-paint owner of a love interest's figurine. */
 export const figurineOwner = (li: LiId): PaintOwner => `figurine:${li}`;
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const unitTarget = (runId: string, li: LiId) => runDocTarget("unit", unitId(runId, li));
 const activeOf = (deps: FigurineDeps) => () => !deps.art || deps.art.active();
 const readUnit = (deps: Pick<FigurineDeps, "store">, runId: string, li: LiId) =>
@@ -56,7 +57,7 @@ const readUnit = (deps: Pick<FigurineDeps, "store">, runId: string, li: LiId) =>
 /** The figurine as the client shows it: its paint (a pending one nothing paints here reads as stopped), its picture. */
 export function figurinePicture(runId: string, unit: Pick<Unit, "id" | "figurine" | "cutouts">): FigurinePicture {
   const art = paintView(runId, figurineOwner(unit.id), unit.figurine) ?? null;
-  const painted = art?.state === "ready" ? art.url : undefined;
+  const painted = art?.url;
   if (!painted) return { art, cutting: false };
   const { state, cutout } = cutoutView(runId, unit, painted);
   return { art, url: cutout ?? painted, cutting: state === "pending" };
@@ -82,7 +83,7 @@ async function readBought(deps: Pick<FigurineDeps, "store">, runId: string, li: 
   if (!state) throw notFound("Otome Hearth story");
   if (!unit?.bible || !state.lis[li]) throw notFound("love interest");
   if (!state.owned.figurines[li]) {
-    throw new OtomeForgeError(409, "This figurine has not been bought yet.", "locked");
+    throw locked("This figurine has not been bought yet.");
   }
   return unit;
 }
@@ -96,13 +97,10 @@ async function buildFigurine(deps: FigurineDeps, runId: string, li: LiId, edited
   if (!world) throw notFound("Otome Hearth story");
   if (!unit) throw notFound("love interest");
   const subject = await readSubject(deps, runId, world, `li:${li}`, false);
-  const worn = unit.outfits.find((outfit) => outfit.id === unit.wornOutfit);
   const images = imagesOf(deps);
   const style = await worldStyle(images, world.images);
-  const prompt = figurinePrompt(
-    { ...subject, outfitLine: worn?.outfitLine || subject.outfitLine, world, style },
-    edited,
-  );
+  // #2647: figurines always depict their standard outfit, never whatever temporary look they happen to wear.
+  const prompt = figurinePrompt({ ...subject, world, style }, edited);
   return {
     ...prompt,
     paint: (connectionId: string, debugMode: boolean) =>
@@ -135,6 +133,7 @@ async function paintFigurine(
   connectionId: string,
   { debugMode, consent, edited = {} }: { debugMode: boolean; consent: boolean; edited?: Partial<ImagePrompt> },
 ): Promise<Paint | null> {
+  let replaced: Paint | undefined;
   const left = await paintRecord(deps, {
     connectionId,
     label: `figurine ${li}`,
@@ -149,20 +148,24 @@ async function paintFigurine(
       if (!consent && world.images.ask) return "waiting-consent";
       return "paint";
     },
-    // Built now, so the look they wear and the rating are the ones in force at the paid call.
+    // Built now, so their standard outfit and the rating are the ones in force at the paid call.
     paint: async () => (await buildFigurine(deps, runId, li, edited)).paint(connectionId, debugMode),
-    save: async (art) =>
-      !!(
-        await updateIfChanged(deps.store, unitTarget(runId, li), normalizeUnit, (current) =>
-          current.figurine?.state === "pending" && current.figurine.at === at
-            ? { ...current, figurine: art }
-            : undefined,
-        )
-      )?.changed,
+    save: async (art) => {
+      let previous: Paint | undefined;
+      const saved = await updateIfChanged(deps.store, unitTarget(runId, li), normalizeUnit, (current) => {
+        if (!(current.figurine?.state === "pending" && current.figurine.at === at)) return undefined;
+        previous = current.figurine;
+        return { ...current, figurine: withKeptPicture(art, previous) };
+      });
+      if (!saved?.changed) return false;
+      replaced ??= previous;
+      return true;
+    },
   });
   if (left?.state === "ready") {
     const unit = await readUnit(deps, runId, li);
     if (unit) await queueFigurineCutouts(deps, runId, [unit]);
+    await releaseReplacedImage(deps, replaced, unit?.figurine);
   }
   return left;
 }
@@ -210,38 +213,46 @@ export async function queueFigurineArt(
 
 /**
  * POST /runs/:run/shop/figurines/:li/art: the tap that paints a bought figurine now (Ask's consent, a reviewed prompt,
- * or Retry). Waits for the paint and resolves the record as left; a ready one is returned as it is, and a tap while it
- * paints waits for that paint, so no tap pays twice. 503 `no-connection` without an image connection.
+ * Retry, or with `repaint` a repaint of a ready figurine). Waits for the paint and resolves the record as left; without
+ * `repaint` a ready one is returned as it is, and a tap while it paints waits for that paint, so no tap pays twice. 503
+ * `no-connection` without an image connection.
  */
 export async function paintFigurineNow(
   deps: FigurineDeps,
   runId: string,
   li: LiId,
-  { debugMode, edited }: { debugMode: boolean; edited?: Partial<ImagePrompt> },
+  { debugMode, edited, repaint = false }: { debugMode: boolean; edited?: Partial<ImagePrompt>; repaint?: boolean },
 ): Promise<Paint | null> {
   const shown = async () => figurinePicture(runId, await readBought(deps, runId, li)).art;
+  const first = repaint ? await shown() : null;
+  const painted = first?.state === "ready";
   return tapPaint(
     runId,
     async () => figurineOwner(li),
-    async () => {
+    async ({ threw }) => {
       const art = await shown();
-      return { value: art, art: art ?? undefined };
+      // A paint that was refused (it threw) left the figurine as this repaint found it, which is no answer to it.
+      const untouched = threw && repaint && art?.state === first?.state && art?.at === first?.at;
+      return { value: art, art: untouched ? undefined : (art ?? undefined) };
     },
     async () => {
       const unit = await readBought(deps, runId, li);
-      if (unit.figurine?.state === "ready") {
+      if (unit.figurine?.state === "ready" && !(repaint && painted && samePicture(unit.figurine, first))) {
         await queueFigurineCutouts(deps, runId, [unit]);
         return unit.figurine;
       }
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
       if (!world) throw notFound("Otome Hearth story");
       const connectionId = world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
-      const pending: Paint = { state: "pending", at };
-      const claimed = await updateIfChanged(deps.store, unitTarget(runId, li), normalizeUnit, (current) =>
-        current.figurine?.state === "ready" ? undefined : { ...current, figurine: pending },
-      );
+      const claimed = await updateIfChanged(deps.store, unitTarget(runId, li), normalizeUnit, (current) => {
+        if (current.figurine?.state === "ready" && !(repaint && painted && samePicture(current.figurine, first))) {
+          return undefined;
+        }
+        const next: Paint = current.figurine?.url ? repainting(current.figurine, at) : { state: "pending", at };
+        return { ...current, figurine: next };
+      });
       if (!claimed) throw notFound("love interest");
       if (claimed.changed) await paintFigurine(deps, runId, li, at, connectionId, { debugMode, consent: true, edited });
       return shown();

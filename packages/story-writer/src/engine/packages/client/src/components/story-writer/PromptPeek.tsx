@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: Peek at the prompt (what the Write button would send, as the Engine would send it)
-// ──────────────────────────────────────────────
 // An in-tree dialog with the drawer's scrim and Escape handling; the view makes everything behind it inert. A prompt
 // can run to megabytes, so a long message starts folded and its text is only rendered once it is opened.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";

@@ -497,27 +497,6 @@ export function createRelationshipStateRepository(runtime) {
     };
   }
 
-  async function updatePresentCharacterIds(chatId, presentCharacterIds) {
-    const validChatId = requireChatId(chatId);
-    if (!Array.isArray(presentCharacterIds)) fail("Present character IDs must be an array.");
-    return persistence.withChatLock(validChatId, async () => {
-      const { allowedCharacterIds } = await resolveChat(validChatId);
-      const stored = await readStoredState(validChatId);
-      if (!stored) return null;
-      const current = projectEligibleState(stored, allowedCharacterIds);
-      const projectedNext = normalizeRelationshipState({
-        ...current,
-        presentCharacterIds,
-      }, { expectedChatId: validChatId, allowedCharacterIds });
-      const next = normalizeRelationshipState({
-        ...stored,
-        presentCharacterIds: projectedNext.presentCharacterIds,
-      }, { expectedChatId: validChatId });
-      if (JSON.stringify(next) === JSON.stringify(stored)) return clone(current);
-      return projectEligibleState(await writeStoredState(next), allowedCharacterIds);
-    });
-  }
-
   async function applyAutomaticSnapshot(chatId, snapshotRelationships, options) {
     const validChatId = requireChatId(chatId);
     if (!Array.isArray(snapshotRelationships)) fail("Automatic relationship snapshot must be an array.");
@@ -668,7 +647,6 @@ export function createRelationshipStateRepository(runtime) {
     getState,
     saveState,
     getTrackingSnapshot,
-    updatePresentCharacterIds,
     applyAutomaticSnapshot,
     updateManualRelationship,
     resumeAutomaticRelationship,

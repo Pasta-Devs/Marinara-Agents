@@ -2,15 +2,15 @@
 // reduced motion and with text only, through /api/otome-forge/** answered in memory by one world: setup (premise,
 // persona, two love interests of different genders, content, connections) and the forge; a main chapter read to its
 // end; Home with his note and a tap; Reply into his thread; a wish; Wear at home; the Album; Read Them, a date won from
-// Wish (#2303, planned from Album → Dates) and a Claw round; Remind Me, the tracker and a Caring message. Starlight earned on one screen is spent and shown on the
+// Wish (#2303, planned from Album → Dates) and a Claw round; Remind Me, the tracker and a Caring message (#2587: in the Rough day window). Starlight earned on one screen is spent and shown on the
 // next. A second walk, in the other look at each size, visits the screens around the loop: Who’s home, the cast (from
-// Settings → Stories) and a bible, Rough day?, every Settings tab, the reader's Backlog and Ease off, the Album's other
+// Settings → Stories) and a bible, Rough day, every Settings tab, the reader's Backlog and Ease off, the Album's other
 // tabs and Your stories (from Settings → Stories too).
 // On every screen both check the release's accessibility rules: each control is reached by Tab and shows a focus ring,
 // nothing answers only a pointer, nothing animates at reduced motion, new lines reach a polite live region, and dialogs
 // hold focus and give it back.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-loop.e2e.ts
-import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
+import { expect, test, type CDPSession, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -252,7 +252,6 @@ function bible(name: string, pronouns: Json): Json {
       careLanguage: "fixes things",
       angerStyle: "goes quiet",
       jealousyStyle: "precise questions",
-      samples: { guarded: "Noted.", tender: "Stay.", angry: "Enough." },
     },
     likes: ["Tea"],
     dislikes: ["Rain"],
@@ -268,8 +267,8 @@ function bible(name: string, pronouns: Json): Json {
 }
 
 /**
- * One world, answered in memory by the server's rules: the setup and forge routes (M1), the story and reader (M2a),
- * Home and the phone (M3), Wish, the Wardrobe and the Album (M4), the games (M5), and the calendar and care note (M6).
+ * One world, answered in memory by the server's rules: the setup and forge routes, the story and reader, Home and
+ * the phone, Wish, the Wardrobe and the Album, the games, and the calendar and care note.
  * Starlight moves as the server moves it, so each screen shows what the one before earned or spent.
  */
 function createLoopStub({ seeded = false } = {}) {
@@ -287,8 +286,18 @@ function createLoopStub({ seeded = false } = {}) {
   let dateDone = false;
   // The date is counted once (S/minigames/date-night.ts finishDate): asking again pays nothing.
   let dateCounted = false;
-  // Long-term recall's index (0.19.0): failed on an Engine before capability API 1.818, until Retry indexing.
+  // Long-term recall's index: failed on an Engine before capability API 1.818, until Retry indexing.
   let recall: Json = { phase: "failed", indexed: 2, total: 5, message: "FAKE-EMBEDDINGS-DOWN", choosable: false };
+  const promise = {
+    id: "promise",
+    kind: "promise",
+    li: ILVAR,
+    text: "Meet at the bridge.",
+    pinned: false,
+    sourceNumber: 18,
+    sourceTitle: "The Thaw",
+  };
+  let refused = false;
   const picks: Array<number | undefined> = [];
   const plush: Record<string, number> = {};
   const earned = { starlight: 0, affection: {} as Record<string, number> };
@@ -632,6 +641,18 @@ function createLoopStub({ seeded = false } = {}) {
     if (path === `${base}/memory/retry`) {
       return { status: 200, json: { status: { phase: "pending", retryable: false, recordCount: 3 } } };
     }
+    if (path === `${base}/memory/relationships`) {
+      if (call.method === "POST") {
+        // The first save fails. The player can retry without losing the correction.
+        if (!refused) {
+          refused = true;
+          return { status: 409, json: { code: "busy", error: "Try again." } };
+        }
+        promise.text = call.body!.text;
+        promise.pinned = call.body!.pinned;
+      }
+      return { status: 200, json: { memories: [promise] } };
+    }
     if (path === `${base}/memory/recall`) return { status: 200, json: { status: recall } };
     // Retry indexing, as on an Engine that now lets the story choose its embedding model.
     if (path === `${base}/memory/recall/retry`) {
@@ -844,6 +865,7 @@ function createLoopStub({ seeded = false } = {}) {
           dates: dateDone ? [dateEntry("finished", "great")] : [],
           open: open ? [open] : [],
           pulled: [{ item: DATE_ITEM, plays: played, playedBy: played.length ? [ILVAR] : [] }],
+          free: [ILVAR, ROS],
         },
       };
     }
@@ -937,7 +959,7 @@ function createLoopStub({ seeded = false } = {}) {
     for (const step of view.forge.steps) step.state = "done";
     view.forge.phase = "ready";
     view.world.forge = view.forge;
-    // Rosalind is past her finale, with her first two bond truths written (0.24.5: the bible shows the ranks).
+    // Rosalind is past her finale, with her first two bond truths written (the bible shows the ranks).
     const ros = (view.lis as Json[]).find((entry) => entry.id === ROS)!;
     Object.assign(ros, { stage: 6, level: 11, bond: { level: 11, name: "named", played: 0, next: 12 } });
     index.runs.push({ runKey: RUN, title: view.world.title, createdAt: now(), lastPlayedAt: now() });
@@ -1025,7 +1047,7 @@ async function openOtome(page: Page): Promise<Locator> {
   return root;
 }
 
-// ── §1.12: keyboard, focus, motion ──
+// ── Keyboard, focus, motion ──
 
 interface KeyboardAudit {
   /** Controls a pointer can use that Tab never reached (a radio group or roving widget counts once, by any member). */
@@ -1038,11 +1060,114 @@ interface KeyboardAudit {
   walk: string[];
 }
 
+/** `work`'s answer, or `otherwise` once `ms` pass without one. */
+async function within<T, U>(ms: number, work: Promise<T>, otherwise: U): Promise<T | U> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<U>((resolve) => {
+        timer = setTimeout(resolve, ms, otherwise);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Each page's CDP session for `walkWatchdog`, with the debugger on from the page's first walk, and each parsed script's
+ * URL by id (a paused frame's own `url` is deprecated and comes empty).
+ */
+const debuggers = new WeakMap<Page, Promise<{ cdp: CDPSession; scripts: Map<string, string> }>>();
+
+/**
+ * Watches a keyboard walk for #2619's hang: on the phone, a key press's focus read once had no answer until the test's
+ * 600 s timeout, with no sign of what the page was doing. A step with no answer in 20 s now fails the walk at once,
+ * after Debugger.pause has shown the script the page was running, or that it ran none (blocked outside script, as when
+ * a frame never finishes). The page's debugger is enabled before its first walk because a page busy in script answers
+ * no Debugger.enable, though it still takes Debugger.pause. It stays on for the page's later walks: enabling it again
+ * for each walk sent the test every loaded script once more and cost it seconds. Its breakpoints are off, so no
+ * `debugger` statement stops the page. With `trace`, the walk also keeps a Chrome trace (every thread's tasks and
+ * frames) for the hang's report.
+ * ponytail: it reports, it does not fix, and only the walk that hung in #2619 keeps a trace (one per walk would cost
+ * the suite seconds). Once a report shows where the hang is, fix that and remove this watchdog.
+ */
+async function walkWatchdog(page: Page, trace: boolean) {
+  const browser = page.context().browser()!;
+  if (!debuggers.has(page)) {
+    debuggers.set(
+      page,
+      page
+        .context()
+        .newCDPSession(page)
+        .then(async (cdp) => {
+          const scripts = new Map<string, string>();
+          cdp.on("Debugger.scriptParsed", ({ scriptId, url }) => scripts.set(scriptId, url));
+          await cdp.send("Debugger.enable");
+          await cdp.send("Debugger.setBreakpointsActive", { active: false });
+          return { cdp, scripts };
+        }),
+    );
+  }
+  const { cdp, scripts } = await debuggers.get(page)!;
+  if (trace) {
+    await browser.startTracing(undefined, {
+      categories: ["toplevel", "devtools.timeline", "disabled-by-default-devtools.timeline.frame", "cc", "viz", "gpu"],
+    });
+  }
+  return {
+    /** One press or focus read of the walk, failed with what the page was doing if it has no answer in 20 s. */
+    async step<T>(name: string, work: Promise<T>): Promise<T> {
+      const late = Symbol("late");
+      const answer = await within(20_000, work, late);
+      if (answer !== late) return answer;
+      const paused = new Promise<string>((resolve) =>
+        cdp.once("Debugger.paused", ({ callFrames }) =>
+          resolve(
+            callFrames
+              .map(
+                ({ functionName, url, location }) =>
+                  `  at ${functionName || "(anonymous)"} (${url || scripts.get(location.scriptId) || `script ${location.scriptId}`}:${location.lineNumber + 1}:${(location.columnNumber ?? 0) + 1})`,
+              )
+              .join("\n"),
+          ),
+        ),
+      );
+      // A refused pause (a crashed page's session refuses every request) leaves what the page ran unknown.
+      const pause: { refused: string | null } = { refused: null };
+      cdp.send("Debugger.pause").catch((error: unknown) => {
+        pause.refused = error instanceof Error ? error.message : String(error);
+      });
+      const stack = await within(5_000, paused, null);
+      // Detached, the page runs on, so the failure's own screenshot and video can still be taken.
+      cdp.detach().catch(() => undefined);
+      const report = `Keyboard walk: ${name} had no answer in 20 s. ${
+        stack !== null
+          ? `The page was running script:\n${stack}`
+          : pause.refused !== null
+            ? `Debugger.pause was refused (${pause.refused}), so what the page was running is unknown; the page may have crashed.`
+            : "The page did not pause within 5 s of Debugger.pause, so its main thread most likely ran no script: it was blocked outside script (as when a frame never finishes) or idle."
+      }`;
+      await test.info().attach("keyboard walk hang", { body: report, contentType: "text/plain" });
+      const recorded = trace ? await within(15_000, browser.stopTracing(), null) : null;
+      if (recorded) {
+        await test.info().attach("keyboard walk trace.json", { body: recorded, contentType: "application/json" });
+      }
+      throw new Error(report);
+    },
+    /** The walk is over: its trace, if it keeps one, is dropped. */
+    async end() {
+      if (trace) await browser.stopTracing();
+    },
+  };
+}
+
 /**
  * Tabs forward, then backward, from `start` (the screen's heading by default) until focus leaves Otome Hearth or comes
  * round again, and checks what it met against every visible control on the stage.
  */
-async function keyboardAudit(page: Page, root: Locator, start: Locator): Promise<KeyboardAudit> {
+async function keyboardAudit(page: Page, root: Locator, start: Locator, trace = false): Promise<KeyboardAudit> {
   const controls: Array<{ id: string; group: string; label: string }> = await root.evaluate((element) => {
     const SELECTOR = [
       "button",
@@ -1113,12 +1238,14 @@ async function keyboardAudit(page: Page, root: Locator, start: Locator): Promise
   // Where the walk starts counts as reached (its ring is checked when Tab comes back round to it, if it does).
   const startId = await start.getAttribute("data-kb");
   if (startId) met.set(startId, true);
+  const watchdog = await walkWatchdog(page, trace);
   for (const key of ["Tab", "Shift+Tab"]) {
     await start.focus();
     let first: string | null = null;
     for (let press = 0; press < 160; press += 1) {
-      await page.keyboard.press(key);
-      const focus = await page.evaluate(() => {
+      const step = `${key} ${press + 1} (after ${walk.at(-1) ?? "the start"})`;
+      await watchdog.step(`the key press of ${step}`, page.keyboard.press(key));
+      const reading = page.evaluate(() => {
         const element = document.activeElement as HTMLElement | null;
         if (!element || !element.closest(".of-root")) return null;
         const rgb = (value: string) => {
@@ -1152,6 +1279,7 @@ async function keyboardAudit(page: Page, root: Locator, start: Locator): Promise
           visible: visible && opacity > 0.2,
         };
       });
+      const focus = await watchdog.step(`the focus read of ${step}`, reading);
       walk.push(focus ? `${key}→${focus.id}${focus.visible ? "" : " (no ring)"}` : `${key}→out`);
       if (!focus) break;
       if (focus.id === first) break;
@@ -1161,6 +1289,7 @@ async function keyboardAudit(page: Page, root: Locator, start: Locator): Promise
       if (focus.id.startsWith("untracked") && !focus.visible) unringedLabels.add(focus.id);
     }
   }
+  await watchdog.end();
   // Back where the walk began, so the screen's own keys work as they did before it.
   await start.focus();
   const reachedGroups = new Set(controls.filter((control) => met.has(control.id)).map((control) => control.group));
@@ -1222,7 +1351,8 @@ async function expectStill(root: Locator, where: string) {
 async function auditScreen(page: Page, root: Locator, where: string, start?: Locator) {
   await expectStill(root, where);
   const heading = start ?? root.locator("h1").first();
-  const { walk, ...audit } = await keyboardAudit(page, root, heading);
+  // #2619: the phone's Games walk once hung, so that walk keeps a Chrome trace for the next time.
+  const { walk, ...audit } = await keyboardAudit(page, root, heading, where === "dates");
   expect(audit, `${where}: keyboard and focus\n${walk.join("\n")}`).toEqual({
     unreached: [],
     unringed: [],
@@ -1292,13 +1422,18 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
   const noSideways = async () =>
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-  await test.step("setup: premise, persona, a cast of two genders, content and a text connection", async () => {
+  await test.step("setup: premise, content, persona, a cast of two genders and a text connection", async () => {
     await root.getByRole("button", { name: "Begin a new story" }).click();
     await expect(root.getByRole("heading", { name: "Where does it begin?" })).toBeVisible();
     await auditScreen(page, root, "setup: story");
     await root.getByRole("button", { name: "Surprise me" }).click();
     await expect(root.getByLabel("Premise")).toHaveValue(PREMISE);
     await root.getByLabel("Banned phrases").fill(` ${BANNED} `);
+    await root.getByRole("button", { name: "Next" }).click();
+
+    // #2570: Content comes before You.
+    await expect(root.getByRole("heading", { name: "How tender, how dark?" })).toBeVisible();
+    await auditScreen(page, root, "setup: content");
     await root.getByRole("button", { name: "Next" }).click();
 
     await expect(root.getByRole("heading", { name: "Who are you here?" })).toBeFocused();
@@ -1313,10 +1448,6 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await pick(root.getByRole("group", { name: "Pronouns for Ilvar Thorne" }), "he/him");
     await pick(root.getByRole("group", { name: "Pronouns for Rosalind Vey" }), "she/her");
     await auditScreen(page, root, "setup: cast");
-    await root.getByRole("button", { name: "Next" }).click();
-
-    await expect(root.getByRole("heading", { name: "How tender, how dark?" })).toBeVisible();
-    await auditScreen(page, root, "setup: content");
     await root.getByRole("button", { name: "Next" }).click();
     await expect(root.getByLabel("Story", { exact: true })).toHaveValue("conn-text");
     await auditScreen(page, root, "setup: connections");
@@ -1512,7 +1643,7 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(memory).toBeFocused();
-    // 0.36.0: the Love Timeline comes right after Cards.
+    // The Love Timeline comes right after Cards.
     await tabs.getByRole("tab", { name: "Cards", exact: true }).click();
     await page.keyboard.press("ArrowRight");
     await expect(tabs.getByRole("tab", { name: "Love Timeline" })).toHaveAttribute("aria-selected", "true");
@@ -1694,15 +1825,18 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await expect(heading).toBeFocused();
     await expect(root.getByRole("grid").locator(`[data-day="${today}"]`)).toHaveAttribute("data-cycle", "logged");
     await root.getByRole("button", { name: "Back" }).click();
-    const caring = root.getByRole("button", { name: "Caring message" });
-    await caring.click();
-    const dialog = page.getByRole("dialog", { name: "A caring message" });
-    await expect(dialog).toContainText(CARE_NOTE);
+    // #2587: on a day the tracker marks, the Rough day window holds the caring message, and its button asks for it.
+    const rough = root.getByRole("button", { name: "Rough day", exact: true });
+    await rough.click();
+    const dialog = page.getByRole("dialog", { name: "For a rough day" });
+    const part = dialog.getByRole("region", { name: "A caring message" });
+    await part.getByRole("button", { name: "Caring message", exact: true }).click();
+    await expect(part).toContainText(CARE_NOTE);
     await expectTrapped(page, dialog);
-    await dialog.getByRole("button", { name: "Close" }).click();
-    await expect(caring).toBeFocused();
-    await auditScreen(page, root, "home: caring message");
     await shot("12-home-caring");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(rough).toBeFocused();
+    await auditScreen(page, root, "home: caring message");
   });
 
   await noSideways();
@@ -1752,7 +1886,7 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
     await auditScreen(page, root, "bible: spoiler wall");
     await root.getByRole("button", { name: "Show spoilers" }).click();
     await expect(root.getByText("Built the clock that stopped.")).toBeVisible();
-    // 0.24.5: past her finale the bible shows the bond ranks, each truth once written and a dash until then.
+    // Past her finale the bible shows the bond ranks, each truth once written and a dash until then.
     const ranks = root.locator("details").filter({ has: page.getByText("Bond ranks", { exact: true }) });
     await expect(ranks.getByText("Rank 11 · named", { exact: true })).toBeVisible();
     await expect(ranks).toContainText("Being with her is the first quiet the clocks have ever let them have.");
@@ -1764,8 +1898,8 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
     await expect(home).toBeFocused();
   });
 
-  await test.step("Rough day?", async () => {
-    const rough = root.getByRole("button", { name: "Rough day?" });
+  await test.step("Rough day", async () => {
+    const rough = root.getByRole("button", { name: "Rough day", exact: true });
     await rough.click();
     const sheet = page.getByRole("dialog", { name: "For a rough day" });
     await expect(sheet).toContainText("Sit. Tea first, then everything else.");
@@ -1780,6 +1914,7 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
     for (const name of [
       "Look",
       "Stories",
+      "Memories",
       "Content",
       "Connections",
       "Images",
@@ -1792,6 +1927,43 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
       await expect(root.getByRole("tabpanel")).toBeVisible();
+      if (name === "Memories") {
+        const panel = root.getByRole("tabpanel");
+        await expect(panel.getByText("Open promise · Chapter 18 · The Thaw")).toBeVisible();
+        const edit = panel.getByRole("button", { name: "Edit", exact: true });
+        await edit.click();
+        const dialog = page.getByRole("dialog", { name: "Edit memory" });
+        const draft = dialog.getByRole("textbox");
+        await expect(draft).toBeFocused();
+        await expectTrapped(page, dialog);
+        await draft.fill("Meet at the canal lock.");
+        const save = dialog.getByRole("button", { name: "Save memory" });
+        await save.click();
+        await expect(dialog.getByRole("alert")).toBeVisible();
+        await expect(draft).toHaveValue("Meet at the canal lock.");
+        await draft.fill("Meet at the canal lock at dusk.");
+        await expect(dialog.getByRole("alert")).toHaveCount(0);
+        await save.click();
+        await expect(edit).toBeFocused();
+        await panel.getByRole("button", { name: "Pin", exact: true }).click();
+        await expect(panel.getByText("Pinned", { exact: true })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath("relationship-memories.png") });
+        expect(posts(stub, "/memory/relationships").at(-1)?.body).toMatchObject({
+          li: ILVAR,
+          id: "promise",
+          text: "Meet at the canal lock at dusk.",
+          pinned: true,
+        });
+        const search = panel.getByRole("textbox", { name: "Search memories" });
+        await search.fill("bridge");
+        await expect(panel.getByText("No memories match your search.")).toBeVisible();
+        await search.fill("CANAL");
+        await expect(panel.getByText("Meet at the canal lock at dusk.")).toBeVisible();
+        await panel.getByRole("button", { name: "Remove", exact: true }).click();
+        await page.keyboard.press("Escape");
+        await expect(panel.getByRole("button", { name: "Remove", exact: true })).toBeFocused();
+        expect(posts(stub, "/memory/relationships")).toHaveLength(3);
+      }
       await auditScreen(page, root, `settings: ${name}`, tab);
       if (name === "Connections") {
         // The story memory's status and Retry sit beside the connection that writes the summaries, outside Debug.
@@ -1800,7 +1972,7 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
         await memory.getByRole("button", { name: "Retry memory upkeep" }).click();
         await expect.poll(() => posts(stub, "/memory/retry").length).toBe(1);
         const panel = root.getByRole("tabpanel");
-        // Long-term recall (0.19.0): Memory recall embeddings, Built-in only on an Engine before capability API 1.818,
+        // Long-term recall: Memory recall embeddings, Built-in only on an Engine before capability API 1.818,
         // and the index's failure beside the story memory's, with Retry indexing.
         const embeddings = panel.getByRole("combobox", { name: "Memory recall embeddings" });
         await expect(embeddings).toHaveValue("");

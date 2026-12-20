@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: music briefs (P14) and the generated soundtrack (plan M2b "Music")
-// ──────────────────────────────────────────────
+// Otome Hearth: music briefs (P14) and the generated soundtrack
 // P14 is the kit's forgeMusicBriefMessages with Otome's six cue scenes (SH/cues.ts) and medium "romance visual novel",
 // in English. It is written from the world's premise and setting only: never the mystery's truth, nobody's bible and
 // no story, so it needs neither the content contract nor the knowledge boundary. The kit's service keeps one brief per
@@ -21,7 +19,7 @@ import { MUSIC_MEDIUM, MUSIC_SCENES } from "../../../../../client/src/features/o
 import { MUSIC_MOODS, type MusicMood } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { chapterMusicCue } from "../../../../../client/src/features/otome-forge/shared/audio.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound, notFound, badRequest, conflict } from "../http.js";
 import { OTOME_FORGE_PACKAGE_ID, chapterId, runDocTarget, worldId } from "../ids.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { keepNewest } from "../schemas/state.js";
@@ -77,20 +75,20 @@ export function createMusicBriefs(deps: MusicDeps) {
 
   return async (runId: string, cue: MusicMood, debugMode: boolean): Promise<string> => {
     const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-    if (!world) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!world) throw runNotFound();
     // No music is generated, so no brief is paid for.
-    if (!world.audio.generate) throw new OtomeForgeError(409, "This world does not generate music.", "conflict");
+    if (!world.audio.generate) throw conflict("This world does not generate music.");
     const result = await brief({ runId, cue, debugMode });
     if (result.ok) return result.prompt;
     switch (result.error) {
       case "bad-request":
-        throw new OtomeForgeError(400, `No music cue ${cue}.`, "bad-request");
+        throw badRequest(`No music cue ${cue}.`);
       case "not-found":
         throw new OtomeForgeError(404, "This world has no premise to write music for.", "not-found");
       case "generation-failed":
         throw new OtomeForgeError(502, "The music brief did not match the format.", "bad-format");
       default:
-        throw new OtomeForgeError(409, "The world changed while its music brief was written.", "conflict");
+        throw conflict("The world changed while its music brief was written.");
     }
   };
 }
@@ -134,22 +132,22 @@ export async function chapterMusicBrief(
 ): Promise<string> {
   const allowedWorld = async () => {
     const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-    if (!world) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!world) throw runNotFound();
     if (!world.audio.generate || !world.audio.chapterThemes || world.audio.muted || world.audio.musicVolume <= 0)
-      throw new OtomeForgeError(409, "Chapter music generation is off or muted.", "conflict");
+      throw conflict("Chapter music generation is off or muted.");
     return world;
   };
   await allowedWorld();
   const target = runDocTarget("chapter", chapterId(runId, key));
   const readChapter = () => deps.store.readDoc(target.id, normalizeChapter);
-  if (!(await readChapter())) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+  if (!(await readChapter())) throw notFound("chapter");
   return readOrGenerate(
     runId,
     async () => (await readChapter())?.music?.prompt ?? null,
     async () => {
       const world = await allowedWorld();
       const chapter = await readChapter();
-      if (!chapter) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+      if (!chapter) throw notFound("chapter");
       const scenario = `${musicScenario(world)}\n\n${JSON.stringify({
         chapter: chapter.title,
         kind: chapter.kind,
@@ -178,7 +176,7 @@ export async function chapterMusicBrief(
           ? current
           : { ...current, music: { ...current.music, prompt: value.prompt.trim() } },
       );
-      if (!saved?.music?.prompt) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+      if (!saved?.music?.prompt) throw notFound("chapter");
       return saved.music.prompt;
     },
   );
@@ -188,12 +186,12 @@ export async function chapterMusicBrief(
 export async function recordChapterTrack(deps: MusicDeps, runId: string, key: string, track: SoundtrackTrack) {
   const soundtrack = { audioTracks: [] as SoundtrackTrack[] };
   if (!recordForgeSoundtrack(soundtrack, runId, track, { scope: OTOME_FORGE_PACKAGE_ID, cues: [chapterMusicCue(key)] }))
-    throw new OtomeForgeError(400, "That track was not generated for this chapter.", "bad-request");
+    throw badRequest("That track was not generated for this chapter.");
   const saved = await deps.store.updateDoc(
     runDocTarget("chapter", chapterId(runId, key)),
     normalizeChapter,
     (current) => (!current || current.music?.track ? current : { ...current, music: { ...current.music, track } }),
   );
-  if (!saved?.music?.track) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+  if (!saved?.music?.track) throw notFound("chapter");
   return saved.music.track;
 }

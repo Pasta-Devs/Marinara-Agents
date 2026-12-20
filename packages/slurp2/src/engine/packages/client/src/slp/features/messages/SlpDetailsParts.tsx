@@ -1,5 +1,6 @@
 // The small parts the Details panel is built from (bars, meters, rows, folding sections). Split out
 // of SlpMessageInsights.tsx (size cap); props in, no data hooks beyond the inline-edit context.
+// `field` is an editable figure's id (slp-message-details-text.ts) and `label` the words shown for it.
 import { Activity, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../../../lib/utils";
@@ -34,33 +35,31 @@ export const PANEL_TONES = {
 
 type PanelTone = keyof typeof PANEL_TONES;
 
-export const humanizeValue = (value: string) =>
-  value.replaceAll("_", " ").replace(/\b\w/gu, (character) => character.toUpperCase());
 const clampPercent = (value: number) => Math.max(0, Math.min(100, value));
-export const bandWord = (value: number) =>
-  value <= 25 ? "low" : value <= 60 ? "medium" : value <= 80 ? "high" : "urgent";
-export const moodWord = (mood: number) =>
-  mood >= 40 ? "warm" : mood >= 10 ? "open" : mood > -25 ? "neutral" : mood > -60 ? "cooling" : "cold";
 
 export function Meter({
+  field,
   label,
   value,
   tone = "accent",
   hint,
 }: {
+  field?: string;
   label: string;
   value: number;
   tone?: PanelTone;
   hint?: string;
 }) {
   const tones = PANEL_TONES[tone];
-  const editing = useSlpDetailEditing(label);
+  const editing = useSlpDetailEditing(field);
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-[0.7rem] text-[var(--muted-foreground)]">{label}</span>
         <span className="min-w-0 flex-1 text-right text-[0.72rem] font-bold tabular-nums">
-          <SlpEditableDetail label={label}>{value}</SlpEditableDetail>
+          <SlpEditableDetail field={field} label={label}>
+            {value}
+          </SlpEditableDetail>
         </span>
       </div>
       {!editing && (
@@ -84,23 +83,23 @@ export function Meter({
 }
 
 export function DivergingBar({
+  field,
   label,
   value,
   max,
   negativeLabel,
   positiveLabel,
   reading,
-  fieldKey,
 }: {
+  field?: string;
   label: string;
   value: number;
   max: number;
   negativeLabel?: string;
   positiveLabel?: string;
   reading?: string;
-  fieldKey?: string;
 }) {
-  const editing = useSlpDetailEditing(fieldKey ?? label);
+  const editing = useSlpDetailEditing(field);
   const share = max > 0 ? Math.min(1, Math.abs(value) / max) : 0;
   const tones = value < 0 ? PANEL_TONES.serious : PANEL_TONES.accent;
   return (
@@ -108,7 +107,7 @@ export function DivergingBar({
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-[0.7rem] text-[var(--muted-foreground)]">{label}</span>
         <span className={cn("min-w-0 flex-1 text-right text-[0.72rem] font-bold", value < 0 && tones.text)}>
-          <SlpEditableDetail label={label} fieldKey={fieldKey}>
+          <SlpEditableDetail field={field} label={label}>
             {reading ?? (value > 0 ? `+${value}` : String(value))}
           </SlpEditableDetail>
         </span>
@@ -135,21 +134,36 @@ export function DivergingBar({
   );
 }
 
-export function Stepper({ steps, current, label }: { steps: readonly string[]; current: string; label: string }) {
+export function Stepper({
+  field,
+  steps,
+  current,
+  label,
+  stepName,
+}: {
+  field?: string;
+  steps: readonly string[];
+  current: string;
+  label: string;
+  /** A step's words. */
+  stepName: (step: string) => string;
+}) {
   const index = steps.indexOf(current);
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-[0.7rem] text-[var(--muted-foreground)]">{label}</span>
         <span className="min-w-0 flex-1 text-right text-[0.72rem] font-bold capitalize">
-          <SlpEditableDetail label={label}>{humanizeValue(current)}</SlpEditableDetail>
+          <SlpEditableDetail field={field} label={label}>
+            {stepName(current)}
+          </SlpEditableDetail>
         </span>
       </div>
-      <ol className="flex gap-[2px]" aria-label={`${label}: ${humanizeValue(current)}`}>
+      <ol className="flex gap-[2px]" aria-label={`${label}: ${stepName(current)}`}>
         {steps.map((step, position) => (
           <li
             key={step}
-            title={humanizeValue(step)}
+            title={stepName(step)}
             className={cn(
               "h-1.5 flex-1 rounded-full",
               position <= index
@@ -186,12 +200,24 @@ export function StatusRow({
   );
 }
 
-export function Field({ label, value, hint }: { label: string; value: string; hint?: string }) {
+export function Field({
+  field,
+  label,
+  value,
+  hint,
+}: {
+  field?: string;
+  label: string;
+  value: ReactNode;
+  hint?: string;
+}) {
   return (
     <div className="min-w-0 rounded-xl bg-[var(--slurp-surface-raised)] px-2.5 py-2">
       <div className="text-xs text-[var(--slurp-muted)]">{label}</div>
       <div className="mt-0.5 break-words font-bold capitalize">
-        <SlpEditableDetail label={label}>{value}</SlpEditableDetail>
+        <SlpEditableDetail field={field} label={label}>
+          {value}
+        </SlpEditableDetail>
       </div>
       {hint && <div className="mt-1 text-[0.65rem] leading-snug text-[var(--muted-foreground)]">{hint}</div>}
     </div>
@@ -207,7 +233,7 @@ export function PanelSection({
 }: {
   icon: typeof Activity;
   title: string;
-  summary: string;
+  summary: ReactNode;
   children: ReactNode;
   defaultOpen?: boolean;
 }) {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import {
   createSlurpContinuityFact,
   editSlurpContinuityFact,
@@ -14,7 +14,7 @@ import {
 import { listSlurpOpportunities } from "../../data/feed/slp-opportunity-storage.js";
 import { listSlurpSignals } from "./slp-signals-service.js";
 import { createChatsStorage } from "../../../services/storage/chats.storage.js";
-import { parseStringArray } from "../../modules/creators/slp-public-support.js";
+import { parseStringArray } from "@helper-kit/readers";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { retractSlurpFact, shareSlurpFact } from "../../data/creators/slp-ltm-intake.js";
 import {
@@ -58,7 +58,7 @@ function filterLedger<T extends { source: string; audienceScope: string; status:
 }
 
 /** Creator continuity, as the player manages it. Every change here is explicit and auditable. */
-export async function slpContinuityRoutes(app: FastifyInstance) {
+export async function slpContinuityRoutes(app: SlpRouter) {
   /** Everything for one Creator: facts, events, pending proposals, and the plans behind them. */
   app.get("/continuity/:creatorAccountId", async (req, reply) => {
     const { creatorAccountId } = req.params as { creatorAccountId: string };

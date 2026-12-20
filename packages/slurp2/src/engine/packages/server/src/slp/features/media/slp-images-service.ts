@@ -1,23 +1,24 @@
+import { slpImageWardrobe } from "./slp-image-wardrobe.js";
 import type { SlpAccount, SlpIdentityDisclosure } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { DB } from "../../../db/connection.js";
 import { logger, logDebugOverride } from "../../../lib/logger.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { type SlurpSettings } from "../../modules/settings/slp-settings.js";
 import { SLURP_ENERGY_COST } from "../../modules/creators/slp-creator-state.js";
-import { NOODLER_MEDIA_PREFIX, slpCompactGeneratedImage } from "../../base/media/slp-media.js";
+import { NOODLER_MEDIA_PREFIX, slpCompactGeneratedImage, stageSlurpMedia } from "../../base/media/slp-media.js";
+import type { SlpStagedMedia } from "../../base/media/slp-media.js";
 import { resolveImageConnectionFallback } from "../../../services/generation/media-connection-fallback.js";
-import { generateImage, stageImageToDisk, type StagedGalleryImage } from "../../../services/image/image-generation.js";
-import { generateSlurpImageWithHost, stageSlurpImageWithHost } from "../../base/host/slp-generation-integrations.js";
+import { generateImage } from "../../../services/image/image-generation.js";
+import { generateSlurpImageWithHost } from "../../base/host/slp-generation-integrations.js";
 import {
   resolveConnectionImageDefaults,
   resolveImageGenerationService,
 } from "../../../services/image/image-generation-defaults.js";
 import { compileImagePrompt, resolveImageStyleGuidanceText } from "../../../services/image/image-prompt-compiler.js";
 import { resolveImagePromptReviewSize } from "../../../services/image/image-prompt-review.js";
-import type { SlurpVisualBrief } from "../../base/media/slp-visual-brief.js";
 import type { SlpDeepDetailsImageRun } from "../../../../../shared/src/slp/slp-deep-details.js";
-import { slurpVisualBriefPromptViolatesPolicy } from "../../base/media/slp-visual-brief.js";
-import { loadImageGenerationUserSettings } from "../../../services/image/image-generation-settings.js";
+import { slurpVisualBriefPromptViolatesPolicy, type SlurpVisualBrief } from "../../base/media/slp-visual-brief.js";
+import { loadSlurpImageSettings } from "../../base/media/slp-image-settings.js";
 import { resolveIllustratorCharacterReferences } from "../../../services/image/illustrator-references.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
@@ -38,7 +39,7 @@ import { type ConnectionAdmissionMode } from "../../../services/generation/conne
 import { characterAppearanceFromRow, characterSlpImageContextFromRow } from "./slp-public-images-service.js";
 import type { SlpImagePromptReviewItem } from "./slp-public-images-service.js";
 import { characterNameFromRow } from "../../modules/creators/slp-public-support.js";
-import { parseRecord } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { slpResolveCardMacros } from "../../base/prompting/slp-prompt-safety.js";
 import {
   selectSlpImageProviderPrompt,
@@ -120,6 +121,7 @@ type CreatorPostImageInput = {
   draftPrompt: string;
   contentPolicy?: string;
   visualBrief?: SlurpVisualBrief;
+  wardrobeImage?: unknown;
   settings: Pick<
     SlurpSettings,
     | "imageGenerationPrompt"
@@ -161,7 +163,7 @@ type CreatorPostImageInput = {
   beforeProviderAttempt?: (attempt: number) => Promise<void>;
   onProviderAttemptFailure?: (attempt: number) => Promise<void>;
   admissionMode?: ConnectionAdmissionMode;
-  /** The player asked for this picture: its prompt rewrite never spends the world's AI budget (0.3.6). */
+  /** The player asked for this picture: its prompt rewrite never spends the world's AI budget. */
   playerAsked?: boolean;
   /** An avatar or banner outlives a condition, so it never shows one (STORYLINES.md). */
   skipCondition?: boolean;
@@ -190,7 +192,7 @@ type CreatorPostImageInput = {
 type CreatorPostImageResult = {
   metadata: Record<string, unknown>;
   preview: Omit<SlpImagePromptReviewItem, "id"> | null;
-  stagedMedia: StagedGalleryImage | null;
+  stagedMedia: SlpStagedMedia | null;
   /** Reusable positive prompt, also stored as `metadata.imageProviderPrompt`. Lorebook guidance is added per request. */
   providerPrompt: string;
 };
@@ -199,7 +201,7 @@ type CreatorPostImageResult = {
  * NoodleR analog of generateSlpPostImage. The deliberate difference from public
  * Noodle: bytes stage into a NoodleR-owned media namespace and never touch the
  * public gallery or character gallery, so subscriber/PPV output can be served only
- * through the access-checked media endpoint. The staged file's on-disk path is persisted in
+ * through the access-checked media endpoint. The staged file's path in Slurp's folder is persisted in
  * `metadata.noodlerMediaPath`; callers finalize via `stagedMedia` and derive the access-checked
  * URL from the persisted post id.
  */
@@ -212,7 +214,7 @@ async function generateCreatorPostImageRun(
   input: CreatorPostImageInput,
   run: SlpDeepDetailsImageRun,
 ): Promise<CreatorPostImageResult> {
-  const imageSettings = await loadImageGenerationUserSettings(input.db);
+  const imageSettings = await loadSlurpImageSettings(input.db);
   const companionIds = input.settings.imageOnePerson ? undefined : input.companionIds;
   const companions = await resolveSlurpImageCompanions(input.db, companionIds, input.account.id);
   // A companion whose identity is not open keeps its source hidden too.
@@ -258,13 +260,7 @@ async function generateCreatorPostImageRun(
     ? { id: imageFallback.connectionId, name: imageFallback.connectionName, model: imageFallback.model || null }
     : null;
 
-  // The Creator's own appearance, written on the Creator rather than borrowed from a card.
-  //
-  // It is applied by default, unlike the block below it. Artwork requests can turn it off.
-  // `imageGenerationIncludeDescriptions` decides whether to pull the *source character's* description; it was never
-  // meant to decide whether the picture knows who the Creator is. With it off, a Creator with no
-  // linked source, or a source card with an empty Appearance field, the image model received a
-  // scene containing nobody and invented somebody — a different somebody every post.
+  // Artwork requests can turn off the Creator’s own appearance.
   const includeAppearance = input.settings.imageGenerationIncludeDescriptions;
   const stageAppearance =
     input.suppressStageAppearance || !includeAppearance
@@ -373,12 +369,17 @@ async function generateCreatorPostImageRun(
     }
   }
 
+  const wardrobe = await slpImageWardrobe(input, { allowReferences, referenceImages });
+  referenceImages = wardrobe.referenceImages;
+  characterDescription = wardrobe.formDescription ?? characterDescription;
+
   // Every appearance source carries clothes (Stage too); the wardrobe and the scene dress this picture.
   characterDescription = slurpImageLook(characterDescription);
-  // A character the image model knows is drawn from their name (0.3.5, player report). The card's
+  // A character the image model knows is drawn from their name (player report). The card's
   // own name, on by default per Creator, only for an open identity; an OC's switch can be turned off.
   const sourceName = sourceCharacter ? characterNameFromRow(sourceCharacter) : sourcePersona?.name?.trim() || "";
   const subjectName =
+    !wardrobe.hasForm &&
     !input.suppressCreatorDetails &&
     !input.suppressCharacterContext &&
     input.disclosureMode === "open" &&
@@ -513,7 +514,7 @@ async function generateCreatorPostImageRun(
     input.settings.enableImageInterpretation !== false &&
     !skipInterpretation,
   );
-  // Slurp's own viewpoint phrase for this picture (PERSPECTIVE-RESEARCH.md): the rewrite keeps it, the
+  // Slurp's own viewpoint phrase for this picture: the rewrite keeps it, the
   // device filter never cuts it, and the image model gets it in its own words below.
   const viewpoint = slurpViewpointIn(input.visualBrief?.camera ?? "") ?? slurpViewpointIn(input.draftPrompt);
   let rewriteFailure: string | null = null;
@@ -586,7 +587,7 @@ async function generateCreatorPostImageRun(
     }),
   );
   // Every path lands here, so the device is removed here: the caption or a stored draft may still
-  // say "I held my phone up" (R1-050). A prompt a human approved is sent as written.
+  // say "I held my phone up". A prompt a human approved is sent as written.
   const keep = viewpoint ? [viewpoint.phrase] : [];
   const withoutDevice = slurpWithoutCameraDevice(finalPromptBase, keep) || finalPromptBase;
   // A rewrite that dropped every viewpoint gets it back, so a selfie still reads as one.
@@ -634,8 +635,9 @@ async function generateCreatorPostImageRun(
     slurpImageCompanionBlocks(finalPromptBody, companionCards, promptFamily, lookMode, usedRewrite, ownBlock);
   const people = skipInterpretation ? "" : redactIdentity(blocks());
   const finalPromptSubject = styleLead + ownBlock + people + finalPromptBody;
+  const tagModelLead = promptFamily === "natural" ? "" : styleLead;
   const finalPrompt = [
-    artStyle ? slurpStyledImagePrompt(finalPromptSubject, styleSource, medium) : finalPromptSubject,
+    artStyle ? slurpStyledImagePrompt(finalPromptSubject, styleSource, medium, tagModelLead) : finalPromptSubject,
     input.compositionGuard,
   ]
     .filter(Boolean)
@@ -662,7 +664,7 @@ async function generateCreatorPostImageRun(
           slurpImageNegativePrompt(input.visualBrief?.sexualLevel, companionNamed, viewpoint?.source)),
     artStyle?.negative,
   );
-  // Chosen here rather than by each caller, so a scheduled or redrawn Story is a Story too (R1-052).
+  // Chosen here rather than by each caller, so a scheduled or redrawn Story is a Story too.
   const outputWidth = input.width ?? (input.story ? input.settings.storyImageWidth : input.settings.imageWidth);
   const outputHeight = input.height ?? (input.story ? input.settings.storyImageHeight : input.settings.imageHeight);
   const companionRefs = input.settings.imageGenerationUseAvatarReferences && allowReferences;
@@ -779,9 +781,7 @@ async function generateCreatorPostImageRun(
     }
   }
   const stored = await slpCompactGeneratedImage(image, input.settings.imageKeepOriginalFiles);
-  const file =
-    stageSlurpImageWithHost(`${NOODLER_MEDIA_PREFIX}${input.account.id}`, stored.base64, stored.ext) ??
-    stageImageToDisk(`${NOODLER_MEDIA_PREFIX}${input.account.id}`, stored.base64, stored.ext);
+  const file = stageSlurpMedia(`${NOODLER_MEDIA_PREFIX}${input.account.id}`, stored.base64, stored.ext);
   return {
     metadata: {
       imageGenerated: true,

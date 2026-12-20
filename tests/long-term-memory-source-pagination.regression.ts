@@ -1,5 +1,6 @@
+import { hostApiPaths } from "./host-api-client-stand-in.ts";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { configurePackageRuntime } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts";
@@ -8,6 +9,12 @@ import {
   previewPackageLorebooks,
   importPackageInterop,
 } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts";
+import {
+  LTM_HIDDEN_SOURCES_LIMIT,
+  readLtmHiddenSources,
+  setLtmSourcesHidden,
+} from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-sources.ts";
+import { getLongTermMemoryDirectories } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/paths.ts";
 import {
   ltmInteropPreviewResponseSchema,
   ltmLorebookPreviewResponseSchema,
@@ -21,8 +28,11 @@ import {
   fetchSourceDetails,
   request,
   requestAllNotes,
+  requestHost,
   requestNotesByIds,
+  requestRaw,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/api.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 async function main() {
   const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-source-pages-"));
@@ -65,7 +75,7 @@ async function main() {
     })),
   ];
   const release = configurePackageRuntime({
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     logger: { debug() {}, info() {}, warn() {}, error() {} },
     resources: {
       async listCharacters() {
@@ -373,7 +383,7 @@ async function outdatedNotes() {
     },
   ];
   const release = configurePackageRuntime({
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     logger: { debug() {}, info() {}, warn() {}, error() {} },
     resources: {
       async listCharacters() {
@@ -535,34 +545,130 @@ async function outdatedNotes() {
     await rm(dataDir, { recursive: true, force: true });
   }
 }
-// Client note requests page through the whole vault, send the stored admin secret, and stop at the note limit.
+// #2731: "Hide from list" takes rows off the default preview and its totals, and `hidden: true` lists only them.
+async function hiddenSources() {
+  const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-hidden-sources-"));
+  const root = join(dataDir, "long-term-memory");
+  const chat = {
+    id: "chat-voyage",
+    name: "Voyage",
+    mode: "roleplay",
+    characterIds: [],
+    groupId: null,
+    personaId: null,
+    connectionId: null,
+    metadata: {
+      summaryEntries: ["a", "b", "c"].map((id) => ({ id: `summary-${id}`, content: `Voyage ${id}.` })),
+    },
+    lastMessageAt: null,
+    updatedAt: "2026-09-13T00:00:00.000Z",
+  };
+  const release = configurePackageRuntime({
+    ...ltmTestRuntime(dataDir),
+    logger: { debug() {}, info() {}, warn() {}, error() {} },
+    resources: {
+      async listCharacters() {
+        return [];
+      },
+      async listPersonas() {
+        return [];
+      },
+      async listLorebooks() {
+        return [];
+      },
+    },
+    persistence: {
+      async listChats() {
+        return [chat];
+      },
+      async getChat(id) {
+        return id === chat.id ? chat : null;
+      },
+      async updateChatMetadata() {},
+    },
+  });
+  try {
+    const [a, b, c] = ["a", "b", "c"].map((id) => `${chat.id}:summary-${id}`);
+    const preview = async (request: { hidden?: boolean; limit?: number; cursor?: string } = {}) =>
+      ltmInteropPreviewResponseSchema.parse(
+        await previewPackageInterop({ source: "chats", limit: 100, ...request }, root),
+      );
+    const ids = (page: { samples: { sourceId: string }[] }) => page.samples.map((row) => row.sourceId).sort();
+    assert.deepEqual((await preview()).totals, { matches: 3, ready: 3, imported: 0 }, "nothing hidden adds no count");
+
+    assert.equal(await setLtmSourcesHidden(root, "chats", [a, b], true), 2);
+    assert.equal(await setLtmSourcesHidden(root, "chats", [a], true), 0, "hiding a hidden row changes nothing");
+    const visible = await preview();
+    assert.deepEqual(ids(visible), [c]);
+    assert.deepEqual(visible.totals, { matches: 1, ready: 1, imported: 0, hidden: 2 });
+    const hidden = await preview({ hidden: true });
+    assert.deepEqual(ids(hidden), [a, b]);
+    assert.deepEqual(hidden.totals, { matches: 2, ready: 2, imported: 0, hidden: 2 });
+
+    // A hidden-list cursor continues the hidden list only.
+    const hiddenFirst = await preview({ hidden: true, limit: 1 });
+    assert.ok(hiddenFirst.nextCursor);
+    assert.equal((await preview({ hidden: true, limit: 1, cursor: hiddenFirst.nextCursor! })).samples.length, 1);
+    await assert.rejects(
+      preview({ limit: 1, cursor: hiddenFirst.nextCursor! }),
+      (error: any) => error.code === "ltm_invalid_source_cursor" && error.statusCode === 400,
+    );
+
+    assert.equal(await setLtmSourcesHidden(root, "chats", [a], false), 1);
+    assert.deepEqual(ids(await preview()), [a, c], "a shown row is back on the list");
+    assert.deepEqual(ids(await preview({ hidden: true })), [b]);
+
+    // A bad file entry is ignored, and the list stops at its limit.
+    const config = getLongTermMemoryDirectories(root).config;
+    await mkdir(config, { recursive: true });
+    await writeFile(
+      join(config, "hidden-sources.json"),
+      JSON.stringify({ version: 1, sources: { chats: [b, 3, "", b], messages: "nope" } }),
+    );
+    assert.deepEqual(await readLtmHiddenSources(root), { messages: [], chats: [b], characters: [] });
+    // A broken file reads as nothing hidden, and the next hide writes a good one.
+    for (const broken of ["null", "{"]) {
+      await writeFile(join(config, "hidden-sources.json"), broken);
+      assert.deepEqual(await readLtmHiddenSources(root), { messages: [], chats: [], characters: [] }, broken);
+    }
+    assert.equal(await setLtmSourcesHidden(root, "chats", [b], true), 1);
+    const many = Array.from({ length: LTM_HIDDEN_SOURCES_LIMIT }, (_, index) => `character-${index}`);
+    await setLtmSourcesHidden(root, "characters", many, true);
+    // A full list refuses another hide instead of showing an older row again; showing still works.
+    await assert.rejects(
+      setLtmSourcesHidden(root, "characters", ["character-newest"], true),
+      (error: any) => error.code === "ltm_hidden_sources_full" && error.statusCode === 400,
+    );
+    assert.deepEqual((await readLtmHiddenSources(root)).characters, many, "a refused hide keeps every hidden id");
+    assert.equal(await setLtmSourcesHidden(root, "characters", ["character-0"], false), 1);
+    assert.equal(await setLtmSourcesHidden(root, "characters", ["character-newest"], true), 1);
+    const characters = (await readLtmHiddenSources(root)).characters;
+    assert.equal(characters.length, LTM_HIDDEN_SOURCES_LIMIT);
+    assert.equal(characters.at(-1), "character-newest");
+    assert.deepEqual((await readLtmHiddenSources(root)).chats, [b], "one source's limit leaves the others alone");
+  } finally {
+    release();
+    await rm(dataDir, { recursive: true, force: true });
+  }
+}
+// Client note requests page through the whole vault and stop at the note limit.
 async function noteRequestPaging() {
   const originalFetch = globalThis.fetch;
-  const originalWindow = globalThis.window;
   const requestedOffsets: string[] = [];
-  const requestedHeaders: Headers[] = [];
   try {
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: { localStorage: { getItem: () => "  ltm-secret  " } },
-    });
-    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    globalThis.fetch = (async (input: string | URL | Request) => {
       const url = new URL(
         typeof input === "string" ? input : input instanceof URL ? input : input.url,
         "http://localhost",
       );
-      requestedHeaders.push(new Headers(init?.headers));
       requestedOffsets.push(url.searchParams.get("offset") ?? "");
       const offset = Number(url.searchParams.get("offset"));
       return new Response(JSON.stringify(offset === 0 ? Array.from({ length: 500 }, (_, id) => id) : [500]));
     }) as typeof fetch;
     assert.equal((await requestAllNotes<number>("/notes?includeGlobal=true")).length, 501);
     assert.deepEqual(requestedOffsets, ["0", "500"]);
-    assert.equal(requestedHeaders[0].get("X-Admin-Secret"), "ltm-secret");
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalWindow === undefined) delete (globalThis as { window?: Window }).window;
-    else globalThis.window = originalWindow;
   }
   try {
     globalThis.fetch = (async () => new Response(JSON.stringify([]))) as typeof fetch;
@@ -572,18 +678,12 @@ async function noteRequestPaging() {
     globalThis.fetch = originalFetch;
   }
   requestedOffsets.length = 0;
-  requestedHeaders.length = 0;
   try {
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: { localStorage: { getItem: () => null } },
-    });
-    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    globalThis.fetch = (async (input: string | URL | Request) => {
       const url = new URL(
         typeof input === "string" ? input : input instanceof URL ? input : input.url,
         "http://localhost",
       );
-      requestedHeaders.push(new Headers(init?.headers));
       requestedOffsets.push(url.searchParams.get("offset") ?? "");
       return new Response(JSON.stringify(Array.from({ length: 500 }, (_, id) => id)));
     }) as typeof fetch;
@@ -592,18 +692,45 @@ async function noteRequestPaging() {
     });
     assert.equal(requestedOffsets.length, 201);
     assert.equal(requestedOffsets.at(-1), "100000");
-    assert.equal(requestedHeaders[0].has("X-Admin-Secret"), false);
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalWindow === undefined) delete (globalThis as { window?: Window }).window;
-    else globalThis.window = originalWindow;
+  }
+}
+
+// A GET carries the CSRF header too: the Engine accepts its admin cookie only with it.
+// #2813: the Engine accepts its admin access only with its CSRF header, GET included. Every package request goes through
+// the Engine's API client, which sends it, so the package sets no headers of its own.
+async function requestsUseHostClient() {
+  const originalFetch = globalThis.fetch;
+  const seen: Headers[] = [];
+  hostApiPaths.length = 0;
+  try {
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+      seen.push(new Headers(init?.headers));
+      return new Response(JSON.stringify({}));
+    }) as typeof fetch;
+    await request("/debug-log");
+    await requestRaw("/backup/export");
+    await requestHost("/connections");
+    await request("/notes/a", "PATCH", { title: "A" });
+    assert.deepEqual(hostApiPaths, [
+      "/long-term-memory/debug-log",
+      "/long-term-memory/backup/export",
+      "/connections",
+      "/long-term-memory/notes/a",
+    ]);
+    for (const headers of seen) assert.deepEqual([...headers.keys()], []);
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 }
 
 void (async () => {
   await main();
   await outdatedNotes();
+  await hiddenSources();
   await noteRequestPaging();
+  await requestsUseHostClient();
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

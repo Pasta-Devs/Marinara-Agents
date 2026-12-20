@@ -17,6 +17,19 @@ assert.match(hooks, /useSendSlurpCreatorImage/u);
 assert.match(routes, /messages\/threads\/:threadId\/image/u);
 assert.match(routes, /drawn\.promote\(\)/u);
 assert.match(routes, /drawn\.compensate\(\)/u);
+// Each picture is written before the message row that names it, so a failed write leaves no row without its picture.
+assert.equal(
+  routes.match(
+    /try \{\s*(?:\/\/[^\n]*\s*)*await (?:drawn|staged)\.promote\(\);\s*const (?:message|sent) = await messages\.(?:appendMessage|sendCreatorMessage)\(/gu,
+  )?.length,
+  3,
+  "the creator image, upload and viewer image routes write the picture first",
+);
+assert.match(
+  operation,
+  /await drawn\.promote\(\)\.catch\([\s\S]{0,200}?const imageMessage = await messagesStore\.appendMessage\(/u,
+  "a reply's picture is written before its row",
+);
 assert.match(routes, /ownsCreator\(parsed\.data\.personaId, thread\.creatorAccountId\)/u);
 assert.match(routes, /messages\/threads\/:threadId\/image-upload/u);
 assert.match(routes, /readSlurpMessageImage/u);

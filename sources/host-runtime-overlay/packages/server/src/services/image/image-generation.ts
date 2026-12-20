@@ -80,10 +80,6 @@ export function saveImageToDisk(
   return hostIntegrations().images.save(chatId, base64, ext, options);
 }
 
-export function removeSavedImageFromDisk(filePath: string): void {
-  hostIntegrations().images.remove(filePath);
-}
-
 /** Stage provider output without making it visible in the gallery. */
 export function stageImageToDisk(chatId: string, base64: string, ext: string): StagedGalleryImage {
   return hostIntegrations().images.stage(chatId, base64, ext);

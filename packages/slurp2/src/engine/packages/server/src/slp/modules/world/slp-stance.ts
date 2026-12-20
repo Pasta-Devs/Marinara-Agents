@@ -77,11 +77,11 @@ export type SlurpStanceInput = {
   rapportTier: SlurpRapportTier;
   rapportScore: number;
   moodTone: SlurpMoodTone;
-  /** From `slurp-audience-arc.ts`, already phrased. Null when the relationship is going nowhere in particular. */
+  /** From `slp-audience-arc.ts`, already phrased. Null when the relationship is going nowhere in particular. */
   audienceArc: string | null;
   /** From `slurpArcLifeLine`, already protected. What is going on in the creator's own life. */
   creatorArc?: string | null;
-  /** From `slurp-day-vibe.ts`, already phrased. Null on an ordinary day. */
+  /** From `slp-day-vibe.ts`, already phrased. Null on an ordinary day. */
   dayVibe: string | null;
   availability: { online: boolean; activity: string | null };
   subscribed: boolean;
@@ -98,7 +98,7 @@ export type SlurpStanceInput = {
 /**
  * What each tone dial allows in private.
  *
- * `slurp-tone.ts` ships this dial for the audience and defaults it to the middle, because "a
+ * `slp-tone.ts` ships this dial for the audience and defaults it to the middle, because "a
  * hostile default would ambush somebody who wanted a relaxed session". A creator who ends
  * conversations is the same hazard, so it reuses the same dial and the same default rather than
  * introducing a second setting with its own default to get wrong.
@@ -116,7 +116,7 @@ const LATITUDE_ORDER: SlurpStanceLatitude[] = ["normal", "curt", "cool_off", "cl
  *
  * A floor, not immunity. A whale who is being rude still gets a reserved answer rather than a warm
  * one — "you, of all people" is a better scene than either silence or forgiveness. The extra rope
- * a long relationship earns is already granted one layer down, where `slurp-mood.ts` damps the
+ * a long relationship earns is already granted one layer down, where `slp-mood.ts` damps the
  * fall itself, so granting it twice would make a whale unreachable.
  */
 const WARMTH_FLOOR: Record<SlurpRapportTier, SlurpStanceWarmth> = {
@@ -226,7 +226,7 @@ export function resolveSlurpStance(input: SlurpStanceInput): SlurpStance {
     instructions.push("This is an unanswered message request, not an open conversation. Keep it brief and cautious.");
   }
 
-  // What the creator may do next, capped by the dial the maintainer set.
+  // What the creator may do next, capped by the dial the player set.
   const wanted: SlurpStanceLatitude =
     input.moodTone === "cold"
       ? input.strikes >= 1
@@ -273,7 +273,7 @@ export type SlurpDmPictureBlock =
 
 /**
  * The Details panel's "Pictures" verdict, read off the same gates the reply passes before it draws
- * (R1-012): Support's thread never gets one, the stance must allow one, the Creator's state must not
+ *: Support's thread never gets one, the stance must allow one, the Creator's state must not
  * hold it back, and the Creator's own Images switch must be on. Whether the model then wants a
  * picture is its call; this says only whether one could come.
  */

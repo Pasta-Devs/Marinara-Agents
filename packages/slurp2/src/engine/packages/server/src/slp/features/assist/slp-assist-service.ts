@@ -1,3 +1,4 @@
+import { SlpGuidedLookUnavailable } from "../feed/slp-generation-contract.js";
 import type { APIProvider } from "@marinara-engine/shared";
 import { resolveStoredMaxTokens } from "../../../services/generation/generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "../../../services/generation/output-token-limits.js";
@@ -8,7 +9,6 @@ import { createLLMProvider } from "../../../services/llm/provider-registry.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../../../services/storage/prompt-overrides.storage.js";
-import { readFileSync } from "node:fs";
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
 import {
   stageCreatorAvatar,
@@ -17,7 +17,8 @@ import {
   unlinkCreatorBanner,
 } from "../../base/identity/slp-avatar.js";
 import { resolveCreatorImageConnectionId } from "../../base/media/slp-image-connections.js";
-import { resolveCreatorMediaAbsolutePath, unlinkCreatorMedia } from "../../base/media/slp-media.js";
+import { resolveCreatorMediaStorePath, unlinkCreatorMedia } from "../../base/media/slp-media.js";
+import { slpFiles } from "../../base/host/slp-package-files.js";
 import { tryCreatorAccountOperation } from "../../base/locking/slp-account-operation-lock.js";
 import { resolveSlurpCreatorFlavour } from "../../data/creators/slp-flavour-source.js";
 import { resolveSlurpCreatorSpice, type SlurpCreatorSpice } from "../../data/creators/slp-spice-storage.js";
@@ -106,7 +107,7 @@ export async function runSlpAssistText(
   db: DB,
   input: SlpActionParsed<"write-text"> & { text?: string; mode: "write" | "improve" },
 ): Promise<SlpAssistOutcome<SlpActionResult["write-text"]>> {
-  // The player pressed Write or Improve: their own tap never spends the world's AI budget (0.3.6).
+  // The player pressed Write or Improve: their own tap never spends the world's AI budget.
   const settings = await createSlurpStorage(db).getSettings();
   const connection = await resolveSlurpTextConnection(
     createConnectionsStorage(db),
@@ -185,7 +186,7 @@ export async function drawSlpAssistPicture(
   db: DB,
   input: SlpActionParsed<"draw-picture">,
   /** A draft for a public post draws at the level a non-subscriber sees, like the post itself. */
-  post: { access?: "public" | "locked" } = {},
+  post: { access?: "public" | "locked"; wardrobeImage?: unknown } = {},
 ): Promise<SlpAssistOutcome<SlpActionResult["draw-picture"]>> {
   const creator = await creatorFor(db, input.accountId);
   if (!creator) return fail(404, "Creator not found.");
@@ -227,6 +228,7 @@ export async function drawSlpAssistPicture(
       disclosureMode: account.settings.privacy.identityDisclosure ?? "open",
       postContent: options.creatorDetails ? [brief, input.context ?? ""].filter(Boolean).join("\n\n") : "",
       draftPrompt,
+      wardrobeImage: post.wardrobeImage,
       settings,
       characters: createCharactersStorage(db),
       promptOverrides: createPromptOverridesStorage(db),
@@ -260,16 +262,17 @@ export async function drawSlpAssistPicture(
   const image = locked.value;
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string") {
-    image.stagedMedia?.compensate();
+    await image.stagedMedia?.compensate();
     return fail(502, "The picture could not be drawn. Try again.");
   }
   // Promote only to read it back once; the file is removed right after.
-  image.stagedMedia?.promote();
-  const absolute = resolveCreatorMediaAbsolutePath(mediaPath);
+  await image.stagedMedia?.promote();
+  const path = resolveCreatorMediaStorePath(mediaPath);
   try {
-    if (!absolute) return fail(502, "The picture could not be drawn. Try again.");
+    const bytes = path ? await slpFiles().read(path) : null;
+    if (!bytes) return fail(502, "The picture could not be drawn. Try again.");
     const extension = mediaPath.split(".").pop()?.toLowerCase() ?? "png";
-    const base64 = readFileSync(absolute).toString("base64");
+    const base64 = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
     return {
       ok: true,
       value: {
@@ -278,7 +281,7 @@ export async function drawSlpAssistPicture(
       },
     };
   } finally {
-    unlinkCreatorMedia(mediaPath);
+    await unlinkCreatorMedia(mediaPath);
   }
 }
 
@@ -286,9 +289,9 @@ export async function drawSlpAssistPicture(
 const pictureUndo = createSlpPictureUndo();
 const undoKey = (accountId: string, target: "avatar" | "cover") => `${accountId}:${target}`;
 
-function unlinkPicture(accountId: string, target: "avatar" | "cover", url: string | null) {
-  if (target === "avatar") unlinkCreatorAvatar(accountId, url);
-  else unlinkCreatorBanner(accountId, url);
+async function unlinkPicture(accountId: string, target: "avatar" | "cover", url: string | null): Promise<void> {
+  if (target === "avatar") await unlinkCreatorAvatar(accountId, url);
+  else await unlinkCreatorBanner(accountId, url);
 }
 
 /** "Use" on a drawn profile picture or cover: it replaces the current one, which is kept for Undo. */
@@ -310,21 +313,21 @@ export async function useSlpAssistPicture(
         : (({ bannerUrl, ...rest }) => ({ ...rest, url: bannerUrl }))(stageCreatorBanner(account.id, upload));
     const url = staged.url;
     try {
-      staged.promote();
+      await staged.promote();
       const updated =
         input.target === "avatar"
           ? await storage.updateNoodlerAvatar(account.id, url)
           : await storage.updateNoodlerBanner(account.id, url);
       if (!updated) {
-        staged.compensate();
+        await staged.compensate();
         return null;
       }
     } catch (error) {
-      staged.compensate();
+      await staged.compensate();
       throw error;
     }
     const dropped = pictureUndo.used(undoKey(account.id, input.target), before);
-    if (dropped) unlinkPicture(account.id, input.target, dropped.drop);
+    if (dropped) await unlinkPicture(account.id, input.target, dropped.drop);
     return { url };
   });
   if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
@@ -351,7 +354,7 @@ export async function undoSlpAssistPicture(
         : await storage.updateNoodlerBanner(account.id, previous);
     if (!updated) return null;
     pictureUndo.forget(key);
-    if (current !== previous) unlinkPicture(account.id, input.target, current);
+    if (current !== previous) await unlinkPicture(account.id, input.target, current);
     return { url: previous };
   });
   if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
@@ -374,7 +377,7 @@ export async function keepSlpAssistPicture(
       : null;
     const previous = pictureUndo.previous(key)?.url ?? null;
     pictureUndo.forget(key);
-    if (account && previous !== current) unlinkPicture(input.accountId, input.target, previous);
+    if (account && previous !== current) await unlinkPicture(input.accountId, input.target, previous);
     return { kept: true };
   });
   if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
@@ -383,7 +386,7 @@ export async function keepSlpAssistPicture(
 
 /**
  * One idea in, a post to review out: the page's normal post, written by the post generator in draft
- * mode with the player's wish as its direction (0.3.31). So the draft has what every post has: bio,
+ * mode with the player's wish as its direction. So the draft has what every post has: bio,
  * stage voice, brief, the guidance for its audience, the image directions, a title, and an image
  * prompt of its own. Nothing is posted or recorded. What rides along (an owed #ad, a collab, a
  * storyline, a wardrobe look) is read here by id and added to the direction.
@@ -429,11 +432,6 @@ export async function draftSlpPost(
     // (a manual post carries no project). Carry the project id on the manual post when players ask.
     lines.push(`This post is the next step of their storyline "${project.title}"${chapter ? `: ${chapter}` : ""}.`);
   }
-  if (input.lookId) {
-    const look = (await storage.listWardrobeLooks(account.id)).find((entry) => entry.id === input.lookId);
-    if (!look) return fail(404, "That look is not in this page's wardrobe.");
-    lines.push(`In the picture they wear their look "${look.name}": ${look.description}`);
-  }
   // What rides along is never cut: a long wish gives way to the #ad line, not the other way round.
   const extra = lines.join("\n");
   // A draft has no old picture to post again: those two deliveries fall back to the page's usual one.
@@ -451,6 +449,7 @@ export async function draftSlpPost(
       previewOnly: true,
       // The picture is drawn below, so the rewrite that only fills `providerPrompt` is skipped.
       skipImagePromptPreview: true,
+      wardrobeLookId: input.lookId,
       request: {
         mode: "noodler",
         targetAccountId: account.id,
@@ -464,11 +463,13 @@ export async function draftSlpPost(
       },
     });
   } catch (error) {
+    if (error instanceof SlpGuidedLookUnavailable)
+      return fail(400, error.message || "That look is no longer available for this post. Choose another look.");
     logger.warn(error, "[slurp] The guided post could not be drafted");
     return fail(502, "The post could not be drafted. Try again.");
   }
   // A draft that would repost an old picture staged a copy of it; the draft only takes the words.
-  post.stagedMedia?.compensate();
+  await post.stagedMedia?.compensate();
   const drafted = { title: input.story ? "" : (post.title ?? ""), text: post.content };
   if (!input.picture || delivery === "text_only") {
     return { ok: true, value: { ...drafted, image: null, imageError: null } };
@@ -482,7 +483,7 @@ export async function draftSlpPost(
       request: post.imagePrompt ?? "",
       context: post.content.slice(0, 2000),
     },
-    { access: input.access },
+    { access: input.access, wardrobeImage: post.metadata.slurpWardrobeImage },
   );
   // A picture that failed still leaves a post worth reviewing: the player can draw again or add one.
   return {

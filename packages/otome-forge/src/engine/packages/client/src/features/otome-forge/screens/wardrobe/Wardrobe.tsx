@@ -1,25 +1,47 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Wardrobe. Complete looks only, for each love interest and for the player (Me): wear one at home,
+// Otome Hearth: the Wardrobe. Complete looks only, for each love interest and for the player (Me): wear one at home,
 // show one of hers to a love interest (their one line about it, voiced; the first show of a look pays affection), and
 // the couple sets a look of hers makes with one of theirs, with a pair portrait once both are painted (#2299: and its
 // Repaint once it is painted, the old portrait shown until the new one lands). A love
 // interest is named or referred to by their own pronouns, never "him" by default.
-// ──────────────────────────────────────────────
 // Routes (S/routes/wardrobe.ts): GET /runs/:run/wardrobe → WardrobeView; POST .../wardrobe/wear {owner, look} →
 // {wardrobe} (her new look is noticed by a love interest: P19, written in the background while `noticing`); POST
-// .../wardrobe/show {li, look} → ShowResult (P24). An unopened look is opened here as anywhere else (hooks/use-items).
-// Home (M3) shows the worn looks and HeNoticed (components/HeNoticed.tsx) too; useWearLook is exported for it.
+// .../wardrobe/show {look, li?} → ShowResult (P24). An unopened look is opened here as anywhere else (hooks/use-items).
+// Home shows the worn looks and HeNoticed (components/HeNoticed.tsx) too; useWearLook is exported for it.
 // #2128: My Wardrobe also lists the gifts bought in Wish's Shop, with how many of each (Date Night gives them), and the
 // figurines bought, each with Play the scene and (#2138) its paint: Painting…, or Paint / Try again as in the Shop
 // (ShopPanel.tsx FigurinePaint); the view's `gifts` and `figurines`, absent from an older server.
-// 0.21.0: a look won from Wish and not looked at yet has a dot by its name, and so does the tab of whose it is; a click
+// A look won from Wish and not looked at yet has a dot by its name, and so does the tab of whose it is; a click
 // anywhere on its card (its picture, or any of its buttons) lets it go (useMarkSeen).
+// #2583: a costume (SH/costumes.ts: bought in the Shop, or Underwear, which is given) is a look like any other. Until
+// its look is written it has no name of its own, so it is named by its costume, its Open says the model call that
+// writes the look, above what any first open costs, and it cannot be shown to anyone yet (the server shows only a
+// written look).
+// #2677: the base look, a love interest's and Me's, has Repaint {look} (1 image) too,
+// where Your cast offers it (SH/wardrobe.ts standardRepaint: images on and a portrait painted). It goes through Your
+// cast's art routes (S/routes/setup.ts .../art/paint, and .../art/prompt for a reviewed one), so the old portrait stays
+// while it paints (Painting…) and after a repaint that did not finish, which the card says, as Your cast does.
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, Heart, House, Paintbrush, RotateCcw, Sparkle, Sparkles, X } from "lucide-react";
+import {
+  BookLock,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Feather,
+  Heart,
+  House,
+  Paintbrush,
+  RotateCcw,
+  Sparkle,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { CostHint } from "../../components/CostHint";
+import { COSTUME_NAME_KEYS } from "../../components/CostumeArt";
 import { Dialog } from "../../components/Dialog";
 import { FigurineArt, GIFT_NAME_KEYS, GiftArt } from "../../components/GiftArt";
 import { HeNoticed } from "../../components/HeNoticed";
@@ -28,6 +50,7 @@ import { ImageDescription } from "../../components/ImageDescription";
 import {
   imagesOn,
   invalidateCollection,
+  itemPaintTarget,
   paintWaits,
   readyArt,
   useItemActions,
@@ -41,13 +64,19 @@ import { useAudioSnapshot, useOtomeAudio } from "../../hooks/use-otome-audio";
 import { runPath } from "../../hooks/use-reader";
 import { FaceImage } from "../../components/Avatar";
 import { accentOf, initialsOf } from "../../lib/accent";
-import type { LiId, RunLiView, RunView } from "../../shared/api-types";
+import type { RunLiView, RunView } from "../../shared/api-types";
 import { FACES } from "../../shared/faces";
 import { GIFT_IDS } from "../../shared/shop";
 import {
+  BASE_LOOK,
+  playShowReactions,
+  standardLookTarget,
+  standardRepaint,
   wardrobeWorking,
   type CoupleSet,
   type LookView,
+  type ShowPlaybackRun,
+  type ShowReaction,
   type ShowResult,
   type WardrobeOwner,
   type WardrobeView,
@@ -70,7 +99,7 @@ export function useWardrobe(runKey: string) {
 }
 
 /**
- * Wears a look at home (his on Home and in the story's faces, hers on Home's Me). Exported for Home (M3), which may
+ * Wears a look at home (his on Home and in the story's faces, hers on Home's Me). Exported for Home, which may
  * offer the same switch. One wear at a time; the wardrobe and everything that shows a worn look are read again.
  */
 export function useWearLook(runKey: string) {
@@ -100,8 +129,39 @@ export function useWearLook(runKey: string) {
   return { wear, wearing, error: failure?.message ?? null, errorOwner: failure?.owner ?? null };
 }
 
+/** #2646: manually reveals a spoilered alternate form in the Wardrobe. */
+function useRevealLook(runKey: string) {
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const [revealing, setRevealing] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const lock = useRef(false);
+  const reveal = async (look: string): Promise<boolean> => {
+    if (lock.current) return false;
+    lock.current = true;
+    setRevealing(look);
+    setError(null);
+    try {
+      const { wardrobe } = await otome.post<WearResult>(`${runPath(runKey)}/wardrobe/reveal`, { look });
+      queryClient.setQueryData(wardrobeQueryKey(runKey), wardrobe);
+      return true;
+    } catch (cause) {
+      setError(otome.errorMessage(cause));
+      return false;
+    } finally {
+      lock.current = false;
+      setRevealing(null);
+    }
+  };
+  return { reveal, revealing, error };
+}
+
 const ownerName = (t: ReturnType<typeof useTranslation>["t"], owner: WardrobeOwner, lis: RunLiView[]) =>
   owner === "me" ? t("ui.otomeForge.wardrobe.me") : (lis.find((li) => li.id === owner)?.name ?? "");
+
+/** A look's name: its own, a costume's until its look is written (#2583), or the base look's. */
+const lookName = (t: ReturnType<typeof useTranslation>["t"], look: LookView) =>
+  look.name || t(look.costume ? COSTUME_NAME_KEYS[look.costume] : "ui.otomeForge.wardrobe.baseLook");
 
 /** The pair portrait's routes (S/routes/wardrobe.ts: POST .../wardrobe/pair {hers} and .../pair/prompt {hers}). */
 const pairTarget = (runKey: string, couple: CoupleSet): PaintTarget => ({
@@ -110,6 +170,15 @@ const pairTarget = (runKey: string, couple: CoupleSet): PaintTarget => ({
   paintPath: `${runPath(runKey)}/wardrobe/pair`,
   promptPath: `${runPath(runKey)}/wardrobe/pair/prompt`,
   body: { hers: couple.hers.id },
+});
+
+/** #2677: a base look's Repaint, on Your cast's routes (S/routes/setup.ts POST .../art/paint and .../art/prompt). */
+const standardTarget = (runKey: string, owner: WardrobeOwner, subject: string): PaintTarget => ({
+  id: `look:${owner}`,
+  subject,
+  paintPath: `${runPath(runKey)}/art/paint`,
+  promptPath: `${runPath(runKey)}/art/prompt`,
+  body: { target: standardLookTarget(owner) },
 });
 
 interface WardrobeProps {
@@ -130,6 +199,7 @@ export function Wardrobe({ runKey, view, onOpenStory, initialOwner, onOwnerChang
   const wardrobe = useWardrobe(runKey);
   const actions = useItemActions(runKey);
   const wearing = useWearLook(runKey);
+  const revealing = useRevealLook(runKey);
   const markSeen = useMarkSeen(runKey);
   const owners: WardrobeOwner[] = [...view.lis.map((li) => li.id), "me"];
   const [owner, setOwner] = useState<WardrobeOwner>(
@@ -245,7 +315,10 @@ export function Wardrobe({ runKey, view, onOpenStory, initialOwner, onOwnerChang
                   actions={actions}
                   wearing={wearing.wearing === `${owner}/${look.id}`}
                   wearBusy={!!wearing.wearing}
+                  revealing={revealing.revealing === look.id}
+                  revealBusy={!!revealing.revealing}
                   onWear={() => void wearing.wear(owner, look.id)}
+                  onReveal={() => void revealing.reveal(look.id)}
                   onShow={() => setShowing(look)}
                   onOpenStory={onOpenStory}
                   onSeen={() => markSeen(look.id)}
@@ -259,6 +332,11 @@ export function Wardrobe({ runKey, view, onOpenStory, initialOwner, onOwnerChang
         {wearing.error && wearing.errorOwner === owner ? (
           <p className="of-notice of-notice--error" role="alert">
             {wearing.error}
+          </p>
+        ) : null}
+        {revealing.error ? (
+          <p className="of-notice of-notice--error" role="alert">
+            {revealing.error}
           </p>
         ) : null}
         <p className="of-hint">{t("ui.otomeForge.wardrobe.hint")}</p>
@@ -402,42 +480,72 @@ interface LookCardProps {
   actions: ItemActions;
   wearing: boolean;
   wearBusy: boolean;
+  revealing: boolean;
+  revealBusy: boolean;
   onWear: () => void;
+  onReveal: () => void;
   onShow: () => void;
   onOpenStory: (key: string) => void;
-  /** 0.21.0: the card was clicked, so a new look is new no more. */
+  /** The card was clicked, so a new look is new no more. */
   onSeen: () => void;
 }
 
 function LookCard({
+  runKey,
   view,
   look,
   person,
   actions,
   wearing,
   wearBusy,
+  revealing,
+  revealBusy,
   onWear,
+  onReveal,
   onShow,
   onOpenStory,
   onSeen,
 }: LookCardProps) {
   const { t } = useTranslation();
+  const otome = useOtomeApi();
   const nameRef = useRef<HTMLHeadingElement>(null);
   const wornRef = useRef<HTMLParagraphElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const item = lookItem(look);
-  const name = look.name || t("ui.otomeForge.wardrobe.baseLook");
+  const name = lookName(t, look);
+  // #2583: a costume whose look is not written yet: its Open writes it, and it cannot be shown until then.
+  const unwritten = !!look.costume && !look.name;
   const url = look.url ?? readyArt(look.art);
   const who = person?.name ?? view.player.name;
-  const busy = item ? actions.busy.has(item.id) : false;
-  const error = item ? actions.errors[item.id] : undefined;
-  const faces = look.faces ? FACES.filter((face) => look.faces?.[face]) : [];
   const images = imagesOn(view);
+  // #2677: the base look's Repaint, named in its review as Your cast names it; its first paint stays Your cast's.
+  const standard = standardRepaint(look, images);
+  const target = item
+    ? itemPaintTarget(runKey, item)
+    : look.id === BASE_LOOK
+      ? standardTarget(
+          runKey,
+          look.owner,
+          person
+            ? t("ui.otomeForge.setup.forgeStepPaint", { name: person.name })
+            : t("ui.otomeForge.setup.forgeStepPaintPlayer"),
+        )
+      : null;
+  const busy = target ? actions.busy.has(target.id) : false;
+  // A base look whose repaint did not finish keeps its portrait and says so, with the provider's reason (#2594).
+  const unfinished =
+    standard === "retry"
+      ? `${t("ui.otomeForge.setup.repaintFailed")}${
+          look.art?.provider ? ` ${otome.stepErrorMessage("provider", look.art.provider)}` : ""
+        }`
+      : undefined;
+  const error = (target ? actions.errors[target.id] : undefined) ?? unfinished;
+  const faces = look.faces ? FACES.filter((face) => look.faces?.[face]) : [];
   // Wearing one of theirs paints its faces in the background when they are not painted yet (S/routes/wardrobe.ts).
   const wearPaintsFaces = look.owner !== "me" && images && view.world.images.expressions && faces.length < FACES.length;
-  const held = paintWaits(look.art);
-  // 0.24.0: a painted look can be painted again, as the base look's Repaint does; its picture stays until a new one lands.
-  const repaint = !held && look.art?.state === "ready" && images;
+  const held = !!item && (paintWaits(look.art) || (!!look.alternateForm && !look.spoilered && !look.art && images));
+  // A painted look can be painted again, as the base look's Repaint does; its picture stays until a new one lands.
+  const repaint = item ? !held && look.art?.state === "ready" && images : !!standard;
   const shownAll = look.owner === "me" && view.lis.length > 0 && view.lis.every((li) => look.shownTo?.includes(li.id));
   const single = view.lis.length === 1 ? view.lis[0]! : null;
   const showLabel = single
@@ -445,12 +553,82 @@ function LookCard({
     : t("ui.otomeForge.wardrobe.showSomeone");
   // Open, Paint or Wear leaves once it is done: focus goes to "Worn at home", the card's next action, or its name.
   const onFocus = useRefocus(
-    `${look.unopened}|${held}|${repaint}|${look.worn}`,
+    `${look.spoilered ? "spoiler" : ""}|${look.unopened}|${held}|${repaint}|${look.worn}`,
     () =>
       (look.worn ? wornRef.current : null) ??
       actionsRef.current?.querySelector<HTMLElement>("button") ??
       nameRef.current,
   );
+  if (look.spoilered) {
+    const canConsentPaint = !!item && images && (!look.art || paintWaits(look.art));
+    return (
+      <article
+        className="of-ward-look"
+        onFocus={onFocus}
+        data-spoilered="true"
+        style={person ? ({ "--of-li-accent": accentOf(person) } as CSSProperties) : undefined}
+      >
+        <span
+          className="of-ward-frame of-ward-frame--spoiler"
+          data-painting={look.art?.state === "pending"}
+          aria-hidden="true"
+        >
+          <BookLock size={28} strokeWidth={1.6} className="of-ward-spoiler-icon" />
+        </span>
+        <div className="of-ward-look-body">
+          <h3 ref={nameRef} className="of-ward-look-name" tabIndex={-1}>
+            {t("ui.otomeForge.wardrobe.spoilerFormTitle")}
+          </h3>
+          <p className="of-hint">{t("ui.otomeForge.wardrobe.spoilerFormHint")}</p>
+          {look.art?.state === "pending" ? (
+            <p className="of-hint" role="status">
+              {t("ui.otomeForge.wish.painting")}
+            </p>
+          ) : null}
+          <div ref={actionsRef} className="of-ward-actions">
+            {canConsentPaint ? (
+              <>
+                <button
+                  type="button"
+                  className="of-button of-button--primary of-button--small"
+                  aria-disabled={busy}
+                  onClick={() => {
+                    if (!busy) void actions.paintItem(item, { skipReview: true });
+                  }}
+                >
+                  {look.art && look.art.state !== "waiting-consent" ? (
+                    <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Paintbrush size={14} strokeWidth={2} aria-hidden="true" />
+                  )}
+                  {!look.art || look.art.state === "waiting-consent"
+                    ? t("ui.otomeForge.wish.paint")
+                    : t("ui.otomeForge.wish.paintRetry")}
+                </button>
+                <CostHint images={1} />
+              </>
+            ) : null}
+            <button
+              type="button"
+              className="of-button of-button--quiet of-glass of-button--small"
+              aria-disabled={revealBusy}
+              onClick={() => {
+                if (!revealBusy) onReveal();
+              }}
+            >
+              <Eye size={14} strokeWidth={2} aria-hidden="true" />
+              {revealing ? t("ui.otomeForge.wardrobe.revealingSpoiler") : t("ui.otomeForge.wardrobe.revealSpoiler")}
+            </button>
+          </div>
+          {error ? (
+            <p className="of-notice of-notice--error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      </article>
+    );
+  }
   return (
     <article
       className="of-ward-look"
@@ -484,7 +662,11 @@ function LookCard({
             </span>
           ) : null}
         </h3>
-        {look.item ? <RarityStars rarity={look.item.rarity} /> : null}
+        {look.alternateForm ? (
+          <p className="of-ward-alt-badge">{t("ui.otomeForge.wardrobe.alternateFormBadge")}</p>
+        ) : look.item ? (
+          <RarityStars rarity={look.item.rarity} />
+        ) : null}
         <ImageDescription text={look.description} />
         {look.worn ? (
           <p ref={wornRef} className="of-ward-look-state" tabIndex={-1}>
@@ -518,27 +700,34 @@ function LookCard({
                 <Sparkle size={14} strokeWidth={2} aria-hidden="true" />
                 {busy ? t("ui.otomeForge.wish.opening") : t("ui.otomeForge.wardrobe.open")}
               </button>
+              {/* #2583: a costume with no look yet: this open writes it (1 call), before what any open costs. */}
+              {unwritten ? (
+                <p className="of-cost">
+                  <Feather size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>{t("ui.otomeForge.costumes.cost")}</span>
+                </p>
+              ) : null}
               <OpenCost item={item} images={images} ask={view.world.images.ask} />
             </>
           ) : null}
-          {item && !look.unopened && (held || repaint) ? (
+          {target && !look.unopened && (held || repaint) ? (
             <>
               <button
                 type="button"
                 className="of-button of-button--quiet of-glass of-button--small"
                 aria-disabled={busy}
                 onClick={() => {
-                  if (!busy) void actions.paintItem(item);
+                  if (!busy) void actions.paint(target);
                 }}
               >
-                {held && look.art?.state !== "waiting-consent" ? (
+                {held && look.art && look.art.state !== "waiting-consent" ? (
                   <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
                 ) : (
                   <Paintbrush size={14} strokeWidth={2} aria-hidden="true" />
                 )}
                 {!held
                   ? t("ui.otomeForge.wardrobe.repaintLook", { look: name })
-                  : look.art?.state === "waiting-consent"
+                  : !look.art || look.art.state === "waiting-consent"
                     ? t("ui.otomeForge.wish.paint")
                     : t("ui.otomeForge.wish.paintRetry")}
               </button>
@@ -564,7 +753,7 @@ function LookCard({
               ) : null}
             </>
           ) : null}
-          {look.owner === "me" && look.item && view.lis.length ? (
+          {look.owner === "me" && look.item && !unwritten && view.lis.length ? (
             // Showing is one line of theirs (no picture): it works without images too.
             <button
               type="button"
@@ -717,7 +906,13 @@ function CoupleCard({
   );
 }
 
-/** Show {name} one of her looks: pick who (when there are several), then their line, voiced, in their face. */
+function reactionsOf(result: ShowResult | null, lis: readonly RunLiView[]): ShowReaction[] {
+  if (!result) return [];
+  if (result.reactions?.length) return result.reactions;
+  return lis[0] ? [{ li: lis[0].id, line: result.line, ...(result.face ? { face: result.face } : {}) }] : [];
+}
+
+/** Show off one of her looks to every love interest in one call, playing their reactions one after another. */
 function ShowDialog({
   runKey,
   view,
@@ -734,146 +929,271 @@ function ShowDialog({
   const queryClient = useQueryClient();
   const audio = useOtomeAudio();
   const { speaking } = useAudioSnapshot();
-  const [li, setLi] = useState<LiId | null>(view.lis.length === 1 ? view.lis[0]!.id : null);
   const [result, setResult] = useState<ShowResult | null>(null);
+  const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const started = useRef<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const started = useRef(false);
+  const mounted = useRef(true);
+  const playRun = useRef<ShowPlaybackRun | null>(null);
   const lineRef = useRef<HTMLParagraphElement>(null);
-  const person = view.lis.find((item) => item.id === li) ?? null;
-  const name = look.name || t("ui.otomeForge.wardrobe.baseLook");
-  const voiceRef = `show:${look.id}:${li ?? ""}`;
+  const name = lookName(t, look);
 
-  const show = async (to: LiId) => {
+  const reactions = reactionsOf(result, view.lis);
+  const current = reactions[index] ?? reactions[0] ?? null;
+  const person = current
+    ? (view.lis.find((item) => item.id === current.li) ?? null)
+    : view.lis.length === 1
+      ? view.lis[0]!
+      : null;
+  const voiceRef = current ? `show:${look.id}:${current.li}` : "";
+
+  const stopPlayback = () => {
+    playRun.current?.cancel();
+    playRun.current = null;
+    audio?.stopVoice();
+  };
+
+  const dismiss = () => {
+    stopPlayback();
+    audio?.prepare([]);
+    onClose();
+  };
+
+  const show = async () => {
     if (busy) return;
-    setLi(to);
     setBusy(true);
     setError(null);
     try {
-      const shown = await otome.post<ShowResult>(`${runPath(runKey)}/wardrobe/show`, { li: to, look: look.id });
-      setResult(shown);
+      const shown = await otome.post<ShowResult>(`${runPath(runKey)}/wardrobe/show`, { look: look.id });
       void invalidateCollection(queryClient, runKey);
+      if (!mounted.current) return;
+      setIndex(0);
+      setResult(shown);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      if (!mounted.current) return;
+      setError(failure);
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 
-  // With one love interest there is no one to pick: they are shown at once.
+  // Show to every love interest at once as soon as the dialog opens.
   useEffect(() => {
-    if (view.lis.length === 1 && started.current === null) {
-      started.current = view.lis[0]!.id;
-      void show(view.lis[0]!.id);
+    mounted.current = true;
+    if (!started.current) {
+      started.current = true;
+      void show();
     }
+    return () => {
+      mounted.current = false;
+    };
     // Once, when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Their line is read out, and voiced when voices are on; focus moves to it so a screen reader hears it too.
+  // Focus the first line and play voiced reactions one after another.
   useEffect(() => {
-    if (!result || !person) return;
+    const list = reactionsOf(result, view.lis);
+    if (!list.length) return;
     lineRef.current?.focus({ preventScroll: true });
-    // Each Show writes a new line, and the clip kept under a ref is the first one voiced there: so none is kept.
-    const line = { speaker: person.name, text: result.line, expression: result.face ?? "" } as const;
-    void audio?.speak(line, voiceRef, { cache: false });
-    // Once per line.
+    if (!audio) return;
+    const segmentAt = (i: number) => {
+      const entry = list[i];
+      const who = entry ? view.lis.find((item) => item.id === entry.li) : undefined;
+      return entry && who ? ({ speaker: who.name, text: entry.line, expression: entry.face ?? "" } as const) : null;
+    };
+    // Saved reactions stay fixed per look and love interest, so clips cache and prepare ahead cleanly.
+    const prepared = list.flatMap((entry, i) => {
+      const segment = segmentAt(i);
+      return segment ? [{ segment, ref: `show:${look.id}:${entry.li}` }] : [];
+    });
+    audio.prepare(prepared);
+    const run = playShowReactions(list.length, 0, {
+      onIndex: (i) => {
+        if (mounted.current) setIndex(i);
+      },
+      wouldSpeak: (i) => {
+        const segment = segmentAt(i);
+        return !!segment && audio.wouldSpeak(segment);
+      },
+      speak: async (i) => {
+        const entry = list[i];
+        const segment = segmentAt(i);
+        if (!entry || !segment) return "silent";
+        return audio.speak(segment, `show:${look.id}:${entry.li}`);
+      },
+      sleep: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
+    });
+    playRun.current = run;
+    return () => {
+      run.cancel();
+      if (playRun.current === run) playRun.current = null;
+      audio.prepare([]);
+      audio.stopVoice();
+    };
+    // Once per Show result.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
-  useEffect(() => () => audio?.stopVoice(), [audio]);
+
+  const select = (nextIndex: number) => {
+    if (nextIndex < 0 || nextIndex >= reactions.length) return;
+    stopPlayback();
+    setIndex(nextIndex);
+    const entry = reactions[nextIndex];
+    const who = entry ? view.lis.find((item) => item.id === entry.li) : undefined;
+    if (entry && who && audio) {
+      const segment = { speaker: who.name, text: entry.line, expression: entry.face ?? "" } as const;
+      if (audio.wouldSpeak(segment)) {
+        void audio.speak(segment, `show:${look.id}:${entry.li}`);
+      }
+    }
+  };
 
   const face =
-    result?.face && person?.expressions?.[result.face]
-      ? person.expressions[result.face]
+    current?.face && person?.expressions?.[current.face]
+      ? person.expressions[current.face]
       : (person?.worn?.url ?? person?.portrait);
-  const affection = result?.grants.reduce((sum, grant) => sum + grant.affection, 0) ?? 0;
+  const affection =
+    person && result
+      ? result.grants.filter((grant) => grant.li === person.id).reduce((sum, grant) => sum + grant.affection, 0)
+      : 0;
   return (
     <Dialog
       wide
-      title={person ? t("ui.otomeForge.wardrobe.showTitle", { name: person.name, look: name }) : showTitle(t, name)}
-      onClose={busy ? undefined : onClose}
+      title={
+        person
+          ? t("ui.otomeForge.wardrobe.showTitle", { name: person.name, look: name })
+          : t("ui.otomeForge.wardrobe.showAllTitle", { look: name })
+      }
+      onClose={dismiss}
       actions={
-        <button
-          type="button"
-          className="of-button of-button--quiet of-glass"
-          onClick={() => {
-            if (!busy) onClose();
-          }}
-          aria-disabled={busy}
-        >
+        <button type="button" className="of-button of-button--quiet of-glass" onClick={dismiss}>
           <X size={16} strokeWidth={2} aria-hidden="true" />
           {t("ui.otomeForge.wardrobe.close")}
         </button>
       }
     >
-      {!result && !busy && (!li || error) ? (
-        <ul className="of-show-list">
-          {view.lis.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className="of-candidate of-glass"
-                style={{ "--of-li-accent": accentOf(item) } as CSSProperties}
-                onClick={() => void show(item.id)}
-              >
-                <span className="of-avatar" aria-hidden="true">
-                  {item.portrait ? <FaceImage src={item.portrait} /> : initialsOf(item.name)}
-                </span>
-                <span className="of-candidate-name">{t("ui.otomeForge.wardrobe.show", { name: item.name })}</span>
-                {look.shownTo?.includes(item.id) ? (
-                  <span className="of-candidate-reason">{t("ui.otomeForge.wardrobe.shownBefore")}</span>
-                ) : null}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {busy ? (
         <div className="of-planning" role="status">
           <Heart className="of-pulse" size={24} strokeWidth={1.6} fill="currentColor" aria-hidden="true" />
-          <p className="of-body">{t("ui.otomeForge.wardrobe.showing", { name: person?.name ?? "" })}</p>
+          <p className="of-body">
+            {view.lis.length === 1 && person
+              ? t("ui.otomeForge.wardrobe.showing", { name: person.name })
+              : t("ui.otomeForge.wardrobe.showingAll")}
+          </p>
         </div>
       ) : null}
-      {result && person ? (
-        <figure className="of-show-line" style={{ "--of-li-accent": accentOf(person) } as CSSProperties}>
-          <span className="of-avatar of-avatar--hero" aria-hidden="true">
-            {face ? <FaceImage src={face} /> : initialsOf(person.name)}
-          </span>
-          <figcaption className="of-show-who">{person.name}</figcaption>
-          <p ref={lineRef} className="of-show-text" tabIndex={-1}>
-            “{result.line}”
+      {current && person ? (
+        <>
+          <figure
+            className="of-show-line"
+            aria-live="polite"
+            style={{ "--of-li-accent": accentOf(person) } as CSSProperties}
+          >
+            <span className="of-avatar of-avatar--hero" aria-hidden="true">
+              {face ? <FaceImage src={face} /> : initialsOf(person.name)}
+            </span>
+            <figcaption className="of-show-who">{person.name}</figcaption>
+            <p ref={lineRef} className="of-show-text" tabIndex={-1}>
+              “{current.line}”
+            </p>
+            {audio?.wouldSpeak({ speaker: person.name, text: current.line }) ? (
+              <button
+                type="button"
+                className="of-button of-button--text of-button--small"
+                onClick={() => {
+                  if (speaking === voiceRef) {
+                    stopPlayback();
+                  } else {
+                    stopPlayback();
+                    void audio.speak(
+                      { speaker: person.name, text: current.line, expression: current.face ?? "" },
+                      voiceRef,
+                    );
+                  }
+                }}
+              >
+                {speaking === voiceRef
+                  ? t("ui.otomeForge.audio.stopVoice")
+                  : t("ui.otomeForge.audio.playVoice", { name: person.name })}
+              </button>
+            ) : null}
+            {affection ? (
+              <p className="of-grant">
+                <Heart size={12} strokeWidth={2} fill="currentColor" aria-hidden="true" />
+                {t("ui.otomeForge.wardrobe.affection", { name: person.name, amount: affection })}
+              </p>
+            ) : null}
+          </figure>
+          {reactions.length > 1 ? (
+            <div className="of-show-controls">
+              <ul className="of-show-cast" aria-label={t("ui.otomeForge.wardrobe.showCast")}>
+                {reactions.map((entry, entryIndex) => {
+                  const who = view.lis.find((item) => item.id === entry.li);
+                  if (!who) return null;
+                  return (
+                    <li key={entry.li}>
+                      <button
+                        type="button"
+                        className="of-show-pill"
+                        style={{ "--of-li-accent": accentOf(who) } as CSSProperties}
+                        aria-pressed={entryIndex === index}
+                        onClick={() => select(entryIndex)}
+                      >
+                        <span className="of-avatar" aria-hidden="true">
+                          {who.portrait ? <FaceImage src={who.portrait} /> : initialsOf(who.name)}
+                        </span>
+                        <span>{who.name}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="of-show-nav">
+                <button
+                  type="button"
+                  className="of-button of-button--quiet of-glass of-button--small"
+                  aria-label={t("ui.otomeForge.wardrobe.showPrev")}
+                  disabled={index === 0}
+                  onClick={() => select(index - 1)}
+                >
+                  <ChevronLeft size={15} strokeWidth={2} aria-hidden="true" />
+                </button>
+                <span className="of-show-count">
+                  {index + 1} / {reactions.length}
+                </span>
+                <button
+                  type="button"
+                  className="of-button of-button--quiet of-glass of-button--small"
+                  aria-label={t("ui.otomeForge.wardrobe.showNext")}
+                  disabled={index >= reactions.length - 1}
+                  onClick={() => select(index + 1)}
+                >
+                  <ChevronRight size={15} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {error && !busy ? (
+        <>
+          <p className="of-notice of-notice--error" role="alert">
+            {otome.errorMessage(error)}
           </p>
-          {audio?.wouldSpeak({ speaker: person.name, text: result.line }) ? (
+          <div className="of-show-retry">
             <button
               type="button"
-              className="of-button of-button--text of-button--small"
-              onClick={() =>
-                speaking === voiceRef
-                  ? audio.stopVoice()
-                  : void audio.speak({ speaker: person.name, text: result.line }, voiceRef, { cache: false })
-              }
+              className="of-button of-button--quiet of-glass of-button--small"
+              onClick={() => void show()}
             >
-              {speaking === voiceRef
-                ? t("ui.otomeForge.audio.stopVoice")
-                : t("ui.otomeForge.audio.playVoice", { name: person.name })}
+              <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
+              {t("ui.otomeForge.common.retry")}
             </button>
-          ) : null}
-          {affection ? (
-            <p className="of-grant">
-              <Heart size={12} strokeWidth={2} fill="currentColor" aria-hidden="true" />
-              {t("ui.otomeForge.wardrobe.affection", { name: person.name, amount: affection })}
-            </p>
-          ) : null}
-        </figure>
-      ) : null}
-      {error ? (
-        <p className="of-notice of-notice--error" role="alert">
-          {error}
-        </p>
+          </div>
+        </>
       ) : null}
     </Dialog>
   );
 }
-
-const showTitle = (t: ReturnType<typeof useTranslation>["t"], look: string) =>
-  t("ui.otomeForge.wardrobe.showWho", { look });

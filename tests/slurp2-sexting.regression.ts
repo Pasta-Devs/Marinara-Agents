@@ -1,6 +1,6 @@
 /**
- * S — paid sexting sessions (docs/SPICY.md, item 2, PR 3): 20 minutes for three of her PPV pictures, claimed
- * before it is paid, three phases in the DM prompt, instant replies, and one in-session PPV at her full level.
+ * Paid sexting sessions (docs/SPICY.md, item 2): 20 minutes for three of her PPV pictures, claimed before it
+ * is paid, three phases in the DM prompt, instant replies, and one in-session PPV at her full level.
  */
 import assert from "node:assert/strict";
 import {
@@ -81,7 +81,7 @@ assert.match(
 );
 assert.match(
   server("features/messages/slp-message-operation.ts"),
-  /\.catch\(async \(error: unknown\) => \{\n\s*await releaseSextingPicture\(\);\n\s*throw error;/,
+  /\.catch\(async \(error: unknown\) => \{\s*if \(slpIsGenerationHoursClosed\(error\)\) return "unavailable" as const;\s*await releaseSextingPicture\(\);\s*throw error;/,
 );
 assert.match(
   server("features/messages/slp-messages-creator-routes.ts"),

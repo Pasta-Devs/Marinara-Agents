@@ -2,10 +2,10 @@
 // every screen of an open story (components/MemoryBanner.tsx) and under Settings → Connections (MemorySection): a
 // failed summary offers Retry with the provider's own words (Otome's, marked its own, when the memory model is too
 // small) and the way to the Memory connection; a Retry shows nothing while it is sent and runs, nothing once it writes
-// the summary, and the failed banner again, with the new error, only when it fails again (the maintainer's,
-// 2026-11-05); memory that waits for a connection offers only the way to the connection; ordinary catch-up, ready
-// memory and a fresh story show nothing. The status is read fast only while a retry runs or Settings' memory section
-// watches upkeep.
+// the summary, and the failed banner again, with the new error, only when it fails again;
+// memory that waits for a connection offers only the way to the connection; ordinary catch-up, ready memory and a
+// fresh story show nothing. The status is read fast only while a retry runs or Settings' memory section watches
+// upkeep.
 import assert from "node:assert/strict";
 import test from "node:test";
 import {

@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a story CG takes over the stage (plan M2b, design "CG moments"). The reader's UI fades, letterbox bars
+// Otome Hearth: a story CG takes over the stage. The reader's UI fades, letterbox bars
 // close in, and the image pans slowly for about 6 s; then the bars open, the box returns at 80% and the image stays
 // behind the rest of the beat. The pan, and the line waiting under it (#2051), start once the picture has loaded; one
 // that fails ends it at once, with no pan over a broken picture. A tap anywhere, Enter or Space ends the pan at once;
 // under reduced motion there is no pan and the box is back straight away, loaded or not. While it plays the faded UI
 // is inert and the picture holds focus (tabIndex −1), so nothing unseen can be pressed. When the pan ends the reader
 // marks the CG seen (the server unlocks it in the Album).
-// ──────────────────────────────────────────────
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 

@@ -1,0 +1,32 @@
+{
+  "$comment": "The threat scale an opponent the Game Master invents is held to: one tier for each creature level from -1 to 24, copied from GM Core's creature-building tables (Building Creatures: Armor Class, Hit Points, Strike Attack Bonus, Strike Damage, and Spell DC and Spell Attack Modifier), one table row per level. defense is the Armor Class table's high column, toHit the Strike Attack Bonus table's high column, and saveDifficulty the high DC column of the spell table. health runs from the bottom of the Hit Points table's low range to the top of its high range. damagePerRound runs from the Strike Damage table's moderate average to its extreme average. The Engine holds an invented opponent's heaviest single action, or the summed steps of a sequence it writes, to the top of that band, averaged as if every hit lands, so the top is the most one 2e Strike may deal. Level 10, for example: AC high 30, Strike high +23, spell DC high 29, Hit Points low 135-127 and high 223-215 so health 127 to 223, Strike Damage moderate 2d10+11 (22) and extreme 2d12+20 (33) so damagePerRound 22 to 33. wildLevels spreads the world map's danger across party levels 1 to 20. There is no encounter budget; the Game Master picks the tier.",
+  "wildLevels": [1, 20],
+  "tiers": [
+    { "level": -1, "health": [5, 9], "defense": 15, "toHit": 8, "damagePerRound": [3, 4], "saveDifficulty": 16 },
+    { "level": 0, "health": [11, 20], "defense": 16, "toHit": 8, "damagePerRound": [4, 6], "saveDifficulty": 16 },
+    { "level": 1, "health": [14, 26], "defense": 16, "toHit": 9, "damagePerRound": [5, 8], "saveDifficulty": 17 },
+    { "level": 2, "health": [21, 40], "defense": 18, "toHit": 11, "damagePerRound": [8, 11], "saveDifficulty": 18 },
+    { "level": 3, "health": [31, 59], "defense": 19, "toHit": 12, "damagePerRound": [10, 15], "saveDifficulty": 20 },
+    { "level": 4, "health": [42, 78], "defense": 21, "toHit": 14, "damagePerRound": [12, 18], "saveDifficulty": 21 },
+    { "level": 5, "health": [53, 97], "defense": 22, "toHit": 15, "damagePerRound": [13, 20], "saveDifficulty": 22 },
+    { "level": 6, "health": [67, 123], "defense": 24, "toHit": 17, "damagePerRound": [15, 23], "saveDifficulty": 24 },
+    { "level": 7, "health": [82, 148], "defense": 25, "toHit": 18, "damagePerRound": [17, 25], "saveDifficulty": 25 },
+    { "level": 8, "health": [97, 173], "defense": 27, "toHit": 20, "damagePerRound": [18, 28], "saveDifficulty": 26 },
+    { "level": 9, "health": [112, 198], "defense": 28, "toHit": 21, "damagePerRound": [20, 30], "saveDifficulty": 28 },
+    { "level": 10, "health": [127, 223], "defense": 30, "toHit": 23, "damagePerRound": [22, 33], "saveDifficulty": 29 },
+    { "level": 11, "health": [142, 248], "defense": 31, "toHit": 24, "damagePerRound": [23, 35], "saveDifficulty": 30 },
+    { "level": 12, "health": [157, 273], "defense": 33, "toHit": 26, "damagePerRound": [25, 38], "saveDifficulty": 32 },
+    { "level": 13, "health": [172, 298], "defense": 34, "toHit": 27, "damagePerRound": [27, 40], "saveDifficulty": 33 },
+    { "level": 14, "health": [187, 323], "defense": 36, "toHit": 29, "damagePerRound": [28, 43], "saveDifficulty": 34 },
+    { "level": 15, "health": [202, 348], "defense": 37, "toHit": 30, "damagePerRound": [30, 45], "saveDifficulty": 36 },
+    { "level": 16, "health": [217, 373], "defense": 39, "toHit": 32, "damagePerRound": [31, 48], "saveDifficulty": 37 },
+    { "level": 17, "health": [232, 398], "defense": 40, "toHit": 33, "damagePerRound": [32, 50], "saveDifficulty": 38 },
+    { "level": 18, "health": [247, 423], "defense": 42, "toHit": 35, "damagePerRound": [33, 53], "saveDifficulty": 40 },
+    { "level": 19, "health": [262, 448], "defense": 43, "toHit": 36, "damagePerRound": [35, 55], "saveDifficulty": 41 },
+    { "level": 20, "health": [277, 473], "defense": 45, "toHit": 38, "damagePerRound": [37, 58], "saveDifficulty": 42 },
+    { "level": 21, "health": [295, 505], "defense": 46, "toHit": 39, "damagePerRound": [38, 60], "saveDifficulty": 44 },
+    { "level": 22, "health": [317, 544], "defense": 48, "toHit": 41, "damagePerRound": [40, 63], "saveDifficulty": 45 },
+    { "level": 23, "health": [339, 581], "defense": 49, "toHit": 42, "damagePerRound": [42, 65], "saveDifficulty": 46 },
+    { "level": 24, "health": [367, 633], "defense": 51, "toHit": 44, "damagePerRound": [44, 68], "saveDifficulty": 48 }
+  ]
+}

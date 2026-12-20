@@ -1,7 +1,7 @@
 /**
  * Direct-message rules: who may open a thread, what one costs, and how fast a creator answers.
  *
- * Pure, like `slurp-wallet.ts` and `slurp-rapport.ts`, so the gate and the pacing can be tested
+ * Pure, like `slp-wallet.ts` and `slp-rapport.ts`, so the gate and the pacing can be tested
  * without an Engine checkout. Nothing here reads the DB or the clock beyond what it is handed.
  */
 import { readSlurpRapportWeights, type SlurpRapport, type SlurpRapportWeights } from "./slp-rapport.js";
@@ -231,7 +231,7 @@ export function slurpViewerImageOnCooldown(
 
 /**
  * The draft for a photo the player took and sends in a chat: the persona's own appearance, no
- * Creator (R1-054). The photo may not show the sender at all, so the look is conditional.
+ * Creator. The photo may not show the sender at all, so the look is conditional.
  */
 export function slurpViewerPhotoPrompt(brief: string, appearance: string): string {
   return [
@@ -293,14 +293,14 @@ export function slurpReplyPacing(input: {
   /** Minutes until the creator's schedule brings them back, when it is known. */
   minutesUntilOnline: number | null;
   /**
-   * Conversation mood, -100 to 100. See `slurp-mood.ts`.
+   * Conversation mood, -100 to 100. See `slp-mood.ts`.
    *
    * A mood that only changes word choice is a number. A mood that changes how fast somebody
    * answers is a person: being kept waiting is how annoyance actually reads in a chat, long
    * before the words arrive.
    */
   mood?: number;
-  /** Conversation momentum from slurp-conversation-momentum.ts */
+  /** Conversation momentum from slp-conversation-momentum.ts */
   momentum?: "hot" | "warm" | "cold" | "frozen";
   /** Reply content length (for realistic typing delay calculation). */
   replyLength?: number;
@@ -549,7 +549,7 @@ export function splitSlurpReplyBurst(content: string, allow: boolean, limit = 3)
   if (sentences.length < 2) return [trimmed];
   // Aim at `limit` (the player's "up to this many"), one sentence or more per bubble, but keep each
   // bubble worth sending: about 20 characters or more. Halving the sentences first meant a limit of
-  // 3 or 4 almost never applied (R1-003).
+  // 3 or 4 almost never applied.
   let target = Math.min(limit, sentences.length);
   while (target > 2 && trimmed.length / target < 20) target -= 1;
   if (target < 2) return [trimmed];
@@ -620,7 +620,7 @@ export function slurpCommissionDeliveryDelayMs(input: { price: number; briefLeng
 }
 
 /**
- * Paid commissions of automatic Creators that nothing is going to deliver (7c M-005).
+ * Paid commissions of automatic Creators that nothing is going to deliver.
  *
  * The player's accept route draws and schedules its own delivery; a quote an AI fan accepted on the
  * world tick, or an accept whose scheduling failed, was left `accepted` with no delivery time and
@@ -656,11 +656,11 @@ type SlurpCommissionLike = {
   updatedAt: string;
 };
 
-/** Days an unanswerable request waits before it expires (7c M-009). */
+/** Days an unanswerable request waits before it expires. */
 export const SLURP_REQUEST_EXPIRY_DAYS = 5;
 
 /**
- * Message requests to automatic Creators that nobody is going to answer (7c M-009): the reply path
+ * Message requests to automatic Creators that nobody is going to answer: the reply path
  * gave up on them (no reply owed, which is what it does for an AI fan it cannot answer) and they
  * have been quiet for five days. They expire, so a Creator's open requests do not grow forever.
  * A request still owed a reply (a persona's) is left for the reply path.
@@ -688,7 +688,7 @@ export function slurpExpiredRequestIds(
 }
 
 /**
- * An automatic Creator answers about one in four AI fans who write to her (task E); the rest go
+ * An automatic Creator answers about one in four AI fans who write to her; the rest go
  * unanswered and expire with the requests above. Picked by the fan's message id, so a retry after
  * a busy lock or a spent budget asks the same question and gets the same answer. Only a plain text
  * message fits: a tip, a shared post or a commission brief has its own path. A fan the Creator

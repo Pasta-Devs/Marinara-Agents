@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the personality quiz (#2174), played while a chapter is planned
-// ──────────────────────────────────────────────
 // The player answers statements on a 1–5 scale (strongly disagree to strongly agree) and then sees how each love
 // interest answered the same one (SH/quiz.ts counts how alike they are; no model call). The statements are the 100
 // starters (S/minigames/quiz-statements.ts) and those refills wrote since; one about sex or kinks (`adult`) is shown,
@@ -11,7 +9,7 @@
 // score per statement, and the player's answers (the first is final). It is never read by any other prompt: a love
 // interest's answers live here, not in their bible, because the bible rides in prompts (S/prompts.ts bibleBlock).
 //
-// Model calls, each one background job on the Planning connection, in the maintainer's line format
+// Model calls, each one background job on the Planning connection, in the line format
 // "<statement>: <name> <score> | <name> <score> | …" (S/prompts.ts quizScoreMessages, quizRefillMessages), parsed
 // leniently (parseQuizLines: numbering, brackets, an [18+] tag, a colon inside the statement, "Kai: 5" or "Kai (5)",
 // titles and honorifics on a name; a line or score that cannot be read is skipped, and a reply with too few is sent
@@ -30,6 +28,7 @@
 // ponytail: the cool-down and the queue live in this process only (as plush's do); a restart forgets them, and the
 // next read queues again. The upgrade path is a job document.
 import { z } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type { LiId, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { intimacyOpen } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
@@ -41,11 +40,10 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/quiz.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, notFound } from "../http.js";
 import { isLiId, quizId, runDocTarget } from "../ids.js";
 import { fold, nameCore, nameWords } from "../names.js";
 import { quizRefillMessages, quizScoreMessages } from "../prompts.js";
-import { isRecord } from "../schemas/common.js";
 import { readRun, type RunDocuments as Run } from "../schemas/state.js";
 import type { OtomeStore } from "../store.js";
 import { QUIZ_STARTERS } from "./quiz-statements.js";
@@ -113,7 +111,7 @@ export async function readQuiz(store: Pick<OtomeStore, "readDoc">, runId: string
   return (await store.readDoc(quizId(runId), normalizeQuiz)) ?? normalizeQuiz(undefined);
 }
 
-// ── Which statements, and whose answers ──
+// Which statements, and whose answers
 
 interface Statement {
   id: string;
@@ -163,7 +161,7 @@ export function quizView(
   };
 }
 
-// ── Reading the line format ──
+// Reading the line format
 
 export interface QuizLine {
   statement: string;
@@ -338,7 +336,7 @@ export function newQuizStatements(
 /** Tokens a reply of `lines` lines answered by `people` love interests needs. */
 const replyTokens = (lines: number, people: number) => 400 + lines * (30 + 8 * people);
 
-// ── The jobs ──
+// The jobs
 
 export interface QuizDeps extends GenerationDeps {
   store: Pick<OtomeStore, "readDoc" | "mutateDoc" | "removeDoc">;
@@ -527,12 +525,10 @@ export async function ensureQuizScores(
   queueQuizJob(deps, runId, run, scoreKey(runId), writeQuizScores, debugMode);
 }
 
-const noRun = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-
 /** GET /runs/:run/quiz: the quiz, after queueing what it is missing. */
 export async function readQuizView(deps: QuizDeps, runId: string, options: { debugMode: boolean }): Promise<QuizView> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw noRun();
+  if (!run) throw runNotFound();
   const writing = await ensureQuiz(deps, runId, options);
   return quizView(run, await readQuiz(deps.store, runId), writing);
 }
@@ -549,15 +545,15 @@ export async function answerQuiz(
   options: { debugMode: boolean },
 ): Promise<QuizView> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw noRun();
+  if (!run) throw runNotFound();
   const doc = await readQuiz(deps.store, runId);
   if (!visibleStatements(run, doc).some((statement) => statement.id === statementId)) {
-    throw new OtomeForgeError(404, "No such quiz statement.", "not-found");
+    throw notFound("quiz statement");
   }
   const saved = await saveQuiz(deps, runId, (current) =>
     current.answers[statementId] ? current : { ...current, answers: { ...current.answers, [statementId]: answer } },
   );
-  if (!saved) throw noRun();
+  if (!saved) throw runNotFound();
   const writing = await ensureQuiz(deps, runId, options);
   return quizView(run, await readQuiz(deps.store, runId), writing);
 }

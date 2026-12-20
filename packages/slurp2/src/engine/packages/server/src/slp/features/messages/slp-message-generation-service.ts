@@ -1,7 +1,7 @@
 /**
  * Generate one creator reply inside a direct-message thread.
  *
- * Deliberately shaped like `slurp-reply-generation.service.ts`: same provider construction, same
+ * Deliberately shaped like `slp-reply-generation-service.ts`: same provider construction, same
  * identity protection, same JSON contract. A DM differs from a comment reply only in what the
  * prompt is told — the history, the rapport, and whether the creator is even awake — so the
  * machinery around it is reused rather than rebuilt.
@@ -140,7 +140,7 @@ export function buildSlurpMessageChat(input: {
   requestFee?: number;
   /** The viewer's own open Creator page: the chat is then Creator to Creator. */
   viewerPage?: SlurpDmParty | null;
-  /** Everything about how to behave, already resolved. See `slurp-stance.ts`. */
+  /** Everything about how to behave, already resolved. See `slp-stance.ts`. */
   stance: SlurpStance;
   /** Facts kept from earlier in this conversation, beyond the history window. */
   notes?: SlurpThreadNote[];
@@ -169,11 +169,11 @@ export function buildSlurpMessageChat(input: {
   unlockedPostIds: ReadonlySet<string>; // all they own: a shared card older than recentPosts too
   /** What the pictures in the conversation show, keyed by message id. */
   imageContexts?: Map<string, string>;
-  /** The Creator's private content menu. See `slurp-post-guidance.ts`. */
+  /** The Creator's private content menu. See `slp-post-guidance.ts`. */
   contentMenu?: string;
   /** What this Creator's commissions cost, so a price named in chat matches the quote (#45). */
   commissionPrices?: { usual: number; from: number; upTo: number };
-  /** Holidays and site events running today. See `slurp-platform-events.ts`. */
+  /** Holidays and site events running today. See `slp-platform-events.ts`. */
   platformEvents?: string | null;
   /** A viewer request stays in the untrusted user-data message, never in trusted system guidance. */
   viewerGenerationGuidance?: string;
@@ -268,7 +268,7 @@ export function buildSlurpMessageChat(input: {
             : "",
       },
       // One resolved position, not one line per signal. Rapport, mood, the day, the arc, availability and the tone dial
-      // all argue in `slurp-stance.ts` and arrive here agreed. Nine separate lines describing the same person is a
+      // all argue in `slp-stance.ts` and arrive here agreed. Nine separate lines describing the same person is a
       // contradiction, and a model resolves a contradiction by averaging it away.
       // Slurp Support is not a fan: the stance is a fan relationship, so Support's thread goes without
       // it and reads "slurpStanding" instead (docs/SUPPORT-DESK.md).
@@ -331,7 +331,7 @@ export function buildSlurpMessageChat(input: {
         text: [
           'Return exactly one JSON object with seven fields: "content", "moodShift", "remember", "stateSignals", "sharePost", "image", and "followUp". Use "image" for a generated picture and "sharePost" for a post preview.',
           '"content" is your reply, and the only field the fan ever sees.',
-          // A direction, never a value. The stored number is damped by rapport in `slurp-mood.ts`, so a
+          // A direction, never a value. The stored number is damped by rapport in `slp-mood.ts`, so a
           // long-standing fan is forgiven a bad message and a stranger is not. If the model set the mood
           // outright, one sentence could end a two-year relationship.
           '"moodShift" is how this last message changed your feeling about the conversation: "up" if you enjoyed it, "same" for anything ordinary, "down" if they were rude, pushy, or tiring, "sharp_down" only for something you would genuinely take offence at. Most messages are "same".',
@@ -661,7 +661,7 @@ export async function buildSlurpMessagePrompt(input: SlurpMessagePromptInput): P
   });
   // The redaction rules travel with the prompt. The answer has to be protected with the same two
   // values the question was built from, or a concealed creator can be unmasked by their own reply.
-  // The page named in the role header, which also offers the "collab" field (7b-c).
+  // The page named in the role header, which also offers the "collab" field.
   // A concealed page offers no collab: the header does not name it. "us": the player's own page.
   const viewerPageId = viewerPage && !viewerPage.concealed ? viewerPageAccount?.id : undefined;
   const usPageId = viewerPage?.us ? viewerPageAccount?.id : undefined;
@@ -686,7 +686,7 @@ export async function generateSlurpMessageReply(input: SlurpMessagePromptInput):
   const budget = (await createSlurpStorage(input.db).getSettings()).modelBudget;
   const context = input.workerContext ?? "present";
   // A reply to the player's own send is chat, not upkeep: the AI budget (mode, job switch, caps) is
-  // only for the world's own messages (0.3.6). Counting it let four messages an hour stall a chat.
+  // only for the world's own messages. Counting it let four messages an hour stall a chat.
   const world = !input.skipBudgetCap && !input.playerSend;
   if (world && !slurpModelWorkerAllows(budget, context)) throw new SlurpMessageBudgetUnavailableError(null);
   if (world && !(await claimSlurpModelBudget(input.db, budget, "dm_reply")))
@@ -775,7 +775,7 @@ export async function generateSlurpMessageReply(input: SlurpMessagePromptInput):
     // Support's thread only; stored and fed back into later prompts, so redacted like a note.
     staff: protectSlurpSupportStaff(support ? generated.staff : undefined, (value) => protect(value, 400)),
     desk: protectSlurpSupportStaff(support ? generated.desk : undefined, (value) => protect(value, 400)),
-    // Creator to Creator only: the two agreed on a joint post (7b-c).
+    // Creator to Creator only: the two agreed on a joint post.
     agreedCollab: pageId ? readSlurpDmCollab(generated.collab, pageId, (value) => protect(value, 200)) : undefined,
     us: usPageId ? readSlurpDmUs(generated.us, (value) => protect(value, 120)) : undefined,
     usPageId,

@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import * as settings from "../sources/forge-kit/audio-settings.mjs";
 import { forgeAudioEnglish, forgeAudioFields } from "../packages/gacha-forge/src/audio-en.mjs";
 import { ForgeAudioController, forgeAudioCue } from "../packages/gacha-forge/src/audio-client.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const originals = Object.fromEntries(
   [...Object.keys(settings), "forgeAudioEnglish", "forgeAudioFields", "Ze"].map((key) => [key, globalThis[key]]),
@@ -93,8 +94,8 @@ try {
         },
         logger: Object.fromEntries(["info", "warn", "error", "debug"].map((key) => [key, () => {}])),
       },
-      registerPrivilegedRoutes: async (register) =>
-        register({ get() {}, post: (name, handler) => routes.set(name, handler) }),
+      ...emptyPackageFileApi,
+      registerRoutes: collectWebRoutes(routes, { byPath: true }),
     },
   });
   const call = (route, body = {}) => routes.get(route)({ body: { runId, ...body } });

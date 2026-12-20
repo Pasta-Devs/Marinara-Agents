@@ -8,7 +8,7 @@
  * the *audience* is kind. So the crowd was uniformly warm, and a world where nobody is ever cool
  * toward you has no stakes: praise from a room that only praises is worth nothing.
  *
- * The dial defaults to the middle. The maintainer wants the full range available, but this package
+ * The dial defaults to the middle. The full range stays available, but this package
  * ships to other people and a hostile default would ambush somebody who wanted a relaxed session.
  * Moving it up is one tap; being ambushed is not recoverable.
  */

@@ -122,6 +122,7 @@ export function validateLtmEvidenceUnits({
   expectedSourceHash,
   allowedBuckets,
   eventSubjectIdentityKeys,
+  participantTargets,
 }: {
   units: LtmEvidenceUnit[];
   sourceText: string;
@@ -130,6 +131,8 @@ export function validateLtmEvidenceUnits({
   expectedSourceHash?: string;
   allowedBuckets?: readonly LtmEvidenceUnit["bucket"][];
   eventSubjectIdentityKeys?: ReadonlySet<string>;
+  /** Character ids an earlier piece of this chat saved, which an event may link with involves. */
+  participantTargets?: ReadonlySet<string>;
 }): LtmEvidenceUnitValidationResult {
   const diagnostics: LtmExtractionDiagnostic[] = [];
   const droppedCandidates: LtmExtractionDroppedCandidate[] = [];
@@ -155,31 +158,34 @@ export function validateLtmEvidenceUnits({
     });
   }
 
+  const drop = (input: DroppedCandidateInput) => {
+    // Review keeps the unit exactly as the provider returned it, before any link or cause repair.
+    const providedUnit = units[input.candidateIndex]!;
+    const noteId = noteIdForEvidenceUnit(providedUnit);
+    const dropped = droppedCandidate({
+      ...input,
+      unit: providedUnit,
+    });
+    droppedCandidates.push(dropped);
+    diagnostics.push({
+      severity: "error",
+      code: dropReasonDiagnosticCode(dropped.reason),
+      candidateIndex: input.candidateIndex,
+      mutationId: providedUnit.id,
+      ...(isValidNoteId(noteId) ? { noteId } : {}),
+      message: dropped.message,
+      ...(input.code ? { details: { validatorCode: input.code, validationStage: "initial", ...input.details } } : {}),
+    });
+  };
+
   const sourceTokens = sourceTokenSet(sourceText);
   for (const [candidateIndex, providedUnit] of units.entries()) {
     const noteId = noteIdForEvidenceUnit(providedUnit);
     // A copied placeholder link target still drops the unit, so it is checked before unusable links are removed.
     const unitDiagnostics: LtmExtractionDiagnostic[] = placeholderDiagnostics(providedUnit, noteId, candidateIndex);
-    const repaired = withoutUnusableLinks(providedUnit, candidateIndex, noteId, validLinkTargets);
+    const repaired = withoutUnusableLinks(providedUnit, candidateIndex, noteId, validLinkTargets, participantTargets);
     const unit = repaired.unit;
     unitDiagnostics.push(...repaired.diagnostics);
-    const drop = (input: DroppedCandidateInput) => {
-      // Review keeps the unit exactly as the provider returned it, before any link or cause repair.
-      const dropped = droppedCandidate({
-        ...input,
-        unit: providedUnit,
-      });
-      droppedCandidates.push(dropped);
-      diagnostics.push({
-        severity: "error",
-        code: dropReasonDiagnosticCode(dropped.reason),
-        candidateIndex,
-        mutationId: unit.id,
-        ...(isValidNoteId(noteId) ? { noteId } : {}),
-        message: dropped.message,
-        ...(input.code ? { details: { validatorCode: input.code, validationStage: "initial", ...input.details } } : {}),
-      });
-    };
 
     if (allowedBucketSet && !allowedBucketSet.has(unit.bucket)) {
       unitDiagnostics.push({
@@ -378,10 +384,11 @@ export function validateLtmEvidenceUnits({
   }
 
   const closure = closeLtmEvidenceUnitLinks({
-    units: keptUnits,
+    units: withoutThreadsOfDroppedEvents(units, keptUnits, keptCandidateIndexes, existingNotes, drop),
     sourceNote,
     existingNotes,
     candidateIndexes: keptCandidateIndexes,
+    participantTargets,
   });
   diagnostics.push(...closure.diagnostics);
   const finalKeptUnits = closure.keptUnits;
@@ -410,6 +417,48 @@ export function validateLtmEvidenceUnits({
 }
 
 /**
+ * Drops a new thread whose every event link points at an event of the same response that was dropped, since nothing
+ * is left behind it. A thread with another event link that is kept or saved, or one that updates an existing note,
+ * stays.
+ */
+function withoutThreadsOfDroppedEvents(
+  units: LtmEvidenceUnit[],
+  keptUnits: LtmEvidenceUnit[],
+  keptCandidateIndexes: ReadonlyMap<LtmEvidenceUnit, number>,
+  existingNotes: LtmNote[],
+  drop: (input: DroppedCandidateInput) => void,
+): LtmEvidenceUnit[] {
+  const keptIndexes = new Set(keptCandidateIndexes.values());
+  const existingIds = new Set(existingNotes.map((note) => note.id));
+  const survivingIds = new Set([...existingIds, ...keptUnits.map((unit) => noteIdForEvidenceUnit(unit))]);
+  const droppedEventIds = new Set(
+    units.flatMap((unit, index) => {
+      const noteId = noteIdForEvidenceUnit(unit);
+      return unit.bucket === "timeline_event" && !keptIndexes.has(index) && !survivingIds.has(noteId) ? [noteId] : [];
+    }),
+  );
+  if (droppedEventIds.size === 0) return keptUnits;
+  const eventIds = new Set([
+    ...droppedEventIds,
+    ...keptUnits.filter((unit) => unit.bucket === "timeline_event").map((unit) => noteIdForEvidenceUnit(unit)),
+    ...existingNotes.filter((note) => note.type === "timeline_event").map((note) => note.id),
+  ]);
+  return keptUnits.filter((unit) => {
+    if (unit.bucket !== "thread" || existingIds.has(noteIdForEvidenceUnit(unit))) return true;
+    const eventTargets = unit.links.map((link) => link.target).filter((target) => eventIds.has(target));
+    if (eventTargets.length === 0 || !eventTargets.every((target) => droppedEventIds.has(target))) return true;
+    drop({
+      candidateIndex: keptCandidateIndexes.get(unit)!,
+      reason: "missing_source_evidence",
+      message: "Dropped the thread because the event it depends on was dropped.",
+      code: "thread_event_dropped",
+      details: { droppedEventTargets: eventTargets, validationStage: "closure" },
+    });
+    return false;
+  });
+}
+
+/**
  * Keeps every unit and removes only the part that lost its target: a relationship change whose caused_by event was
  * not kept becomes a static relationship claim, and a link to a note that is neither kept, existing nor the source is
  * removed. Each removal is a warning with the validator code that used to drop the unit.
@@ -419,11 +468,13 @@ export function closeLtmEvidenceUnitLinks({
   sourceNote,
   existingNotes,
   candidateIndexes,
+  participantTargets,
 }: {
   units: LtmEvidenceUnit[];
   sourceNote?: LtmNote;
   existingNotes: LtmNote[];
   candidateIndexes?: ReadonlyMap<LtmEvidenceUnit, number>;
+  participantTargets?: ReadonlySet<string>;
 }): LtmEvidenceUnitValidationResult & { candidateIndexes: ReadonlyMap<LtmEvidenceUnit, number> } {
   const diagnostics: LtmExtractionDiagnostic[] = [];
   const indexes = new Map(units.map((unit, index) => [unit, candidateIndexes?.get(unit) ?? index]));
@@ -449,7 +500,9 @@ export function closeLtmEvidenceUnitLinks({
       });
       closed = withoutRelationshipChange(closed);
     }
-    const danglingLinks = closed.links.filter((link) => !closedTargets.has(link.target));
+    const danglingLinks = closed.links.filter(
+      (link) => !isUsableLinkTarget(closed, link, closedTargets, participantTargets),
+    );
     for (const link of danglingLinks)
       diagnostics.push({
         severity: "warning",
@@ -461,7 +514,7 @@ export function closeLtmEvidenceUnitLinks({
         details: { linkTarget: link.target, linkRelation: link.relation, validationStage: "closure" },
       });
     if (danglingLinks.length)
-      closed = { ...closed, links: closed.links.filter((link) => closedTargets.has(link.target)) };
+      closed = { ...closed, links: closed.links.filter((link) => !danglingLinks.includes(link)) };
     indexes.set(closed, candidateIndex);
     return closed;
   });
@@ -474,6 +527,19 @@ function withoutRelationshipChange(unit: LtmEvidenceUnit): LtmEvidenceUnit {
   return { ...rest, claimKind: "static" };
 }
 
+/** A link may target a known note, and a timeline_event may also link a listed participant character with involves. */
+function isUsableLinkTarget(
+  unit: LtmEvidenceUnit,
+  link: LtmEvidenceUnit["links"][number],
+  targets: ReadonlySet<string>,
+  participantTargets: ReadonlySet<string> | undefined,
+) {
+  if (targets.has(link.target)) return true;
+  return (
+    unit.bucket === "timeline_event" && link.relation === "involves" && Boolean(participantTargets?.has(link.target))
+  );
+}
+
 /**
  * Removes a provider unit's links to notes that are neither in this batch nor stored, and keeps a relationship change
  * with no usable caused_by link as a static claim, so the rest of the memory is kept. Each removal is a warning.
@@ -483,9 +549,12 @@ function withoutUnusableLinks(
   candidateIndex: number,
   noteId: string,
   validLinkTargets: Set<string>,
+  participantTargets?: ReadonlySet<string>,
 ): { unit: LtmEvidenceUnit; diagnostics: LtmExtractionDiagnostic[] } {
+  const usable = (link: LtmEvidenceUnit["links"][number]) =>
+    isUsableLinkTarget(unit, link, validLinkTargets, participantTargets);
   const diagnostics: LtmExtractionDiagnostic[] = unit.links.flatMap((link) =>
-    validLinkTargets.has(link.target)
+    usable(link)
       ? []
       : [
           {
@@ -499,9 +568,7 @@ function withoutUnusableLinks(
           },
         ],
   );
-  let repaired = diagnostics.length
-    ? { ...unit, links: unit.links.filter((link) => validLinkTargets.has(link.target)) }
-    : unit;
+  let repaired = diagnostics.length ? { ...unit, links: unit.links.filter(usable) } : unit;
   // Only a declared change is repaired; a static claim with deltas is still rejected as static_relationship_dimension_change.
   if (
     unit.bucket === "relationship_state" &&

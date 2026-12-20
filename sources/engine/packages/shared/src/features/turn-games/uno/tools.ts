@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // UNO — model-facing move tools
-// ──────────────────────────────────────────────
 // These are NOT registered in the global tool registry. The runner injects
 // them only on a bot seat's turn (scoped per active game), so they never leak
 // into normal conversation. `parseToolCall` (in engine.ts) maps a call here

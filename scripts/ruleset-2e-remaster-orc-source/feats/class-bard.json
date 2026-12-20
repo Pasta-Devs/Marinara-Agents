@@ -1,0 +1,864 @@
+[
+  {
+    "id": "bardic-lore",
+    "label": "Bardic Lore",
+    "level": 1,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "enigma muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "enigma"
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Bardic Lore",
+          "rank": "trained"
+        }
+      }
+    ],
+    "text": "You are trained in Bardic Lore, a Lore that covers every subject but works only to Recall Knowledge. At legendary in Occultism it becomes expert, which you note by hand; nothing else raises it."
+  },
+  {
+    "id": "hymn-of-healing",
+    "label": "Hymn of Healing",
+    "spells": ["hymn-of-healing"],
+    "level": 1,
+    "type": "class",
+    "class": "bard",
+    "focusPoints": 1,
+    "text": "You learn the hymn of healing composition, a focus spell (2 actions, range 30 feet, you or an ally, sustained up to 4 rounds). The target gets fast healing 2, and 2 temporary Hit Points each round you cast or sustain it, for that round. Both rise by 2 for each rank above its first."
+  },
+  {
+    "id": "lingering-composition",
+    "label": "Lingering Composition",
+    "spells": ["lingering-composition"],
+    "level": 1,
+    "type": "class",
+    "class": "bard",
+    "focusPoints": 1,
+    "prerequisites": {
+      "text": "maestro muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "maestro"
+      }
+    },
+    "text": "You learn the lingering composition spellshape focus spell (free action). If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target. A success makes it last 3 rounds and a critical success 4. On a failure it lasts 1 round and the Focus Point is not spent."
+  },
+  {
+    "id": "martial-performance",
+    "label": "Martial Performance",
+    "level": 1,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "warrior muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "warrior"
+      }
+    },
+    "text": "Whenever a Strike of yours damages an enemy while courageous anthem is active on you, that casting's duration grows by 1 round; each casting can be extended this way only once. Rallying anthem and song of strength get the same benefit once you know them."
+  },
+  {
+    "id": "reach-spell",
+    "label": "Reach Spell",
+    "level": 1,
+    "type": "class",
+    "class": "bard",
+    "traits": ["spellshape"],
+    "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
+  },
+  {
+    "id": "versatile-performance",
+    "label": "Versatile Performance",
+    "level": 1,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "polymath muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "polymath"
+      }
+    },
+    "rankStandIn": { "skill": "performance", "for": ["deception", "diplomacy", "intimidation"] },
+    "text": "Performance can stand in for Diplomacy to Make an Impression and for Intimidation to Demoralize, and an acting performance can stand in for Deception to Impersonate. Your Performance rank also counts toward the rank a skill feat asks of Deception, Diplomacy or Intimidation."
+  },
+  {
+    "id": "well-versed",
+    "label": "Well-Versed",
+    "level": 1,
+    "type": "class",
+    "class": "bard",
+    "text": "You get a +1 circumstance bonus to saves against any effect that has one of these traits: auditory, illusion, linguistic, sonic, visual."
+  },
+  {
+    "id": "cantrip-expansion",
+    "label": "Cantrip Expansion",
+    "level": 2,
+    "type": "class",
+    "class": "bard",
+    "text": "Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
+  },
+  {
+    "id": "directed-audience",
+    "label": "Directed Audience",
+    "level": 2,
+    "type": "class",
+    "class": "bard",
+    "text": "When you cast a composition with an emanation area, you can make it a cone instead: 10 feet longer than the emanation's radius, and never more than twice that radius. A 30-foot emanation becomes a 40-foot cone, and a 5-foot one a 10-foot cone."
+  },
+  {
+    "id": "emotional-push",
+    "label": "Emotional Push",
+    "level": 2,
+    "type": "class",
+    "class": "bard",
+    "text": "Reaction. Trigger: an emotion spell makes an enemy you are aware of fail its save. You exploit the sudden shift in its mood: your next attack made before the end of your next turn catches the target off-guard."
+  },
+  {
+    "id": "esoteric-polymath",
+    "label": "Esoteric Polymath",
+    "level": 2,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "polymath muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "polymath"
+      }
+    },
+    "text": "You keep a book of occult spells, as a wizard keeps a spellbook. Every spell in your repertoire goes in free, and you can use Occultism to Learn Spells into it at the normal cost. At each daily preparation, pick one spell from the book. If it is in your repertoire, it counts as an extra signature spell that day. If it is not, you treat it as part of your repertoire until your next preparation."
+  },
+  {
+    "id": "loremasters-etude",
+    "label": "Loremaster's Etude",
+    "spells": ["loremasters-etude"],
+    "level": 2,
+    "type": "class",
+    "class": "bard",
+    "focusPoints": 1,
+    "traits": ["fortune"],
+    "prerequisites": {
+      "text": "enigma muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "enigma"
+      }
+    },
+    "text": "You learn the loremaster's etude composition, a focus spell (free action, range 30 feet). Trigger: you or an ally in range attempts a Recall Knowledge check. The target rolls it twice and keeps the better result."
+  },
+  {
+    "id": "multifarious-muse",
+    "label": "Multifarious Muse",
+    "level": 2,
+    "type": "class",
+    "class": "bard",
+    "repeatable": 3,
+    "text": "Pick a muse other than your own. You gain a 1st-level bard feat that needs that muse, and you count as having that muse when another bard feat asks for it. You get nothing else from it. Take the feat again for a different muse each time. The sheet knows only your own muse: add the 1st-level feat by hand, and take a feat that needs the extra muse from the Features list's picker."
+  },
+  {
+    "id": "song-of-strength",
+    "label": "Song of Strength",
+    "spells": ["song-of-strength"],
+    "level": 2,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "warrior muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "warrior"
+      }
+    },
+    "text": "You learn the song of strength composition cantrip (1 action, 60-foot emanation, 1 round). You and your allies in the area get a +1 status bonus to Athletics checks and to DCs against Athletics actions such as Disarm, Reposition, Shove and Trip."
+  },
+  {
+    "id": "uplifting-overture",
+    "label": "Uplifting Overture",
+    "spells": ["uplifting-overture"],
+    "level": 2,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "maestro muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "maestro"
+      }
+    },
+    "text": "You learn the uplifting overture composition cantrip (1 action, range 60 feet, one ally, 1 round). It counts as readying to Aid that ally on a skill check you name. When you use Aid you can roll Performance for it, and a failure counts as a success; at legendary in Performance you automatically critically succeed. The GM can rule it out where encouraging the ally would get in the way, such as sneaking."
+  },
+  {
+    "id": "combat-reading",
+    "label": "Combat Reading",
+    "level": 4,
+    "type": "class",
+    "class": "bard",
+    "traits": ["secret"],
+    "text": "1 action. You read an enemy's body, aura and tells. The GM secretly rolls Occultism for you against the higher of the Deception and Stealth DCs of an enemy that is fighting and is not concealed, hidden or undetected to you (distance can impose a penalty). The enemy is then immune to your Combat Reading for a day. Critical success: the GM tells you two of these: its highest weakness, its lowest save, one of its immunities, its highest resistance (a tie is picked at random). Success: one of them. Critical failure: false information."
+  },
+  {
+    "id": "courageous-advance",
+    "label": "Courageous Advance",
+    "level": 4,
+    "type": "class",
+    "class": "bard",
+    "traits": ["auditory", "spellshape"],
+    "prerequisites": {
+      "text": "warrior muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "warrior"
+      }
+    },
+    "text": "1 action. If your next action is to cast courageous anthem, one ally of yours who gets its bonus can use their reaction to Stride."
+  },
+  {
+    "id": "in-tune",
+    "label": "In Tune",
+    "level": 4,
+    "type": "class",
+    "class": "bard",
+    "traits": ["spellshape"],
+    "prerequisites": {
+      "text": "maestro muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "maestro"
+      }
+    },
+    "text": "1 action. If your next action casts a composition with an emanation area, the emanation spreads from a willing ally within 60 feet instead of from you. With Directed Audience, the cone can start from that ally too."
+  },
+  {
+    "id": "melodious-spell",
+    "label": "Melodious Spell",
+    "level": 4,
+    "type": "class",
+    "class": "bard",
+    "traits": ["spellshape"],
+    "text": "1 action. Your next action, if it Casts a Spell, makes that spell subtle: it hides the runes, sparks and other telltale signs of casting, but not its effects. You can fold a Create a Diversion, Demoralize, Perform or Request into this action; if you do, the spell must have the sonic, visual, auditory or emotion trait for the subtlety to apply."
+  },
+  {
+    "id": "rallying-anthem",
+    "label": "Rallying Anthem",
+    "spells": ["rallying-anthem"],
+    "level": 4,
+    "type": "class",
+    "class": "bard",
+    "text": "You learn the rallying anthem composition cantrip (1 action, 60-foot emanation, 1 round). You and your allies in the area get a +1 status bonus to AC and saves, and resistance to physical damage equal to half the spell's rank."
+  },
+  {
+    "id": "ritual-researcher",
+    "label": "Ritual Researcher",
+    "level": 4,
+    "type": "class",
+    "class": "bard",
+    "traits": ["uncommon"],
+    "prerequisites": {
+      "text": "enigma muse; expert in Occultism",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "enigma"
+      },
+      "skill": {
+        "id": "occultism",
+        "rank": "expert"
+      }
+    },
+    "text": "You get a +2 circumstance bonus to every primary and secondary check you make while casting a ritual."
+  },
+  {
+    "id": "triple-time",
+    "label": "Triple Time",
+    "spells": ["triple-time"],
+    "level": 4,
+    "type": "class",
+    "class": "bard",
+    "text": "You learn the triple time composition cantrip (1 action, 60-foot emanation, 1 round). You and your allies in the area get a +10-foot status bonus to every Speed."
+  },
+  {
+    "id": "versatile-signature",
+    "label": "Versatile Signature",
+    "level": 4,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "polymath muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "polymath"
+      }
+    },
+    "text": "At your daily preparations you can swap one of your signature spells for a different spell of the same rank from your repertoire."
+  },
+  {
+    "id": "assured-knowledge",
+    "label": "Assured Knowledge",
+    "level": 6,
+    "type": "class",
+    "class": "bard",
+    "traits": ["fortune"],
+    "prerequisites": {
+      "text": "enigma muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "enigma"
+      }
+    },
+    "text": "When you Recall Knowledge with any skill, Bardic Lore included, you can skip the roll and take a result of 10 + your proficiency bonus, with no other modifiers. Whenever you are expert in a skill you meet the prerequisites of Automatic Knowledge for it, even without Assurance."
+  },
+  {
+    "id": "defensive-coordination",
+    "label": "Defensive Coordination",
+    "level": 6,
+    "type": "class",
+    "class": "bard",
+    "traits": ["auditory", "spellshape"],
+    "prerequisites": {
+      "text": "warrior muse; Rallying Anthem",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "warrior"
+      },
+      "feat": "rallying-anthem"
+    },
+    "text": "1 action. If your next action is to cast rallying anthem, you can Raise a Shield, and one ally who gets its bonus can use their reaction to Raise a Shield too."
+  },
+  {
+    "id": "dirge-of-doom",
+    "label": "Dirge of Doom",
+    "spells": ["dirge-of-doom"],
+    "level": 6,
+    "type": "class",
+    "class": "bard",
+    "text": "You learn the dirge of doom composition cantrip (1 action, 30-foot emanation, 1 round). Enemies in the area are frightened 1, and while they stay in it they can't drop below frightened 1."
+  },
+  {
+    "id": "educate-allies",
+    "label": "Educate Allies",
+    "level": 6,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "Well-Versed",
+      "feat": "well-versed"
+    },
+    "text": "Reaction. Trigger: an effect that has any of these traits affects an ally benefiting from one of your compositions: auditory, illusion, linguistic, sonic, visual. You teach your allies what you know: all allies affected by that composition get the +1 circumstance bonus from your Well-Versed until the start of your next turn, and during that time your own bonus climbs to +2."
+  },
+  {
+    "id": "harmonize",
+    "label": "Harmonize",
+    "level": 6,
+    "type": "class",
+    "class": "bard",
+    "traits": ["spellshape"],
+    "prerequisites": {
+      "text": "maestro muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "maestro"
+      }
+    },
+    "text": "1 action. If your next action casts a composition, it is harmonized. Harmonized compositions stay active when you start another one, and you may start a second one this turn. A new harmonized composition replaces your earlier harmonized one."
+  },
+  {
+    "id": "song-of-marching",
+    "label": "Song of Marching",
+    "spells": ["song-of-marching"],
+    "level": 6,
+    "type": "class",
+    "class": "bard",
+    "text": "You learn the song of marching composition cantrip (1 action, 60-foot emanation, sustained up to 1 hour; 2 hours at 6th rank, 4 at 9th). You and your allies in the area Hustle without strain while you sustain it, and are then immune for a day. If an encounter begins during the song, you can roll Performance for initiative, and you and those allies get a +1 status bonus to that roll."
+  },
+  {
+    "id": "steady-spellcasting",
+    "label": "Steady Spellcasting",
+    "level": 6,
+    "type": "class",
+    "class": "bard",
+    "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+  },
+  {
+    "id": "accompany",
+    "label": "Accompany",
+    "level": 8,
+    "type": "class",
+    "class": "bard",
+    "text": "Reaction. Trigger: an ally 30 feet or less from you Casts a Spell. You lend your performance to their casting. Make a Performance check at the very high DC for the ally's level, and pay either 1 Focus Point (if the spell is a focus spell) or a spell slot ranked at least 1 above the spell's rank (if not). On a success, the ally does not pay the Focus Point or slot the spell would have cost them."
+  },
+  {
+    "id": "call-and-response",
+    "label": "Call and Response",
+    "level": 8,
+    "type": "class",
+    "class": "bard",
+    "traits": ["auditory", "spellshape"],
+    "text": "1 action. If your next action casts a composition cantrip that lasts 1 round, it becomes a call. One ally it affects can answer as a single action with the auditory and concentrate traits, which extends the spell by 1 round. Only one ally can answer a call, and answering an answer does nothing."
+  },
+  {
+    "id": "eclectic-skill",
+    "label": "Eclectic Skill",
+    "level": 8,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "polymath muse; master in Occultism",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "polymath"
+      },
+      "skill": {
+        "id": "occultism",
+        "rank": "master"
+      }
+    },
+    "text": "Your proficiency bonus to untrained skill checks is your level, which the sheet adds. You can attempt any skill check that normally needs training even while untrained. At legendary in Occultism you can also attempt checks that need expert."
+  },
+  {
+    "id": "fortissimo-composition",
+    "label": "Fortissimo Composition",
+    "spells": ["fortissimo-composition"],
+    "level": 8,
+    "type": "class",
+    "class": "bard",
+    "focusPoints": 1,
+    "prerequisites": {
+      "text": "maestro muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "maestro"
+      }
+    },
+    "text": "You learn the fortissimo composition spellshape focus spell (free action). If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets. A success raises the status bonus to +2 and a critical success to +3. On a failure the bonus stays +1 and the Focus Point is not spent."
+  },
+  {
+    "id": "know-it-all",
+    "label": "Know-It-All",
+    "level": 8,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "enigma muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "enigma"
+      }
+    },
+    "text": "A successful Recall Knowledge check gives you extra detail or context. On a critical success you get that, or you can ask one more follow-up question instead; the GM chooses which."
+  },
+  {
+    "id": "reflexive-courage",
+    "label": "Reflexive Courage",
+    "level": 8,
+    "type": "class",
+    "class": "bard",
+    "traits": ["auditory"],
+    "prerequisites": {
+      "text": "warrior muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "warrior"
+      }
+    },
+    "text": "Reaction. Trigger: a creature in your reach does any of these: uses an auditory effect, uses a manipulate action, uses a move action, makes a ranged attack, or moves out of a square as part of a move action. Requirement: you are affected by courageous anthem. You roar, and your courage lashes out: make a melee Strike against the creature. If you critically hit and the trigger was a manipulate action, that action is disrupted."
+  },
+  {
+    "id": "soulsight",
+    "label": "Soulsight",
+    "level": 8,
+    "type": "class",
+    "class": "bard",
+    "text": "You gain spiritsense, an imprecise sense that reaches 60 feet. It picks up the spirits of living creatures, most undead that have minds, haunts, and spirits sent out by spells such as project image or inhabiting an object that would otherwise be soulless. Bodies without a soul, constructs and ordinary objects stay hidden from it, and solid barriers block it. As with other imprecise senses, you still have to Seek to pinpoint an undetected creature."
+  },
+  {
+    "id": "annotate-composition",
+    "label": "Annotate Composition",
+    "level": 10,
+    "type": "class",
+    "class": "bard",
+    "traits": ["exploration", "linguistic"],
+    "text": "Spend 10 minutes and 1 Focus Point to write down a one-action composition on a special scroll. If it needs a Performance check, the GM rolls that in secret. You can add lingering or fortissimo composition to it if it can use them, for 1 more Focus Point even if the secret check fails. Anyone who reads the language can Activate the scroll (1 action, concentrate) to get the composition's effect as if they had cast it. It fades at your next daily preparations, or, while you hold the scroll, end it with a single action (concentrate). The Focus Points do not come back until it is used or fades."
+  },
+  {
+    "id": "courageous-assault",
+    "label": "Courageous Assault",
+    "level": 10,
+    "type": "class",
+    "class": "bard",
+    "traits": ["auditory", "spellshape"],
+    "prerequisites": {
+      "text": "warrior muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "warrior"
+      }
+    },
+    "text": "1 action. If your next action is to cast courageous anthem, one ally of yours who gets its bonus can use their reaction to make a melee Strike."
+  },
+  {
+    "id": "house-of-imaginary-walls",
+    "label": "House of Imaginary Walls",
+    "spells": ["house-of-imaginary-walls"],
+    "level": 10,
+    "type": "class",
+    "class": "bard",
+    "text": "You pick up the composition cantrip house of imaginary walls (1 action, 1 round). You mime an invisible wall, 10 feet by 10 feet, next to you within reach. It is solid, even to incorporeal creatures, unless they disbelieve it; you and your allies can choose to believe it. A creature that disbelieves is immune to the spell for 1 minute. It does not stop creatures that did not see the performance, or objects. AC 10, Hardness twice the spell's rank, HP four times its rank."
+  },
+  {
+    "id": "deathward-ode",
+    "label": "Deathward Ode",
+    "spells": ["deathward-ode"],
+    "level": 10,
+    "type": "class",
+    "class": "bard",
+    "focusPoints": 1,
+    "text": "You learn a composition focus spell that holds off death (reaction, range 60 feet). Trigger: a creature's dying value would reach the number at which it dies. Its dying value stays 1 below that number instead. It does not help against effects that kill without raising dying, such as disintegrate or death effects."
+  },
+  {
+    "id": "quickened-casting",
+    "label": "Quickened Casting",
+    "level": 10,
+    "type": "class",
+    "class": "bard",
+    "traits": ["spellshape"],
+    "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
+  },
+  {
+    "id": "symphony-of-the-unfettered-heart",
+    "label": "Symphony of the Unfettered Heart",
+    "spells": ["symphony-of-the-unfettered-heart"],
+    "level": 10,
+    "type": "class",
+    "class": "bard",
+    "focusPoints": 1,
+    "text": "You gain the focus spell symphony of the unfettered heart, a composition (2 actions, range 30 feet, you or an ally). Roll Performance to counteract an effect that gives the target grabbed, immobilized, paralyzed, restrained, slowed or stunned, against the counteract DC of the effect's source (the Escape DC for grabbed, for example). On a failure you can't target that effect on that creature for a day. At 9th rank you can target up to four creatures."
+  },
+  {
+    "id": "unusual-composition",
+    "label": "Unusual Composition",
+    "level": 10,
+    "type": "class",
+    "class": "bard",
+    "traits": ["spellshape"],
+    "prerequisites": {
+      "text": "polymath muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "polymath"
+      }
+    },
+    "text": "1 action. If your next action casts an auditory or visual composition, it can reach any creature that can witness it through any sense, special senses like tremorsense included. You can leave out any senses you choose."
+  },
+  {
+    "id": "eclectic-polymath",
+    "label": "Eclectic Polymath",
+    "level": 12,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "Esoteric Polymath",
+      "feat": "esoteric-polymath"
+    },
+    "text": "When Esoteric Polymath added a spell to your repertoire for the day, you can keep it at your next daily preparations by giving up another spell of the same rank from your repertoire."
+  },
+  {
+    "id": "enigmas-knowledge",
+    "label": "Enigma's Knowledge",
+    "level": 12,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "Assured Knowledge",
+      "feat": "assured-knowledge"
+    },
+    "text": "You get the benefits of Automatic Knowledge with every skill you can use to Recall Knowledge. As with that feat, you can use it only once per round."
+  },
+  {
+    "id": "inspirational-focus",
+    "label": "Inspirational Focus",
+    "level": 12,
+    "type": "class",
+    "class": "bard",
+    "text": "Whenever you Refocus, you regain your whole focus pool. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
+  },
+  {
+    "id": "reverberate",
+    "label": "Reverberate",
+    "level": 12,
+    "type": "class",
+    "class": "bard",
+    "text": "Reaction. Trigger: sonic damage is about to hit you from a creature or hazard. You bend the sound back along its path. Roll Performance against the creature's Will DC or the hazard's Fortitude DC (a spell's caster uses the spell DC if that is lower). Critical success: reduce the damage by up to 4 times your level, and the source takes that much sonic damage. Success: the same, but reduce it by up to twice your level. Critical failure: you take twice the triggering damage."
+  },
+  {
+    "id": "shared-assault",
+    "label": "Shared Assault",
+    "level": 12,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "Courageous Assault",
+      "feat": "courageous-assault"
+    },
+    "text": "When the ally you chose for Courageous Assault gets a critical success on the Strike it grants, another ally affected by your courageous anthem can use their reaction to make a melee Strike. It does not pass to a third ally, even on a critical success."
+  },
+  {
+    "id": "allegro",
+    "label": "Allegro",
+    "spells": ["allegro"],
+    "level": 14,
+    "type": "class",
+    "class": "bard",
+    "text": "You learn the allegro composition cantrip (1 action, range 30 feet, one ally, 1 round). The ally becomes quickened and can use the extra action to Strike, Stride or Step."
+  },
+  {
+    "id": "earworm",
+    "label": "Earworm",
+    "level": 14,
+    "type": "class",
+    "class": "bard",
+    "traits": ["exploration"],
+    "text": "To plant it, spend 10 minutes on a repeated melody, chant, speech or run of gestures built around a composition cantrip you pick; the activity takes the traits that fit the performance. Every ally who sees or hears you has the earworm planted. Later, as a free action, roll Performance against the highest Will DC among the earworm's targets present. A success casts the cantrip on every one of those allies who can perceive you; a failure loses the earworm. You can't modify it with free-action spells such as lingering or fortissimo composition. It fades once triggered, when you plant another, or at your next daily preparations."
+  },
+  {
+    "id": "soothing-ballad",
+    "label": "Soothing Ballad",
+    "spells": ["soothing-ballad"],
+    "level": 14,
+    "type": "class",
+    "class": "bard",
+    "focusPoints": 1,
+    "text": "You learn the soothing ballad composition, a focus spell (2 actions, range 30 feet, you and up to 9 allies). Choose one effect: counteract fear effects on the targets, counteract effects that paralyze them, or restore 7d8 Hit Points, with 1d8 more for each rank above its first."
+  },
+  {
+    "id": "triumphant-inspiration",
+    "label": "Triumphant Inspiration",
+    "level": 14,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "warrior muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "warrior"
+      }
+    },
+    "text": "Free action. Trigger: you score a critical hit against a foe with a melee weapon Strike or an unarmed melee attack. Shouting in triumph, you can cast any composition cantrip you know that usually costs a single action."
+  },
+  {
+    "id": "true-hypercognition",
+    "label": "True Hypercognition",
+    "level": 14,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "enigma muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "enigma"
+      }
+    },
+    "text": "1 action. You use up to five Recall Knowledge actions at once. Abilities or free actions that trigger when you Recall Knowledge don't apply to these."
+  },
+  {
+    "id": "vigorous-anthem",
+    "label": "Vigorous Anthem",
+    "level": 14,
+    "type": "class",
+    "class": "bard",
+    "traits": ["auditory", "spellshape"],
+    "text": "1 action. If your next action is to cast courageous anthem, you and every ally it affects gain temporary Hit Points equal to 3 + your Charisma modifier for 1 minute."
+  },
+  {
+    "id": "courageous-onslaught",
+    "label": "Courageous Onslaught",
+    "level": 16,
+    "type": "class",
+    "class": "bard",
+    "traits": ["auditory", "spellshape"],
+    "prerequisites": {
+      "text": "Courageous Advance, Courageous Assault",
+      "feat": ["courageous-advance", "courageous-assault"]
+    },
+    "text": "1 action. If your next action casts courageous anthem, pick one ally who gets its status bonus; that ally can spend a reaction right away to Stride, then make a melee Strike."
+  },
+  {
+    "id": "effortless-concentration",
+    "label": "Effortless Concentration",
+    "level": 16,
+    "type": "class",
+    "class": "bard",
+    "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+  },
+  {
+    "id": "resounding-finale",
+    "label": "Resounding Finale",
+    "level": 16,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "maestro muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "maestro"
+      }
+    },
+    "text": "Reaction. Trigger: sonic damage is about to hit you or an ally who is benefiting from your composition. Your composition ends at once, and every ally who benefited from it gets resistance to the triggering sonic damage equal to twice the composition's rank."
+  },
+  {
+    "id": "studious-capacity",
+    "label": "Studious Capacity",
+    "level": 16,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "enigma muse; legendary in Occultism",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "enigma"
+      },
+      "skill": {
+        "id": "occultism",
+        "rank": "legendary"
+      }
+    },
+    "text": "Once per day you can cast a spell even though you have no slot left of its rank. It cannot be a spell of your highest rank."
+  },
+  {
+    "id": "all-in-my-head",
+    "label": "All in my Head",
+    "level": 18,
+    "type": "class",
+    "class": "bard",
+    "traits": ["illusion", "mental"],
+    "text": "Reaction. Trigger: a Strike or spell that lacks the death trait and does not kill outright (as disintegrate does) is about to damage you. You talk yourself into believing the damage is imagined. It becomes mental damage, and the effect gains the nonlethal trait. A creature immune to mental effects or to mental damage can't use it."
+  },
+  {
+    "id": "deep-lore",
+    "label": "Deep Lore",
+    "level": 18,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "enigma muse; legendary in Occultism",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "enigma"
+      },
+      "skill": {
+        "id": "occultism",
+        "rank": "legendary"
+      }
+    },
+    "text": "Your repertoire is far wider than most. Add one spell of each rank you can cast to it."
+  },
+  {
+    "id": "discordant-voice",
+    "label": "Discordant Voice",
+    "level": 18,
+    "type": "class",
+    "class": "bard",
+    "traits": ["sonic"],
+    "prerequisites": {
+      "text": "courageous anthem"
+    },
+    "text": "Your courageous anthem turns to a harsh shriek that charges your allies' blows. While they are affected by it, their weapon Strikes and unarmed attacks deal an extra 1d6 sonic damage."
+  },
+  {
+    "id": "eternal-composition",
+    "label": "Eternal Composition",
+    "level": 18,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "maestro muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "maestro"
+      }
+    },
+    "text": "You are permanently quickened, and the extra action can only go to casting a composition cantrip that takes 1 action. In exploration you can declare that you are performing such a cantrip under any exploration tactic. At the start of an encounter, before your first turn, it already counts as active, just as though you had cast it on your last turn."
+  },
+  {
+    "id": "impossible-polymath",
+    "label": "Impossible Polymath",
+    "level": 18,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "trained in Arcana, Nature or Religion; Esoteric Polymath",
+      "feat": "esoteric-polymath"
+    },
+    "text": "Your book from Esoteric Polymath can hold spells of other traditions, each tied to a skill: arcane spells if you are trained in Arcana, primal spells if trained in Nature, divine spells if trained in Religion. Each day you can bring one of these into your repertoire as an occult spell through Esoteric Polymath, but you can't keep any of them past your next preparation, even with Eclectic Polymath."
+  },
+  {
+    "id": "fatal-aria",
+    "label": "Fatal Aria",
+    "spells": ["fatal-aria"],
+    "level": 20,
+    "type": "class",
+    "class": "bard",
+    "focusPoints": 1,
+    "text": "You learn the fatal aria composition, a focus spell (1 action, range 30 feet, one creature, which is then immune for 1 minute). Target of 16th level or lower: it dies. Target of 17th level: it dies if it has 50 Hit Points or fewer, otherwise it drops to 0 Hit Points and is dying 1. Target of 18th level or higher: it takes 50 damage, and dies if that brings it to 0 Hit Points."
+  },
+  {
+    "id": "perfect-encore",
+    "label": "Perfect Encore",
+    "level": 20,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "magnum opus"
+    },
+    "grants": {
+      "sets": {
+        "slots_10_max": 2
+      }
+    },
+    "text": "You gain one more 10th-rank spell slot, which the sheet adds."
+  },
+  {
+    "id": "enrapturing-refrain",
+    "label": "Enrapturing Refrain",
+    "spells": ["enrapturing-refrain"],
+    "level": 20,
+    "type": "class",
+    "class": "bard",
+    "focusPoints": 1,
+    "text": "You learn a composition focus spell that draws listeners to you (2 actions; incapacitation, mental, sonic; 5-foot emanation, 1 minute). Each creature in the area makes a Will save when you cast it or first enters, then is immune for a day. Once a turn you can Sustain it to widen the area by 5 feet; you can also Dismiss it. Critical success: unaffected. Success: fascinated with you. Failure: fascinated, and it spends its actions walking toward you and praising you; a hostile act against it ends this. Critical failure: it becomes your controlled minion until a hostile act is used against it or you order it to do something that harms it."
+  },
+  {
+    "id": "symphony-of-the-muse",
+    "label": "Symphony of the Muse",
+    "level": 20,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "Harmonize",
+      "feat": "harmonize"
+    },
+    "text": "You weave many performances into one symphony. You are no longer limited to one composition each turn or one at a time: when you cast a new composition, the earlier ones keep going for the rest of their durations."
+  },
+  {
+    "id": "ultimate-polymath",
+    "label": "Ultimate Polymath",
+    "level": 20,
+    "type": "class",
+    "class": "bard",
+    "prerequisites": {
+      "text": "polymath muse",
+      "subclass": {
+        "field": "bard_muse",
+        "is": "polymath"
+      }
+    },
+    "text": "Every spell in your repertoire is a signature spell for you."
+  }
+]

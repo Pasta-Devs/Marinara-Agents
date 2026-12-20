@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import { resolveObjectURL } from "node:buffer";
 import { createHash } from "node:crypto";
-import fsPromises from "node:fs/promises";
-import { syncBuiltinESMExports } from "node:module";
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, lstat, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, readFile, readdir, rename, rm, symlink, lstat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -13,6 +11,7 @@ import {
   disposeForgeBannerAnimation,
 } from "../packages/gacha-forge/src/animation-client.mjs";
 import { forgeAnimationEnglish, forgeAnimationFields } from "../packages/gacha-forge/src/animation-en.mjs";
+import { collectWebRoutes, createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
 const directory = await mkdtemp(join(tmpdir(), "forge-animation-"));
 const bytes = await readFile(new URL("./fixtures/gacha-banner-loop.mp4", import.meta.url));
@@ -35,22 +34,8 @@ const meta = {
   art: "/api/global-gallery/file/art.png",
 };
 const body = { runId: "world", banner: "char-featured" };
-const reply = () => ({
-  status: 200,
-  headers: {},
-  code(value) {
-    this.status = value;
-    return this;
-  },
-  header(key, value) {
-    this.headers[key] = value;
-    return this;
-  },
-  send(value) {
-    this.body = value;
-    return this;
-  },
-});
+const clipRequest = (method = "GET") =>
+  new Request("http://localhost/api/gacha-forge/banner-animation/file", { method });
 const collect = async (response) => {
   if (!response.body) return Buffer.alloc(0);
   const chunks = [];
@@ -60,6 +45,16 @@ const collect = async (response) => {
 try {
   const dataDir = join(directory, "normal");
   await mkdir(dataDir);
+  const animationFolder = join(packageFilesRoot(dataDir), "banner-animations");
+  // Every service here shares one package folder. A case sets hooks.<method> to hold or fail a call to the store.
+  const store = createPackageFiles(dataDir),
+    hooks = {};
+  const files = Object.fromEntries(
+    Object.entries(store).map(([name, method]) => [
+      name,
+      (...args) => (hooks[name] ? hooks[name](method, ...args) : method(...args)),
+    ]),
+  );
   const pending = deferred(),
     started = deferred(),
     calls = [];
@@ -75,7 +70,7 @@ try {
       },
     },
   };
-  const service = createForgeBannerAnimations({ dataDir, runtime, readBanner: async () => meta });
+  const service = createForgeBannerAnimations({ files, runtime, readBanner: async () => meta });
   for (const invalid of [
     { ...body, banner: "portrait" },
     { ...body, galleryImageId: "not-owned" },
@@ -96,7 +91,7 @@ try {
   assert.match(calls[0].prompt, /last frame/);
   let restartedCalls = 0;
   const restarted = createForgeBannerAnimations({
-    dataDir,
+    files,
     runtime: {
       ...runtime,
       integrations: {
@@ -122,7 +117,7 @@ try {
     resumeMiss = deferred();
   let racingCalls = 0;
   const racing = createForgeBannerAnimations({
-    dataDir,
+    files,
     readBanner: async () => meta,
     runtime: {
       logger: log,
@@ -138,21 +133,16 @@ try {
     },
   });
   const racingBody = { runId: "racing-world", banner: "char-standard" };
-  const originalLstat = fsPromises.lstat;
   let heldMiss = false;
-  fsPromises.lstat = async (path, ...options) => {
-    try {
-      return await originalLstat(path, ...options);
-    } catch (error) {
-      if (!heldMiss && String(path).includes(digest("racing-world")) && String(path).endsWith(".mp4")) {
-        heldMiss = true;
-        missCaptured.resolve();
-        await resumeMiss.promise;
-      }
-      throw error;
+  hooks.stat = async (stat, path) => {
+    const found = await stat(path);
+    if (!found && !heldMiss && path.includes(digest("racing-world")) && path.endsWith(".mp4")) {
+      heldMiss = true;
+      missCaptured.resolve();
+      await resumeMiss.promise;
     }
+    return found;
   };
-  syncBuiltinESMExports();
   try {
     const racingFirst = racing.generate(racingBody);
     await missCaptured.promise;
@@ -164,8 +154,7 @@ try {
     assert.equal((await racing.generate(racingBody)).cached, true);
     assert.equal(racingCalls, 1, "concurrent cache preparation and completed-job reuse cannot repurchase a clip");
   } finally {
-    fsPromises.lstat = originalLstat;
-    syncBuiltinESMExports();
+    delete hooks.stat;
   }
   pending.resolve(video);
   const result = await first;
@@ -178,7 +167,7 @@ try {
   let recoveryCalls = 0;
   let recoveryProvider = async () => video;
   const recoveryOptions = {
-    dataDir,
+    files,
     readBanner: async () => meta,
     runtime: {
       logger: log,
@@ -204,10 +193,10 @@ try {
   );
   assert.equal(recoveryCalls, 2);
   const originalParams = originalClip.animation.url.split("/").slice(-2);
-  const originalResponse = await recovery.serve(
-    { params: { world: originalParams[0], filename: originalParams[1] }, headers: {} },
-    reply(),
-  );
+  const originalResponse = await recovery.serve(clipRequest(), {
+    world: originalParams[0],
+    filename: originalParams[1],
+  });
   assert.deepEqual(await collect(originalResponse), bytes, "failed replacement preserves the previous media bytes");
   assert.equal(
     (await createForgeBannerAnimations(recoveryOptions).generate(recoveryBody)).animation.url,
@@ -233,12 +222,7 @@ try {
   );
   const replacementParams = replaced.animation.url.split("/").slice(-2);
   assert.deepEqual(
-    await collect(
-      await recovery.serve(
-        { params: { world: replacementParams[0], filename: replacementParams[1] }, headers: {} },
-        reply(),
-      ),
-    ),
+    await collect(await recovery.serve(clipRequest(), { world: replacementParams[0], filename: replacementParams[1] })),
     replacement,
   );
   assert.equal(
@@ -247,13 +231,7 @@ try {
     "restart reuses the successfully published replacement",
   );
   assert.equal(recoveryCalls, 3);
-  const recoveryFolder = join(
-    dataDir,
-    "capability-package-data",
-    "gacha-forge",
-    "banner-animations",
-    digest(recoveryBody.runId),
-  );
+  const recoveryFolder = join(animationFolder, digest(recoveryBody.runId));
   await assert.rejects(
     readFile(join(recoveryFolder, originalParams[1])),
     { code: "ENOENT" },
@@ -266,18 +244,9 @@ try {
   const legacyBody = { ...recoveryBody, runId: "legacy-clip-world" };
   recoveryProvider = async () => video;
   const legacy = await recovery.generate(legacyBody);
-  const legacyFolder = join(
-    dataDir,
-    "capability-package-data",
-    "gacha-forge",
-    "banner-animations",
-    digest(legacyBody.runId),
-  );
+  const legacyFolder = join(animationFolder, digest(legacyBody.runId));
   const legacyFilename = `${legacy.animation.key}.mp4`;
-  await fsPromises.rename(
-    join(legacyFolder, legacy.animation.url.split("/").at(-1)),
-    join(legacyFolder, legacyFilename),
-  );
+  await rename(join(legacyFolder, legacy.animation.url.split("/").at(-1)), join(legacyFolder, legacyFilename));
   await rm(join(legacyFolder, `${legacy.animation.key}.json`));
   const legacyCalls = recoveryCalls;
   assert.equal(
@@ -299,7 +268,7 @@ try {
     const shared = createForgeBannerAnimations(recoveryOptions);
     const first = await shared.generate(request);
     const other = await shared.generate({ ...request, banner: "wpn-featured" });
-    const folder = join(dataDir, "capability-package-data", "gacha-forge", "banner-animations", digest(request.runId));
+    const folder = join(animationFolder, digest(request.runId));
     const previous = join(folder, first.animation.url.split("/").at(-1));
     const mediaKey = first.animation.url.split("/").at(-1).slice(0, -4);
     await writeFile(join(folder, `${other.animation.key}.json`), JSON.stringify({ state, mediaKey }));
@@ -318,18 +287,12 @@ try {
       recoveryProvider = async () => ({ ...video, base64: nextBytes.toString("base64") });
       await recovery.generate({ ...request, banner: "wpn-featured" });
     }
-    const folder = join(dataDir, "capability-package-data", "gacha-forge", "banner-animations", digest(request.runId));
-    const originalRename = fsPromises.rename;
-    fsPromises.rename = async (from, ...args) => {
-      if (
-        String(from).includes(digest(request.runId)) &&
-        String(from).endsWith(".status.tmp") &&
-        JSON.parse(await readFile(from, "utf8")).state === "ready"
-      )
+    const folder = join(animationFolder, digest(request.runId));
+    hooks.write = async (write, path, data) => {
+      if (path.includes(digest(request.runId)) && path.endsWith(".json") && JSON.parse(data).state === "ready")
         throw new Error("fixture ready-marker commit refused");
-      return originalRename(from, ...args);
+      return write(path, data);
     };
-    syncBuiltinESMExports();
     recoveryProvider = async () => ({ ...video, base64: nextBytes.toString("base64") });
     try {
       assert.equal((await recovery.generate({ ...request, retry: true })).ok, false);
@@ -353,29 +316,19 @@ try {
           `${failure} media remains referenced after a failed marker commit`,
         );
     } finally {
-      fsPromises.rename = originalRename;
-      syncBuiltinESMExports();
+      delete hooks.write;
     }
   }
   {
     const request = { ...body, runId: "retire-unlink-is-best-effort" };
     recoveryProvider = async () => video;
     const old = await recovery.generate(request);
-    const previous = join(
-      dataDir,
-      "capability-package-data",
-      "gacha-forge",
-      "banner-animations",
-      digest(request.runId),
-      old.animation.url.split("/").at(-1),
-    );
-    const originalUnlink = fsPromises.unlink;
-    fsPromises.unlink = async (path, ...args) => {
-      if (String(path).includes(digest(request.runId)) && String(path).endsWith(old.animation.url.split("/").at(-1)))
-        throw new Error("fixture unlink refused");
-      return originalUnlink(path, ...args);
+    const previous = join(animationFolder, digest(request.runId), old.animation.url.split("/").at(-1));
+    hooks.remove = async (remove, path) => {
+      if (path.includes(digest(request.runId)) && path.endsWith(old.animation.url.split("/").at(-1)))
+        throw new Error("fixture removal refused");
+      return remove(path);
     };
-    syncBuiltinESMExports();
     recoveryProvider = async () => ({ ...video, base64: replacement.toString("base64") });
     try {
       const published = await recovery.generate({ ...request, retry: true });
@@ -389,8 +342,7 @@ try {
       assert.equal((await recovery.generate(request)).animation.url, published.animation.url);
       assert.equal(recoveryCalls, callsBefore, "cleanup failure cannot purchase another generation");
     } finally {
-      fsPromises.unlink = originalUnlink;
-      syncBuiltinESMExports();
+      delete hooks.remove;
     }
   }
   for (const format of [
@@ -411,13 +363,7 @@ try {
       const request = { ...body, runId: `legacy-reference-${format}-${legacyReference}` };
       recoveryProvider = async () => video;
       const old = await recovery.generate(request);
-      const folder = join(
-        dataDir,
-        "capability-package-data",
-        "gacha-forge",
-        "banner-animations",
-        digest(request.runId),
-      );
+      const folder = join(animationFolder, digest(request.runId));
       const previousKey = old.animation.url.split("/").at(-1).slice(0, -4);
       const stem = legacyReference ? previousKey : digest("unrelated-legacy-marker");
       const alternate = digest("alternate-clip");
@@ -446,17 +392,14 @@ try {
       else
         await assert.rejects(readFile(previousFile), { code: "ENOENT" }, `${format} does not retain an unrelated clip`);
       const [world, filename] = fresh.animation.url.split("/").slice(-2);
-      assert.deepEqual(
-        await collect(await recovery.serve({ params: { world, filename }, headers: {} }, reply())),
-        replacement,
-      );
+      assert.deepEqual(await collect(await recovery.serve(clipRequest(), { world, filename })), replacement);
     }
   }
   {
     const request = { ...body, runId: "coercible-current-marker" };
     recoveryProvider = async () => video;
     const old = await recovery.generate(request);
-    const folder = join(dataDir, "capability-package-data", "gacha-forge", "banner-animations", digest(request.runId));
+    const folder = join(animationFolder, digest(request.runId));
     await writeFile(join(folder, `${old.animation.key}.json`), JSON.stringify({ mediaKey: [digest(bytes)] }));
     assert.equal((await recovery.generate(request)).animation.url, old.animation.url);
     const identical = await recovery.generate({ ...request, retry: true });
@@ -471,7 +414,7 @@ try {
     const request = { ...body, runId: `retirement-${guard}` };
     recoveryProvider = async () => video;
     const old = await recovery.generate(request);
-    const folder = join(dataDir, "capability-package-data", "gacha-forge", "banner-animations", digest(request.runId));
+    const folder = join(animationFolder, digest(request.runId));
     if (guard === "scan-ceiling") {
       for (let index = 0; index < 513; index += 1) await writeFile(join(folder, `unrelated-${index}`), "");
     } else if (guard === "directory-marker") await mkdir(join(folder, `${digest(guard)}.json`));
@@ -482,33 +425,35 @@ try {
     } else await writeFile(join(folder, `${digest(guard)}.json`), " ".repeat(4097));
     recoveryProvider = async () => ({ ...video, base64: replacement.toString("base64") });
     assert.equal((await recovery.generate({ ...request, retry: true })).ok, true);
-    assert.deepEqual(
-      await readFile(join(folder, old.animation.url.split("/").at(-1))),
-      bytes,
-      `${guard} conservatively retains previous media without failing publication`,
-    );
+    const previous = join(folder, old.animation.url.split("/").at(-1));
+    if (guard === "oversized-marker" || guard === "scan-ceiling")
+      assert.deepEqual(
+        await readFile(previous),
+        bytes,
+        `${guard} conservatively retains previous media without failing publication`,
+      );
+    // The package file store lists only files, so a folder or a link named like a marker is never read as one.
+    else await assert.rejects(readFile(previous), { code: "ENOENT" }, `${guard} is not a marker`);
   }
+  assert.equal(await readFile(join(directory, "retirement-marker-sentinel.json"), "utf8"), "outside sentinel");
   const [world, filename] = result.animation.url.split("/").slice(-2);
-  for (const [range, expected] of [
-    ["bytes=0-1", bytes.subarray(0, 2)],
-    ["bytes=-5", bytes.subarray(-5)],
-    ["bytes=5-", bytes.subarray(5)],
-  ]) {
-    const response = await service.serve({ params: { world, filename }, headers: { range }, method: "GET" }, reply());
-    assert.equal(response.status, 206);
-    assert.deepEqual(await collect(response), expected);
-    assert.equal(response.headers["Content-Type"], "video/mp4");
-    assert.equal(response.headers["X-Content-Type-Options"], "nosniff");
-  }
-  for (const range of ["bytes=999999-", "bytes=2-1", "bytes=0-1,3-4", "bytes=-0", "bytes=-"]) {
-    const response = await service.serve({ params: { world, filename }, headers: { range }, method: "GET" }, reply());
-    assert.equal(response.status, 416);
-    assert.equal(response.headers["Content-Range"], `bytes */${bytes.length}`);
-  }
-  const head = await service.serve({ params: { world, filename }, headers: {}, method: "HEAD" }, reply());
-  assert.equal(head.body, undefined);
-  assert.equal(head.headers["Content-Length"], bytes.length);
-  assert.equal((await service.serve({ params: { world: "..", filename }, headers: {} }, reply())).status, 404);
+  // The Engine's files.serve answers ranges and conditional requests; Gacha Forge only picks the file and its headers.
+  const clip = await service.serve(clipRequest(), { world, filename });
+  assert.equal(clip.status, 200);
+  assert.equal(clip.headers.get("Content-Type"), "video/mp4");
+  assert.equal(clip.headers.get("Cache-Control"), "private, max-age=31536000, immutable");
+  assert.deepEqual(await collect(clip), bytes);
+  const head = await service.serve(clipRequest("HEAD"), { world, filename });
+  assert.equal(head.body, null);
+  assert.equal(head.headers.get("Content-Length"), String(bytes.length));
+  for (const params of [
+    { world: "..", filename },
+    { world, filename: "../escape.mp4" },
+    { world, filename: filename.replace(".mp4", ".json") },
+    { world: digest("missing-world"), filename },
+    {},
+  ])
+    assert.equal((await service.serve(clipRequest(), params)).status, 404);
   meta.identity = "banner:f2";
   const rotated = await restarted.generate(body);
   assert.equal(rotated.ok, true);
@@ -518,7 +463,7 @@ try {
   let failures = 0;
   const failedBody = { runId: "failure-world", banner: "char-standard" };
   const failService = createForgeBannerAnimations({
-    dataDir,
+    files,
     readBanner: async () => meta,
     runtime: {
       logger: log,
@@ -541,7 +486,7 @@ try {
   let setupCalls = 0,
     setupCorrected = false;
   const setupOptions = {
-    dataDir,
+    files,
     readBanner: async () => meta,
     runtime: {
       logger: log,
@@ -577,13 +522,7 @@ try {
     retry: true,
   });
   assert.equal(setupCalls, 1, "reopening replays the safe setup reason without contacting the provider");
-  const setupFolder = join(
-      dataDir,
-      "capability-package-data",
-      "gacha-forge",
-      "banner-animations",
-      digest(setupBody.runId),
-    ),
+  const setupFolder = join(animationFolder, digest(setupBody.runId)),
     setupStatus = join(
       setupFolder,
       (await readdir(setupFolder)).find((name) => name.endsWith(".json")),
@@ -633,13 +572,7 @@ try {
   });
   const statusJob = statusService.generate(statusBody);
   await statusReady.promise;
-  const statusFolder = join(
-      dataDir,
-      "capability-package-data",
-      "gacha-forge",
-      "banner-animations",
-      digest(statusBody.runId),
-    ),
+  const statusFolder = join(animationFolder, digest(statusBody.runId)),
     statusPath = join(
       statusFolder,
       (await readdir(statusFolder)).find((name) => name.endsWith(".json")),
@@ -649,21 +582,17 @@ try {
   await rm(statusPath);
   await symlink(outsideStatus, statusPath);
   statusFailure.reject(new Error("Seedance first frame reference URL must be public HTTPS. SECRET_PROVIDER_DETAIL"));
-  assert.equal((await statusJob).reason, "seedance-reference-setup");
+  // The package file store refuses to write through a link, so the failed status cannot be saved.
+  assert.equal((await statusJob).reason, "storage");
   assert.equal(
     await readFile(outsideStatus, "utf8"),
     "keep outside bytes",
-    "atomic marker replacement never follows a symlink",
+    "a status marker that became a link is never followed",
   );
-  assert.equal((await lstat(statusPath)).isSymbolicLink(), false);
-  assert.deepEqual(JSON.parse(await readFile(statusPath, "utf8")), {
-    state: "failed",
-    reason: "seedance-reference-setup",
-  });
+  assert.equal((await lstat(statusPath)).isSymbolicLink(), true);
 
   const statusWriteHeld = deferred(),
     releaseStatusWrite = deferred(),
-    statusOriginalWrite = fsPromises.writeFile,
     deletedStatusBody = { runId: "deleted-status-world", banner: "char-standard" };
   const deletedStatus = createForgeBannerAnimations({
     ...setupOptions,
@@ -678,14 +607,17 @@ try {
       },
     },
   });
-  fsPromises.writeFile = async (path, ...options) => {
-    if (String(path).includes(digest(deletedStatusBody.runId)) && String(path).endsWith(".status.tmp")) {
+  hooks.write = async (write, path, data) => {
+    if (
+      path.includes(digest(deletedStatusBody.runId)) &&
+      path.endsWith(".json") &&
+      JSON.parse(data).state === "failed"
+    ) {
       statusWriteHeld.resolve();
       await releaseStatusWrite.promise;
     }
-    return statusOriginalWrite(path, ...options);
+    return write(path, data);
   };
-  syncBuiltinESMExports();
   try {
     const failingStatusJob = deletedStatus.generate(deletedStatusBody);
     await statusWriteHeld.promise;
@@ -693,20 +625,14 @@ try {
     releaseStatusWrite.resolve();
     await removal;
     assert.equal((await failingStatusJob).error, "not-found");
-    await assert.rejects(
-      lstat(
-        join(dataDir, "capability-package-data", "gacha-forge", "banner-animations", digest(deletedStatusBody.runId)),
-      ),
-      { code: "ENOENT" },
-    );
+    await assert.rejects(lstat(join(animationFolder, digest(deletedStatusBody.runId))), { code: "ENOENT" });
   } finally {
-    fsPromises.writeFile = statusOriginalWrite;
-    syncBuiltinESMExports();
+    delete hooks.write;
   }
   const late = deferred(),
     lateStarted = deferred();
   const deleting = createForgeBannerAnimations({
-    dataDir,
+    files,
     readBanner: async () => meta,
     runtime: {
       logger: log,
@@ -725,10 +651,7 @@ try {
   await deleting.removeWorld("deleted-world");
   late.resolve(video);
   assert.equal((await lateJob).ok, false);
-  await assert.rejects(
-    lstat(join(dataDir, "capability-package-data", "gacha-forge", "banner-animations", digest("deleted-world"))),
-    { code: "ENOENT" },
-  );
+  await assert.rejects(lstat(join(animationFolder, digest("deleted-world"))), { code: "ENOENT" });
 
   // A restored document may legitimately reuse its old world ID without restarting the package.
   for (const oldFinishesFirst of [true, false]) {
@@ -740,7 +663,7 @@ try {
       requests = [];
     let authoritativeBanner = meta;
     const restored = createForgeBannerAnimations({
-      dataDir,
+      files,
       readBanner: async () => authoritativeBanner,
       runtime: {
         logger: log,
@@ -787,7 +710,7 @@ try {
     }
     assert.equal((await restored.generate(request)).cached, true, "late cleanup cannot erase restored files");
     const [world, filename] = result.animation.url.split("/").slice(-2);
-    assert.deepEqual(await collect(await restored.serve({ params: { world, filename }, headers: {} }, reply())), bytes);
+    assert.deepEqual(await collect(await restored.serve(clipRequest(), { world, filename })), bytes);
     restored.dispose();
   }
 
@@ -796,7 +719,7 @@ try {
   let reads = 0,
     readProviderCalls = 0;
   const reading = createForgeBannerAnimations({
-    dataDir,
+    files,
     readBanner: async () => {
       if (++reads === 1) {
         readHeld.resolve();
@@ -828,12 +751,11 @@ try {
 
   const prepareHeld = deferred(),
     releasePrepare = deferred(),
-    originalWrite = fsPromises.writeFile,
     prepareBody = { runId: "deleted-during-preparation", banner: "char-standard" };
   let prepareCalls = 0,
     heldPreparation = false;
   const preparing = createForgeBannerAnimations({
-    dataDir,
+    files,
     readBanner: async () => meta,
     runtime: {
       logger: log,
@@ -847,15 +769,14 @@ try {
       },
     },
   });
-  fsPromises.writeFile = async (path, ...options) => {
-    if (!heldPreparation && String(path).includes(digest(prepareBody.runId)) && String(path).endsWith(".json")) {
+  hooks.write = async (write, path, data) => {
+    if (!heldPreparation && path.includes(digest(prepareBody.runId)) && path.endsWith(".json")) {
       heldPreparation = true;
       prepareHeld.resolve();
       await releasePrepare.promise;
     }
-    return originalWrite(path, ...options);
+    return write(path, data);
   };
-  syncBuiltinESMExports();
   try {
     const oldPreparation = preparing.generate(prepareBody);
     await prepareHeld.promise;
@@ -864,31 +785,20 @@ try {
     await deletion;
     assert.equal((await oldPreparation).error, "not-found");
     assert.equal(prepareCalls, 0, "a superseded preparation must never dispatch a provider request");
-    await assert.rejects(
-      lstat(join(dataDir, "capability-package-data", "gacha-forge", "banner-animations", digest(prepareBody.runId))),
-      { code: "ENOENT" },
-    );
+    await assert.rejects(lstat(join(animationFolder, digest(prepareBody.runId))), { code: "ENOENT" });
     assert.equal((await preparing.generate(prepareBody)).ok, true);
     assert.equal(prepareCalls, 1);
   } finally {
-    fsPromises.writeFile = originalWrite;
-    syncBuiltinESMExports();
+    delete hooks.write;
   }
 
   const cleanupHeld = deferred(),
     releaseCleanup = deferred(),
-    originalRm = fsPromises.rm,
     cleanupBody = { runId: "restored-during-cleanup", banner: "char-standard" },
-    cleanupFolder = join(
-      dataDir,
-      "capability-package-data",
-      "gacha-forge",
-      "banner-animations",
-      digest(cleanupBody.runId),
-    );
+    cleanupFolder = `banner-animations/${digest(cleanupBody.runId)}`;
   let cleanupCalls = 0;
   const cleaning = createForgeBannerAnimations({
-    dataDir,
+    files,
     readBanner: async () => meta,
     runtime: {
       logger: log,
@@ -903,15 +813,13 @@ try {
     },
   });
   assert.equal((await cleaning.generate(cleanupBody)).ok, true);
-  const canonicalCleanupFolder = await fsPromises.realpath(cleanupFolder);
-  fsPromises.rm = async (path, ...options) => {
-    if (String(path) === canonicalCleanupFolder) {
+  hooks.remove = async (remove, path) => {
+    if (path === cleanupFolder) {
       cleanupHeld.resolve();
       await releaseCleanup.promise;
     }
-    return originalRm(path, ...options);
+    return remove(path);
   };
-  syncBuiltinESMExports();
   try {
     const deletion = cleaning.removeWorld(cleanupBody.runId);
     await cleanupHeld.promise;
@@ -924,8 +832,7 @@ try {
     assert.equal(cleanupCalls, 2);
     assert.equal((await cleaning.generate(cleanupBody)).cached, true);
   } finally {
-    fsPromises.rm = originalRm;
-    syncBuiltinESMExports();
+    delete hooks.remove;
   }
 
   // Every internal ancestor is refused before creating anything through it, reading cached media or deleting.
@@ -935,7 +842,7 @@ try {
     await mkdir(base);
     await mkdir(outside);
     await writeFile(join(outside, "sentinel"), "keep");
-    const segments = ["capability-package-data", "gacha-forge", "banner-animations", digest("world")];
+    const segments = ["package-data", "gacha-forge", "banner-animations", digest("world")];
     let parent = base;
     for (const segment of segments.slice(0, depth)) {
       parent = join(parent, segment);
@@ -944,7 +851,7 @@ try {
     await symlink(outside, join(parent, segments[depth]));
     let unsafeCalls = 0;
     const unsafe = createForgeBannerAnimations({
-      dataDir: base,
+      files: createPackageFiles(base),
       readBanner: async () => meta,
       runtime: {
         logger: log,
@@ -960,18 +867,15 @@ try {
     });
     assert.equal((await unsafe.generate(body)).ok, false);
     assert.equal(unsafeCalls, 0);
-    assert.equal(
-      (await unsafe.serve({ params: { world: digest("world"), filename }, headers: {} }, reply())).status,
-      404,
-    );
-    await assert.rejects(unsafe.removeWorld("world"), /Invalid animation directory/);
+    assert.equal((await unsafe.serve(clipRequest(), { world: digest("world"), filename })).status, 404);
+    await assert.rejects(unsafe.removeWorld("world"), /passes through a link/);
     assert.equal(await readFile(join(outside, "sentinel"), "utf8"), "keep");
     assert.deepEqual(await readdir(outside), ["sentinel"]);
   }
   const alias = join(directory, "configured-data-symlink");
   await symlink(dataDir, alias);
   const aliased = createForgeBannerAnimations({
-    dataDir: alias,
+    files: createPackageFiles(alias),
     runtime: { logger: log, integrations: { videos: { animateGalleryImage: async () => video } } },
     readBanner: async () => meta,
   });
@@ -998,46 +902,53 @@ try {
   const moduleFile = join(directory, "server.mjs");
   await writeFile(moduleFile, await readFile(new URL("../packages/gacha-forge/server.mjs", import.meta.url)));
   const { activate } = await import(pathToFileURL(moduleFile).href);
-  const cleanup = await activate({
-    dataDir,
-    package: { id: "gacha-forge" },
-    api: {
-      runtime: {
-        logger: log,
-        integrations: {
-          videos: {
-            animateGalleryImage: async (request) => {
-              shippedCalls.push(request);
-              return video;
-            },
-          },
-        },
-        persistence: {
-          documents: {
-            getById: async (_package, id) => clone(docs.get(id) || null),
-            list: async (_package, kind) => clone([...docs.values()].filter((doc) => !kind || doc.kind === kind)),
-            create: async (doc) => {
-              seed(doc.id, doc.kind, doc.data);
-              return clone(docs.get(doc.id));
-            },
-            update: async (doc) => {
-              const old = docs.get(doc.id);
-              if (old?.revision !== doc.expectedRevision) return null;
-              const saved = { ...old, ...clone(doc), revision: old.revision + 1 };
-              docs.set(doc.id, saved);
-              return clone(saved);
-            },
+  // The host API the shipped server sees; routes and webRoutes collect what activation registers.
+  const shippedApi = (files, routes, webRoutes) => ({
+    runtime: {
+      logger: log,
+      integrations: {
+        videos: {
+          animateGalleryImage: async (request) => {
+            shippedCalls.push(request);
+            return video;
           },
         },
       },
-      registerPrivilegedRoutes: async (register) =>
-        register({
-          post: (name, handler) => routes.set(name, handler),
-          get: (name, handler) => routes.set(name, handler),
-        }),
+      persistence: {
+        documents: {
+          getById: async (_package, id) => clone(docs.get(id) || null),
+          list: async (_package, kind) => clone([...docs.values()].filter((doc) => !kind || doc.kind === kind)),
+          create: async (doc) => {
+            seed(doc.id, doc.kind, doc.data);
+            return clone(docs.get(doc.id));
+          },
+          update: async (doc) => {
+            const old = docs.get(doc.id);
+            if (old?.revision !== doc.expectedRevision) return null;
+            const saved = { ...old, ...clone(doc), revision: old.revision + 1 };
+            docs.set(doc.id, saved);
+            return clone(saved);
+          },
+        },
+      },
+    },
+    files,
+    // Every route is a web route: webRoutes keeps the handlers, routes the calls the tests make by path.
+    registerRoutes: async (list, { prefix }) => {
+      assert.equal(prefix, "/api/gacha-forge");
+      for (const entry of list) webRoutes.set(`${entry.method} ${entry.path}`, entry.handler);
+      return collectWebRoutes(routes, { byPath: true })(list);
     },
   });
+  const webRoutes = new Map();
+  const cleanup = await activate({ package: { id: "gacha-forge" }, api: shippedApi(files, routes, webRoutes) });
   const route = (name, data) => routes.get(name)({ body: data });
+  const clipRoute = (url, method = "GET", routeMap = webRoutes) => {
+    const [world, filename] = url.split("/").slice(-2);
+    return routeMap.get("GET /banner-animation/file/:world/:filename")(clipRequest(method), {
+      params: { world, filename },
+    });
+  };
   assert.equal((await route("/banner-animation", { runId: "shipped", banner: "portrait" })).error, "bad-request");
   assert.equal(
     (await route("/banner-animation", { runId: "shipped", banner: "char-standard", galleryImageId: "arbitrary" }))
@@ -1047,6 +958,9 @@ try {
   const shipped = await route("/banner-animation", { runId: "shipped", banner: "char-standard" });
   assert.equal(shipped.ok, true);
   assert.equal(shippedCalls[0].galleryImageId, "owned-gallery-id");
+  assert.equal(typeof webRoutes.get("GET /banner-animation/file/:world/:filename"), "function", "clips are web routes");
+  assert.deepEqual(await collect(await clipRoute(shipped.animation.url)), bytes);
+  assert.equal((await clipRoute(shipped.animation.url, "HEAD")).body, null);
   assert.equal((await route("/banner-animation", { runId: "shipped", banner: "char-standard" })).cached, true);
   assert.equal(shippedCalls.length, 1);
   assert.equal(
@@ -1061,6 +975,80 @@ try {
   );
   assert.equal(forgeAnimationFields()[0].settings, "sources");
   cleanup();
+
+  // Updating from 1.27: the first start copies capability-package-data/gacha-forge into the package folder, once.
+  const shippedWorld = digest("shipped");
+  const installWith = async (name) => {
+    const install = join(directory, name),
+      legacy = join(install, "capability-package-data", "gacha-forge");
+    await cp(join(animationFolder, shippedWorld), join(legacy, "banner-animations", shippedWorld), {
+      recursive: true,
+    });
+    await mkdir(join(legacy, "combat-voices", shippedWorld), { recursive: true });
+    await writeFile(join(legacy, "combat-voices", shippedWorld, `${digest("voice")}.json`), '{"state":"ready"}');
+    return { install, legacy };
+  };
+  const snapshot = async (folder) => {
+    const found = {};
+    for (const name of await readdir(folder, { recursive: true })) {
+      const path = join(folder, name);
+      if ((await lstat(path)).isFile()) found[name] = (await readFile(path)).toString("base64");
+    }
+    return found;
+  };
+  {
+    const { install, legacy } = await installWith("existing-install");
+    const before = await snapshot(legacy);
+    const installFiles = createPackageFiles(install),
+      installRoutes = new Map(),
+      installWebRoutes = new Map();
+    const stop = await activate({
+      package: { id: "gacha-forge" },
+      api: shippedApi(installFiles, installRoutes, installWebRoutes),
+    });
+    const callsBefore = shippedCalls.length;
+    await installRoutes.get("/run/sources")({
+      body: { runId: "shipped", sources: { animationConnectionId: "saved-video" } },
+    });
+    const kept = await installRoutes.get("/banner-animation")({ body: { runId: "shipped", banner: "char-standard" } });
+    assert.equal(kept.cached, true, "a clip saved before the update is still the banner's clip");
+    assert.equal(shippedCalls.length, callsBefore, "a copied clip is never generated again");
+    assert.deepEqual(await collect(await clipRoute(kept.animation.url, "GET", installWebRoutes)), bytes);
+    assert.equal(
+      await installFiles.readText(`combat-voices/${shippedWorld}/${digest("voice")}.json`),
+      '{"state":"ready"}',
+    );
+    assert.deepEqual(await snapshot(legacy), before, "the old folder stays as it was");
+    stop();
+    // A restart never copies again: a clip removed from the package folder stays removed.
+    const clip = `banner-animations/${shippedWorld}/${kept.animation.url.split("/").at(-1)}`;
+    assert.equal(await installFiles.remove(clip), true);
+    const stopAgain = await activate({
+      package: { id: "gacha-forge" },
+      api: shippedApi(installFiles, new Map(), new Map()),
+    });
+    assert.equal(await installFiles.stat(clip), null);
+    assert.deepEqual(await snapshot(legacy), before);
+    stopAgain();
+  }
+  {
+    const { install, legacy } = await installWith("failed-copy");
+    const before = await snapshot(legacy);
+    const failingFiles = createPackageFiles(install, { failCheck: true }),
+      failedRoutes = new Map(),
+      failedWebRoutes = new Map();
+    await assert.rejects(
+      activate({ package: { id: "gacha-forge" }, api: shippedApi(failingFiles, failedRoutes, failedWebRoutes) }),
+      /Gacha Forge did not start: copying its banner animations and combat voices from capability-package-data\/gacha-forge failed/,
+    );
+    assert.equal(failedRoutes.size + failedWebRoutes.size, 0, "a failed copy registers no routes");
+    assert.deepEqual(await failingFiles.list(), [], "a failed copy leaves no half-copied files");
+    assert.deepEqual(await snapshot(legacy), before, "a failed copy leaves the old folder as it was");
+  }
+  {
+    const { files: _files, registerRoutes: _registerRoutes, ...olderApi } = shippedApi(files, new Map(), new Map());
+    await assert.rejects(activate({ package: { id: "gacha-forge" }, api: olderApi }), /Capability API 1\.868/);
+  }
 
   // A minimal DOM tests async identity and pause/navigation without imitating a video decoder.
   const originals = Object.fromEntries(
@@ -1375,9 +1363,9 @@ try {
       false,
       "a mismatched poster settles the generating indicator into the still-image notice",
     );
-    document.visibilityState = "hidden";
+    globalThis.document.visibilityState = "hidden";
     stale.host._forgeBannerAnimation.onVisibility();
-    document.visibilityState = "visible";
+    globalThis.document.visibilityState = "visible";
     stale.host._forgeBannerAnimation.onVisibility();
     wireForgeBannerAnimation(stale.host);
     const remounted = new Element("art");
@@ -1463,7 +1451,7 @@ try {
       await wait();
       const clip = interrupted.target.children[0];
       if (interruption === "hidden") {
-        document.visibilityState = "hidden";
+        globalThis.document.visibilityState = "hidden";
         interrupted.host._forgeBannerAnimation.onVisibility();
       } else if (interruption === "offscreen") intersect(false);
       else interrupted.chips.querySelector("pause").onclick();
@@ -1485,7 +1473,7 @@ try {
         `${interruption}: expected interruption does not report a playback failure`,
       );
       if (interruption === "hidden") {
-        document.visibilityState = "visible";
+        globalThis.document.visibilityState = "visible";
         interrupted.host._forgeBannerAnimation.onVisibility();
       } else if (interruption === "offscreen") intersect(true);
       else interrupted.chips.querySelector("pause").onclick();
@@ -1517,7 +1505,7 @@ try {
       else globalThis[key] = value;
   }
   console.info(
-    "Banner animation regression passed: shipped banner/source routes, cached/pending/retry costs, Range media, directory containment, deletion and stale client guards.",
+    "Banner animation regression passed: shipped banner/source routes, cached/pending/retry costs, served clips, the copy from 1.27, link refusal, deletion and stale client guards.",
   );
 } finally {
   await rm(directory, { recursive: true, force: true });

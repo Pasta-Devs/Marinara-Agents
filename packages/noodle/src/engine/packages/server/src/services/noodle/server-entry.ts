@@ -1,7 +1,9 @@
-import type { FastifyInstance, FastifyPluginAsync, InjectOptions } from "fastify";
+import type { DB } from "../../db/connection.js";
+import type { HostPackageFileApi } from "../../lib/host-runtime.js";
 import { noodleRoutes } from "../../routes/noodle.routes.js";
 import { buildRecentSocialMediaActivityBlock } from "./noodle-context.js";
 import { startNoodleRefreshScheduler } from "./noodle-refresh-scheduler.service.js";
+import { bindNoodleMedia } from "./noodle-vision.js";
 
 let active = false;
 
@@ -9,28 +11,23 @@ export async function activate({
   app,
   api,
 }: {
-  app: FastifyInstance;
-  api: {
+  app: { db: DB };
+  // The manifest declares Capability API 1.867, so registerRoutes (1.866) and media (1.867) are there.
+  api: Required<Pick<HostPackageFileApi, "registerRoutes" | "media">> & {
     registerService<T>(key: string, service: T): () => void | Promise<void>;
-    registerPrivilegedRoutes(
-      routes: FastifyPluginAsync,
-      options: { prefix: string },
-    ): Promise<() => void | Promise<void>>;
-    runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>;
   };
 }) {
-  // Capability routes are registered through the host's revocable privileged route slots.
-  // Noodle exposes only the public timeline capability. Creator routes live in their separate package.
-  const routes: FastifyPluginAsync = async (router) => {
-    // Noodle exposes only the public timeline capability. Creator routes run in Slurp.
-    await noodleRoutes(Object.assign(router, { db: app.db }) as FastifyInstance);
-  };
+  const routes = noodleRoutes(app.db);
+  const refresh = routes.find((route) => route.method === "POST" && route.path === "/refresh");
+  if (!refresh) throw new Error("Noodle's refresh route is missing");
+  // Noodle exposes only the public timeline capability. Creator routes run in Slurp.
   const cleanups = [
-    await api.registerPrivilegedRoutes(routes, { prefix: "/api/noodle" }),
+    bindNoodleMedia(api.media),
+    await api.registerRoutes(routes, { prefix: "/api/noodle" }),
     api.registerService("noodle:backup", { pause: async <T>(run: () => Promise<T>) => run() }),
     api.registerService("noodle:prompt-context", { build: buildRecentSocialMediaActivityBlock }),
   ];
-  const schedulers = [startNoodleRefreshScheduler(app, api.runInternalRoute)];
+  const schedulers = [startNoodleRefreshScheduler(app, (request) => refresh.handler(request, { params: {} }))];
   active = true;
   return async () => {
     active = false;

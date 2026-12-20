@@ -3,8 +3,6 @@ import type {
   SlpBackstageTarget as SlurpBackstageTarget,
 } from "./slp-backstage-target";
 
-export const SLURP_API_PREFIX = "/api/slurp2";
-
 export type SlurpProfileConnection = "followers" | "following";
 
 export type SlurpNavigationState =
@@ -18,14 +16,14 @@ export type SlurpNavigationState =
       mode: "creator";
       view: "messages";
       creatorAccountId?: string;
-      /** Open that Creator's Slurp Support thread (W: the Stir ✦ sheet). */
+      /** Open that Creator's Slurp Support thread (the Stir ✦ sheet). */
       asSupport?: boolean;
       returnTo?: SlurpNavigationState;
     }
   | { mode: "creator"; view: "wallet" }
-  /** A live show, full screen (LIVE-V3-PLAN.md). */
+  /** A live show, full screen. */
   | { mode: "creator"; view: "live"; showId: string; returnTo?: SlurpNavigationState }
-  /** W: the Stir tab (make things happen). */
+  /** The Stir tab (make things happen). */
   | { mode: "creator"; view: "stir" }
   /** Before W, the Creator home. Old links open the Stir tab (the Dashboard is on the own profile now). */
   | { mode: "creator"; view: "studio" }
@@ -36,7 +34,7 @@ export type SlurpNavigationState =
       accountId: string | null;
       connection?: SlurpProfileConnection | null;
       edit?: boolean;
-      /** Open the own page's Dashboard sheet on arrival (W: an owed #ad suggestion in Stir). */
+      /** Open the own page's Dashboard sheet on arrival (an owed #ad suggestion in Stir). */
       dashboard?: boolean;
       returnToSettings?: SlurpNavigationState;
     }
@@ -70,17 +68,3 @@ export type SlurpNavigationState =
  */
 export { SLP_BACKSTAGE_SECTIONS as SLURP_SETTINGS_SECTIONS } from "./slp-backstage-target";
 export type { SlpBackstageSection as SlurpSettingsSection } from "./slp-backstage-target";
-
-export type SlurpSourceKind = "character" | "persona";
-
-export type SlurpSourceReference = {
-  sourceKind: SlurpSourceKind;
-  sourceEntityId: string;
-};
-
-/** The viewer identity is always an Engine persona ID. */
-export type SlurpViewerReference = {
-  personaId: string;
-};
-
-export type SlurpHomeNavigation = SlurpNavigationState;

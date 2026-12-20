@@ -6,11 +6,10 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { loadPrompt, NOODLE_IMAGE_INTERPRET } from "../prompt-overrides/index.js";
 import { removeCopiedPromptGuidance } from "./noodle-image-prompt.js";
+import { MAX_INSTRUCTIONS_LENGTH, MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
 
-const MAX_REWRITTEN_PROMPT_LENGTH = 12_000;
-const MAX_INSTRUCTIONS_LENGTH = 5_000;
-
-function parseRecord(value: unknown): Record<string, unknown> {
+// Not the kit's parseRecord: it also reads the JSON object a model reply wraps in a code fence or in prose.
+function parseReplyRecord(value: unknown): Record<string, unknown> {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     return value as Record<string, unknown>;
   }
@@ -56,8 +55,8 @@ export async function rewriteNoodleImagePrompt(input: {
       NOODLE_IMAGE_INTERPRET,
       {},
     );
-    // Without an Agents default, Noodle's own text connection rewrites the prompt; before 1.5.3 the
-    // rewrite was skipped and the image settings were silently dropped (Pasta-Devs/Marinara-Agents#1282).
+    // Without an Agents default, Noodle's own text connection rewrites the prompt; the rewrite was
+    // once skipped and the image settings were silently dropped (Pasta-Devs/Marinara-Agents#1282).
     const noodleConnectionId = input.noodleConnectionId?.trim();
     const textConnection =
       (await connections.getDefaultForAgents()) ??
@@ -115,7 +114,7 @@ export async function rewriteNoodleImagePrompt(input: {
         anthropicExtendedCacheTtl: runtime.anthropicExtendedCacheTtl,
       },
     );
-    const parsed = parseRecord(result.content);
+    const parsed = parseReplyRecord(result.content);
     const rewritten =
       typeof parsed.prompt === "string" ? parsed.prompt.trim().slice(0, MAX_REWRITTEN_PROMPT_LENGTH) : "";
     // Guidance is applied, never sent as written, even when the model copies it. A rewrite that was

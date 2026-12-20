@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the `${R}:chapter:${key}` and `${R}:beat:${key}:${i}` documents, read back into their full shapes
-// ──────────────────────────────────────────────
+// Otome Hearth: the `${R}:chapter:${key}` and `${R}:beat:${key}:${i}` documents, read back into their full shapes
 // Both are written once by the story (S/story/*) and only ever read here, so a damaged list item is dropped and a
 // damaged field takes its default; a document with no key or no index reads as missing (null), and is written again.
-// The hidden parts (node guides, the ledger, a node's side-with mark, a main chapter's copy of Your thoughts… and the
-// earlier chapters it recalls, a birthday scene's gift, the moment his side retells, a beat's effects, a date's plan and
-// its scores) are stripped by
-// toChapterView and toBeatView before anything reaches the client.
+// The hidden parts (node guides, the ledger, a node's side-with and sex marks, a main chapter's copy of Your thoughts…
+// and the earlier chapters it recalls, a birthday scene's gift, the moment his side retells, a beat's effects, a date's
+// plan and its scores) are stripped by toChapterView and toBeatView before anything reaches the client.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { FRIEND_MAX_LEVEL, FRIEND_STORY_KINDS } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import type {
@@ -42,7 +40,7 @@ import {
   RIDDLE_QUESTION_MAX,
   STANCES,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
-import { LIMIT_IDS } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import { IMAGE_RATINGS, LIMIT_IDS } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
   PRESTIGE_KINDS,
   TENSION_MAX,
@@ -61,12 +59,13 @@ import {
   HAPTIC_CUES_MAX,
   HAPTIC_PATTERNS,
 } from "../../../../../client/src/features/otome-forge/shared/haptics.js";
+import { HEARTH_MOODS } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { GIFT_IDS } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { SCENE_OFFERED_MAX } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { isChapterKey, isLiId } from "../ids.js";
-import { RECALL_MAX } from "../memory/recall-index.js";
-import { PaintSchema, isRecord, readFields, validItems } from "./common.js";
+import { RECALLED_MAX } from "../memory/recall-index.js";
+import { PaintSchema, readFields, validItems } from "./common.js";
 import { ARCS_MAX, JUDGMENT_ANSWER, JUDGMENT_QUESTION } from "./story-arc.js";
 import { TrackSchema } from "./world.js";
 
@@ -85,7 +84,7 @@ export const HisSideNoteSchema: ZodType<HisSideNote> = z.object({
   at: short(40),
 });
 
-/** 0.34.0: a segment's haptic cues as normalizeHapticCues keeps them (SH/haptics.ts). */
+/** A segment's haptic cues as normalizeHapticCues keeps them (SH/haptics.ts). */
 export const HapticCuesSchema = z
   .array(
     z.object({
@@ -107,6 +106,11 @@ export const SegmentSchema: ZodType<Segment> = z.object({
   exits: z.array(z.string()).optional(),
   haptic: HapticCuesSchema.optional(),
   voiced: short(4000).optional(),
+  // #2585: a narration line's sound cue: at most 200 characters between its brackets (S/story/beats.ts
+  // SOUND_CUE_MAX), each up to two UTF-16 units.
+  sound: short(400).optional(),
+  // #2924: how many times the player saved a change to the line (S/story/beats.ts editLines).
+  edited: z.number().int().min(1).optional(),
 });
 
 const ChoiceSchema: ZodType<ForgeChoice> = z.object({
@@ -160,6 +164,8 @@ const NodeSchema: ZodType<ChapterNode> = z.object({
     .object({ question: short(JUDGMENT_QUESTION), answers: z.array(short(JUDGMENT_ANSWER)).min(2).max(4) })
     .optional(),
   riddle: z.literal(true).optional(),
+  sex: z.literal(true).optional(),
+  intimate: z.literal(true).optional(),
 });
 
 const LedgerSchema: ZodType<ChapterLedger> = z.object({
@@ -241,9 +247,9 @@ export const ConfrontationSchema: ZodType<Confrontation> = z.union([
 ]);
 
 /**
- * A date's plan (M5, SH/dates.ts); a damaged one reads as none, so the chapter is not a playable date. #2128's `gift`,
- * #2156's `clearAir`, #2283's `second`, #2303's pulled date (`item`, `cast`, `newcomers`, `grand`) and #2424's `invited`
- * are optional, as every date planned before them has none.
+ * A date's plan (SH/dates.ts); a damaged one reads as none, so the chapter is not a playable date. #2128's `gift`,
+ * #2156's `clearAir`, #2283's `second`, #2303's pulled date (`item`, `cast`, `newcomers`, `grand`), #2424's `invited`
+ * and #2933's `planned` are optional, as every date planned before them has none.
  */
 const DatePlanSchema: ZodType<DatePlan> = z.object({
   li: z.string(),
@@ -267,6 +273,8 @@ const DatePlanSchema: ZodType<DatePlan> = z.object({
   grand: z.literal(true).optional(),
   // #2424: the date he asked her on in Messages, by his message's id.
   invited: short(60).optional(),
+  // #2933: a date she planned herself (its `cast` is everyone she invited).
+  planned: z.literal(true).optional(),
 });
 
 const SCORE_VALUES: ReadonlySet<unknown> = new Set([-1, 0, 1]);
@@ -339,13 +347,30 @@ export function normalizeChapter(data: unknown): Chapter | null {
         })
         .optional(),
       ending: z.enum(["finale", "epilogue"]).optional(),
+      // #2542: a home scene's mood (S/items/character-story.ts homeStoryChapter).
+      home: z.object({ mood: z.enum(HEARTH_MOODS) }).optional(),
       friends: z
         .array(z.object({ id: z.string().refine(isLiId), level: z.number().int().min(1).max(FRIEND_MAX_LEVEL) }))
         .max(LIS_MAX)
         .optional(),
-      recalled: z.array(z.string().refine(isChapterKey)).min(1).max(RECALL_MAX).optional(),
-      // 0.24.2: the story context its plan or first scene read, sent by every scene (S/story/beats.ts). Bounded by no
-      // length: recallText caps nothing, and a dropped-too-long context would read as never saved (Dottore, #2262).
+      // #2615: no fixed count any more (the room of what is recalled by meaning decides), so only a
+      // generous bound on a saved list (S/memory/recall-index.ts RECALLED_MAX).
+      // An empty list means the plan selected public passages only.
+      recalled: z.array(z.string().refine(isChapterKey)).max(RECALLED_MAX).optional(),
+      recallPieces: z
+        .array(
+          z.object({
+            key: z.string().refine(isChapterKey),
+            index: z.number().int().nonnegative().optional(),
+            fingerprint: z.string().length(22).optional(),
+            excerpt: z.boolean().optional(),
+            publicOnly: z.boolean().optional(),
+          }),
+        )
+        .max(RECALLED_MAX)
+        .optional(),
+      // The story context its plan or first scene read, sent by every scene (S/story/beats.ts). Bounded by no
+      // length on read: older saves may exceed the current prompt limit (#2262).
       context: z
         .object({
           overview: z.string(),
@@ -353,12 +378,17 @@ export function normalizeChapter(data: unknown): Chapter | null {
           prefix: z.string(),
           fate: z.string(),
           optional: z.array(z.string()),
-          // 0.34.0: the timeline form it was read from. Optional, so a context saved before reads with none.
+          // The timeline form it was read from. Optional, so a context saved without one reads with none.
           form: z.number().int().optional(),
+          // #2614: the memory size it was read at. Optional: one saved before reads as the default's.
+          memoryTokens: z.number().int().positive().optional(),
         })
         .optional(),
-      // 0.20.4: its small memories' ids, [] when it has none (S/story/beats.ts).
+      // Its small memories' ids, [] when it has none (S/story/beats.ts).
       memories: z.array(z.string().min(1).max(300)).max(200).optional(),
+      // #2710: its cast as its first scene wrote it (S/prompts.ts chapterCastText).
+      cards: z.string().max(200_000).optional(),
+      cardsNotebooks: z.string().max(64).optional(),
       // #2509: the looks its scenes may dress each person in, and what they start in (S/story/scene-looks.ts).
       wardrobe: z
         .object({
@@ -385,7 +415,7 @@ export function normalizeChapter(data: unknown): Chapter | null {
   return chapter.nodes.length ? chapter : null;
 }
 
-/** 0.38.0: one change a scene made to the story state (S/story/rewrite-undo.ts), as stored on its beat. */
+/** One change a scene made to the story state (S/story/rewrite-undo.ts), as stored on its beat. */
 const UndoSchema: ZodType<StateUndo> = z.object({
   kind: z.enum(["pick", "finish"]),
   choice: z.string().max(40).optional(),
@@ -425,10 +455,28 @@ export function normalizeBeat(data: unknown): Beat | null {
       cg: z
         .object({
           at: z.number().int().min(0),
-          brief: short(1200),
+          brief: short(1200).optional(),
           cast: z.array(short(120)),
           explicit: z.literal(true).optional(),
           art: PaintSchema.optional(),
+          prompt: z
+            .object({
+              text: short(4000),
+              captions: z
+                .array(
+                  z.object({
+                    name: short(120),
+                    prompt: short(1200),
+                    negativePrompt: short(600).optional(),
+                    position: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+                  }),
+                )
+                .max(6)
+                .optional(),
+              rating: z.enum(IMAGE_RATINGS).optional(),
+              basis: short(64).optional(),
+            })
+            .optional(),
         })
         .optional(),
       readThrough: z.number().int().min(0),
@@ -471,7 +519,7 @@ export function normalizeBeat(data: unknown): Beat | null {
  * The plan as the client sees it: no guides, casts, reveals, ledger, the grievance a repair is for, a date's plan
  * (GET .../dates shows a date), an extra story's premise (#2025), the Your thoughts… its plan read (#2127; Home shows
  * the player only the ones still waiting), a birthday scene's gift (#2153), the moment his side retells (#2155), the
- * earlier chapters it recalls (0.19.0) or its small memories (0.20.4). A main chapter's questions about the protagonist
+ * earlier chapters it recalls or its small memories. A main chapter's questions about the protagonist
  * (#2503) go with it, so the reader can ask them.
  */
 export function toChapterView(chapter: Chapter): ChapterView {
@@ -487,10 +535,13 @@ export function toChapterView(chapter: Chapter): ChapterView {
     gift: _gift,
     hisSide: _hisSide,
     recalled: _recalled,
+    recallPieces: _recallPieces,
     memories: _memories,
     friends: _friends,
     context: _context,
     wardrobe: _wardrobe,
+    cards: _cards,
+    cardsNotebooks: _cardsNotebooks,
     music,
     friendStory,
     ...rest
@@ -538,6 +589,6 @@ export function toBeatView(beat: Beat): BeatView {
         ),
       }
     : rest;
-  // 0.38.0: only a scene a Rewrite cannot take back says so.
+  // Only a scene a Rewrite cannot take back says so.
   return rewriteBlock(beat) ? { ...view, rewritable: false } : view;
 }

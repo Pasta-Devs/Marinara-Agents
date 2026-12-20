@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Chat hooks
-// ──────────────────────────────────────────────
 import { useCallback } from "react";
 import {
   useQuery,

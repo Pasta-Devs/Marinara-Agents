@@ -1,103 +1,24 @@
-// ──────────────────────────────────────────────
-// Storage: Slurp direct messages
-// ──────────────────────────────────────────────
-//
-// Its own module rather than more of `slurp.storage.ts`, which is already past five thousand
-// lines. It composes that storage for accounts, subscriptions, and the wallet instead of
-// reimplementing them, so a DM tip and a profile tip move coins through exactly one code path.
+// This module composes the Slurp storage for accounts, subscriptions, and the wallet instead of reimplementing
+// them, so a DM tip and a profile tip move coins through exactly one code path.
 import { deleteSlurpThreadMessageDeepDetails } from "./slp-message-deep-details-storage.js";
-import { tolerateMissingTables } from "../../base/host/slp-host-tables.js";
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, or } from "../../../db/file-query.js";
-import { newId } from "../../../utils/id-generator.js";
-import type { DB } from "../../../db/connection.js";
-import { logger } from "../../../lib/logger.js";
+import { and, eq, gt, inArray, isNotNull, isNull, lte, or } from "../../../db/file-query.js";
 import {
   slurpCommissions,
-  slurpPaymentCompensations,
   slurpMessageClaims,
   slurpMessages,
   slurpReplyBubbles,
   slurpFollowUps,
   slurpThreads,
 } from "../../../db/schema/slurp.js";
-import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
-import { applySlurpMood, type SlurpMoodShift } from "../../modules/world/slp-mood.js";
 import { slurpFailedFollowUpPatch, slurpFollowUpExpires } from "../../modules/messages/slp-follow-up.js";
-import {
-  applySlurpThreadNotes,
-  readStoredNotes,
-  type SlurpNoteOperation,
-  type SlurpThreadNote,
-} from "../../modules/messages/slp-thread-notes.js";
-import {
-  SLURP_THREAD_STATE_DEFAULT,
-  applySlurpThreadStateSignals,
-  type SlurpCreatorStateSignal,
-} from "../../modules/creators/slp-creator-state.js";
-import { activeSlurpStrikes } from "../../modules/world/slp-stance.js";
-import { SLURP_ONLINE_AFTER_DELIVERY_MINUTES } from "../../modules/messages/slp-conversation-momentum.js";
-import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
-import { createSlurpEventsStorage } from "../notifications/slp-notification-storage.js";
-import { createSlurpPopulationStorage } from "../audience/slp-audience-storage-funnel.js";
-import {
-  slurpFanTypeCommissionBudget,
-  slurpFanTypeWeeklyBudget,
-  slurpResolveFanType,
-} from "../../../../../shared/src/slp/slp-fan-types.js";
-import {
-  admitSlurpThread,
-  readSlurpCreatorMessaging,
-  slurpMessagePreview,
-  SLURP_CREATOR_MESSAGING_KEY,
-  SLURP_DEFAULT_CREATOR_MESSAGING,
-  type SlurpCreatorMessaging,
-  type SlurpMessageKind,
-} from "../../modules/messages/slp-messaging.js";
-import {
-  emptySlurpRapportFacts,
-  scoreSlurpRapport,
-  type SlurpRapport,
-  type SlurpRapportFacts,
-} from "../../modules/messages/slp-rapport.js";
-import { createSlurpReplyQueueStorage } from "./slp-reply-queue-storage.js";
+import { readStoredNotes, type SlurpThreadNote } from "../../modules/messages/slp-thread-notes.js";
 import { unlinkCreatorMedia } from "../../base/media/slp-media.js";
-import { SLURP_COMMISSION_MAX_HAGGLE_ROUNDS, slurpCreatorHaggle } from "../../modules/economy/slp-creator-pricing.js";
-import { DAY, int, json, mapCommission, mapMessage, mapThread, now, realNow } from "./slp-messages-storage-helpers.js";
-import type {
-  SlurpCommission,
-  SlurpMessage,
-  SlurpSendResult,
-  SlurpThread,
-  SlurpThreadView,
-} from "./slp-messages-storage-types.js";
-import { createSlurpReplyMethods } from "./slp-reply-storage-methods.js";
+import { int, json, now, realNow } from "./slp-messages-storage-helpers.js";
 import type { SlurpMessagesContext } from "./slp-messages-storage-context.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createMessagesStorageFollowUps(context: SlurpMessagesContext) {
-  const {
-    db,
-    slurp,
-    settingsStore,
-    readMessagingBlob,
-    messagingDefaults,
-    messageUnlocks,
-    directMessageTips,
-    commissionOperations,
-    paymentIntentClaims,
-    slurpDatabases,
-    compensateSlurpPayment,
-    persistSlurpPaymentCreditedAmount,
-    createSlurpPaymentIntent,
-    resetSlurpPaymentIntentAfterInsufficientFunds,
-    markSlurpPaymentIntentCharged,
-    recoverChargingSlurpPayment,
-    completeSlurpPaymentIntent,
-    applySlurpTipEffects,
-    applyPaymentTieOnce,
-    hasCompletedSlurpPaymentOperation,
-    queueCommissionOperation,
-  } = context;
+  const { db } = context;
   return {
     /**
      * Add scheduled follow-ups to a thread.
@@ -231,8 +152,8 @@ export function createMessagesStorageFollowUps(context: SlurpMessagesContext) {
     },
     /**
      * Put a claimed follow-up back in the queue at a later time: cool-off, night quiet, offline.
-     * A promise always waits (task E: it is delivered late, with a sorry); only an opener nobody
-     * asked for ends two days after it was planned (7c M-007).
+     * A promise always waits (it is delivered late, with a sorry); only an opener nobody
+     * asked for ends two days after it was planned.
      */
     async postponeScheduledFollowUp(threadId: string, followUpId: string, scheduledAt: string): Promise<void> {
       const row = (await db.select().from(slurpFollowUps).where(eq(slurpFollowUps.id, followUpId)))[0];
@@ -264,7 +185,7 @@ export function createMessagesStorageFollowUps(context: SlurpMessagesContext) {
     },
     async failScheduledFollowUp(threadId: string, followUpId: string): Promise<void> {
       const timestamp = now();
-      // A promise is never given up for a failed call (task E). It goes back to the queue later
+      // A promise is never given up for a failed call. It goes back to the queue later
       // and later (15 minutes up to 12 hours, by how late it is already), so a dead connection
       // neither drops it nor holds the queue's first slot; an opener nobody asked for fails for good.
       const row = (await db.select().from(slurpFollowUps).where(eq(slurpFollowUps.id, followUpId)))[0];
@@ -511,7 +432,7 @@ export function createMessagesStorageFollowUps(context: SlurpMessagesContext) {
           })
           .where(eq(slurpThreads.id, threadId));
       });
-      for (const path of orphanedMedia) unlinkCreatorMedia(path);
+      for (const path of orphanedMedia) await unlinkCreatorMedia(path);
     },
     /**
      * Replace what the creator remembers about this fan.

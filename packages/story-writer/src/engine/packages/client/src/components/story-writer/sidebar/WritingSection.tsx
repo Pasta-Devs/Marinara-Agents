@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer sidebar: the model, chapter and story length, and the prompt
-// ──────────────────────────────────────────────
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, RotateCcw } from "lucide-react";
@@ -9,7 +7,12 @@ import {
   resolveImageConnectionId,
   type ConnectionOption,
 } from "../../../hooks/use-engine-resources";
-import { DEFAULT_SYSTEM_PROMPT, LIMITS, type StorySettings } from "../../../lib/story-writer/model";
+import {
+  DEFAULT_ILLUSTRATION_PROMPT,
+  DEFAULT_SYSTEM_PROMPT,
+  LIMITS,
+  type StorySettings,
+} from "../../../lib/story-writer/model";
 import { systemPromptOf } from "../../../lib/story-writer/prompt";
 import { NumberField, TextField, Toggle, useNumberFormat } from "./fields";
 
@@ -137,6 +140,27 @@ export function WritingSection(props: {
 
       {imageConnectionId ? (
         <>
+          <TextField
+            label={t("writing.illustrationPrompt")}
+            hint={t("writing.illustrationPromptHint")}
+            value={settings.illustrationPrompt}
+            maxLength={LIMITS.systemPrompt}
+            multiline
+            rows={5}
+            extra={
+              <button
+                type="button"
+                className="sw-button"
+                aria-label={t("writing.resetIllustrationPrompt")}
+                disabled={settings.illustrationPrompt === DEFAULT_ILLUSTRATION_PROMPT}
+                onClick={() => onChange({ illustrationPrompt: DEFAULT_ILLUSTRATION_PROMPT }, { immediate: true })}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                {t("writing.resetPrompt")}
+              </button>
+            }
+            onChange={(illustrationPrompt) => onChange({ illustrationPrompt })}
+          />
           <TextField
             label={t("writing.picturePromptPrefix")}
             hint={t("writing.picturePromptPrefixHint")}

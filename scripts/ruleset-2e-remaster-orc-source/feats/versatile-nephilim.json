@@ -1,0 +1,588 @@
+[
+  {
+    "id": "angelkin",
+    "label": "Angelkin",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["lineage", "nephilim"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "angelkin_society",
+            "what": "skills",
+            "count": 1,
+            "from": ["society"],
+            "onDuplicate": "replace"
+          }
+        ]
+      },
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["multilingual"]
+          }
+        ]
+      },
+      "sets": {
+        "feat_multilingual": 1
+      }
+    },
+    "rows": [
+      {
+        "list": "languages",
+        "values": {
+          "name": "Empyrean"
+        }
+      }
+    ],
+    "text": "Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat. With the Emissary background, which grants Multilingual too, the sheet writes the feat once: add its two extra languages by hand.",
+    "later": [
+      {
+        "level": 7,
+        "skill": {
+          "id": "society",
+          "rank": "master"
+        },
+        "rows": [
+          {
+            "list": "languages",
+            "values": {
+              "name": "A new language (name it)"
+            }
+          }
+        ]
+      },
+      {
+        "level": 15,
+        "skill": {
+          "id": "society",
+          "rank": "legendary"
+        },
+        "rows": [
+          {
+            "list": "languages",
+            "values": {
+              "name": "A new language (name it)"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "grimspawn",
+    "label": "Grimspawn",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["lineage", "nephilim"],
+    "grants": {
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["diehard"]
+          }
+        ]
+      }
+    },
+    "text": "Lineage: take it at 1st level, and only one lineage feat. A death-fiend that devours souls is among your forebears, and like it you cling hard to what remains of your own life force. You gain the Diehard general feat."
+  },
+  {
+    "id": "infernal-spawn",
+    "label": "Infernal Spawn",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["lineage", "nephilim"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "infernal_spawn_deception",
+            "what": "skills",
+            "count": 1,
+            "from": ["deception"],
+            "onDuplicate": "replace"
+          }
+        ]
+      },
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["lie-to-me"]
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Legal Lore",
+          "rank": "trained"
+        }
+      }
+    ],
+    "text": "Lineage: take it at 1st level, and only one lineage feat. Your blood runs back to the contract-bound fiends of the lower realms, who spot twisted wording as readily as they write it. You become trained in Deception, or in a skill of your choice if you already were, and in Legal Lore. You gain the Lie to Me skill feat."
+  },
+  {
+    "id": "lawbringer",
+    "label": "Lawbringer",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["lineage", "nephilim"],
+    "text": "Lineage: take it at 1st level, and only one lineage feat. Law-keeping celestial guardians are among your ancestors. You get a +1 circumstance bonus to saves against emotion effects, and a success on one becomes a critical success."
+  },
+  {
+    "id": "musetouched",
+    "label": "Musetouched",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["lineage", "nephilim"],
+    "text": "Lineage: take it at 1st level, and only one lineage feat. Your forebears include a celestial champion of freedom. You get a +1 circumstance bonus to Escape checks. A critical failure to Escape becomes a failure, and a success becomes a critical success."
+  },
+  {
+    "id": "pitborn",
+    "label": "Pitborn",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["lineage", "nephilim"],
+    "text": "Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark. You become trained in Athletics, or in a skill of your choice if you already were. You also gain one common 1st-level skill feat that requires trained Athletics, whichever suits how the blood shows in you. Pick it as this feat's option.",
+    "options": [
+      {
+        "id": "combat-climber",
+        "label": "Combat Climber",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "pitborn_combat_climber_athletics",
+                "what": "skills",
+                "count": 1,
+                "from": ["athletics"],
+                "onDuplicate": "replace"
+              }
+            ]
+          },
+          "entries": {
+            "add": [
+              {
+                "catalog": "feats",
+                "ids": ["combat-climber"]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "hefty-hauler",
+        "label": "Hefty Hauler",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "pitborn_hefty_hauler_athletics",
+                "what": "skills",
+                "count": 1,
+                "from": ["athletics"],
+                "onDuplicate": "replace"
+              }
+            ]
+          },
+          "entries": {
+            "add": [
+              {
+                "catalog": "feats",
+                "ids": ["hefty-hauler"]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "quick-jump",
+        "label": "Quick Jump",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "pitborn_quick_jump_athletics",
+                "what": "skills",
+                "count": 1,
+                "from": ["athletics"],
+                "onDuplicate": "replace"
+              }
+            ]
+          },
+          "entries": {
+            "add": [
+              {
+                "catalog": "feats",
+                "ids": ["quick-jump"]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "titan-wrestler",
+        "label": "Titan Wrestler",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "pitborn_titan_wrestler_athletics",
+                "what": "skills",
+                "count": 1,
+                "from": ["athletics"],
+                "onDuplicate": "replace"
+              }
+            ]
+          },
+          "entries": {
+            "add": [
+              {
+                "catalog": "feats",
+                "ids": ["titan-wrestler"]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "underwater-marauder",
+        "label": "Underwater Marauder",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "pitborn_underwater_marauder_athletics",
+                "what": "skills",
+                "count": 1,
+                "from": ["athletics"],
+                "onDuplicate": "replace"
+              }
+            ]
+          },
+          "entries": {
+            "add": [
+              {
+                "catalog": "feats",
+                "ids": ["underwater-marauder"]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "bestial-manifestation",
+    "label": "Bestial Manifestation",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "An animal side of some planar forebear shows on your body. Pick one unarmed attack in the brawling group: claws (1d4 slashing; agile, finesse, unarmed, versatile piercing), a hoof (1d6 bludgeoning; finesse, unarmed), jaws (1d6 piercing; finesse, unarmed) or a tail (1d4 bludgeoning; agile, finesse, unarmed). Take this feat only at 1st level; the pick is permanent. The pick is this feat's option, and the sheet holds no attack list.",
+    "options": [
+      {
+        "id": "claw",
+        "label": "Claw"
+      },
+      {
+        "id": "hoof",
+        "label": "Hoof"
+      },
+      {
+        "id": "jaws",
+        "label": "Jaws"
+      },
+      {
+        "id": "tail",
+        "label": "Tail"
+      }
+    ]
+  },
+  {
+    "id": "halo",
+    "label": "Halo",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "A glow of goodness crowns you. It sheds light as a divine light cantrip would, heightened to half your level rounded up. Sustain it to dim the halo or bring it back."
+  },
+  {
+    "id": "nephilim-eyes",
+    "label": "Nephilim Eyes",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "prerequisites": {
+      "text": "low-light vision"
+    },
+    "text": "Your eyes cut through darkness as those of extraplanar beings do. You gain darkvision."
+  },
+  {
+    "id": "nephilim-lore",
+    "label": "Nephilim Lore",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "nephilim_lore_social",
+            "what": "skills",
+            "count": 1,
+            "from": ["diplomacy", "intimidation"],
+            "onDuplicate": "replace"
+          },
+          {
+            "id": "nephilim_lore_religion",
+            "what": "skills",
+            "count": 1,
+            "from": ["religion"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "A plane's Lore (name it)",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ],
+    "text": "Other planes and their peoples are familiar ground to you. You become trained in Religion and in either Diplomacy or Intimidation, taking another skill of your choice for each you were already trained in. You also gain an Additional Lore for a plane your lineage comes from, which you name on the Lore list."
+  },
+  {
+    "id": "nimble-hooves",
+    "label": "Nimble Hooves",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "Hooves, ankle wings or some other trait speeds you along. Your Speed rises by 5 feet, but this does not add to a Speed increase from another ancestry feat."
+  },
+  {
+    "id": "blessed-blood",
+    "label": "Blessed Blood",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "Your blood is hallowed and acts like holy water. A fiend, an undead or a creature weak to holy that drinks it, or that bites you with jaws, fangs or a similar attack dealing piercing or slashing damage, takes 1d6 spirit damage with the holy trait. You get a +4 circumstance bonus to Crafting checks to make holy water with your blood among the ingredients."
+  },
+  {
+    "id": "extraplanar-supplication",
+    "label": "Extraplanar Supplication",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. Add the spell you pick to the Spells list by hand."
+  },
+  {
+    "id": "nephilim-resistance",
+    "label": "Nephilim Resistance",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire. The pick is this feat's option, and the sheet holds no resistances.",
+    "options": [
+      {
+        "id": "acid",
+        "label": "Acid"
+      },
+      {
+        "id": "cold",
+        "label": "Cold"
+      },
+      {
+        "id": "electricity",
+        "label": "Electricity"
+      },
+      {
+        "id": "fire",
+        "label": "Fire"
+      },
+      {
+        "id": "sonic",
+        "label": "Sonic"
+      }
+    ]
+  },
+  {
+    "id": "scion-of-many-planes",
+    "label": "Scion of Many Planes",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "Your bloodline draws on more planes than most. Take one nephilim lineage feat you don't have, with all its benefits, even if you already chose a lineage feat at 1st level. The sheet can't add the extra feat or apply what it grants, so add it to the Features list yourself. Feats that need that lineage are not offered for it either: add any you take by hand."
+  },
+  {
+    "id": "skillful-tail",
+    "label": "Skillful Tail",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "Practice has made your tail useful. It can do simple Interact actions, such as opening an unlocked door. It can't do anything needing fingers or fine dexterity, can't attempt a check, and can't hold items."
+  },
+  {
+    "id": "celestial-magic",
+    "label": "Celestial Magic",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "prerequisites": {
+      "text": "Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials",
+      "anyOf": {
+        "feats": ["angelkin", "lawbringer", "musetouched"]
+      }
+    },
+    "text": "Pick two of clear mind, everlight, humanoid form, revealing light, share life and sure footing. You cast each once per day as a 2nd-rank divine innate spell. Angelkin tend to pick clear mind and humanoid form, Lawbringers everlight and share life, Musetouched revealing light and sure footing. Add the spells you pick to the Spells list by hand."
+  },
+  {
+    "id": "divine-countermeasures",
+    "label": "Divine Countermeasures",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "Studying your planar roots has taught you to defend against divine power, whoever wields it. You get a +1 circumstance bonus to all saves against divine effects."
+  },
+  {
+    "id": "divine-wings",
+    "label": "Divine Wings",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["divine", "morph", "nephilim"],
+    "text": "2 actions, once per day. Wings sprout from your back for 10 minutes, feathered or leathery like those of your planar kin. While they last you have a fly Speed equal to your Speed."
+  },
+  {
+    "id": "fiendish-magic",
+    "label": "Fiendish Magic",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "prerequisites": {
+      "text": "Grimspawn, Infernal Spawn, Pitborn, or another lineage feat tied to fiends",
+      "anyOf": {
+        "feats": ["grimspawn", "infernal-spawn", "pitborn"]
+      }
+    },
+    "text": "Pick two of disguise magic, false vitality, invisibility, see the unseen, shatter and paranoia. You cast each once per day as a 2nd-rank divine innate spell. Grimspawn tend to pick false vitality and see the unseen, Pitborn paranoia and shatter, Infernal Spawn invisibility and disguise magic. Add the spells you pick to the Spells list by hand."
+  },
+  {
+    "id": "celestial-mercy",
+    "label": "Celestial Mercy",
+    "spells": ["cleanse-affliction"],
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "prerequisites": {
+      "text": "Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials",
+      "anyOf": {
+        "feats": ["angelkin", "lawbringer", "musetouched"]
+      }
+    },
+    "text": "Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell."
+  },
+  {
+    "id": "slip-sideways",
+    "label": "Slip Sideways",
+    "spells": ["translocate"],
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "prerequisites": {
+      "text": "Grimspawn, Infernal Spawn, or Pitborn, or another lineage feat tied to fiends or to chaotic planes",
+      "anyOf": {
+        "feats": ["grimspawn", "infernal-spawn", "pitborn"]
+      }
+    },
+    "text": "Like many fiends, you can teleport out of danger. Once per day you can cast translocate as a 5th-rank divine innate spell."
+  },
+  {
+    "id": "summon-nephilim-kin",
+    "label": "Summon Nephilim Kin",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "prerequisites": {
+      "text": "any nephilim lineage feat",
+      "anyOf": {
+        "feats": ["angelkin", "lawbringer", "musetouched", "grimspawn", "infernal-spawn", "pitborn"]
+      }
+    },
+    "text": "Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage. You cast it once per day as a 5th-rank divine innate spell, and the creature must be of your lineage's kind (an angel for an Angelkin). Add the spell you pick to the Spells list by hand."
+  },
+  {
+    "id": "divine-declaration",
+    "label": "Divine Declaration",
+    "spells": ["divine-decree"],
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "text": "You can speak a holy or unholy word from the realms beyond to punish your foes. Once per day you can cast divine decree as a 7th-rank divine innate spell."
+  },
+  {
+    "id": "eternal-wings",
+    "label": "Eternal Wings",
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "nephilim",
+    "traits": ["nephilim"],
+    "prerequisites": {
+      "text": "Divine Wings",
+      "feat": "divine-wings"
+    },
+    "text": "Your wings become part of you for good. You have the benefits of Divine Wings at all times, with no daily limit and no 10-minute end."
+  }
+]

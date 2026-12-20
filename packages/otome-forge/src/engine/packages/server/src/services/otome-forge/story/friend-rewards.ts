@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: what a friend gives at their rank-5 finale (#2458)
-// ──────────────────────────────────────────────
 // Once a friend's rank-5 story is read to its end:
 // - A look for her: the one their finale picked out (its plan's `look`), kept as a 4★ look of hers in the Wardrobe
 //   (`my-wardrobe-0-g<n>`, SH/wish.ts friendGiftItemId: n is their place among her friends), owned and new. It is
@@ -18,7 +16,7 @@ import { FRIEND_MAX_LEVEL, friendRankKey } from "../../../../../client/src/featu
 import { friendGiftItemId, type Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { claimFriendCard, friendCardKey, readDeck } from "../art/tarot-deck.js";
 import type { ItemArtDeps, ItemPaintOptions } from "../art/outfits.js";
-import { OtomeForgeError } from "../http.js";
+import { locked, runNotFound, liNotFound, notFound } from "../http.js";
 import { itemId, runDocTarget, stateId } from "../ids.js";
 import { normalizeState, type RunDocuments } from "../schemas/state.js";
 import { normalizeItem } from "../schemas/wish.js";
@@ -104,12 +102,11 @@ export async function askWingman(
   li: LiId,
 ): Promise<{ li: LiId; helper: LiId }> {
   const arc = await currentArc(deps.store, runId);
-  const locked = (message: string) => new OtomeForgeError(409, message, "locked");
   const state = await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) => {
     const friend = current.friends[id];
     const his = current.lis[li];
-    if (!friend) throw new OtomeForgeError(404, "No such friend.", "not-found");
-    if (!his) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+    if (!friend) throw notFound("friend");
+    if (!his) throw liNotFound();
     if (!finaleRead(current, id)) throw locked("They can help once your friendship reaches rank 5.");
     if (friend.wingmanArc === arc) throw locked("They have already helped once in this story arc.");
     const rupture = his.rupture;
@@ -122,6 +119,6 @@ export async function askWingman(
       friends: { ...current.friends, [id]: { ...friend, wingmanArc: arc } },
     };
   });
-  if (!state) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!state) throw runNotFound();
   return { li, helper: id };
 }

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Tarot night's cards, numbers and wire shapes, shared by both bundles (#2151)
-// ──────────────────────────────────────────────
 // Pure TypeScript. A reading lays out TAROT_CARDS of the 22 Major Arcana, each upright or reversed, as Past, Present
 // and Future. In "reads-you" the love interest reads the protagonist's cards; in "you-read" the protagonist reads
 // theirs, picking one of TAROT_READINGS readings for each card, and the love interest reacts. A reaction stays on the

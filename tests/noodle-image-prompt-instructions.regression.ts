@@ -14,6 +14,7 @@ import {
   compileNoodleImagePrompts,
   removeCopiedPromptGuidance,
 } from "../packages/noodle/src/engine/packages/server/src/services/noodle/noodle-image-prompt.js";
+import { MAX_INSTRUCTIONS_LENGTH, MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
 
 // Pasta-Devs/Marinara-Agents#1278 (reported in Pasta-Devs/Marinara-Engine#7318): text written for the
 // model that writes image prompts must not reach the image model word for word. That covers the
@@ -241,7 +242,7 @@ async function postImagePrompt(options: {
       def: typeof NOODLE_IMAGE_POST,
       ctx: Parameters<typeof def.defaultBuilder>[0],
     ) => def.defaultBuilder(ctx),
-    parseRecord: (value: unknown) => (value && typeof value === "object" ? value : {}),
+    parseNestedRecord: (value: unknown) => (value && typeof value === "object" ? value : {}),
     readIllustratorAppearance: references.readIllustratorAppearance,
     normalizeIllustratorAppearance: references.normalizeIllustratorAppearance,
     resolveIllustratorCharacterReferences: references.resolveIllustratorCharacterReferences,
@@ -292,7 +293,7 @@ const rewritePath = new URL(
   import.meta.url,
 );
 const rewriteSource = readFileSync(rewritePath, "utf8");
-const rewriteStart = rewriteSource.indexOf("const MAX_REWRITTEN_PROMPT_LENGTH");
+const rewriteStart = rewriteSource.indexOf("function parseReplyRecord");
 assert.ok(rewriteStart > 0, "rewriteNoodleImagePrompt moved; update this regression");
 const rewriteFunctions = stripTypeScriptTypes(rewriteSource.slice(rewriteStart).replace(/^export /gmu, ""));
 
@@ -335,6 +336,8 @@ async function runRewrite(options: { agentsDefault: boolean; answer: string; noo
       };
     },
     removeCopiedPromptGuidance,
+    MAX_INSTRUCTIONS_LENGTH,
+    MAX_REWRITTEN_PROMPT_LENGTH,
     logger: { warn: () => undefined },
     result: undefined as unknown,
   };
@@ -343,7 +346,7 @@ async function runRewrite(options: { agentsDefault: boolean; answer: string; noo
 }
 
 async function rewriteChecks() {
-  // Before 1.5.3 no Agents default meant no rewrite, so the image settings were silently dropped.
+  // No Agents default once meant no rewrite, so the image settings were silently dropped.
   const noodleOnly = await runRewrite({ agentsDefault: false, noodleConnectionId: "noodle-writer", answer: "1BOY" });
   assert.deepEqual(noodleOnly.used, ["noodle-writer"]);
   assert.equal(noodleOnly.prompt, "1BOY");

@@ -41,13 +41,15 @@ const until = (day: string) =>
     new Date(`${day}T00:00:00Z`),
   );
 
-function createBirthdayStub() {
+function createBirthdayStub(clock?: Date) {
   const calls: Call[] = [];
   let zone = "UTC";
-  const today = () => dayIn(zone, new Date());
-  const now = () => new Date().toISOString();
+  const today = () => dayIn(zone, clock ?? new Date());
+  const now = () => (clock ?? new Date()).toISOString();
   const pronouns = { subject: "he", object: "him", possessive: "his" };
   const state = {
+    homeLi: ILVAR,
+    playerBirthdays: [] as Array<{ key: string; year: number; completed: boolean }>,
     gifts: { flowers: 1 } as Record<string, number>,
     started: new Set<string>(),
     /** The next answers of POST /home/birthday, first first; an empty queue celebrates. `closes`: its offer goes too. */
@@ -117,10 +119,11 @@ function createBirthdayStub() {
       return {
         status: 200,
         json: {
-          li: ILVAR,
+          li: state.homeLi,
+          playerBirthdays: state.playerBirthdays,
           show: "him",
           note: {
-            li: ILVAR,
+            li: state.homeLi,
             dayKey: today(),
             text: "The lab light was on again.",
             face: "",
@@ -193,9 +196,17 @@ function createBirthdayStub() {
       if (call.body!.gift) state.gifts[call.body!.gift] = (state.gifts[call.body!.gift] ?? 1) - 1;
       return { status: 200, json: { key: sceneKey(li, offer.day), resumed: false } };
     }
-    const chapter = /^\/runs\/[^/]+\/chapters\/(story-birthday-[a-z0-9-]+)(?:\/beats\/0(\/read)?)?$/u.exec(path);
+    if (path === `${base}/home/player-birthday`) {
+      const key = `story-player-birthday-${year()}`;
+      state.playerBirthdays.push({ key, year: year(), completed: false });
+      return { status: 200, json: { key, li: call.body!.li, resumed: false } };
+    }
+    const chapter = /^\/runs\/[^/]+\/chapters\/(story-(?:player-)?birthday-[a-z0-9-]+)(?:\/beats\/0(\/read)?)?$/u.exec(
+      path,
+    );
     if (chapter) {
       const key = chapter[1]!;
+      const li = key.startsWith("story-player-") ? CASSIAN : ILVAR;
       if (path.endsWith("/read")) return { status: 200, json: { grants: [], starlight: 2000, chapterDone: false } };
       if (path.endsWith("/beats/0")) {
         return {
@@ -208,7 +219,9 @@ function createBirthdayStub() {
               places: [],
               segments: [
                 { speaker: "", text: "Candles gutter on the workbench." },
-                { speaker: "Ilvar Thorne", text: "You remembered. Unscientific of you.", expression: "flustered" },
+                li === CASSIAN
+                  ? { speaker: "Cassian", text: "Make a wish, Mira.", expression: "happy" }
+                  : { speaker: "Ilvar Thorne", text: "You remembered. Unscientific of you.", expression: "flustered" },
               ],
               choices: [],
               written: { at: now(), connectionId: "conn-text", model: "fixture" },
@@ -222,8 +235,8 @@ function createBirthdayStub() {
           chapter: {
             key,
             kind: "story",
-            li: ILVAR,
-            lead: ILVAR,
+            li,
+            lead: li,
             title: "Ilvar Thorne's Birthday",
             tags: [],
             summary: "",
@@ -358,10 +371,11 @@ test("Otome Hearth birthdays: Home's dot, Celebrate in Remind Me, the gift sheet
   await expectNoSideways(root);
   await page.screenshot({ path: testInfo.outputPath("02-remind-celebrate.png") });
 
-  // Escape closes the sheet and gives focus back to Celebrate.
+  // Escape closes the sheet and gives focus back to Celebrate. Her gifts are read before Escape, so the sheet reopens
+  // with them and its focus starts on No gift (a sheet opened before they are known starts on Cancel).
   await celebrateIlvar.click();
   let sheet = page.getByRole("dialog", { name: "Celebrate Ilvar Thorne’s birthday" });
-  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("radiogroup", { name: "Give a gift" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(celebrateIlvar).toBeFocused();
@@ -434,6 +448,81 @@ test("Otome Hearth birthdays: Home's dot, Celebrate in Remind Me, the gift sheet
   await expect(root.getByRole("button", { name: "Remind Me", exact: true })).toBeVisible();
   await expect(root.locator(".of-home-remind .of-tab-dot")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
+});
+
+test.describe("Otome Hearth player birthday", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+
+  test("a local leap-day birthday offers a private choice with the Home lead and resumes the same scene", async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    // Already March in UTC, still February 28 locally. In 2027 there is no February 29.
+    const clock = new Date("2027-03-01T04:30:00Z");
+    await page.clock.install({ time: clock });
+    const stub = createBirthdayStub(clock);
+    stub.state.homeLi = CASSIAN;
+    await stubRoutes(page, stub);
+    const root = await openHome(page);
+    const home = root.getByRole("button", { name: "Your birthday scene", exact: true });
+    const profile = root.getByRole("region", { name: "Your birthday", exact: true });
+    const offer = root.getByRole("region", { name: "Your birthday scene", exact: true });
+    const play = offer.getByRole("button", { name: "Play with Cassian" });
+    const save = async (label: string, month: string, day: string) => {
+      await profile.getByRole("button", { name: label, exact: true }).click();
+      await profile.getByLabel("Month", { exact: true }).selectOption(month);
+      await profile.getByLabel("Day", { exact: true }).selectOption(day);
+      await profile.getByRole("button", { name: "Save", exact: true }).click();
+    };
+    await expect(root.getByRole("heading", { level: 1, name: "Cassian" })).toBeVisible();
+    expect(stub.today()).toBe("2027-02-28");
+    await expect(home).toHaveCount(0);
+    await root.getByRole("button", { name: /Remind Me/ }).click();
+    await save("Add your birthday", "02", "29");
+    await expect(play).toBeVisible();
+    await save("Change", "03", "01");
+    await expect(offer).toHaveCount(0);
+    await save("Change", "02", "29");
+    await expect(play).toBeVisible();
+    await profile.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(offer).toHaveCount(0);
+    await save("Add your birthday", "02", "29");
+    await root.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(home).toBeInViewport();
+    await page.screenshot({ path: testInfo.outputPath("player-home.png") });
+    await home.click();
+    await expect(play).toHaveAccessibleDescription(/server and model.*saved date and reminders stay on this device/);
+    await expect(root.getByRole("button", { name: "Celebrate Ilvar Thorne’s birthday" })).toBeVisible();
+    await expectNoSideways(root);
+    expect(posts(stub, "/home/player-birthday")).toHaveLength(0);
+    await page.screenshot({ path: testInfo.outputPath("player-invitation.png") });
+    await play.click();
+    await expect(root.getByText("Your birthday, 2027", { exact: true }).first()).toBeVisible();
+    await expect(root.getByText("Candles gutter on the workbench.").first()).toBeVisible();
+    const sent = posts(stub, "/home/player-birthday");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body).toEqual({ li: CASSIAN, timeZone: "America/Los_Angeles", debugMode: false });
+    expect(posts(stub, "/home/birthday")).toHaveLength(0);
+    expect(gets(stub, "/wardrobe")).toBe(0);
+    expect(JSON.stringify(stub.calls)).not.toContain("02-29");
+
+    // Leaving the reader after midnight and changing favourites keep the original scene, with no second POST.
+    clock.setTime(Date.parse("2027-03-01T09:30:00Z"));
+    await page.clock.setSystemTime(clock);
+    stub.state.homeLi = ILVAR;
+    await root.getByRole("button", { name: "Leave the chapter" }).click();
+    const resume = offer.getByRole("button", { name: "Resume your 2027 birthday scene" });
+    await expect(resume).toBeVisible();
+    await save("Change", "03", "01");
+    await expect(offer.getByRole("button")).toHaveCount(1);
+    await resume.click();
+    await expect(root.getByText("Your birthday, 2027", { exact: true }).first()).toBeVisible();
+    expect(posts(stub, "/home/player-birthday")).toHaveLength(1);
+    stub.state.playerBirthdays[0]!.completed = true;
+    await root.getByRole("button", { name: "Leave the chapter" }).click();
+    await expect(profile).toBeVisible();
+    await expect(offer).toHaveCount(0);
+  });
 });
 
 /** The lowest WCAG contrast of `color` against the pixels of a PNG (base64), worked out in the page. */

@@ -56,5 +56,4 @@ export const ltmDebugEventSchema = z
   .strict();
 export type LtmDebugStatus = z.infer<typeof ltmDebugStatusSchema>;
 export type LtmDebugPhase = z.infer<typeof ltmDebugPhaseSchema>;
-export type LtmDebugError = z.infer<typeof ltmDebugErrorSchema>;
 export type LtmDebugEvent = z.infer<typeof ltmDebugEventSchema>;

@@ -1,0 +1,61 @@
+[
+  {
+    "id": "earned-glory",
+    "label": "Earned Glory",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "elf-blooded",
+    "traits": ["elf-blooded"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "earned_glory_performance",
+            "what": "skills",
+            "count": 1,
+            "from": ["performance"],
+            "onDuplicate": "replace"
+          }
+        ]
+      },
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["impressive-performance"]
+          }
+        ]
+      }
+    },
+    "text": "Elves often underrate those of mixed blood, so you have learned to tell of your deeds in a way that wins their respect. You become trained in Performance, or in a skill of your choice if you already were, and you gain the Impressive Performance feat. When you roll Performance to Make an Impression on an elf, a critical failure counts as a failure."
+  },
+  {
+    "id": "elf-atavism",
+    "label": "Elf Atavism",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "elf-blooded",
+    "traits": ["elf-blooded"],
+    "text": "Your elf blood is unusually strong, or you grew up among elves and absorbed their ways. You gain the benefit of one elf heritage from your elf side. A heritage that relies on an elf trait you lack is closed to you: Ancient Elf, for example, needs a lifespan of several centuries. The Game Master may give a different benefit in its place. Take this feat only at 1st level; it cannot be retrained. The sheet doesn't write the heritage, so add its row to the Features list yourself."
+  },
+  {
+    "id": "inspire-imitation",
+    "label": "Inspire Imitation",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "elf-blooded",
+    "traits": ["elf-blooded"],
+    "text": "Your example spurs your allies on. Each time you critically succeed at a skill check, you can use the Aid reaction to help an ally with the same skill without first spending an action to prepare."
+  },
+  {
+    "id": "supernatural-charm",
+    "label": "Supernatural Charm",
+    "spells": ["charm"],
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "elf-blooded",
+    "traits": ["elf-blooded"],
+    "text": "Elven magic in your blood makes you more alluring. You can cast charm once per day as a 1st-rank arcane innate spell."
+  }
+]

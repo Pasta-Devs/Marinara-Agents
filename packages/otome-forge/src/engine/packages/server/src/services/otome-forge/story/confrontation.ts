@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Confrontation (plan M2b "Confrontation", P12; design "Mini-games": three rounds of argument)
-// ──────────────────────────────────────────────
+// Otome Hearth: the Confrontation (P12: three rounds of argument)
 // A confrontation node is written in one call (P12, S/story/beats.ts writes it): an opening, three rounds of his lines
 // with four stances each (Press, Hold, Yield, Reveal), and three endings. The beat keeps the opening as its `segments`
 // and the rest as `confrontation`, which never reaches the client whole: toConfrontationView shows the rounds played
@@ -64,6 +62,7 @@ import {
   CONFRONTATION_HIS_MAX,
   CONFRONTATION_OPENING_MAX,
   type ConfrontationReply,
+  segmentIndex,
 } from "./replies.js";
 
 const LABEL_MAX = 200;
@@ -142,8 +141,6 @@ export function confrontationOpponent(
 
 /** How beats.ts normalizes one list of segments (its P6 rules), lent to P12's reply. */
 export interface SegmentLists {
-  /** A specific place-reference validation error, before list() reduces invalid input to null. */
-  placesProblem?(raw: unknown): string;
   /** The list in its saved shape from `start` (the place it opens in); null when nothing usable is left. */
   list(raw: unknown, start: string): { segments: Segment[]; places: Array<{ name: string; tags: string }> } | null;
   /**
@@ -153,7 +150,10 @@ export interface SegmentLists {
   thoughts(raw: unknown[], counts: Map<string, number>): string;
   /** The list without masked love interests' thought lines, and where an index into it moves (beats.ts withoutMaskedThoughts). */
   unmask(raw: unknown): { segments: unknown; at(index: unknown): unknown };
-  /** 0.34.0: the protagonist's own line as shown: without Emotion cues while they are on (beats.ts withoutCues). */
+  /**
+   * The protagonist's own line as shown: without its cues while the world's Emotion cues or (#2585) Sound cues
+   * are on (beats.ts withoutCues).
+   */
   shown?(text: string): string;
 }
 
@@ -181,7 +181,8 @@ export function normalizeConfrontationReply(
     intimateRoom = false,
   }: {
     li: LiId;
-    node: Pick<ChapterNode, "place">;
+    node: Pick<ChapterNode, "place" | "sex">;
+    /** The node may carry a key image (S/prompts.ts nodeCgOpen). */
     cgOpen: boolean;
     cgExplicit?: boolean;
     climax?: ClimaxKind;
@@ -191,8 +192,6 @@ export function normalizeConfrontationReply(
   lists: SegmentLists,
 ): ConfrontationBody | string {
   const spec = CLIMAX[climax];
-  const placesProblem = lists.placesProblem?.(reply.places);
-  if (placesProblem) return placesProblem;
   const lengths = (name: string, items: unknown, max: number) =>
     Array.isArray(items) && items.length > max ? `${name} has more than ${max} segments` : "";
   // One thought per love interest in the whole scene, as P6 counts a beat: along the path with the most of them (the
@@ -322,23 +321,28 @@ export function normalizeConfrontationReply(
     },
   };
   const cg = record(reply.cg);
-  const brief = str(cg.brief, 1200);
-  if (cgOpen && brief) {
-    const at = Number(unmaskedOpening.at(cg.at));
+  // The scene writer only marks the key image; its prompt is written from the scene (S/art/cg.ts).
+  // Only a mark with the segment it opens on is one: an empty {} or [], or an `at` of null, is no key image, and
+  // pays for nothing.
+  const at =
+    reply.cg && typeof reply.cg === "object" && !Array.isArray(reply.cg) && Number.isInteger(segmentIndex(cg.at))
+      ? Number(unmaskedOpening.at(cg.at))
+      : Number.NaN;
+  if (cgOpen && Number.isInteger(at)) {
     body.cg = {
-      at: Number.isInteger(at) ? Math.max(0, Math.min(opening.segments.length - 1, at)) : 0,
-      brief,
+      at: Math.max(0, Math.min(opening.segments.length - 1, at)),
       cast: (Array.isArray(cg.cast) ? cg.cast : [])
         .map((name) => str(name, NAME_MAX))
         .filter(Boolean)
         .slice(0, 3),
-      ...(cgExplicit && cg.explicit === true ? { explicit: true as const } : {}),
+      // #2982: a node that reaches sex paints its key image explicit wherever the world allows one.
+      ...(cgExplicit && (cg.explicit === true || node.sex === true) ? { explicit: true as const } : {}),
     };
   }
   return body;
 }
 
-// ── What the client sees ──
+// What the client sees
 
 /** The game's spec: a Closer's, or a Confrontation's for any game stored without a kind. */
 export const climaxSpec = (game: Pick<Confrontation, "kind">) => CLIMAX[climaxOf(game)];
@@ -440,7 +444,7 @@ export function confrontationLines(beat: Pick<Beat, "segments" | "confrontation"
   ];
 }
 
-// ── Resolution ──
+// Resolution
 
 /** What the ending changes between them (first play, clamped when applied). */
 export function endingEffects(confrontation: Confrontation, liState: Pick<LiState, "trust">): Effect[] {

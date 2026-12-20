@@ -13,14 +13,14 @@
  *   is aromantic or asexual, or whose stated orientation does not match the other one's gender is
  *   never paired by the world. The world only starts a couple with some chemistry (a shared niche,
  *   a romantic card); the player can set anyone up who is free, and chemistry decides whether it
- *   sticks. Against a card (slice I) it sticks anyway, and the card colors it (`slp-couple-words.ts`).
+ *   sticks. Against a card it sticks anyway, and the card colors it (`slp-couple-words.ts`).
  * - **Realistic pace.** Sparks (flirting) → dating → together, with dates, anniversaries, jealousy,
  *   fights, making up, breakups and now and then getting back together. Seeded per couple, so the
  *   same world moves the same way.
  * - **One post per moment each.** A moment is news for a few days; each Creator posts it once, and
- *   the small ones only now and then. A couple is life, not work (U): each posts their own side, the
+ *   the small ones only now and then. A couple is life, not work: each posts their own side, the
  *   partner shows up as a cameo, nothing is tagged or split; only their shared page is joint.
- * - **Crushes and exes (U).** Sparks is a crush; after a breakup each ex posts about moving on once,
+ * - **Crushes and exes.** Sparks is a crush; after a breakup each ex posts about moving on once,
  *   and the ex stays in their briefs and chats for a while (`slp-couple-lines.ts`).
  * - **A shared page** (opt-in from Studio) gets its own posts from both, and closes on a breakup
  *   with a goodbye post.
@@ -61,9 +61,9 @@ export type SlurpCoupleMomentKind =
   | "reunion"
   | "pageOpen"
   | "pageClose"
-  /** An ex posts about moving on, once, a week or so after the breakup (U: exes). */
+  /** An ex posts about moving on, once, a week or so after the breakup (exes). */
   | "movingOn"
-  /** Polyamory (0.3.5): someone joined the couple; `withId` is who. */
+  /** Polyamory: someone joined the couple; `withId` is who. */
   | "joined";
 
 export type SlurpCoupleMoment = {
@@ -95,7 +95,7 @@ export type SlurpCouple = {
   id: string;
   aId: string;
   bId: string;
-  /** Polyamory (0.3.5, `slp-couple-group.ts`): more partners, up to four people in all. */
+  /** Polyamory (`slp-couple-group.ts`): more partners, up to four people in all. */
   moreIds?: string[];
   origin: "card" | "world" | "player" | "storyline";
   stage: SlurpCoupleStage;
@@ -115,7 +115,7 @@ export type SlurpCouple = {
   postIds: string[];
   page: SlurpCouplePage | null;
   /**
-   * The player put them together against a card (slice I): what the card says, and whose card. The
+   * The player put them together against a card: what the card says, and whose card. The
    * couple happens, and the card colors how it goes (complicated, reluctant, awkward).
    */
   forced?: SlurpCoupleForced;
@@ -163,7 +163,7 @@ export function slurpCoupleOf(couples: readonly SlurpCouple[], a: string, b: str
   );
 }
 
-// ─── The world clock ────────────────────────────────────────────────────────────────────────────
+// The world clock
 
 /** Days on a stage before it moves on. Seeded per couple and stage visit. */
 function stageDays(couple: SlurpCouple): number {
@@ -347,7 +347,7 @@ function advanceCouple(
       : { ...couple, stage: "split", stageAt: stamp, ending: "fizzled" };
   }
 
-  // A collab with someone else stings now and then (U): one jealous post, decided once per collab
+  // A collab with someone else stings now and then: one jealous post, decided once per collab
   // partner, without making it rocky. A collab of the two of them is work they share.
   let next = couple;
   for (const [selfId, otherId] of [
@@ -385,7 +385,7 @@ function advanceCouple(
       next = slurpWithMoment(next, slurpCoupleMoment(next, "anniversary", stamp, label));
   }
 
-  // Exes (U): a week or so after a breakup each posts about moving on, once. Not with a chosen
+  // Exes: a week or so after a breakup each posts about moving on, once. Not with a chosen
   // aftermath (#1293): moving on already happened quietly, and a forgotten ex never reaches a post.
   if (
     couple.ending === "breakup" &&
@@ -527,7 +527,7 @@ function trim(couples: SlurpCouple[]): SlurpCouple[] {
   return [...couples.filter(slurpCoupleActive), ...ended];
 }
 
-// ─── Story beats and the player's steering ──────────────────────────────────────────────────────
+// Story beats and the player's steering
 
 /** They break up: a breakup moment, and a shared page closes with a goodbye post. */
 export function slurpBreakUp(couple: SlurpCouple, at: Date): SlurpCouple {
@@ -587,12 +587,12 @@ export function slurpSetUpCouple(
   if (!a.automatic && !b.automatic) return "noHost";
   const fit = slurpCoupleFit(a, b);
   if (fit.misfit === "same") return "same";
-  // Polyamory (0.3.5): someone already with somebody may start another couple only if they are poly.
+  // Polyamory: someone already with somebody may start another couple only if they are poly.
   const paired = couples.some((c) => slurpCoupleActive(c) && slurpCoupleOther(c, a.id) && slurpCoupleOther(c, b.id));
   const blocked = (x: SlurpTieCreator) => Boolean(slurpCoupleFor(couples, x.id)) && !(input.polyamory && x.poly);
   if (paired || ((blocked(a) || blocked(b)) && !input.polyamory)) return "busy";
   if (blocked(a) || blocked(b)) return "mono";
-  // Against a card (slice I, user): it happens anyway, and the card colors how it goes.
+  // Against a card: it happens anyway, and the card colors how it goes.
   const forced = fit.fits ? null : slurpCoupleMisfitOf(a, b);
   // Partners on their cards are together already, like the couples the cards make on their own:
   // starting them at "sparks" told both "nothing is official" and kept their shared page shut.

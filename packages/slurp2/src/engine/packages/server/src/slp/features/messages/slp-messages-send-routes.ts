@@ -8,7 +8,7 @@ import { generateCreatorArtwork } from "../creators/slp-creators-contract.js";
 import { createScheduledFollowUps } from "../../modules/messages/slp-follow-up.js";
 import { createSlurpReplyQueueStorage } from "../../data/messages/slp-reply-queue-storage.js";
 import { reactToSlurpPayment } from "../economy/slp-economy-contract.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { personaQuerySchema } from "../../modules/messages/slp-messages-schemas.js";
 import type { SlpMessagesContext } from "./slp-messages-context.js";
 import { slpCreatorUnlockPriceFromMetadata } from "../../modules/economy/slp-prices.js";
@@ -39,7 +39,7 @@ const sendSchema = z.object({
   asSupport: z.boolean().optional(),
   /** Support only: an Offer or a move that rides this line (docs/SUPPORT-DESK.md). */
   desk: slurpDeskSendSchema.optional(),
-  /** Support only: "send me a photo, right now". The Creator answers with a free picture (0.3.6). */
+  /** Support only: "send me a photo, right now". The Creator answers with a free picture. */
   photoDemand: z.boolean().optional(),
 });
 
@@ -61,7 +61,7 @@ const slurpClosedThreadText = (result: { reason?: "couple_page" }) =>
     ? "This page belongs to two Creators. Write to one of them on their own page."
     : "This Creator is not accepting messages.";
 
-export async function slpMessagesSendRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpMessagesSendRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { freshView, maskForViewer, messages, ownsCreator, requireViewer, seatIn, slurp } = messaging;
 
   app.post("/messages/share-post", async (req, reply) => {
@@ -70,7 +70,7 @@ export async function slpMessagesSendRoutes(app: FastifyInstance, messaging: Slp
         personaId: z.string().trim().min(1),
         creatorAccountId: z.string().trim().min(1),
         postId: z.string().trim().min(1),
-        /** Slurp Support puts a post (or Story) in front of the Creator, in Support's thread (0.3.6). */
+        /** Slurp Support puts a post (or Story) in front of the Creator, in Support's thread. */
         asSupport: z.boolean().optional(),
       })
       .strict()
@@ -109,7 +109,7 @@ export async function slpMessagesSendRoutes(app: FastifyInstance, messaging: Slp
     if (opened.status === "insufficient_funds")
       return reply.code(402).send({ error: "Not enough coins.", required: opened.required });
     if (opened.status !== "ok") return reply.code(404).send({ error: "Could not open conversation" });
-    const size = slpStoredMediaSize((post.metadata as Record<string, unknown> | undefined)?.noodlerMediaPath);
+    const size = await slpStoredMediaSize((post.metadata as Record<string, unknown> | undefined)?.noodlerMediaPath);
     const message = await messages.appendMessage(opened.thread.id, {
       senderAccountId: asSupport ? SLURP_SUPPORT_ACCOUNT_ID : viewer.id,
       role: "viewer",
@@ -129,7 +129,7 @@ export async function slpMessagesSendRoutes(app: FastifyInstance, messaging: Slp
         price: slpCreatorUnlockPriceFromMetadata(post.metadata as Record<string, unknown> | undefined),
         shareReason: "player",
         ...(asSupport ? { sceneSpeaker: SLURP_SUPPORT_NAME, supportVoice: true } : {}),
-        // The card reserves the post's own picture ratio (V).
+        // The card reserves the post's own picture ratio.
         ...(size ? { imageWidth: size.width, imageHeight: size.height } : {}),
       },
     });

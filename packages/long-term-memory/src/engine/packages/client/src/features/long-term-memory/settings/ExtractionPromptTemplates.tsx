@@ -5,6 +5,7 @@ import type {
   LtmMode,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { Plus } from "lucide-react";
+import { Select } from "../../../components/ui/Select";
 import { Button, inputClass } from "../shared-controls";
 import { useLtmTranslation, type LtmTranslationFunction } from "../localization";
 
@@ -64,7 +65,7 @@ export function ExtractionPromptTemplates({
   const [editing, setEditing] = useState(false);
   // The mode whose "Edit instructions" opened the editor: a copy made there becomes that mode's active template.
   const [editingMode, setEditingMode] = useState<Mode | null>(null);
-  // Says what Create, Duplicate or Copy to edit just did (W11); any other action clears it.
+  // Says what Create, Duplicate or Copy to edit just did; any other action clears it.
   const [notice, setNotice] = useState("");
   const selectedTemplate =
     selected.kind === "custom" ? (value.promptTemplates.find((template) => template.id === selected.id) ?? null) : null;
@@ -230,19 +231,19 @@ export function ExtractionPromptTemplates({
             >
               <span className="block">{localizeUi(modeLabelKeys[mode])}</span>
               <div className="flex items-center gap-2">
-                <select
-                  aria-label={activeLabel}
+                <Select
+                  label={activeLabel}
                   className={`${inputClass} min-w-0 flex-1`}
                   value={value.activePromptTemplateIdsByMode[mode] ?? ""}
-                  onChange={(event) => setActive(mode, event.target.value || null)}
-                >
-                  <option value="">{localizeUi("ui.longTermMemory.extractionprompttemplates.builtInDefault")}</option>
-                  {value.promptTemplates.map((template) => (
-                    <option key={template.id} value={template.id}>
-                      {template.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(id) => setActive(mode, id || null)}
+                  options={[
+                    {
+                      value: "",
+                      label: localizeUi("ui.longTermMemory.extractionprompttemplates.builtInDefault"),
+                    },
+                    ...value.promptTemplates.map((template) => ({ value: template.id, label: template.name })),
+                  ]}
+                />
                 <Button
                   aria-label={`${localizeUi("ui.longTermMemory.extractionprompttemplates.editInstructions")} ${localizeUi(modeLabelKeys[mode])}`}
                   aria-expanded={editing && selectionKey(selected) === selectionKey(activeSelection(mode))}

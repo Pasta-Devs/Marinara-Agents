@@ -140,7 +140,7 @@ function SpiceBlock({
   const { t } = useTranslation();
   return (
     <div data-slurp-spice className="space-y-4 border-t border-[var(--slurp-outline)] pt-4">
-      {/* The same scale and control as Content rules and Settings › Spice (0.3.17). */}
+      {/* The same scale and control as Content rules and Settings › Spice. */}
       <SlpSpiceLevelChoice
         label={t("ui.slurp.spice.level", { name })}
         value={spice.own ? spice.level : null}
@@ -247,7 +247,7 @@ export function SlpCreatorSteeringCard({
   };
 
   const relationships = polyamory && (
-    // Polyamory (0.3.5): whether they can be with more than one person. "From their card" reads it.
+    // Polyamory: whether they can be with more than one person. "From their card" reads it.
     <PillChoice<SlpRelationshipStyle | "card">
       layout="row"
       label={t("ui.slurp.steering.relationshipStyle", { defaultValue: "Relationships" })}

@@ -1,4 +1,4 @@
-// ── World Maps export (spec §8): register generated zones as locations ────────
+// World Maps export: register generated zones as locations
 // The compiled world's zones become children of the location the exterior is
 // bound to, through the additive locations route (World Maps 1.4.0). The map
 // definition itself is the idempotency ledger: location ids are seed-stable
@@ -8,9 +8,9 @@
 // chat+seed: the generation flow boots a throwaway default world and swaps in
 // the compiled one under the same chat and seed (60-save), rewinds rebuild the
 // sim mid-session, and a string key survived all of those — suppressing the
-// real world's export while the throwaway's zones polluted the map (review
-// findings). A rebuilt world is a new object, so it re-syncs, and the
-// definition diff makes that re-sync a cheap re-bind.
+// real world's export while the throwaway's zones polluted the map. A rebuilt
+// world is a new object, so it re-syncs, and the definition diff makes that
+// re-sync a cheap re-bind.
 // Everything degrades quietly: no hierarchical map, an older maps package
 // without the route, a shared-world-linked chat (posting would silently stage
 // unpublished draft edits to a communal world), an interim pre-brief world,

@@ -24,13 +24,15 @@ export const ltmInteropPreviewRequestSchema = z
     source: ltmInteropSourceSchema,
     limit: z.number().int().min(1).max(100).default(100),
     sourceScope: ltmScopeSchema.optional(),
-    // Kept for clients built against the Phase 1 request contract.
+    // Kept for clients built against the first request contract.
     scope: ltmScopeSchema.optional(),
     mode: ltmModeSchema.optional(),
     query: ltmPreviewQuerySchema,
     cursor: z.string().min(1).max(2048).optional(),
     // Chat Messages only: list the history of one branch of the scoped chat group.
     branchChatId: z.string().min(1).max(200).optional(),
+    // `true` lists only the sources hidden with "Hide from list"; otherwise they are left out.
+    hidden: z.boolean().optional(),
   })
   .strict();
 
@@ -52,6 +54,8 @@ const ltmInteropPreviewSampleBaseSchema = z.object({
     .object({ chatName: z.string().min(1).max(240), label: z.string().min(1).max(80) })
     .strict()
     .optional(),
+  // Hidden rows only: the ids of the identical copies that were hidden. Showing the row shows each of them again.
+  hiddenSourceIds: z.array(z.string().min(1).max(200)).min(1).max(10_000).optional(),
 });
 
 export const ltmInteropPreviewFreshnessSchema = z.enum([
@@ -109,6 +113,8 @@ export const ltmInteropPreviewResponseSchema = z
         matches: z.number().int().min(0).max(1_000_000),
         ready: z.number().int().min(0).max(1_000_000),
         imported: z.number().int().min(0).max(1_000_000),
+        // The sources of these filters hidden with "Hide from list", whichever list was asked for.
+        hidden: z.number().int().min(0).max(1_000_000).optional(),
       })
       .strict(),
     outdated: z.array(ltmInteropPreviewOutdatedSchema).max(1_000).optional(),
@@ -139,7 +145,7 @@ export const ltmLorebookPreviewRequestSchema = z
   .object({
     limit: z.number().int().min(1).max(100).default(100),
     sourceScope: ltmScopeSchema.optional(),
-    // Kept for clients built against the Phase 1 request contract.
+    // Kept for clients built against the first request contract.
     scope: ltmScopeSchema.optional(),
     mode: ltmModeSchema.optional(),
     query: ltmPreviewQuerySchema,
@@ -264,7 +270,7 @@ export const ltmSourceDetailsRequestSchema = z
       .max(100)
       .refine((sourceIds) => new Set(sourceIds).size === sourceIds.length, "Source ids must be unique."),
     sourceScope: ltmScopeSchema.optional(),
-    // Kept for clients built against the Phase 1 request contract.
+    // Kept for clients built against the first request contract.
     scope: ltmScopeSchema.optional(),
     mode: ltmModeSchema.optional(),
     chatId: z.string().min(1).max(120).optional(),
@@ -311,7 +317,7 @@ export const ltmImportSourceNotesRequestSchema = z
     limit: z.number().int().min(1).max(100).default(100),
     sourceScope: ltmScopeSchema.optional(),
     destinationScope: ltmScopeSchema.optional(),
-    // Kept for clients built against the Phase 1 request contract.
+    // Kept for clients built against the first request contract.
     scope: ltmScopeSchema.optional(),
     connectionId: z.string().min(1).max(120).optional(),
     model: z.string().min(1).max(240).optional(),
@@ -494,6 +500,59 @@ export const ltmImportSourceNotesResponseSchema = z
       });
     }
   });
+/** POST /import/source-visibility: hide sources from the Sources list, or show them again. */
+export const ltmSourceVisibilityRequestSchema = z
+  .object({
+    source: z.enum(["messages", "chats", "characters"]),
+    sourceIds: z
+      .array(z.string().min(1).max(200))
+      .min(1)
+      .max(100)
+      .refine((sourceIds) => new Set(sourceIds).size === sourceIds.length, "Source ids must be unique."),
+    hidden: z.boolean(),
+  })
+  .strict();
+
+export const ltmSourceVisibilityResponseSchema = z
+  .object({
+    source: z.enum(["messages", "chats", "characters"]),
+    hidden: z.boolean(),
+    changed: z.number().int().min(0).max(100),
+  })
+  .strict();
+
+// One line of a run's preview: the message number, who sent it, and its public text (the list cuts it, `full` does not).
+const handHiddenRunsResponse = (textLimit: number) =>
+  z
+    .object({
+      runs: z.array(
+        z
+          .object({
+            first: z.number().int().min(1),
+            last: z.number().int().min(1),
+            messageIds: z.array(z.string().min(1)).min(1),
+            messages: z.array(
+              z
+                .object({
+                  number: z.number().int().min(1),
+                  name: z.string(),
+                  text: z.string().max(textLimit),
+                  cut: z.boolean(),
+                })
+                .strict(),
+            ),
+          })
+          .strict(),
+      ),
+    })
+    .strict();
+/** GET /hand-hidden-messages/:chatId: each unbroken run of messages the user hid from the AI by hand, oldest first. */
+export const ltmHandHiddenRunsResponseSchema = handHiddenRunsResponse(281);
+/** The same with `?full=<first message id>`: only that run, each message whole. */
+export const ltmHandHiddenRunFullResponseSchema = handHiddenRunsResponse(Number.MAX_SAFE_INTEGER);
+export type LtmHandHiddenRunsResponse = z.infer<typeof ltmHandHiddenRunsResponseSchema>;
+export type LtmSourceVisibilityRequest = z.infer<typeof ltmSourceVisibilityRequestSchema>;
+export type LtmSourceVisibilityResponse = z.infer<typeof ltmSourceVisibilityResponseSchema>;
 export type LtmInteropPreviewRequest = z.infer<typeof ltmInteropPreviewRequestSchema>;
 export type LtmInteropPreviewSample = z.infer<typeof ltmInteropPreviewSampleSchema>;
 export type LtmInteropPreviewFreshness = z.infer<typeof ltmInteropPreviewFreshnessSchema>;
@@ -501,13 +560,9 @@ export type LtmInteropPreviewOutdated = z.infer<typeof ltmInteropPreviewOutdated
 export type LtmInteropPreviewResponse = z.infer<typeof ltmInteropPreviewResponseSchema>;
 export type LtmLorebookPreviewRequest = z.infer<typeof ltmLorebookPreviewRequestSchema>;
 export type LtmLorebookPreviewEntry = z.infer<typeof ltmLorebookPreviewEntrySchema>;
-export type LtmLorebookPreviewBook = z.infer<typeof ltmLorebookPreviewBookSchema>;
 export type LtmLorebookPreviewResponse = z.infer<typeof ltmLorebookPreviewResponseSchema>;
 export type LtmSourceDetailsRequest = z.infer<typeof ltmSourceDetailsRequestSchema>;
-export type LtmSourceDetail = z.infer<typeof ltmSourceDetailSchema>;
 export type LtmSourceDetailsResponse = z.infer<typeof ltmSourceDetailsResponseSchema>;
 export type LtmImportSourceNotesRequest = z.infer<typeof ltmImportSourceNotesRequestSchema>;
 export type LtmImportedSourceResult = z.infer<typeof ltmImportedSourceResultSchema>;
-export type LtmImportSourceWriteFailure = z.infer<typeof ltmImportSourceWriteFailureSchema>;
-export type LtmImportSourceNotesBatchStatus = z.infer<typeof ltmImportSourceNotesBatchStatusSchema>;
 export type LtmImportSourceNotesResponse = z.infer<typeof ltmImportSourceNotesResponseSchema>;

@@ -8,7 +8,6 @@ import {
 import { cn } from "../../../lib/utils";
 import { slpPostFrameStyle, slpPostMediaRatio } from "./slp-post-ratio";
 import { SlpTextContent } from "./SlpMarkdownRenderer";
-import type { ConversationMediaPickerTab } from "../../../components/chat/ConversationMediaPickerPanel";
 import type { ChatImage } from "../../../hooks/use-gallery";
 import { Avatar } from "../../base/chrome/SlpChrome";
 import { SlpButton } from "../chrome/SlpButton";
@@ -18,9 +17,9 @@ import type { ActiveComposerMention } from "./SlpPostTypes";
 
 export type { SlpPostCardModel, SlpPostImageUpdate, SlpPostCardCtx } from "./SlpPostTypes";
 export type { SlpPostCardControllerOptions } from "./SlpPostTypes";
-export { SlpToolButton, SlpComposerToolRow, SlurpToolPopover } from "./SlpPostComposerTools";
+export { SlpToolButton, SlurpToolPopover } from "./SlpPostComposerTools";
 export { useSlpPostImageEditor, useSlpPostCardController } from "./SlpPostHooks";
-export { SlpCustomEmojiText, SlpTextContent } from "./SlpMarkdownRenderer";
+export { SlpTextContent } from "./SlpMarkdownRenderer";
 export { SlpPollCard } from "./SlpPollCard";
 export { PostImageEditControls } from "./SlpPostImageEditControls";
 
@@ -71,25 +70,6 @@ export function SlurpClampedText(props: Parameters<typeof SlpTextContent>[0] & {
       )}
     </>
   );
-}
-
-export const SLP_MEDIA_PICKER_TABS: ConversationMediaPickerTab[] = [
-  { id: "emoji", label: "Emoji" },
-  { id: "gifs", label: "GIFs" },
-  { id: "stickers", label: "Stickers" },
-];
-export const SLP_TEXT_MEDIA_PICKER_TABS: ConversationMediaPickerTab[] = [
-  { id: "emoji", label: "Emoji" },
-  { id: "stickers", label: "Stickers" },
-];
-
-export function insertAtSelection(value: string, insertion: string, start: number, end: number) {
-  const boundedStart = Math.max(0, Math.min(start, value.length));
-  const boundedEnd = Math.max(boundedStart, Math.min(end, value.length));
-  return {
-    value: value.slice(0, boundedStart) + insertion + value.slice(boundedEnd),
-    caret: boundedStart + insertion.length,
-  };
 }
 
 export function SlpMentionSuggestions({
@@ -147,7 +127,7 @@ export function SlpMentionSuggestions({
 }
 
 /**
- * The like count every surface shows (B35). The server's `likeCount` adds the silent crowd to the
+ * The like count every surface shows. The server's `likeCount` adds the silent crowd to the
  * real likes; a card without it (managed posts) counts the likes it has loaded.
  */
 export function slpPostLikeCount(post: { likeCount?: number | null }, rootInteractions: SlpInteraction[]) {
@@ -169,7 +149,7 @@ export function slpPostImageSlotState(
 }
 
 /**
- * Media frame of a post, with `slpPostFrameStyle` (V): the picture's own ratio between 4:5 and
+ * Media frame of a post, with `slpPostFrameStyle`: the picture's own ratio between 4:5 and
  * 1.91:1, capped on wide screens. The picture, its loading state and the reserved image-generation
  * slot all use it, so nothing jumps when the picture lands.
  */
@@ -182,7 +162,7 @@ export const SLP_FEED_MEDIA_FRAME_CLASS = "mx-auto w-full";
 export const SLP_CARD_STACK_CLASS = "flex flex-col gap-4";
 
 /**
- * The reserved image slot (design 04 §12): a picture that is still being drawn, or one that
+ * The reserved image slot: a picture that is still being drawn, or one that
  * failed. Pending shows the same frame to everyone; failure is for the operator (Try again / Edit
  * prompt, the provider error behind Details).
  */

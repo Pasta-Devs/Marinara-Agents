@@ -179,7 +179,7 @@ export function RangeSetting({
 }
 
 /**
- * A fold that draws its body only while open (0.3.6): a closed `<details>` still mounted every control
+ * A fold that draws its body only while open: a closed `<details>` still mounted every control
  * inside, so a long settings page paid for all of them on every visit. `settingKeys` names the anchors
  * inside, so a search result can open the fold (`focusSettingAnchor`).
  */

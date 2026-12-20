@@ -1,4 +1,4 @@
-/** Redesign step 9 (operator tools): Deep details summary + canvas routing, image context, report sheet, share rows. */
+/** The redesigned operator tools: Deep details summary + canvas routing, image context, report sheet, share rows. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -118,11 +118,17 @@ assert.match(canvas, /slpFlowCanvasColumns\(available/u, "the canvas fits the wi
 // 2. Deep details on phones: summary first, one group of five rows, opaque panel, honest states.
 const modal = src("modules/post/SlpDeepDetailsModal.tsx");
 const summary = src("modules/post/SlpDeepDetailsSummary.tsx");
-// M (user, 2026-09-28): the rows became the post's story and moved into one pure model
-// (slp-deep-details-story.ts, own regression); the phone still opens on a short list of rows.
-const story = src("modules/post/slp-deep-details-story.ts");
-for (const title of ["Why it went up", "What happens", "The writing", "The picture", "Since it went up"]) {
-  assert.ok(story.includes(`title: "${title}"`), `summary row "${title}"`);
+// The rows became the post's story and moved into one pure model
+// (slp-deep-details-story.ts and its rows, own regression); the phone still opens on a short list of rows.
+const story = src("modules/post/slp-deep-details-story.ts") + src("modules/post/slp-deep-details-story-rows.ts");
+for (const [key, title] of [
+  ["ui.slurp.deepDetails.story.why.title", "Why it went up"],
+  ["ui.slurp.deepDetails.story.happens.title", "What happens"],
+  ["ui.slurp.deepDetails.story.writing.title", "The writing"],
+  ["ui.slurp.deepDetails.story.picture.title", "The picture"],
+  ["ui.slurp.deepDetails.section.sinceItWentUp", "Since it went up"],
+]) {
+  assert.ok(story.includes(`"${key}"`) && en[key] === title, `summary row "${title}"`);
 }
 assert.match(summary, /<details className="group">/u, "summary rows expand");
 assert.match(modal, /wide && graph \? \["summary", "flow", "canvas", "data"\] : \["summary", "data"\]/u);
@@ -141,7 +147,7 @@ const parts = src("modules/post/SlpDeepDetailsParts.tsx");
 assert.match(parts, /if \(status === "done"\) return null;/u, "Completed is not shown");
 assert.match(parts, /formatFullTime\(value, i18next\.language\)/u, "one date format");
 assert.match(parts, /formatSlpPercent\(percent \/ 100/u, "one rate format");
-const flow = src("modules/post/slp-deep-details-flow.ts");
+const flow = src("modules/post/slp-deep-details-flow.ts") + src("modules/post/slp-deep-details-flow-image.ts");
 assert.doesNotMatch(flow, /textOnlyRate\} \/ 100/u, "no '/ 100' rates");
 assert.doesNotMatch(flow, /`Started \$\{attempt\.startedAt\}`/u, "no raw ISO dates");
 for (const file of [

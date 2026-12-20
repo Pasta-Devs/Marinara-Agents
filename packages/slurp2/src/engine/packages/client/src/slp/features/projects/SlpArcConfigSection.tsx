@@ -1,4 +1,4 @@
-// Arc configuration section, split out of components/slurp/SlurpProjectsPanel.tsx in Slice 10.
+// Arc configuration section.
 
 import type { ReactNode } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";

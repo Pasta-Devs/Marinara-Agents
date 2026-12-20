@@ -1,0 +1,264 @@
+[
+  {
+    "id": "distracting-shadows",
+    "label": "Distracting Shadows",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "Creatures at least one size larger than you (Medium or bigger, in practice) give you cover when you Hide or Sneak. They still don't count for other uses of cover, such as Take Cover."
+  },
+  {
+    "id": "folksy-patter",
+    "label": "Folksy Patter",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "You can hide a three-word message (such as \"danger, run, now\") inside jokes, slang and halfling loanwords. Your listener makes a DC 20 Perception check to catch it, 5 lower for a halfling or anyone with Folksy Patter and 10 lower for both. An eavesdropper can try Perception against your Deception DC. Bonuses and penalties to Sense Motive apply to these checks."
+  },
+  {
+    "id": "halfling-lore",
+    "label": "Halfling Lore",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "halfling_lore_acrobatics",
+            "what": "skills",
+            "count": 1,
+            "from": ["acrobatics"],
+            "onDuplicate": "replace"
+          },
+          {
+            "id": "halfling_lore_stealth",
+            "what": "skills",
+            "count": 1,
+            "from": ["stealth"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Halfling Lore",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ],
+    "text": "You become trained in Acrobatics and Stealth, picking another skill in place of any you were already trained in. You also gain a Lore skill, Halfling Lore, as the Additional Lore feat gives."
+  },
+  {
+    "id": "halfling-luck",
+    "label": "Halfling Luck",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["fortune", "halfling"],
+    "text": "Free action, once per day. Trigger: you fail a skill check or saving throw. Reroll it and keep the new result, even if it is worse."
+  },
+  {
+    "id": "halfling-weapon-familiarity",
+    "label": "Halfling Weapon Familiarity",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "rows": [
+      {
+        "list": "features",
+        "values": {
+          "name": "Halfling weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the halfling trait, plus the sling and shortsword, count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+        }
+      }
+    ],
+    "text": "You can use uncommon weapons with the halfling trait, and the sling and shortsword count as familiar too. For proficiency each of them counts as one step simpler: martial as simple, advanced as martial. From 5th level a critical hit with one also applies its critical specialization effect."
+  },
+  {
+    "id": "prairie-rider",
+    "label": "Prairie Rider",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "prairie_rider_nature",
+            "what": "skills",
+            "count": 1,
+            "from": ["nature"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "text": "You become trained in Nature, or in a skill of your choice if you already were. You get a +1 circumstance bonus to Command an Animal when it is a traditional halfling mount such as a pony or riding dog."
+  },
+  {
+    "id": "sure-feet",
+    "label": "Sure Feet",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "A success on an Acrobatics check to Balance or an Athletics check to Climb becomes a critical success, and you aren't off-guard while doing either."
+  },
+  {
+    "id": "titan-slinger",
+    "label": "Titan Slinger",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "When you hit a Large or larger creature with a weapon from the sling group, raise the weapon's damage die by one step."
+  },
+  {
+    "id": "unfettered-halfling",
+    "label": "Unfettered Halfling",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "A success on a check to Escape, or on a save against an effect that would make you grabbed, immobilized or restrained, becomes a critical success. A creature that fails a check to Grapple you gets a critical failure instead."
+  },
+  {
+    "id": "watchful-halfling",
+    "label": "Watchful Halfling",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "You get a +2 circumstance bonus to Perception when you use Sense Motive to spot an enchanted or possessed creature. Without your actively looking, the GM rolls a secret check for you, without that bonus. You can also use Aid to help another creature's save or check against enchantment or possession, after preparing as usual."
+  },
+  {
+    "id": "cultural-adaptability",
+    "label": "Cultural Adaptability",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "You gain the Adopted Ancestry general feat and one 1st-level ancestry feat from the ancestry you adopt. The sheet cannot record either: write the adopted ancestry in your Features by hand (it does not open that ancestry's feats in the builder), and pick the extra feat from that ancestry's list and add it there too."
+  },
+  {
+    "id": "step-lively",
+    "label": "Step Lively",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "Reaction. Trigger: a Large or larger enemy ends a move action adjacent to you. You Step to another space that is still adjacent to it."
+  },
+  {
+    "id": "dance-underfoot",
+    "label": "Dance Underfoot",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "prerequisites": {
+      "text": "Step Lively",
+      "feat": "step-lively"
+    },
+    "text": "A successful Tumble Through can end in a Large or larger enemy's space, and Step Lively can Step you into the triggering enemy's space. The GM decides whether the enemy leaves room: a giant or dragon does, an ooze doesn't."
+  },
+  {
+    "id": "guiding-luck",
+    "label": "Guiding Luck",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "prerequisites": {
+      "text": "Halfling Luck",
+      "feat": "halfling-luck"
+    },
+    "text": "You can use Halfling Luck twice per day: once on its usual trigger, and once when you fail a Perception check or attack roll."
+  },
+  {
+    "id": "irrepressible",
+    "label": "Irrepressible",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "A success on a save against an emotion effect becomes a critical success. As a gutsy halfling, a critical failure against one also improves to a failure."
+  },
+  {
+    "id": "unhampered-passage",
+    "label": "Unhampered Passage",
+    "spells": ["unfettered-movement"],
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "text": "You can cast unfettered movement on yourself once per day as a primal innate spell."
+  },
+  {
+    "id": "ceaseless-shadows",
+    "label": "Ceaseless Shadows",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "prerequisites": {
+      "text": "Distracting Shadows",
+      "feat": "distracting-shadows"
+    },
+    "text": "You need neither cover nor concealment to Hide or Sneak. Lesser cover from a creature becomes standard cover (and you can Take Cover), and standard cover becomes greater cover."
+  },
+  {
+    "id": "toppling-dance",
+    "label": "Toppling Dance",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "prerequisites": {
+      "text": "Dance Underfoot",
+      "feat": "dance-underfoot"
+    },
+    "text": "While you share a creature's space through Dance Underfoot, your melee weapons and unarmed attacks gain the trip trait against that creature only. You can also share a space with a prone Large or larger creature even if it isn't your ally."
+  },
+  {
+    "id": "shadow-self",
+    "label": "Shadow Self",
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "halfling",
+    "traits": ["halfling"],
+    "prerequisites": {
+      "text": "legendary in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "legendary"
+      }
+    },
+    "text": "Once per hour. Trigger: you Hide and become hidden from all your foes, or Sneak and become undetected by all of them. You turn invisible for 1 minute or until you take a hostile action, and choose a spot within 10 feet: searchers believe you hidden there until they get clear proof otherwise, though they still can't find your true position."
+  }
+]

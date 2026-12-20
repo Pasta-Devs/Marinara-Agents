@@ -1,6 +1,6 @@
 /**
- * Support's extras offers (docs/CONFIGURATOR.md, slice 4): after the first posts, the first unlock and a
- * few days, at most one a day, none while paused, the next extension that is still off and not declined.
+ * Support's extras offers (docs/CONFIGURATOR.md): after the first posts, the first unlock and a few
+ * days, at most one a day, none while paused, the next extension that is still off and not declined.
  */
 import assert from "node:assert/strict";
 import {

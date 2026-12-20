@@ -1,4 +1,4 @@
-// ── What each message changed ───────────────────────────────────────────────
+// What each message changed
 //
 // The panel shows the state as it is now. The question it cannot answer is "which turn
 // did that?" — and that is the question you have when something is wrong, because the

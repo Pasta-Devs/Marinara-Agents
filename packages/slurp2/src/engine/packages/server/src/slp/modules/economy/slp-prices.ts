@@ -1,6 +1,6 @@
 /**
  * Fictional NoodleR prices. They are presentation only: nothing is debited, no balance is shown,
- * and access is never gated on funds. Both were affordability gates until 1.0.12 — an exhausted
+ * and access is never gated on funds. Both used to be affordability gates — an exhausted
  * wallet made unlock and subscribe silently return null — which is the opposite of the intended
  * roleplay, where unlocking is a character moment rather than a budget decision.
  *

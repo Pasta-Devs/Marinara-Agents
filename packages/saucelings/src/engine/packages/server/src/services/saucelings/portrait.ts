@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { SaucelingFormStrips } from "../../../../shared/src/features/agents/saucelings/types.js";
 import { getSaucelingsRuntime } from "./package-runtime.js";
 
@@ -115,7 +114,7 @@ async function readImage(kind: ImageKind, id: string): Promise<string | null> {
 
 /** Each image is its own document, which keeps image bytes out of the world document. Returns its id. */
 async function saveImage(kind: ImageKind, data: { image: string }, nowIso: string, petId?: string): Promise<string> {
-  const id = randomUUID();
+  const id = globalThis.crypto.randomUUID();
   const label =
     kind === PORTRAIT_KIND
       ? "painting"

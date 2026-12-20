@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed } from "./slp-generation-hours.js";
 import { eq } from "../../../db/file-query.js";
 import type { DB } from "../../../db/connection.js";
 import { slpAccounts } from "../../../db/schema/slurp.js";
@@ -20,11 +21,11 @@ let claimQueue: Promise<unknown> = Promise.resolve();
 
 /**
  * Creators the world posts for: Slurp accounts with automatic posting on, never a persona's own actor
- * account. The budget's untouched limits grow with this number (task F).
+ * account. The budget's untouched limits grow with this number.
  */
 export async function countSlurpActiveCreators(db: DB): Promise<number> {
   // Every `getSettings()` asks for this, and it parses every account row: the feed paid for it several
-  // times per Creator per request. Cached until the accounts table is written again (0.3.6).
+  // times per Creator per request. Cached until the accounts table is written again.
   const store = (db as { _fileStore?: { getTableWriteGeneration?: (table: string) => number } })._fileStore;
   const generation = store?.getTableWriteGeneration?.("slurp2_accounts");
   const cached = store ? activeCreatorsCache.get(store) : undefined;
@@ -64,7 +65,8 @@ export function claimSlurpModelBudget(
     budget = await slurpEffectiveModelBudget(db, budget);
     const store = createAppSettingsStorage(db);
     const current = readSlurpModelBudgetLedger(await store.get(LEDGER_KEY), at);
-    // Upkeep kinds follow the day's pace; a player's request never does (fix phase 1b, R1-106).
+    // Upkeep kinds follow the day's pace; a player's request never does.
+    if (!slpAutomaticGenerationAllowed()) return;
     const next = spendSlurpModelBudget(budget, current, kind, paced ? at : undefined);
     if (!next) return;
     await store.set(LEDGER_KEY, JSON.stringify(next));

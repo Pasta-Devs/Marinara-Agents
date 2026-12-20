@@ -1,15 +1,15 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a portrait circle. The portrait when there is one, else initials on the person's accent colour, so
+// Otome Hearth: a portrait circle. The portrait when there is one, else initials on the person's accent colour, so
 // every screen works without an image connection.
-// ──────────────────────────────────────────────
 // The image always fills the circle (theme/styles.ts `.of-avatar img`), anchored at the top. A full-body look (an
 // image much taller than wide, its head at the very top) is also zoomed to the head and shoulders once it loads, so the
 // circle frames a face; a square or bust avatar (a card's, a persona's) is never zoomed. A card avatar can bring the
 // crop chosen for it in the Engine (`AvatarCrop`'s source rectangle, normalized 0–1), which then frames it as the
 // Engine's own avatars do.
 import type { CSSProperties } from "react";
-import { initialsOf } from "../lib/accent";
+import { initialsOf, playerPortraitUrl } from "../lib/accent";
 import { useFaceFrame } from "../lib/use-face-frame";
+
+export { playerPortraitUrl };
 
 /** The Engine's avatar crop (its current source-rectangle shape), as the character list carries it. */
 export interface AvatarCrop {
@@ -91,8 +91,8 @@ export function Avatar({ name, url, accent, size = 44, className, crop }: Avatar
   );
 }
 
-/** A love interest's image inside an `.of-avatar` circle drawn by hand (the top bar's chip, the Wardrobe's), framed at
- * the face as Avatar frames it (lib/use-face-frame.ts). */
+/** A love interest's image inside an `.of-avatar` circle drawn by hand (the Wardrobe's), framed at the face as Avatar
+ * frames it (lib/use-face-frame.ts). */
 export function FaceImage({ src }: { src: string }) {
   const frame = useFaceFrame(src);
   return <img src={src} alt="" className={frame.className} onLoad={frame.onLoad} />;

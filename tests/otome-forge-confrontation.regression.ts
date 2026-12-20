@@ -1,11 +1,10 @@
-// Otome Forge's Confrontation (M2b): P12's reply is normalized list by list with P6's rules; composure starts at 2 and
-// moves by each picked stance within 0–4, so 0 is the truth (trust +1), 4 a walkout (a major grievance, or a rupture at
-// trust −2 or below) and anything else a standoff (tension +1); Reveal records her disclosure; every stance is first
-// play only and lands once, with the clamps; the view never shows composure, an answer not taken or an ending not
-// reached; nothing is written after the confrontation before it ends; its canon holds the rounds played and the
-// ending; an Ease off cuts it with the marker and no ending, while one after the ending keeps its canon and the node
-// after it (written once); a love interest thinks at most once on any path through it; P12 carries the boundary and
-// the scene contract.
+// Otome Hearth's Confrontation: P12's reply is normalized list by list with P6's rules; composure starts at 2 and moves
+// by each picked stance within 0–4, so 0 is the truth (trust +1), 4 a walkout (a major grievance, or a rupture at trust
+// −2 or below) and anything else a standoff (tension +1); Reveal records her disclosure; every stance is first play
+// only and lands once, with the clamps; the view never shows composure, an answer not taken or an ending not reached;
+// nothing is written after the confrontation before it ends; its canon holds the rounds played and the ending; an Ease
+// off cuts it with the marker and no ending, while one after the ending keeps its canon and the node after it (written
+// once); a love interest thinks at most once on any path through it; P12 carries the boundary and the scene contract.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -483,9 +482,9 @@ test("in Dark romance her stances include refusing him", async () => {
 });
 
 test("no stance gets through by default: each has its situation, and P12 shows no example disclosure", async () => {
-  // 0.38.3 (#2425): the maintainer's rule. A confrontation is the protagonist making a case for themselves, so press,
-  // yield, hold and reveal each get through in their own situation. Reveal had no such line, and the model scored the
-  // protagonist's own trauma, offered back against his, as the stance that wins.
+  // #2425: a confrontation is the protagonist making a case for themselves, so press, yield, hold and reveal each get
+  // through in their own situation. Reveal had no such line, and the model scored the protagonist's own trauma,
+  // offered back against his, as the stance that wins.
   const t = await fightWorld("r-rvel-aaaaaa");
   const [fight] = t.calls.filter((call) => isConfrontationPrompt(call.messages));
   const composure = system(fight!.messages)

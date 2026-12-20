@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the background lane (memory summaries and line packs, from M2a and M3)
-// ──────────────────────────────────────────────
+// Otome Hearth: the background lane (memory summaries and line packs)
 // Jobs are "ensure X exists" tasks keyed by what they make: a key already waiting, backing off or running is not
 // queued again. Each connection runs one job at a time, and each job runs inside the Engine's background admission
 // (integrations.admission.run with {kind: "background"}), so it yields to the player's own requests. The slot is held

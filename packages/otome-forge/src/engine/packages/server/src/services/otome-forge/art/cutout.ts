@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Home cut-outs (plan M3 "Cut-outs", §1.8)
-// ──────────────────────────────────────────────
+// Otome Hearth: Home cut-outs
 // A look is painted full body on a chroma backdrop, so Home can lift him out of it: cutOut(url) reads the image
 // over loopback, sends it to the Engine's POST /api/sprites/cleanup (the repaired built-in matte when advertised,
 // legacy auto otherwise), and keeps the result in the Global Gallery. The record lives on the unit or player,
@@ -10,7 +8,7 @@
 //   ready     `url` is the cut-out, `ref` its gallery reference (a deleted run takes it along)
 //   failed    never tried again by the same cleanup revision: Home pans over the uncut look instead
 // A newer Engine cleanup revision rebuilds an obsolete derivative from the retained original, without paid painting.
-// 0.20.0: a recurring side character's sprite is cut out the same way, its record kept on that person in `${R}:sides`
+// A recurring side character's sprite is cut out the same way, its record kept on that person in `${R}:sides`
 // (owner `side:<record key>`, S/art/side-sprites.ts).
 // Cut-outs cost no model or image call. They run one at a time in this process, outside the background lane (which
 // takes a model connection's admission slot). Those a view queues for its lists (the Wardrobe's, Wish's) wait behind
@@ -115,7 +113,7 @@ export function createCutoutClient({
       const png = Buffer.from(out.replace(/^data:[^,]*,/, ""), "base64");
       const { width, height } = pngSize(png);
       // ponytail: repeats image-client's gallery upload (its uploadToGallery is internal); the upgrade path is the
-      // image client exposing uploadToGallery, as the plan's §1.8 lists it.
+      // image client exposing uploadToGallery.
       const form = new FormData();
       form.append("prompt", "Otome Hearth cut-out");
       form.append("provider", "sprite-cleanup");
@@ -163,7 +161,7 @@ export interface CutoutDeps {
  */
 type CutoutOwner = LiId | "player" | `side:${string}`;
 
-// ── One at a time, each once ──
+// One at a time, each once
 
 const live = new Set<string>();
 // A transient refresh failure keeps the previous cut-out. Retry after an Engine restart instead of every Home poll.

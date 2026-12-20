@@ -1,9 +1,9 @@
-/** What a brand deal play shows before it runs (R): the fit and the preview card. */
-/** Whether a product fits a Creator (the Stir brand picker): both spice and brand words, R's two fit rules. */
+/** What a brand deal play shows before it runs: the fit and the preview card. */
+/** Whether a product fits a Creator (the Stir brand picker): both spice and brand words. */
 export type SlpBrandFit = "fits" | "spice" | "offBrand";
 
 /**
- * What `offer-brand-deal` would do (R). Shaped like a Stir preview card (who, detail, notes, error,
+ * What `offer-brand-deal` would do. Shaped like a Stir preview card (who, detail, notes, error,
  * when, refusable, summary), so Stir can show it as one. `notes[].kind`: notAutomatic (the player's
  * own page answers in the Dashboard), spice (the product is spicier than the page), noAds / offBrand (the
  * card will likely say no), mayDecline. `error`: notFound, noProduct, busy (an offer is open), adsOff.

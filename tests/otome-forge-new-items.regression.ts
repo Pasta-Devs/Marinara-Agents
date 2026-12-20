@@ -1,4 +1,4 @@
-// Otome Hearth 0.21.0, new items (the maintainer's: a dot by each item won from Wish until it is clicked):
+// Otome Hearth: new items (a dot by each item won from Wish until it is clicked):
 // - a pull appends each item it wins, once, to `owned.unseen` in the pull's own write; a duplicate adds nothing;
 // - the Wardrobe marks a new look, the Album a new Memory, Moment or Snapshot, and the run view counts them by where
 //   they are kept (collectionOf: a wardrobe banner's 5★ and 4★s in the Wardrobe, everything else in the Album);

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Read Him routes (plan M5 "Read Him")
-// ──────────────────────────────────────────────
+// Otome Hearth: the Read Him routes
 // POST /runs/:run/read-him {li}                      → ReadHimSetView: his unfinished set at his stage, or a new one
 // POST /runs/:run/read-him/:set/answer {round, pick} → ReadHimAnswer {pick, correct, trueIndex, thought, tellLearned?}
 // POST /runs/:run/read-him/:set/finish               → ReadHimFinishResult {grants, starlight}
@@ -13,7 +11,15 @@ import {
   READ_HIM_ROUNDS,
   isReadHimSetId,
 } from "../../../../../client/src/features/otome-forge/shared/read-him.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type OtomeRequest, type RegisterRoutes } from "../http.js";
+import {
+  debugModeOf,
+  parseBody,
+  runParam,
+  type OtomeRequest,
+  type RegisterRoutes,
+  liNotFound,
+  notFound,
+} from "../http.js";
 import { isLiId } from "../ids.js";
 import { assertFreeToDate } from "../minigames/date-night.js";
 import { answerReadHim, finishReadHim, startReadHim } from "../minigames/read-him.js";
@@ -37,7 +43,7 @@ const NoFields = z.object({});
 function setParam(request: OtomeRequest): string {
   const params = request.params;
   const set = params && typeof params === "object" ? (params as Record<string, unknown>).set : undefined;
-  if (!isReadHimSetId(set)) throw new OtomeForgeError(404, "No such Read Him set.", "not-found");
+  if (!isReadHimSetId(set)) throw notFound("Read Him set");
   return set;
 }
 
@@ -49,7 +55,7 @@ export const registerReadHimRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { li } = parseBody(StartBody, request.body);
       const { runId } = runParam(request);
-      if (!isLiId(li)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+      if (!isLiId(li)) throw liNotFound();
       // #2156: a set waits (unfinished ones too) while his grievance with her stands.
       await assertFreeToDate(deps.store, runId, li);
       return startReadHim(deps, runId, li, { debugMode: debugModeOf(request) });

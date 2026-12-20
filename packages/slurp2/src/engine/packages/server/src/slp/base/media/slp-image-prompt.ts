@@ -1,8 +1,4 @@
-function stripCodeFence(value: string): string {
-  const trimmed = value.trim();
-  const match = trimmed.match(/^```(?:json|text)?\s*([\s\S]*?)\s*```$/iu);
-  return match?.[1]?.trim() || trimmed;
-}
+export { normalizeImagePrompt as normalizeSlpImagePrompt } from "@social-kit/image-prompt";
 
 // User-authored image guidance is meant to shape the picture, so a short entry — an "Image
 // generation instructions" field reading `anime style` — appears verbatim in any prompt that honours
@@ -62,7 +58,7 @@ export function stripAppearanceLabel(value: string): string {
  * Card appearance paragraphs describe a wardrobe too — "favours pastel dresses … for cosplay she
  * wears a costume and carries a prop". Sent with every picture, the image model drew all of it,
  * often as a second person in the costume. Clothing now comes from the post's own scene, so the
- * clothes are dropped here: only the clothing part of a sentence (V, user), so "Her curvy figure looks
+ * clothes are dropped here: only the clothing part of a sentence, so "Her curvy figure looks
  * great in tight clothing" keeps "Her curvy figure looks great" and "red hair, green eyes and a black
  * hoodie" keeps the hair and eyes. A Creator's own Stage appearance gets the same filter: a Stage
  * look drafted from a card kept its clothes, and nude pictures came out dressed.
@@ -117,7 +113,7 @@ const SEX_WORD =
   /\b(?:male|female|man|woman|men|women|boy|girl|guy|lady|gentleman|femboy|tomboy|futa\w*|trans(?:gender|woman|man|girl|guy)?|androgynous|non-binary|nonbinary|enby|1girl|1boy|he|she|his|her|him)\b/iu;
 
 /**
- * "Male." or "Female." in front of a look that does not say it (user, 2026-10-14): without it an
+ * "Male." or "Female." in front of a look that does not say it: without it an
  * image model mostly draws a woman, whatever the page's gender. Other, no gender, or an empty look:
  * as written.
  */
@@ -204,17 +200,23 @@ const PHOTO_ONLY_WORDS: readonly [RegExp, string][] = [
   [/\bphoto(?:graph)?s?\b/giu, "picture"],
 ];
 
-/** The prompt in the Creator's medium: their style leads, Slurp's photo words go (see `slurpArtStyle`). */
-export function slurpStyledImagePrompt(prompt: string, look: string, medium = ""): string {
+/**
+ * The prompt in the Creator's medium: their style leads, Slurp's photo words go (see `slurpArtStyle`). A `lead` the
+ * prompt starts with stays in front: a tag model reads the style profile's tags first (Pony's score tags, #2922).
+ */
+export function slurpStyledImagePrompt(prompt: string, look: string, medium = "", lead = ""): string {
   const style = slurpArtStyle(look, medium);
   if (!style) return prompt;
-  let styled = prompt;
+  const head = lead && prompt.startsWith(lead) ? lead : "";
+  let styled = prompt.slice(head.length);
   for (const [pattern, replacement] of PHOTO_ONLY_WORDS) styled = styled.replace(pattern, replacement);
   styled = styled
     .replace(/\bunedited\b,?\s*/giu, "")
     .replace(/,\s*(?=[,;.]|$)/gmu, "")
     .replace(/[ \t]{2,}/gu, " ");
-  return styled.toLocaleLowerCase().startsWith(style.tag.toLocaleLowerCase()) ? styled : `${style.tag}\n${styled}`;
+  return (
+    head + (styled.toLocaleLowerCase().startsWith(style.tag.toLocaleLowerCase()) ? styled : `${style.tag}\n${styled}`)
+  );
 }
 
 /**
@@ -240,7 +242,7 @@ const TRAIT_PRESENT_SHARE = 0.6;
  *
  * Only the traits the prompt does not already carry are added, each once. The whole look used to
  * go in front whenever the prompt did not contain it word for word — and a rewrite rewords it, the
- * fallback template holds the unfiltered Stage text — so 88 of 102 prod pictures (2026-09-28) sent
+ * fallback template holds the unfiltered Stage text — so 88 of 102 prod pictures sent
  * the appearance twice.
  */
 export function ensureSlpImageAppearance(prompt: string, appearance: string): string {
@@ -260,7 +262,7 @@ export function ensureSlpImageAppearance(prompt: string, appearance: string): st
 }
 
 /**
- * The character's name at the head of a picture prompt (0.3.5, player report): an image model that
+ * The character's name at the head of a picture prompt (player report): an image model that
  * learned a known character draws them from the name far better than from any appearance text, and
  * no scene field carried it, so every picture came out as a stranger with the same hair. Only when
  * the Creator's "The image model knows this character" switch is on and the identity is open.
@@ -269,12 +271,12 @@ export function slurpApplyImageSubject(prompt: string, name: string, family: Slu
   const who = name.replace(/\s+/gu, " ").trim();
   if (!who) return prompt;
   // A name tag behind other tags (the look Slurp inserted, a writer's line) moves to the front, once
-  // (0.3.47, player report and review).
+  // (player report and review).
   const [rest, written] = slurpWithoutImageSubject(prompt, who, family);
   if (rest !== prompt) return [written.toLocaleLowerCase(), rest].filter(Boolean).join(", ");
   // Danbooru-style Appearance fields write the name as a tag ("asuka_langley_soryu", "\(eva\)"):
-  // that counts as present too, so a tag prompt never gets the name twice (player report 0.3.5),
-  // and so does the family name first ("ryuuzaki umi" for "Umi Ryuuzaki", 0.3.47).
+  // that counts as present too, so a tag prompt never gets the name twice (player report),
+  // and so does the family name first ("ryuuzaki umi" for "Umi Ryuuzaki").
   if (plainTag(prompt).includes(plainTag(who)) || slurpImageNamesPerson(prompt, [who])) return prompt;
   return family === "natural" ? `${who}\n${prompt}` : `${who.toLocaleLowerCase()}, ${prompt}`;
 }
@@ -288,7 +290,7 @@ const plainTag = (text: string) =>
 
 /**
  * A tag prompt without the name's own tags, and the name as the prompt spelled it, so
- * `slurpApplyImageSubject` puts it in front (0.3.47, player report): the writer wrote "1girl, blue
+ * `slurpApplyImageSubject` puts it in front (player report): the writer wrote "1girl, blue
  * hair, ryuuzaki umi, magic knight rayearth", the name and "Always in their pictures" counted as
  * present, and the identity tags stayed behind the body tags. A tag in another word order
  * ("ryuuzaki umi" for the card's "Umi Ryuuzaki") keeps the writer's order, the one a tag model
@@ -342,7 +344,7 @@ const nameWords = (text: string) =>
 const nameKey = (text: string) => nameWords(text).sort().join(" ");
 
 /**
- * Whether a picture prompt names a person (0.3.47, player report): a tag prompt writes the card name
+ * Whether a picture prompt names a person (player report): a tag prompt writes the card name
  * as a tag, often family name first ("ryuuzaki_umi" for "Umi Ryuuzaki"), so a plain substring check
  * missed a companion the writer did put in the picture. Whole words, in any order, next to each other
  * inside one tag or line: "summer, rain" is not "Summer Rain".
@@ -369,7 +371,7 @@ export function slurpImageNamesPerson(prompt: string, names: readonly string[]):
 }
 
 /**
- * A final prompt cut behind its style lead (0.3.23, player report): the style profile's tags open
+ * A final prompt cut behind its style lead (player report): the style profile's tags open
  * the compiled prompt, and the name and the look belong after them, in front of the scene. A name
  * ahead of the style tags read as style, and in a picture of two people the model mixed their
  * features. `lead` is the same profile compiled around an empty prompt; a prompt that no longer
@@ -384,7 +386,7 @@ export function slurpSplitStyleLead(prompt: string, lead: string): [lead: string
 
 /**
  * The name the picture leads with: the post writer's tagged name ("fubuki (one punch man)", player
- * report 0.3.5) when it names the same character as the card or the page, else the card name. A
+ * report) when it names the same character as the card or the page, else the card name. A
  * writer's name for somebody else (a partner, another series) is never used.
  */
 export function slurpImageSubjectName(knownAs: string | null | undefined, names: readonly string[]): string {
@@ -422,15 +424,14 @@ export function slurpImageIdentityContext(name: string, cardDescription: string)
 }
 
 /**
- * How Slurp adds the Creator's look to a picture prompt (`imageAppearanceMode`, player report on
- * 0.2.41): one setting used to both hand the look to the prompt writer and insert it again, so a
+ * How Slurp adds the Creator's look to a picture prompt (`imageAppearanceMode`, player report):
+ * one setting used to both hand the look to the prompt writer and insert it again, so a
  * look the writer had already worded was added a second time.
  * - `writer`: only the prompt writer gets it and words it into the scene (default).
  * - `insert`: the writer does not see it; Slurp inserts it into the final prompt.
  * - `both`: the writer gets it, and Slurp adds the traits the writer missed.
  */
 export type SlurpImageAppearanceMode = "writer" | "insert" | "both";
-export const SLURP_IMAGE_APPEARANCE_MODES = ["writer", "insert", "both"] as const;
 
 /** Whether the prompt writer gets the look as context. */
 export const slurpLookForWriter = (mode: SlurpImageAppearanceMode): boolean => mode !== "insert";
@@ -450,7 +451,7 @@ export function slurpApplyImageLook(
 }
 
 /**
- * One block per other person the scene names (0.3.24, player report): their look reached only the
+ * One block per other person the scene names (player report): their look reached only the
  * enhancer, so without it a collab picture had a second person with no look, and the image model
  * gave them the Creator's features. Each gets a labelled look, to go in front of the scene; a tag model
  * gets their known name as a tag, since it reads no labels. The look follows the Creator's rule
@@ -487,11 +488,11 @@ export function slurpImageCompanionBlocks(
 
 /**
  * The device, as words. The post writer kept putting "phone held at arm's length" into the scene
- * even when the camera was a tripod, and the image model drew a phone in 37 of 46 pictures on prod
- * (0.2.74). The camera choice already decides how the picture was taken; the picture itself must
+ * even when the camera was a tripod, and the image model drew a phone in 37 of 46 pictures on prod.
+ * The camera choice already decides how the picture was taken; the picture itself must
  * not show the device. `headphones`, `microphone` and `camera-shy` do not match.
  *
- * The arm is no longer stripped (PERSPECTIVE-RESEARCH.md): "selfie" and "arm extended toward the
+ * The arm is no longer stripped: "selfie" and "arm extended toward the
  * viewer" are the only cues that make a weak model draw a selfie without a phone in the hand.
  */
 const CAMERA_DEVICE_WORDS =
@@ -540,7 +541,7 @@ export function slurpPictureSubject(prompt: string): string {
 }
 
 /**
- * Which viewpoint words the image model understands (PERSPECTIVE-RESEARCH.md §6). The Engine style
+ * Which viewpoint words the image model understands. The Engine style
  * profile's prompt mode decides; a hybrid profile falls back to the service and model name.
  * ComfyUI hides its checkpoint in the workflow, so there the style profile is the player's knob.
  */
@@ -631,43 +632,6 @@ export function selectSlpImageProviderPrompt(input: {
   if (copiesPrivateContext) return fallback("the rewrite copied private character context");
   if (copiesGuidance) return fallback("the rewrite copied an image guidance block");
   return rewrittenPrompt;
-}
-
-/**
- * Recover the visual idea when a weaker timeline model wraps imagePrompt in
- * JSON or repeats Marinara's legacy prompt-assembly labels inside the field.
- */
-export function normalizeSlpImagePrompt(value: string | null | undefined): string | null {
-  if (!value?.trim()) return null;
-  const candidate = stripCodeFence(value);
-
-  if (candidate.startsWith("{")) {
-    try {
-      const parsed = JSON.parse(candidate) as Record<string, unknown>;
-      for (const key of ["imagePrompt", "image_prompt", "prompt", "draftPrompt"]) {
-        const nested = parsed[key];
-        if (typeof nested === "string" && nested.trim() && nested.trim() !== candidate) {
-          return normalizeSlpImagePrompt(nested);
-        }
-      }
-      return null;
-    } catch {
-      // Keep the original text when it only happens to begin with a brace.
-    }
-  }
-
-  const legacyMarker = /(?:^|\n)\s*(?:draft image idea|image prompt)\s*:\s*/iu.exec(candidate);
-  if (legacyMarker?.index !== undefined) {
-    const visualStart = legacyMarker.index + legacyMarker[0].length;
-    const visualTail = candidate.slice(visualStart);
-    const nextMetadata = visualTail.search(
-      /\n\s*(?:user instructions|character appearance notes|post text|output only)\s*:/iu,
-    );
-    const recovered = (nextMetadata >= 0 ? visualTail.slice(0, nextMetadata) : visualTail).trim();
-    if (recovered) return recovered;
-  }
-
-  return candidate;
 }
 
 /**

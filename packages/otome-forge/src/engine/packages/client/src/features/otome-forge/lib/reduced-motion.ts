@@ -1,10 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: reduced motion, asked for by the system or by the Engine
-// ──────────────────────────────────────────────
+// Otome Hearth: reduced motion, asked for by the system or by the Engine
 // Motion stops under prefers-reduced-motion and under the Engine's "Reduce Ambient Animations & Effects", which marks
 // <html data-marinara-reduced-effects="true">. The stylesheet writes each reduced rule once (reducedRules) and
 // useReducedMotion (hooks/use-reader.ts) reads both (reducedFrom). Pure.
-// ──────────────────────────────────────────────
 
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 export const REDUCED_EFFECTS_ATTRIBUTE = "data-marinara-reduced-effects";

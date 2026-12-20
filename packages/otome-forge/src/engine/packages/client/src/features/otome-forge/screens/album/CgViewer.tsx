@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: one Album image, large. Previous and Next (and the arrow keys) step through the gallery; Save sends the
+// Otome Hearth: one Album image, large. Previous and Next (and the arrow keys) step through the gallery; Save sends the
 // file to the device through the Engine's own image saving (lib/image-download.ts, the iPhone share sheet included).
 // A Photo Shoot photo (#2087) can also be deleted: the dialog asks first in place of its own text, so no second
 // dialog opens over it.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ChevronLeft, ChevronRight, Download, Trash2, X } from "lucide-react";

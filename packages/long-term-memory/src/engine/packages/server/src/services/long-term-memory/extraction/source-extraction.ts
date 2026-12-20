@@ -28,6 +28,7 @@ import {
   sourceMetadataForEvidenceUnitDraft,
   type LtmExistingWorldToneContext,
   type LtmPreviousPieceContext,
+  LISTED_MEMORY_LIMIT,
 } from "./evidence-unit-extraction.js";
 import { getLtmExtractionConfig } from "./extraction-config.js";
 import { recordLtmDebugEvent, withLtmDebugOperation } from "../maintenance/debug-log.js";
@@ -365,23 +366,33 @@ async function getExistingTypedNotes(options: {
   );
 }
 
-const EXISTING_WORLD_LIMIT = 40;
 const EXISTING_TONE_LIMIT = 5;
 
 /**
  * The scope's active world and tone memories, most recently updated first, for the model to reuse instead of
  * restating. Only notes whose id a reused subjectId derives back to are listed (a legacy `faction_` or `rule_`
  * world id would compile to a new note), and only ones this scope may update, so a listed id never forks.
+ * Earlier pieces of the same chat import add their active world and tone memories, even ones still waiting in Review;
+ * their copy replaces the vault's of the same id, because it is the batch's newer state. One an earlier piece archived
+ * in a pending draft is not among them, so the vault's active copy stays listed until that draft is approved.
  */
 async function existingWorldToneContext(
   storage: LongTermMemoryStorage,
   scope: LtmScope,
   mode: LtmMode,
   allowedBuckets: readonly string[],
+  previousPiece?: LtmPreviousPieceContext,
 ): Promise<LtmExistingWorldToneContext> {
   const pick = async (type: "world" | "tone", enabled: boolean, limit: number) =>
     enabled
-      ? (await storage.listNotes({ type, status: "active", skipInvalid: true }))
+      ? [
+          ...new Map(
+            [
+              ...(await storage.listNotes({ type, status: "active", skipInvalid: true })),
+              ...(previousPiece?.[type] ?? []),
+            ].map((note) => [note.id, note]),
+          ).values(),
+        ]
           .filter(
             (note) =>
               note.id.startsWith(`${type}_`) &&
@@ -392,7 +403,7 @@ async function existingWorldToneContext(
           .slice(0, limit)
       : [];
   return {
-    world: await pick("world", allowedBuckets.includes("world_fact"), EXISTING_WORLD_LIMIT),
+    world: await pick("world", allowedBuckets.includes("world_fact"), LISTED_MEMORY_LIMIT),
     tone: await pick("tone", allowedBuckets.includes("tone"), EXISTING_TONE_LIMIT),
   };
 }
@@ -535,7 +546,13 @@ async function extractLongTermMemoryFromSourceNoteInner(
     index: recallIndex,
     signal: options.signal,
   });
-  const existingWorldTone = await existingWorldToneContext(storage, scope, resolvedMode, allowedBuckets);
+  const existingWorldTone = await existingWorldToneContext(
+    storage,
+    scope,
+    resolvedMode,
+    allowedBuckets,
+    options.previousPiece,
+  );
   // The listed events, threads, world and tone memories must resolve as existing targets even where retrieval did not surface them.
   const listedNotes = [
     ...(options.previousPiece ? [...options.previousPiece.events, ...options.previousPiece.threads] : []),
@@ -674,6 +691,9 @@ async function extractLongTermMemoryFromSourceNoteInner(
       eventSubjectIdentityKeys: options.trustedSubjectCatalog
         ? trustedLtmCharacterAliasIdentifiers(options.trustedSubjectCatalog)
         : undefined,
+      participantTargets: new Set(
+        options.previousPiece?.characters.slice(0, LISTED_MEMORY_LIMIT).map((note) => note.id),
+      ),
       skipStructuredBackfill: true,
     });
     // Appended after compile's retained-list bound; fold into the review signal, then re-bound.

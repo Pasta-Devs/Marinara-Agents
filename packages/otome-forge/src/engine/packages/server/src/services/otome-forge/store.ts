@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the package's documents in the Engine's store (api.runtime.persistence.documents)
-// ──────────────────────────────────────────────
+// Otome Hearth: the package's documents in the Engine's store (api.runtime.persistence.documents)
 // Every read is normalized, so a document from an older test build or a hand edit still has the full shape. Every
 // write is revision-checked: another writer that got there first makes the change re-read and apply again.
 import type { CapabilityDocumentRecord, CapabilityDocumentStore } from "@marinara-engine/shared";
-import { OtomeForgeError } from "./http.js";
+import { conflict } from "./http.js";
 import { OTOME_FORGE_PACKAGE_ID, isOtomeId } from "./ids.js";
 
 /** Reads stored data into its full shape. `undefined` (no document yet) must give the defaults. */
@@ -38,7 +36,7 @@ export function createOtomeStore(documents: CapabilityDocumentStore) {
         return document;
       }
     }
-    throw new OtomeForgeError(409, `Otome Hearth data changed while removing ${id}. Try again.`, "conflict");
+    throw conflict(`Otome Hearth data changed while removing ${id}. Try again.`);
   }
 
   async function write<T>(
@@ -89,7 +87,7 @@ export function createOtomeStore(documents: CapabilityDocumentStore) {
         return normalize(saved.data);
       }
     }
-    throw new OtomeForgeError(409, `Otome Hearth data changed while saving ${id}. Try again.`, "conflict");
+    throw conflict(`Otome Hearth data changed while saving ${id}. Try again.`);
   }
 
   return {
@@ -139,7 +137,7 @@ export function createOtomeStore(documents: CapabilityDocumentStore) {
 
     /**
      * Removes the document and returns it as removed (normalized), or null when it was already gone: what it held is
-     * exactly the revision that went, even when another writer saved a newer one in between (M2b: a dropped beat's CG).
+     * exactly the revision that went, even when another writer saved a newer one in between (a dropped beat's CG).
      */
     async takeDoc<T>(
       id: string,

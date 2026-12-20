@@ -29,7 +29,7 @@ import { withSlurpLiveShow } from "./slp-live-lock.js";
 import { shootSlurpLivePicture } from "./slp-live-picture.js";
 import { simulateSlurpLiveShow } from "./slp-live-service.js";
 
-import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export type SlurpLiveBeatResult = "written" | "waiting" | "busy" | "failed" | "ended" | "missing";
 
 // ponytail: in-process guard, one beat call per show at a time; a second server process would need a row flag.
@@ -38,7 +38,7 @@ const writing = new Map<string, number>();
 const cutIn = new Map<string, number>();
 let calls = 0;
 
-/** When the model fails, the Creator covers in a line so the room never goes silent (LIVE-V3-PLAN.md "Talk"). */
+/** When the model fails, the Creator covers in a line so the room never goes silent. */
 const COVER_LINES = [
   "one sec, my stream is lagging. you guys still there?",
   "chat is flying, give me a second to catch up",

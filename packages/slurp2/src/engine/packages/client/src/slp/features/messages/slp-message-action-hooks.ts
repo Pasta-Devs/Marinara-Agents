@@ -15,7 +15,7 @@ export function useSendSlurpMessage() {
       tip?: { amount: number; note?: string } | null;
       /** Written as Slurp Support (Slurp's staff), not as the persona. */
       asSupport?: boolean;
-      /** Support only: the Creator answers with a photo taken right now (0.3.6). */
+      /** Support only: the Creator answers with a photo taken right now. */
       photoDemand?: boolean;
       /** Support only: an Offer or a move riding this line (docs/SUPPORT-DESK.md). */
       desk?: { mode: "offer" | "now"; step: { action: string; input: Record<string, unknown> } };
@@ -64,7 +64,7 @@ export function useForceSlurpReply() {
     onSettled: () => invalidateSlurpMessages(queryClient),
   });
 }
-/** R9: change your own words in a DM. */
+/** Change your own words in a DM. */
 export function useEditSlurpMessage() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -76,7 +76,7 @@ export function useEditSlurpMessage() {
     onSettled: () => invalidateSlurpMessages(queryClient),
   });
 }
-/** R9: take a message out of a DM thread (never a tip, paid picture or commission step). */
+/** Take a message out of a DM thread (never a tip, paid picture or commission step). */
 export function useDeleteSlurpMessage() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -88,7 +88,7 @@ export function useDeleteSlurpMessage() {
     onSettled: () => invalidateSlurpMessages(queryClient),
   });
 }
-/** R9: the Creator writes their last answer again (answered like Get reply now). */
+/** The Creator writes their last answer again (answered like Get reply now). */
 export function useRegenerateSlurpReply() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -260,7 +260,7 @@ export function useSendSlurpViewerImage() {
     onSettled: () => invalidateSlurpMessages(queryClient),
   });
 }
-/** A sent photo and the Creator's answer to it, shaped like a text send's (R1-019). */
+/** A sent photo and the Creator's answer to it, shaped like a text send's. */
 export type SlurpPhotoSendResult = {
   message: SlurpMessage;
   reply: SlurpMessage | null;

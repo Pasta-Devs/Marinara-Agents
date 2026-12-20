@@ -1,5 +1,5 @@
 /**
- * Arcs v2 phase 2: arc types live in the `arcLibrary` setting. Old `kind` values and the old
+ * Arc types live in the `arcLibrary` setting. Old `kind` values and the old
  * `arcAllowedKinds` list migrate, auto arcs follow Creator tags, and running arcs keep their copy.
  */
 import assert from "node:assert/strict";

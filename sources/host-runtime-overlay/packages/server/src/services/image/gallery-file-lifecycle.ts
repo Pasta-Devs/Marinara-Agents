@@ -2,19 +2,8 @@
 // path helpers stay: the gallery file locks are the Engine's, and package code that writes gallery rows goes
 // through api.runtime.integrations.images instead of taking a second set of locks.
 import { existsSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { DATA_DIR } from "../../utils/data-dir.js";
+import { join } from "node:path";
 import { assertInsideDir } from "../../utils/security.js";
-
-export type StoredGalleryFile = {
-  absolutePath: string;
-  directory: string;
-  filename: string;
-};
-
-function normalizedGalleryPath(filePath: string): string {
-  return filePath.replace(/\\/g, "/");
-}
 
 /** Decode one URL path segment while rejecting separators and traversal names. */
 export function decodeSafePathSegment(value: string | undefined): string | null {
@@ -29,25 +18,6 @@ export function decodeSafePathSegment(value: string | undefined): string | null 
       decoded !== ".."
       ? decoded
       : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Return the filename portion of a platform-neutral stored gallery path. */
-export function storedGalleryFilename(filePath: string): string {
-  return basename(normalizedGalleryPath(filePath));
-}
-
-/** Resolve a stored gallery-relative path without permitting root escape. */
-export function resolveStoredGalleryFile(
-  filePath: string,
-  galleryRoot = join(DATA_DIR, "gallery"),
-): StoredGalleryFile | null {
-  if (!filePath || filePath.includes("\0")) return null;
-  try {
-    const absolutePath = assertInsideDir(galleryRoot, join(galleryRoot, normalizedGalleryPath(filePath)));
-    return { absolutePath, directory: dirname(absolutePath), filename: basename(absolutePath) };
   } catch {
     return null;
   }

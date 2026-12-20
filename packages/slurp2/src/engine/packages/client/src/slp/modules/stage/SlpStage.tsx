@@ -218,20 +218,3 @@ const SLP_STAGE_STYLES = `
   .slp-float { display: none; }
 }
 `;
-
-/** Hearts, comments and coins floating up over the stage once (the fans arriving). Decorative. */
-export function SlpStageFloaters({ glyphs }: { glyphs: readonly string[] }) {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[4] overflow-hidden">
-      {glyphs.map((glyph, index) => (
-        <span
-          key={index}
-          className="slp-float absolute bottom-[28%] text-lg"
-          style={{ left: `${22 + ((index * 37) % 52)}%`, animationDelay: `${index * 180}ms` }}
-        >
-          {glyph}
-        </span>
-      ))}
-    </div>
-  );
-}

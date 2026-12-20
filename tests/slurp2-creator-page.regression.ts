@@ -43,7 +43,7 @@ test("a page is read block by block: a bad block is dropped, the rest stay", () 
   });
   assert.ok(page);
   assert.equal(page.theme, "slurp", "an unknown theme falls back to Slurp pink");
-  // 0.3.6: an extra field is removed (the price is never stored) and an unknown layout gets the
+  // An extra field is removed (the price is never stored) and an unknown layout gets the
   // default; only an empty block is dropped. Dropping them left most model answers with no Page.
   assert.deepEqual(
     page.blocks.map((block) => block.kind),

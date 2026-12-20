@@ -5,7 +5,8 @@ import {
   type LongTermMemoryRecallStyle,
   type LtmRecallWeights,
 } from "./constants.js";
-import type { LtmResolvedGlobalSettings } from "./schema.js";
+import { ltmWriteScopeSchema } from "./schema/primitives.js";
+import type { LtmResolvedGlobalSettings, LtmScope } from "./schema.js";
 
 export interface ResolvedLongTermMemoryRecallSettings {
   budgetTokens?: number;
@@ -196,6 +197,18 @@ export function readLtmChatReadFrom(value: unknown): LtmChatReadFrom | undefined
 }
 
 /**
+ * "Save new memories to": where background import writes this chat's memories, a stored write scope, or undefined
+ * when the chat has none (or an invalid or global one) and they stay in this chat.
+ */
+export function readLtmChatDestination(value: unknown): LtmScope | undefined {
+  const parsed = ltmWriteScopeSchema.safeParse(value);
+  // Every field of the strict scope names a place, so a scope with none is global. Not isGlobalLtmScope: scope.js
+  // imports the schema barrel, which imports this module.
+  const placed = parsed.success && Object.values(parsed.data).some((v) => (Array.isArray(v) ? v.length : v));
+  return placed ? parsed.data : undefined;
+}
+
+/**
  * One chat's background import and safe-change acceptance: its `longTermMemoryChatMemories` override, else the global
  * extraction booleans as stored (so a manual import keeps today's global auto-accept until the choice is saved).
  * `readFrom` is the chat's own `longTermMemoryChatReadFrom`, else the global `autoImportReadFrom`.
@@ -206,7 +219,13 @@ export function resolveLtmChatMemories(
 ) {
   const override = readLtmChatMemoriesMode(chatMetadata.longTermMemoryChatMemories);
   const readFrom = readLtmChatReadFrom(chatMetadata.longTermMemoryChatReadFrom) ?? config.autoImportReadFrom;
+  const destinationScope = readLtmChatDestination(chatMetadata.longTermMemoryChatDestination);
   if (!override)
-    return { autoImport: config.autoImportChatSources, autoAccept: config.autoAcceptSafeChanges, readFrom };
-  return { autoImport: override !== "manual", autoAccept: override === "save", readFrom };
+    return {
+      autoImport: config.autoImportChatSources,
+      autoAccept: config.autoAcceptSafeChanges,
+      readFrom,
+      destinationScope,
+    };
+  return { autoImport: override !== "manual", autoAccept: override === "save", readFrom, destinationScope };
 }

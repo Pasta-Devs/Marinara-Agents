@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the story memory's status (GET /runs/:run/memory/status) and its Retry (POST .../memory/retry), shared
+// Otome Hearth: the story memory's status (GET /runs/:run/memory/status) and its Retry (POST .../memory/retry), shared
 // by the banner on every screen of a story (components/MemoryBanner.tsx) and Settings' MemorySection
-// ──────────────────────────────────────────────
 // Polled as lib/memory-notice.ts memoryPollMs says: fast only while a retry runs (or upkeep runs with Settings' memory
 // section open, `watching`), so a summary that fails in the background (after a date, a message thread, a scene's
 // recall) shows within half a minute; the reader asks again as a chapter ends, and a saved setting (a new connection)
@@ -10,7 +8,7 @@
 // retry runs: the banner comes back only when it fails again. The request is a mutation under memoryRetryKey, so
 // `busy` is every instance's at once: a Retry pressed in Settings hides the banner shown beside it at once too, and
 // neither sends a second one.
-// Long-term recall's index (GET .../memory/recall, POST .../memory/recall/retry, 0.19.0) is read beside it: polled
+// Long-term recall's index (GET .../memory/recall, POST .../memory/recall/retry) is read beside it: polled
 // only while it indexes, and its Retry indexing answers with the status it starts.
 import { useState } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

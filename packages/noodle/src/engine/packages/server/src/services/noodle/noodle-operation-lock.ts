@@ -24,11 +24,3 @@ export async function tryNoodleOperation<T>(
     release();
   }
 }
-
-export function isNoodleOperationActive(key: string): boolean {
-  return activeNoodleOperations.has(key);
-}
-
-export function resetNoodleOperationsForTests() {
-  activeNoodleOperations.clear();
-}

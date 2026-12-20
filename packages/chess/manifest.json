@@ -10,7 +10,7 @@
   },
   "id": "chess",
   "name": "Chess",
-  "version": "1.0.7",
+  "version": "1.0.9",
   "description": "Play Chess with a Conversation character. Install to use /chess manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
@@ -45,13 +45,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "2f6ecd0c0e724f97f45381b6ab6375fbd181688e885db3472d48753cdc042402",
-      "bytes": 48304
+      "sha256": "e05a4184e990de83e932816fb6607aac625fd706610b0f4054f1f8e66eed0ab3",
+      "bytes": 48190
     },
     {
       "path": "client.js",
-      "sha256": "f66aea39e15f279088f61b67f83c38f0620d1d94b60a21bf69257fa82fe32c5c",
-      "bytes": 160618
+      "sha256": "a2f59eaa0377805e03eb711e8152fb3d0caa71800d0c9819943443bad3db8cff",
+      "bytes": 32228
     }
   ],
   "permissions": [

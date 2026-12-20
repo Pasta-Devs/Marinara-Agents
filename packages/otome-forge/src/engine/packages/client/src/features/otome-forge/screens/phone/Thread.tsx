@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: one private thread. Bubbles in his accent colour, chibi stickers (#2044), a typing delay that feels
+// Otome Hearth: one private thread. Bubbles in his accent colour, chibi stickers (#2044), a typing delay that feels
 // human (lib/typing-delay.ts), earlier messages page by page, and Close and remember: each closed conversation shows
 // that he remembers it and the line he keeps from it, never the summary written for his prompts.
-// ──────────────────────────────────────────────
 // One reply in flight per thread: a send waits for the last one (on this page, and on the server, which answers 409
 // busy and reports `busy` in the history, polled until it clears). Each message carries its own id, so the server
 // never saves it twice. A failed send never goes again by itself: the thread is read back, the words return to the
@@ -19,7 +17,7 @@
 // with her (the send's `held`), the thread says so: he needs space until she makes it right in Routes.
 // A picked sticker is attached to the message box (shown above it, with Remove), not sent: Send sends it with the words
 // in the box, or alone, as one message; picking another replaces it. A failed send that was never saved gives it back.
-// 0.47.1: once a close is accepted, the thread goes back to Messages (onBack) while the memory is written in the
+// Once a close is accepted, the thread goes back to Messages (onBack) while the memory is written in the
 // background. Opened again meanwhile, it says the conversation is being remembered, and sending waits until it lands;
 // a close that failed shows why, with Try again (CloseRetry).
 // #2504: his selfie (PhoneMessage.selfie) shows inside his message once painted; until then it says it is painting, or
@@ -180,7 +178,7 @@ export function Thread({
   /** Her message on its way (null when asking again), from when it was sent. */
   const [outgoing, setOutgoing] = useState<{ local: PhoneMessage | null; started: number } | null>(null);
   const [incoming, setIncoming] = useState<Incoming | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   /** #2424: those whose grievance with her the last reply opened. */
   const [hurt, setHurt] = useState<LiId[]>([]);
   const [announce, setAnnounce] = useState("");
@@ -222,7 +220,7 @@ export function Thread({
   const remoteBusy = !outgoing && latest.data?.busy === true;
   const typing = waiting || revealing || remoteBusy;
   const busy = !!outgoing || remoteBusy;
-  /** 0.47.1: the open conversation is being remembered in the background; a close that failed shows its error. */
+  /** The open conversation is being remembered in the background; a close that failed shows its error. */
   const closing = latest.data?.closing;
   const rememberingNow = !!closing && !closing.error;
   const canSend = !busy && !rememberingNow && (draft.trim().length > 0 || !!attached);
@@ -257,7 +255,7 @@ export function Thread({
       setQuote(null);
     }
     try {
-      // 0.34.0: while he holds the remote of her toys, his reply may drive them (the minutes he still has it).
+      // While he holds the remote of her toys, his reply may drive them (the minutes he still has it).
       const held = li && haptics && hapticsOn(view.world) ? haptics.remoteMinutes(li.id) : 0;
       const result = await otome.post<PhoneSendResult>(`${path}/send`, held ? { ...body, remote: held } : body);
       const rows = Array.isArray(result.messages) ? result.messages : [];
@@ -292,14 +290,14 @@ export function Thread({
       }
       setOutgoing(null);
       setAnnounce("");
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       sending.delete(threadKey);
     }
   };
 
   // His messages appear one by one, each after its typing delay; then the thread keeps them. A message that drives her
-  // toys (0.34.0, while he holds the remote) plays as it appears, and loops until his next cue or Stop.
+  // toys (while he holds the remote) plays as it appears, and loops until his next cue or Stop.
   useEffect(() => {
     if (!incoming) return;
     if (incoming.shown < incoming.his.length) {
@@ -442,7 +440,7 @@ export function Thread({
       if (element) prepend.current = { height: element.scrollHeight, top: element.scrollTop };
       setOlderPages((current) => [...current, page]);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setLoadingOlder(false);
     }
@@ -461,7 +459,7 @@ export function Thread({
     );
   };
 
-  // 0.47.1: accepted, the memory is written in the background, and the player is back in Messages at once.
+  // Accepted, the memory is written in the background, and the player is back in Messages at once.
   const closed = async (result: PhoneCloseResult) => {
     await closeSent(queryClient, runKey, id, result);
     onBack();
@@ -582,7 +580,7 @@ export function Thread({
           const index = indexOf.get(row.id);
           const session = index === undefined ? undefined : sessionEnds.get(index);
           // A run is one sender's messages in a row (in the group chat, one speaker's), and never crosses a Close and
-          // remember divider: the row that ends a session closes its run, and the row after it starts one (Dottore, #2168).
+          // remember divider: the row that ends a session closes its run, and the row after it starts one (#2168).
           const same = (other: PhoneMessage | undefined) => !!other && other.who === row.who && other.li === row.li;
           const endsSession = (other: PhoneMessage | undefined) =>
             !!other && sessionEnds.has(indexOf.get(other.id) ?? -1);
@@ -672,7 +670,7 @@ export function Thread({
       ) : null}
       {error ? (
         <p className="of-notice of-notice--error" role="alert">
-          {error}
+          {otome.errorMessage(error)}
         </p>
       ) : null}
       {hurt.map((held) => (
@@ -1009,6 +1007,10 @@ function Selfie({
         <p className="of-error" role="alert">
           {otome.errorMessage(error)}
         </p>
+      ) : null}
+      {/* #2923: the Explicit pictures connection is named only when the failed paint went to it. */}
+      {art?.state === "failed" && art.connection === "explicit" ? (
+        <p className="of-hint">{t("ui.otomeForge.phone.selfieFailedExplicit")}</p>
       ) : null}
       {art?.state === "failed" && art.error ? <p className="of-hint">{art.error}</p> : null}
       {dialogs}

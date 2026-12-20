@@ -1,3 +1,4 @@
+import { useUIStore } from "../../../stores/ui.store";
 import { Check, Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
 import { useMemo, useRef, useState } from "react";
@@ -20,6 +21,7 @@ import {
 } from "./slp-wardrobe-hooks";
 import { buildSlpWardrobeJson, downloadSlpWardrobeJson, parseSlpWardrobeJson } from "./slp-wardrobe-json";
 import { Checkbox } from "../../../components/ui/Checkbox";
+import { Select } from "../../../components/ui/Select";
 import { Spinner } from "../../../components/ui/Spinner";
 
 type ImportKind = "character" | "lorebook" | "text" | "legacy";
@@ -61,16 +63,18 @@ function LookFields({
         <span className="text-xs font-semibold">
           {t("ui.slurp.wardrobe.suitability", { defaultValue: "Where it fits" })}
         </span>
-        <select
+        <Select
+          label={t("ui.slurp.wardrobe.suitability", { defaultValue: "Where it fits" })}
           className={fieldClass}
           value={value.suitability}
           disabled={disabled}
-          onChange={(event) => patch({ suitability: event.target.value as SlpWardrobeLookInput["suitability"] })}
-        >
-          <option value="both">{t("ui.slurp.wardrobe.both", { defaultValue: "Public and locked" })}</option>
-          <option value="public">{t("ui.slurp.wardrobe.public", { defaultValue: "Public only" })}</option>
-          <option value="locked">{t("ui.slurp.wardrobe.locked", { defaultValue: "Locked only" })}</option>
-        </select>
+          onChange={(suitability) => patch({ suitability })}
+          options={[
+            { value: "both", label: t("ui.slurp.wardrobe.both", { defaultValue: "Public and locked" }) },
+            { value: "public", label: t("ui.slurp.wardrobe.public", { defaultValue: "Public only" }) },
+            { value: "locked", label: t("ui.slurp.wardrobe.locked", { defaultValue: "Locked only" }) },
+          ]}
+        />
       </label>
       <label className="space-y-1 sm:col-span-2">
         <span className="text-xs font-semibold">
@@ -119,7 +123,7 @@ function LookFields({
                 .slice(0, 12),
             })
           }
-          placeholder="casual, bedroom, black"
+          placeholder={t("ui.slurp.wardrobe.tagsPlaceholder", { defaultValue: "casual, bedroom, black" })}
         />
       </label>
       <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold">
@@ -151,6 +155,11 @@ export function SlpWardrobeManager({ creatorId, legacyWardrobe }: { creatorId: s
   const [review, setReview] = useState<ReviewLook[]>([]);
   const [reviewSource, setReviewSource] = useState<{ kind: ImportKind; label: string } | null>(null);
   const looks = wardrobe.data?.looks ?? [];
+  const engine = wardrobe.data;
+  const owner = engine?.owner;
+  const openCard = useUIStore((state) =>
+    owner?.kind === "persona" ? state.openPersonaDetail : state.openCharacterDetail,
+  );
   const pending = mutations.create.isPending || mutations.update.isPending || mutations.remove.isPending;
   const selectedCount = useMemo(() => review.filter((look) => look.selected).length, [review]);
 
@@ -177,7 +186,7 @@ export function SlpWardrobeManager({ creatorId, legacyWardrobe }: { creatorId: s
       fail(error);
       return;
     }
-    const { looks: drafts, errors } = parseSlpWardrobeJson(raw);
+    const { looks: drafts, errors } = parseSlpWardrobeJson(t, raw);
     if (errors.length > 0) toast.error(errors.slice(0, 3).join(" "));
     else if (drafts.length === 0)
       toast.info(t("ui.slurp.wardrobe.noneFound", { defaultValue: "No complete clothing looks were found." }));
@@ -299,6 +308,47 @@ export function SlpWardrobeManager({ creatorId, legacyWardrobe }: { creatorId: s
           </button>
         </div>
       </div>
+
+      {engine && (engine.owner || engine.chatId) && (
+        <section className="space-y-2 rounded-lg p-3 ring-1 ring-inset ring-[var(--slurp-outline)]">
+          {engine.owner && (
+            <>
+              {owner && openCard && (
+                <button
+                  type="button"
+                  className="min-h-11 text-sm font-bold underline"
+                  onClick={() => openCard(owner.entityId, { initialTab: "card" })}
+                >
+                  {t("ui.slurp.wardrobe.openEngineCard", { defaultValue: "Open wardrobe in Marinara" })}
+                </button>
+              )}
+              {engine.engineLooks.length > 0 && (
+                <ul className="space-y-1 text-sm">
+                  {engine.engineLooks.map((look) => (
+                    <li key={look.id}>{look.name}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          <label className="block space-y-1 text-sm">
+            <span>{t("ui.slurp.wardrobe.followChat", { defaultValue: "Follow a chat’s wardrobe" })}</span>
+            <Select
+              label={t("ui.slurp.wardrobe.followChat", { defaultValue: "Follow a chat’s wardrobe" })}
+              className={fieldClass}
+              // A linked chat that is gone has no option: the field shows it as the placeholder.
+              value={engine.chatAvailable ? (engine.chatId ?? "") : engine.chatId ? null : ""}
+              placeholder={t("ui.slurp.wardrobe.chatUnavailable", { defaultValue: "Linked chat unavailable" })}
+              disabled={mutations.followChat.isPending}
+              onChange={(chatId) => mutations.followChat.mutate(chatId || null, { onError: fail })}
+              options={[
+                { value: "", label: t("ui.slurp.wardrobe.noChat", { defaultValue: "Choose outfits within Slurp" }) },
+                ...engine.chats.map((chat) => ({ value: chat.id, label: chat.name })),
+              ]}
+            />
+          </label>
+        </section>
+      )}
 
       {wardrobe.isLoading ? (
         <div

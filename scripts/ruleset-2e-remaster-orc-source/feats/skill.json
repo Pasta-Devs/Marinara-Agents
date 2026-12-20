@@ -1,0 +1,2036 @@
+[
+  {
+    "id": "additional-lore",
+    "label": "Additional Lore",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand.",
+    "repeatable": 10,
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "An extra Lore (name it)",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "alchemical-crafting",
+    "label": "Alchemical Crafting",
+    "level": 1,
+    "type": "skill",
+    "skill": "crafting",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Crafting",
+      "skill": {
+        "id": "crafting",
+        "rank": "trained"
+      }
+    },
+    "text": "You can use Craft to make alchemical items. When you take this feat, add four common 1st-level alchemical formulas to your formula book."
+  },
+  {
+    "id": "arcane-sense",
+    "label": "Arcane Sense",
+    "spells": ["detect-magic"],
+    "level": 1,
+    "type": "skill",
+    "skill": "arcana",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Arcana",
+      "skill": {
+        "id": "arcana",
+        "rank": "trained"
+      }
+    },
+    "text": "You sense magic by instinct: detect magic is an arcane innate spell for you, usable at will. It is 3rd rank once you are a master in Arcana and 4th rank at legendary."
+  },
+  {
+    "id": "assurance",
+    "label": "Assurance",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill", "fortune"],
+    "prerequisites": {
+      "text": "trained in at least one skill"
+    },
+    "text": "Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand.",
+    "repeatable": 20,
+    "options": [
+      {
+        "id": "acrobatics",
+        "label": "Acrobatics",
+        "skill": "acrobatics"
+      },
+      {
+        "id": "arcana",
+        "label": "Arcana",
+        "skill": "arcana"
+      },
+      {
+        "id": "athletics",
+        "label": "Athletics",
+        "skill": "athletics"
+      },
+      {
+        "id": "crafting",
+        "label": "Crafting",
+        "skill": "crafting"
+      },
+      {
+        "id": "deception",
+        "label": "Deception",
+        "skill": "deception"
+      },
+      {
+        "id": "diplomacy",
+        "label": "Diplomacy",
+        "skill": "diplomacy"
+      },
+      {
+        "id": "intimidation",
+        "label": "Intimidation",
+        "skill": "intimidation"
+      },
+      {
+        "id": "medicine",
+        "label": "Medicine",
+        "skill": "medicine"
+      },
+      {
+        "id": "nature",
+        "label": "Nature",
+        "skill": "nature"
+      },
+      {
+        "id": "occultism",
+        "label": "Occultism",
+        "skill": "occultism"
+      },
+      {
+        "id": "performance",
+        "label": "Performance",
+        "skill": "performance"
+      },
+      {
+        "id": "religion",
+        "label": "Religion",
+        "skill": "religion"
+      },
+      {
+        "id": "society",
+        "label": "Society",
+        "skill": "society"
+      },
+      {
+        "id": "stealth",
+        "label": "Stealth",
+        "skill": "stealth"
+      },
+      {
+        "id": "survival",
+        "label": "Survival",
+        "skill": "survival"
+      },
+      {
+        "id": "thievery",
+        "label": "Thievery",
+        "skill": "thievery"
+      },
+      {
+        "id": "lore",
+        "label": "A Lore skill",
+        "repeatable": 4
+      }
+    ]
+  },
+  {
+    "id": "bargain-hunter",
+    "label": "Bargain Hunter",
+    "level": 1,
+    "type": "skill",
+    "skill": "diplomacy",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Diplomacy",
+      "skill": {
+        "id": "diplomacy",
+        "rank": "trained"
+      }
+    },
+    "text": "You can Earn Income with Diplomacy by haggling and reselling. You can also hunt for a deal on one item: treat it as Earn Income, but the result comes off the item's price instead of paying you, and the item is free if the result covers the whole price. If you take this feat at 1st level, you start with 2 gp more."
+  },
+  {
+    "id": "battle-medicine",
+    "label": "Battle Medicine",
+    "level": 1,
+    "type": "skill",
+    "skill": "medicine",
+    "traits": ["general", "skill", "healing", "manipulate"],
+    "prerequisites": {
+      "text": "trained in Medicine",
+      "skill": {
+        "id": "medicine",
+        "rank": "trained"
+      }
+    },
+    "text": "1 action. Requirement: a healer's toolkit, held or worn. You patch someone up mid-fight: roll Medicine against the DC you would use for Treat Wounds, and the target regains the Hit Points that result gives (a harder DC for more healing is open to you if your rank qualifies). The wounded condition stays. That creature can't be treated by your Battle Medicine again for a day, though Treat Wounds still works on them."
+  },
+  {
+    "id": "cat-fall",
+    "label": "Cat Fall",
+    "level": 1,
+    "type": "skill",
+    "skill": "acrobatics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Acrobatics",
+      "skill": {
+        "id": "acrobatics",
+        "rank": "trained"
+      }
+    },
+    "text": "Long drops hurt you less. Subtract 10 feet from any fall, 25 as an expert in Acrobatics and 50 as a master. A legendary acrobat lands on their feet from any height and takes no damage."
+  },
+  {
+    "id": "charming-liar",
+    "label": "Charming Liar",
+    "level": 1,
+    "type": "skill",
+    "skill": "deception",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "trained"
+      }
+    },
+    "text": "A critical success when you Lie also improves the target's attitude by one step, as if you had Made an Impression. This works once per conversation; if one result critically succeeds against several creatures, pick one of them. The lie has to matter: passing on seemingly important information, puffing up your status or ingratiating yourself. Trivial lies don't count."
+  },
+  {
+    "id": "combat-climber",
+    "label": "Combat Climber",
+    "level": 1,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "trained"
+      }
+    },
+    "text": "Climbing doesn't leave you off-guard, and you can Climb with a hand full. You still need one free hand and both legs."
+  },
+  {
+    "id": "courtly-graces",
+    "label": "Courtly Graces",
+    "level": 1,
+    "type": "skill",
+    "skill": "society",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Society",
+      "skill": {
+        "id": "society",
+        "rank": "trained"
+      }
+    },
+    "text": "You carry yourself like nobility. Unless you act otherwise, people take you for a noble or a noble's close associate. You can Make an Impression on nobles, and Impersonate a kind of noble or one in particular, with Society. If you use the usual skill for those tasks instead, you get a +1 circumstance bonus."
+  },
+  {
+    "id": "dubious-knowledge",
+    "label": "Dubious Knowledge",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in a skill that has the Recall Knowledge action"
+    },
+    "text": "You know a lot, not all of it reliable. When you fail but don't critically fail a Recall Knowledge check with any skill, you get the correct answer mixed with a wrong one and can't tell which is which. It might come across as knowing something is significant without knowing whether it's good or bad."
+  },
+  {
+    "id": "experienced-professional",
+    "label": "Experienced Professional",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Lore"
+    },
+    "text": "You protect your livelihood. A critical failure when you Earn Income with Lore becomes a failure. As an expert in Lore, a failure that wasn't a critical failure pays double."
+  },
+  {
+    "id": "experienced-smuggler",
+    "label": "Experienced Smuggler",
+    "level": 1,
+    "type": "skill",
+    "skill": "stealth",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "trained"
+      }
+    },
+    "text": "When the GM rolls your Stealth to see whether a passive observer notices a small item you've hidden, the die result counts as 10 if it came up lower. At master it counts as 15 if lower, and at legendary you automatically succeed. This doesn't help when someone searches you on purpose."
+  },
+  {
+    "id": "experienced-tracker",
+    "label": "Experienced Tracker",
+    "level": 1,
+    "type": "skill",
+    "skill": "survival",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Survival",
+      "skill": {
+        "id": "survival",
+        "rank": "trained"
+      }
+    },
+    "text": "You can Track at your full Speed by taking a –5 penalty to the Survival check; a master takes no penalty. At legendary you no longer roll every hour while tracking, only when the trail changes significantly."
+  },
+  {
+    "id": "fascinating-performance",
+    "label": "Fascinating Performance",
+    "level": 1,
+    "type": "skill",
+    "skill": "performance",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Performance",
+      "skill": {
+        "id": "performance",
+        "rank": "trained"
+      }
+    },
+    "text": "Your Perform can hold someone's attention. Name one observer before you roll; if your result beats their Will DC they are fascinated for 1 round, then immune for 1 hour. When that creature is caught up in something urgent, such as combat, only a critical success works and Perform gains the incapacitation trait. Higher ranks widen the audience: 4 observers as an expert, 10 as a master, any number as a legendary performer."
+  },
+  {
+    "id": "forager",
+    "label": "Forager",
+    "level": 1,
+    "type": "skill",
+    "skill": "survival",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Survival",
+      "skill": {
+        "id": "survival",
+        "rank": "trained"
+      }
+    },
+    "text": "You feed people well off the land. When you Subsist, you never do worse than a success. A success keeps you and 4 others fed at a basic level, and a critical success twice as many others. Rank raises the success figure to 8 others as an expert, 16 as a master and 32 as legendary. You may feed half as many in comfort instead."
+  },
+  {
+    "id": "group-coercion",
+    "label": "Group Coercion",
+    "level": 1,
+    "type": "skill",
+    "skill": "intimidation",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "trained"
+      }
+    },
+    "text": "You can Coerce several creatures at once, comparing one Intimidation result to the Will DCs of up to 5 targets; each target can end up with its own degree of success. The limit is 10 targets as an expert, 25 as a master and 50 as legendary."
+  },
+  {
+    "id": "group-impression",
+    "label": "Group Impression",
+    "level": 1,
+    "type": "skill",
+    "skill": "diplomacy",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Diplomacy",
+      "skill": {
+        "id": "diplomacy",
+        "rank": "trained"
+      }
+    },
+    "text": "When you Make an Impression, you can compare one Diplomacy result to the Will DCs of up to 10 creatures you conversed with, with no penalty. The limit is 20 as an expert, 50 as a master and 100 as legendary."
+  },
+  {
+    "id": "hefty-hauler",
+    "label": "Hefty Hauler",
+    "level": 1,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "trained"
+      }
+    },
+    "text": "You carry more than you look able to: your maximum and encumbered Bulk limits are 2 higher."
+  },
+  {
+    "id": "hobnobber",
+    "label": "Hobnobber",
+    "level": 1,
+    "type": "skill",
+    "skill": "diplomacy",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Diplomacy",
+      "skill": {
+        "id": "diplomacy",
+        "rank": "trained"
+      }
+    },
+    "text": "Gather Information takes you half the normal time, usually 1 hour. If you are a master in Diplomacy, a critical failure on it becomes a failure. Rumors you pick up may still be wrong."
+  },
+  {
+    "id": "impressive-performance",
+    "label": "Impressive Performance",
+    "level": 1,
+    "type": "skill",
+    "skill": "performance",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Performance",
+      "skill": {
+        "id": "performance",
+        "rank": "trained"
+      }
+    },
+    "text": "Your performances win admirers. You can Make an Impression with Performance in place of Diplomacy. After performing for an audience for at least 10 minutes, you can Make an Impression on up to 10 of those who stayed throughout, with no penalty; the limit is 20 after 1 hour and 50 after 2 hours."
+  },
+  {
+    "id": "intimidating-glare",
+    "label": "Intimidating Glare",
+    "level": 1,
+    "type": "skill",
+    "skill": "intimidation",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "trained"
+      }
+    },
+    "text": "A look is enough to Demoralize. Demoralize loses the auditory trait and gains the visual trait for you, and you take no penalty when the target doesn't understand your language."
+  },
+  {
+    "id": "lengthy-diversion",
+    "label": "Lengthy Diversion",
+    "level": 1,
+    "type": "skill",
+    "skill": "deception",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "trained"
+      }
+    },
+    "text": "When you critically succeed to Create a Diversion, you stay hidden after your turn ends, for a time the GM sets from the diversion and the situation (at least 1 more round)."
+  },
+  {
+    "id": "lie-to-me",
+    "label": "Lie to Me",
+    "level": 1,
+    "type": "skill",
+    "skill": "deception",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "trained"
+      }
+    },
+    "text": "You lay verbal traps for liars. When you are in a back-and-forth conversation with someone trying to Lie to you, your Deception DC replaces your Perception DC against their attempt if it is higher. It doesn't apply to a one-sided speech."
+  },
+  {
+    "id": "multilingual",
+    "label": "Multilingual",
+    "level": 1,
+    "type": "skill",
+    "skill": "society",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Society",
+      "skill": {
+        "id": "society",
+        "rank": "trained"
+      }
+    },
+    "text": "You learn languages with ease: two new ones, from the common and uncommon languages and any others you have access to. You learn one more when you are a master in Society and another when you are legendary. You can take this feat again to learn more.",
+    "repeatable": 4,
+    "rows": [
+      {
+        "list": "languages",
+        "values": {
+          "name": "A new language (name it)"
+        }
+      },
+      {
+        "list": "languages",
+        "values": {
+          "name": "A new language (name it)"
+        }
+      }
+    ],
+    "later": [
+      {
+        "level": 7,
+        "skill": {
+          "id": "society",
+          "rank": "master"
+        },
+        "rows": [
+          {
+            "list": "languages",
+            "values": {
+              "name": "A new language (name it)"
+            }
+          }
+        ]
+      },
+      {
+        "level": 15,
+        "skill": {
+          "id": "society",
+          "rank": "legendary"
+        },
+        "rows": [
+          {
+            "list": "languages",
+            "values": {
+              "name": "A new language (name it)"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "natural-medicine",
+    "label": "Natural Medicine",
+    "level": 1,
+    "type": "skill",
+    "skill": "nature",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Nature",
+      "skill": {
+        "id": "nature",
+        "rank": "trained"
+      }
+    },
+    "text": "You heal with natural remedies. You can use Nature in place of Medicine to Treat Wounds, and higher Nature ranks let you try harder DCs. It doesn't replace Medicine for anything else, or for feat prerequisites. In the wild, where fresh ingredients are at hand, the GM may give you a +2 circumstance bonus to the check."
+  },
+  {
+    "id": "no-cause-for-alarm",
+    "label": "No Cause for Alarm",
+    "level": 1,
+    "type": "skill",
+    "skill": "diplomacy",
+    "traits": ["general", "skill", "auditory", "concentrate", "emotion", "linguistic", "mental"],
+    "prerequisites": {
+      "text": "trained in Diplomacy",
+      "skill": {
+        "id": "diplomacy",
+        "rank": "trained"
+      }
+    },
+    "text": "3 actions. Make a Diplomacy check against the Will DC of each frightened creature in a 10-foot emanation around you. Each is then temporarily immune for 1 hour. Critical success: its frightened value drops by 2. Success: it drops by 1."
+  },
+  {
+    "id": "oddity-identification",
+    "label": "Oddity Identification",
+    "level": 1,
+    "type": "skill",
+    "skill": "occultism",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Occultism",
+      "skill": {
+        "id": "occultism",
+        "rank": "trained"
+      }
+    },
+    "text": "When you notice a magical effect or watch a spell cast, you know at once whether it twists minds (mental trait), meddles with luck (fortune or misfortune) or uncovers secrets (detection, prediction, revelation or scrying). The GM may put similar effects in these groups. You can always use Occultism, without penalty and with a +2 circumstance bonus, to Identify Magic or Recall Knowledge about them."
+  },
+  {
+    "id": "pickpocket",
+    "label": "Pickpocket",
+    "level": 1,
+    "type": "skill",
+    "skill": "thievery",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Thievery",
+      "skill": {
+        "id": "thievery",
+        "rank": "trained"
+      }
+    },
+    "text": "You can Steal or Palm an Object that is closely guarded, such as in a pocket, without the –5 penalty. Things that would be very noticeable or slow to remove, like worn shoes, armor or wielded items, are still out of reach. A master can Steal from a creature that is in combat or on guard; it costs 2 actions and you take a –5 penalty."
+  },
+  {
+    "id": "quick-coercion",
+    "label": "Quick Coercion",
+    "level": 1,
+    "type": "skill",
+    "skill": "intimidation",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "trained"
+      }
+    },
+    "text": "You can Coerce after 1 round of conversation instead of 1 minute. You still can't Coerce in the middle of combat or without talking."
+  },
+  {
+    "id": "quick-identification",
+    "label": "Quick Identification",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Arcana, Nature, Occultism or Religion"
+    },
+    "text": "You Identify Magic fast: on an item, ongoing effect or location it takes 1 minute rather than 10. If you are a master it is a 3-action activity, and if you are legendary it takes 1 action."
+  },
+  {
+    "id": "quick-jump",
+    "label": "Quick Jump",
+    "level": 1,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "trained"
+      }
+    },
+    "text": "High Jump and Long Jump cost you 1 action, not 2, and you skip the Stride they normally begin with (and don't fail for not Striding 10 feet)."
+  },
+  {
+    "id": "quick-repair",
+    "label": "Quick Repair",
+    "level": 1,
+    "type": "skill",
+    "skill": "crafting",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Crafting",
+      "skill": {
+        "id": "crafting",
+        "rank": "trained"
+      }
+    },
+    "text": "Repair loses the exploration trait for you and takes 1 minute instead of 10. A master does it as a 3-action activity, and a legendary Crafter in 1 action."
+  },
+  {
+    "id": "quick-squeeze",
+    "label": "Quick Squeeze",
+    "level": 1,
+    "type": "skill",
+    "skill": "acrobatics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Acrobatics",
+      "skill": {
+        "id": "acrobatics",
+        "rank": "trained"
+      }
+    },
+    "text": "You Squeeze 5 feet per round, or 10 feet on a critical success. At legendary you Squeeze at full Speed."
+  },
+  {
+    "id": "read-lips",
+    "label": "Read Lips",
+    "level": 1,
+    "type": "skill",
+    "skill": "society",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Society",
+      "skill": {
+        "id": "society",
+        "rank": "trained"
+      }
+    },
+    "text": "You can read the lips of nearby creatures you can see clearly, in any language you know. At your leisure this happens on its own. In an encounter, or for harder lipreading, you must focus: you are fascinated and off-guard each round you do, and need a Society check against a GM-set DC."
+  },
+  {
+    "id": "recognize-spell",
+    "label": "Recognize Spell",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill", "secret"],
+    "prerequisites": {
+      "text": "trained in Arcana, Nature, Occultism or Religion"
+    },
+    "text": "Reaction. Trigger: a creature you can see casts a spell that isn't prepared by you or in your repertoire, or a trap or object casts one, and you know it is happening. The GM secretly rolls the skill of the spell's tradition (Arcana, Nature, Occultism or Religion). If you are trained in it and the spell is common and 2nd rank or lower, you identify it automatically (you still roll, but can't do worse than a success); the rank rises to 4 as an expert, 6 as a master and 10 as legendary. Untrained, you can't do better than a failure. Critical success: you identify it and gain a +1 circumstance bonus to your save or AC against it. Success: you identify it. Failure: you don't. Critical failure: you take it for a different spell of the GM's choice."
+  },
+  {
+    "id": "schooled-in-secrets",
+    "label": "Schooled in Secrets",
+    "level": 1,
+    "type": "skill",
+    "skill": "occultism",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Occultism",
+      "skill": {
+        "id": "occultism",
+        "rank": "trained"
+      }
+    },
+    "text": "You notice the marks and signs secret societies use among themselves. You can use Occultism in place of Diplomacy to Gather Information about such groups and in place of Deception to Impersonate a member. If you belong to such a group, you recognize your fellow members unless they hide it from you, and they recognize your standing unless you hide it."
+  },
+  {
+    "id": "seasoned",
+    "label": "Seasoned",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Crafting, Alcohol Lore or Cooking Lore"
+    },
+    "text": "You prepare food and drink well. You get a +1 circumstance bonus to Craft food and drink, including elixirs if you have Alchemical Crafting and potions if you have Magical Crafting. If you are a master in one of the prerequisite skills, the bonus is +2."
+  },
+  {
+    "id": "sign-language",
+    "label": "Sign Language",
+    "level": 1,
+    "type": "skill",
+    "skill": "society",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Society",
+      "skill": {
+        "id": "society",
+        "rank": "trained"
+      }
+    },
+    "text": "You can sign in the manual form of each language you know and follow others who do. Signing is visual and usually takes both hands, so poor visibility defeats it and it is hard to keep up when a fight claims your attention.",
+    "rows": [
+      {
+        "list": "languages",
+        "values": {
+          "name": "Sign language of each language you know"
+        }
+      }
+    ]
+  },
+  {
+    "id": "skill-training",
+    "label": "Skill Training",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "Intelligence +1",
+      "attribute": {
+        "id": "int",
+        "min": 1
+      }
+    },
+    "repeatable": 16,
+    "text": "You become trained in a skill of your choice. You can take this feat again for a different skill.",
+    "grants": {
+      "trained": {
+        "choose": [
+          {
+            "id": "skill_training",
+            "what": "skills",
+            "count": 1,
+            "from": [
+              "acrobatics",
+              "arcana",
+              "athletics",
+              "crafting",
+              "deception",
+              "diplomacy",
+              "intimidation",
+              "medicine",
+              "nature",
+              "occultism",
+              "performance",
+              "religion",
+              "society",
+              "stealth",
+              "survival",
+              "thievery"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "specialty-crafting",
+    "label": "Specialty Crafting",
+    "level": 1,
+    "type": "skill",
+    "skill": "crafting",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Crafting",
+      "skill": {
+        "id": "crafting",
+        "rank": "trained"
+      }
+    },
+    "text": "You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft.",
+    "options": [
+      {
+        "id": "alchemy",
+        "label": "Alchemy"
+      },
+      {
+        "id": "artistry",
+        "label": "Artistry"
+      },
+      {
+        "id": "blacksmithing",
+        "label": "Blacksmithing"
+      },
+      {
+        "id": "bookmaking",
+        "label": "Bookmaking"
+      },
+      {
+        "id": "glassmaking",
+        "label": "Glassmaking"
+      },
+      {
+        "id": "leatherworking",
+        "label": "Leatherworking"
+      },
+      {
+        "id": "pottery",
+        "label": "Pottery"
+      },
+      {
+        "id": "shipbuilding",
+        "label": "Shipbuilding"
+      },
+      {
+        "id": "stonemasonry",
+        "label": "Stonemasonry"
+      },
+      {
+        "id": "tailoring",
+        "label": "Tailoring"
+      },
+      {
+        "id": "weaving",
+        "label": "Weaving"
+      },
+      {
+        "id": "woodworking",
+        "label": "Woodworking"
+      }
+    ]
+  },
+  {
+    "id": "steady-balance",
+    "label": "Steady Balance",
+    "level": 1,
+    "type": "skill",
+    "skill": "acrobatics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Acrobatics",
+      "skill": {
+        "id": "acrobatics",
+        "rank": "trained"
+      }
+    },
+    "text": "A success on the Balance action becomes a critical success. You aren't off-guard while Balancing on narrow surfaces and uneven ground."
+  },
+  {
+    "id": "streetwise",
+    "label": "Streetwise",
+    "level": 1,
+    "type": "skill",
+    "skill": "society",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Society",
+      "skill": {
+        "id": "society",
+        "rank": "trained"
+      }
+    },
+    "text": "You can use Society instead of Diplomacy to Gather Information. In a settlement you visit often, you can also Recall Knowledge with Society to know what Gather Information would turn up, at a much higher DC and without spending the time. If you fail, you can still Gather Information normally."
+  },
+  {
+    "id": "student-of-the-canon",
+    "label": "Student of the Canon",
+    "level": 1,
+    "type": "skill",
+    "skill": "religion",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Religion",
+      "skill": {
+        "id": "religion",
+        "rank": "trained"
+      }
+    },
+    "text": "You know which religious claims don't hold up. A critical failure on a Religion check to Decipher Writing of a religious nature, or to Recall Knowledge about a faith's tenets, becomes a failure. When you Recall Knowledge about the tenets of your own faith, a failure becomes a success and a success a critical success."
+  },
+  {
+    "id": "subtle-theft",
+    "label": "Subtle Theft",
+    "level": 1,
+    "type": "skill",
+    "skill": "thievery",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Thievery",
+      "skill": {
+        "id": "thievery",
+        "rank": "trained"
+      }
+    },
+    "text": "When you successfully Steal, observers other than the victim take a –2 circumstance penalty to the Perception DCs to notice it. Also, if you first Create a Diversion with Deception, a single Palm an Object or Steal doesn't end your undetected condition."
+  },
+  {
+    "id": "survey-wildlife",
+    "label": "Survey Wildlife",
+    "level": 1,
+    "type": "skill",
+    "skill": "survival",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Survival",
+      "skill": {
+        "id": "survival",
+        "rank": "trained"
+      }
+    },
+    "text": "Spend 10 minutes studying the area for nests, scat and marks on plants to learn what creatures are near. Make a Survival check against a GM-set DC based on how clear the signs are. On a success you can Recall Knowledge about those creatures from the signs, with a –2 penalty; a master has no penalty."
+  },
+  {
+    "id": "terrain-expertise",
+    "label": "Terrain Expertise",
+    "level": 1,
+    "type": "skill",
+    "skill": "survival",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Survival",
+      "skill": {
+        "id": "survival",
+        "rank": "trained"
+      }
+    },
+    "text": "You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind.",
+    "repeatable": 9,
+    "options": [
+      {
+        "id": "aquatic",
+        "label": "Aquatic"
+      },
+      {
+        "id": "arctic",
+        "label": "Arctic"
+      },
+      {
+        "id": "desert",
+        "label": "Desert"
+      },
+      {
+        "id": "forest",
+        "label": "Forest"
+      },
+      {
+        "id": "mountain",
+        "label": "Mountain"
+      },
+      {
+        "id": "plains",
+        "label": "Plains"
+      },
+      {
+        "id": "sky",
+        "label": "Sky"
+      },
+      {
+        "id": "swamp",
+        "label": "Swamp"
+      },
+      {
+        "id": "underground",
+        "label": "Underground"
+      }
+    ]
+  },
+  {
+    "id": "terrain-stalker",
+    "label": "Terrain Stalker",
+    "level": 1,
+    "type": "skill",
+    "skill": "stealth",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "trained"
+      }
+    },
+    "text": "Pick rubble, snow or underbrush. While you are undetected by every non-ally in that kind of difficult terrain, you can Sneak without a Stealth check if you move no more than 5 feet and stay 10 feet from enemies. While exploring, you automatically get within 15 feet of creatures that aren't Searching or on guard while Avoiding Notice. Take the feat again for another kind.",
+    "repeatable": 3,
+    "options": [
+      {
+        "id": "rubble",
+        "label": "Rubble"
+      },
+      {
+        "id": "snow",
+        "label": "Snow"
+      },
+      {
+        "id": "underbrush",
+        "label": "Underbrush"
+      }
+    ]
+  },
+  {
+    "id": "titan-wrestler",
+    "label": "Titan Wrestler",
+    "level": 1,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "trained"
+      }
+    },
+    "text": "You can Disarm, Grapple, Reposition, Shove or Trip creatures up to two sizes larger than you, or three sizes if you are legendary in Athletics."
+  },
+  {
+    "id": "train-animal",
+    "label": "Train Animal",
+    "level": 1,
+    "type": "skill",
+    "skill": "nature",
+    "traits": ["general", "skill", "downtime", "manipulate"],
+    "prerequisites": {
+      "text": "trained in Nature",
+      "skill": {
+        "id": "nature",
+        "rank": "trained"
+      }
+    },
+    "text": "You spend time teaching an animal a basic action, either one it already does (such as those in Command an Animal) or a new one. The GM sets the DC and the time, usually a week or more. A trick that needs real reasoning is normally out. On a success, a known action can be Commanded without a Nature check; a new one joins what the animal can do when Commanded, though you still roll. On a failure it doesn't learn. At expert or better in Nature, the GM may let you train more unusual creatures."
+  },
+  {
+    "id": "trick-magic-item",
+    "label": "Trick Magic Item",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill", "manipulate"],
+    "prerequisites": {
+      "text": "trained in Arcana, Nature, Occultism or Religion"
+    },
+    "text": "1 action. You try to fool a magic item you couldn't normally use into working for a moment, such as a fighter casting from a wand or a wizard casting a non-arcane spell from a scroll. You must know what activating it does. Check with the skill of the item's tradition (Arcana arcane, Nature primal, Occultism occult, Religion divine), or of a tradition that has the spell on its list; any of the four for a magical item with no tradition. The GM sets the DC from the item's level. If it needs a spell attack or spell DC and you have no proficiency, use your level as the bonus and your highest of Intelligence, Wisdom or Charisma. A master in the skill uses the trained bonus instead, a legendary one the expert bonus. Success: this turn you can spend actions to activate it as if you could use it. Failure: not this turn, but you can try again later. Critical failure: not until your next daily preparations."
+  },
+  {
+    "id": "underwater-marauder",
+    "label": "Underwater Marauder",
+    "level": 1,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "trained"
+      }
+    },
+    "text": "You fight well in water. You aren't off-guard in it, and bludgeoning and slashing melee weapons suffer no usual penalties there."
+  },
+  {
+    "id": "virtuosic-performer",
+    "label": "Virtuosic Performer",
+    "level": 1,
+    "type": "skill",
+    "skill": "performance",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "trained in Performance",
+      "skill": {
+        "id": "performance",
+        "rank": "trained"
+      }
+    },
+    "text": "You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear.",
+    "options": [
+      {
+        "id": "acting",
+        "label": "Acting"
+      },
+      {
+        "id": "comedy",
+        "label": "Comedy"
+      },
+      {
+        "id": "dance",
+        "label": "Dance"
+      },
+      {
+        "id": "keyboards",
+        "label": "Keyboards"
+      },
+      {
+        "id": "oratory",
+        "label": "Oratory"
+      },
+      {
+        "id": "percussion",
+        "label": "Percussion"
+      },
+      {
+        "id": "singing",
+        "label": "Singing"
+      },
+      {
+        "id": "strings",
+        "label": "Strings"
+      },
+      {
+        "id": "winds",
+        "label": "Winds"
+      }
+    ]
+  },
+  {
+    "id": "automatic-knowledge",
+    "label": "Automatic Knowledge",
+    "level": 2,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in a skill with Recall Knowledge; Assurance in that skill"
+    },
+    "text": "You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance. Once per round you can Recall Knowledge with it as a free action, but you must use Assurance on that check. Take the feat again for another skill; the once-per-round limit covers all your picks.",
+    "repeatable": 8,
+    "options": [
+      {
+        "id": "arcana",
+        "label": "Arcana",
+        "skill": "arcana",
+        "rank": "expert",
+        "feat": "assurance-arcana",
+        "orFeat": "assured-knowledge"
+      },
+      {
+        "id": "crafting",
+        "label": "Crafting",
+        "skill": "crafting",
+        "rank": "expert",
+        "feat": "assurance-crafting",
+        "orFeat": "assured-knowledge"
+      },
+      {
+        "id": "medicine",
+        "label": "Medicine",
+        "skill": "medicine",
+        "rank": "expert",
+        "feat": "assurance-medicine",
+        "orFeat": "assured-knowledge"
+      },
+      {
+        "id": "nature",
+        "label": "Nature",
+        "skill": "nature",
+        "rank": "expert",
+        "feat": "assurance-nature",
+        "orFeat": "assured-knowledge"
+      },
+      {
+        "id": "occultism",
+        "label": "Occultism",
+        "skill": "occultism",
+        "rank": "expert",
+        "feat": "assurance-occultism",
+        "orFeat": "assured-knowledge"
+      },
+      {
+        "id": "religion",
+        "label": "Religion",
+        "skill": "religion",
+        "rank": "expert",
+        "feat": "assurance-religion",
+        "orFeat": "assured-knowledge"
+      },
+      {
+        "id": "society",
+        "label": "Society",
+        "skill": "society",
+        "rank": "expert",
+        "feat": "assurance-society",
+        "orFeat": "assured-knowledge"
+      },
+      {
+        "id": "lore",
+        "label": "A Lore skill"
+      }
+    ]
+  },
+  {
+    "id": "bonded-animal",
+    "label": "Bonded Animal",
+    "level": 2,
+    "type": "skill",
+    "skill": "nature",
+    "traits": ["downtime", "general", "skill"],
+    "prerequisites": {
+      "text": "expert in Nature",
+      "skill": {
+        "id": "nature",
+        "rank": "expert"
+      }
+    },
+    "text": "Spend 7 days of downtime with an ordinary animal (not a companion or other special animal) that is friendly or helpful to you, then roll Nature against its Will DC. On a success it is bonded to you until you bond with another animal or badly betray it. A bonded animal of level -1 gains the minion trait. The highest level of animal that can be your minion is 3 as a master in Nature and 11 as legendary. You can't have both a bonded animal and an animal companion, though a pet or familiar is fine."
+  },
+  {
+    "id": "communal-crafting",
+    "label": "Communal Crafting",
+    "level": 2,
+    "type": "skill",
+    "skill": "crafting",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Crafting",
+      "skill": {
+        "id": "crafting",
+        "rank": "expert"
+      }
+    },
+    "text": "Other player characters can help you Craft an item under your direction. A helper rolls a skill they are trained in that suits the item (Crafting, or another skill the GM allows). Your roll alone decides whether the item is made, but each helper's result also cuts the raw-material cost as an Earn Income roll would, using their rank and their level minus 1. Helpers must stay with you through the whole activity, so they can't do other downtime, and the GM may limit how many can help. You can help when someone else crafts, if they accept."
+  },
+  {
+    "id": "confabulator",
+    "label": "Confabulator",
+    "level": 2,
+    "type": "skill",
+    "skill": "deception",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "expert"
+      }
+    },
+    "text": "Your earlier lies leave little suspicion behind. The circumstance bonus a target gets against your later attempts to Create a Diversion or Lie to it is +2 instead of +4. As a master in Deception it is +1, and as a legendary it is none."
+  },
+  {
+    "id": "continual-recovery",
+    "label": "Continual Recovery",
+    "level": 2,
+    "type": "skill",
+    "skill": "medicine",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Medicine",
+      "skill": {
+        "id": "medicine",
+        "rank": "expert"
+      }
+    },
+    "text": "You keep close watch on your patient, so the immunity after you Treat Wounds lasts 10 minutes instead of 1 hour. It applies only to your own Treat Wounds, not to treatment from others."
+  },
+  {
+    "id": "glad-hand",
+    "label": "Glad-Hand",
+    "level": 2,
+    "type": "skill",
+    "skill": "diplomacy",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Diplomacy",
+      "skill": {
+        "id": "diplomacy",
+        "rank": "expert"
+      }
+    },
+    "text": "When you meet someone in a casual or social setting, you can Make an Impression at once, without the minute of conversation. If you fail, you can talk for 1 minute and roll again at the end instead of keeping the failure or critical failure."
+  },
+  {
+    "id": "intimidating-prowess",
+    "label": "Intimidating Prowess",
+    "level": 2,
+    "type": "skill",
+    "skill": "intimidation",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "Strength +3; expert in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "expert"
+      },
+      "attribute": {
+        "id": "str",
+        "min": 3
+      }
+    },
+    "text": "When you can menace the target with your body while you Coerce or Demoralize, you get a +1 circumstance bonus to the Intimidation check and ignore the penalty for not sharing a language. With a Strength modifier of +5 or more and master Intimidation, the bonus is +2."
+  },
+  {
+    "id": "inventor",
+    "label": "Inventor",
+    "level": 2,
+    "type": "skill",
+    "skill": "crafting",
+    "traits": ["downtime", "general", "skill"],
+    "prerequisites": {
+      "text": "expert in Crafting",
+      "skill": {
+        "id": "crafting",
+        "rank": "expert"
+      }
+    },
+    "text": "In downtime you can invent a common formula you don't know. It works like the Craft activity: pay half the formula's Price up front and roll Crafting; on a success you either pay the rest to finish it or keep working to lower the Price. The time goes into research and design, not into making an item. The new formula goes in your formula book. The GM may allow uncommon or rare formulas, usually at a higher DC. Alchemical formulas need Alchemical Crafting and magical ones need Magical Crafting."
+  },
+  {
+    "id": "lasting-coercion",
+    "label": "Lasting Coercion",
+    "level": 2,
+    "type": "skill",
+    "skill": "intimidation",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "expert"
+      }
+    },
+    "text": "A creature you successfully Coerce can stay compliant for up to a week, as the GM decides. If you are legendary in Intimidation, up to a month."
+  },
+  {
+    "id": "magical-crafting",
+    "label": "Magical Crafting",
+    "level": 2,
+    "type": "skill",
+    "skill": "crafting",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Crafting",
+      "skill": {
+        "id": "crafting",
+        "rank": "expert"
+      }
+    },
+    "text": "You can Craft magic items, though some have extra requirements. When you take this feat you gain formulas for four common magic items of 2nd level or lower."
+  },
+  {
+    "id": "magical-shorthand",
+    "label": "Magical Shorthand",
+    "level": 2,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Arcana, Nature, Occultism or Religion"
+    },
+    "text": "Learning a spell takes you 10 minutes whatever its rank, and a success on the check becomes a critical success. After a failure you can try again in a week or when you gain a level, whichever comes first. In downtime you can learn and inscribe spells as if you were Earning Income with the tradition's skill: the result is a discount on the spell's cost, and the spell is free if the result covers the whole cost."
+  },
+  {
+    "id": "nimble-crawl",
+    "label": "Nimble Crawl",
+    "level": 2,
+    "type": "skill",
+    "skill": "acrobatics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Acrobatics",
+      "skill": {
+        "id": "acrobatics",
+        "rank": "expert"
+      }
+    },
+    "text": "You Crawl up to half your Speed instead of 5 feet. As a master in Acrobatics you Crawl at your full Speed, and as a legendary you aren't off-guard while prone."
+  },
+  {
+    "id": "powerful-leap",
+    "label": "Powerful Leap",
+    "level": 2,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "expert"
+      }
+    },
+    "text": "You can Leap 5 feet straight up without making a High Jump. Every horizontal Leap, including those in a High Jump or Long Jump, goes 5 feet farther."
+  },
+  {
+    "id": "quick-disguise",
+    "label": "Quick Disguise",
+    "level": 2,
+    "type": "skill",
+    "skill": "deception",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "expert"
+      }
+    },
+    "text": "Putting on a disguise takes a tenth of the usual time, generally 1 minute. As a master in Deception you can make a full disguise and Impersonate in a 3-action activity, and as a legendary in a single action."
+  },
+  {
+    "id": "quiet-allies",
+    "label": "Quiet Allies",
+    "level": 2,
+    "type": "skill",
+    "skill": "stealth",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "expert"
+      }
+    },
+    "text": "When you Avoid Notice and your allies Follow the Expert, you and those allies can make one shared Stealth check at the lowest modifier among you instead of rolling separately. This doesn't apply to initiative."
+  },
+  {
+    "id": "rapid-mantel",
+    "label": "Rapid Mantel",
+    "level": 2,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "expert"
+      }
+    },
+    "text": "When you Grab an Edge you can haul yourself up onto the surface and stand, and you can use Athletics instead of a Reflex save to do so. If a Climb or Leap ends within 5 feet below the top of an edge, you pull yourself up and stand as part of that action."
+  },
+  {
+    "id": "robust-recovery",
+    "label": "Robust Recovery",
+    "level": 2,
+    "type": "skill",
+    "skill": "medicine",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Medicine",
+      "skill": {
+        "id": "medicine",
+        "rank": "expert"
+      }
+    },
+    "text": "When you Treat a Disease or a Poison, or someone does so for you, the circumstance bonus on a success is +4, and a patient whose save is a success gets a critical success instead."
+  },
+  {
+    "id": "unmistakable-lore",
+    "label": "Unmistakable Lore",
+    "level": 2,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Lore"
+    },
+    "text": "When you Recall Knowledge with a Lore you are trained in, a critical failure becomes a failure. In a Lore where you are a master, a critical success gives extra information or context."
+  },
+  {
+    "id": "unusual-treatment",
+    "label": "Unusual Treatment",
+    "level": 2,
+    "type": "skill",
+    "skill": "medicine",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Medicine",
+      "skill": {
+        "id": "medicine",
+        "rank": "expert"
+      }
+    },
+    "text": "When you succeed at Treat Wounds against DC 20, you can also lower one clumsy, enfeebled or stupefied condition on the patient by 1. If you treat several creatures, only one gets this, and a creature can benefit once per day. An affliction isn't cured; the lowered condition lasts only while the affliction stays at that stage. As a master in Medicine you can also lower drained, on a success against DC 30. As a legendary you lower the chosen condition by 2."
+  },
+  {
+    "id": "ward-medic",
+    "label": "Ward Medic",
+    "level": 2,
+    "type": "skill",
+    "skill": "medicine",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Medicine",
+      "skill": {
+        "id": "medicine",
+        "rank": "expert"
+      }
+    },
+    "text": "Treat Disease and Treat Wounds can each cover up to 2 targets. As a master in Medicine, up to 4; as a legendary, up to 8."
+  },
+  {
+    "id": "wary-disarmament",
+    "label": "Wary Disarmament",
+    "level": 2,
+    "type": "skill",
+    "skill": "thievery",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "expert in Thievery",
+      "skill": {
+        "id": "thievery",
+        "rank": "expert"
+      }
+    },
+    "text": "If you set off a device or trap while disarming it, you get a +2 circumstance bonus to AC or saves against what that failed attempt triggers. It doesn't cover later effects, such as further attacks from a complex trap."
+  },
+  {
+    "id": "advanced-first-aid",
+    "label": "Advanced First Aid",
+    "level": 7,
+    "type": "skill",
+    "skill": "medicine",
+    "traits": ["general", "healing", "manipulate", "skill"],
+    "prerequisites": {
+      "text": "master in Medicine",
+      "skill": {
+        "id": "medicine",
+        "rank": "master"
+      }
+    },
+    "text": "When you Administer First Aid you can, instead of stabilizing or stopping bleeding, lower an ally's frightened or sickened condition by 2, or remove it on a critical success. One condition at a time. The DC is usually that of the effect that caused the condition."
+  },
+  {
+    "id": "battle-cry",
+    "label": "Battle Cry",
+    "level": 7,
+    "type": "skill",
+    "skill": "intimidation",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "master"
+      }
+    },
+    "text": "When you roll initiative you can let out a battle cry and Demoralize a foe you can see as a free action. If you are legendary in Intimidation, you can also use a reaction to Demoralize a foe when you critically succeed on an attack roll against it."
+  },
+  {
+    "id": "bizarre-magic",
+    "label": "Bizarre Magic",
+    "level": 7,
+    "type": "skill",
+    "skill": "occultism",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Occultism",
+      "skill": {
+        "id": "occultism",
+        "rank": "master"
+      }
+    },
+    "text": "Your spellcasting has odd twists, whatever your tradition. The DCs for others to Recognize your spells, and to Identify Magic you use, rise by 5."
+  },
+  {
+    "id": "break-curse",
+    "label": "Break Curse",
+    "level": 7,
+    "type": "skill",
+    "traits": ["concentrate", "exploration", "general", "healing", "skill"],
+    "prerequisites": {
+      "text": "master in Occultism or Religion"
+    },
+    "text": "Spend 8 hours praying or performing rites over a cursed creature to try to counteract the curse. Use Occultism or Religion for the counteract check, and half your level, rounded up, as the counteract rank. If you are legendary in the skill you use, it takes 10 minutes."
+  },
+  {
+    "id": "foil-senses",
+    "label": "Foil Senses",
+    "level": 7,
+    "type": "skill",
+    "skill": "stealth",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "master"
+      }
+    },
+    "text": "Whenever you Avoid Notice, Hide or Sneak, you count as taking precautions against special senses."
+  },
+  {
+    "id": "impeccable-crafting",
+    "label": "Impeccable Crafting",
+    "level": 7,
+    "type": "skill",
+    "skill": "crafting",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Crafting; Specialty Crafting",
+      "skill": {
+        "id": "crafting",
+        "rank": "master"
+      },
+      "feat": "specialty-crafting"
+    },
+    "text": "A success on a Crafting check to make an item of your Specialty Crafting kind becomes a critical success."
+  },
+  {
+    "id": "kip-up",
+    "label": "Kip Up",
+    "level": 7,
+    "type": "skill",
+    "skill": "acrobatics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Acrobatics",
+      "skill": {
+        "id": "acrobatics",
+        "rank": "master"
+      }
+    },
+    "text": "Free action. You stand up, and this movement doesn't trigger reactions."
+  },
+  {
+    "id": "monster-crafting",
+    "label": "Monster Crafting",
+    "level": 7,
+    "type": "skill",
+    "skill": "survival",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Survival",
+      "skill": {
+        "id": "survival",
+        "rank": "master"
+      }
+    },
+    "text": "You can Craft using a monster's body, rolling Survival in place of Crafting. Valuable parts count toward the item's raw material cost; the GM decides if the monster's entry lists none. If you spend extra days to lower the Price, use the monster's level instead of yours. Some items call for particular creatures."
+  },
+  {
+    "id": "planar-survival",
+    "label": "Planar Survival",
+    "level": 7,
+    "type": "skill",
+    "skill": "survival",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Survival",
+      "skill": {
+        "id": "survival",
+        "rank": "master"
+      }
+    },
+    "text": "You can Subsist with Survival on other planes, even where the resources you normally need are missing. For example, you forage without penalty where no food could sustain you. A successful Subsist also stops the plane's general conditions from damaging you and anyone you support; individual hazards still hurt."
+  },
+  {
+    "id": "quick-climb",
+    "label": "Quick Climb",
+    "level": 7,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "master"
+      }
+    },
+    "text": "When you Climb you move 5 feet farther on a success and 10 feet farther on a critical success, up to your Speed. If you are legendary in Athletics you get a climb Speed equal to your Speed."
+  },
+  {
+    "id": "quick-recognition",
+    "label": "Quick Recognition",
+    "level": 7,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Arcana, Nature, Occultism or Religion; Recognize Spell",
+      "feat": "recognize-spell"
+    },
+    "text": "Once per round you can Recognize a Spell as a free action, using a skill in which you are a master."
+  },
+  {
+    "id": "quick-swim",
+    "label": "Quick Swim",
+    "level": 7,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "master"
+      }
+    },
+    "text": "When you Swim you move 5 feet farther on a success and 10 feet farther on a critical success, up to your Speed. If you are legendary in Athletics you get a swim Speed equal to your Speed."
+  },
+  {
+    "id": "quick-unlock",
+    "label": "Quick Unlock",
+    "level": 7,
+    "type": "skill",
+    "skill": "thievery",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Thievery",
+      "skill": {
+        "id": "thievery",
+        "rank": "master"
+      }
+    },
+    "text": "You Pick a Lock with 1 action instead of 2."
+  },
+  {
+    "id": "shameless-request",
+    "label": "Shameless Request",
+    "level": 7,
+    "type": "skill",
+    "skill": "diplomacy",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Diplomacy",
+      "skill": {
+        "id": "diplomacy",
+        "rank": "master"
+      }
+    },
+    "text": "When you Request something outrageous, the DC rises by 2 less, and a critical failure is a failure instead. A Request can then never lower the target's attitude toward you, though a friendly target eventually tires of them."
+  },
+  {
+    "id": "slippery-secrets",
+    "label": "Slippery Secrets",
+    "level": 7,
+    "type": "skill",
+    "skill": "deception",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "master"
+      }
+    },
+    "text": "When a spell or magical effect tries to read your mind, tell whether you are lying, or reveal your identity, you can roll Deception against its DC. On a success it reveals nothing."
+  },
+  {
+    "id": "swift-sneak",
+    "label": "Swift Sneak",
+    "level": 7,
+    "type": "skill",
+    "skill": "stealth",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "master"
+      }
+    },
+    "text": "You can Sneak at your full Speed. While Burrowing, Climbing, Flying or Swimming you can use this in place of Striding, if you have that movement type."
+  },
+  {
+    "id": "terrified-retreat",
+    "label": "Terrified Retreat",
+    "level": 7,
+    "type": "skill",
+    "skill": "intimidation",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "master"
+      }
+    },
+    "text": "When you critically succeed at Demoralize against a target of lower level than yours, it flees for 1 round."
+  },
+  {
+    "id": "wall-jump",
+    "label": "Wall Jump",
+    "level": 7,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "master in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "master"
+      }
+    },
+    "text": "If a jump (High Jump, Long Jump or Leap) ends next to a wall, you don't fall as long as your next action is another jump. The momentum lets that High Jump or Long Jump cost 1 action, without the Stride. You can do this once per turn; if you are legendary in Athletics, as often as you have consecutive jump actions."
+  },
+  {
+    "id": "cloud-jump",
+    "label": "Cloud Jump",
+    "level": 15,
+    "type": "skill",
+    "skill": "athletics",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "legendary"
+      }
+    },
+    "text": "A successful Long Jump goes three times as far (90 feet on a result of 30). A High Jump uses the Long Jump's distance and limit, without the tripling. You can jump past your Speed by spending extra actions on a Long Jump or High Jump: each adds your Speed to the limit."
+  },
+  {
+    "id": "craft-anything",
+    "label": "Craft Anything",
+    "level": 15,
+    "type": "skill",
+    "skill": "crafting",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Crafting",
+      "skill": {
+        "id": "crafting",
+        "rank": "legendary"
+      }
+    },
+    "text": "You find a way to craft almost anything. If you have the matching Crafting skill feat (such as Magical Crafting for magic items) and meet the item's level and proficiency needs, you ignore its other requirements, such as a particular ancestry or supplied spells. Costs those requirements add must still be paid. Artifacts and items with exclusive means of making can't be bypassed, and the GM has the last word."
+  },
+  {
+    "id": "divine-guidance",
+    "label": "Divine Guidance",
+    "level": 15,
+    "type": "skill",
+    "skill": "religion",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Religion",
+      "skill": {
+        "id": "religion",
+        "rank": "legendary"
+      }
+    },
+    "text": "Spend 10 minutes Deciphering Writing on your faith's scriptures while you hold a problem in mind, then roll Religion (the GM sets the DC). On a success you find a passage, parable or saying that helps you move forward or rethink the problem."
+  },
+  {
+    "id": "legendary-codebreaker",
+    "label": "Legendary Codebreaker",
+    "level": 15,
+    "type": "skill",
+    "skill": "society",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Society",
+      "skill": {
+        "id": "society",
+        "rank": "legendary"
+      }
+    },
+    "text": "You can Decipher Writing with Society as fast as you can read. If you spend the full usual time and succeed, you get a critical success instead. A critical success at the fast pace gives you a nearly word-for-word grasp of the document."
+  },
+  {
+    "id": "legendary-linguist",
+    "label": "Legendary Linguist",
+    "level": 15,
+    "type": "skill",
+    "skill": "society",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Society; Multilingual",
+      "skill": {
+        "id": "society",
+        "rank": "legendary"
+      },
+      "feat": "multilingual"
+    },
+    "text": "You can always talk to a creature that has a language, even one you don't know, by improvising a pidgin of simple terms and basic ideas. You first need to know what medium it uses (speech, sign language and so on)."
+  },
+  {
+    "id": "legendary-medic",
+    "label": "Legendary Medic",
+    "level": 15,
+    "type": "skill",
+    "skill": "medicine",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Medicine",
+      "skill": {
+        "id": "medicine",
+        "rank": "legendary"
+      }
+    },
+    "text": "Once per day for each target, you can spend 1 hour treating them and roll Medicine to remove a disease or the blinded, deafened, doomed or drained condition. Use the DC of the disease, or of the spell or effect behind the condition, plus 10 if the source is an artifact, above 20th level or similarly powerful."
+  },
+  {
+    "id": "legendary-negotiation",
+    "label": "Legendary Negotiation",
+    "level": 15,
+    "type": "skill",
+    "skill": "diplomacy",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Diplomacy",
+      "skill": {
+        "id": "diplomacy",
+        "rank": "legendary"
+      }
+    },
+    "text": "3 actions. You Make an Impression and then Request that a foe stop what it is doing and talk, rolling Diplomacy once at a -5 penalty, normally against its Will DC (the GM may adjust). Some creatures can't stop whatever they want, and a parley can still end in violence."
+  },
+  {
+    "id": "legendary-performer",
+    "label": "Legendary Performer",
+    "level": 15,
+    "type": "skill",
+    "skill": "performance",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Performance; Virtuosic Performer",
+      "skill": {
+        "id": "performance",
+        "rank": "legendary"
+      },
+      "feat": "virtuosic-performer"
+    },
+    "text": "Your fame has spread. Creatures with any skill in Society have heard of you and usually treat you one attitude step better than they would, shaped by your reputation (a cruel one may bring fear instead). When you Earn Income with Performance, you draw audiences of higher level than the place would allow: your level, or two above the place's, whichever is higher."
+  },
+  {
+    "id": "legendary-professional",
+    "label": "Legendary Professional",
+    "level": 15,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Lore"
+    },
+    "text": "Your fame in your field of Lore has spread. It works like Legendary Performer, except that Earning Income with Lore brings you higher-level jobs."
+  },
+  {
+    "id": "legendary-sneak",
+    "label": "Legendary Sneak",
+    "level": 15,
+    "type": "skill",
+    "skill": "stealth",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Stealth; Swift Sneak",
+      "skill": {
+        "id": "stealth",
+        "rank": "legendary"
+      },
+      "feat": "swift-sneak"
+    },
+    "text": "You are always sneaking unless you choose to be seen. You can Hide and Sneak with no cover or concealment. When you use an exploration tactic other than Avoiding Notice, you also get the benefits of Avoiding Notice unless you choose not to."
+  },
+  {
+    "id": "legendary-survivalist",
+    "label": "Legendary Survivalist",
+    "level": 15,
+    "type": "skill",
+    "skill": "survival",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Survival",
+      "skill": {
+        "id": "survival",
+        "rank": "legendary"
+      }
+    },
+    "text": "You can go without food or water indefinitely, and you take no damage from severe, extreme or incredible cold or heat."
+  },
+  {
+    "id": "legendary-thief",
+    "label": "Legendary Thief",
+    "level": 15,
+    "type": "skill",
+    "skill": "thievery",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Thievery; Pickpocket",
+      "skill": {
+        "id": "thievery",
+        "rank": "legendary"
+      },
+      "feat": "pickpocket"
+    },
+    "text": "You can Steal an item that is actively wielded, or very noticeable or slow to remove (worn shoes or armor). You must go slowly, at least 1 minute and far longer for items that take a while to remove, and you need some way to stay hidden, such as darkness or a crowd. A very prominent item, such as full plate, is soon missed by onlookers even if you succeed."
+  },
+  {
+    "id": "scare-to-death",
+    "label": "Scare to Death",
+    "level": 15,
+    "type": "skill",
+    "skill": "intimidation",
+    "traits": ["emotion", "fear", "general", "incapacitation", "skill"],
+    "prerequisites": {
+      "text": "legendary in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "legendary"
+      }
+    },
+    "text": "1 action. Roll Intimidation against the Will DC of a living creature within 30 feet that you sense and that senses you, at a -4 circumstance penalty if it can't hear you or doesn't understand your language. It is then immune for 1 minute. Critical success: it makes a Fortitude save against your Intimidation DC; on a critical failure it dies (a death effect), otherwise it is frightened 2 and flees for 1 round. Success: frightened 2. Failure: frightened 1. Critical failure: no effect."
+  },
+  {
+    "id": "unified-theory",
+    "label": "Unified Theory",
+    "level": 15,
+    "type": "skill",
+    "skill": "arcana",
+    "traits": ["general", "skill"],
+    "prerequisites": {
+      "text": "legendary in Arcana",
+      "skill": {
+        "id": "arcana",
+        "rank": "legendary"
+      }
+    },
+    "text": "You see the shared roots of the magical traditions. When a skill action or skill feat calls for Nature, Occultism or Religion according to the tradition, you can use Arcana instead, and you lose any penalty or higher DC Arcana would have on other magic (as when you Identify Magic)."
+  }
+]

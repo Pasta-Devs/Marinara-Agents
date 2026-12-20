@@ -5,7 +5,9 @@
 // stage 6) is a toggle (aria-pressed) that asks first (a dialog, Escape closes it and sends nothing) and is taken back
 // at once; his invitation in Messages offers Accept and Decline, and Accept opens the scene that clears the air with him
 // in the reader (#2303), which the accepted invitation offers again from the thread. A love interest picked for a won
-// date before his grievance shows is dropped from it, shown as needing space, and never sent. Each test runs at phone width
+// date before his grievance shows is dropped from it, shown as needing space, and never sent. #2933: Invite on a date
+// sits above the won dates, shows him as needing space in its dialog, offers no "Let … choose", sends whom she invited,
+// where and her words, and waits for Monday once everyone was invited this week. Each test runs at phone width
 // (mobile-chromium, 390×844, touch) and on the desktop (desktop-chromium, mouse), with no horizontal scroll.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-grievances.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
@@ -42,7 +44,7 @@ const WON_DATE = {
   art: null,
   story: null,
 };
-/** A second won date, no picture, its title one word wider than a phone's card (Dottore, 0.33.3). */
+/** A second won date, no picture, its title one word wider than a phone's card. */
 const LONG_DATE = {
   ...WON_DATE,
   id: "dates-0-a2",
@@ -57,9 +59,29 @@ function createStub({
   ask = false,
   arc = null,
   dateInvite = false,
-}: { images?: boolean; ask?: boolean; arc?: Json | null; dateInvite?: boolean } = {}) {
+  free = [KAI, MIR],
+  plannedOnly = false,
+  acceptPlan = false,
+}: {
+  images?: boolean;
+  ask?: boolean;
+  arc?: Json | null;
+  dateInvite?: boolean;
+  free?: string[];
+  plannedOnly?: boolean;
+  acceptPlan?: boolean | "synchronous";
+} = {}) {
   const calls: Call[] = [];
-  // 0.34.8: with an image connection, a won 4★ date's first open paints its place in the background.
+  // #2933: whom she may still invite this week, until a new week begins (monday).
+  let invitable = free;
+  const date = { state: "idle" as "idle" | "planning" | "failed" | "ready", attempt: 0 };
+  const progress = () => ({
+    id: String(date.attempt),
+    state: date.state,
+    cast: [MIR],
+    ...(date.state === "failed" ? { code: "no-connection" } : {}),
+  });
+  // With an image connection, a won 4★ date's first open paints its place in the background.
   let placeArt: Json | null = null;
   let releaseOpen: () => void = () => undefined;
   const openHeld = new Promise<void>((resolve) => (releaseOpen = resolve));
@@ -146,7 +168,30 @@ function createStub({
     const path = call.path.replace(/^\/api\/otome-forge/u, "");
     const base = `/runs/${RUN}`;
     if (path === "/index" || path === "/index/opened") return { status: 200, json: { index } };
-    if (path === base) return { status: 200, json: { view: structuredClone(view) } };
+    if (path === base) {
+      return {
+        status: 200,
+        json: { view: { ...structuredClone(view), ...(date.state === "planning" ? { datePlanning: true } : {}) } },
+      };
+    }
+    if (path === `${base}/wish`) {
+      return {
+        status: 200,
+        json: { starlight: 2000, banners: [], echoes: [], pity: {}, creating: false, missing: [], selectors: [] },
+      };
+    }
+    const flowers = date.state === "ready" ? 1 : 2;
+    if (path === `${base}/shop`) {
+      return {
+        status: 200,
+        json: {
+          starlight: 2000,
+          gifts: [{ id: "flowers", price: 200, owned: flowers }],
+          figurines: [],
+          figurineCost: 5000,
+        },
+      };
+    }
     if (path === `${base}/home`) {
       const note = {
         li: KAI,
@@ -294,7 +339,7 @@ function createStub({
       li: MIR,
       title: "Lanterns on the Canal",
       place: "fairground",
-      // As long as the maintainer's own (0.33.3): the card must still give the text its width.
+      // As long as a real player's: the card must still give the text its width.
       placeName: "The Ninth's private box at the capital's opera house, on a closed dress-rehearsal night",
       makeItRight: false,
       state: eveningCounted ? "finished" : "done",
@@ -303,16 +348,38 @@ function createStub({
       completedAt: now(),
       keepsake: null,
     });
+    // #2933: only a date she planned, read to its end and counted; nothing won on Wish, no earlier evenings.
+    if (plannedOnly && path === `${base}/dates` && call.method === "GET") {
+      const mine = { ...evening(), key: "date-2", title: "Jellyfish After Hours", planned: true, cast: [MIR] };
+      return {
+        status: 200,
+        json: { dates: [{ ...mine, state: "finished", outcome: "good" }], open: [], pulled: [], free: invitable },
+      };
+    }
+    const planned = () => ({
+      ...evening(),
+      key: "date-2",
+      title: "Jellyfish After Hours",
+      planned: true,
+      cast: [MIR],
+      ...(acceptPlan === "synchronous" ? {} : { ready: true }),
+      state: "reading",
+      completedAt: null,
+      placeName: "Night aquarium",
+    });
     if (path === `${base}/dates` && call.method === "GET") {
       return {
         status: 200,
         json: {
+          ...(date.state === "planning" || date.state === "failed" ? { plan: progress() } : {}),
           dates: eveningCounted ? [evening()] : [],
-          open: eveningCounted ? [] : [evening()],
+          open: [...(date.state === "ready" ? [planned()] : []), ...(eveningCounted ? [] : [evening()])],
           pulled: [
             { item: { ...WON_DATE, art: placeArt }, plays: [], playedBy: [] },
             { item: LONG_DATE, plays: [], playedBy: [] },
           ],
+          // #2933: whom she may still invite on a date she plans this week.
+          free: date.state === "ready" ? [KAI] : invitable,
         },
       };
     }
@@ -344,18 +411,33 @@ function createStub({
     if (path === `${base}/art/keepsake`) {
       return { status: 503, json: { error: "This world has no image connection.", code: "no-connection" } };
     }
-    if (path === `${base}/dates/pulled` || path === `${base}/dates/invited`) {
+    if (acceptPlan && path === `${base}/dates/planned` && call.body?.background === true) {
+      if (acceptPlan === "synchronous") {
+        date.state = "ready";
+        return { status: 200, json: { chapter: { key: "date-2" }, date: planned(), resumed: false } };
+      }
+      date.state = "planning";
+      date.attempt++;
+      return { status: 200, json: { plan: progress() } };
+    }
+    if (path === `${base}/dates/planned/cancel`) {
+      date.state = "idle";
+      return { status: 200, json: { ok: true } };
+    }
+    if (path === `${base}/dates/pulled` || path === `${base}/dates/invited` || path === `${base}/dates/planned`) {
       return { status: 503, json: { error: "No connection.", code: "no-connection" } };
     }
     // The scene her acceptance registered (S/items/character-story.ts clearAirStoryChapter), saved under its English
     // title and written on its first read.
-    if (asked && path === `${base}/chapters/${SCENE}`) {
+    const readingDate = date.state === "ready" && path.startsWith(`${base}/chapters/date-2`);
+    const key = readingDate ? "date-2" : SCENE;
+    if ((asked || readingDate) && path === `${base}/chapters/${key}`) {
       const chapter = {
-        key: SCENE,
-        kind: "story",
+        key,
+        kind: readingDate ? "date" : "story",
         li: MIR,
         lead: MIR,
-        title: "Clearing the Air with Mireille",
+        title: readingDate ? "Jellyfish After Hours" : "Clearing the Air with Mireille",
         tags: [],
         summary: "",
         nodes: [{ i: 0, kind: "beat" }],
@@ -363,17 +445,17 @@ function createStub({
       };
       return { status: 200, json: { chapter, beats: [{ i: 0, state: "unwritten" }] } };
     }
-    if (asked && path === `${base}/chapters/${SCENE}/beats/0`) {
+    if ((asked || readingDate) && path === `${base}/chapters/${key}/beats/0`) {
       return {
         status: 200,
         json: {
           beat: {
-            key: SCENE,
+            key,
             i: 0,
             kind: "beat",
             places: [],
             segments: [
-              { speaker: "", text: "The café is nearly empty." },
+              { speaker: "", text: readingDate ? "The jellyfish glow." : "The café is nearly empty." },
               { speaker: "Mireille", text: "I'm sorry about the other night." },
             ],
             choices: [],
@@ -391,6 +473,7 @@ function createStub({
         json: {
           him: { [KAI]: [look(KAI)], [MIR]: [look(MIR)] },
           me: [look("me")],
+          ...(acceptPlan === "synchronous" ? { gifts: { flowers } } : {}),
           couples: [],
           noticed: null,
           noticing: false,
@@ -402,7 +485,10 @@ function createStub({
   const paintLands = () => {
     placeArt = { state: "done", image: "/api/gallery/place-aquarium.webp" };
   };
-  return { calls, answer, upset, releaseOpen, paintLands };
+  const monday = () => {
+    invitable = [KAI, MIR];
+  };
+  return { calls, answer, upset, releaseOpen, paintLands, monday, date };
 }
 
 type Stub = ReturnType<typeof createStub>;
@@ -513,7 +599,7 @@ test("Otome Hearth grievances: his space, paused affection and waiting dates; I'
 
   // I'm upset with her, beside her route at stage 6: asked first, and Escape sends nothing.
   const mirRoute = root.locator(".of-route").filter({ has: page.getByRole("heading", { name: "Mireille" }) });
-  // Past her finale at level 10 the route goes on in the bond ranks: the card names rank 11, never "complete" (0.24.5).
+  // Past her finale at level 10 the route goes on in the bond ranks: the card names rank 11, never "complete".
   await expect(mirRoute).toContainText("Affection 11 · named, her next bond story");
   await expect(mirRoute).toContainText("Next: named");
   await expect(mirRoute).not.toContainText("route is complete");
@@ -554,8 +640,8 @@ test("Otome Hearth grievances: his space, paused affection and waiting dates; I'
   await expect(root.getByRole("heading", { level: 1, name: "Games" })).toBeFocused();
   await expect(root.locator(".of-notice").filter({ hasText: "Kai Ardent needs space." })).toBeVisible();
   const activities = root.getByRole("list", { name: "Things to do with Kai Ardent" });
-  await expect(activities.locator(".of-activity")).toHaveCount(6);
-  await expect(activities.locator(".of-badge", { hasText: "Kai Ardent needs space" })).toHaveCount(6);
+  await expect(activities.locator(".of-activity")).toHaveCount(7);
+  await expect(activities.locator(".of-badge", { hasText: "Kai Ardent needs space" })).toHaveCount(7);
   await expect(activities.getByRole("button", { name: /^Play:/u })).toHaveCount(0);
   await noWider(page);
   await page.screenshot({ path: testInfo.outputPath("05-dates.png"), fullPage: true });
@@ -752,6 +838,220 @@ test("Otome Hearth #2302: an earlier evening opened at its ending comes back the
   expect(pageErrors).toEqual([]);
 });
 
+test("Otome Hearth #2933: Invite on a date, above the won dates, sends whom she invited, where and her words", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.emulateMedia({ colorScheme: mobile ? "light" : "dark", reducedMotion: "reduce" });
+  const stub = createStub();
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await stubRoutes(page, stub);
+  const root = await openOtome(page);
+  const press = (target: Locator) => (mobile ? target.tap() : target.click());
+
+  await press(dock(root, "Album"));
+  await press(root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }));
+  const invite = root.getByRole("button", { name: "Invite on a date" });
+  const won = root.getByRole("heading", { level: 2, name: "Your dates" });
+  await expect(won).toBeVisible();
+  expect((await invite.boundingBox())!.y).toBeLessThan((await won.boundingBox())!.y);
+  await press(invite);
+  const dialog = root.getByRole("dialog", { name: "Invite on a date" });
+  await expect(dialog).toBeVisible();
+  // Kai holds a grievance: he shows why and can't be picked. She always picks the place.
+  const kai = dialog.getByRole("button", { name: /Kai Ardent/u });
+  await expect(kai).toHaveAttribute("aria-disabled", "true");
+  await expect(kai).toContainText("Needs space");
+  await expect(dialog.getByText(/^Let .+ choose$/u)).toHaveCount(0);
+  const go = dialog.getByRole("button", { name: "Plan the date" });
+  await expect(go).toBeDisabled();
+  await press(dialog.getByRole("button", { name: /Mireille/u }));
+  await press(dialog.locator(".of-date-place").filter({ hasText: "Night aquarium" }));
+  await dialog.getByRole("textbox", { name: "What do you do there? (optional)" }).fill("Feed the jellyfish.");
+  await noWider(page);
+  await page.screenshot({ path: testInfo.outputPath("invite-dialog.png") });
+  await press(go);
+  await expect.poll(() => posts(stub, "/dates/planned").length).toBe(1);
+  expect(fields(posts(stub, "/dates/planned")[0]!)).toEqual({
+    background: true,
+    cast: [MIR],
+    place: "aquarium",
+    herLook: "base",
+    plan: "Feed the jellyfish.",
+  });
+  // The stub refuses it: the dialog stays, says why, and sends nothing more.
+  await expect(dialog.getByRole("alert")).toContainText("No connection is set for this.");
+  expect(posts(stub, "/dates/planned")).toHaveLength(1);
+  expect(pageErrors).toEqual([]);
+});
+
+test("Otome Hearth #3034: leave while an invitation plans, retry after failure and play the ready date by hand", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.emulateMedia({ colorScheme: mobile ? "light" : "dark", reducedMotion: "reduce" });
+  const stub = createStub({ acceptPlan: true });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await stubRoutes(page, stub);
+  const root = await openOtome(page);
+  const press = (target: Locator) => (mobile ? target.tap() : target.click());
+  const dates = async () => {
+    await press(dock(root, "Album"));
+    await press(root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }));
+  };
+  await dates();
+  const invite = root.getByRole("button", { name: "Invite on a date" });
+  await press(invite);
+  const dialog = root.getByRole("dialog", { name: "Invite on a date" });
+  const go = dialog.getByRole("button", { name: "Plan the date" });
+  const words = dialog.getByRole("textbox", { name: "What do you do there? (optional)" });
+  await press(dialog.getByRole("button", { name: /Mireille/u }));
+  await press(dialog.locator(".of-date-place").filter({ hasText: "Night aquarium" }));
+  await words.fill("Feed the jellyfish.");
+  await press(go);
+  await expect(dialog).toHaveCount(0);
+  const progress = root.getByText(/Planning your date with Mireille/u);
+  await expect(progress).toBeVisible();
+  await expect(invite).toHaveAttribute("aria-disabled", "true");
+  await noWider(page);
+  await press(dock(root, "Story"));
+  await expect(progress).toHaveCount(0);
+  stub.date.state = "failed";
+  await dates();
+  const panel = root.locator(".of-album-date-invite");
+  await expect(panel.getByRole("alert")).toContainText("No connection is set for this.");
+  await press(panel.getByRole("button", { name: "Try again" }));
+  await expect(words).toHaveValue("Feed the jellyfish.");
+  await press(go);
+  await expect(progress).toBeVisible();
+  await press(dock(root, "Story"));
+  await expect(progress).toHaveCount(0);
+  await dates();
+  await expect(progress).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("date-planning.png") });
+  stub.date.state = "ready";
+  const play = root.getByRole("button", { name: "Play date: Jellyfish After Hours" });
+  await expect(play).toBeVisible({ timeout: 15_000 });
+  await page.screenshot({ path: testInfo.outputPath("date-ready.png") });
+  await expect(progress).toHaveCount(0);
+  expect(posts(stub, "/dates/planned").map(fields)).toEqual(
+    Array(2).fill({
+      background: true,
+      cast: [MIR],
+      place: "aquarium",
+      herLook: "base",
+      plan: "Feed the jellyfish.",
+    }),
+  );
+  expect(posts(stub, "/cancel")).toHaveLength(0);
+  expect(stub.calls.some((call) => call.path.endsWith("/chapters/date-2"))).toBe(false);
+  await press(play);
+  await expect(root.locator(".of-dialogue .of-line")).toContainText("The jellyfish glow.");
+  expect(errors).toEqual([]);
+});
+
+test("Otome Hearth #3034: a server that saves synchronously closes the invitation and spends its gift once", async ({
+  page,
+}) => {
+  const stub = createStub({ acceptPlan: "synchronous" });
+  await stubRoutes(page, stub);
+  const root = await openOtome(page);
+  await expect(root.getByRole("heading", { name: "Kai Ardent", level: 1 })).toBeVisible();
+  expect(stub.calls.some((call) => call.path.endsWith("/dates"))).toBe(false);
+  await dock(root, "Album").click();
+  await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  const invite = root.getByRole("button", { name: "Invite on a date" });
+  await invite.click();
+  const dialog = root.getByRole("dialog", { name: "Invite on a date" });
+  await dialog.getByRole("button", { name: /Mireille/u }).click();
+  await dialog.locator(".of-date-place").filter({ hasText: "Night aquarium" }).click();
+  const bouquet = dialog.locator(".of-date-gift").filter({ hasText: "Bouquet of flowers" });
+  await bouquet.click();
+  await dialog.getByRole("button", { name: "Plan the date" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(root.getByRole("button", { name: "Continue: Jellyfish After Hours" })).toBeVisible();
+  await expect(root.locator(".of-album-date-invite").getByRole("alert")).toHaveCount(0);
+  await invite.click();
+  await expect(dialog.getByRole("button", { name: /Mireille/u })).toContainText("Invited this week");
+  await expect(bouquet).toContainText("Bouquet of flowers: 1 owned");
+  expect(posts(stub, "/dates/planned").map(fields)).toEqual([
+    { background: true, cast: [MIR], place: "aquarium", herLook: "base", gift: "flowers" },
+  ]);
+});
+
+test("Otome Hearth #3034: a date in progress at launch updates the open Shop without visiting Dates", async ({
+  page,
+}) => {
+  const stub = createStub();
+  stub.date.state = "planning";
+  await stubRoutes(page, stub);
+  const root = await openOtome(page);
+  await dock(root, "Wish").click();
+  await root.getByRole("tab", { name: "Shop", exact: true }).click();
+  const gifts = root.getByRole("list", { name: "Gifts" });
+  await expect(gifts.getByText("×2")).toBeVisible();
+  await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/dates"))).toBe(true);
+  stub.date.state = "ready";
+  await expect(gifts.getByText("×1")).toBeVisible({ timeout: 15_000 });
+  expect(posts(stub, "/dates/planned")).toHaveLength(0);
+});
+
+test("Otome Hearth #3034: cancelling a plan clears its pending state without opening a date", async ({ page }) => {
+  const stub = createStub();
+  stub.date.state = "planning";
+  stub.date.attempt = 1;
+  await stubRoutes(page, stub);
+  const root = await openOtome(page);
+  await dock(root, "Album").click();
+  await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  const panel = root.locator(".of-album-date-invite");
+  await panel.getByRole("button", { name: "Cancel" }).click();
+  await expect(panel.getByRole("button", { name: "Invite on a date" })).toHaveAttribute("aria-disabled", "false");
+  await expect(panel.getByRole("status")).toHaveCount(0);
+  expect(posts(stub, "/dates/planned/cancel").map(fields)).toEqual([{ id: "1" }]);
+  expect(stub.calls.some((call) => call.path.endsWith("/chapters/date-2"))).toBe(false);
+});
+
+test("Otome Hearth #2933: with everyone invited this week, Invite on a date waits for Monday", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  const stub = createStub({ free: [], plannedOnly: true });
+  await stubRoutes(page, stub);
+  const root = await openOtome(page);
+  const press = (target: Locator) => (mobile ? target.tap() : target.click());
+  await press(dock(root, "Album"));
+  await press(root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }));
+  const invite = root.getByRole("button", { name: "Invite on a date" });
+  await expect(invite).toHaveAttribute("aria-disabled", "true");
+  await expect(invite).toHaveAccessibleDescription(
+    "You’ve invited everyone this week. You can invite them again on Monday.",
+  );
+  // Forced, since Playwright never presses a button marked disabled; the player still can. A press reads the list
+  // again.
+  const reads = () => stub.calls.filter((call) => call.method === "GET" && call.path.endsWith("/dates")).length;
+  const before = reads();
+  await (mobile ? invite.tap({ force: true }) : invite.click({ force: true }));
+  await expect.poll(reads).toBeGreaterThan(before);
+  await expect(root.getByRole("dialog", { name: "Invite on a date" })).toHaveCount(0);
+  // Only a planned date: it is listed, and "No dates yet" (for a tab with no dates at all) is not shown under it.
+  await expect(root.getByRole("heading", { level: 2, name: "Dates you planned" })).toBeVisible();
+  await expect(root.locator(".of-date-history").getByText("Jellyfish After Hours")).toBeVisible();
+  await expect(root.getByRole("heading", { level: 2, name: "Your dates" })).toHaveCount(0);
+  await expect(root.getByText(/^No dates yet/u)).toHaveCount(0);
+  await noWider(page);
+  // The tab stays open into a new week: the next press finds them free and opens the dialog.
+  stub.monday();
+  await (mobile ? invite.tap({ force: true }) : invite.click({ force: true }));
+  await expect(root.getByRole("dialog", { name: "Invite on a date" })).toBeVisible();
+});
+
 test("Otome Hearth 0.33.3: Album → Dates cards give their text the full width, with their buttons in a row below", async ({
   page,
 }, testInfo) => {
@@ -831,7 +1131,7 @@ test("Otome Hearth 0.34.8: a date's Take them along card holds its icon and titl
   await press(root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }));
   await press(root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" }));
   await expect(root.getByRole("heading", { level: 1, name: "Who's coming?" })).toBeFocused();
-  // A group with a heading, not a fieldset whose legend Safari left on the card's top border (0.34.8).
+  // A group with a heading, not a fieldset whose legend Safari left on the card's top border.
   const company = root.getByRole("group", { name: "Take them along" });
   const title = company.getByRole("heading", { level: 2, name: "Take them along" });
   await expect(title).toBeVisible();
@@ -854,7 +1154,7 @@ test("Otome Hearth 0.34.8: the Story home's arc line is centred and never splits
   test.setTimeout(120_000);
   const mobile = testInfo.project.name.includes("mobile");
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  // The maintainer's own arc: its label and "chapter 3 of 5" wrapped as "... CHAPTER 3 OF" / "5" on an iPhone.
+  // A real arc: its label and "chapter 3 of 5" wrapped as "... CHAPTER 3 OF" / "5" on an iPhone.
   const arc = {
     number: 6,
     kind: "breathing",
@@ -947,7 +1247,7 @@ test("Otome Hearth 0.34.8: with Ask before painting, a date's first Paint it hol
   const card = root.locator(".of-album-date").filter({ hasText: "An Evening at the Aquarium" });
   const paint = card.getByRole("button", { name: "Paint the place of An Evening at the Aquarium" });
   await press(paint);
-  // The open only holds the paint (Dottore, #2349): no Painting… while it waits, or after.
+  // The open only holds the paint (#2349): no Painting… while it waits, or after.
   await expect(paint).toHaveAttribute("aria-disabled", "true");
   await expect(card.getByText("Painting…")).toHaveCount(0);
   stub.releaseOpen();

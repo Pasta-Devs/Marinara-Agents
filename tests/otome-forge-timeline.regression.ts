@@ -1,6 +1,6 @@
-// Otome Forge's Love Timeline never loses a first (M7 playtest, "nothing expires"): once the timeline is full, the
-// oldest Snapshot and couple-set lines make room, and every stage reached and every first (a first date, the first
-// Read Him, the first plush) stays, on the Album's timeline and as a yearly anniversary on the calendar.
+// Otome Hearth's Love Timeline never loses a first ("nothing expires"): once the timeline is full, the oldest
+// Snapshot and couple-set lines make room, and every stage reached and every first (a first date, the first Read
+// Him, the first plush) stays, on the Album's timeline and as a yearly anniversary on the calendar.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { TimelineEntry } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";

@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-import { rename, rm, stat } from "node:fs/promises";
 import type { z } from "zod";
 import {
   DEFAULT_LTM_GLOBAL_SETTINGS,
@@ -14,6 +12,7 @@ import {
 import { DEFAULT_LTM_EXTRACTION_CONFIG } from "../extraction/extraction-config.js";
 import { DEFAULT_LTM_RETENTION_CONFIG } from "../default-config.js";
 import { readJsonFile, writeJsonAtomic } from "./atomic-json.js";
+import { movePath, removePath, statPath } from "./package-files.js";
 import {
   createLtmBackupRestoreJournal,
   ltmBackupRestoreWorkspacePath,
@@ -93,8 +92,8 @@ export function previewLongTermMemoryBackup(value: unknown, root = getLongTermMe
 }
 
 async function pathExists(path: string) {
-  return stat(path)
-    .then(() => true)
+  return statPath(path)
+    .then((found) => found !== null)
     .catch(() => false);
 }
 
@@ -105,10 +104,7 @@ async function writeBackupRoot(root: string, backup: LtmBackup, stored: LtmSetti
   await storage.initializeLtmStore();
   const dirs = getLongTermMemoryDirectories(root);
   await storage.cleanup();
-  await Promise.all([
-    rm(dirs.vault, { recursive: true, force: true }),
-    rm(dirs.drafts, { recursive: true, force: true }),
-  ]);
+  await Promise.all([removePath(dirs.vault), removePath(dirs.drafts)]);
   await storage.initializeLtmStore();
   for (const note of backup.notes) await writeJsonAtomic(notePathForId(note.id, note.type, root), note);
   for (const draft of backup.drafts)
@@ -121,10 +117,10 @@ async function writeBackupRoot(root: string, backup: LtmBackup, stored: LtmSetti
     writeJsonAtomic(safeJoin(dirs.config, "agent-settings.json"), stored.agent ?? backup.settings.agent),
   ]);
   await Promise.all([
-    rm(dirs.indexes, { recursive: true, force: true }),
-    rm(dirs.transactions, { recursive: true, force: true }),
-    rm(dirs.events, { recursive: true, force: true }),
-    rm(dirs.debug, { recursive: true, force: true }),
+    removePath(dirs.indexes),
+    removePath(dirs.transactions),
+    removePath(dirs.events),
+    removePath(dirs.debug),
   ]);
   await storage.cleanup();
 }
@@ -138,14 +134,14 @@ export async function replaceLongTermMemoryData(
   const backup = parseLongTermMemoryBackup(value);
   return withLtmVaultLock(root, () =>
     withActiveLtmBackupRestore(root, async () => {
-      const id = randomUUID();
+      const id = globalThis.crypto.randomUUID();
       const staging = ltmBackupRestoreWorkspacePath(root, "restore-staging", id);
       const previous = ltmBackupRestoreWorkspacePath(root, "restore-previous", id);
       let journal: ReturnType<typeof createLtmBackupRestoreJournal> | undefined;
       let journalWritten = false;
       try {
-        await rm(staging, { recursive: true, force: true });
-        await rm(previous, { recursive: true, force: true });
+        await removePath(staging);
+        await removePath(previous);
         journal = createLtmBackupRestoreJournal(await pathExists(root));
         await writeBackupRoot(staging, backup, stored);
         const stagedRebuild = await rebuildLongTermMemoryIndexes({ root: staging });
@@ -162,16 +158,16 @@ export async function replaceLongTermMemoryData(
         journalWritten = true;
         const activeStorage = new LongTermMemoryStorage(root);
         await activeStorage.cleanup();
-        if (journal.hadPreviousRoot) await rename(root, previous);
+        if (journal.hadPreviousRoot) await movePath(root, previous);
         await writeLtmBackupRestoreJournal(root, { ...journal, phase: "current_root_moved" });
-        await rename(staging, root);
+        await movePath(staging, root);
         await writeLtmBackupRestoreJournal(root, { ...journal, phase: "published" });
         const restoredStorage = new LongTermMemoryStorage(root);
         await restoredStorage.initializeLtmStore();
         const integrity = await checkLongTermMemoryIntegrity(root);
         if (!integrity.ok) throw new Error("Imported Long-Term Memory data failed integrity verification.");
         await writeLtmBackupRestoreJournal(root, { ...journal, phase: "verified" });
-        await rm(previous, { recursive: true, force: true });
+        await removePath(previous);
         await removeLtmBackupRestoreJournal(root);
         return {
           notes: backup.notes.length,
@@ -189,11 +185,7 @@ export async function replaceLongTermMemoryData(
           }
           await new LongTermMemoryStorage(root).cleanup();
         } else {
-          await Promise.allSettled([
-            rm(staging, { recursive: true, force: true }),
-            rm(previous, { recursive: true, force: true }),
-            removeLtmBackupRestoreJournal(root),
-          ]);
+          await Promise.allSettled([removePath(staging), removePath(previous), removeLtmBackupRestoreJournal(root)]);
         }
         throw error;
       }

@@ -10,7 +10,6 @@ import {
   Crown,
   Gift,
   MessageCircle,
-  Search,
   Clapperboard,
   Star,
 } from "lucide-react";
@@ -30,13 +29,8 @@ import {
 } from "../../features/notifications/slp-notification-hooks";
 import { useSlurpThreads } from "../../features/messages/slp-messages-hooks";
 import { cn } from "../../../lib/utils";
-import {
-  Avatar,
-  SLP_EYEBROW_CLASS,
-  SLP_GROUP_CLASS,
-  SLP_PAGE_SCROLL_CLASS,
-  SLP_SEARCH_FIELD_CLASS,
-} from "../../base/chrome/SlpChrome";
+import { SearchInput } from "../../../components/ui/SearchInput";
+import { Avatar, SLP_EYEBROW_CLASS, SLP_GROUP_CLASS, SLP_PAGE_SCROLL_CLASS } from "../../base/chrome/SlpChrome";
 import { SlpButton, slpTagClass } from "../../modules/chrome/SlpButton";
 import { SlpEmptyState, SlpErrorState, SlpSkeleton } from "../../modules/chrome/SlpStateKit";
 import { SlpCreatorFrame } from "./SlpHomeHelpers";
@@ -128,26 +122,14 @@ function SlurpInboxHub({
   return (
     <div className={cn("h-full overflow-y-auto px-3 py-4 sm:px-5 sm:py-5", SLP_PAGE_SCROLL_CLASS)}>
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-        <div className="relative">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[var(--slurp-muted)]"
-          />
-          <label className="sr-only" htmlFor="slurp-inbox-search">
-            {localizeUi("ui.slurp.inbox.searchLabel", { defaultValue: "Search inbox" })}
-          </label>
-          <input
-            id="slurp-inbox-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={localizeUi("ui.slurp.inbox.searchPlaceholder", {
-              defaultValue: "Search messages and activity…",
-            })}
-            className={SLP_SEARCH_FIELD_CLASS}
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          label={localizeUi("ui.slurp.inbox.searchLabel", { defaultValue: "Search inbox" })}
+          placeholder={localizeUi("ui.slurp.inbox.searchPlaceholder", {
+            defaultValue: "Search messages and activity…",
+          })}
+        />
 
         {attention.length > 0 && (
           <section aria-labelledby="slurp-needs-attention" className="flex flex-col gap-2">
@@ -304,7 +286,7 @@ function SlurpInboxView({
   personaId: string | null;
   ownedCreatorAccountIds: string[];
   composeWithCreatorAccountId: string | null;
-  /** Open that Creator's Slurp Support thread (W). */
+  /** Open that Creator's Slurp Support thread. */
   composeAsSupport?: boolean;
   initialActivity: boolean;
   onBack: () => void;
@@ -419,7 +401,7 @@ function SlurpNotificationsView({
   const describeEvent = (event: SlurpEventItem) => {
     const { kind, amount, actorLabel } = event;
     // A fan's direction change names its direction: burning out or getting too attached is not
-    // "getting more into your posts" (R1-085).
+    // "getting more into your posts".
     const arcKey =
       kind === "audience_arc" && (event.subjectId === "burnout" || event.subjectId === "overattached")
         ? `ui.slurp.events.single.audience_arc_${event.subjectId}`

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Ambient canvas (de-vibe pass): the room behind the app takes a soft wash of
 // colour from the biggest photo in view, like a TV's ambient light. It replaces the three radial
 // orbs. On phones it shows behind the see-through nav and between cards, a little quieter. Calm on purpose: it looks again at most once a second, never while the reader scrolls, only
 // changes when another photo leads, and cross-fades slowly; no fade under reduced motion.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { slpPrefersReducedMotion } from "../../base/chrome/slp-motion";
 import { slpAmbientMayLook, slpLeadingPhotoSrc } from "./slp-canvas-ambient";
@@ -49,7 +47,7 @@ export function SlpCanvasAmbient() {
       if (src) setLayers((now) => (now.current === src ? now : { current: src, previous: now.current }));
     };
     // Measure just after a frame is painted, when layout is clean: from a bare timer the rects forced
-    // an extra layout while a screen was still mounting (177 ms of a 4x-throttled open, 0.3.41).
+    // an extra layout while a screen was still mounting (177 ms of a 4x-throttled open).
     let pending = 0;
     let lookTimer: number | undefined;
     const lookAfterPaint = () => {

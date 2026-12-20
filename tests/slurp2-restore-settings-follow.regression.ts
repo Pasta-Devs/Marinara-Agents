@@ -22,7 +22,7 @@ assert.match(
   /const carriesKeys = Object\.keys\(backup\.settings \?\? \{\}\)\.some\(\(key\) => key\.startsWith\(SLURP_SETTINGS_NAMESPACE\)\);\s*const replaceSettings = backup\.importSettings === true && carriesKeys;/u,
   "preferences are replaced only on opt-in with slurp2 settings present",
 );
-// R1-100: only preferences wait for the opt-in; data keys (wallets, earnings, storylines) come back with the tables.
+// Only preferences wait for the opt-in; data keys (wallets, earnings, storylines) come back with the tables.
 assert.match(
   importBody,
   /const restoresKey = \(key: string\) =>\s*!isSlurpSpendLedgerKey\(key\) && \(replaceSettings \|\| !isSlurpPreferenceSettingKey\(key\)\);/u,
@@ -91,9 +91,9 @@ assert.ok(followButton > 0, "the profile follow toggle must still exist for non-
 const beforeFollow = home.slice(0, followButton);
 assert.match(
   beforeFollow.slice(beforeFollow.lastIndexOf("leadingActions=")),
-  // 0.0.8 dropped the static badge: the subscribe button already shows the subscription, so the
-  // follow toggle is simply hidden while subscribed. Step 3.2: "subscribed" means renewing; a
-  // cancelled one gets the fan row again under Resume subscription.
+  // The static badge is gone: the subscribe button already shows the subscription, so the
+  // follow toggle is simply hidden while subscribed. "Subscribed" means renewing; a cancelled one
+  // gets the fan row again under Resume subscription.
   /\{renewing \? \(/u,
   "the follow toggle must be gated on viewerCreator.subscribed",
 );

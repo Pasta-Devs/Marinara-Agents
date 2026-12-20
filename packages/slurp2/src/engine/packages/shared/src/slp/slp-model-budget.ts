@@ -18,7 +18,7 @@ export const SLURP_MODEL_JOB_KINDS = [
 ] as const;
 export type SlurpModelJobKind = (typeof SLURP_MODEL_JOB_KINDS)[number];
 /**
- * The kinds the world spends on its own (0.3.6). `assist`, `fan_type_voice` and `schedule` only ever run
+ * The kinds the world spends on its own. `assist`, `fan_type_voice` and `schedule` only ever run
  * when the player presses a button, so they never touch the budget and have no row in Settings.
  */
 export const SLURP_WORLD_JOB_KINDS = SLURP_MODEL_JOB_KINDS.filter(
@@ -36,8 +36,8 @@ const jobPolicy = (priority: number, maxPerDay: number) =>
     .default({ enabled: true, priority, maxPerDay });
 
 /**
- * What each limit is sized for (task F, SIM-REPORT "Budget sizing": a normal day measured with 8 Creators,
- * + 25 % headroom): `base + perCreator × active Creators`, rounded up. A limit the player never set follows
+ * What each limit is sized for (a normal day measured with 8 Creators, + 25 % headroom):
+ * `base + perCreator × active Creators`, rounded up. A limit the player never set follows
  * this as Creators come and go; a limit they set stays theirs (`customLimits`). A job kind missing here
  * (for example Stir's "plan" row) keeps its schema default and is never sized.
  */
@@ -66,7 +66,10 @@ export const SLURP_MODEL_BUDGET_SIZING = {
 /** The limits a player can own: the two shared caps and each job's daily limit (by job kind). */
 export type SlurpModelBudgetLimit = "callsPerHour" | "callsPerDay" | SlurpModelJobKind;
 
-/** The fixed defaults before task F. A saved budget from then keeps only the limits that differ from these. */
+/**
+ * The fixed defaults from before limits grew with the Creator count. A saved budget from then keeps only the
+ * limits that differ from these.
+ */
 const SLURP_MODEL_BUDGET_LEGACY_DEFAULTS: Record<string, number> = {
   callsPerHour: 4,
   callsPerDay: 20,
@@ -87,9 +90,9 @@ const sized = ({ base, perCreator }: { base: number; perCreator: number }, creat
   Math.ceil(base + perCreator * Math.max(0, Math.floor(creators)));
 
 /**
- * A budget saved before task F has no `customLimits`. Only the limits the player changed from the old
- * fixed defaults are theirs; every untouched one moves to the new sizing, and the player gets a one-time
- * note (`raisedNotice`) that the defaults went up.
+ * A budget saved before limits grew with the Creator count has no `customLimits`. Only the limits the player
+ * changed from the old fixed defaults are theirs; every untouched one moves to the new sizing, and the player
+ * gets a one-time note (`raisedNotice`) that the defaults went up.
  */
 function migrateSlurpModelBudget(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
@@ -119,7 +122,7 @@ export const slurpModelBudgetSchema = slpFilledDefault(
         z.object({
           dm_reply: jobPolicy(1, 15),
           rewrite: jobPolicy(2, 3),
-          // Sized so the shipped audience is not capped below its "Runs per day" (R1-104).
+          // Sized so the shipped audience is not capped below its "Runs per day".
           thread: jobPolicy(3, 8),
           brief: jobPolicy(4, 2),
           bank_grow: jobPolicy(5, 5),
@@ -132,7 +135,7 @@ export const slurpModelBudgetSchema = slpFilledDefault(
           assist: jobPolicy(2, 40),
           // "Enhance image prompts": one rewrite per picture. Its own daily limit only (see below).
           image_prompt: jobPolicy(3, 60),
-          // Stir (W): "What should we stir up?" turns the player's words into a plan. Present work, never
+          // Stir: "What should we stir up?" turns the player's words into a plan. Present work, never
           // paced. Flat like writing help (the player's own taps, not the world), so no sizing entry.
           plan: jobPolicy(2, 20),
           // Creator Pages (design and refresh). Low priority: a page can wait for a quiet hour.
@@ -235,7 +238,7 @@ export const SLURP_UPKEEP_JOB_KINDS: ReadonlySet<SlurpModelJobKind> = new Set([
 ]);
 
 /**
- * How much of a daily cap world upkeep may have used by `at` (user, fix phase 1b): the day's calls are
+ * How much of a daily cap world upkeep may have used by `at`: the day's calls are
  * spread evenly over the whole (UTC ledger) day, so the budget is reached by the evening instead of
  * being spent in the first hour and then leaving the world quiet until midnight. One hour of headroom
  * lets the first call of the day through; allowance a quiet morning did not use carries over.
@@ -263,7 +266,7 @@ export function spendSlurpModelBudget(
   const policy = budget.jobs[kind];
   const kindCalls = ledger.byKindToday[kind] ?? 0;
   if (SLURP_OWN_CAP_JOB_KINDS.has(kind)) {
-    // Its own limit, but still Slurp's AI: the budget mode "Off" stops it too (user, V).
+    // Its own limit, but still Slurp's AI: the budget mode "Off" stops it too.
     if (budget.mode === "off" || !policy.enabled || policy.maxPerDay <= kindCalls) return null;
     return { ...ledger, byKindToday: { ...ledger.byKindToday, [kind]: kindCalls + 1 } };
   }
@@ -315,8 +318,8 @@ export function slurpModelBudgetRetryAt(
 export const SLURP_TOKENS_PER_CALL_ESTIMATE = 3000;
 
 /**
- * "Posts per day" grows with the Creators too (user decision on F): 2 + 1.9 per active Creator, the
- * sim's sizing (17 at 8 Creators), never below the old default 4 (orchestrator, 2026-09-29) and at
+ * "Posts per day" grows with the Creators too: 2 + 1.9 per active Creator, the
+ * sim's sizing (17 at 8 Creators), never below the old default 4 and at
  * most the setting's 96. A number the player set stays theirs, low or not.
  */
 export const SLURP_SIZED_POSTS_PER_DAY_MIN = 4;

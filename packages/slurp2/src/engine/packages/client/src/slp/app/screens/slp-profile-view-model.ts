@@ -32,7 +32,7 @@ import type { SlpCreatorProfileTab, SlurpProfileImagePost } from "./SlpScreenPro
 
 export interface StageProfileViewProps {
   profile: SlurpManagedStageProfile;
-  /** Open the own page's Dashboard on arrival (W). */
+  /** Open the own page's Dashboard on arrival. */
   openDashboard?: boolean;
   profileDraft: SlurpStageProfileInput | null;
   onProfileChange: (patch: Partial<SlurpStageProfileInput>) => void;
@@ -101,10 +101,10 @@ export function useStageProfileViewModel(props: StageProfileViewProps) {
   const { t: localizeUi, i18n } = useUiTranslation();
   const bannerSrc = useSlurpMediaSrc(profile.bannerUrl, { width: 1280 });
   const [automationOpen, setAutomationOpen] = useState(false);
-  // Closed by default: posting moved to the composer sheet (design step 7), so what is left here
+  // Closed by default: posting moved to the composer sheet, so what is left here
   // (identity, storyline effects, automation) is operator detail, quieter than the page itself.
   const [creatorToolsOpen, setCreatorToolsOpen] = useState(false);
-  // The composer is one full-screen sheet (design step 7), opened from "New post", the rail's
+  // The composer is one full-screen sheet, opened from "New post", the rail's
   // "Create post" / "Add story" and the hub's "Add Story".
   const [composerOpen, setComposerOpen] = useState(false);
   useEffect(() => {

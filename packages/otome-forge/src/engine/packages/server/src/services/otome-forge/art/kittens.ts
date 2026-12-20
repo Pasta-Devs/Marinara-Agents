@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Kitty Cards' painted kittens (0.35.0): the protagonist and each love interest drawn as a kitten
-// ──────────────────────────────────────────────
+// Otome Hearth: Kitty Cards' painted kittens: the protagonist and each love interest drawn as a kitten
 // With an image connection, the protagonist and each love interest with a bible get one kitten picture (kittenPrompt):
 // a chibi kitten whose breed and fur echo their colouring, wearing small accessories from their look, painted through
 // the portrait path so their avatar is the likeness reference. The records are `player.kitten` and `unit.kitten`.
@@ -13,7 +11,7 @@
 // (Try again), and a failure rests the chain for STICKER_SET_RETRY_MS. A restart leaves at most one kitten `stopped`.
 // Each is painted on the look's chroma matte and cut out by the free cut-out queue (art/cutout.ts, queued by GET /play
 // and by a tap's paint) before it is shown. A tap on a painted kitten answers with it: Kitty Cards never repaints one.
-// 0.36.0: the Album lists the painted ones (albumKittens) and its Repaint (POST /runs/:run/art/kitten with `repaint`)
+// The Album lists the painted ones (albumKittens) and its Repaint (POST /runs/:run/art/kitten with `repaint`)
 // paints one again, as a sticker's (#2299, art/stickers.ts): the tap is the consent, the record keeps the old picture
 // while the new one paints in the `low` lane and after a failure, the old one (cut out) is shown everywhere until the
 // new one is cut out, and the replaced original leaves the gallery once the new one is saved.
@@ -21,7 +19,7 @@
 // again (a stopped kitten waits for a tap). Upgrade path: a job document.
 import type { Paint, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { KittenOwner, KittenView } from "../../../../../client/src/features/otome-forge/shared/kitty.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, notFound, noConnection } from "../http.js";
 import { playerId, runDocTarget, unitId } from "../ids.js";
 import { type ImagePrompt, STICKER_SIZE, kittenPrompt } from "../prompts.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -69,8 +67,6 @@ function owedKittens(run: Pick<Run, "player" | "units" | "state">): OwedKitten[]
 }
 
 const ownerOf = (owner: KittenOwner): PaintOwner => `kitten:${owner}`;
-const notFound = () => new OtomeForgeError(404, "No such kitten.", "not-found");
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /** A kitten's record changed when `change` returns one; true when it was saved. */
 async function saveArt(
@@ -102,7 +98,7 @@ export async function kittenPromptFor(
 ): Promise<ImagePrompt & { world: World; subject: Awaited<ReturnType<typeof readSubject>> }> {
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
-  if (!owedKittens(run).some((kitten) => kitten.owner === owner)) throw notFound();
+  if (!owedKittens(run).some((kitten) => kitten.owner === owner)) throw notFound("kitten");
   const subject = await readSubject(deps, runId, run.world, owner === "player" ? "player" : `li:${owner}`, debugMode);
   const style = await worldStyle(imagesOf(deps), run.world.images);
   return { ...kittenPrompt({ ...subject, world: run.world, style }, edited), world: run.world, subject };
@@ -112,7 +108,7 @@ interface PaintKittenOptions {
   debugMode: boolean;
   /** A tap: paints under Ask before painting, in the `high` lane. */
   consent: boolean;
-  /** 0.36.0: the Album's Repaint, a tap that waits in the `low` lane. */
+  /** The Album's Repaint, a tap that waits in the `low` lane. */
   repaint?: boolean;
   edited?: Partial<ImagePrompt>;
   active?: () => boolean;
@@ -162,7 +158,7 @@ function paintKitten(
         return withKeptPicture(art, current);
       });
       if (saved && art.state === "ready") {
-        // 0.36.0: a repaint's new picture is cut out after this; until then kittensView shows the replaced one's
+        // A repaint's new picture is cut out after this; until then kittensView shows the replaced one's
         // cut-out (which stays in the gallery), and only the replaced original, a gallery image of ours, is deleted.
         if (replaced?.url && art.url && replaced.url !== art.url) keepReplaced(runId, replaced.url, art.url);
         await releaseReplacedImage(deps, replaced, art);
@@ -257,7 +253,7 @@ export async function queueKittenCutouts(deps: CutoutDeps, runId: string, run: R
 /**
  * The play view's kittens (with images on): each owed one, shown once its cut-out settled (its cut-out, or the painted
  * picture when the cut-out failed), else its paint as the client should see it; a painted one still being cut out reads
- * as painting. 0.36.0: a repainted one (the Album's Repaint) keeps showing the picture it paints over, cut out, and reads
+ * as painting. A repainted one (the Album's Repaint) keeps showing the picture it paints over, cut out, and reads
  * as painting until the new one is cut out (stickers' rule, art/stickers.ts shownPicture); a failed or stopped repaint
  * shows that picture as painted. `kittensPending` while one may land without a tap: one with no record yet (unless the
  * chain rests), one painting in this process, or one being cut out. `painting`: an art service runs the chain.
@@ -288,7 +284,7 @@ export function kittensView(
 }
 
 /**
- * 0.36.0: the Album's kittens (S/routes/album.ts): the play view's own (kittensView), hers then the cast's, only those
+ * The Album's kittens (S/routes/album.ts): the play view's own (kittensView), hers then the cast's, only those
  * painted and cut out, each with its repaint's paint while it paints. Reading them queues nothing, painted or cut out.
  */
 export const albumKittens = (runId: string, run: Run): KittenView[] =>
@@ -297,7 +293,7 @@ export const albumKittens = (runId: string, run: Run): KittenView[] =>
 /**
  * POST /runs/:run/art/kitten: the tap that paints a kitten now (its consent, or Try again). Resolves its paint as left;
  * a painted one is answered as it is, and a tap while it is painting waits for that same paint, so no tap pays twice.
- * 0.36.0: `repaint` (the Album's Repaint) paints a painted one again, as a sticker's (art/stickers.ts paintStickerNow):
+ * `repaint` (the Album's Repaint) paints a painted one again, as a sticker's (art/stickers.ts paintStickerNow):
  * only the picture shown when its tap began, so one that lands while it waits is its answer, and a failed or stopped
  * repaint again. Without it a kitten with a picture, a repaint's kept one too, is answered as it is. Once a picture is
  * saved its free cut-out is queued, as GET /play queues it, so the Album, which queues nothing, shows it once cut out.
@@ -317,7 +313,7 @@ export async function paintKittenNow(
     const run = await readRun(deps.store, runId);
     if (!run) throw runNotFound();
     const kitten = owedKittens(run).find((entry) => entry.owner === owner);
-    if (!kitten) throw notFound();
+    if (!kitten) throw notFound("kitten");
     return { run, art: kitten.art ? paintView(runId, ownerOf(owner), kitten.art) : undefined };
   };
   const first = repaint ? (await read()).art : undefined;
@@ -334,7 +330,7 @@ export async function paintKittenNow(
     async () => {
       const { run } = await read();
       const connectionId = run.world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claimed = await saveArt(deps, runId, owner, (current) => {
         if (current?.state === "ready")

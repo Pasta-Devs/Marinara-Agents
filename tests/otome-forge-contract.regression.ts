@@ -1,8 +1,8 @@
-// Otome Forge's content contract and content rules (M1): every prompt kind gets the wording it may use (Home and
-// care stay SFW under any Heat and still list the Lines), the Dark romance addition appears only under Dark, image
-// prompts carry the rating and an adult tag for every person, and the 18+ gate and fixed Lines are enforced by the
-// same pure rules on the client and the server. The player's own limits take Allow, Veil or Line, as the built-in
-// ones do, and an Allow of theirs is stated where the built-in ones are.
+// Otome Hearth's content contract and content rules: every prompt kind gets the wording it may use (Home and care stay
+// SFW under any Heat and still list the Lines), the Dark romance addition appears only under Dark, image prompts carry
+// the rating and an adult tag for every person, and the 18+ gate and fixed Lines are enforced by the same pure rules on
+// the client and the server. The player's own limits take Allow, Veil or Line, as the built-in ones do, and an Allow of
+// theirs is stated where the built-in ones are.
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -82,7 +82,7 @@ test("Home and care prompts use SFW wording under any Heat, and still list the L
   assert.doesNotMatch(contract("home", { darkness: "angst" }), /possessive/);
   assert.ok(contract("care", { heat: "explicit", darkness: "dark" }).includes(COMFORT_RULE));
   assert.ok(!contract("home").includes(COMFORT_RULE), "the comfort rule is only for care");
-  // Summaries follow the story's own Heat and Darkness (0.3.0): never SFW by themselves, and still never a Line.
+  // Summaries follow the story's own Heat and Darkness: never SFW by themselves, and still never a Line.
   for (const heat of HEATS) {
     const summary = contract("summary", { heat, darkness: "dark", custom });
     assert.match(summary, /record intimacy, violence and darkness plainly, in adult terms/, heat);
@@ -124,7 +124,8 @@ test("every text contract keeps the fixed rules, and the reminder points back at
     const text = contract(kind, { heat: "explicit", darkness: "dark" });
     assert.match(text, /adult \(18 or older\)/, kind);
     assert.match(text, /Kai, Mireille are adults/, kind);
-    assert.match(text, /No school or student roles/, kind);
+    // #2735: no school roles, and a university student is fine.
+    assert.match(text, /No school roles for them; a university student is fine\./, kind);
     assert.match(text, /No real people\. Nothing is aimed at the real player/, kind);
     assert.match(text, /No medical or self-harm advice outside the fiction/, kind);
     assert.match(text, /If the story reaches for a Line, it turns away\./, kind);
@@ -259,13 +260,72 @@ test("enforceContent only lowers: no gate, no NSFW or Dark; fixed limits are Lin
       ...defaultContent(),
       custom: [
         { text: "  ", level: "line" },
-        ...Array.from({ length: 12 }, (_, index) => ({ text: ` ${"x".repeat(200)}${index} `, level: "veil" as const })),
+        ...Array.from({ length: 12 }, (_, index) => ({
+          text: ` x${index}${"x".repeat(200)} `,
+          level: "veil" as const,
+        })),
       ],
     },
     false,
   );
   assert.equal(custom.custom.length, CUSTOM_LIMITS_MAX, "emptied ones dropped, the rest capped");
   assert.ok(custom.custom.every((limit) => limit.text.length === CUSTOM_LIMIT_TEXT_MAX && limit.text.startsWith("x")));
+});
+
+test("saved and legacy Settings show a repeated subject once at its strictest level", () => {
+  const chosen: ContentSettings = {
+    heat: "explicit",
+    darkness: "dark",
+    limits: { ...LIMIT_DEFAULTS.dark, gore: "allow", "non-consent": "allow", "dubious-consent": "line" },
+    custom: [
+      { text: " GORE ", level: "line" },
+      { text: "non-consent", level: "line" },
+      { text: "Shipwreck", level: "allow" },
+      { text: "shipwreck", level: "veil" },
+    ],
+  };
+  assert.equal(playerLimits(chosen, true).gore, "line");
+  assert.equal(playerLimits(chosen, true)["non-consent"], "line", "a custom Line can restore the default");
+  for (const content of [
+    enforceContent(chosen, true),
+    normalizeWorld({ content: chosen }).content,
+    normalizeContent(chosen),
+  ]) {
+    assert.equal(content.limits.gore, "line");
+    assert.equal(content.limits["non-consent"], "line");
+    assert.deepEqual(content.custom, [{ text: "shipwreck", level: "veil" }]);
+    const edited = enforceContent({ ...content, limits: { ...content.limits, gore: "veil" } }, true);
+    assert.equal(edited.limits.gore, "veil");
+  }
+  assert.equal(chosen.limits.gore, "allow");
+  assert.equal(chosen.custom.length, 4);
+});
+
+test("a custom Line survives a default or a temporary lock and the next Settings session", async () => {
+  const t = await storyWorld({ runKey: "r-pickline-aaaaaa" });
+  const runs = routesOf(registerRunRoutes, t.deps, "r-pickline-aaaaaa");
+  const content: ContentSettings = {
+    ...defaultContent(),
+    darkness: "gentle",
+    limits: { ...LIMIT_DEFAULTS.gentle },
+    custom: [
+      { text: "gore", level: "line" },
+      { text: "Non-consent", level: "line" },
+    ],
+  };
+  const expected = { gore: "line", "non-consent": "line" };
+  assert.deepEqual(playerLimits(content, true), expected);
+  const draft = normalizeContent(content);
+  assert.deepEqual(draft.custom, []);
+  const saved = await runs("POST", "/runs/:run/settings", { content: draft });
+  assert.equal(saved.status, 200);
+  const read = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!.content;
+  assert.deepEqual(playerLimits(read, true), expected);
+  const next = limitsForDarkness("dark", playerLimits(read, true));
+  assert.equal(next.gore, "line");
+  assert.equal(next.stalking, "allow", "a default that the player left alone can still change");
+  const edited = enforceContent({ ...read, limits: { ...read.limits, gore: "allow" } }, true);
+  assert.equal(playerLimits(edited, true).gore, "allow", "a later direct edit replaces the restriction");
 });
 
 test("changing Darkness keeps every level the player set and gives the rest the new Darkness's defaults", () => {

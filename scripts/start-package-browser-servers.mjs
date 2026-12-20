@@ -161,8 +161,14 @@ try {
   // Read once, so both Engines decline the same live versions.
   const liveVersions = await readLiveCatalogVersions({ engineRoot });
   await runPnpm(["--filter", "@marinara-engine/shared", "build:preserve"]);
-  await startProject("mobile", mobileClientPort, mobileServerPort, liveVersions);
-  await startProject("desktop", desktopClientPort, desktopServerPort, liveVersions);
+  // MARINARA_BROWSER_PROJECT (desktop-chromium or mobile-chromium) starts only that project's Engine; unset, both.
+  const onlyProject = process.env.MARINARA_BROWSER_PROJECT;
+  if (onlyProject !== "desktop-chromium") {
+    await startProject("mobile", mobileClientPort, mobileServerPort, liveVersions);
+  }
+  if (onlyProject !== "mobile-chromium") {
+    await startProject("desktop", desktopClientPort, desktopServerPort, liveVersions);
+  }
 } catch (error) {
   stopChildren();
   console.error(error instanceof Error ? error.message : error);

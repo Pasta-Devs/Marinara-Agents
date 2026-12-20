@@ -1,10 +1,10 @@
 /**
- * Take a DM thread out of Slurp (docs/FEEDBACK-2026-10.md R10): the whole conversation as text, or a
+ * Take a DM thread out of Slurp: the whole conversation as text, or a
  * short summary for a lorebook or the Long-Term Memory agent. Either side of the thread may ask; each
  * reads what their side may see. The summary is the player's own tap, so it never spends the world's
- * AI budget (like Write and Improve, 0.3.6).
+ * AI budget (like Write and Improve).
  */
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { resolveBaseUrl } from "../../../services/generation/connection-base-url.js";
 import { createLLMProvider } from "../../../services/llm/provider-registry.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
@@ -18,7 +18,7 @@ import {
 } from "../../modules/messages/slp-thread-export.js";
 import type { SlpMessagesContext } from "./slp-messages-context.js";
 
-export async function slpThreadExportRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpThreadExportRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { maskForViewer, messages, requireViewer, seatIn, slurp } = messaging;
 
   /** The transcript this persona may read, with both names, or null for a 404. */

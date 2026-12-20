@@ -1,7 +1,7 @@
-// ── World generation ──────────────────────────────────────────────────────────
+// World generation
 // Deterministic seed → zones. A zone is a tile grid with three layers (ground,
 // object, overhead), a solidity map, portals, and NPCs. No host GameMap types
-// are used — the world model is wholly package-owned (exploration R09/R10).
+// are used — the world model is wholly package-owned.
 PF.world = (() => {
   /** The spatialLocationId → zoneId table, NULL-PROTOTYPE (#567).
    *
@@ -40,7 +40,7 @@ PF.world = (() => {
       spawn: { x: 2, y: 2 },
       spatialLocationId: null, // bound World Maps location, when known
       // Rooms PARTITIONED inside this zone — wall runs with a door, never zones
-      // of their own. Zone count is the flagged cost of the release and every
+      // of their own. Zone count is the cost to watch, and every
       // zone holds two full-size canvases in the render cache, so a bedroom is
       // walls and a FLOOR is a zone. {purpose, x0, y0, x1, y1, doorX, ...}
       rooms: [],
@@ -53,7 +53,7 @@ PF.world = (() => {
       // and excluding it would move every NPC in every upstairs dwelling.
       areas: [],
       beds: [], // sleeping tiles this zone offers, in claim order
-      // World Maps export gate (spec §8). A building is ONE location and its
+      // World Maps export gate. A building is ONE location and its
       // floors are rooms inside it, so a zone that is a room stamps this false
       // and never claims a map row. The locations route is additive with no
       // delete — a row written to a player's real map is permanent — so the
@@ -98,7 +98,7 @@ PF.world = (() => {
 
   /** Lay water, decking a BRIDGE over whatever road is already standing in it.
    *
-   *  The 0.12 ruling, and the whole of it: where a road meets water the road
+   *  The rule, and the whole of it: where a road meets water the road
    *  wins the tiles it is on and the water takes the rest. A bridge is walkable
    *  and drawn over the water, so the crossing survives and the pool is still a
    *  pool — which is what let the water-feature placer stop refusing every
@@ -234,7 +234,7 @@ PF.world = (() => {
       const roofHere = z.overhead[idx(z, x, y)];
       const roofAbove = z.overhead[idx(z, x, y - 1)];
       if (roofHere === "roof" || roofHere === "roofEdge" || roofAbove === "roof" || roofAbove === "roofEdge") continue;
-      // never near a door or portal exit — a tree there traps the player (review finding)
+      // never near a door or portal exit — a tree there traps the player
       if (reserved && reserved.some((r) => Math.abs(r.x - x) <= 1 && Math.abs(r.y - y) <= 2)) continue;
       put(z, x, y, "object", "trunk", true);
       put(z, x, y - 1, "overhead", "canopy");
@@ -317,7 +317,7 @@ PF.world = (() => {
     }
   }
 
-  // ── Feature placers (docs/brief-schema.md §6) ───────────────────────────────
+  // Feature placers (docs/brief-schema.md §6)
   // One NEUTRAL placer per tag, composed from SEMANTIC tiles — the theme layer
   // (10-art) is what makes crop-plots paint hydroponics trays in a colony, so
   // geometry needs no per-theme variants. Each placer claims a small rect the
@@ -435,7 +435,7 @@ PF.world = (() => {
     },
     "water-crossing"(z, x, y) {
       // Placed by the wilds builder across its stream; here x,y is the ford column.
-      // MIGRATED ONTO THE BRIDGE TILE (0.12). A hand-laid ford and a decked pool
+      // MIGRATED ONTO THE BRIDGE TILE. A hand-laid ford and a decked pool
       // are the same idea — a road carried over water — and the only thing that
       // made them different was shipping two pictures of it. Still non-solid,
       // still four tiles, still inside the stream's rect: the crossing's geometry
@@ -499,7 +499,7 @@ PF.world = (() => {
       stream: "The Conduit Bridge",
     },
   };
-  // ── The quest board (0.13 §2.1) ────────────────────────────────────────────
+  // The quest board
   // THE ONE REGISTER ROW NO BRIEF WROTE. Every settlement gets a board, in both
   // the compiled path and the legacy layout, and it gets one UNCONDITIONALLY —
   // on a world with no content pack behind it as much as on a world full of
@@ -676,7 +676,7 @@ PF.world = (() => {
     const roles = LEGACY_ROLES[activeTheme] || LEGACY_ROLES["cozy-village"];
     const rnd = PF.rng(seed);
 
-    // ── The settlement exterior ──
+    // The settlement exterior
     const v = makeZone("village", names.village, 44, 30, "grass");
     for (let i = 0; i < v.ground.length; i++) if (rnd() < 0.25) v.ground[i] = "grass2";
     borderTrees(v);
@@ -728,7 +728,7 @@ PF.world = (() => {
       rect: { x: inn.doorX - 1, y: inn.doorY + 1, w: 1, h: 1 },
     });
 
-    // ── Inn interior ──
+    // Inn interior
     const n = makeZone("inn", names.inn, 16, 12, "floor");
     for (let x = 0; x < n.w; x++) {
       put(n, x, 0, "object", "wallStone", true);
@@ -747,7 +747,7 @@ PF.world = (() => {
     n.spawn = { x: 8, y: n.h - 2 };
     n.lights.push({ x: 4, y: 3 }, { x: 11, y: 5 });
 
-    // ── The Whisperwood (forest, east of the village) ──
+    // The Whisperwood (forest, east of the village)
     // Composed entirely from existing tiles: dense trees, a 2-wide path to a
     // stone clearing with a standing stone, and a stream crossed by a ford.
     const f = makeZone("forest", names.forest, 36, 24, "grass");
@@ -756,7 +756,7 @@ PF.world = (() => {
     fillRect(f, 1, 12, 19, 2, "ground", "path"); // west approach
     fillRect(f, 20, 1, 2, 22, "ground", "water", true); // the stream
     // The ford, MIGRATED onto the bridge tile alongside the compiled crossing's
-    // (0.12): the legacy wood and a brief-built one now cross their water by the
+    //: the legacy wood and a brief-built one now cross their water by the
     // same picture, which is the whole of the sub-decision. Non-solid as it
     // always was — the geometry has not moved, only the tile it is laid with.
     fillRect(f, 20, 12, 2, 2, "ground", "bridge", false); // the ford
@@ -851,7 +851,7 @@ PF.world = (() => {
     n.mapKind = "building";
     f.mapKind = "place";
     // The location handles, marked the same way compile() marks them and for the
-    // same consumer (0.13 §2.2c): this layout has no brief and so no place
+    // same consumer: this layout has no brief and so no place
     // ordinals to read, and the three zones it stands up have always been the
     // settlement, its gathering place and the wood outside it.
     v.place = "settlement";
@@ -872,7 +872,7 @@ PF.world = (() => {
       // The exterior binds to the campaign's starting World Maps location once known.
       bindings: newBindings(), // spatialLocationId → zoneId
       // The legacy world mints nobody — its three neighbours are written out by
-      // hand above. The stamp is still emitted (never absent, so the S5 read
+      // hand above. The stamp is still emitted (never absent, so the player block's read
       // never has to distinguish "no stamp" from "stamp zero") and moves only
       // when MINT_V does.
       minted: [],
@@ -880,7 +880,7 @@ PF.world = (() => {
     };
   }
 
-  // ── compile(sealedBrief, seed): the deterministic half of the hybrid ────────
+  // compile(sealedBrief, seed): the deterministic half of the hybrid
   // The brief says WHAT exists; every position below is computed. Zone keys are
   // the brief's ordinal ids (z1 = settlement), so saves and World Maps bindings
   // never depend on model-written names. See docs/brief-schema.md §4.5:
@@ -1008,7 +1008,7 @@ PF.world = (() => {
   // The mint's own version, folded into every mintStamp. Bump it when a change
   // here would hand the SAME seed and the SAME brief a different roster — a new
   // name book, a changed household size distribution, a reordered kind table.
-  // The player block's world stamp (S5 §Q3a) is what turns that into a visible
+  // The player block's world stamp is what turns that into a visible
   // severance instead of a silent one: relationship rows keyed by "Maud Thatch"
   // mean nothing once "Maud Thatch" is a different person or nobody at all.
   const MINT_V = 1;
@@ -1036,7 +1036,7 @@ PF.world = (() => {
   // church-less settlement claims no lot and no dwelling slot, which is also what
   // keeps every brief sealed before 0.8.0 compiling to the same tiles.
   const PLACE_BOUND_SPECIALS = new Set(["sanctuary"]);
-  // ── Live-work premises vs duty stations ─────────────────────────────────────
+  // Live-work premises vs duty stations
   // A workplace is a HOME only when the trade is carried on where the family
   // lives. The smith's household sleeps over the forge, a farming family lives on
   // the farm, an innkeeper lives at the inn and a sanctuary's keeper lives in it —
@@ -1075,7 +1075,7 @@ PF.world = (() => {
     farm: [14, 10],
     dwelling: [14, 10],
   };
-  // ── Living quarters in a building the brief NAMED ───────────────────────────
+  // Living quarters in a building the brief NAMED
   // `home` naming a place is the sanctioned way for a brief to say "this person
   // lives HERE" — it is how a sanctuary's keeper has always worked and it is the
   // escape hatch for a lord who lives in the keep. So a named place has to sleep
@@ -1103,7 +1103,7 @@ PF.world = (() => {
     workshop: { top: 2, floor0: 2 },
     dwelling: { top: 2, floor0: 2 },
   };
-  // ── Sleeping arrangements ───────────────────────────────────────────────────
+  // Sleeping arrangements
   // A sleeping place is ONE TILE an NPC stands on — the bed is the placement, not
   // furniture beside it — so "a bunk sleeps two" cannot mean two sprites on one
   // tile: the lower one would be un-talkable (talk-targeting picks the nearest on
@@ -1141,7 +1141,7 @@ PF.world = (() => {
     return run.slots;
   };
 
-  // ── Interior partitioning ───────────────────────────────────────────────────
+  // Interior partitioning
   // One furnisher per room PURPOSE — the same table shape as FURNISH one level
   // up, and for the same reason: a new purpose is an entry, never a branch.
   const ROOM_FURNISH = {
@@ -1273,7 +1273,7 @@ PF.world = (() => {
     quarters: { band: 3, span: 4, soft: 3, max: 4, keepOpen: true, privateSpan: 2 },
   };
 
-  // ── What a communal building was BUILT for ──────────────────────────────────
+  // What a communal building was BUILT for
   // A FORMAL HOUSEHOLD adapts its bedding to its inhabitants; a COMMUNAL or
   // INSTITUTIONAL building reflects what it was built FOR. Two different rules,
   // and the asymmetry is the whole of it: a household's bedding follows its
@@ -1345,9 +1345,9 @@ PF.world = (() => {
     // rooms after it under the ordinary rules — bunks when dense, and so on —
     // because they are an ordinary household.
     //
-    // NOT a double bed: the maintainer wants the owner's bed to become one when
+    // NOT a double bed: the owner's bed is meant to become one when
     // they have a partner, and that waits on the relationship layer double beds
-    // are already deferred behind (roadmap 14). The ROOM is the part that lands
+    // are already deferred behind. The ROOM is the part that lands
     // today.
     const priv = owned && plan.privateSpan > 0 && sleepers > 0;
     const shareFrom = area.x0 + (priv ? plan.privateSpan + 1 : 0);
@@ -1414,7 +1414,7 @@ PF.world = (() => {
     return { rooms: [], beds };
   }
 
-  // ── Interior rooms ──────────────────────────────────────────────────────────
+  // Interior rooms
   // Every interior is the same shell — four walls, one door centered on the south
   // wall, the spawn on the tile inside it — so the portal wiring, the spawn and
   // the map gate are written once and a new kind only says what furniture goes
@@ -1483,7 +1483,7 @@ PF.world = (() => {
     },
     hall(z, w, h, options) {
       // Rug first: its ground fill clears solidity, so painting it after the
-      // table silently made the table walk-through (review finding). Everything
+      // table silently made the table walk-through. Everything
       // is measured from `floor0` — the first row of the hall's own floor, which
       // moves down when the brief homes somebody in living quarters above it.
       const floor = options.floor0;
@@ -1547,8 +1547,8 @@ PF.world = (() => {
         : layoutSleeping(z, w, h, "dwelling", options.sleepers ?? 0, 2, options.owned);
       if (options.upstairs) vacatedBand(z, w);
       // Never a bare room with a door on it: a counter to be served over and a
-      // wall of stock behind it. An empty shop reads worse than a locked one
-      // (maintainer call), and the owner's `post` handle moves in here, so it is
+      // wall of stock behind it. An empty shop reads worse than a locked one,
+      // and the owner's `post` handle moves in here, so it is
       // staffed as well as stocked. The counter run stops short of the east wall
       // so the player can walk around its end — an unreachable pocket behind the
       // counter would strand the shopkeeper the room exists to show.
@@ -1639,12 +1639,12 @@ PF.world = (() => {
     },
   };
 
-  // ── Floors: the storey above and the cellar below ───────────────────────────
+  // Floors: the storey above and the cellar below
   // A ROOM is a partition inside a zone. A FLOOR **is** a zone, joined to the one
   // under it by a stair portal pair. That split is the design and not an accident
   // of it: a bedroom must never cost a zone — every zone holds two full-size
-  // canvases in the render cache, and the count is the flagged cost of this
-  // release — while a floor gets one and in exchange reuses machinery the world
+  // canvases in the render cache, and the count is the cost to watch — while a
+  // floor gets one and in exchange reuses machinery the world
   // already has. Portals, the reachability sweep, save-restore, the schedule
   // resolver's cross-zone splice and the World Maps gate all work on a floor the
   // day it compiles, because not one of them can tell it from any other zone. A
@@ -1745,7 +1745,7 @@ PF.world = (() => {
     },
   };
 
-  // ── Which buildings earn which floors ───────────────────────────────────────
+  // Which buildings earn which floors
   // GATED, never universal, and the gate is the whole reason zone count does not
   // double: a floor is a zone, and a zone is two full-size canvases. A building
   // earns a storey when its sleeping band is big enough that the ground floor is
@@ -1864,7 +1864,7 @@ PF.world = (() => {
       label: `${up ? "Down" : "Up"} to ${parent.name}`,
     });
     // A building is ONE World Maps location and its floors are rooms inside it
-    // (spec §8). The locations route is additive with NO delete, so a row written
+    //. The locations route is additive with NO delete, so a row written
     // to a player's real map can never be taken back — the gate is stamped HERE,
     // on the one function that can mint a floor, and not left to call sites where
     // the next one to be added would forget it.
@@ -2000,10 +2000,10 @@ PF.world = (() => {
     // sweep walks, and a private room is both whoever it belongs to.
     zone.rooms = (furnished.rooms ?? []).concat((living?.rooms ?? []).map((room) => ({ ...room, quarters: true })));
     zone.homeBeds = bedsIn(zone, living?.beds);
-    zone.mapKind = "building"; // World Maps export kind (spec §8)
+    zone.mapKind = "building"; // World Maps export kind
     // The floors, LAST: their stairs land against furniture that is already down,
     // and a storey's own rooms are carved into a shell of its own.
-    // G2 — THE SERVICE ROW. Row h-2 is not merely "the stair row": it carries
+    // THE SERVICE ROW. Row h-2 is not merely "the stair row": it carries
     // `zone.spawn`, both stair steps, the tile linkInterior delivers a player
     // onto, the tile a sub-floor's return portal delivers onto, and the tile the
     // save's restore rescue teleports to WITHOUT testing it. `put()` is
@@ -2063,14 +2063,14 @@ PF.world = (() => {
     shop: (w, h) => ({ x0: 3, y0: h - 4, x1: w - 5, y1: h - 4 }),
   };
 
-  // ── THE SETTLEMENT'S OWN TUNABLES (0.16 §2.6) ───────────────────────────────
-  /** PROVISIONAL — maintainer ruling 2026-09-05: playtest values, expected to
-   *  change; one edit here changes code and lanes together.
+  // THE SETTLEMENT'S OWN TUNABLES
+  /** PROVISIONAL — playtest values, expected to change; one edit here changes
+   *  code and lanes together.
    *
    *  Every number the town's LAYOUT VARIETY invents lives here, because the town
-   *  is what gets playtested and "most if not all of that is likely to be changed
-   *  later on". A literal shape, density or stream label in the four levers is a
-   *  defect by that ruling. The lanes read these values rather than restating
+   *  is what gets playtested and most if not all of it is likely to change later
+   *  on. A literal shape, density or stream label in the four levers is a defect
+   *  for that reason. The lanes read these values rather than restating
    *  them, so a retune is one edit and a green suite.
    *
    *  THREE OF THE FOUR LEVERS HAVE KNOBS, and the fourth having none is worth
@@ -2082,11 +2082,11 @@ PF.world = (() => {
    *  legal set is `runOf`'s own emptiness arithmetic and its yield filter is
    *  today's centred yield — and `MARGIN_KEEP` is the one judgment call in it. */
   const TOWN_TUNE = {
-    // The one side stream all four levers draw from, in the order the plan lays
-    // them out: junction, plaza, the four band phases, then the ground idiom.
+    // The one side stream all four levers draw from, in this order: junction,
+    // plaza, the four band phases, then the ground idiom.
     // Named like the mint's ("residents"), keyed on seed and settlement name.
     STREET_STREAM_LABEL: "streets",
-    // ── Lever 3: the plaza's shape set ────────────────────────────────────────
+    // Lever 3: the plaza's shape set
     /** THE PATH-COUNT INVARIANT, and the reason the set is a set at all.
      *
      *  The `struggling` scuffing loop draws the MAIN tile stream once per painted
@@ -2109,7 +2109,7 @@ PF.world = (() => {
     // the stone always lands on paving and its own -16 path tiles are constant
     // too. Even, because it straddles the two-tile arteries.
     PLAZA_INSET: 4,
-    // ── Lever 1: the open ground a junction may not close ─────────────────────
+    // Lever 1: the open ground a junction may not close
     /** How much of the settlement's outer margin a junction must leave on the
      *  EAST and WEST, wherever the centred junction leaves that much. The north
      *  and south margins are held at their full centred depth and have no knob,
@@ -2137,12 +2137,12 @@ PF.world = (() => {
      *  rather than quoted from a sweep nobody can re-run: a floor of one takes
      *  the search from 4 crossroads to 3 at outpost, 18 to 9 at hamlet, 108 to 84
      *  at village, 1,268 to 746 at town and 504 to 315 at city. A quarter to a
-     *  half of the variety this release exists for, against a fault nothing has
+     *  half of the variety the levers exist for, against a fault nothing has
      *  found. Set it back to 1 to restore the floor: the lanes read the search
      *  rather than these numbers, so a retune is one edit and a green suite. */
     MARGIN_KEEP: 0,
-    // ── Lever 4: what the surround does to the ground the town left over ───────
-    /** Two idioms, from the SHIPPED tile vocabulary and no new art (§2.6 lever 4).
+    // Lever 4: what the surround does to the ground the town left over
+    /** Two idioms, from the SHIPPED tile vocabulary and no new art (lever 4).
      *
      *  `verge` strews stone along the arteries — a hard shoulder, which is what a
      *  road through rock gets. `meadow` thickens the grass mottle in a band
@@ -2166,7 +2166,7 @@ PF.world = (() => {
     },
   };
 
-  // ── THE LOT GRID'S ARITHMETIC ───────────────────────────────────────────────
+  // THE LOT GRID'S ARITHMETIC
   // Hoisted out of compile() so the junction search can ASK the grid what a
   // candidate would yield without laying a tile. The search's whole claim —
   // "this junction mints the same roster as the centred one" — is `runOf`'s
@@ -2216,7 +2216,7 @@ PF.world = (() => {
     return count ? hi - lo + 1 - (size + (count - 1) * pitch) : 0;
   };
 
-  // ── THE FOUR BANDS A JUNCTION MAKES ─────────────────────────────────────────
+  // THE FOUR BANDS A JUNCTION MAKES
   // Row 4, not 3: a sanctuary lifts its facade by up to two rows above the lot,
   // so the top band needs headroom for the eave above THAT or it paints into
   // the border ring.
@@ -2330,7 +2330,7 @@ PF.world = (() => {
     return out;
   };
 
-  /** THE JUNCTION SEARCH (§2.6 lever 1): enumerated, then filtered, then picked.
+  /** THE JUNCTION SEARCH (lever 1): enumerated, then filtered, then picked.
    *
    *  ENUMERATED rather than banded off a fraction, because the binding constraint
    *  is absolute pitch-and-size arithmetic and not a proportion of the map: an
@@ -2478,8 +2478,8 @@ PF.world = (() => {
         // COUNT to the object layer, and the object layer is what a tree scatter
         // and a gate reservation move: one trunk in a different place would
         // re-roll every idiom tile after it, which is the same shifted-stream
-        // class the seam is punched late to avoid. Found by mutation-testing
-        // this slice, not by reading it.
+        // class the seam is punched late to avoid. Found by mutation testing,
+        // not by reading it.
         const near =
           idiom.kind === "verge"
             ? Math.min(Math.abs(y - (spine.y - 1)), Math.abs(y - spine.y)) <= idiom.depth ||
@@ -2511,7 +2511,7 @@ PF.world = (() => {
     const zoneIdForPlace = (place) => `z${brief.places.indexOf(place) + 2}`;
     const zoneIdByName = new Map(Object.entries(brief._ids.zones).map(([id, name]) => [name, id]));
 
-    // ── Feature ids: the BRIEF's ordinals, tracked apart from placement ────────
+    // Feature ids: the BRIEF's ordinals, tracked apart from placement
     // `_ids.features` is minted once at seal (18-brief), walking the settlement's
     // own features first and then each place's IN BRIEF ORDER. Mirrored here by
     // POSITION rather than looked up by name, because two features may
@@ -2543,13 +2543,13 @@ PF.world = (() => {
       zone.features.push({ id: featureIds.get(feature), tag: feature.tag, name: feature.name, rect });
     };
 
-    // ── The settlement exterior (z1) ──
+    // The settlement exterior (z1)
     const v = makeZone("z1", brief.name, scale.w, scale.h, "grass");
     v.mapKind = "settlement";
     const groundMix = { woods: 0.3, fields: 0.22, rocky: 0.2, water: 0.25, barren: 0.35 }[brief.surround] ?? 0.25;
     for (let i = 0; i < v.ground.length; i++) if (rnd() < groundMix) v.ground[i] = "grass2";
     borderTrees(v);
-    // Paths: a crossroad through a plaza, and from 0.16 BOTH ARE SEEDED (§2.6).
+    // Paths: a crossroad through a plaza, and BOTH ARE SEEDED.
     //
     // A side stream, keyed like the mint's, for the reason the mint's exists: the
     // ground cover above has already drawn from the main stream and the scuffing
@@ -2593,12 +2593,12 @@ PF.world = (() => {
       { x: plaza.x, y: plaza.y, w: plaza.w, h: plaza.h },
     ];
     v.spawn = { x: midX, y: midY + 2 };
-    // Injection-discipline prose (§7) rides the world so the runtime never
+    // Injection-discipline prose rides the world so the runtime never
     // needs the brief: zone flavor injects once on first entry, the situation
     // once on the first outbound message.
     v.flavor = brief.flavor;
 
-    // ── Building arithmetic (§4.5) ──
+    // Building arithmetic
     // A settlement dwelling is minted only for a resident who actually lives at
     // the root (home === the settlement). A resident whose home is a place or the
     // wilds — a forager who lives in the woods, a chaplain who lives in her own
@@ -2661,7 +2661,7 @@ PF.world = (() => {
     // out a dwelling slot that no lot ever backed.
     const buildings = [];
     const slots = [];
-    // ── The street grid ────────────────────────────────────────────────────────
+    // The street grid
     // Lots are laid in ROWS along the horizontal road and in COLUMNS either side
     // of the vertical one. Both used to be one hard-coded pair: exactly two rows
     // whatever the map's height, and a single column grid marching from x=4 that
@@ -2694,7 +2694,7 @@ PF.world = (() => {
       ...runOf(...BANDS.east(v.w, v.h, midX, midY), plan.phases.east),
     ];
     for (const rowY of rowYs) for (const x of colXs) slots.push({ x, y: rowY });
-    // ── Claim order: OUTWARD FROM THE PLAZA ───────────────────────────────────
+    // Claim order: OUTWARD FROM THE PLAZA
     // Row-major order filled the northernmost row first, which put a small
     // settlement's entire building stock against the top border with its own
     // square left bare — and handed the first lots the row with the least
@@ -2717,7 +2717,7 @@ PF.world = (() => {
     // the market out of this number.
     slots.length = Math.min(slots.length, budget);
 
-    // ── The residents the brief never named (§4.5) ─────────────────────────────
+    // The residents the brief never named
     // A brief may name ten people. Until now those ten WERE the population: the
     // street grid lays sixty-four lots in a city and the arithmetic below had
     // demand for eighteen, so a city compiled to a village with long walks
@@ -2854,7 +2854,7 @@ PF.world = (() => {
     let slotIndex = 0;
     const takeSlot = () => slots[slotIndex++] ?? null;
 
-    // ── Who still owes a roof ───────────────────────────────────────────────────
+    // Who still owes a roof
     // Every household needs somewhere to sleep, and a LIVE-WORK special IS that
     // somewhere for the family that runs it — so the lots are handed out against
     // one demand ("how many households still need a house"), never against a
@@ -3031,7 +3031,7 @@ PF.world = (() => {
       buildings.push({ door: b, rect: { x: slot.x, y: slot.y, w: width, h: height }, households: group });
     }
 
-    // ── Transient merchants set up a light market stall in a free lot (never a
+    // Transient merchants set up a light market stall in a free lot (never a
     // permanent shop). They tend it; with no free lot they fall back to the
     // public rest spot in the cast loop. Other non-resident kinds build nothing.
     const stalls = [];
@@ -3043,10 +3043,10 @@ PF.world = (() => {
       stalls.push({ owner: member, x: slot.x, y: slot.y });
     }
 
-    // ── Features: corner anchors, but NEVER over a building or another
+    // Features: corner anchors, but NEVER over a building or another
     // feature. Buildings claim their footprint plus the roof overhang above and
     // a door apron below — a placer that fenced over a hall's only door
-    // orphaned the zone and the NPC inside it (review blocker). A feature with
+    // orphaned the zone and the NPC inside it. A feature with
     // no clear anchor is dropped: a plainer settlement, never a sealed one.
     const claimed = buildings
       // What a building ACTUALLY occupies: its overhang two rows above, its solid
@@ -3185,7 +3185,7 @@ PF.world = (() => {
     // the way out is not hemmed in by the trees beside it. The paint itself
     // waits until after everything else (phase two, below the wilds loop).
     //
-    // THE SPINE IS READ OFF THE ZONE from 0.16 slice 4: a terminal is where the
+    // THE SPINE IS READ OFF THE ZONE: a terminal is where the
     // road MEETS the edge, and the road no longer runs down the middle of the
     // map. `v.spine` is stamped six hundred lines above this call, so the lattice
     // finds it for itself; on a centred junction it computes the same four gate
@@ -3206,7 +3206,7 @@ PF.world = (() => {
         PF.lattice.reservationsFor(v, seamGates),
       ),
     );
-    // ── Open ground ────────────────────────────────────────────────────────────
+    // Open ground
     // What a settlement does with a lot it did not build on, and it is not the
     // same answer everywhere. A village leaves kitchen gardens between its
     // houses; a town does not have a lawn around every door, because the ground
@@ -3235,7 +3235,7 @@ PF.world = (() => {
       .filter((lot) => !claimed.some((busy) => intersects({ x: lot.x, y: lot.y - 1, w: 8, h: 6 }, busy)));
     const denseRank = brief.scale === "town" || brief.scale === "city";
 
-    // ── WARDS ──────────────────────────────────────────────────────────────────
+    // WARDS
     // A city is 104x72, and its one plaza sits at the crossroad — which is a long
     // walk from three quarters of the map. So a city carves WARDS: one square per
     // quadrant, each with its own well, and the residents of that quarter keep it
@@ -3293,7 +3293,7 @@ PF.world = (() => {
       PLACERS[denseRank ? "park" : "crop-plots"](v, lot.x, lot.y);
       greenLots.push(lot);
     }
-    // ── THE SQUARE ─────────────────────────────────────────────────────────────
+    // THE SQUARE
     // A plaza was eight by eight tiles of paving and nothing else — the one place
     // in a settlement everybody walks through, and the only one with nothing in
     // it. Every settlement gets its well: it is the oldest reason for a village
@@ -3317,7 +3317,7 @@ PF.world = (() => {
     // somebody's front room, and one refusal used to leave the smallest
     // settlements — the ones that can least afford a bare square — with no well
     // at all.
-    // Read off the PLAZA rather than off the crossroad from 0.16: the square is a
+    // Read off the PLAZA rather than off the crossroad: the square is a
     // seeded rect now and may sit offset around its junction, so the four corners
     // a well or a market board wants are the square's own, not a fixed radius
     // from the middle of the road. Clamped INTO the rect on both axes and held
@@ -3346,7 +3346,7 @@ PF.world = (() => {
         if (squareTile(x, y, "table")) boards++;
       }
     }
-    // ── THE QUEST BOARD (0.13 §2.1) ────────────────────────────────────────────
+    // THE QUEST BOARD
     // The fixture every settlement gets, laid AFTER everything else it could
     // stand on top of and BEFORE the pocket seal, so a board that walls something
     // off is a board whose pocket gets closed like any other.
@@ -3377,7 +3377,7 @@ PF.world = (() => {
     // columns of one row). So this changes no placement in any world that can be
     // generated now. It is here for the SCAN rung, which walks every tile in the
     // zone with no ladder to keep it honest, and for whoever edits the ladder or
-    // reuses `boardFree` next — W8's tight platform geometry is the scheduled
+    // reuses `boardFree` next — a tight platform geometry is the likely
     // trigger. Like the two defensive lines in 70-hud's `toggleJournal`, a
     // mutation test will never red on it; it stays because a placer that assumed
     // clear doorsteps would be resting on a guarantee written in another pass.
@@ -3411,7 +3411,7 @@ PF.world = (() => {
       }
       return open >= 2;
     };
-    // THE ANCHOR LADDER (§2.1), in order, and every rung is a place people are
+    // THE ANCHOR LADDER, in order, and every rung is a place people are
     // already standing rather than a corner with room in it.
     const boardAnchors = [];
     //  (1) THE GATHERING PLACE — work is posted where people gather. The apron
@@ -3422,7 +3422,7 @@ PF.world = (() => {
       for (const dx of [-1, 1, -2, 2])
         boardAnchors.push({ x: gatheringFacade.door.doorX + dx, y: gatheringFacade.door.doorY + 1 });
     //  (2) THE GREEN OR THE MARKET — a sealed brief may name no gathering place
-    //      at all (§2.1's own caveat), and the next most public ground is the
+    //      at all, and the next most public ground is the
     //      ground people cross. A park's path rows, then the gap between two
     //      market tables. A loose rank's green is a FENCED kitchen garden and is
     //      deliberately not offered: it is private ground wearing a lot.
@@ -3488,7 +3488,7 @@ PF.world = (() => {
     // seam is punched, below the wilds loop — see the comment on it)
     zones.z1 = v;
 
-    // ── Interior zones ──
+    // Interior zones
     const bedFor = new Map(); // cast member -> {zoneId, x, y}, their own bed tile
     /** Everyone sleeping under one roof, THE OWNER FIRST. The owner is the cast
      *  member who runs the building — the one the specials pass bound to it — and
@@ -3571,7 +3571,7 @@ PF.world = (() => {
       });
     }
 
-    // ── Wilds zones, hung off alternating map edges ──
+    // Wilds zones, hung off alternating map edges
     // WHICH LATTICE CELLS ARE ALREADY SPOKEN FOR. The settlement is (0,0) and a
     // brief wilds takes (1,0) east or (-1,0) west, so those cells resolve to the
     // zone the brief already named rather than to a compiled cell — the walk out
@@ -3587,7 +3587,7 @@ PF.world = (() => {
       const wMidY = 12;
       const east = index === 0;
       // The road home runs from the portal side: west-hung wilds mirror the
-      // approach so arrival never lands in scatter (review finding).
+      // approach so arrival never lands in scatter.
       if (east) fillRect(zone, 1, wMidY, 19, 2, "ground", "path");
       else fillRect(zone, zone.w - 20, wMidY, 19, 2, "ground", "path");
       const tags = new Set((place.features ?? []).map((f) => f.tag));
@@ -3617,12 +3617,11 @@ PF.world = (() => {
       // out of town, arrives inside a solid fence, and every direction is refused
       // — measured on the real Sim, four directions x two seconds of held input,
       // zero pixels. Reloading does not help: the save falls back to `zone.spawn`,
-      // which is the other fence tile. 24 of 48 wilds zones on staging, so this
-      // ships today and is not something this branch introduced.
+      // which is the other fence tile. It hit 24 of 48 wilds zones.
       // The APPROACH ROAD is held separately from the rest of the reservation
-      // because it is the one rect the bridge ruling can negotiate away (below).
+      // because it is the one rect the bridge rule can negotiate away (below).
       // The other two are the tiles the portal delivers the player onto and the
-      // spawn beside them, and no ruling makes those negotiable: a pool that
+      // spawn beside them, and no rule makes those negotiable: a pool that
       // swallowed an arrival tile would be a decked-over doorstep at best.
       const wildsRoad = east ? { x: 1, y: wMidY, w: 19, h: 2 } : { x: zone.w - 20, y: wMidY, w: 19, h: 2 };
       const wildsReserved = [wildsRoad, { x: 1, y: wMidY, w: 4, h: 2 }, { x: zone.w - 5, y: wMidY, w: 4, h: 2 }];
@@ -3639,11 +3638,11 @@ PF.world = (() => {
         // policy the settlement states as "a plainer settlement, never a sealed
         // one", which reads here as a plainer wood.
         //
-        // …EXCEPT THAT WATER COULD NEVER FIT, which is what the bridge ruling
+        // …EXCEPT THAT WATER COULD NEVER FIT, which is what the bridge rule
         // answers. The scan offers rows 8..11 and nothing else, an 8x5 rect
         // starting on any of them reaches the road band at y12..13, and the road
         // was reserved outright — so a wilds `water-feature` was refused on every
-        // seed and the brief's pool simply never existed. Under the ruling the
+        // seed and the brief's pool simply never existed. Under the bridge rule the
         // road is decked rather than blocked, so it stops being a reason to
         // refuse the anchor.
         //
@@ -3744,7 +3743,7 @@ PF.world = (() => {
       sealPockets(zone, zone.spawn);
       // (the west spawn is set above, before sealPockets reads it)
       zone.flavor = place.flavor;
-      zone.mapKind = "place"; // World Maps export kind (spec §8)
+      zone.mapKind = "place"; // World Maps export kind
       zones[id] = zone;
     });
 
@@ -3764,7 +3763,7 @@ PF.world = (() => {
     v.cell = { cx: 0, cy: 0 };
     sealPockets(v, v.spawn);
 
-    // ── Dwelling and workplace interiors ──
+    // Dwelling and workplace interiors
     // Until now a dwelling was a facade with nothing behind it, so a resident the
     // schedule sent home at night had nowhere to BE and "turned in" rendered as
     // hugging their own doorstep. Every dwelling and every live-work premises now
@@ -3772,7 +3771,7 @@ PF.world = (() => {
     // their own inside — the smith's child sleeps in the smithy by exactly the
     // same rules as any other family, because it is the same call.
     //
-    // None claims a World Maps row (spec §8): a building is ONE location and
+    // None claims a World Maps row: a building is ONE location and
     // these are rooms inside one, not destinations. Only a NAMED brief place is a
     // destination — and the locations route is additive with NO delete, so a row
     // written to a player's real map is permanent and the gate has to be right
@@ -3828,12 +3827,12 @@ PF.world = (() => {
       });
     }
 
-    // ── The cast ──
+    // The cast
     // Residents wander near their building (or the plaza if house-less).
     // Non-residents never bind to a dwelling; they anchor by standing to a
     // predictable rest spot: transient -> the inn (gathering interior), fringe ->
     // the wilds (else the settlement's outer margin), destitute -> the town's
-    // public center. See docs/brief-schema.md § Standing.
+    // public center. See the `standing` field in docs/brief-schema.md.
     const gatheringPlace = interiorPlaces.find((p) => p.kind === "gathering");
     const gatheringZoneId = gatheringPlace ? zoneIdForPlace(gatheringPlace) : null;
     const wildsZoneId = wildsPlaces.length ? zoneIdForPlace(wildsPlaces[0]) : null;
@@ -3853,8 +3852,8 @@ PF.world = (() => {
     // is more building inside the box than there used to be. That is lever 2.
     // Band phases spend their slack TOWARD the crossroad by design, so the lots
     // crowd the paving; centre the phases and this box comes back to the open
-    // ground the 0.15 one had. A look to be judged by eye, and it is on the
-    // deferred-verification list rather than tuned from here.
+    // ground the old centred one had. A look to be judged by eye rather than
+    // tuned from here.
     const plazaBox = () => {
       const cx = plaza.x + ((plaza.w - 1) >> 1);
       const cy = plaza.y + ((plaza.h - 1) >> 1);
@@ -3935,7 +3934,7 @@ PF.world = (() => {
     // trunk can land exactly at the zone center (scatterTrees reserves only the
     // arrival tiles), and stepNpcs vets only the tile it moves TO, so a solid
     // spawn renders the NPC inside the trunk until it happens to step off
-    // (review finding — seed 6 pins it). Deterministic outward ring scan over
+    // (seed 6 pins it). Deterministic outward ring scan over
     // the wander box; the zone's own spawn tile is the last resort.
     // `key` spreads NPCs that share a box (a household, the plaza) instead of
     // stacking them all on its center where only the top sprite is talkable.
@@ -4017,7 +4016,7 @@ PF.world = (() => {
       let home = null;
       // Households, the plaza and the inn are SHARED boxes, so spawn each NPC
       // at its own hashed tile inside the box; anyone stacked under another
-      // sprite can never be selected by talk-targeting (review finding).
+      // sprite can never be selected by talk-targeting.
       let spread = true;
       // Null until the resident branch finds the door they live behind; the
       // plaza is the fallback and stays the named cast's day box.
@@ -4245,7 +4244,7 @@ PF.world = (() => {
       });
     });
 
-    // ── LODGING (S3/P1): who rents a bed, and where ──────────────────────────
+    // LODGING: who rents a bed, and where
     // The settlement's gathering is the one building that OFFERS beds rather than
     // keeping them for its own people (interiorRoom carves `beds` and `homeBeds`
     // from different bands), so it is the one place a player with no home of their
@@ -4298,7 +4297,7 @@ PF.world = (() => {
       }
     }
 
-    // ── THE LOCATION HANDLE EACH ZONE ANSWERS TO (0.13 §2.2c) ────────────────
+    // THE LOCATION HANDLE EACH ZONE ANSWERS TO
     // A pack indexes its content by PLACE-KIND — "the gathering place", "the
     // wilds" — because zone ids mean nothing outside the brief that minted them
     // and zone NAMES mean nothing after a demotion, while every compiled world
@@ -4356,7 +4355,7 @@ PF.world = (() => {
       zones,
       startZone: "z1",
       bindings: newBindings(),
-      // Derived, never saved (S5 §Q3a). `minted` names the residents the brief
+      // Derived, never saved. `minted` names the residents the brief
       // did NOT. The severance itself keys off the complement of the brief's
       // cast rather than this list — a resident the OLD mint produced is in
       // neither — but the list is what a brief-less world falls back to, and it
@@ -4392,7 +4391,7 @@ PF.world = (() => {
   // the JOIN between the compiler and its consumers: 30-sim finds the register
   // row by this id, and the harness holds the tag to the promise that no brief
   // vocabulary contains it.
-  // THE TOWN PLANNER, handed out PURE (0.16 slice 4). The variety levers make
+  // THE TOWN PLANNER, handed out PURE. The variety levers make
   // claims about arithmetic — "every legal junction yields what the centred one
   // does", "every plaza shape paints the same number of tiles" — and a lane that
   // could only sample compiled worlds would be checking a consequence rather than

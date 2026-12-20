@@ -7,6 +7,7 @@ import { AdvancedGroup, Field, SettingsGroup } from "../../modules/settings/SlpS
 import { errorMessage } from "../../modules/settings/slp-backstage-format";
 import { useUpdateCreatorStrategy } from "./slp-creators-hooks";
 import { quietButton, selectClass } from "./slp-creator-classes";
+import { Select } from "../../../components/ui/Select";
 import { slpPageStyleLine, SlpPageStyleSuggest } from "./SlpPageStyleSuggest";
 
 const STYLES = ["homemade", "polished", "documentary", "theatrical"] as const;
@@ -105,24 +106,23 @@ export function SlurpCreatorStrategyGroup({ creator }: { creator: SlpCreatorMana
             defaultValue: "How this Creator makes pictures: cameras, effort, and whether they show the work.",
           })}
         >
-          <select
+          <Select
+            label={t("ui.slurp.settings.creators.strategy.styleLabel", { defaultValue: "Production style" })}
             className={selectClass}
             disabled={update.isPending}
             value={saved?.style ?? ""}
-            onChange={(event) => save({ accountId: creator.id, style: (event.target.value || null) as Style | null })}
-          >
-            <option value="">
-              {t("ui.slurp.settings.creators.strategy.styleAuto", {
-                defaultValue: "Automatic ({{style}})",
-                style: styleName(effective.style),
-              })}
-            </option>
-            {STYLES.map((style) => (
-              <option key={style} value={style}>
-                {styleName(style)}
-              </option>
-            ))}
-          </select>
+            onChange={(style) => save({ accountId: creator.id, style: (style || null) as Style | null })}
+            options={[
+              {
+                value: "",
+                label: t("ui.slurp.settings.creators.strategy.styleAuto", {
+                  defaultValue: "Automatic ({{style}})",
+                  style: styleName(effective.style),
+                }),
+              },
+              ...STYLES.map((style) => ({ value: style, label: styleName(style) })),
+            ]}
+          />
         </Field>
         {rate(
           "skipRate",

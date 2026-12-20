@@ -11,6 +11,7 @@ import {
 } from "../../../../../shared/src/slp/slp-fan-types.js";
 import { api } from "../../../lib/api-client";
 import { Field, NumberSetting, SectionTitle, SettingsGroup, Toggle } from "../../modules/settings/SlpSettingsControls";
+import { Select } from "../../../components/ui/Select";
 import { SlpTextAssist, type SlpTextAssistRun } from "../assist/slp-assist-contract";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 
@@ -131,7 +132,7 @@ export function SlurpFanTypesSettings({
     const original = slurpFanTypesDefault().find((type) => type.id === selected.id);
     if (original && (await onSave(replace(original)))) setDraft(clone(original));
   };
-  // The fan type's own writer (R1-107), behind the shared assist: Write from the name, archetype,
+  // The fan type's own writer, behind the shared assist: Write from the name, archetype,
   // traits and tone, or Improve the voice as it stands, with the player's note.
   const draftVoice: SlpTextAssistRun = async ({ mode, note }) => {
     if (!draft) return "";
@@ -151,7 +152,7 @@ export function SlurpFanTypesSettings({
     try {
       setPreview(await api.get<RebalancePreview>("/slurp2/fan-types/rebalance/preview"));
     } catch (error) {
-      // Failures used to vanish without a word (R1-141).
+      // Failures used to vanish without a word.
       toast.error(
         errorMessage(
           error,
@@ -301,19 +302,15 @@ export function SlurpFanTypesSettings({
                 />
               </Field>
               <Field label={t("ui.slurp.settings.fanTypes.archetype", { defaultValue: "Engine archetype" })}>
-                <select
+                <Select
+                  label={t("ui.slurp.settings.fanTypes.archetype", { defaultValue: "Engine archetype" })}
                   className={input}
                   value={draft.engineArchetype}
-                  onChange={(event) => set("engineArchetype", event.target.value as SlurpFanType["engineArchetype"])}
-                >
-                  {(
+                  onChange={(value) => set("engineArchetype", value)}
+                  options={(
                     ["ordinary", "eccentric", "crossFandom", "raider", "organicDiscovery", "freeResource"] as const
-                  ).map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
+                  ).map((value) => ({ value, label: value }))}
+                />
               </Field>
               <Field label={t("ui.slurp.settings.fanTypes.shareWeight", { defaultValue: "Population weight" })}>
                 <NumberSetting
@@ -325,20 +322,23 @@ export function SlurpFanTypesSettings({
                 />
               </Field>
               <Field label={t("ui.slurp.settings.fanTypes.tone", { defaultValue: "Tone override" })}>
-                <select
+                <Select
+                  label={t("ui.slurp.settings.fanTypes.tone", { defaultValue: "Tone override" })}
                   className={input}
                   value={draft.tone ?? ""}
-                  onChange={(event) => set("tone", event.target.value || undefined)}
-                >
-                  <option value="">
-                    {t("ui.slurp.settings.fanTypes.crowdTone", {
-                      tone: t(`ui.slurp.settings.audience.tone.${crowdTone}`),
-                    })}
-                  </option>
-                  <option value="warm">{t("ui.slurp.settings.audience.tone.warm")}</option>
-                  <option value="mixed">{t("ui.slurp.settings.audience.tone.mixed")}</option>
-                  <option value="unfiltered">{t("ui.slurp.settings.audience.tone.unfiltered")}</option>
-                </select>
+                  onChange={(value) => set("tone", value || undefined)}
+                  options={[
+                    {
+                      value: "",
+                      label: t("ui.slurp.settings.fanTypes.crowdTone", {
+                        tone: t(`ui.slurp.settings.audience.tone.${crowdTone}`),
+                      }),
+                    },
+                    { value: "warm", label: t("ui.slurp.settings.audience.tone.warm") },
+                    { value: "mixed", label: t("ui.slurp.settings.audience.tone.mixed") },
+                    { value: "unfiltered", label: t("ui.slurp.settings.audience.tone.unfiltered") },
+                  ]}
+                />
               </Field>
             </div>
             <Field

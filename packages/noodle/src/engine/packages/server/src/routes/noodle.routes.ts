@@ -1,5 +1,11 @@
-import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import type { DB } from "../db/connection.js";
+import {
+  hostFeatureErrorBody,
+  isHostFeatureUnavailableError,
+  type HostResponseRoute,
+  type HostWebRoute,
+} from "../lib/host-runtime.js";
 import { createNoodleStorage } from "../services/storage/noodle.storage.js";
 import { createCharactersStorage } from "../lib/host-characters-storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -17,7 +23,7 @@ import {
   mentionedAccountMetadata,
   mentionedCharacterAccounts,
   noodleDigestAccountLabel,
-  parseRecord,
+  parseNestedRecord,
   resolvePersonaAccount,
 } from "../services/noodle/noodle-public-support.js";
 import { isDirectlyInvitedNoodleCharacter } from "../services/noodle/noodle-invited-post-draft-access.js";
@@ -62,74 +68,142 @@ const noodleRescheduleRefreshSchema = z.object({
   time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u, "Use a 24-hour time in HH:mm format."),
 });
 
-export async function noodleRoutes(app: FastifyInstance) {
-  const noodle = createNoodleStorage(app.db);
-  const characters = createCharactersStorage(app.db);
-  const connections = createConnectionsStorage(app.db);
-  const publicGeneration = createPublicNoodleGenerationService(app.db);
-  const publicImages = createPublicNoodleImagesService(app.db);
+/** A request as the handlers read it: the body parsed as JSON, and the query, path parameters and headers as records. */
+type NoodleRequest = {
+  body: unknown;
+  query: Record<string, string>;
+  params: Record<string, string>;
+  headers: Record<string, string>;
+};
 
-  app.get("/", async () => bootstrapVisibleNoodle(noodle, characters));
-  app.get("/refresh-indicator", async () => {
+/** An error answer. A handler returns it; any other value a handler returns is sent as JSON. */
+const fail = (status: number, body: unknown) => Response.json(body, { status });
+
+/**
+ * The body as Fastify gave it to the handlers: JSON parsed, other text as it is, nothing as undefined. A JSON body that
+ * does not parse is a 400, as Fastify answered before the handler ran.
+ */
+async function readBody(request: Request): Promise<unknown> {
+  const text = await request.text();
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    const isJson = /^application\/(?:[\w.-]+\+)?json\b/iu.test(request.headers.get("content-type") ?? "");
+    return isJson ? fail(400, { error: "Invalid JSON body" }) : text;
+  }
+}
+
+/** Whether a body is a JSON object, as the settings routes need. */
+const isObjectBody = (body: unknown): body is Record<string, unknown> =>
+  typeof body === "object" && body !== null && !Array.isArray(body);
+
+/**
+ * Collects routes for api.registerRoutes (Capability API 1.866). Every handler answers with a Response, so the refresh
+ * scheduler can call one. A missing host member answers HTTP 501, as the Fastify routes did.
+ */
+function createRouter() {
+  const routes: HostResponseRoute[] = [];
+  const add =
+    (method: HostWebRoute["method"]) => (path: string, handler: (request: NoodleRequest) => Promise<unknown>) => {
+      routes.push({
+        method,
+        path,
+        async handler(request, { params }) {
+          try {
+            const body = await readBody(request);
+            if (body instanceof Response) return body;
+            const answer = await handler({
+              body,
+              query: Object.fromEntries(new URL(request.url).searchParams),
+              params,
+              headers: Object.fromEntries(request.headers),
+            });
+            if (answer instanceof Response) return answer;
+            // Fastify answered undefined with an empty 200.
+            return answer === undefined ? new Response(null) : Response.json(answer);
+          } catch (error) {
+            if (isHostFeatureUnavailableError(error)) return fail(501, hostFeatureErrorBody(error));
+            throw error;
+          }
+        },
+      });
+    };
+  return { routes, get: add("GET"), post: add("POST"), put: add("PUT"), patch: add("PATCH"), delete: add("DELETE") };
+}
+
+/** Noodle's routes, which the server entry registers under /api/noodle. */
+export function noodleRoutes(db: DB): HostResponseRoute[] {
+  const router = createRouter();
+  const noodle = createNoodleStorage(db);
+  const characters = createCharactersStorage(db);
+  const connections = createConnectionsStorage(db);
+  const publicGeneration = createPublicNoodleGenerationService(db);
+  const publicImages = createPublicNoodleImagesService(db);
+
+  router.get("/", async () => bootstrapVisibleNoodle(noodle, characters));
+  router.get("/refresh-indicator", async () => {
     const [latest] = await noodle.listRefreshRuns({ status: "completed", limit: 1 });
     return { marker: latest ? `${latest.id}:${latest.updatedAt}` : null };
   });
-  app.get("/memory-status", async () => ({ status: getNoodleMemoryStatus() }));
-  app.put("/settings", async (request) => noodle.updateSettings(request.body as Record<string, unknown>));
-  app.post("/data/cleanup-unused", async () => {
+  router.get("/memory-status", async () => ({ status: getNoodleMemoryStatus() }));
+  router.put("/settings", async (request) =>
+    isObjectBody(request.body) ? noodle.updateSettings(request.body) : fail(400, { error: "Expected a JSON object" }),
+  );
+  router.post("/data/cleanup-unused", async () => {
     const [charactersList, personas] = await Promise.all([characters.list(), characters.listPersonas()]);
     return noodle.cleanupUnusedData({
       characterIds: new Set(charactersList.map((character) => character.id)),
       personaIds: new Set(personas.map((persona) => persona.id)),
     });
   });
-  app.delete("/data", async (request, reply) => {
+  router.delete("/data", async (request) => {
     const parsed = z.object({ confirmation: z.literal("DELETE") }).safeParse(request.query);
-    if (!parsed.success) return reply.code(400).send({ error: "Type DELETE to confirm removal of all Noodle data." });
+    if (!parsed.success) return fail(400, { error: "Type DELETE to confirm removal of all Noodle data." });
     return noodle.deleteAllData();
   });
-  app.post("/ambient-profiles/reroll", async (request, reply) => {
+  router.post("/ambient-profiles/reroll", async (request) => {
     const { rerollAmbientNoodleProfiles } =
       await import("../services/noodle/noodle-ambient-profile-generation.service.js");
     const { createConnectionsStorage } = await import("../services/storage/connections.storage.js");
     const settings = await noodle.getSettings();
     const connectionId = String((settings as { generationConnectionId?: unknown }).generationConnectionId ?? "");
-    const connection = connectionId ? await createConnectionsStorage(app.db).getWithKey(connectionId) : null;
-    if (!connection) return reply.code(400).send({ error: "Select a Noodle generation connection first." });
+    const connection = connectionId ? await createConnectionsStorage(db).getWithKey(connectionId) : null;
+    if (!connection) return fail(400, { error: "Select a Noodle generation connection first." });
     const accountIds = (request.body as { accountIds?: string[] }).accountIds ?? [];
     const accounts = (await Promise.all(accountIds.map((id) => noodle.getAccountById(id)))).filter(
       (account): account is NonNullable<typeof account> => Boolean(account),
     );
     return rerollAmbientNoodleProfiles({
-      db: app.db,
+      db,
       noodle,
       accounts,
       connection,
       debugMode: Boolean((request.body as { debugMode?: boolean }).debugMode),
     });
   });
-  app.put("/refresh-schedule", async (request, reply) => {
+  router.put("/refresh-schedule", async (request) => {
     const parsed = noodleRescheduleRefreshSchema.safeParse(request.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    if (!parsed.success) return fail(400, { error: parsed.error.flatten() });
     try {
       return await noodle.rescheduleRefreshSchedule(parsed.data);
     } catch (error) {
-      return reply.code(400).send({ error: getErrorMessage(error) });
+      return fail(400, { error: getErrorMessage(error) });
     }
   });
-  app.get("/accounts", async () => noodle.listAccounts());
-  app.get("/accounts/:id", async (request, reply) => {
-    const account = await noodle.getAccountById((request.params as { id: string }).id);
-    return account ?? reply.code(404).send({ error: "Noodle account not found" });
+  router.get("/accounts", async () => noodle.listAccounts());
+  router.get("/accounts/:id", async (request) => {
+    const account = await noodle.getAccountById(request.params.id);
+    return account ?? fail(404, { error: "Noodle account not found" });
   });
-  app.get("/viewer", async (request, reply) => {
+  router.get("/viewer", async (request) => {
     const parsed = accountQuery.safeParse(request.query);
-    if (!parsed.success) return reply.code(400).send({ error: "accountId is required" });
+    if (!parsed.success) return fail(400, { error: "accountId is required" });
     const account = await noodle.getAccountById(parsed.data.accountId);
-    return account ?? reply.code(404).send({ error: "Noodle account not found" });
+    return account ?? fail(404, { error: "Noodle account not found" });
   });
-  app.get("/posts", async (request) => noodle.listPosts(request.query as { limit?: number; since?: string }));
-  app.get("/feed", async (request) =>
+  router.get("/posts", async (request) => noodle.listPosts(request.query as { limit?: number; since?: string }));
+  router.get("/feed", async (request) =>
     noodle.listPostPage(
       request.query as {
         limit?: number;
@@ -140,27 +214,27 @@ export async function noodleRoutes(app: FastifyInstance) {
       },
     ),
   );
-  app.get("/posts/:id", async (request, reply) => {
-    const post = await noodle.getPostById((request.params as { id: string }).id);
-    if (!post) return reply.code(404).send({ error: "Noodle post not found" });
+  router.get("/posts/:id", async (request) => {
+    const post = await noodle.getPostById(request.params.id);
+    if (!post) return fail(404, { error: "Noodle post not found" });
     return { post, interactions: await noodle.listInteractions([post.id]) };
   });
-  app.get("/notifications", async (request) =>
+  router.get("/notifications", async (request) =>
     noodle.listNotificationData((request.query as { handle?: string }).handle),
   );
-  app.post("/posts", async (req, reply) => {
+  router.post("/posts", async (req) => {
     if (req.body && typeof req.body === "object" && "title" in req.body) {
-      return reply.code(400).send({ error: "Public Noodle posts do not support titles." });
+      return fail(400, { error: "Public Noodle posts do not support titles." });
     }
     const parsed = noodleCreatePostSchema.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    if (!parsed.success) return fail(400, { error: parsed.error.flatten() });
     let account = await noodle.getAccountByEntity(parsed.data.authorKind, parsed.data.authorEntityId);
     if (!account && parsed.data.authorKind === "persona") {
       account = await resolvePersonaAccount(noodle, characters, parsed.data.authorEntityId);
     }
-    if (!account) return reply.code(404).send({ error: "Noodle account not found" });
+    if (!account) return fail(404, { error: "Noodle account not found" });
     if (parsed.data.authorKind === "character" && !isDirectlyInvitedNoodleCharacter(account))
-      return reply.code(403).send({ error: "Only directly invited characters can post publicly." });
+      return fail(403, { error: "Only directly invited characters can post publicly." });
     const mentionedAccounts = mentionedCharacterAccounts(await noodle.listAccounts(), parsed.data.content);
     const poll = parsed.data.poll ? createNoodlePoll(parsed.data.poll) : null;
     const post = await noodle.createPost({
@@ -177,7 +251,7 @@ export async function noodleRoutes(app: FastifyInstance) {
         ...(parsed.data.imageCrop ? { imageCrop: parsed.data.imageCrop } : {}),
       },
     });
-    if (!post) return reply.code(404).send({ error: "Noodle author not found" });
+    if (!post) return fail(404, { error: "Noodle author not found" });
     const digest = await noodle.createDigest({
       accountIds: [account.id, ...mentionedAccounts.map((mentioned) => mentioned.id)],
       content: `${noodleDigestAccountLabel(account)} posted on Noodle: ${post.content}`,
@@ -185,15 +259,15 @@ export async function noodleRoutes(app: FastifyInstance) {
     });
     return (await noodle.updatePostMedia(post.id, { metadata: { activityDigestId: digest.id } })) ?? post;
   });
-  app.patch("/posts/:id", async (req, reply) => {
-    const { id } = req.params as { id: string };
+  router.patch("/posts/:id", async (req) => {
+    const { id } = req.params;
     if (req.body && typeof req.body === "object" && "title" in req.body) {
-      return reply.code(400).send({ error: "Public Noodle posts do not support titles." });
+      return fail(400, { error: "Public Noodle posts do not support titles." });
     }
     const parsed = noodlePostUpdateSchema.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    if (!parsed.success) return fail(400, { error: parsed.error.flatten() });
     const existing = await noodle.getPostById(id);
-    if (!existing) return reply.code(404).send({ error: "Noodle post not found" });
+    if (!existing) return fail(404, { error: "Noodle post not found" });
     const nextContent = parsed.data.content === undefined ? existing.content : parsed.data.content;
     const nextPoll =
       parsed.data.poll === undefined
@@ -202,10 +276,10 @@ export async function noodleRoutes(app: FastifyInstance) {
           ? createNoodlePoll(parsed.data.poll)
           : null;
     if (!nextContent.trim() && !nextPoll) {
-      return reply.code(400).send({ error: "Posts need a body or poll." });
+      return fail(400, { error: "Posts need a body or poll." });
     }
     let post = await noodle.updatePost(id, parsed.data);
-    if (!post) return reply.code(404).send({ error: "Noodle post not found" });
+    if (!post) return fail(404, { error: "Noodle post not found" });
     if (parsed.data.content !== undefined || parsed.data.poll !== undefined) {
       const mentionedAccounts = mentionedCharacterAccounts(await noodle.listAccounts(), post.content);
       post = (await noodle.updatePostMedia(post.id, { metadata: mentionedAccountMetadata(mentionedAccounts) })) ?? post;
@@ -222,26 +296,26 @@ export async function noodleRoutes(app: FastifyInstance) {
     }
     return post;
   });
-  app.delete("/posts/:id", async (req, reply) => {
-    const deleted = await noodle.deletePost((req.params as { id: string }).id);
-    if (!deleted) return reply.code(404).send({ error: "Noodle post not found" });
+  router.delete("/posts/:id", async (req) => {
+    const deleted = await noodle.deletePost(req.params.id);
+    if (!deleted) return fail(404, { error: "Noodle post not found" });
     return deleted;
   });
-  app.post("/posts/:id/interactions", async (req, reply) => {
-    const { id } = req.params as { id: string };
+  router.post("/posts/:id/interactions", async (req) => {
+    const { id } = req.params;
     const parsed = noodleCreateInteractionSchema.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    if (!parsed.success) return fail(400, { error: parsed.error.flatten() });
     let actor = await noodle.getAccountByEntity(parsed.data.actorKind, parsed.data.actorEntityId);
     if (!actor && parsed.data.actorKind === "persona") {
       actor = await resolvePersonaAccount(noodle, characters, parsed.data.actorEntityId);
     }
-    if (!actor) return reply.code(404).send({ error: "Noodle actor not found" });
+    if (!actor) return fail(404, { error: "Noodle actor not found" });
     const post = await noodle.getPostById(id);
-    if (!post) return reply.code(404).send({ error: "Noodle post not found" });
+    if (!post) return fail(404, { error: "Noodle post not found" });
     if (parsed.data.type === "vote") {
       const poll = readNoodlePollFromMetadata(post.metadata);
       if (!poll || !poll.options.some((option) => option.id === parsed.data.content?.trim())) {
-        return reply.code(400).send({ error: "Choose a valid option from this poll." });
+        return fail(400, { error: "Choose a valid option from this poll." });
       }
     }
     const interaction = await noodle.createInteraction(id, {
@@ -251,7 +325,7 @@ export async function noodleRoutes(app: FastifyInstance) {
       imageUrl: parsed.data.imageUrl ?? null,
       parentInteractionId: parsed.data.parentInteractionId ?? null,
     });
-    if (!interaction) return reply.code(400).send({ error: "Could not add that Noodle interaction." });
+    if (!interaction) return fail(400, { error: "Could not add that Noodle interaction." });
     if (parsed.data.type !== "like") {
       const directReplyTarget = parsed.data.parentInteractionId
         ? await noodle.getInteractionById(parsed.data.parentInteractionId)
@@ -276,47 +350,47 @@ export async function noodleRoutes(app: FastifyInstance) {
     }
     return interaction;
   });
-  app.delete("/posts/:id/interactions", async (req, reply) => {
-    const { id } = req.params as { id: string };
+  router.delete("/posts/:id/interactions", async (req) => {
+    const { id } = req.params;
     const parsed = noodleRemoveInteractionSchema.safeParse(req.query);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    if (!parsed.success) return fail(400, { error: parsed.error.flatten() });
     let actor = await noodle.getAccountByEntity(parsed.data.actorKind, parsed.data.actorEntityId);
     if (!actor && parsed.data.actorKind === "persona") {
       actor = await resolvePersonaAccount(noodle, characters, parsed.data.actorEntityId);
     }
-    if (!actor) return reply.code(404).send({ error: "Noodle actor not found" });
+    if (!actor) return fail(404, { error: "Noodle actor not found" });
     const interaction = await noodle.deleteInteraction(id, {
       actorAccountId: actor.id,
       type: parsed.data.type,
       parentInteractionId: parsed.data.parentInteractionId ?? null,
     });
-    if (!interaction) return reply.code(404).send({ error: "Noodle interaction not found" });
+    if (!interaction) return fail(404, { error: "Noodle interaction not found" });
     return interaction;
   });
-  app.patch("/posts/:postId/interactions/:interactionId", async (req, reply) => {
-    const { postId, interactionId } = req.params as { postId: string; interactionId: string };
+  router.patch("/posts/:postId/interactions/:interactionId", async (req) => {
+    const { postId, interactionId } = req.params;
     const parsed = noodleInteractionUpdateSchema.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    if (!parsed.success) return fail(400, { error: parsed.error.flatten() });
     const interaction = await noodle.getInteractionById(interactionId);
     if (!interaction || interaction.postId !== postId) {
-      return reply.code(404).send({ error: "Noodle comment not found" });
+      return fail(404, { error: "Noodle comment not found" });
     }
     await ensurePersonaAccounts(noodle, characters);
     const persona = await noodle.getAccountByEntity("persona", parsed.data.personaId);
-    if (!persona) return reply.code(404).send({ error: "Noodle persona not found" });
+    if (!persona) return fail(404, { error: "Noodle persona not found" });
     const interactionActor = await noodle.getAccountById(interaction.actorAccountId);
     const actorKind = interactionActor?.kind ?? interaction.actorSnapshot?.kind;
     if (
       interaction.type !== "reply" ||
       !canManageNoodleReply({ actorKind, actorAccountId: interaction.actorAccountId, personaAccountId: persona.id })
     ) {
-      return reply.code(403).send({ error: "You can only edit comments from this persona or a character." });
+      return fail(403, { error: "You can only edit comments from this persona or a character." });
     }
     const content = parsed.data.content === undefined ? interaction.content : parsed.data.content?.trim() || null;
     const imageUrl = parsed.data.imageUrl === undefined ? interaction.imageUrl : parsed.data.imageUrl?.trim() || null;
-    if (!content && !imageUrl) return reply.code(400).send({ error: "Comments need text or an image." });
+    if (!content && !imageUrl) return fail(400, { error: "Comments need text or an image." });
     const updated = await noodle.updateInteraction(interactionId, { content, imageUrl });
-    if (!updated) return reply.code(404).send({ error: "Noodle comment not found" });
+    if (!updated) return fail(404, { error: "Noodle comment not found" });
     const [post, accounts] = await Promise.all([noodle.getPostById(postId), noodle.listAccounts()]);
     if (post && interactionActor) {
       const directReplyTarget = updated.parentInteractionId
@@ -343,73 +417,72 @@ export async function noodleRoutes(app: FastifyInstance) {
     }
     return updated;
   });
-  app.delete("/posts/:postId/interactions/:interactionId", async (req, reply) => {
-    const { postId, interactionId } = req.params as { postId: string; interactionId: string };
+  router.delete("/posts/:postId/interactions/:interactionId", async (req) => {
+    const { postId, interactionId } = req.params;
     const parsed = noodleInteractionOwnerSchema.safeParse(req.query);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    if (!parsed.success) return fail(400, { error: parsed.error.flatten() });
     const interaction = await noodle.getInteractionById(interactionId);
     if (!interaction || interaction.postId !== postId) {
-      return reply.code(404).send({ error: "Noodle comment not found" });
+      return fail(404, { error: "Noodle comment not found" });
     }
     await ensurePersonaAccounts(noodle, characters);
     const persona = await noodle.getAccountByEntity("persona", parsed.data.personaId);
-    if (!persona) return reply.code(404).send({ error: "Noodle persona not found" });
+    if (!persona) return fail(404, { error: "Noodle persona not found" });
     const interactionActor = await noodle.getAccountById(interaction.actorAccountId);
     const actorKind = interactionActor?.kind ?? interaction.actorSnapshot?.kind;
     if (
       interaction.type !== "reply" ||
       !canManageNoodleReply({ actorKind, actorAccountId: interaction.actorAccountId, personaAccountId: persona.id })
     ) {
-      return reply.code(403).send({ error: "You can only delete comments from this persona or a character." });
+      return fail(403, { error: "You can only delete comments from this persona or a character." });
     }
     const deleted = await noodle.deleteInteractionById(interactionId);
-    if (deleted.length === 0) return reply.code(404).send({ error: "Noodle comment not found" });
+    if (deleted.length === 0) return fail(404, { error: "Noodle comment not found" });
     return deleted;
   });
-  app.patch("/accounts/:id/follows/:targetAccountId", async (request) =>
+  router.patch("/accounts/:id/follows/:targetAccountId", async (request) =>
     noodle.updateAccountFollow(
-      (request.params as { id: string; targetAccountId: string }).id,
-      (request.params as { id: string; targetAccountId: string }).targetAccountId,
+      request.params.id,
+      request.params.targetAccountId,
       request.body as Parameters<typeof noodle.updateAccountFollow>[2],
     ),
   );
-  app.put("/accounts/:id/profile", async (request, reply) => {
-    const account = await noodle.getAccountById((request.params as { id: string }).id);
-    if (!account) return reply.code(404).send({ error: "Noodle account not found" });
-    if (!request.body || typeof request.body !== "object" || Array.isArray(request.body)) {
-      return reply.code(400).send({ error: "Noodle profile body must be an object" });
-    }
-    const body = request.body as Record<string, unknown>;
+  router.put("/accounts/:id/profile", async (request) => {
+    const account = await noodle.getAccountById(request.params.id);
+    if (!account) return fail(404, { error: "Noodle account not found" });
+    if (!isObjectBody(request.body)) return fail(400, { error: "Noodle profile body must be an object" });
+    const body = request.body;
     // A person editing identity here outranks the card: mark the profile so the bootstrap
     // identity sync stops writing the character card's name and avatar back over it.
     const editsIdentity = ["avatarUrl", "displayName", "bio", "handle"].some((field) => field in body);
-    return noodle.updateAccountProfile((request.params as { id: string }).id, {
+    return noodle.updateAccountProfile(request.params.id, {
       ...body,
       ...(editsIdentity && {
         profile: { ...((body.profile as Record<string, unknown>) ?? {}), profileManuallyEdited: true },
       }),
     });
   });
-  app.patch("/accounts/:id/settings", async (request, reply) => {
-    const account = await noodle.getAccountById((request.params as { id: string }).id);
-    if (!account) return reply.code(404).send({ error: "Noodle account not found" });
-    return noodle.patchAccountSettings((request.params as { id: string }).id, request.body as Record<string, unknown>);
+  router.patch("/accounts/:id/settings", async (request) => {
+    const account = await noodle.getAccountById(request.params.id);
+    if (!account) return fail(404, { error: "Noodle account not found" });
+    if (!isObjectBody(request.body)) return fail(400, { error: "Expected a JSON object" });
+    return noodle.patchAccountSettings(request.params.id, request.body);
   });
-  app.post("/invites", async (request, reply) => {
+  router.post("/invites", async (request) => {
     const characterId = String((request.body as { characterId?: unknown }).characterId ?? "");
     const character = await characters.getById(characterId);
-    if (!character) return reply.code(404).send({ error: "Character not found" });
+    if (!character) return fail(404, { error: "Character not found" });
     return noodle.upsertAccountFromProfile({
       kind: "character",
       entityId: character.id,
       displayName: characterNameFromRow(character),
       avatarUrl: character.avatarPath ?? null,
       avatarCrop: characterAvatarCrop(character),
-      bio: String(parseRecord(character.data).description ?? ""),
+      bio: String(parseNestedRecord(character.data).description ?? ""),
       invited: true,
     });
   });
-  app.post("/invites/bulk", async (request) => {
+  router.post("/invites/bulk", async (request) => {
     const ids = (request.body as { characterIds?: string[] }).characterIds ?? [];
     return Promise.all(
       (await Promise.all(ids.map((id) => characters.getById(id)))).filter(Boolean).map((character) => {
@@ -419,13 +492,13 @@ export async function noodleRoutes(app: FastifyInstance) {
           displayName: characterNameFromRow(character!),
           avatarUrl: character!.avatarPath ?? null,
           avatarCrop: characterAvatarCrop(character!),
-          bio: String(parseRecord(character!.data).description ?? ""),
+          bio: String(parseNestedRecord(character!.data).description ?? ""),
           invited: true,
         });
       }),
     );
   });
-  app.delete("/invites", async () => {
+  router.delete("/invites", async () => {
     await Promise.all(
       (await noodle.listAccounts())
         .filter((account) => account.kind === "character")
@@ -433,38 +506,35 @@ export async function noodleRoutes(app: FastifyInstance) {
     );
     return bootstrapVisibleNoodle(noodle, characters);
   });
-  app.delete("/invites/:characterId", async (request, reply) => {
-    const account = await noodle.getAccountByEntity(
-      "character",
-      (request.params as { characterId: string }).characterId,
-    );
-    if (!account) return reply.code(404).send({ error: "Noodle character account not found" });
+  router.delete("/invites/:characterId", async (request) => {
+    const account = await noodle.getAccountByEntity("character", request.params.characterId);
+    if (!account) return fail(404, { error: "Noodle character account not found" });
     return noodle.updateAccountProfile(account.id, { invited: false });
   });
-  app.delete("/timeline", async () => {
+  router.delete("/timeline", async () => {
     await noodle.resetTimeline();
     return bootstrapVisibleNoodle(noodle, characters);
   });
-  app.post("/refresh/images", async (request, reply) => {
+  router.post("/refresh/images", async (request) => {
     const parsed = noodleImagePromptConfirmationSchema.safeParse(request.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    if (!parsed.success) return fail(400, { error: parsed.error.flatten() });
     const result = await publicImages.generateReviewedImages({
       prompts: parsed.data.prompts,
       debugMode: parsed.data.debugMode === true,
     });
-    if (!result.ok) return reply.code(400).send({ error: result.message });
+    if (!result.ok) return fail(400, { error: result.message });
     return result.bootstrap;
   });
-  app.post("/refresh", async (request, reply) => {
+  router.post("/refresh", async (request) => {
     const parsed = noodleGenerationRequestSchema.safeParse(request.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
+    if (!parsed.success) return fail(400, { error: parsed.error.flatten() });
     const operation = await tryNoodleOperation("public-refresh", async () => {
       try {
         const settings = await noodle.getSettings();
         const connectionId = parsed.data.connectionId ?? String(settings.generationConnectionId ?? "");
-        if (!connectionId) return reply.code(400).send({ error: "Select a Noodle generation connection first." });
+        if (!connectionId) return fail(400, { error: "Select a Noodle generation connection first." });
         const connection = await connections.getWithKey(connectionId);
-        if (!connection) return reply.code(404).send({ error: "Noodle generation connection not found" });
+        if (!connection) return fail(404, { error: "Noodle generation connection not found" });
         const imageCaptioning = await resolveImageCaptioningRuntime({
           chatMeta: settings.imageCaptioningUseConnectionDefault
             ? {}
@@ -482,7 +552,7 @@ export async function noodleRoutes(app: FastifyInstance) {
             : await connections.getDefaultForImageGeneration()
           : null;
         if (settings.enableImagePrompts && !imageConnection) {
-          return reply.code(400).send({ error: "Select a Noodle image generation connection first." });
+          return fail(400, { error: "Select a Noodle image generation connection first." });
         }
         const generated = await publicGeneration.generate({
           connection,
@@ -495,18 +565,17 @@ export async function noodleRoutes(app: FastifyInstance) {
           reviewImagePromptsBeforeSend: parsed.data.reviewImagePromptsBeforeSend === true,
           admissionMode: admissionModeForRequest(request.headers),
         });
-        if (!generated.ok) return reply.code(400).send({ error: generated.error });
+        if (!generated.ok) return fail(400, { error: generated.error });
         return generated.result;
       } catch (error) {
-        if (isConnectionAdmissionFailure(error)) return reply.code(409).send({ error: getErrorMessage(error) });
-        return reply.code(500).send({ error: getErrorMessage(error) });
+        if (isConnectionAdmissionFailure(error)) return fail(409, { error: getErrorMessage(error) });
+        return fail(500, { error: getErrorMessage(error) });
       }
     });
     if (!operation.acquired) {
-      return reply
-        .code(409)
-        .send({ error: "A Noodle timeline refresh is already running. Please wait for it to finish." });
+      return fail(409, { error: "A Noodle timeline refresh is already running. Please wait for it to finish." });
     }
     return operation.value;
   });
+  return router.routes;
 }

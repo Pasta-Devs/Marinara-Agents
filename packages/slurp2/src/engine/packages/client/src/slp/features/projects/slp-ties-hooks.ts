@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { api } from "../../../lib/api-client";
 import { slpKeys } from "../../base/state/slp-query-keys";
 
@@ -27,7 +28,7 @@ export type SlurpTiesCollab = {
   answeredAt: string | null;
   postId: string | null;
   decline: "busy" | "offBrand" | "noCollabs" | "noAnswer" | "player" | null;
-  /** Announced (U): the joint post drops at `dropAt`. */
+  /** Announced: the joint post drops at `dropAt`. */
   announcedAt?: string | null;
   dropAt?: string | null;
   /** Planned in their DMs as a spicy shoot together. */
@@ -61,9 +62,9 @@ export type SlurpTiesDeal = {
   owesPost?: boolean;
   /** The player marked the owed post as posted. */
   markedAt?: string | null;
-  /** An open offer: the brand's ad banner (Q), or its feed picture for an older ad. */
+  /** An open offer: the brand's ad banner, or its feed picture for an older ad. */
   bannerUrl?: string | null;
-  /** The brand's logo (R). */
+  /** The brand's logo. */
   logoUrl?: string | null;
 };
 export type SlurpTiesCoupleStage = "sparks" | "dating" | "together" | "rocky" | "split";
@@ -71,7 +72,7 @@ export type SlurpTiesCouple = {
   id: string;
   aId: string;
   bId: string;
-  /** Polyamory (0.3.5): more partners. */
+  /** Polyamory: more partners. */
   moreIds?: string[];
   origin: "card" | "world" | "player" | "storyline";
   stage: SlurpTiesCoupleStage;
@@ -135,10 +136,11 @@ export function useSlurpTies(personaId: string | null) {
 
 /**
  * Every change answers with the whole view, which replaces the cached copy. A change that is also a
- * Stir play (0.3.11: couples, bonds, collabs, rivalries) runs through the one runner instead of a side
+ * Stir play (couples, bonds, collabs, rivalries) runs through the one runner instead of a side
  * route, so it lands in Recent plays with Undo, whichever screen started it.
  */
 export function useSlurpTiesMutations(personaId: string) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const store = (view: SlurpTiesView) => qc.setQueryData(key(personaId), view);
   const post = (path: string, body: Record<string, unknown> = {}) =>
@@ -150,7 +152,7 @@ export function useSlurpTiesMutations(personaId: string) {
       personaId,
     });
     const failed = answer.results.find((result) => !result.ok);
-    if (failed) throw new Error(failed.error ?? "That did not work.");
+    if (failed) throw new Error(failed.error ?? t("ui.slurp.ties.playFailed", { defaultValue: "That did not work." }));
     return answer;
   };
   // A play can touch any read (ties, Stir, profiles, the feed), so they all refresh.

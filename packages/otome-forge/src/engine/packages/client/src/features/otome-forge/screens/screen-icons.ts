@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: each screen's icon (apart from screens.ts, so its pure rules load without the icon library)
-// ──────────────────────────────────────────────
+// Otome Hearth: each screen's icon (apart from screens.ts, so its pure rules load without the icon library)
 import {
   BookHeart,
   BookLock,
@@ -9,6 +7,8 @@ import {
   CalendarHeart,
   Camera,
   Cat,
+  CircleDot,
+  DoorOpen,
   Eye,
   Gem,
   Heart,
@@ -33,6 +33,7 @@ export const SCREEN_ICONS: Record<ScreenId, LucideIcon> = {
   forge: Gem,
   bible: BookLock,
   home: House,
+  hearth: DoorOpen,
   story: BookHeart,
   reader: BookOpen,
   dates: CalendarHeart,
@@ -43,6 +44,7 @@ export const SCREEN_ICONS: Record<ScreenId, LucideIcon> = {
   "photo-shoot": Camera,
   claw: Joystick,
   kitty: Cat,
+  pinball: CircleDot,
   wish: Sparkles,
   wardrobe: Shirt,
   album: Images,

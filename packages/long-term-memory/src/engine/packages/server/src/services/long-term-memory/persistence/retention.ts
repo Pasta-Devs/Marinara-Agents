@@ -1,15 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { logger } from "../package-runtime.js";
-import { createReadStream } from "node:fs";
-import { open, readdir, readFile, rm, stat, unlink } from "node:fs/promises";
-import { createInterface } from "node:readline";
 import { dirname, join, resolve } from "node:path";
 import {
   ltmIsoTimestampSchema,
   ltmRetentionConfigSchema,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { DEFAULT_LTM_RETENTION_CONFIG } from "../default-config.js";
-import { fsyncPath, renameWithRetry, writeJsonAtomic } from "./atomic-json.js";
+import { writeJsonAtomic } from "./atomic-json.js";
+import { readFolder, readLines, readText, removePath, statPath, writeText } from "./package-files.js";
 import { isEnoent } from "../ltm-utils.js";
 import { getLongTermMemoryDirectories, getLongTermMemoryRoot, safeJoin } from "./paths.js";
 import { readLtmSettingsFile } from "../settings.js";
@@ -28,37 +25,23 @@ const ACCEPTED_RECEIPT_RETENTION_MS = 24 * 60 * 60 * 1000;
 const EXPIRING_DRAFT_STATUSES = new Set(["accepted", "auto_applied", "superseded", "invalidated"]);
 
 async function pruneEventLog(path: string, cutoff: number) {
-  const tmp = `${path}.tmp-${process.pid}-${Date.now()}-${randomUUID()}`;
-  let output;
+  const lines = await readLines(path);
+  if (!lines) return 0;
   let removed = 0;
-  try {
-    output = await open(tmp, "wx", 0o600);
-    const lines = createInterface({ input: createReadStream(path), crlfDelay: Infinity });
-    for await (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
-      let expired = false;
-      try {
-        const event = JSON.parse(trimmed);
-        expired = Boolean(event.ts && new Date(event.ts).getTime() < cutoff);
-      } catch {}
-      if (expired) removed++;
-      else await output.writeFile(`${line}\n`, "utf8");
-    }
-    await output.sync();
-    await output.close();
-    output = undefined;
-    if (removed) {
-      await renameWithRetry(tmp, path);
-      await fsyncPath(dirname(path));
-    } else await unlink(tmp);
-    return removed;
-  } catch (error) {
-    await output?.close().catch(() => {});
-    await unlink(tmp).catch(() => {});
-    if (isEnoent(error)) return 0;
-    throw error;
+  const kept: string[] = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let expired = false;
+    try {
+      const event = JSON.parse(trimmed);
+      expired = Boolean(event.ts && new Date(event.ts).getTime() < cutoff);
+    } catch {}
+    if (expired) removed++;
+    else kept.push(`${line}\n`);
   }
+  if (removed) await writeText(path, kept.join(""));
+  return removed;
 }
 
 export const longTermMemoryRetentionConfigPath = (root = getLongTermMemoryRoot()) =>
@@ -78,29 +61,25 @@ export function getLtmRepairBackupsRoot(
 export async function pruneLtmRepairBackups(directory: string, options: { keepPath?: string; keep?: number } = {}) {
   const { keepPath, keep = 3 } = options;
   try {
-    const entries = await readdir(directory, { withFileTypes: true }).catch((error) => {
-      if (isEnoent(error)) return [];
-      throw error;
-    });
+    const entries = await readFolder(directory);
     const backups = await Promise.all(
       entries
         .filter((entry) => entry.isDirectory())
         .map(async (entry) => {
           const path = join(directory, entry.name);
-          return { path, mtimeMs: (await stat(path)).mtimeMs };
+          return { path, mtimeMs: (await statPath(path))?.lastModified ?? 0 };
         }),
     );
     const newest = (a: (typeof backups)[number], b: (typeof backups)[number]) =>
       Number(b.path === keepPath) - Number(a.path === keepPath) || b.mtimeMs - a.mtimeMs;
-    for (const backup of backups.sort(newest).slice(keep)) await rm(backup.path, { recursive: true, force: true });
+    for (const backup of backups.sort(newest).slice(keep)) await removePath(backup.path);
   } catch (error) {
     logger.warn(error, "[ltm] Could not prune repair backups in %s", directory);
   }
 }
 
 export async function removeLtmRepairBackups(root = getLongTermMemoryRoot()) {
-  for (const kind of LTM_REPAIR_BACKUP_KINDS)
-    await rm(getLtmRepairBackupsRoot(kind, root), { recursive: true, force: true });
+  for (const kind of LTM_REPAIR_BACKUP_KINDS) await removePath(getLtmRepairBackupsRoot(kind, root));
 }
 
 async function runLongTermMemoryRetentionUnsafe({
@@ -114,11 +93,8 @@ async function runLongTermMemoryRetentionUnsafe({
   if (!force && lastRun !== undefined && now.getTime() - lastRun < RETENTION_INTERVAL_MS)
     return { ran: false, skippedThrottled: true, skippedPendingRecovery: false, quarantineArtifacts: 0 };
 
-  const tx = await readdir(dirs.transactions).catch((e) => {
-    if (isEnoent(e)) return [];
-    throw e;
-  });
-  if (tx.some((x) => x.endsWith(".json"))) {
+  const tx = await readFolder(dirs.transactions);
+  if (tx.some((x) => x.name.endsWith(".json"))) {
     return { ran: false, skippedPendingRecovery: true, quarantineArtifacts: 0 };
   }
 
@@ -151,13 +127,10 @@ async function runLongTermMemoryRetentionUnsafe({
 
   // 1. Quarantine cleanup
   const quarantine = join(root, "quarantine");
-  for (const entry of await readdir(quarantine, { withFileTypes: true }).catch((e) => {
-    if (isEnoent(e)) return [];
-    throw e;
-  })) {
+  for (const entry of await readFolder(quarantine)) {
     const path = join(quarantine, entry.name);
-    if ((await stat(path)).mtimeMs < quarantineCutoff) {
-      await rm(path, { recursive: true, force: true });
+    if (((await statPath(path))?.lastModified ?? 0) < quarantineCutoff) {
+      await removePath(path);
       quarantineArtifacts++;
     }
   }
@@ -186,13 +159,10 @@ async function runLongTermMemoryRetentionUnsafe({
   }
 
   // 3. Receipt cleanup
-  for (const entry of await readdir(dirs.receipts, { withFileTypes: true }).catch((e) => {
-    if (isEnoent(e)) return [];
-    throw e;
-  })) {
+  for (const entry of await readFolder(dirs.receipts)) {
     if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
     const path = safeJoin(dirs.receipts, entry.name);
-    const raw = await readFile(path, "utf8");
+    const raw = await readText(path);
     let receipt;
     try {
       receipt = JSON.parse(raw);
@@ -201,7 +171,7 @@ async function runLongTermMemoryRetentionUnsafe({
       continue;
     }
     if (receipt.dispatchedAt && new Date(receipt.dispatchedAt).getTime() < receiptCutoff) {
-      await rm(path, { force: true });
+      await removePath(path);
       receiptsRemoved++;
     }
   }
@@ -218,28 +188,22 @@ async function runLongTermMemoryRetentionUnsafe({
 
   // 5. Incomplete generation receipt cleanup
   const runtimeReceiptsDir = safeJoin(dirs.events, "runtime-receipts");
-  for (const entry of await readdir(runtimeReceiptsDir, { withFileTypes: true }).catch((e) => {
-    if (isEnoent(e)) return [];
-    throw e;
-  })) {
+  for (const entry of await readFolder(runtimeReceiptsDir)) {
     if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
     const path = safeJoin(runtimeReceiptsDir, entry.name);
-    if ((await stat(path)).mtimeMs < incompleteGenCutoff) {
-      await rm(path, { force: true });
+    if (((await statPath(path))?.lastModified ?? 0) < incompleteGenCutoff) {
+      await removePath(path);
       incompleteReceiptsRemoved++;
     }
   }
 
   // 6. Finished and invalidated draft cleanup. Every draft write holds the vault lock, which retention holds too.
-  for (const entry of await readdir(dirs.drafts, { withFileTypes: true }).catch((e) => {
-    if (isEnoent(e)) return [];
-    throw e;
-  })) {
+  for (const entry of await readFolder(dirs.drafts)) {
     if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
     const path = safeJoin(dirs.drafts, entry.name);
     let draft;
     try {
-      draft = JSON.parse(await readFile(path, "utf8"));
+      draft = JSON.parse(await readText(path));
     } catch {
       // skip malformed draft files
       continue;
@@ -247,7 +211,7 @@ async function runLongTermMemoryRetentionUnsafe({
     // An invalid updatedAt keeps the draft: new Date(null) would read as 1970 and delete it.
     const updatedAt = ltmIsoTimestampSchema.safeParse(draft?.updatedAt);
     if (EXPIRING_DRAFT_STATUSES.has(draft?.status) && updatedAt.success && Date.parse(updatedAt.data) < draftCutoff) {
-      await rm(path, { force: true });
+      await removePath(path);
       draftsRemoved++;
     }
   }

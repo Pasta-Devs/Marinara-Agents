@@ -1,5 +1,5 @@
-// Stir's "In play" strip and "Suggested" cards, the pure half (W): what is going on in the world right
-// now, and up to three plays that fit it. Code only, no AI call (concept slice 7).
+// Stir's "In play" strip and "Suggested" cards, the pure half: what is going on in the world right
+// now, and up to three plays that fit it. Code only, no AI call.
 import type { SlpStirLive, SlpStirSuggestion } from "../../../../../shared/src/slp/slp-stir.js";
 
 type Person = { id: string; name: string; avatarUrl: string | null };
@@ -8,7 +8,7 @@ export type SlpStirLiveInput = {
   at: Date;
   creators: (Person & {
     automatic: boolean;
-    /** A couple's shared page: never "quiet", never set up (0.3.1). */
+    /** A couple's shared page: never "quiet", never set up. */
     couplePage?: boolean;
     lastPostAt: string | null;
     pace: string;

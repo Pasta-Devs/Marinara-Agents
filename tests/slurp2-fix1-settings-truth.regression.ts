@@ -6,14 +6,13 @@ import { splitSlurpReplyBurst } from "../packages/slurp2/src/engine/packages/ser
 import { slurpModelBudgetSchema } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-model-budget";
 import { slurp2Source } from "./slurp2-source.ts";
 
-// Fix phase 1, batch E (REVIEW-1 settings that lied or did nothing): R1-003, R1-004, R1-009, R1-095,
-// R1-097, R1-104, R1-105, R1-107, R1-108, R1-109, R1-123, R1-124, R1-126, R1-127, R1-128, R1-129, R1-130.
+// A review's findings: settings that lied or did nothing.
 const pkg = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages");
 const read = (path: string) => readFileSync(join(pkg, path), "utf8");
 const en = JSON.parse(read("client/src/slp/locales/en.json")) as Record<string, string>;
 
 async function main() {
-  // ── R1-003: the split aims at the player's limit (4 sentences, limit 4 → 4 bubbles) ──
+  // ── The split aims at the player's limit (4 sentences, limit 4 → 4 bubbles) ──
   const four =
     "I just got back from the shoot. It went so well today. The light was perfect all day. Tell me about yours?";
   assert.equal(splitSlurpReplyBurst(four, true, 4).length, 4);
@@ -27,13 +26,13 @@ async function main() {
   assert.match(en["ui.slurp.settings.messaging.bubbleLimitDetail"] ?? "", /can use fewer/u);
   assert.doesNotMatch(en["ui.slurp.settings.messaging.bubbleLimitDetail"] ?? "", /a short one can be split/u);
 
-  // ── R1-004: 0 minutes means right away ──
+  // ── 0 minutes means right away ──
   assert.match(
     slurp2Source(join(pkg, "server/src/slp/features/messages/slp-message-operation.ts")),
     /settingsForDelays\.messagesMaxReplyDelayMinutes <= 0\s*\?\s*0/u,
   );
 
-  // ── R1-128: a deleted chosen connection falls back to the default ──
+  // ── A deleted chosen connection falls back to the default ──
   const language = { id: "language", provider: "openai" };
   const stub = {
     getWithKey: async (id: string) => (id === "language" ? language : null),
@@ -43,7 +42,7 @@ async function main() {
   assert.equal((await resolveSlurpTextConnection(stub, "deleted-connection"))?.id, "language");
   assert.equal((await resolveSlurpTextConnection(stub, "language"))?.id, "language");
 
-  // ── R1-104: the default thread budget covers the default runs; the cap is said out loud ──
+  // ── The default thread budget covers the default runs; the cap is said out loud ──
   assert.equal(slurpModelBudgetSchema.parse({}).jobs.thread.maxPerDay, 8);
   assert.match(
     read("client/src/slp/features/audience/SlpAudiencePanel.tsx"),
@@ -51,13 +50,13 @@ async function main() {
   );
   assert.ok(en["ui.slurp.settings.audience.runsPerDayCapped"]);
 
-  // ── R1-105: written audience replies follow the AI budget ──
+  // ── Written audience replies follow the AI budget ──
   const audienceReply = read("server/src/slp/features/audience/slp-audience-reply-operation.ts");
   assert.match(audienceReply, /if \(!slurpModelWorkerAllows\(settings\.modelBudget, "present"\)\) return 0;/u);
   assert.match(audienceReply, /claimSlurpModelBudget\(db, settings\.modelBudget, "thread"\)/u);
   assert.match(audienceReply, /settings\.modelBudget\.connectionId \?\? settings\.generationConnectionId/u);
 
-  // ── R1-107, changed in 0.3.6: the schedule refresh is the player's tap and never spends the budget ──
+  // ── Since changed: the schedule refresh is the player's tap and never spends the budget ──
   const creatorsRoutes = read("server/src/slp/features/creators/slp-creators-routes.ts");
   assert.doesNotMatch(creatorsRoutes, /claimSlurpModelBudget|slurpModelWorkerAllows/u);
   const refresh = creatorsRoutes.slice(
@@ -70,11 +69,11 @@ async function main() {
     "schedule refresh rejects parsed null and non-object cards before reading fields",
   );
 
-  // ── R1-108: a refused or failed generated arc falls back to a library storyline ──
+  // ── A refused or failed generated arc falls back to a library storyline ──
   const projects2 = read("server/src/slp/data/projects/slp-projects-storage-2.ts");
   assert.match(projects2, /\(\{ pick, projects \} = await roll\("library"\)\);/u);
 
-  // ── R1-109: storylines move on with the world dial Off; the copy says what Off does ──
+  // ── Storylines move on with the world dial Off; the copy says what Off does ──
   const world = read("server/src/slp/features/world/slp-world-operation.ts");
   assert.match(
     world,
@@ -82,7 +81,7 @@ async function main() {
   );
   assert.doesNotMatch(en["ui.slurp.settings.audience.activityDetail"] ?? "", /nobody interrupts you at all/u);
 
-  // ── R1-123 / R1-124: new Creators get the images default; Stories unlock when a Creator draws ──
+  // ── New Creators get the images default; Stories unlock when a Creator draws ──
   assert.match(
     read("server/src/slp/data/creators/slp-creators-storage-3.ts"),
     /imagesEnabled: \(await this\.getSettings\(\)\)\.autoPostingImagesEnabled === true,/u,
@@ -91,14 +90,14 @@ async function main() {
   assert.match(publishing, /creatorList\.some\(\(creator\) => creator\.autoPosting\.imagesEnabled\)/u);
   assert.doesNotMatch(publishing, /!settings\.autoPostingImagesEnabled/u);
 
-  // ── R1-126 / R1-127: the preview takes the post call's picture path; the empty text is honest ──
+  // ── The preview takes the post call's picture path; the empty text is honest ──
   const preview = read("server/src/slp/features/feed/slp-prompt-preview-service.ts");
   assert.doesNotMatch(preview, /allowImagePrompt: settings\.enableImagePrompts/u);
   assert.match(preview, /allowScenePlan: postImages,/u);
   assert.match(preview, /accessInstruction: await resolveSlurpPostGuidance\(db, account\.id, "public"\)/u);
   assert.doesNotMatch(en["ui.slurp.settings.prompts.previewEmpty"] ?? "", /adds nothing/u);
 
-  // ── R1-129 / R1-130: staged pages say so; every way out of Backstage asks first ──
+  // ── Staged pages say so; every way out of Backstage asks first ──
   const shell = read("client/src/slp/app/backstage/SlpBackstageShell.tsx");
   assert.match(
     shell,
@@ -112,7 +111,7 @@ async function main() {
     /const onNavigate = useSlpBackstageLeaveGuard\(navigation, navigateRaw\);/u,
   );
 
-  // ── R1-009 / R1-095 / R1-097: copy matches what happens ──
+  // ── Copy matches what happens ──
   assert.doesNotMatch(en["ui.slurp.messages.resetDetail"] ?? "", /what they remember of it goes/u);
   assert.match(en["ui.slurp.settings.messaging.clearHint"] ?? "", /⋮ › Clear conversation/u);
   assert.match(en["ui.slurp.settings.wallet.creatorShareDetail"] ?? "", /Collect/u);

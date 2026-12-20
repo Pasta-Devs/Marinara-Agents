@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: each love interest's accent colour
-// ──────────────────────────────────────────────
+// Otome Hearth: each love interest's accent colour
 // Before his portrait exists, his colour comes from a hash of his name (so two LIs rarely share one); once it exists,
 // the client picks it from the portrait and saves it (POST .../lis/:li/accent). Gallery URLs are same-origin, so the
 // canvas is never tainted.
@@ -69,6 +67,19 @@ export function initialsOf(name: string): string {
     .map((word) => Array.from(word)[0] ?? "")
     .join("")
     .toLocaleUpperCase();
+}
+
+/**
+ * The protagonist's portrait as shown in avatars: their transparent cut-out once ready (matching how the server swaps
+ * love-interest and friend portraits to ready cut-outs so painted chroma-matte looks never show their neon backdrop),
+ * falling back to their raw portrait URL when no cut-out exists.
+ */
+export function playerPortraitUrl(
+  player: { portrait?: string; cutouts?: Record<string, { url?: string }> } | null | undefined,
+): string | undefined {
+  const url = player?.portrait;
+  if (!url) return undefined;
+  return player.cutouts?.[url]?.url ?? url;
 }
 
 function hex(value: number): string {

@@ -127,6 +127,12 @@
       "checks": []
     },
     {
+      "name": "2e Remaster (ORC) ruleset package",
+      "prefixes": ["packages/ruleset-2e-remaster-orc/"],
+      "guidance": ["packages/ruleset-2e-remaster-orc/README.md"],
+      "checks": []
+    },
+    {
       "name": "Slurp2 package",
       "prefixes": ["packages/slurp2/"],
       "guidance": ["packages/slurp2/README.md"],

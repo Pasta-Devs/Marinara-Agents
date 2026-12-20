@@ -6,12 +6,12 @@
   },
   "package": {
     "name": "Persona Stats",
-    "description": "Tracks your persona's needs, like hunger, energy, and hygiene, as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
+    "description": "Tracks your persona's status bars and current condition, and optionally RPG pools, outfit and custom fields, as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
   },
   "agents": {
     "persona-stats": {
       "name": "Persona Stats",
-      "description": "Tracks your persona's needs, like hunger, energy, and hygiene, as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
+      "description": "Tracks your persona's status bars and current condition, and optionally RPG pools, outfit and custom fields, as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
     }
   }
 }

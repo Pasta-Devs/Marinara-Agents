@@ -1,9 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Date Night's places. A radio group of cards, each in its scene's gradient (no image needed), plus
+// Otome Hearth: Date Night's places. A radio group of cards, each in its scene's gradient (no image needed), plus
 // "Let {name} choose". The planner adapts the place to the world and names it in the world's language. After them come
-// the places the story has painted (M2b's world.places with ready art), each over its own picture: the date goes there
-// under the name the story gave it. The Photo Shoot (#2087) offers only those (`storyOnly`).
-// ──────────────────────────────────────────────
+// the places the story has painted (world.places with ready art), each over its own picture: the date goes there
+// under the name the story gave it. The Photo Shoot (#2087) offers only those (`storyOnly`). A date she plans (#2933)
+// has no "Let {name} choose" (`partnerChoice` false).
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -98,6 +97,8 @@ interface PlacePickerProps {
   storyOnly?: boolean;
   /** The radio group's name for screen readers; Date Night's by default. */
   legend?: string;
+  /** #2933: false leaves out "Let {name} choose" (a date she plans goes where she picks). */
+  partnerChoice?: boolean;
 }
 
 export function PlacePicker({
@@ -107,6 +108,7 @@ export function PlacePicker({
   onChange,
   storyOnly = false,
   legend,
+  partnerChoice = true,
 }: PlacePickerProps) {
   const { t } = useTranslation();
   const name = useId();
@@ -158,7 +160,7 @@ export function PlacePicker({
       </legend>
       {storyOnly
         ? null
-        : DATE_PLACES.map((place) =>
+        : DATE_PLACES.filter((place) => partnerChoice || place !== PARTNER_CHOICE).map((place) =>
             card(place, place, value?.place === place, { place }, t(PLACE_NAME_KEYS[place], { name: partnerName })),
           )}
       {storyPlaces.length && !storyOnly ? (

@@ -1,21 +1,23 @@
-// Otome Forge's phone (M3): private threads with one reply in flight each, history pages, a send that lands once (its
-// id sent again makes no second message or call), Retry after a failed reply, P17 written as a message from him alone
+// Otome Hearth's phone: private threads with one reply in flight each, history pages, a send that lands once (its id
+// sent again makes no second message or call), Retry after a failed reply, P17 written as a message from him alone
 // (the knowledge boundary, his chat contract, the comfort rule, his stage, a rupture, the quoted note, nothing hidden,
 // never the protagonist's words), Close and remember (one session, P18 on the summary contract, a verbatim quote, the
 // capped affection once, a replay earning nothing, the cap on the player's own day), a closed session as a `chat`
 // source recalled only by its own love interest, unread and seen, and a run deleted mid-reply leaving no thread; P17
 // keeps recalled memory whole beside the previous chapter in full; a card name of any length never costs a session; a
 // note's full length fits the Reply quote; Close and remember never waits behind the run's story queue, yet still holds
-// its thread, and P18 gets a thinking model's summary room (#2039). 0.47.1: a close answers before its summary, which
+// its thread, and P18 gets a thinking model's summary room (#2039). A close answers before its summary, which
 // runs once in the background lane while sends and first messages wait; a restart's mark resumes once from a read or
 // the heartbeat, a failure keeps the conversation open with Try again, and her next message lets it go; one landing on
 // a later day never turns the daily tally back.
-// Daily messages (#2044): off by default, armed a minute after the app opens, spaced 24 h / limit apart and never past
-// the local midnight of the request's zone, a spent attempt never retried, a random met love interest who is not in
-// the open thread, not busy and not waiting on her message, written by P17 "first" in the background lane on the chat
-// connection (never the run's foreground queue), dropped when the thread changed meanwhile, and landing unread.
+// Daily messages (#2044, #2644): off by default, armed a minute after the app opens, spaced across the remaining local
+// day (capped at 2 h; weekly date invites capped at 24 h) and never past the local midnight of the request's zone, a
+// spent attempt never retried, a random met love interest who is not in the open thread, not busy and not waiting on
+// her message, written by P17 "first" in the background lane on the chat connection (never the run's foreground queue),
+// dropped when the thread changed meanwhile, and landing unread.
 // #2504: his [note: …] and [selfie: …] in his own thread only: taken out of his message, his notes kept on his state
 // (the newest three) and read after P17's cached part, and his selfie painted once, by itself or on Paint.
+// #2571: each conversation P17 lists as over says where it falls among the main chapters, worked out, never saved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
@@ -106,7 +108,7 @@ import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/ser
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
-import { within, type FakeReply, type FakeRuntimeOptions } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, within, type FakeReply, type FakeRuntimeOptions } from "./fixtures/otome-forge-fakes.ts";
 import { fakeImages, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
 import {
   HE,
@@ -206,7 +208,7 @@ async function phoneWorld(
     replies?: FakeReply[];
     withMemory?: boolean;
     model?: Pick<FakeRuntimeOptions, "maxContext" | "maxOutputTokens">;
-    /** 0.47.1: the background lane Close and remember runs in; off where a test builds its own (dailyWorld). */
+    /** The background lane Close and remember runs in; off where a test builds its own (dailyWorld). */
     lane?: boolean;
     /**
      * #2504: an image connection with these settings, painted by a fake image client that counts paid calls (`paid`);
@@ -247,7 +249,7 @@ async function phoneWorld(
   const thread = async (li: string): Promise<PhoneThread | null> =>
     t.store.readDoc(chatId(t.runId, li), normalizeThread);
   const phone = phoneRoutes(deps, runKey);
-  /** 0.47.1: lets thread `li`'s close job finish, and returns the thread as it left it. */
+  /** Lets thread `li`'s close job finish, and returns the thread as it left it. */
   const remembered = async (li: string = KAI) => {
     for (let round = 0; round < 400 && background?.has(closeJobKey(t.runId, li)); round += 1) await tick();
     return (await thread(li))!;
@@ -410,7 +412,7 @@ test("a reply written as the protagonist on a later line is refused, an ordinary
   assert.match(refused("He waits.\nInes: fine") as string, /^a message was written as Ines/);
   const kept = refused("Kai: Meet at 7:30\nBring the key.");
   assert.deepEqual(kept, { messages: [{ text: "Meet at 7:30\nBring the key." }] });
-  // 0.36.8 (#2394): an emoticon after a name is his message, kept whole; a speaker's colon still counts, space or not.
+  // #2394: an emoticon after a name is his message, kept whole; a speaker's colon still counts, space or not.
   for (const text of ["ines :(", "Ines :P", "INES :D", "Ines:3", "omg\nines :((", "Kai :)", "Ines :-P see you"]) {
     assert.deepEqual(refused(text), { messages: [{ text }] }, text);
   }
@@ -471,17 +473,17 @@ test("P17 is a message from him alone: boundary, chat contract, comfort rule, st
     "Your mask has started to crack",
     "A rupture stands between you",
     "anything about their life outside the story",
-    // 0.29.0: he never echoes her words, and texts like a person, not a novel.
+    // He never echoes her words, and texts like a person, not a novel.
     "Never parrot or echo what Ines wrote",
     "Text the way a real person texts: plain, everyday words",
-    // 0.36.8 (#2394): the thread reads like a chat (capitals to scream, emoji and so on), as far as fits who writes.
+    // #2394: the thread reads like a chat (capitals to scream, emoji and so on), as far as fits who writes.
     "- Whatever carries these messages, they read like a chat, as far as it fits the one writing",
     "CAPS to scream when excited, angry or flustered",
     "Someone stiff or formal still texts stiff and formal",
   ]) {
     assert.ok(head.includes(part), `system has: ${part.slice(0, 50)}`);
   }
-  // 0.20.2: the cached part (his card, the story, the conversations that are over), then the thread now.
+  // The cached part (his card, the story, the conversations that are over), then the thread now.
   const user = prompt
     .filter((message) => message.role === "user")
     .map((message) => message.content)
@@ -1028,6 +1030,53 @@ test("a closed session is a chat source for its love interest only: recalled by 
   assert.ok(his.includes("PRIVATE-LIGHTHOUSE") && !his.includes("PRIVATE-LEDGER"));
 });
 
+test("#2571: each conversation his messages list as over says where it falls among the main chapters", async () => {
+  // Main chapters 1 and 2 were completed on the 21st and the 23rd; he and Ines closed a conversation before, between and
+  // after them. The tags are worked out from the chapters each time, never saved on the session.
+  const t = await phoneWorld("r-phonetags-aaaaaa");
+  const day = (n: number, h = 9) => `2026-10-2${n}T${String(h).padStart(2, "0")}:00:00.000Z`;
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: {
+      "main-1": { beatsRead: 1, completed: day(1), applied: [] },
+      "main-2": { beatsRead: 1, completed: day(3), applied: [] },
+    },
+  }));
+  const talks = ["EARLY", "MIDDLE", "LATE"];
+  await t.store.mutateDoc(chatTarget(t.runId, KAI), normalizeThread, (thread) => ({
+    ...thread,
+    li: KAI,
+    messages: talks.flatMap((text, n) => [
+      { id: `m-tags-${n}-1`, who: "player" as const, text: "Tell me.", at: day(n * 2) },
+      { id: `m-tags-${n}-2`, who: "li" as const, text, at: day(n * 2) },
+    ]),
+    sessions: talks.map((text, n) => ({
+      start: n * 2,
+      count: 2,
+      memory: { text: `They talked about ${text}.`, quote: text },
+      closedAt: day(n * 2, 10),
+      name: "Kai",
+    })),
+  }));
+  assert.equal((await t.phone("POST", send, { li: KAI, body: { text: "Hello again." } })).status, 200);
+  const prompt = t.calls.find((call) => isReplyPrompt(call.messages))!.messages;
+  const user = prompt.filter((message) => message.role === "user").map((message) => message.content);
+  assert.ok(
+    user
+      .join("\n")
+      .includes(
+        [
+          "CONVERSATIONS THAT ARE OVER",
+          '- [Before chapter 1 ended] They talked about EARLY. One line from it: "EARLY"',
+          '- [Between chapters 1 and 2] They talked about MIDDLE. One line from it: "MIDDLE"',
+          '- [After chapter 2] They talked about LATE. One line from it: "LATE"',
+        ].join("\n"),
+      ),
+    user.join("\n"),
+  );
+  assert.ok(!JSON.stringify((await t.thread(KAI))!.sessions).includes("chapter"), "nothing saved on the sessions");
+});
+
 test("history pages hold 80 messages, newest first, with archived flags; unread and seen never move back", async () => {
   const t = await phoneWorld("r-phone8-aaaaaa");
   const start = Date.parse("2026-10-27T08:00:00.000Z");
@@ -1121,7 +1170,7 @@ test("P17 keeps the overview and recalled details whole beside the previous chap
     connectionId: "conn-text",
   };
   await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, key)), normalizeChapter, () => chapter);
-  // Six beats of about 650 words (the narrator's cap): far past the 2000 tokens P17 read of it before 0.6.17.
+  // Six beats of about 650 words (the narrator's cap): far past the 2000 tokens P17 once read of it.
   const words = Array.from({ length: 65 }, () => "harbour").join(" ");
   for (let i = 0; i < 6; i += 1) {
     const segments = Array.from({ length: 10 }, (_, n) => ({
@@ -1334,10 +1383,10 @@ test("daily messages: off by default, armed a minute after the app opens, spread
   assert.equal(await status(T0 + 30_000), "waiting");
   assert.equal(t.calls.length, 0);
 
-  // Due: the attempt is spent before anything is written, the next is 24 h / 3 away, and the job runs in the background.
+  // Due: the attempt is spent before anything is written, the next capped at 2 h (#2644), and the job runs in the background.
   const due = await t.due(T0 + 60_000, { random: () => 0 });
   assert.deepEqual(due, { status: "queued", latest: null });
-  assert.deepEqual((await t.daily())!.days["2026-11-02"], { attempts: 1, nextAt: T0 + 60_000 + 8 * HOUR });
+  assert.deepEqual((await t.daily())!.days["2026-11-02"], { attempts: 1, nextAt: T0 + 60_000 + 2 * HOUR });
   assert.equal(await status(T0 + 61_000), "busy", "one attempt at a time");
   await t.drain();
 
@@ -1367,48 +1416,48 @@ test("daily messages: off by default, armed a minute after the app opens, spread
     "its prompt is logged",
   );
 
-  // The heartbeat reports the newest one, so the client reads the phone again; the next attempt is 8 h away.
+  // The heartbeat reports the newest one, so the client reads the phone again; the next attempt is 2 h away.
   assert.deepEqual(await t.due(T0 + 120_000), { status: "waiting", latest });
   assert.equal(t.calls.length, 1);
-  // Back after a gap three hours later: re-arming keeps the interval already set rather than a minute from now.
-  assert.equal(await status(T0 + 3 * HOUR), "scheduled");
-  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, T0 + 60_000 + 8 * HOUR);
-  assert.equal(await status(T0 + 3 * HOUR + 61_000), "waiting");
+  // Back after a gap an hour later: re-arming keeps the interval already set rather than a minute from now.
+  assert.equal(await status(T0 + HOUR), "scheduled");
+  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, T0 + 60_000 + 2 * HOUR);
+  assert.equal(await status(T0 + HOUR + 61_000), "waiting");
   // After a long gap the app re-arms (a minute, never sooner than the interval already set)…
-  assert.equal(await status(T0 + 60_000 + 8 * HOUR), "scheduled");
-  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, T0 + 120_000 + 8 * HOUR);
-  // …and at 17:02 the next attempt is capped at the local midnight, so the third waits for tomorrow's count.
-  assert.equal(await status(T0 + 120_000 + 8 * HOUR, { random: () => 0.999 }), "queued");
+  assert.equal(await status(T0 + 60_000 + 2 * HOUR), "scheduled");
+  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, T0 + 120_000 + 2 * HOUR);
+  // …and at 11:02 the third attempt is scheduled 2 h later (13:02), still well before local midnight.
+  assert.equal(await status(T0 + 120_000 + 2 * HOUR, { random: () => 0.999 }), "queued");
   await t.drain();
   assert.deepEqual((await t.daily())!.days["2026-11-02"], {
     attempts: 2,
-    nextAt: Date.UTC(2026, 10, 3),
+    nextAt: T0 + 120_000 + 4 * HOUR,
     wrote: [MIR, KAI],
   });
   assert.equal((await t.thread(KAI))!.messages.length, 1, "random 0.999 keeps the cast order: Kai");
-  assert.equal(await status(T0 + 180_000 + 8 * HOUR), "waiting");
+  assert.equal(await status(T0 + 180_000 + 2 * HOUR), "waiting");
 });
 
 test("daily messages: the limit is how many love interests write first a day, each once, spread over those met", async () => {
-  // The maintainer's setting of 2: two love interests a day, never one of them twice.
+  // A setting of 2: two love interests a day, never one of them twice.
   const t = await dailyWorld("r-daily6-aaaaaa", { limit: 2 });
   const status = async (now: number) => (await t.due(now, { random: () => 0 })).status;
   assert.equal(await status(T0), "scheduled");
   assert.equal(await status(T0 + 60_000), "queued");
   await t.drain();
-  // Random 0 puts Mireille first whenever she may write; 24 h / 2 to the next.
+  // Random 0 puts Mireille first whenever she may write; capped at 2 h to the next (#2644).
   assert.deepEqual((await t.daily())!.days["2026-11-02"], {
     attempts: 1,
-    nextAt: T0 + 60_000 + 12 * HOUR,
+    nextAt: T0 + 60_000 + 2 * HOUR,
     wrote: [MIR],
   });
-  assert.equal(await status(T0 + 60_000 + 12 * HOUR), "scheduled");
-  assert.equal(await status(T0 + 120_000 + 12 * HOUR), "queued");
+  assert.equal(await status(T0 + 60_000 + 2 * HOUR), "scheduled");
+  assert.equal(await status(T0 + 120_000 + 2 * HOUR), "queued");
   await t.drain();
   assert.equal((await t.thread(MIR))!.messages.length, 1, "Mireille wrote first today already");
   assert.equal((await t.thread(SOL))!.messages.length, 1, "random 0 among the others puts Sol first");
   assert.deepEqual((await t.daily())!.days["2026-11-02"]!.wrote, [MIR, SOL]);
-  assert.equal(await status(T0 + 180_000 + 12 * HOUR), "quota");
+  assert.equal(await status(T0 + 180_000 + 2 * HOUR), "quota");
   // The next day she may write again.
   const tomorrow = Date.UTC(2026, 10, 3, 9);
   assert.equal(await status(tomorrow), "scheduled");
@@ -1421,21 +1470,21 @@ test("daily messages: the limit is how many love interests write first a day, ea
 test("daily messages: a limit above the cast spreads over those met, and nobody writes first twice a day", async () => {
   const t = await dailyWorld("r-daily7-aaaaaa", { limit: 24 });
   const status = async (now: number) => (await t.due(now, { random: () => 0 })).status;
-  /** 01:00 UTC, so three attempts 8 h apart fit in the day. */
+  /** 01:00 UTC, so three attempts 2 h apart fit cleanly in the day. */
   const early = Date.UTC(2026, 10, 2, 1);
   assert.equal(await status(early), "scheduled");
   assert.equal(await status(early + 60_000), "queued");
   await t.drain();
-  // 24 h over the three met, not over 24.
-  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, early + 60_000 + 8 * HOUR);
-  for (const at of [early + 8 * HOUR, early + 16 * HOUR]) {
+  // Capped at 2 h across the three met, not 8 h.
+  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, early + 60_000 + 2 * HOUR);
+  for (const at of [early + 2 * HOUR, early + 4 * HOUR]) {
     assert.equal(await status(at + 60_000), "scheduled");
     assert.equal(await status(at + 120_000), "queued");
     await t.drain();
   }
   assert.deepEqual((await t.daily())!.days["2026-11-02"]!.wrote, [MIR, SOL, KAI]);
   for (const li of [MIR, SOL, KAI]) assert.equal((await t.thread(li))!.messages.length, 1, li);
-  assert.equal((await t.due(early + 16 * HOUR + 180_000)).status, "no-eligible", "each of them wrote today");
+  assert.equal((await t.due(early + 4 * HOUR + 180_000)).status, "no-eligible", "each of them wrote today");
 });
 
 test("daily messages count each local day of the request's zone, and a spent attempt is never retried", async () => {
@@ -1449,7 +1498,11 @@ test("daily messages count each local day of the request's zone, and a spent att
   // The model declined twice: nothing landed, and the day's one attempt is gone, never tried again.
   assert.equal(t.calls.length, 2);
   assert.equal((await t.daily())!.last, undefined);
-  assert.deepEqual((await t.daily())!.days["2026-11-02"], { attempts: 1, nextAt: Date.UTC(2026, 10, 2, 10) });
+  // 59 min left before local midnight -> nextAt is half the remaining time (29.5 min) so raising the limit later works.
+  assert.deepEqual((await t.daily())!.days["2026-11-02"], {
+    attempts: 1,
+    nextAt: T0 + 60_000 + Math.floor((59 * 60_000) / 2),
+  });
   assert.equal((await t.due(T0 + 90_000, kiritimati)).status, "quota");
   assert.equal(t.calls.length, 2);
 
@@ -1746,10 +1799,10 @@ test("date invitations: off by default, weekly, each love interest once a week, 
   await t.setInvites(2);
   assert.equal((await t.due(T0)).status, "scheduled");
   assert.equal((await t.due(T0 + 60_000)).status, "queued");
-  // Monday's week, the attempt spent before any call, the next 7 days / 2 away.
+  // Monday's week, the attempt spent before any call, the next capped at 24 h (#2644).
   assert.deepEqual((await t.weekly())!.days["2026-11-02"], {
     attempts: 1,
-    nextAt: T0 + 60_000 + 84 * HOUR,
+    nextAt: T0 + 60_000 + 24 * HOUR,
   });
   await t.drain();
   // Nothing read this week and main-1 has no chapter to read: a tie, so cast order: Kai asks.
@@ -1773,17 +1826,102 @@ test("date invitations: off by default, weekly, each love interest once a week, 
 
   // Kai asked this week and his invitation waits: Mireille asks next, and only once the next attempt is due.
   assert.equal((await t.due(T0 + 2 * HOUR)).status, "scheduled", "a new visit re-arms");
-  assert.equal((await t.due(T0 + 60_000 + 84 * HOUR)).status, "scheduled");
-  assert.equal((await t.due(T0 + 120_000 + 84 * HOUR)).status, "queued");
+  assert.equal((await t.due(T0 + 60_000 + 24 * HOUR)).status, "scheduled");
+  assert.equal((await t.due(T0 + 120_000 + 24 * HOUR)).status, "queued");
   await t.drain();
   assert.equal((await t.thread(MIR))!.messages.at(-1)!.invite?.kind, "date");
   assert.equal((await t.thread(KAI))!.messages.length, 1);
-  assert.equal((await t.due(T0 + 180_000 + 84 * HOUR)).status, "quota", "two this week");
+  assert.equal((await t.due(T0 + 180_000 + 24 * HOUR)).status, "quota", "two this week");
   // A new week starts the count again; Sol, who has not asked, is the one left free.
   assert.equal((await t.due(T0 + 7 * 24 * HOUR)).status, "scheduled");
   assert.equal((await t.due(T0 + 7 * 24 * HOUR + 60_000)).status, "queued");
   await t.drain();
   assert.equal((await t.thread(SOL))!.messages.at(-1)!.invite?.kind, "date");
+});
+
+test("#2644: opening late in the day or week still delivers both daily messages and both date invites before reset", async () => {
+  // Daily messages set to 2, first opened at 21:00 UTC (3 h left in the day): before #2644, 24h / 2 = 12h clamped to
+  // midnight so the second love interest could never write. Now it splits the remaining time (1.5 h) and both land.
+  const evening = Date.UTC(2026, 10, 2, 21, 0);
+  const daily = await dailyWorld("r-dailylate-aaaaaa", { limit: 2 });
+  assert.equal((await daily.due(evening, { random: () => 0 })).status, "scheduled");
+  assert.equal((await daily.due(evening + 60_000, { random: () => 0 })).status, "queued");
+  await daily.drain();
+  const nextDaily = (await daily.daily())!.days["2026-11-02"]!.nextAt!;
+  const midnight = Date.UTC(2026, 10, 3, 0, 0);
+  assert.ok(nextDaily < midnight, `second daily message scheduled before midnight (${nextDaily} < ${midnight})`);
+  assert.equal((await daily.due(nextDaily, { random: () => 0 })).status, "scheduled");
+  assert.equal((await daily.due(nextDaily + 60_000, { random: () => 0 })).status, "queued");
+  await daily.drain();
+  assert.equal((await daily.daily())!.days["2026-11-02"]!.wrote!.length, 2, "both love interests wrote today");
+
+  // Date invites set to 2, first opened Friday 18:00 UTC (past Thursday noon): before #2644, 7d / 2 = 84h clamped to
+  // Monday midnight so the second invite could never fire. Now capped at 24h (Saturday 18:01) and both land.
+  const friday = Date.UTC(2026, 10, 6, 18, 0);
+  const invites = await inviteWorld("r-invitlate-aaaaaa", 2);
+  assert.equal((await invites.due(friday)).status, "scheduled");
+  assert.equal((await invites.due(friday + 60_000)).status, "queued");
+  await invites.drain();
+  const nextInvite = (await invites.weekly())!.days["2026-11-02"]!.nextAt!;
+  const monday = Date.UTC(2026, 10, 9, 0, 0);
+  assert.equal(nextInvite, friday + 60_000 + 24 * HOUR);
+  assert.ok(nextInvite < monday, "second invite scheduled before Monday reset");
+  assert.equal((await invites.due(nextInvite)).status, "scheduled");
+  assert.equal((await invites.due(nextInvite + 60_000)).status, "queued");
+  await invites.drain();
+  assert.equal((await invites.weekly())!.days["2026-11-02"]!.wrote!.length, 2, "both date invites landed this week");
+
+  // Raising dailyMessages from 1 to 2 mid-day (or upgrading from an older 12 h nextAt) pulls nextAt inside the new cap.
+  const raised = await dailyWorld("r-dailyraise-aaaaaa", { limit: 1 });
+  const afternoon = Date.UTC(2026, 10, 2, 14, 0);
+  assert.equal((await raised.due(afternoon, { random: () => 0 })).status, "scheduled");
+  assert.equal((await raised.due(afternoon + 60_000, { random: () => 0 })).status, "queued");
+  await raised.drain();
+  // Simulate an older saved nextAt pushed out to midnight before this fix.
+  await raised.store.mutateDoc(runDocTarget("world", worldId(raised.runId)), normalizeWorld, (world) => ({
+    ...world,
+    dailyMessages: 2,
+    phoneDaily: {
+      ...world.phoneDaily,
+      days: { "2026-11-02": { ...world.phoneDaily!.days["2026-11-02"]!, nextAt: midnight } },
+    },
+  }));
+  // Re-arming 30 minutes later pulls nextAt in to at most 2 hours from now (16:30), well before midnight.
+  assert.equal((await raised.due(afternoon + 30 * 60_000, { random: () => 0 })).status, "scheduled");
+  assert.equal((await raised.daily())!.days["2026-11-02"]!.nextAt, afternoon + 30 * 60_000 + 2 * HOUR);
+
+  // Raising dailyMessages during continuous heartbeats (no gap / re-arm) persists the shortened ceiling once and
+  // preserves it on later ticks until due, rather than letting the deadline drift out to the old nextAt.
+  const live = await dailyWorld("r-dailylive-aaaaaa", { limit: 1 });
+  assert.equal((await live.due(afternoon, { random: () => 0 })).status, "scheduled");
+  assert.equal((await live.due(afternoon + 60_000, { random: () => 0 })).status, "queued");
+  await live.drain();
+  await live.store.mutateDoc(runDocTarget("world", worldId(live.runId)), normalizeWorld, (world) => ({
+    ...world,
+    dailyMessages: 2,
+    phoneDaily: {
+      ...world.phoneDaily,
+      days: { "2026-11-02": { ...world.phoneDaily!.days["2026-11-02"]!, nextAt: midnight } },
+    },
+  }));
+  const shortenedAt = afternoon + 2 * 60_000;
+  const expectedNext = shortenedAt + 2 * HOUR;
+  assert.equal((await live.due(shortenedAt, { random: () => 0 })).status, "waiting");
+  assert.equal((await live.daily())!.days["2026-11-02"]!.nextAt, expectedNext, "shortened deadline persisted");
+  // Next continuous heartbeat keeps the earlier persisted deadline instead of pushing it forward.
+  assert.equal((await live.due(shortenedAt + 60_000, { random: () => 0 })).status, "waiting");
+  assert.equal((await live.daily())!.days["2026-11-02"]!.nextAt, expectedNext, "earlier deadline preserved");
+  // Continuous heartbeats (every 2 min, under the 3 min gap) keep waiting until expectedNext, then queue with no re-arm.
+  for (let tickAt = shortenedAt + 2 * 60_000; tickAt < expectedNext; tickAt += 2 * 60_000) {
+    assert.equal((await live.due(tickAt, { random: () => 0 })).status, "waiting");
+  }
+  assert.equal((await live.due(expectedNext, { random: () => 0 })).status, "queued");
+  await live.drain();
+  assert.equal(
+    (await live.daily())!.days["2026-11-02"]!.wrote!.length,
+    2,
+    "second message delivered at shortened time",
+  );
 });
 
 test("date invitations: one whose invitation started waiting after the heartbeat is passed over for the next", async () => {
@@ -2234,10 +2372,16 @@ function friendChatPrompt() {
 }
 
 /**
- * That prompt on staging before #2504 (2026-11-27): a friend's thread never offers his commands. Retaken the same day
- * for #2513, which rewords the writing rules it carries, and on 2026-11-28 for #2521, which replaces their voice line.
+ * That prompt on staging before #2504: a friend's thread never offers his commands. Retaken for #2513, which rewords
+ * the writing rules it carries, for #2521, which replaces their voice line, and once more when that line was reworded
+ * again.
+ * Retaken for the rewording of Explicit Heat's line in its content contract.
+ * Retaken for #2629, which rewords the writing rules' grievance line.
+ * Retaken for #2720, which adds a line on people's motives to the writing rules.
+ * Retaken for #2726, in which the affection line says it never caps a scene and the intimacy choice rule is reworded.
+ * Retaken for #2735, in which the content contract's school-role sentence allows a university student.
  */
-const FRIEND_CHAT_BEFORE = "b91d041843928d48";
+const FRIEND_CHAT_BEFORE = "3d0efce5b593715e";
 
 test("#2504: a friend's P17 is byte for byte as it was before his commands", () => {
   const digest = createHash("sha256").update(JSON.stringify(friendChatPrompt())).digest("hex").slice(0, 16);
@@ -2367,7 +2511,16 @@ test("#2504: under Explicit Heat and the Explicit rating his [explicit selfie: �
     })[0]!,
     ...phoneModel({ messages: [{ text: "[selfie: on the pier]" }] }),
   ];
-  const t = await phoneWorld("r-selfie5-aaaaaa", { replies, art: { ask: true } });
+  let refuse = false;
+  const t = await phoneWorld("r-selfie5-aaaaaa", {
+    replies,
+    art: {
+      ask: true,
+      before: () => {
+        if (refuse) throw new Error("the image service refused it");
+      },
+    },
+  });
   const toggles = (heat: "explicit" | "fade", rating: "explicit" | "suggestive") =>
     t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
       ...world,
@@ -2389,17 +2542,39 @@ test("#2504: under Explicit Heat and the Explicit rating his [explicit selfie: �
     assert.equal(prompt.status, 200, JSON.stringify(prompt.body));
     return prompt.body.negativePrompt as string;
   };
-  // Painted as a story CG of an explicit scene: uncensored, and still only adults.
+  // Painted as a story CG of an explicit scene: uncensored, and its negative names no age (#2739).
   const explicitNegative = await negative(bold!.id);
   assert.doesNotMatch(explicitNegative, /explicit sexual activity/);
   assert.match(explicitNegative, /censored/);
-  assert.match(explicitNegative, /child, childlike, minor/);
+  assert.doesNotMatch(explicitNegative, AGE_WORDS);
   // A plain selfie stays at most Suggestive, and so does his explicit one once either toggle is lowered.
   assert.match(await negative(calm!.id), /nudity, explicit sexual activity/);
   await toggles("explicit", "suggestive");
   assert.match(await negative(bold!.id), /nudity, explicit sexual activity/);
   await toggles("fade", "explicit");
   assert.match(await negative(bold!.id), /nudity, explicit sexual activity/);
+  // #2923: painted explicit, it paints on the Explicit pictures connection while one is chosen; the plain one does not.
+  // A failure there is saved with the connection it went to, so it names it whatever the settings say later.
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: { ...world.content, heat: "explicit" },
+    images: { ...world.images, rating: "explicit", explicitConnectionId: "conn-explicit" },
+  }));
+  refuse = true;
+  const failed = await t.phone("POST", selfie, { li: KAI, id: bold!.id });
+  refuse = false;
+  assert.deepEqual([failed.body.art?.state, failed.body.art?.connection], ["failed", "explicit"]);
+  const kept = (await t.thread(KAI))!.messages.find((message) => message.id === bold!.id)!.selfie!.art!;
+  assert.deepEqual([kept.state, kept.connection], ["failed", "explicit"]);
+  // Retry paints it.
+  for (const message of [bold!, calm!]) {
+    const painted = await t.phone("POST", selfie, { li: KAI, id: message.id });
+    assert.deepEqual([painted.status, painted.body.art?.state], [200, "ready"], JSON.stringify(painted.body));
+  }
+  assert.deepEqual(
+    t.paid.map((paid) => paid.request.connectionId),
+    ["conn-explicit", "conn-explicit", "conn-image"],
+  );
   // P17 offered the explicit form, and his next reply reads it as he sent it.
   const [first, second] = t.calls.filter((call) => isReplyPrompt(call.messages));
   assert.match(first!.messages[0]!.content, /write \[explicit selfie: …\] instead/);

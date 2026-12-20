@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's UI store, as package clients see it (Pasta-Devs/Marinara-Agents#1478)
-// ──────────────────────────────────────────────
 // Package clients reach the Engine's UI store through the Engine hooks they bundle. The Engine owns that store and
 // the settings it saves. The copy these packages used to bundle wrote its older shape over the Engine's
 // "marinara-engine-ui" key on every load, and the Engine then reset each setting it keeps only in the browser.
@@ -58,6 +56,8 @@ export type UIState = typeof settingDefaults &
     closeRightPanel: () => void;
     closeBotBrowser: () => void;
     closeAllDetails: () => void;
+    openCharacterDetail?: (id: string, options?: { initialTab?: string }) => void;
+    openPersonaDetail?: (id: string, options?: { initialTab?: string }) => void;
   };
 
 function savedSettings(): Partial<typeof settingDefaults> {

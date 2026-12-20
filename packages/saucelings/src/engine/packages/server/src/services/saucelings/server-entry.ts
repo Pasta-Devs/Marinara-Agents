@@ -22,7 +22,7 @@ export async function activate({ api }: ActivationContext) {
     while (releases.length > 0) releases.pop()!();
   };
   try {
-    // ponytail: no background timer in phase 1; the ceiling is that nothing is computed while
+    // ponytail: no background timer yet; the ceiling is that nothing is computed while
     // nobody looks, which the user cannot observe. Upgrade path is Noodle's unref'd setTimeout
     // loop if pushed updates are ever wanted.
     releases.push(await api.registerPrivilegedRoutes(saucelingsRoutes, { prefix: "/api/saucelings" }));

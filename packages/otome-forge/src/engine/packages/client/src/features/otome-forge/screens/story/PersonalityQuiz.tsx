@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the personality quiz (#2174), under "Planning chapter …" while a chapter that opens no arc is planned,
 // and under a date's wait (WaitQuiz: Date Night's plan, Read Him, Read Me and Tarot night, writing or finishing)
-// ──────────────────────────────────────────────
 // Optional, as Who said what? is (C/screens/reader/WhoSaidWhat.tsx): one Play button, then a statement and a 1–5 scale
 // from strongly disagree to strongly agree. The answer is saved (POST /runs/:run/quiz/answer; the first is final) and
 // each love interest's own answer to it is revealed in a polite live region, with how alike the two of you are so far
@@ -29,7 +27,8 @@ const REFRESH_MS = 15_000;
 /** How often it is read while the statement on screen has none of their answers and nothing is being written. */
 const STALLED_MS = 60_000;
 
-const SCALE_KEYS: Record<QuizScore, string> = {
+/** The scale's five answers in words; the protagonist's quiz (screens/setup/McQuiz.tsx) asks on the same scale. */
+export const SCALE_KEYS: Record<QuizScore, string> = {
   1: "ui.otomeForge.quiz.scale1",
   2: "ui.otomeForge.quiz.scale2",
   3: "ui.otomeForge.quiz.scale3",

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Synced App Settings (key/value)
-// ──────────────────────────────────────────────
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { appSettings } from "../../db/schema/index.js";

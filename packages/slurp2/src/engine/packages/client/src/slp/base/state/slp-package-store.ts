@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { isRecord } from "@helper-kit/readers";
 import { type SlurpNavigationState } from "../navigation/slp-navigation.types";
 import {
   destinationForTarget,
@@ -57,10 +58,6 @@ type SlurpPackageState = {
   setOnboardingState: (state: SlurpOnboardingState) => void;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function isSlurpNavigation(value: unknown): value is SlurpNavigationState {
   if (!isRecord(value)) return false;
   if (value.mode === "creator-settings") {
@@ -84,7 +81,7 @@ function isSlurpNavigation(value: unknown): value is SlurpNavigationState {
     // hub from either one. `creatorAccountId` reopens the chat you were reading.
     case "wallet":
       return true;
-    // Studio and Activity are pages too; a reload there landed on the Hub (R1-134).
+    // Studio and Activity are pages too; a reload there landed on the Hub.
     case "stir":
     case "studio":
     case "notifications":
@@ -125,7 +122,7 @@ function normalizeSettingsNavigation(value: Record<string, unknown>): Record<str
       ? SLP_LEGACY_SETTINGS_DESTINATION[value.section as keyof typeof SLP_LEGACY_SETTINGS_DESTINATION]
       : undefined;
   // "overview" and "creators" are both old names and current sections: a valid current place (such
-  // as Creators → Improve) is kept, not sent back to the section's first page (R1-134).
+  // as Creators → Improve) is kept, not sent back to the section's first page.
   if (legacy && !(isSlpBackstageSection(value.section) && isSlpBackstageTarget(value.target)))
     return { ...value, ...legacy };
   if (!isSlpBackstageSection(value.section)) return value;

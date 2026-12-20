@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the `otome-forge:index` document (the run list, the 18+ confirmation, the last visit)
-// ──────────────────────────────────────────────
+// Otome Hearth: the `otome-forge:index` document (the run list, the 18+ confirmation, the last visit)
 // Schemas use only the zod API v3 and v4 share: the server bundle gets the Engine's zod 4, the tests run zod 3.
 // Each field is read on its own and a bad or missing one takes its default. A run entry is dropped only when its run key
 // is invalid or repeated: POST /index/opened writes the normalized index back, so dropping a run for a bad title would

@@ -9,6 +9,7 @@ import type {
 import { errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
 import { Button, inputClass, lockedActionProps } from "../shared-controls";
 import { useLtmTranslation } from "../localization";
+import { Select } from "../../../components/ui/Select";
 
 type Candidate = LtmSubjectIdentityReview["candidates"][number];
 type IdentityChoice = { name: string; action: "" } | LtmSubjectIdentityDecision;
@@ -89,28 +90,54 @@ export default function SubjectIdentityReview({
 
   useEffect(() => () => onDirtyChange(suggestionId, false), [onDirtyChange, suggestionId]);
 
+  const candidateKind = (candidate: Candidate) => {
+    const kind = candidate.subject.ref?.kind;
+    return kind === "character"
+      ? {
+          label: "ui.longTermMemory.reviewqueue.identityKindCharacter",
+          detail: "ui.longTermMemory.reviewqueue.identityCandidateCharacter",
+        }
+      : kind === "persona"
+        ? {
+            label: "ui.longTermMemory.reviewqueue.identityKindPersona",
+            detail: "ui.longTermMemory.reviewqueue.identityCandidatePersona",
+          }
+        : kind === "local_character"
+          ? {
+              label: "ui.longTermMemory.reviewqueue.identityKindLocalCharacter",
+              detail: "ui.longTermMemory.reviewqueue.identityCandidateLocalCharacter",
+            }
+          : {
+              label: "ui.longTermMemory.reviewqueue.identityKindOther",
+              detail: "ui.longTermMemory.reviewqueue.identityCandidateOther",
+            };
+  };
+  const sameLook = (candidate: Candidate, siblings: Candidate[]) =>
+    siblings.filter(
+      (other) =>
+        other.name === candidate.name && (other.subject.ref?.kind ?? "") === (candidate.subject.ref?.kind ?? ""),
+    ).length > 1;
+  const candidateId = (candidate: Candidate) => candidate.subject.ref?.id ?? candidate.subject.key;
+
   // A candidate reads as its name plus its kind. Two candidates with the same name and kind also show their id.
   const candidateLabel = (candidate: Candidate, siblings: Candidate[]) => {
-    const { name, subject } = candidate;
-    const kind = localizeUi(
-      subject.ref?.kind === "character"
-        ? "ui.longTermMemory.reviewqueue.identityKindCharacter"
-        : subject.ref?.kind === "persona"
-          ? "ui.longTermMemory.reviewqueue.identityKindPersona"
-          : subject.ref?.kind === "local_character"
-            ? "ui.longTermMemory.reviewqueue.identityKindLocalCharacter"
-            : "ui.longTermMemory.reviewqueue.identityKindOther",
-    );
-    const sameLook = siblings.filter(
-      (other) => other.name === name && (other.subject.ref?.kind ?? "") === (subject.ref?.kind ?? ""),
-    );
-    return sameLook.length > 1
+    const kind = localizeUi(candidateKind(candidate).label);
+    return sameLook(candidate, siblings)
       ? localizeUi("ui.longTermMemory.reviewqueue.identityOptionWithId", {
-          name,
+          name: candidate.name,
           kind,
-          id: subject.ref?.id ?? subject.key,
+          id: candidateId(candidate),
         })
-      : localizeUi("ui.longTermMemory.reviewqueue.identityOption", { name, kind });
+      : localizeUi("ui.longTermMemory.reviewqueue.identityOption", { name: candidate.name, kind });
+  };
+
+  // The choice carries no memory text, only the name, the kind and the saved id, so the line under each candidate
+  // says what kind of identity it is; the id is added only when two candidates would otherwise read the same.
+  const candidateDetail = (candidate: Candidate, siblings: Candidate[]) => {
+    const detail = localizeUi(candidateKind(candidate).detail);
+    return sameLook(candidate, siblings)
+      ? localizeUi("ui.longTermMemory.reviewqueue.identityCandidateWithId", { detail, id: candidateId(candidate) })
+      : detail;
   };
 
   const setChoice = (index: number, value: string) => {
@@ -136,9 +163,12 @@ export default function SubjectIdentityReview({
       {review.map((participant, index) => {
         const fieldId = `${id}-${index}`;
         const choice = choices[index]!;
-        const usedSubjectKeys = new Set(
+        // A candidate another participant already took, with that participant's name.
+        const takenBy = new Map(
           choices.flatMap((other, otherIndex) =>
-            otherIndex !== index && other.action === "bind" && other.subjectKey ? [other.subjectKey] : [],
+            otherIndex !== index && other.action === "bind" && other.subjectKey
+              ? [[other.subjectKey, review[otherIndex]!.name] as const]
+              : [],
           ),
         );
         return (
@@ -146,29 +176,61 @@ export default function SubjectIdentityReview({
             <label htmlFor={fieldId} className="text-sm font-medium">
               {participant.name}
             </label>
-            <select
+            {participant.candidates.length ? (
+              <ul id={`${fieldId}-candidates`} className="space-y-0.5 text-xs text-[var(--muted-foreground)]">
+                {participant.candidates.map((candidate) => (
+                  <li key={candidate.subject.key} data-ltm-identity-candidate={candidate.subject.key}>
+                    <span className="font-medium text-[var(--foreground)]">{candidate.name}</span>
+                    {" · "}
+                    {candidateDetail(candidate, participant.candidates)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {/* setChoice ignores a pick while a save runs, so the dropdown keeps focus instead of turning off. */}
+            <Select
               id={fieldId}
+              label={participant.name}
               className={`${inputClass}${busy ? " opacity-50" : ""}`}
               value={choice.action === "bind" ? (choice.subjectKey ?? "") : choice.action}
-              aria-disabled={busy || undefined}
-              onChange={(event) => setChoice(index, event.currentTarget.value)}
-            >
-              <option value="">{localizeUi("ui.longTermMemory.reviewqueue.chooseIdentity")}</option>
-              {participant.candidates.map((candidate) => (
-                <option
-                  key={candidate.subject.key}
-                  value={candidate.subject.key}
-                  title={candidate.subject.key}
-                  disabled={usedSubjectKeys.has(candidate.subject.key)}
-                >
-                  {candidateLabel(candidate, participant.candidates)}
-                </option>
-              ))}
-              {participant.allowDifferent ? (
-                <option value="different">{localizeUi("ui.longTermMemory.reviewqueue.differentIdentity")}</option>
-              ) : null}
-              <option value="skip">{localizeUi("ui.longTermMemory.reviewqueue.skipIdentityParticipant")}</option>
-            </select>
+              aria-describedby={
+                [
+                  participant.candidates.length ? `${fieldId}-candidates` : null,
+                  choice.action === "different" ? `${fieldId}-hint` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+              onChange={(value) => setChoice(index, value)}
+              options={[
+                { value: "", label: localizeUi("ui.longTermMemory.reviewqueue.chooseIdentity") },
+                ...participant.candidates.map((candidate) => {
+                  const taker = takenBy.get(candidate.subject.key);
+                  return {
+                    value: candidate.subject.key,
+                    label: candidateLabel(candidate, participant.candidates),
+                    ...(taker === undefined
+                      ? {}
+                      : {
+                          disabledReason: localizeUi("ui.longTermMemory.reviewqueue.identityTakenBy", { name: taker }),
+                        }),
+                  };
+                }),
+                ...(participant.allowDifferent
+                  ? [{ value: "different", label: localizeUi("ui.longTermMemory.reviewqueue.differentIdentity") }]
+                  : []),
+                { value: "skip", label: localizeUi("ui.longTermMemory.reviewqueue.skipIdentityParticipant") },
+              ]}
+            />
+            {choice.action === "different" ? (
+              <p
+                id={`${fieldId}-hint`}
+                data-ltm-identity-different-hint
+                className="text-xs text-[var(--muted-foreground)]"
+              >
+                {localizeUi("ui.longTermMemory.reviewqueue.differentIdentityHint", { name: participant.name })}
+              </p>
+            ) : null}
           </div>
         );
       })}

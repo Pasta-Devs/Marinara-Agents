@@ -1,29 +1,31 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a love interest's character bible, behind a "Show spoilers" gate, readable and editable as a form.
+// Otome Hearth: a love interest's character bible, behind a "Show spoilers" gate, readable and editable as a form.
 // A card's canon wins over the bible; an edit steers the story from then on. The editor checks the bible's rules
 // (SH/bible.ts: adults only, no school roles, a secret at stage 4…) before it saves, and names the one an edit breaks;
 // the server checks every save again. #2475: a friend's bible (FriendBibleView) is shown and edited the same way, with
 // their own fields (their growth over five ranks, their stance on each love interest) and none of his (stages,
-// secrets, bond ranks).
-// ──────────────────────────────────────────────
+// secrets, bond ranks). #2570: the protagonist's own bible (PlayerBibleView) is read and edited with the same fields
+// and bar, with no spoiler gate (it is the player's own character) and no card; its rules are SH/player-bible.ts.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookLock, Eye, Heart, Info, PencilLine, Plus, RotateCcw, Save, Trash } from "lucide-react";
 import { otomeErrorCode, useOtomeApi } from "../api";
-import { Avatar } from "../components/Avatar";
+import { Avatar, playerPortraitUrl } from "../components/Avatar";
 import { RetryNotice } from "../components/RetryNotice";
 import { useCharacterOptions } from "../hooks/use-engine-resources";
-import { bibleQueryKey, patchCastMember, runQueryKey, useRun } from "../hooks/use-run";
+import { bibleQueryKey, patchCastMember, patchRun, runQueryKey, useRun } from "../hooks/use-run";
+import { wardrobeQueryKey } from "../hooks/use-items";
 import { accentOf } from "../lib/accent";
 import type {
   ArcStageKey,
   Bible,
   BibleSecret,
+  PlayerBible,
   RevealStage,
   RunCastMember,
   RunFriendView,
   RunLiView,
+  RunView,
 } from "../shared/api-types";
 import {
   bibleProblem,
@@ -39,8 +41,16 @@ import { intimacyOpen } from "../shared/content";
 import { LAST_STAGE } from "../shared/arcs";
 import { BOND_RANKS } from "../shared/bond";
 import { FRIEND_MAX_LEVEL, type FriendBible, type FriendStance } from "../shared/friends";
+import {
+  PLAYER_AGE_MAX,
+  PLAYER_BIBLE_LISTS,
+  cleanPlayerBible,
+  playerBibleProblem,
+  type PlayerBibleList,
+} from "../shared/player-bible";
 import { ARCANA_NAME_KEYS } from "../components/TarotCard";
-import { TextField } from "./setup/parts";
+import { PlayerBibleEmpty } from "./CreatePlayerBible";
+import { Switch, TextField } from "./setup/parts";
 
 type FieldKind = "text" | "long" | "lines" | "number" | "choice";
 
@@ -134,9 +144,6 @@ const SECTIONS: readonly { titleKey: string; fields: readonly FieldSpec[] }[] = 
       { path: "voice.careLanguage", labelKey: "ui.otomeForge.setup.bibleCare", kind: "long" },
       { path: "voice.angerStyle", labelKey: "ui.otomeForge.setup.bibleAnger", kind: "long" },
       { path: "voice.jealousyStyle", labelKey: "ui.otomeForge.setup.bibleJealousy", kind: "long" },
-      { path: "voice.samples.guarded", labelKey: "ui.otomeForge.setup.bibleSampleGuarded", kind: "long" },
-      { path: "voice.samples.tender", labelKey: "ui.otomeForge.setup.bibleSampleTender", kind: "long" },
-      { path: "voice.samples.angry", labelKey: "ui.otomeForge.setup.bibleSampleAngry", kind: "long" },
     ],
   },
   {
@@ -208,9 +215,6 @@ const FRIEND_SECTIONS: readonly { titleKey: string; fields: readonly FieldSpec[]
     fields: [
       { path: "voice.register", labelKey: "ui.otomeForge.setup.bibleRegister", kind: "long" },
       { path: "voice.tics", labelKey: "ui.otomeForge.setup.bibleTics", kind: "lines" },
-      { path: "voice.samples.warm", labelKey: "ui.otomeForge.setup.friendSampleWarm", kind: "long" },
-      { path: "voice.samples.teasing", labelKey: "ui.otomeForge.setup.friendSampleTeasing", kind: "long" },
-      { path: "voice.samples.worried", labelKey: "ui.otomeForge.setup.friendSampleWorried", kind: "long" },
     ],
   },
   {
@@ -247,6 +251,7 @@ const PROBLEM_KEYS: Record<BibleProblem, string> = {
   secrets: "ui.otomeForge.setup.bibleNeedSecrets",
   secretTells: "ui.otomeForge.setup.bibleSecretTellsMax",
   woundSecret: "ui.otomeForge.setup.bibleNeedWoundSecret",
+  alternateForm: "ui.otomeForge.setup.bibleNeedAlternateForm",
 };
 const PROBLEM_VALUES = {
   min: MASK_TELLS_MIN,
@@ -382,9 +387,18 @@ function trimLines<T>(value: T, sections: readonly { fields: readonly FieldSpec[
 
 function cleanLines(bible: Bible): Bible {
   const next = trimLines(bible, bible.intimacy ? [...SECTIONS, INTIMACY_SECTION] : SECTIONS);
+  const alternateForm = next.alternateForm
+    ? {
+        name: next.alternateForm.name.trim(),
+        visualDescription: next.alternateForm.visualDescription.trim(),
+        keepLikeness: next.alternateForm.keepLikeness,
+      }
+    : undefined;
+  const { alternateForm: _oldAlt, ...rest } = next;
   return {
-    ...next,
+    ...rest,
     secrets: next.secrets.map((secret) => ({ ...secret, tells: fromLines(toLines(secret.tells)) })),
+    ...(alternateForm ? { alternateForm } : {}),
   };
 }
 
@@ -472,6 +486,7 @@ function EditBar({
   onEdit,
   onCancel,
   onSave,
+  editHintKey = "ui.otomeForge.setup.bibleEditHint",
 }: {
   editing: boolean;
   busy: boolean;
@@ -479,6 +494,8 @@ function EditBar({
   onEdit: () => void;
   onCancel: () => void;
   onSave: () => void;
+  /** What an edit must keep, said while editing; a love interest's rules unless given. */
+  editHintKey?: string;
 }) {
   const { t } = useTranslation();
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -513,7 +530,7 @@ function EditBar({
           </button>
         )}
       </div>
-      {editing ? <p className="of-hint">{t("ui.otomeForge.setup.bibleEditHint")}</p> : null}
+      {editing ? <p className="of-hint">{t(editHintKey)}</p> : null}
       <div className="of-live" role="status" aria-live="polite">
         {status ? <p className={status.error ? "of-notice of-notice--error" : "of-notice"}>{status.text}</p> : null}
       </div>
@@ -649,6 +666,7 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
   const run = useRun(runKey);
   const [revealed, setRevealed] = useState(false);
   const [draft, setDraft] = useState<Bible | null>(null);
+  const [lastAltForm, setLastAltForm] = useState<Bible["alternateForm"]>(undefined);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
   const path = `/runs/${encodeURIComponent(runKey)}/lis/${encodeURIComponent(li.id)}/bible`;
@@ -679,9 +697,11 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
     try {
       const saved = await otome.post<{ bible: Bible }>(path, { bible: bibleToSave });
       queryClient.setQueryData(queryKey, saved.bible);
-      // The cast's "Add intimacy preferences" follows whether the block is there.
+      // The cast's "Add intimacy preferences" follows whether the block is there, and the Wardrobe tracks alternate forms.
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+      void queryClient.invalidateQueries({ queryKey: wardrobeQueryKey(runKey) });
       setDraft(null);
+      setLastAltForm(undefined);
       setStatus({ error: false, text: t("ui.otomeForge.setup.bibleSaved") });
     } catch (failure) {
       // A rule the editor does not check (a field too long, too many entries in a list) is the bible's, not a retry's.
@@ -731,10 +751,12 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
             status={status}
             onEdit={() => {
               setDraft(shown);
+              setLastAltForm(undefined);
               setStatus(null);
             }}
             onCancel={() => {
               setDraft(null);
+              setLastAltForm(undefined);
               setStatus(null);
             }}
             onSave={() => void save()}
@@ -758,6 +780,94 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
               )}
             </Block>
           ))}
+
+          <Block title={t("ui.otomeForge.setup.bibleAlternateForm")}>
+            {editing ? (
+              <>
+                <Switch
+                  label={t("ui.otomeForge.setup.bibleAlternateFormToggle")}
+                  hint={t("ui.otomeForge.setup.bibleAlternateFormToggleHint")}
+                  checked={!!shown.alternateForm}
+                  onChange={(enabled) => {
+                    if (!draft) return;
+                    if (enabled) {
+                      setDraft({
+                        ...draft,
+                        alternateForm: lastAltForm ?? { name: "", visualDescription: "", keepLikeness: true },
+                      });
+                    } else {
+                      if (draft.alternateForm) setLastAltForm(draft.alternateForm);
+                      const { alternateForm: _removed, ...rest } = draft;
+                      setDraft(rest);
+                    }
+                  }}
+                />
+                {shown.alternateForm ? (
+                  <>
+                    <TextField
+                      label={t("ui.otomeForge.setup.bibleAlternateFormName")}
+                      value={shown.alternateForm.name}
+                      onChange={(name) =>
+                        draft &&
+                        draft.alternateForm &&
+                        setDraft({ ...draft, alternateForm: { ...draft.alternateForm, name } })
+                      }
+                    />
+                    <TextField
+                      label={t("ui.otomeForge.setup.bibleAlternateFormDescription")}
+                      hint={t("ui.otomeForge.setup.bibleAlternateFormDescriptionHint")}
+                      rows={3}
+                      value={shown.alternateForm.visualDescription}
+                      onChange={(visualDescription) =>
+                        draft &&
+                        draft.alternateForm &&
+                        setDraft({ ...draft, alternateForm: { ...draft.alternateForm, visualDescription } })
+                      }
+                    />
+                    <Switch
+                      label={t("ui.otomeForge.setup.bibleAlternateFormKeepLikeness")}
+                      hint={t("ui.otomeForge.setup.bibleAlternateFormKeepLikenessHint")}
+                      checked={shown.alternateForm.keepLikeness}
+                      onChange={(keepLikeness) =>
+                        draft &&
+                        draft.alternateForm &&
+                        setDraft({ ...draft, alternateForm: { ...draft.alternateForm, keepLikeness } })
+                      }
+                    />
+                  </>
+                ) : null}
+              </>
+            ) : shown.alternateForm ? (
+              <dl className="of-bible-fields">
+                <div className="of-bible-row">
+                  <dt>{t("ui.otomeForge.setup.bibleAlternateFormName")}</dt>
+                  <dd>
+                    <ReadValue value={shown.alternateForm.name} />
+                  </dd>
+                </div>
+                <div className="of-bible-row">
+                  <dt>{t("ui.otomeForge.setup.bibleAlternateFormDescription")}</dt>
+                  <dd>
+                    <ReadValue value={shown.alternateForm.visualDescription} />
+                  </dd>
+                </div>
+                <div className="of-bible-row">
+                  <dt>{t("ui.otomeForge.setup.bibleAlternateFormKeepLikeness")}</dt>
+                  <dd>
+                    <ReadValue
+                      value={t(
+                        shown.alternateForm.keepLikeness
+                          ? "ui.otomeForge.setup.bibleAlternateFormKeepLikenessYes"
+                          : "ui.otomeForge.setup.bibleAlternateFormKeepLikenessNo",
+                      )}
+                    />
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="of-hint">{t("ui.otomeForge.setup.bibleAlternateFormNone")}</p>
+            )}
+          </Block>
 
           <Block title={t("ui.otomeForge.setup.bibleSecrets")}>
             {shown.secrets.map((secret, index) =>
@@ -887,7 +997,7 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
             })}
           </Block>
 
-          {/* 0.24.5: past the finale the arc goes on in the bond ranks (C/shared/bond.ts): each rank's truth, written
+          {/* Past the finale the arc goes on in the bond ranks (C/shared/bond.ts): each rank's truth, written
               in one call when rank 11's story first opens (S/bond.ts fillBondReveals). Shown, never edited here: an
               edit carries them through as they are. */}
           {li.stage >= LAST_STAGE ? (
@@ -1081,6 +1191,219 @@ export function FriendBibleView({
           />
           {[...FRIEND_SECTIONS, loveSection(shown)].map((section) => (
             <Block key={section.titleKey} title={t(section.titleKey)}>
+              {editing ? (
+                section.fields.map((spec) => (
+                  <Field key={spec.path} spec={spec} bible={shown} editing onChange={setDraft} />
+                ))
+              ) : (
+                <dl className="of-bible-fields">
+                  {section.fields.map((spec) => (
+                    <Field key={spec.path} spec={spec} bible={shown} editing={false} onChange={setDraft} />
+                  ))}
+                </dl>
+              )}
+            </Block>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** #2570: the protagonist's own bible (C/shared/api-types.ts PlayerBible); its intimacy section follows under NSFW Heat. */
+const PLAYER_SECTIONS: readonly { titleKey: string; fields: readonly FieldSpec[] }[] = [
+  {
+    titleKey: "ui.otomeForge.setup.playerBibleBasics",
+    fields: [
+      { path: "age", labelKey: "ui.otomeForge.setup.bibleAge", kind: "number" },
+      { path: "description", labelKey: "ui.otomeForge.setup.playerBibleDescription", kind: "long" },
+      { path: "appearance", labelKey: "ui.otomeForge.mcQuiz.sheetAppearance", kind: "long" },
+      { path: "personality", labelKey: "ui.otomeForge.setup.friendPersonality", kind: "long" },
+      { path: "temperament", labelKey: "ui.otomeForge.setup.playerBibleTemperament", kind: "lines" },
+      { path: "goal", labelKey: "ui.otomeForge.setup.goalLabel", kind: "long" },
+    ],
+  },
+  {
+    titleKey: "ui.otomeForge.setup.playerBiblePast",
+    fields: [
+      { path: "backstory", labelKey: "ui.otomeForge.mcQuiz.sheetBackstory", kind: "long" },
+      { path: "traumas", labelKey: "ui.otomeForge.mcQuiz.sheetTraumas", kind: "lines" },
+      { path: "fears", labelKey: "ui.otomeForge.mcQuiz.sheetFears", kind: "lines" },
+    ],
+  },
+  {
+    titleKey: "ui.otomeForge.setup.bibleCharacter",
+    fields: [
+      { path: "strengths", labelKey: "ui.otomeForge.setup.playerBibleStrengths", kind: "lines" },
+      { path: "flaws", labelKey: "ui.otomeForge.setup.bibleFlaws", kind: "lines" },
+      { path: "likes", labelKey: "ui.otomeForge.setup.bibleLikes", kind: "lines" },
+      { path: "dislikes", labelKey: "ui.otomeForge.setup.bibleDislikes", kind: "lines" },
+    ],
+  },
+  {
+    titleKey: "ui.otomeForge.setup.playerBibleLove",
+    fields: [
+      { path: "love.gives", labelKey: "ui.otomeForge.setup.playerBibleLoveGives", kind: "long" },
+      { path: "love.wants", labelKey: "ui.otomeForge.setup.playerBibleLoveWants", kind: "long" },
+      { path: "love.whenDrawn", labelKey: "ui.otomeForge.setup.playerBibleLoveDrawn", kind: "long" },
+      { path: "love.whenHurt", labelKey: "ui.otomeForge.setup.playerBibleLoveHurt", kind: "long" },
+      { path: "love.inConflict", labelKey: "ui.otomeForge.setup.playerBibleLoveConflict", kind: "long" },
+    ],
+  },
+  {
+    titleKey: "ui.otomeForge.setup.bibleVoice",
+    fields: [
+      { path: "voice.register", labelKey: "ui.otomeForge.setup.bibleRegister", kind: "long" },
+      { path: "voice.tics", labelKey: "ui.otomeForge.setup.bibleTics", kind: "lines" },
+    ],
+  },
+  {
+    titleKey: "ui.otomeForge.setup.playerBibleLook",
+    fields: [
+      { path: "look.identityLine", labelKey: "ui.otomeForge.setup.bibleIdentityLine", kind: "long" },
+      { path: "look.outfitLine", labelKey: "ui.otomeForge.setup.bibleOutfitLine", kind: "long" },
+      {
+        path: "look.presentation",
+        labelKey: "ui.otomeForge.setup.biblePresentation",
+        kind: "choice",
+        options: PRESENTATION_KEYS,
+      },
+    ],
+  },
+];
+
+/** The name of each list the bible's rules count, for the message that says which one an edit breaks. */
+const PLAYER_LIST_KEYS: Record<PlayerBibleList, string> = {
+  temperament: "ui.otomeForge.setup.playerBibleTemperament",
+  traumas: "ui.otomeForge.mcQuiz.sheetTraumas",
+  fears: "ui.otomeForge.mcQuiz.sheetFears",
+  strengths: "ui.otomeForge.setup.playerBibleStrengths",
+  flaws: "ui.otomeForge.setup.bibleFlaws",
+  likes: "ui.otomeForge.setup.bibleLikes",
+  dislikes: "ui.otomeForge.setup.bibleDislikes",
+  tics: "ui.otomeForge.setup.bibleTics",
+};
+
+/**
+ * #2570: the protagonist's bible, from the run view (which carries it whole, its intimacy block only while Heat is
+ * NSFW). Nothing is hidden: it is the player's own character. An edit is checked against the bible's rules here, then
+ * saved (POST /runs/:run/player/bible/edit), and the story reads it from the next call on. With no bible yet (a story
+ * from before 0.54.0) the empty bible is shown with Create your bible under it.
+ */
+export function PlayerBibleView({ runKey, view }: { runKey: string; view: RunView }) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<PlayerBible | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const { player } = view;
+  const stored = player.bible ?? null;
+  const editing = draft !== null;
+  const shown = draft ?? stored;
+  // Under NSFW Heat the section is always there, so tastes can be added to a bible that has none; an SFW story never
+  // shows it, and a save there keeps a block written before Heat was lowered (the server's rule).
+  const open = intimacyOpen(view.world.content);
+  const sections = open ? [...PLAYER_SECTIONS, INTIMACY_SECTION] : PLAYER_SECTIONS;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // Create your bible leaves once the bible is written: the heading, which stays, takes the focus it held.
+  const had = useRef(!!stored);
+  useEffect(() => {
+    if (had.current === !!stored) return;
+    had.current = !!stored;
+    headingRef.current?.focus({ preventScroll: true });
+  }, [stored]);
+
+  const save = async () => {
+    if (!draft || busy) return;
+    // Lines are kept as typed while editing: the bible's own lists are trimmed by cleanPlayerBible, the intimacy
+    // block's (when the draft has one) here.
+    const bible = cleanPlayerBible(draft.intimacy ? trimLines(draft, [INTIMACY_SECTION]) : draft);
+    const problem = playerBibleProblem(bible);
+    if (problem) {
+      const [min, max] = problem === "age" || problem === "tooLong" ? [0, 0] : PLAYER_BIBLE_LISTS[problem];
+      setStatus({
+        error: true,
+        text:
+          problem === "age"
+            ? t("ui.otomeForge.setup.playerBibleAdult", { min: MIN_AGE, max: PLAYER_AGE_MAX })
+            : problem === "tooLong"
+              ? t("ui.otomeForge.setup.playerBibleTooLong")
+              : min
+                ? t("ui.otomeForge.setup.playerBibleListRange", { field: t(PLAYER_LIST_KEYS[problem]), min, max })
+                : t("ui.otomeForge.setup.playerBibleListMax", { field: t(PLAYER_LIST_KEYS[problem]), max }),
+      });
+      return;
+    }
+    setBusy(true);
+    setStatus(null);
+    try {
+      const saved = await otome.post<{ bible: PlayerBible }>(`/runs/${encodeURIComponent(runKey)}/player/bible/edit`, {
+        bible,
+      });
+      // Their look is the bible's, as the server keeps it.
+      patchRun(queryClient, runKey, (current) => ({
+        ...current,
+        player: { ...current.player, bible: saved.bible, bibleEdited: true, look: { ...saved.bible.look } },
+      }));
+      void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+      // Edits typed while it was saving are kept, still open to save; the editor closes only on what was sent.
+      setDraft((current) => (current === draft ? null : current));
+      setStatus({ error: false, text: t("ui.otomeForge.setup.bibleSaved") });
+    } catch (failure) {
+      setStatus({
+        error: true,
+        text:
+          otomeErrorCode(failure) === "bad-request"
+            ? t("ui.otomeForge.setup.bibleInvalid")
+            : otome.errorMessage(failure, "ui.otomeForge.setup.bibleSaveFailed"),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="of-page">
+      <div className="of-page-head">
+        <Avatar name={player.name} url={playerPortraitUrl(player)} size={72} className="of-avatar--hero" />
+        <h1 ref={headingRef} className="of-title" tabIndex={-1}>
+          {t("ui.otomeForge.setup.playerBibleTitle")}
+        </h1>
+        <p className="of-hint">
+          {player.name} ·{" "}
+          {t("ui.otomeForge.setup.castYou", { pronouns: `${player.pronouns.subject}/${player.pronouns.object}` })}
+        </p>
+      </div>
+      {!shown ? (
+        <PlayerBibleEmpty key={runKey} runKey={runKey} view={view} />
+      ) : (
+        <>
+          <p className="of-notice">
+            <Info size={15} strokeWidth={2} aria-hidden="true" />
+            <span>{t("ui.otomeForge.setup.playerBibleNote")}</span>
+          </p>
+          <EditBar
+            editing={editing}
+            busy={busy}
+            status={status}
+            editHintKey="ui.otomeForge.setup.playerBibleEditHint"
+            onEdit={() => {
+              // Under NSFW Heat a bible without the block gets an empty one to type into.
+              setDraft(open && !shown.intimacy ? { ...shown, intimacy: { preferences: [], attractions: [] } } : shown);
+              setStatus(null);
+            }}
+            onCancel={() => {
+              setDraft(null);
+              setStatus(null);
+            }}
+            onSave={() => void save()}
+          />
+          {sections.map((section) => (
+            <Block key={section.titleKey} title={t(section.titleKey)}>
+              {section === INTIMACY_SECTION ? (
+                <p className="of-hint">{t("ui.otomeForge.setup.bibleIntimacyHint")}</p>
+              ) : null}
               {editing ? (
                 section.fields.map((spec) => (
                   <Field key={spec.path} spec={spec} bible={shown} editing onChange={setDraft} />

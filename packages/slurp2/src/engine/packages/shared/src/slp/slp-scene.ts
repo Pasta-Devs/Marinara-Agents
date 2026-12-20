@@ -84,7 +84,6 @@ export type SlpSceneDraft = {
 export type SlpScenePatch = Partial<SlpSceneDraft>;
 
 export const SLP_SCENE_SPEAKERS = ["host", "newcomer"] as const;
-export type SlpSceneSpeaker = (typeof SLP_SCENE_SPEAKERS)[number];
 export const SLP_SCENE_LINE_MAX = 1200;
 /** How much of the conversation one turn sends back. Older lines are already in the draft. */
 export const SLP_SCENE_TRANSCRIPT_MAX = 40;
@@ -137,7 +136,7 @@ export const slpSceneTurnRequestSchema = z
     locked: z.array(z.enum(SLP_SCENE_FIELDS)).max(SLP_SCENE_FIELDS.length).default([]),
     /** The player's steer for the whole session ("keep it casual"). Never written into a line. */
     direction: z.string().trim().max(300).default(""),
-    /** R6: the newcomer is a Creator already on Slurp, back to fill in what their page is missing. */
+    /** The newcomer is a Creator already on Slurp, back to fill in what their page is missing. */
     updating: z.boolean().default(false),
     connectionId: z.string().min(1).optional(),
   })

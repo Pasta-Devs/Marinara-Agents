@@ -76,41 +76,10 @@ const GLOW: Record<SaucelingEvolveColour, string> = {
   tide: "#5fe0d0",
 };
 
-/** The effect pieces the moves draw from sprites/fx-moves.webp (the aura particles are there too). */
-export const MOVE_PIECES = [
-  "flamepuff",
-  "smokering",
-  "frostpatch",
-  "coin",
-  "coinflat",
-  "shockring",
-  "waterring",
-  "burstring",
-  "bolt",
-  "scorch",
-  "bubble",
-  "pop",
-  "droplet",
-  "crown",
-  "sprout",
-  "flower",
-  "icicle",
-  "shard",
-  "bigstar",
-  "glint",
-  "petal",
-  "leaf",
-  "shadow",
-  "speck",
-  "dust",
-  "wisp",
-  "bang",
-] as const;
-
 /** A known mouth for a species sheet whose measured one is wrong (only on its own, unflipped art). */
 export const MOUTH_FIXES: Record<string, Point> = { "webbit:elder": [42, 33] }; // its front leg reaches past its face
 
-// ---- Pixels -----------------------------------------------------------------------------------------------------
+// Pixels
 
 function canvasOf(width: number, height: number) {
   const canvas = document.createElement("canvas");
@@ -269,7 +238,7 @@ const spotOf = (stage: HatchedStage): Spot => {
   return { ...a, cx: (a.l + a.r) >> 1, mid: (a.t + 51) >> 1 };
 };
 
-// ---- One step's drawing instructions ----------------------------------------------------------------------------
+// One step's drawing instructions
 
 type Ramp = "neutral" | null;
 type Fx = {
@@ -360,7 +329,7 @@ function inhale(f: Step, k: number, name: string, mx: number, my: number) {
     f.fx(name, k, mx + Math.round(d * ox), my + Math.round(d * oy), { anchor: "c" });
 }
 
-// ---- The moves --------------------------------------------------------------------------------------------------
+// The moves
 
 type Ctx = Spot & { mouth: Point[]; E: boolean; spot: boolean; n: number; travel: number };
 type MoveDef = {
@@ -979,7 +948,7 @@ export const moveTravel = (move: SaucelingEvolveMove, encore: boolean, spot: boo
 /** The move turns to face the open side of the stage before it plays. */
 export const moveTurns = (move: SaucelingEvolveMove) => Boolean(MOVES[move].dir || MOVES[move].travel);
 
-// ---- The evolution moment (about 5 s), then the path's first move ---------------------------------------------
+// The evolution moment (about 5 s), then the path's first move
 
 export const MOMENT_STEPS = 54;
 /** With reduced effects the moment is a crossfade from the old look to the new one. */
@@ -1055,7 +1024,7 @@ function moment(f: Step, k: number, A: Spot, X: number, Y0: number, reduced: boo
   if (at(k, 46, 53)) f.extraDy = [-20, -14, -8, -3, 0, -2, 0][k - 46];
 }
 
-// ---- A special hatching (2.4 s), then its moves --------------------------------------------------------------
+// A special hatching (2.4 s), then its moves
 
 /** How a built-in special or October species hatches: its moment, the colour it plays in, and the moves after it
  *  (each the bigger encore). Every other species just hatches. */
@@ -1109,7 +1078,7 @@ function hatch(f: Step, k: number, A: Spot, how: "crack" | "thread") {
   }
 }
 
-// ---- Art --------------------------------------------------------------------------------------------------------
+// Art
 
 /** Every effect piece's frames, cut to art pixels; the extras are `x-<extra>`. `raw` pieces keep their own colours. */
 export type MoveArt = { pieces: Record<string, HTMLCanvasElement[]>; raw: Set<string> };
@@ -1246,7 +1215,7 @@ export function loadMoveBody(
   return job;
 }
 
-// ---- Drawing ----------------------------------------------------------------------------------------------------
+// Drawing
 
 const BREATH = [0, 0.35, 0.8, 0.35];
 /** The extra's pop on a move's hit: lift, and width (negative turns it over). */

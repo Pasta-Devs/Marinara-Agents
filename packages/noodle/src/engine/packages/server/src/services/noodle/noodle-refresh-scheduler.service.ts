@@ -1,4 +1,4 @@
-import type { FastifyInstance, InjectOptions } from "fastify";
+import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createNoodleStorage } from "../storage/noodle.storage.js";
 import { AUTOMATIC_GENERATION_HEADER } from "../generation/connection-admission.js";
@@ -8,18 +8,16 @@ import {
   markNoodleRefreshAttempt,
   markNoodleRefreshFailure,
   markNoodleRefreshSuccess,
-  nextNoodleRefreshTime,
   type PersistedNoodleRefreshSchedule,
 } from "./noodle-refresh-schedule.js";
-
-const NOODLE_SCHEDULER_INITIAL_DELAY_MS = 20_000;
-const NOODLE_SCHEDULER_MAX_POLL_MS = 60_000;
-// Nothing is scheduled while automatic refresh is off, so the poll only needs to notice that the
-// setting changed. A minute-by-minute wake for that costs battery on phone installs for nothing.
-const NOODLE_SCHEDULER_DISABLED_POLL_MS = 15 * 60_000;
-const NOODLE_SCHEDULER_CONFIGURATION_RETRY_MS = 15 * 60_000;
-const NOODLE_SCHEDULER_BUSY_RETRY_MS = 60_000;
-const NOODLE_SCHEDULER_CONFIGURATION_STATUS_CODES = new Set([400, 401, 403, 404, 405, 410, 422]);
+import {
+  SCHEDULER_BUSY_RETRY_MS as NOODLE_SCHEDULER_BUSY_RETRY_MS,
+  SCHEDULER_CONFIGURATION_RETRY_MS as NOODLE_SCHEDULER_CONFIGURATION_RETRY_MS,
+  SCHEDULER_CONFIGURATION_STATUS_CODES as NOODLE_SCHEDULER_CONFIGURATION_STATUS_CODES,
+  SCHEDULER_INITIAL_DELAY_MS as NOODLE_SCHEDULER_INITIAL_DELAY_MS,
+  SCHEDULER_MAX_POLL_MS as NOODLE_SCHEDULER_MAX_POLL_MS,
+  nextSchedulerPollDelayMs as nextNoodleSchedulerPollDelayMs,
+} from "@social-kit/refresh-schedule";
 
 function responseError(payload: string): string {
   try {
@@ -39,21 +37,10 @@ export function noodleRefreshRetryDelayMs(statusCode: number, failureAttempts: n
   return exponentialNoodleRefreshRetryDelayMs(failureAttempts);
 }
 
-export function nextNoodleSchedulerPollDelayMs(schedule: PersistedNoodleRefreshSchedule, at: Date): number {
-  if (schedule.refreshesPerDay === 0) return NOODLE_SCHEDULER_DISABLED_POLL_MS;
-  const now = at.getTime();
-  const retryAt = schedule.nextAttemptAt ? Date.parse(schedule.nextAttemptAt) : Number.NaN;
-  if (Number.isFinite(retryAt) && retryAt > now) {
-    return Math.max(1_000, Math.min(NOODLE_SCHEDULER_MAX_POLL_MS, retryAt - now));
-  }
-  const nextRefreshAt = nextNoodleRefreshTime(schedule);
-  if (!nextRefreshAt) return NOODLE_SCHEDULER_MAX_POLL_MS;
-  return Math.max(1_000, Math.min(NOODLE_SCHEDULER_MAX_POLL_MS, Date.parse(nextRefreshAt) - now));
-}
-
+/** `refresh` is the handler of Noodle's POST /api/noodle/refresh route, called directly. */
 export function startNoodleRefreshScheduler(
-  app: FastifyInstance,
-  runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>,
+  app: { db: DB },
+  refresh: (request: Request) => Response | Promise<Response>,
 ) {
   const noodle = createNoodleStorage(app.db);
   let stopped = false;
@@ -130,16 +117,17 @@ export function startNoodleRefreshScheduler(
         return;
       }
 
-      const request = {
-        method: "POST",
-        url: "/api/noodle/refresh",
-        headers: { [AUTOMATIC_GENERATION_HEADER]: "1" },
-        payload: { mode: "public" },
-      } satisfies InjectOptions;
-      const response = await (runInternalRoute ? runInternalRoute(request) : app.inject(request));
+      const response = await refresh(
+        new Request("http://marinara.local/api/noodle/refresh", {
+          method: "POST",
+          headers: { "content-type": "application/json", [AUTOMATIC_GENERATION_HEADER]: "1" },
+          body: JSON.stringify({ mode: "public" }),
+        }),
+      );
+      const payload = await response.text();
       const completedAt = new Date();
       const latest = await noodle.ensureRefreshSchedule(completedAt);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.ok) {
         const latestDueTimes = dueNoodleRefreshTimes(latest, completedAt);
         const consumedTimes = dueTimes.filter((time) => latest.scheduledTimes.includes(time));
         const completed = markNoodleRefreshSuccess(
@@ -157,7 +145,7 @@ export function startNoodleRefreshScheduler(
         return;
       }
 
-      const failed = await persistFailure(latest, responseError(response.payload), response.statusCode, completedAt);
+      const failed = await persistFailure(latest, responseError(payload), response.status, completedAt);
       nextDelay = nextNoodleSchedulerPollDelayMs(failed, completedAt);
     } catch (error) {
       const at = new Date();
@@ -176,12 +164,6 @@ export function startNoodleRefreshScheduler(
   };
 
   scheduleNext(NOODLE_SCHEDULER_INITIAL_DELAY_MS);
-  app.addHook("onClose", async () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
-    timer = null;
-    await active?.catch(() => {});
-  });
 
   logger.info("[noodle-scheduler] Automatic timeline refresh scheduler started");
   return {

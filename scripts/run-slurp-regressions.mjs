@@ -3,11 +3,12 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Runs every Slurp regression file, four at a time. The files in PLAIN_TSX keep the default
-// tsconfig, the same exemption `test:noodle:regressions` makes.
+// Runs every Slurp regression file, four at a time. The files in ENGINE_OVERLAY build an Engine overlay that
+// imports the Engine's own `@marinara-engine/shared`, so they map only the kits (tests/tsconfig.kits.json), the
+// same exemption `test:noodle:regressions` makes.
 const root = fileURLToPath(new URL("..", import.meta.url));
 const tsx = join(root, "node_modules/.bin/tsx");
-const PLAIN_TSX = new Set([
+const ENGINE_OVERLAY = new Set([
   "tests/slurp-phase1-durability.regression.ts",
   "tests/slurp2-reset-activity.regression.ts",
   "tests/slurp2-anchor-edits.regression.ts",
@@ -46,7 +47,11 @@ if (files.length === 0) {
 }
 
 function runFile(file) {
-  const args = PLAIN_TSX.has(file) ? [file] : ["--tsconfig", "tests/tsconfig.regressions.json", file];
+  const args = [
+    "--tsconfig",
+    ENGINE_OVERLAY.has(file) ? "tests/tsconfig.kits.json" : "tests/tsconfig.regressions.json",
+    file,
+  ];
   return new Promise((resolve) => {
     const child = spawn(tsx, args, { cwd: root, env: process.env });
     let output = "";

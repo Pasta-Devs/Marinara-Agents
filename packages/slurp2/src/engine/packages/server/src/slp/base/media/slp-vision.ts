@@ -1,16 +1,18 @@
-import { readFile, stat } from "node:fs/promises";
-import { extname, join } from "node:path";
-import { DATA_DIR } from "../../../utils/data-dir.js";
-import { assertInsideDir, isAllowedImageBuffer } from "../../../utils/security.js";
+import { extname } from "node:path";
+import { isAllowedImageBuffer } from "../../../utils/security.js";
 import { getSharp } from "../../../utils/sharp.js";
 import { logger } from "../../../lib/logger.js";
 import { llmFetch } from "../../../services/llm/base-provider.js";
-import { decodeSafePathSegment, resolveOwnedGalleryPath } from "../../../services/image/gallery-file-lifecycle.js";
-import { resolveCreatorMediaAbsolutePath } from "./slp-media.js";
+import { resolveCreatorMediaStorePath } from "./slp-media.js";
+import { slpEngineMedia, slpFiles } from "../host/slp-package-files.js";
+import {
+  VISION_MAX_DIMENSION as SLP_VISION_MAX_DIMENSION,
+  VISION_MAX_IMAGES as SLP_VISION_MAX_IMAGES,
+  VISION_MAX_SOURCE_BYTES as SLP_VISION_MAX_SOURCE_BYTES,
+  readRecord,
+} from "@social-kit/vision";
 
-export const SLP_VISION_MAX_IMAGES = 8;
-const SLP_VISION_MAX_SOURCE_BYTES = 20 * 1024 * 1024;
-const SLP_VISION_MAX_DIMENSION = 1568;
+export { isUnsupportedVisionInputError as isUnsupportedSlpVisionInputError } from "@social-kit/vision";
 
 export interface SlpPromptImageCandidate {
   key: string;
@@ -24,46 +26,21 @@ export interface SlpVisionAttachment extends SlpPromptImageCandidate {
   dataUrl: string;
 }
 
-export function resolveSlpImagePath(imageUrl: string): string | null {
-  if (!imageUrl.startsWith("/")) return null;
-  let pathname: string;
-  try {
-    pathname = new URL(imageUrl, "http://marinara.local").pathname;
-  } catch {
-    return null;
-  }
-  const parts = pathname.split("/").filter(Boolean);
-  if (parts[0] !== "api") return null;
-  const galleryRoot = join(DATA_DIR, "gallery");
+/**
+ * The Engine gallery pictures a post may link to: a chat's, a character's, a persona's or the Global Gallery's. The
+ * Engine reads them for Slurp (api.media); Slurp's own pictures come from its folder (`readSlpVisionImage`).
+ */
+const ENGINE_GALLERY_URL =
+  /^\/api\/(?:gallery\/file|global-gallery\/file|characters\/(?:personas\/)?[^/]+\/gallery\/file)\//u;
 
-  if (parts[1] === "global-gallery" && parts[2] === "file") {
-    const filename = decodeSafePathSegment(parts[3]);
-    if (!filename) return null;
-    const root = join(galleryRoot, "global");
-    return assertInsideDir(root, join(root, filename));
+/** Whether the URL names one of those pictures once its path is normalised, as the Engine reads it. */
+function isEngineGalleryUrl(imageUrl: string): boolean {
+  if (!imageUrl.startsWith("/") || imageUrl.startsWith("//")) return false;
+  try {
+    return ENGINE_GALLERY_URL.test(new URL(imageUrl, "http://marinara.local").pathname);
+  } catch {
+    return false;
   }
-  if (parts[1] === "gallery" && parts[2] === "file") {
-    const chatId = decodeSafePathSegment(parts[3]);
-    const filename = decodeSafePathSegment(parts[4]);
-    if (!chatId || !filename) return null;
-    const root = join(galleryRoot, chatId);
-    return resolveOwnedGalleryPath(galleryRoot, root, filename);
-  }
-  if (parts[1] === "characters" && parts[2] === "personas" && parts[4] === "gallery" && parts[5] === "file") {
-    const personaId = decodeSafePathSegment(parts[3]);
-    const filename = decodeSafePathSegment(parts[6]);
-    if (!personaId || !filename) return null;
-    const root = join(galleryRoot, "personas", personaId);
-    return resolveOwnedGalleryPath(galleryRoot, root, filename);
-  }
-  if (parts[1] === "characters" && parts[3] === "gallery" && parts[4] === "file") {
-    const characterId = decodeSafePathSegment(parts[2]);
-    const filename = decodeSafePathSegment(parts[5]);
-    if (!characterId || !filename) return null;
-    const root = join(galleryRoot, "characters", characterId);
-    return resolveOwnedGalleryPath(galleryRoot, root, filename);
-  }
-  return null;
 }
 
 function decodeImageDataUrl(imageUrl: string): { buffer: Buffer; expectedExt: string } | null {
@@ -104,11 +81,29 @@ async function readSlpVisionImage(imageUrl: string, mediaPath?: string): Promise
   const dataUrlImage = decodeImageDataUrl(imageUrl);
   if (dataUrlImage) return optimizeSlpVisionImage(dataUrlImage.buffer, dataUrlImage.expectedExt);
 
-  const filePath = mediaPath ? resolveCreatorMediaAbsolutePath(mediaPath) : resolveSlpImagePath(imageUrl);
-  if (!filePath) return null;
-  const fileStat = await stat(filePath);
-  if (!fileStat.isFile() || fileStat.size > SLP_VISION_MAX_SOURCE_BYTES) return null;
-  return optimizeSlpVisionImage(await readFile(filePath), extname(filePath));
+  if (mediaPath) {
+    const path = resolveCreatorMediaStorePath(mediaPath);
+    if (!path) return null;
+    const files = slpFiles();
+    const info = await files.stat(path);
+    if (info?.kind !== "file" || info.size > SLP_VISION_MAX_SOURCE_BYTES) return null;
+    const bytes = await files.read(path);
+    return bytes
+      ? optimizeSlpVisionImage(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), extname(path))
+      : null;
+  }
+  if (!isEngineGalleryUrl(imageUrl)) return null;
+  const media = slpEngineMedia();
+  const info = await media.stat(imageUrl);
+  if (!info || info.size > SLP_VISION_MAX_SOURCE_BYTES) return null;
+  const picture = await media.read(imageUrl);
+  // The Engine checked that the bytes are the picture the name says; ".avif" only lets AVIF be recognised.
+  return picture
+    ? optimizeSlpVisionImage(
+        Buffer.from(picture.bytes.buffer, picture.bytes.byteOffset, picture.bytes.byteLength),
+        ".avif",
+      )
+    : null;
 }
 
 export async function prepareSlpVisionAttachments(
@@ -166,12 +161,6 @@ export function rememberSlurpVisionRejection(connection: SlurpVisionConnection):
   modelsRejectingVision.add(slurpVisionModelKey(connection));
 }
 
-function readRecord(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
 /** A provider model list's `capabilities.vision` for one model, or null when it does not say. */
 export function readSlurpVisionSupport(catalog: unknown, modelId: string): boolean | null {
   const data = readRecord(catalog)?.data;
@@ -214,20 +203,4 @@ export async function slurpModelLacksVision(
     visionSupportByModel.set(key, support);
   }
   return visionSupportByModel.get(key) === false;
-}
-
-export function isUnsupportedSlpVisionInputError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error ?? "");
-  return (
-    /(?:image|vision|multimodal|image_url).{0,100}(?:not supported|unsupported|does not support|invalid content type)/i.test(
-      message,
-    ) ||
-    /(?:not supported|unsupported|does not support|invalid content type).{0,100}(?:image|vision|multimodal|image_url)/i.test(
-      message,
-    ) ||
-    /no (?:available )?endpoints? found.{0,80}(?:image|vision|multimodal|image_url)/i.test(message) ||
-    /(?:expected|must be).{0,60}(?:content|message).{0,60}(?:string|text)|(?:expected|must be).{0,60}(?:string|text).{0,60}(?:content|message)|(?:content|message).{0,60}(?:expected|must be).{0,60}(?:string|text)/i.test(
-      message,
-    )
-  );
 }

@@ -25,14 +25,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The whitespace check below needs only the merge commit and its first parent (current staging, which strict
-          # mode keeps up to date). Full history is fetched because it is faster than a shallow fetch here, where
-          # artifacts/ holds 2.5 GB of package zips that this job validates (#2244).
+          # Every commit and tree, but only the file contents a command reads: the checked-out tree, with the zips
+          # validate-catalog.mjs checks. Git downloads the rest on demand: the whitespace check's parent files, main's
+          # catalogs and the old zips host-storage-key-gate reads. Full history without the filter downloads every zip
+          # ever committed.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -53,114 +55,60 @@ jobs:
         run: |
           node scripts/run-parallel.mjs <<'COMMANDS'
           node scripts/tests/typecheck-packages-missing-tsc.regression.mjs
+          node scripts/tests/node-imports.regression.mjs
           npm run test:security
 
-          # Calls: autoplay recovery, speech-to-text server fallback and speech queue, mic clips and media uploads,
-          # character-started calls, release and SwarmUI video generation.
-          npx tsx tests/calls-playback.regression.ts
-          npx tsx tests/calls-speech-to-text.regression.ts
-          npx tsx tests/calls-mic-segments.regression.ts
-          npx tsx tests/calls-character-call.regression.ts
-          node tests/conversation-calls-summary.regression.mjs
-          node tests/calls-swarmui-video.regression.mjs
+          # Calls: speech-to-text server fallback and speech queue, mic clips and media uploads, character-started
+          # calls, the chat's model pick, call summaries, release and character video clips.
+          npx tsx --test "tests/*calls*.regression.ts"
+          node --test "tests/*calls*.regression.mjs"
 
-          # Memory Nag recall selection and ranges, the Pixelforge weather contract, and Relationship Tracker and
-          # Memory Nag reading Roleplay whispers.
-          npx tsx tests/memory-nag-selection.regression.ts
-          npx tsx tests/memory-nag-range.regression.ts
-          node tests/pixelforge-weather-contract.regression.mjs
+          # Memory Nag recall selection and ranges, and Relationship Tracker and Memory Nag reading Roleplay
+          # whispers.
+          npx tsx --test "tests/memory-nag-*.regression.ts"
+          # Memory Nag and Long-Term Memory read a persona as the flat row or the character card (#2554).
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/persona-card-or-flat.regression.ts
+          # The tracker prompts keep updates nested under their groups (#2077).
+          node tests/inventory-tracker-contract.regression.mjs
           npx tsx tests/roleplay-whispers.regression.ts
 
-          # Pixelforge world, setup, and startup contracts.
+          # Pixelforge world, setup, startup and weather contracts.
           node packages/pixelforge/test-brief.mjs
-          node tests/pixelforge-startup.regression.mjs
+          node --test "tests/pixelforge-*.regression.mjs"
 
-          # Beholder client bundle contract and host release.
-          npx tsx tests/beholder-client-contract.regression.ts
-          npx tsx tests/beholder-host-release.regression.ts
+          # Procedural Music's plan: Music DJ intents, Game Mode scenes and the per-chat seed.
+          node --test "tests/procedural-music-*.regression.mjs"
 
-          # Quartermaster dialogs, inventory export and the Android local secret; Gacha Forge layout, canonical choices
-          # and reproducible bundles.
-          node tests/quartermaster-modal-lifecycle.regression.mjs
-          node tests/quartermaster-engine-local-auth.regression.mjs
-          node tests/gacha-forge-location-ids.regression.mjs
-          node tests/gacha-forge-unit-art.regression.mjs
-          node tests/gacha-forge-player-choices.regression.mjs
-          node tests/gacha-forge-preforge-art.regression.mjs
-          node tests/gacha-forge-story-cancel.regression.mjs
-          node tests/gacha-forge-story-cancel-server.regression.mjs
-          node tests/gacha-forge-story-cancel-package.regression.mjs
-          node tests/gacha-forge-background-unlocks.regression.mjs
-          node tests/gacha-forge-background-witness-client.regression.mjs
-          node tests/gacha-forge-background-package.regression.mjs
-          node tests/gacha-forge-audio.regression.mjs
-          node tests/gacha-forge-persona-voices.regression.mjs
-          node tests/gacha-forge-animation-diagnostics.regression.mjs
-          node tests/gacha-forge-animations.regression.mjs
-          node tests/gacha-forge-vigor-clock.regression.mjs
-          node tests/gacha-forge-music-prompts.regression.mjs
-          node tests/gacha-forge-achievements.regression.mjs
-          node tests/gacha-forge-bundle-rebuild.regression.mjs
-          node tests/forge-kit-options.regression.mjs
-          node tests/forge-kit-image-references.regression.mjs
-          node tests/forge-kit-engine-local-auth.regression.mjs
-          node tests/gacha-forge-story-memory.regression.mjs
-          node tests/gacha-forge-story-memory-integration.regression.mjs
-          node tests/gacha-forge-story-reset-barrier.regression.mjs
-          node tests/gacha-forge-chapter-regeneration.regression.mjs
-          node tests/gacha-forge-chapter-regeneration-client.regression.mjs
-          node tests/gacha-forge-chapter-regeneration-package.regression.mjs
-          node tests/gacha-forge-formation-combat.regression.mjs
-          node tests/gacha-forge-formation-balance.regression.mjs
-          node tests/gacha-forge-formation-routes.regression.mjs
-          node tests/gacha-forge-formation-migration.regression.mjs
-          node tests/gacha-forge-formation-package.regression.mjs
-          node tests/gacha-forge-formation-generation.regression.mjs
-          node tests/gacha-forge-generation-budget.regression.mjs
-          node tests/gacha-forge-generation-capacity-client.regression.mjs
-          node tests/gacha-forge-formation-voices.regression.mjs
-          node tests/gacha-forge-formation-voices-sdk.regression.mjs
-          node tests/gacha-forge-formation-voice-file.regression.mjs
-          node tests/gacha-forge-proactive-messages.regression.mjs
-          node tests/gacha-forge-proactive-messages-client.regression.mjs
-          node tests/gacha-forge-proactive-messages-sdk.regression.mjs
-          node tests/gacha-forge-seasonal-events.regression.mjs
-          node tests/gacha-forge-seasonal-events-client.regression.mjs
-          node tests/gacha-forge-seasonal-events-media.regression.mjs
-          node tests/gacha-forge-seasonal-events-package.regression.mjs
-          node tests/gacha-forge-seasonal-admission.regression.mjs
-          node tests/gacha-forge-seasonal-formation.regression.mjs
-          node tests/gacha-forge-seasonal-replay-package.regression.mjs
-          node tests/gacha-forge-story-memory-fit.regression.mjs
-          node tests/gacha-forge-story-memory-client.regression.mjs
-          node tests/gacha-forge-story-memory-package.regression.mjs
-          node tests/gacha-forge-story-memory-audience.regression.mjs
-          node tests/gacha-forge-background-work.regression.mjs
-          node tests/gacha-forge-play-while-forging.regression.mjs
-          node tests/gacha-forge-battle-load.regression.mjs
-          node tests/gacha-forge-event-preforge.regression.mjs
-          node tests/gacha-forge-event-choice.regression.mjs
-          node tests/gacha-forge-played-history.regression.mjs
-          node tests/gacha-forge-character-card-context.regression.mjs
-          node tests/gacha-forge-chat-continuity.regression.mjs
-          node tests/gacha-forge-dialogue-cache.regression.mjs
-          node tests/gacha-forge-image-avatar-references.regression.mjs
-          node tests/gacha-forge-soundtracks.regression.mjs
-          node tests/gacha-forge-story-expressions.regression.mjs
-          node tests/gacha-forge-story-expressions-safety.regression.mjs
-          node tests/gacha-forge-story-presentation.regression.mjs
-          node tests/gacha-forge-time-zone.regression.mjs
+          # Beholder client bundle contract, host release and interface parity. The parity test prints how much of
+          # the reference extension's interface the package actually renders, so the number is read from a run rather
+          # than asserted from memory — three separate claims of parity were wrong before this test existed.
+          npx tsx --test "tests/beholder-*.regression.ts"
+
+          # Quartermaster dialogs, inventory export and the Android local secret.
+          node --test "tests/quartermaster-*.regression.mjs"
+
+          # Relationship Tracker's views in the page, on the Engine's Modal, selects, checkboxes and spinners.
+          node --test "tests/relationship-tracker-*.regression.mjs"
+
+          # Every Gacha Forge and forge-kit regression, by name, so a new file runs without a line here.
+          # gacha-forge-story-portrait-dom opens Chromium and WebKit, which this job does not install; the Gacha Forge
+          # browser workflow runs it.
+          node --test "tests/gacha-forge-!(story-portrait-dom).regression.mjs"
+          node --test "tests/forge-kit-*.regression.mjs"
+
+          # The helper kit's readers, and ESLint's warning on a package copy of one.
+          node --test "tests/helper-kit-*.regression.mjs"
+
+          # Blackjack and Wordle rules against the server bundles the packages ship, the package copy of the
+          # Engine's character hooks reading every page of the character list (#2318), and each turn game's own rules
+          # in the client hooks and store the eight games share.
+          node tests/blackjack-engine.regression.mjs
+          node tests/wordle-engine.regression.mjs
+          node tests/character-list-paging.regression.mjs
+          node tests/turn-game-client.regression.mjs
 
           # Modern Life Sim's Android local secret, and its server.mjs as the replay of its bundle patches.
           node tests/modern-life-sim-engine-local-auth.regression.mjs
-
-          # Prints how much of the reference extension's interface the Beholder package actually
-          # renders. It is here so the number is read from a run rather than asserted from
-          # memory — three separate claims of parity were wrong before this test existed.
-          npx tsx tests/beholder-parity.regression.ts
-
-          # Vendored Engine drift detection.
-          node scripts/tests/vendored-engine.regression.mjs
 
           # Calls, Noodle and Slurp reach the Engine's live services through api.runtime instead of bundling copies
           # (sources/host-runtime-overlay). The gates fail a package server that ships a copy again.
@@ -202,6 +150,10 @@ jobs:
           # Catalogs, packages, artifacts, and README coverage.
           node scripts/validate-catalog.mjs
 
+          # A package's boundary file must list every import that resolves outside the package, symlinks included. The
+          # feature builder and the catalog validator both enforce it.
+          node tests/package-engine-boundary.regression.mjs
+
           # Package clients use the Engine's host namespace (__MARINARA_HOST__) instead of bundled copies (#1478, #1487):
           # the Engine-owned browser storage gate, the host client adapters bundle, the host module shims and their
           # export check, and the client bundle host gates.
@@ -216,6 +168,9 @@ jobs:
           node scripts/tests/catalog-store.regression.mjs
           node scripts/tests/catalog-documentation.regression.mjs
 
+          # artifacts/ keeps only the zips a catalog on the branch or on main names.
+          node scripts/tests/artifact-retention.regression.mjs
+
           # Package browser runs decline the live catalog's newer versions of the packages they install.
           node scripts/tests/package-browser-update-prompt.regression.mjs
 
@@ -223,42 +178,49 @@ jobs:
           # agent definitions and generation prompts to the Engine's Capability API 1.73 contract.
           node scripts/tests/avatar-package.regression.mjs
 
-          # World Maps UI contracts and location limit.
+          # World Maps UI contracts, the location limit, map JSON repair, portable lore, rejected artwork and
+          # shared-world names. The World Maps regressions that need an Engine checkout run in world-maps-engine.yml.
           node tests/world-maps-ui-contract.regression.mjs
-          npx tsx --tsconfig tests/tsconfig.regressions.json tests/map-location-limit.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json --test "tests/map-*.regression.ts"
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/world-maps-story-location-trail.regression.ts
+          npx tsx tests/location-artwork.regression.ts
+          npx tsx tests/shared-world-naming.regression.ts
 
-          # Noodle timeline context budget, writer images and image prompts.
-          npx tsx --tsconfig tests/tsconfig.regressions.json tests/noodle-timeline-context-budget.regression.ts
-          npx tsx --tsconfig tests/tsconfig.regressions.json tests/noodle-writer-images.regression.ts
-          npx tsx --tsconfig tests/tsconfig.regressions.json tests/noodle-image-prompt-instructions.regression.ts
+          # Every Noodle regression, by name, so a new tests/noodle-*.regression.ts file runs without a line here.
+          # None of them needs an Engine checkout.
+          npx tsx --tsconfig tests/tsconfig.regressions.json --test "tests/noodle-*.regression.ts"
 
-          # Long-Term Memory feedback clarity UI contracts and Engine-free regressions.
+          # Long-Term Memory feedback clarity UI contracts and Engine-free regressions, and the completion watchdog its
+          # regressions run under.
           node tests/long-term-memory-feedback-clarity-ui.regression.mjs
-          npx tsx tests/long-term-memory-scope-targets.regression.ts
-          npx tsx tests/long-term-memory-scope-fallback-labels.regression.ts
-          npx tsx tests/long-term-memory-tab-keys.regression.ts
-          npx tsx tests/long-term-memory-graph-layout.regression.ts
-          npx tsx tests/long-term-memory-review-queue-ambiguous-link.regression.ts
-          npx tsx tests/long-term-memory-source-task.regression.ts
-          npx tsx tests/long-term-memory-source-pagination.regression.ts
-          npx tsx tests/long-term-memory-debug-activity.regression.ts
-          npx tsx tests/long-term-memory-onboarding-progress.regression.ts
+          node tests/regression-helpers.regression.mjs
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-scope-targets.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-scope-fallback-labels.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-graph-layout.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-timeline-layout.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-review-queue-ambiguous-link.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-review-conflict-settle.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-source-task.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-source-pagination.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-debug-activity.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-onboarding-progress.regression.ts
 
-          # Story Writer storage, prompt assembly, Redo's record, Markdown round trips, the reader's page geometry and
-          # the Cast following Engine library changes (that one needs an Engine checkout for React Query and skips
-          # without one).
-          npx tsx tests/story-writer-store.regression.ts
-          npx tsx tests/story-writer-prompt.regression.ts
-          npx tsx tests/story-writer-redo.regression.ts
-          npx tsx tests/story-writer-markdown.regression.ts
-          npx tsx tests/story-writer-reader-layout.regression.ts
-          npx tsx tests/story-writer-engine-resources.regression.ts
+          # Every Story Writer regression, by name. story-writer-engine-resources needs an Engine checkout for React
+          # Query and skips without one. story-writer-reader-pictures lays pictures out in Chromium and WebKit, which
+          # this job does not install; the Story Writer browser workflow runs it.
+          npx tsx --tsconfig tests/tsconfig.regressions.json --test "tests/story-writer-!(reader-pictures).regression.ts"
 
           # Pull request gate topology and the owner approval evaluator.
           node scripts/validate-pr-triage.mjs
           node scripts/test-owner-approval.mjs
           COMMANDS
+
+      # On a promotion, --check can fetch thousands of old blobs one by one.
+      # A separate --shortstat makes Git request them together. Keep the full
+      # comparison below, including its usual rename detection.
+      - name: Fetch changed files in one batch for the promotion
+        if: github.base_ref == 'main'
+        run: git diff --no-renames --shortstat HEAD^1 HEAD
 
       - name: Check whitespace
         run: git diff --check HEAD^1 HEAD

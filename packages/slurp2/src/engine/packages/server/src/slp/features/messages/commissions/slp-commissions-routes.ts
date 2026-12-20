@@ -6,7 +6,7 @@ import { reactToSlurpPayment } from "../../economy/slp-economy-contract.js";
 import { slurpCommissionDeliveryDelayMs } from "../../../modules/messages/slp-messaging.js";
 import { deliverAutomaticSlurpCommission } from "./slp-commission-delivery-service.js";
 import { slurpMessageMediaUrl } from "../../../base/media/slp-media.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../../base/host/slp-web-routes.js";
 import { personaQuerySchema } from "../../../modules/messages/slp-messages-schemas.js";
 import type { SlpMessagesContext } from "../slp-messages-context.js";
 
@@ -35,7 +35,7 @@ const commissionDeliveryRequests = new Set<string>();
 // Same race as delivery: accept draws the character Creator's image before the storage queue can
 // serialize anything, so a double-click or retry would draw twice for one commission.
 const commissionAcceptRequests = new Set<string>();
-export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpCommissionsRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { messages, ownsCreator, requireViewer, slurp } = messaging;
   app.post("/messages/commissions", async (req, reply) => {
     const parsed = commissionBriefSchema.safeParse(req.body ?? {});
@@ -110,6 +110,9 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
             creatorAccountId: commission.creatorAccountId,
             brief: commission.brief,
           });
+          // Written before the charge: a failed write leaves the quote unpaid, never a paid commission without its
+          // picture. The file has to survive until the delivery is due, which may be after a restart.
+          if (drawn !== "unavailable") await drawn.promote();
         } catch (error) {
           logger.warn(error, "[slurp-commission] Could not draw an automatic commission");
           return reply.code(502).send({ error: "Could not create that commission yet. Try again later." });
@@ -119,9 +122,13 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
         }
       }
 
-      const accepted = await messages.acceptCommission(commission.id);
+      const accepted = await messages.acceptCommission(commission.id).catch(async (error: unknown) => {
+        // Nothing names the picture when the accept throws, so it goes with it.
+        if (drawn && drawn !== "unavailable") await drawn.compensate();
+        throw error;
+      });
       if (!accepted || accepted.state !== "accepted") {
-        if (drawn && drawn !== "unavailable") drawn.compensate();
+        if (drawn && drawn !== "unavailable") await drawn.compensate();
         // Only a failed charge is a coins problem. A commission that was already accepted or
         // declined meanwhile is a conflict, and "Not enough coins" there sent fans to top up.
         if (accepted && accepted.state !== "quoted")
@@ -142,9 +149,6 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
         return { commission: accepted };
       }
 
-      // Keep the drawing. It is finished, it is paid for, and it now has to survive until the
-      // delivery is due — which may be after a restart, so the file cannot stay staged.
-      drawn.promote();
       const deliverAt = new Date(
         slurpWorldNowMs() +
           slurpCommissionDeliveryDelayMs({ price: accepted.price, briefLength: commission.brief.length }),
@@ -230,6 +234,8 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
             creatorAccountId: commission.creatorAccountId,
             brief: commission.brief,
           });
+          // Written before the delivery is saved, so a delivered commission never names a picture that is not there.
+          if (drawn !== "unavailable") await drawn.promote();
         } catch (error) {
           logger.warn(error, "[slurp-commission] Could not draw the commissioned piece");
           return reply
@@ -240,13 +246,14 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
           return reply.code(404).send({ error: "No image generation connection is configured." });
         }
       }
-      const delivered = await messages.deliverCommission(
-        commission.id,
-        parsed.data.content,
-        parsed.data.imageUrl ?? null,
-      );
+      const delivered = await messages
+        .deliverCommission(commission.id, parsed.data.content, parsed.data.imageUrl ?? null)
+        .catch(async (error: unknown) => {
+          if (drawn && drawn !== "unavailable") await drawn.compensate();
+          throw error;
+        });
       if (!delivered || delivered.state !== "delivered" || !delivered.deliveryMessageId) {
-        if (drawn && drawn !== "unavailable") drawn.compensate();
+        if (drawn && drawn !== "unavailable") await drawn.compensate();
         // This used to answer 200 with a null commission after silently refunding the fan.
         return reply.code(delivered ? 409 : 500).send({
           error: delivered
@@ -255,7 +262,6 @@ export async function slpCommissionsRoutes(app: FastifyInstance, messaging: SlpM
         });
       }
       if (drawn && drawn !== "unavailable") {
-        drawn.promote();
         await messages.setMessageMedia(
           delivered.deliveryMessageId,
           slurpMessageMediaUrl(delivered.deliveryMessageId),

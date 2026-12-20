@@ -1,5 +1,21 @@
 # Memory-nag release notes
 
+## 1.3.0 — 2026-12-17
+
+Memory Nag now saves open threads by default: promises not yet kept, errands, debts and deadlines, planned visits, secrets, unanswered questions. It no longer fills the vault with things that already happened. Each memory says what is pending and what would settle it, and threads are resolved once the story settles them. Chats that kept the old default prompt switch to the new one; a prompt you wrote yourself stays. Scans no longer show the model when each message was sent, so memories stop taking the real date as the story's date. Older memories stay in the vault until a scan resolves them. (#2949)
+
+## 1.2.4 — 2026-12-16
+
+The Vault, the expanded memory and prompt editors, the macro reference and the Creating Memories window now open as Marinara Engine's own dialogs. Escape, the back button and a press outside close only the window on top, so pressing Escape in a delete confirmation no longer closes the Vault behind it too. The Messages to process and Vault character dropdowns use the Engine's dropdown on Engines that have one.
+
+## 1.2.3 — 2026-12-15
+
+Memory Nag now sends its requests through Marinara Engine's own request code, so they carry the headers the Engine expects. On an Engine that keeps admin access in a browser cookie, the vault, recalls and message-range scans now load in a remote browser instead of failing with an access error.
+
+## 1.2.2 — 2026-12-07
+
+Vault scan connection in Chat Settings now opens Marinara Engine's shared searchable model picker instead of a plain browser dropdown, matching the rest of the settings interface. Older Engine builds keep the previous dropdown fallback.
+
 ## 1.2.1 — 2026-10-20
 
 Memory Nag now uses Marinara Engine's own libraries and data cache for its screens instead of carrying copies of them, so the download is smaller. It needs a Marinara Engine release after 2.5.0. On 2.5.0 and older, the version you already have keeps working. (#1487)

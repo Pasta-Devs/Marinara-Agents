@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../../../components/ui/Modal";
 import { api } from "../../../lib/api-client";
-import type { SlpDeepDetailsResponse } from "../../../../../shared/src/slp/slp-deep-details.js";
+import type { SlpDeepDetailsImageRun, SlpDeepDetailsResponse } from "../../../../../shared/src/slp/slp-deep-details.js";
 import { getSlpAccentStyle, SLP_PINK, SLP_TYPE, useSlpMediaQuery } from "../../base/chrome/SlpChrome";
 import { slpKeys } from "../../base/state/slp-query-keys";
 import { SlpTimestamp } from "../../base/ui/SlpTimestamp";
@@ -19,11 +19,28 @@ import { slpDeepDetailsCost } from "./slp-deep-details-story";
 
 type DeepView = "summary" | "flow" | "canvas" | "data";
 
-const VIEW_LABEL: Record<DeepView, string> = {
-  summary: "Summary",
-  flow: "Flowchart",
-  canvas: "Canvas",
-  data: "All data",
+type Label = readonly [key: string, english: string];
+
+const VIEW_LABEL: Record<DeepView, Label> = {
+  summary: ["ui.slurp.deepDetails.view.summary", "Summary"],
+  flow: ["ui.slurp.deepDetails.view.flow", "Flowchart"],
+  canvas: ["ui.slurp.deepDetails.view.canvas", "Canvas"],
+  data: ["ui.slurp.deepDetails.view.data", "All data"],
+};
+
+// The run picker shows each run's trigger and result by their recorded names.
+const RUN_TRIGGER: Record<SlpDeepDetailsImageRun["trigger"], Label> = {
+  generation: ["ui.slurp.deepDetails.imageRun.trigger.generation", "generation"],
+  review: ["ui.slurp.deepDetails.imageRun.trigger.review", "review"],
+  reviewed: ["ui.slurp.deepDetails.imageRun.trigger.reviewed", "reviewed"],
+  retry: ["ui.slurp.deepDetails.imageRun.trigger.retry", "retry"],
+  reserve: ["ui.slurp.deepDetails.imageRun.trigger.reserve", "reserve"],
+};
+
+const RUN_STATUS: Record<SlpDeepDetailsImageRun["result"]["status"], Label> = {
+  saved: ["ui.slurp.deepDetails.imageRun.status.saved", "saved"],
+  preview: ["ui.slurp.deepDetails.imageRun.status.preview", "preview"],
+  failed: ["ui.slurp.deepDetails.imageRun.status.failed", "failed"],
 };
 
 /**
@@ -33,6 +50,9 @@ const VIEW_LABEL: Record<DeepView, string> = {
  */
 export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string; open: boolean; onClose: () => void }) {
   const { t, i18n } = useTranslation();
+  const label = (key: string, defaultValue: string) => t(key, { defaultValue });
+  const named = (entry: Label | undefined, fallback: string) =>
+    entry ? t(entry[0], { defaultValue: entry[1] }) : fallback;
   const wide = useSlpMediaQuery("(min-width: 768px)");
   const query = useQuery({
     queryKey: [...slpKeys.noodlerRoot(), "deep-details", postId],
@@ -46,7 +66,7 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
   const [view, setView] = useState<DeepView | null>(null);
   const [runChoice, setRunChoice] = useState<number | null>(null);
   const runIndex = runChoice ?? imageRuns.length - 1;
-  const graph = data ? buildSlpDeepDetailsFlow(data, imageRuns[runIndex] ?? null, i18n.language) : null;
+  const graph = data ? buildSlpDeepDetailsFlow(t, data, imageRuns[runIndex] ?? null, i18n.language) : null;
   // Phones read the summary; the Flowchart and Canvas need the width of a tablet or a desktop.
   const views: DeepView[] = wide && graph ? ["summary", "flow", "canvas", "data"] : ["summary", "data"];
   const shownView: DeepView = view && views.includes(view) ? view : wide && graph ? "flow" : "summary";
@@ -80,8 +100,8 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
               <p className={`${SLP_TYPE.meta} text-[var(--slurp-muted)]`}>
                 {[
                   details.model.model,
-                  details.attempts === 1 ? "1 attempt" : `${details.attempts} attempts`,
-                  cost && (cost.total === 1 ? "1 AI call" : `${cost.total} AI calls`),
+                  t("ui.slurp.deepDetails.attempts", { count: details.attempts }),
+                  cost && t("ui.slurp.deepDetails.aiCalls", { count: cost.total }),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -100,15 +120,15 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <SlpSegment
-              label="View"
-              options={views.map((value) => ({ value, label: VIEW_LABEL[value] }))}
+              label={label("ui.slurp.deepDetails.view.label", "View")}
+              options={views.map((value) => ({ value, label: named(VIEW_LABEL[value], value) }))}
               value={shownView}
               onChange={setView}
             />
             <div className="flex flex-wrap items-center gap-2">
               {imageRuns.length > 1 && (shownView === "flow" || shownView === "canvas") && (
                 <label className="flex items-center gap-2 text-xs font-semibold">
-                  Image run
+                  {label("ui.slurp.deepDetails.imageRun.label", "Image run")}
                   <select
                     value={runIndex}
                     onChange={(event) => setRunChoice(Number(event.target.value))}
@@ -116,7 +136,13 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
                   >
                     {imageRuns.map((run, index) => (
                       <option key={`${run.startedAt}-${index}`} value={index}>
-                        {index + 1} of {imageRuns.length} · {run.trigger} · {run.result.status}
+                        {t("ui.slurp.deepDetails.imageRun.option", {
+                          defaultValue: "{{number}} of {{total}} · {{trigger}} · {{status}}",
+                          number: index + 1,
+                          total: imageRuns.length,
+                          trigger: named(RUN_TRIGGER[run.trigger], run.trigger),
+                          status: named(RUN_STATUS[run.result.status], run.result.status),
+                        })}
                       </option>
                     ))}
                   </select>
@@ -135,115 +161,146 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
 
           {shownView === "data" && (
             <>
-              <Section title="Why this post" step={1} status={data.plan || details ? "done" : "missing"}>
+              <Section
+                title={label("ui.slurp.deepDetails.section.whyThisPost", "Why this post")}
+                step={1}
+                status={data.plan || details ? "done" : "missing"}
+              >
                 <Rows
                   rows={[
-                    ["Plan", data.plan ? `${data.plan.workflow} · ${data.plan.id}` : null],
-                    ["Planned", data.plan ? formatTime(data.plan.plannedAt) : null],
-                    ["Due", data.plan?.dueAt ? formatTime(data.plan.dueAt) : null],
-                    ["Completed", data.plan?.completedAt ? formatTime(data.plan.completedAt) : null],
-                    ["Scheduled slot", data.plan?.slotId ?? null],
-                    ["Answers request", data.plan?.sourceEventId ?? null],
-                    ["Promised subject", data.plan?.topic ?? null],
-                    ["Player direction", details?.direction ?? null],
-                    ["Campaign", details?.plan.campaignId ?? null],
-                    ["Shoot", details?.plan.shootId ?? str(data.post.metadata.shootId)],
-                    ["Reused picture from", details?.plan.reusedFromPostId ?? str(data.post.metadata.reusedFromPostId)],
-                    ["Subscribers asked for", details?.plan.demandTopic ?? null],
                     [
-                      "Project",
+                      label("ui.slurp.deepDetails.row.plan", "Plan"),
+                      data.plan ? `${data.plan.workflow} · ${data.plan.id}` : null,
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.planned", "Planned"),
+                      data.plan ? formatTime(data.plan.plannedAt) : null,
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.due", "Due"),
+                      data.plan?.dueAt ? formatTime(data.plan.dueAt) : null,
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.completed", "Completed"),
+                      data.plan?.completedAt ? formatTime(data.plan.completedAt) : null,
+                    ],
+                    [label("ui.slurp.deepDetails.row.scheduledSlot", "Scheduled slot"), data.plan?.slotId ?? null],
+                    [
+                      label("ui.slurp.deepDetails.row.answersRequest", "Answers request"),
+                      data.plan?.sourceEventId ?? null,
+                    ],
+                    [label("ui.slurp.deepDetails.row.promisedSubject", "Promised subject"), data.plan?.topic ?? null],
+                    [label("ui.slurp.deepDetails.row.playerDirection", "Player direction"), details?.direction ?? null],
+                    [label("ui.slurp.deepDetails.row.campaign", "Campaign"), details?.plan.campaignId ?? null],
+                    [
+                      label("ui.slurp.deepDetails.row.shoot", "Shoot"),
+                      details?.plan.shootId ?? str(data.post.metadata.shootId),
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.reusedPictureFrom", "Reused picture from"),
+                      details?.plan.reusedFromPostId ?? str(data.post.metadata.reusedFromPostId),
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.subscribersAskedFor", "Subscribers asked for"),
+                      details?.plan.demandTopic ?? null,
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.project", "Project"),
                       details?.plan.project
                         ? `${details.plan.project.title}${details.plan.project.chapter ? ` · ${details.plan.project.chapter}` : ""}`
                         : null,
                     ],
-                    ["Post number", details ? String(details.sequence + 1) : null],
-                    ["Written", details ? formatTime(details.generatedAt) : null],
-                    ["Publishes", details?.publicationTime ? formatTime(details.publicationTime) : null],
+                    [
+                      label("ui.slurp.deepDetails.row.postNumber", "Post number"),
+                      details ? String(details.sequence + 1) : null,
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.written", "Written"),
+                      details ? formatTime(details.generatedAt) : null,
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.publishes", "Publishes"),
+                      details?.publicationTime ? formatTime(details.publicationTime) : null,
+                    ],
                   ]}
                 />
               </Section>
 
               {details && (
-                <Section title="The angle" step={2} status={details.angle ? "done" : "skipped"}>
+                <Section
+                  title={label("ui.slurp.deepDetails.section.theAngle", "The angle")}
+                  step={2}
+                  status={details.angle ? "done" : "skipped"}
+                >
                   <Rows
                     rows={[
-                      ["Place", details.angle?.place ?? null],
-                      ["Moment", details.angle?.moment ?? null],
-                      ["Company", details.angle?.company ?? null],
-                      ["Framing", details.camera ? null : (details.angle?.framing ?? null)],
-                      ["Camera", details.camera],
-                      // The drawn composition tag leads the camera phrase the image brief received.
-                      ["Shot", details.camera ? (details.visualBrief?.camera ?? null) : null],
-                      ["Effort", details.effort],
-                      ["Planner", details.planner?.mode ?? null],
+                      [label("ui.slurp.deepDetails.row.place", "Place"), details.angle?.place ?? null],
+                      [label("ui.slurp.deepDetails.row.moment", "Moment"), details.angle?.moment ?? null],
+                      [label("ui.slurp.deepDetails.row.company", "Company"), details.angle?.company ?? null],
                       [
-                        "Heat",
+                        label("ui.slurp.deepDetails.row.framing", "Framing"),
+                        details.camera ? null : (details.angle?.framing ?? null),
+                      ],
+                      [label("ui.slurp.deepDetails.row.camera", "Camera"), details.camera],
+                      // The drawn composition tag leads the camera phrase the image brief received.
+                      [
+                        label("ui.slurp.deepDetails.row.shot", "Shot"),
+                        details.camera ? (details.visualBrief?.camera ?? null) : null,
+                      ],
+                      [label("ui.slurp.deepDetails.row.effort", "Effort"), details.effort],
+                      [label("ui.slurp.deepDetails.row.planner", "Planner"), details.planner?.mode ?? null],
+                      [
+                        label("ui.slurp.deepDetails.row.heat", "Heat"),
                         details.planner?.heat
-                          ? `${details.planner.heat.planned} (dial: ${details.planner.heat.dial})`
+                          ? t("ui.slurp.deepDetails.value.heatDial", {
+                              defaultValue: "{{planned}} (dial: {{dial}})",
+                              planned: details.planner.heat.planned,
+                              dial: details.planner.heat.dial,
+                            })
                           : null,
                       ],
                       [
-                        "Beat",
+                        label("ui.slurp.deepDetails.row.beat", "Beat"),
                         details.planner?.beat ? `${details.planner.beat.type}: ${details.planner.beat.line}` : null,
                       ],
                       [
-                        "Anchor",
+                        label("ui.slurp.deepDetails.row.anchor", "Anchor"),
                         details.planner?.beat
                           ? `${details.planner.beat.anchorKind}: ${details.planner.beat.anchor}`
                           : null,
                       ],
                       [
-                        "Cast",
-                        details.planner?.beat ? details.planner.beat.cast.join(", ") || "no named people" : null,
+                        label("ui.slurp.deepDetails.row.cast", "Cast"),
+                        details.planner?.beat
+                          ? details.planner.beat.cast.join(", ") ||
+                            label("ui.slurp.deepDetails.value.noNamedPeople", "no named people")
+                          : null,
                       ],
-                      ["Beat place", details.planner?.beat?.place ?? null],
+                      [label("ui.slurp.deepDetails.row.beatPlace", "Beat place"), details.planner?.beat?.place ?? null],
                       [
-                        "Callback",
+                        label("ui.slurp.deepDetails.row.callback", "Callback"),
                         details.planner?.beat?.reference
                           ? `${details.planner.beat.reference.kind}: ${details.planner.beat.reference.text}`
                           : null,
                       ],
                       [
-                        "Claim check",
+                        label("ui.slurp.deepDetails.row.claimCheck", "Claim check"),
                         details.planner?.claimCheck
                           ? details.planner.claimCheck.ok
                             ? details.planner.claimCheck.revised
-                              ? "passed after one revision"
-                              : "passed"
-                            : `${details.planner.claimCheck.revised ? "still off after revision" : "mismatch"}: ${details.planner.claimCheck.problems.join("; ")}`
+                              ? label(
+                                  "ui.slurp.deepDetails.value.claimPassedAfterRevision",
+                                  "passed after one revision",
+                                )
+                              : label("ui.slurp.deepDetails.value.claimPassed", "passed")
+                            : t("ui.slurp.deepDetails.value.claimProblems", {
+                                defaultValue: "{{verdict}}: {{problems}}",
+                                verdict: details.planner.claimCheck.revised
+                                  ? label("ui.slurp.deepDetails.value.claimStillOff", "still off after revision")
+                                  : label("ui.slurp.deepDetails.value.claimMismatch", "mismatch"),
+                                problems: details.planner.claimCheck.problems.join("; "),
+                              })
                           : null,
-                      ],
-                    ]}
-                  />
-                </Section>
-              )}
-
-              {details && (
-                <Section title="Creator strategy" step={3} status={recorded}>
-                  <Rows
-                    rows={[
-                      ["Production style", details.strategy.style],
-                      ["Skipped posts", formatRate(details.strategy.skipRate)],
-                      ["Posts without pictures", formatRate(details.strategy.textOnlyRate)],
-                    ]}
-                  />
-                  <WeightBars weights={details.strategy.intentWeights} highlight={details.plan.intent} />
-                </Section>
-              )}
-
-              {details && (
-                <Section title="Writing model" step={4} status={details.attempts > 1 ? "retried" : "done"}>
-                  <Rows
-                    rows={[
-                      ["Provider", details.model.provider],
-                      ["Model", details.model.model],
-                      ["Temperature", details.model.temperature?.toString() ?? null],
-                      ["Top P", details.model.topP?.toString() ?? null],
-                      ["Max tokens", details.model.maxTokens?.toString() ?? null],
-                      ["Attempts", String(details.attempts)],
-                      [
-                        "Model wrote the image prompt",
-                        details.askedModelForImagePrompt ? "yes" : "no, briefed from the situation",
                       ],
                     ]}
                   />
@@ -252,13 +309,67 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
 
               {details && (
                 <Section
-                  title="Writing prompt"
+                  title={label("ui.slurp.deepDetails.section.creatorStrategy", "Creator strategy")}
+                  step={3}
+                  status={recorded}
+                >
+                  <Rows
+                    rows={[
+                      [label("ui.slurp.deepDetails.row.productionStyle", "Production style"), details.strategy.style],
+                      [
+                        label("ui.slurp.deepDetails.row.skippedPosts", "Skipped posts"),
+                        formatRate(details.strategy.skipRate),
+                      ],
+                      [
+                        label("ui.slurp.deepDetails.row.postsWithoutPictures", "Posts without pictures"),
+                        formatRate(details.strategy.textOnlyRate),
+                      ],
+                    ]}
+                  />
+                  <WeightBars weights={details.strategy.intentWeights} highlight={details.plan.intent} />
+                </Section>
+              )}
+
+              {details && (
+                <Section
+                  title={label("ui.slurp.deepDetails.section.writingModel", "Writing model")}
+                  step={4}
+                  status={details.attempts > 1 ? "retried" : "done"}
+                >
+                  <Rows
+                    rows={[
+                      [label("ui.slurp.deepDetails.row.provider", "Provider"), details.model.provider],
+                      [label("ui.slurp.deepDetails.row.model", "Model"), details.model.model],
+                      [
+                        label("ui.slurp.deepDetails.row.temperature", "Temperature"),
+                        details.model.temperature?.toString() ?? null,
+                      ],
+                      [label("ui.slurp.deepDetails.row.topP", "Top P"), details.model.topP?.toString() ?? null],
+                      [
+                        label("ui.slurp.deepDetails.row.maxTokens", "Max tokens"),
+                        details.model.maxTokens?.toString() ?? null,
+                      ],
+                      [label("ui.slurp.deepDetails.row.attempts", "Attempts"), String(details.attempts)],
+                      [
+                        label("ui.slurp.deepDetails.row.modelWroteImagePrompt", "Model wrote the image prompt"),
+                        details.askedModelForImagePrompt
+                          ? label("ui.slurp.deepDetails.value.yes", "yes")
+                          : label("ui.slurp.deepDetails.value.briefedFromSituation", "no, briefed from the situation"),
+                      ],
+                    ]}
+                  />
+                </Section>
+              )}
+
+              {details && (
+                <Section
+                  title={label("ui.slurp.deepDetails.section.writingPrompt", "Writing prompt")}
                   step={5}
                   status="done"
                   action={
                     <CopyButton
                       value={details.messages.map((m) => `# ${m.role}\n${m.content}`).join("\n\n")}
-                      label="Copy prompt"
+                      label={label("ui.slurp.deepDetails.copyPrompt", "Copy prompt")}
                     />
                   }
                 >
@@ -271,34 +382,50 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
               )}
 
               {details && (
-                <Section title="The draft" step={6} status="done">
+                <Section title={label("ui.slurp.deepDetails.section.theDraft", "The draft")} step={6} status="done">
                   <Rows
                     rows={[
-                      ["Title", details.modelOutput.title],
-                      ["Content", details.modelOutput.content],
-                      ["Image prompt", details.modelOutput.imagePrompt],
+                      [label("ui.slurp.deepDetails.row.title", "Title"), details.modelOutput.title],
+                      [label("ui.slurp.deepDetails.row.content", "Content"), details.modelOutput.content],
+                      [label("ui.slurp.deepDetails.row.imagePrompt", "Image prompt"), details.modelOutput.imagePrompt],
                       [
-                        "Scene plan",
+                        label("ui.slurp.deepDetails.row.scenePlan", "Scene plan"),
                         details.modelOutput.scene ? JSON.stringify(details.modelOutput.scene, null, 2) : null,
                       ],
-                      ["Requested wardrobe", details.wardrobeSelection?.requestedId ?? null],
-                      ["Selected wardrobe", details.wardrobeSelection?.selectedId ?? null],
-                      ["Wardrobe fallback", details.wardrobeSelection?.fallback ? "yes" : null],
+                      [
+                        label("ui.slurp.deepDetails.row.requestedWardrobe", "Requested wardrobe"),
+                        details.wardrobeSelection?.requestedId ?? null,
+                      ],
+                      [
+                        label("ui.slurp.deepDetails.row.selectedWardrobe", "Selected wardrobe"),
+                        details.wardrobeSelection?.selectedId ?? null,
+                      ],
+                      [
+                        label("ui.slurp.deepDetails.row.wardrobeFallback", "Wardrobe fallback"),
+                        details.wardrobeSelection?.fallback ? label("ui.slurp.deepDetails.value.yes", "yes") : null,
+                      ],
                     ]}
                   />
-                  <Block label="Raw response" text={details.rawResponse} collapsed />
+                  <Block
+                    label={label("ui.slurp.deepDetails.rawResponse", "Raw response")}
+                    text={details.rawResponse}
+                    collapsed
+                  />
                 </Section>
               )}
 
               <Section
-                title="Image brief"
+                title={label("ui.slurp.deepDetails.section.imageBrief", "Image brief")}
                 step={details ? 7 : undefined}
                 status={details?.imageBrief ? "done" : "missing"}
               >
                 <Rows
                   rows={[
-                    ["Image brief", details?.imageBrief ?? null],
-                    ["Typed visual brief", details?.visualBrief ? JSON.stringify(details.visualBrief, null, 2) : null],
+                    [label("ui.slurp.deepDetails.row.imageBrief", "Image brief"), details?.imageBrief ?? null],
+                    [
+                      label("ui.slurp.deepDetails.row.typedVisualBrief", "Typed visual brief"),
+                      details?.visualBrief ? JSON.stringify(details.visualBrief, null, 2) : null,
+                    ],
                   ]}
                 />
               </Section>
@@ -316,40 +443,53 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
                 )
               )}
 
-              <Section title="The picture now">
+              <Section title={label("ui.slurp.deepDetails.section.thePictureNow", "The picture now")}>
                 <Rows
                   rows={[
-                    ["Final provider prompt", imageRuns.length > 0 ? null : (details?.providerPrompt ?? null)],
-                    ["Stored image prompt", data.post.imagePrompt],
-                    ["Provider", str(data.post.metadata.imageProvider)],
-                    ["Image model", str(data.post.metadata.imageModel)],
-                    ["Style profile", str(data.post.metadata.imageStyleProfileId)],
                     [
-                      "Generation failed",
+                      label("ui.slurp.deepDetails.row.finalProviderPrompt", "Final provider prompt"),
+                      imageRuns.length > 0 ? null : (details?.providerPrompt ?? null),
+                    ],
+                    [label("ui.slurp.deepDetails.row.storedImagePrompt", "Stored image prompt"), data.post.imagePrompt],
+                    [label("ui.slurp.deepDetails.row.provider", "Provider"), str(data.post.metadata.imageProvider)],
+                    [label("ui.slurp.deepDetails.row.imageModel", "Image model"), str(data.post.metadata.imageModel)],
+                    [
+                      label("ui.slurp.deepDetails.row.styleProfile", "Style profile"),
+                      str(data.post.metadata.imageStyleProfileId),
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.generationFailed", "Generation failed"),
                       data.post.metadata.imageGenerationFailed === true
-                        ? (str(data.post.metadata.imageGenerationError) ?? "yes")
+                        ? (str(data.post.metadata.imageGenerationError) ??
+                          label("ui.slurp.deepDetails.value.yes", "yes"))
                         : null,
                     ],
-                    ["Attachments", data.post.images.length > 1 ? String(data.post.images.length) : null],
+                    [
+                      label("ui.slurp.deepDetails.row.attachments", "Attachments"),
+                      data.post.images.length > 1 ? String(data.post.images.length) : null,
+                    ],
                   ]}
                 />
                 {data.post.images.slice(1).map((image) => (
                   <Block
                     key={image.position}
-                    label={`Picture ${image.position + 1} prompt`}
+                    label={t("ui.slurp.deepDetails.picturePrompt", {
+                      defaultValue: "Picture {{number}} prompt",
+                      number: image.position + 1,
+                    })}
                     text={image.imagePrompt ?? "—"}
                   />
                 ))}
               </Section>
 
-              <Section title="Since it went up">
+              <Section title={label("ui.slurp.deepDetails.section.sinceItWentUp", "Since it went up")}>
                 <Rows
                   rows={[
-                    ["Likes", String(data.stats.likes)],
-                    ["Replies", String(data.stats.replies)],
-                    ["Unlocks", String(data.stats.unlocks)],
+                    [label("ui.slurp.deepDetails.row.likes", "Likes"), String(data.stats.likes)],
+                    [label("ui.slurp.deepDetails.row.replies", "Replies"), String(data.stats.replies)],
+                    [label("ui.slurp.deepDetails.row.unlocks", "Unlocks"), String(data.stats.unlocks)],
                     [
-                      "Last edited",
+                      label("ui.slurp.deepDetails.row.lastEdited", "Last edited"),
                       data.post.updatedAt !== data.post.createdAt ? formatTime(data.post.updatedAt) : null,
                     ],
                   ]}
@@ -365,7 +505,7 @@ export function SlpDeepDetailsModal({ postId, open, onClose }: { postId: string;
                 )}
               </Section>
 
-              <Section title="Tags and metadata">
+              <Section title={label("ui.slurp.deepDetails.section.tagsAndMetadata", "Tags and metadata")}>
                 <Rows
                   rows={Object.entries(data.post.metadata).map(([key, value]) => [
                     key,
@@ -401,7 +541,7 @@ export function SlpDeepDetailsFrame({
       width="max-w-4xl"
       mobileFullscreen
       panelClassName="noodle-icon-scope"
-      // Opaque: the feed must not ghost through a full-screen panel (04 §9 f).
+      // Opaque: the feed must not ghost through a full-screen panel.
       panelStyle={getSlpAccentStyle(SLP_PINK, {
         background: "var(--slurp-surface)",
         color: "var(--slurp-text)",
@@ -418,12 +558,15 @@ export function SlpDeepDetailsFrame({
 
 /** One chat message, split at its markdown headings so each part of the prompt reads on its own. */
 export function PromptMessage({ role, content }: { role: string; content: string }) {
+  const { t } = useTranslation();
   const parts = content.split(/\n(?=#{1,2} )/u);
   return (
     <div className="overflow-hidden rounded-lg bg-[var(--slurp-canvas)]">
       <p className="flex items-center justify-between border-b border-[var(--noodle-divider)] px-3 py-2 text-xs font-bold">
         {role}
-        <span className="font-normal tabular-nums text-[var(--muted-foreground)]">{content.length} characters</span>
+        <span className="font-normal tabular-nums text-[var(--muted-foreground)]">
+          {t("ui.slurp.deepDetails.characters", { count: content.length })}
+        </span>
       </p>
       <div className="divide-y divide-[var(--noodle-divider)]">
         {parts.map((part, index) => {
@@ -444,12 +587,15 @@ export function PromptMessage({ role, content }: { role: string; content: string
 }
 
 function WeightBars({ weights, highlight }: { weights: Record<string, number>; highlight: string | null }) {
+  const { t } = useTranslation();
   const entries = Object.entries(weights);
   if (entries.length === 0) return null;
   const max = Math.max(...entries.map(([, weight]) => weight), 1);
   return (
     <div className="mt-3 space-y-1.5">
-      <p className="text-xs font-semibold text-[var(--muted-foreground)]">Saved intent weights</p>
+      <p className="text-xs font-semibold text-[var(--muted-foreground)]">
+        {t("ui.slurp.deepDetails.intentWeights", { defaultValue: "Saved intent weights" })}
+      </p>
       {entries.map(([intent, weight]) => (
         <div key={intent} className="grid grid-cols-[8rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-xs">
           <span className={intent === highlight ? "font-bold text-[var(--noodle-accent-foreground)]" : ""}>

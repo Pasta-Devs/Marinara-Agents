@@ -1,17 +1,17 @@
 import { SlpTimestamp } from "../../base/ui/SlpTimestamp";
 import { SlpStoryRingAvatar } from "../../modules/story/SlpStoryRing";
-import { ArrowLeft, Headset, MessageCircle, Plus, Search } from "lucide-react";
+import { ArrowLeft, Headset, MessageCircle, Plus } from "lucide-react";
 import type { SlurpComposeTarget } from "../../features/messages/slp-messages-contract";
 import { useOpenSlurpCreatorThread, useSlurpComposeTargets } from "../../features/messages/slp-messages-hooks";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import {
   Avatar,
   SLP_EYEBROW_CLASS,
   SLP_GROUP_CLASS,
   SLP_PAGE_SCROLL_CLASS,
-  SLP_SEARCH_FIELD_CLASS,
   SLP_TOP_BAR_CLASS,
 } from "../../base/chrome/SlpChrome";
 import { SlpButton, SlpChip, slpTagClass } from "../../modules/chrome/SlpButton";
@@ -148,7 +148,7 @@ export function SlurpMessagesView({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const [openThreadId, setOpenThreadId] = useState<string | null>(initialThreadId);
-  // Another persona has other chats: the open one belongs to the persona before (R1-140).
+  // Another persona has other chats: the open one belongs to the persona before.
   const [threadPersonaId, setThreadPersonaId] = useState(personaId);
   if (threadPersonaId !== personaId) {
     setThreadPersonaId(personaId);
@@ -218,7 +218,7 @@ export function SlurpMessagesView({
   const active = threads.filter((thread) => thread.state === "active" && matches(thread));
   const visibleInbound =
     filter === "requests"
-      ? // Only message requests to your Creators, not every conversation they have (R1-010).
+      ? // Only message requests to your Creators, not every conversation they have.
         inbound.filter((thread) => thread.state === "request")
       : filter === "unread"
         ? inbound.filter((thread) => thread.creatorUnread > 0)
@@ -326,24 +326,12 @@ export function SlurpMessagesView({
             {localizeUi("ui.slurp.messages.newChat", { defaultValue: "New chat" })}
           </SlpButton>
         )}
-        <div className="relative min-w-0">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[var(--slurp-muted)]"
-          />
-          <label className="sr-only" htmlFor="slurp-message-search">
-            {localizeUi("ui.slurp.messages.searchLabel", { defaultValue: "Search conversations" })}
-          </label>
-          <input
-            id="slurp-message-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={localizeUi("ui.slurp.messages.searchPlaceholder", { defaultValue: "Search conversations…" })}
-            className={SLP_SEARCH_FIELD_CLASS}
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          label={localizeUi("ui.slurp.messages.searchLabel", { defaultValue: "Search conversations" })}
+          placeholder={localizeUi("ui.slurp.messages.searchPlaceholder", { defaultValue: "Search conversations…" })}
+        />
 
         <div
           className="flex flex-wrap items-center gap-2"
@@ -446,7 +434,7 @@ export function SlurpMessagesView({
             onRetry={() => void threadsQuery.refetch()}
           />
         ) : noneForFilter ? (
-          // B20: an empty filter says so and offers the way back, instead of an empty outlined box.
+          // An empty filter says so and offers the way back, instead of an empty outlined box.
           <SlpEmptyState
             icon={MessageCircle}
             title={

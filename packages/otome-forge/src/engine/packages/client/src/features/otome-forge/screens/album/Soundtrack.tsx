@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the story's soundtrack. Each mood's track, written for this world once it has been generated, or the
+// Otome Hearth: the story's soundtrack. Each mood's track, written for this world once it has been generated, or the
 // Engine's own music for that mood until then; then each begun chapter's saved theme, named by its chapter, in story
 // order. Play holds the row's music while the Album is open (the story's audio controller plays it, as a scene would,
 // and a chapter's theme as its reader does: Album.tsx); nothing is generated from here that the settings would not
-// generate anyway, and a chapter's theme is never made again. 0.44.0: the house beside a row makes it Home's music (POST
+// generate anyway, and a chapter's theme is never made again. The house beside a row makes it Home's music (POST
 // /runs/:run/audio/settings with `homeCue` and a theme's `homeTrack`); pressed again, Home plays its own.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";

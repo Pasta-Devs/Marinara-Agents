@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Read Him (plan M5 "Read Him", P25; design: Mini-games). The user-facing title reads "Read {{name}}".
-// ──────────────────────────────────────────────
+// Otome Hearth: Read Him (P25). The user-facing title reads "Read {{name}}".
 // A set is `${R}:readhim:${setId}`: five rounds P25 writes in one call, each a small moment, what he says, the face he
 // wears, three or four readings of what he really feels, and (hidden) the true reading, his thought and the mask tell
 // that gave him away. The readings are shuffled before they are saved, so the true one has no favourite place.
@@ -21,10 +19,10 @@
 // plus Lines and Veils, whatever the Heat). It sees his scene card (never an unrevealed secret's truth), his mask tells
 // by index, what stands between them, his own notebook (Read Me, #1945: what he has come to know about the
 // protagonist), one thing he may know from his own recall, and the moments of his last sets so none repeats. The state
-// reaches it as his own reader may know it (S/prompts.ts ownView, M3's rule): no grievance, disclosure or ledger
+// reaches it as his own reader may know it (S/prompts.ts ownView): no grievance, disclosure or ledger
 // line another love interest's own chapter left behind. Prompts are English and never localized;
 // the set is written in the world's language.
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import { sliceTextToTokenBudget } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
@@ -52,8 +50,8 @@ import {
   type ReadHimSetView,
 } from "../../../../../client/src/features/otome-forge/shared/read-him.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
-import { runDocTarget, stateId, unitId, worldId } from "../ids.js";
+import { runNotFound, liNotFound, notFound, badRequest, conflict } from "../http.js";
+import { runDocTarget, stateId, token, unitId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { STATE_LIMITS, clipText, keepNewest, keepTimeline, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
@@ -73,7 +71,7 @@ export const FIRST_READ_HIM = "read-him";
 export const FIRST_READ_HIM_TIMELINE = "first-read-him";
 const TEXT_MAX = 1200;
 
-// ── The set document ──
+// The set document
 
 export interface ReadHimRound {
   context: string;
@@ -111,12 +109,9 @@ export const readHimId = (runId: string, setId: string) => `${runId}:readhim:${s
 /** The `{id, kind, name}` a set is saved with ("readhim" is one of RUN_DOC_KINDS, so deleting a run sweeps its sets). */
 export const readHimTarget = (runId: string, setId: string) => runDocTarget("readhim", readHimId(runId, setId));
 
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** `rh-<Date.now base36>-<6 [a-z0-9]>` (SH/read-him.ts READ_HIM_SET_ID). */
 export function newReadHimSetId(now = Date.now()): string {
-  let token = "";
-  for (let index = 0; index < 6; index += 1) token += ALPHABET[randomInt(ALPHABET.length)];
-  return `rh-${Math.max(0, Math.trunc(now)).toString(36)}-${token}`;
+  return `rh-${Math.max(0, Math.trunc(now)).toString(36)}-${token(6)}`;
 }
 
 const text = (max = TEXT_MAX) => z.string().max(max);
@@ -218,7 +213,7 @@ export function learnedTells(set: ReadHimSet, current: readonly string[]): numbe
   return [...new Set(learned)];
 }
 
-// ── P25: read-him-set (structured, 0.9, home contract, foreground lane) ──
+// P25: read-him-set (structured, 0.9, home contract, foreground lane)
 
 export interface ReadHimReplyRound {
   context: string;
@@ -324,16 +319,12 @@ export function shuffleRound(round: ReadHimReplyRound, random: (below: number) =
   };
 }
 
-// ── Start, answer, finish ──
+// Start, answer, finish
 
 export interface ReadHimDeps extends GenerationDeps {
   store: OtomeStore;
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
-const setNotFound = () => new OtomeForgeError(404, "No such Read Him set.", "not-found");
 
 /** Every readable set of the run, newest first. */
 async function listSets(store: Pick<OtomeStore, "listRun">, runId: string): Promise<ReadHimSet[]> {
@@ -343,7 +334,10 @@ async function listSets(store: Pick<OtomeStore, "listRun">, runId: string): Prom
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** One thing he may know, from his own recall; "" when memory has nothing ready or fails (Read Me uses it too). */
+/**
+ * One thing he may know, from his own recall; "" when memory has nothing ready or fails (Read Me uses it too). #2572:
+ * it is never a letter of his (`untitled`): the line carries a memory's text without its title.
+ */
 export async function recalledLine(
   memory: ReadHimDeps["memory"],
   runId: string,
@@ -359,6 +353,7 @@ export async function recalledLine(
       // No timeline here: his own Character Stories come as recalls (S/memory/memory.ts). No query: only the newest is
       // read, which no older memory chosen by meaning (#2430) ever replaces, so nothing is embedded for it.
       ownStories: true,
+      untitled: true,
     });
     if (result.lagging) void Promise.resolve(memory.maintain({ runId, debugMode })).catch(() => undefined);
     // #2066: the newest small memory he holds (recalls come in story order); a chapter's says which it is (its tag).
@@ -396,8 +391,8 @@ export async function startReadHim(
     if (!run) throw runNotFound();
     const unit = run.units.find((entry) => entry.id === li);
     if (!unit || !run.state.lis[li]) throw liNotFound();
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
-    const { liState, relationship, offscreen, bondPlayed } = ownView(run.state, li);
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
+    const { liState, relationship, offscreen, bondPlayed, savedPreferences } = ownView(run.state, li);
     const lately = [relationship, offscreen].filter((line) => !!line.trim());
     const [recalled, sets] = await Promise.all([
       recalledLine(deps.memory, runId, unit, debugMode),
@@ -417,6 +412,7 @@ export async function startReadHim(
         player: run.player,
         unit,
         liState,
+        savedPreferences,
         bondPlayed,
         recalled,
         lately,
@@ -470,10 +466,10 @@ export async function answerReadHim(
   const open = await deps.store.readDoc(target.id, normalizeSet);
   if (open) await assertFreeToDate(deps.store, runId, open.li);
   const saved = await deps.store.updateDoc(target, normalizeSet, (current) => {
-    if (!current) throw setNotFound();
+    if (!current) throw notFound("Read Him set");
     const shown = current.rounds[round];
     if (!shown || pick >= shown.readings.length) {
-      throw new OtomeForgeError(400, "Invalid request: no such round or reading", "bad-request");
+      throw badRequest("Invalid request: no such round or reading");
     }
     if (current.picks[round] !== null) return current;
     const picks = [...current.picks];
@@ -481,7 +477,7 @@ export async function answerReadHim(
     return { ...current, picks };
   });
   const answer = saved && answerOf(saved, round);
-  if (!answer) throw setNotFound();
+  if (!answer) throw notFound("Read Him set");
   return answer;
 }
 
@@ -562,14 +558,14 @@ export async function finishReadHim(
 ): Promise<ReadHimFinishResult> {
   const target = readHimTarget(runId, setId);
   const set = await deps.store.readDoc(target.id, normalizeSet);
-  if (!set) throw setNotFound();
+  if (!set) throw notFound("Read Him set");
   if (set.finished) {
     const state = await deps.store.readDoc(stateId(runId), normalizeState);
     return { grants: set.finished.grants, starlight: state?.wallet.starlight ?? 0 };
   }
   // A pick, once made, never changes: every round answered now stays answered for the write below.
   if (set.picks.some((pick) => pick === null)) {
-    throw new OtomeForgeError(409, "Answer every round before finishing.", "conflict");
+    throw conflict("Answer every round before finishing.");
   }
   const unit = await deps.store.readDoc(unitId(runId, set.li), normalizeUnit);
   const currentTells = unit?.bible?.mask.tells ?? [];
@@ -596,7 +592,7 @@ export async function finishReadHim(
   // Then the set: finished, with what it paid (his memory, and a finish sent again). A failure here is retried by the
   // next finish, which the state's mark keeps from paying again.
   await deps.store.updateDoc(target, normalizeSet, (current) => {
-    if (!current) throw setNotFound();
+    if (!current) throw notFound("Read Him set");
     finishedNow = !current.finished;
     return current.finished ? current : { ...current, finished: { at, grants } };
   });
@@ -605,7 +601,7 @@ export async function finishReadHim(
   return { grants, starlight: state.wallet.starlight };
 }
 
-// ── Private memory ──
+// Private memory
 
 /**
  * Where a finished set sits in story order: after the main chapters completed before it, among the side stories by

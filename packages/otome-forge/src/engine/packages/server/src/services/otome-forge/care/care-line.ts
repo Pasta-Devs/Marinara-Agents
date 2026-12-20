@@ -1,7 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the care line, and what P27, the Caring message, sends back (plan M6 "Server", design: Calendar and
-// period tracker)
-// ──────────────────────────────────────────────
+// Otome Hearth: the care line, and what P27, the Caring message, sends back
 // The tracker lives only in the player's browser. On a tracked day the client may send ONE line about today, built
 // from the protagonist's own name and possessive pronoun, in exactly one of three templates (careLineFor). The server
 // accepts nothing else (allowedCareLines), so free text and the cycle's history can never reach a prompt.
@@ -11,7 +8,7 @@ import { z, type ZodType } from "zod";
 import type { Player } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { NOTE_TEXT_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 
-// ── The care line ──
+// The care line
 
 /** The longest period the tracker allows (periodLength 2–8), so the last "day n" a line may name. */
 export const CARE_DAY_MAX = 8;
@@ -54,7 +51,7 @@ export function allowedCareLines(player: Pick<Player, "name" | "pronouns">): Set
   return lines;
 }
 
-// ── P27's reply: the care note (the prompt: S/prompts.ts careNoteMessages) ──
+// P27's reply: the care note (the prompt: S/prompts.ts careNoteMessages)
 
 export const CARE_NOTE_WORDS_MAX = 40;
 export const CARE_NOTE_SENTENCES_MAX = 3;

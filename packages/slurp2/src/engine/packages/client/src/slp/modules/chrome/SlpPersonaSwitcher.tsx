@@ -1,4 +1,4 @@
-// Persona identity card and switcher list, split out of components/slurp/SlurpShell.tsx in Slice 10.
+// Persona identity card and switcher list.
 import { AtSign } from "lucide-react";
 import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
 

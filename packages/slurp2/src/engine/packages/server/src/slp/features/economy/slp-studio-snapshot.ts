@@ -7,7 +7,7 @@
  *
  * Written on the Studio's first read of a visit, so the mark is always "your last visit". The mark it
  * replaced is kept as `baseline`: the other reads of the same visit (after Collect, a goal edit, from
- * the Wallet) compare against it and show the same trends instead of zero (R1-065).
+ * the Wallet) compare against it and show the same trends instead of zero.
  */
 import type { DB } from "../../../db/connection.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
@@ -19,7 +19,7 @@ export type SlurpStudioSnapshot = {
   at: string;
   platformScale?: number;
   creators: Record<string, { followers: number; lifetimeEarnings: number; subscribers?: number }>;
-  /** Earnings in platform dollars and shown subscribers (0.3.7). An older mark counted coins and real fans. */
+  /** Earnings in platform dollars and shown subscribers. An older mark counted coins and real fans. */
   platform?: true;
   /** The mark this visit measures from (the one this snapshot replaced). */
   baseline?: SlurpStudioSnapshot | null;

@@ -8,13 +8,13 @@ import {
 } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-platform-events.ts";
 import { slurpAccountRowIsCreator } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-audience-characters.ts";
 
-// Fix phase 1, batch I (REVIEW-1 world and audience low): R1-110 … R1-120. The pure helpers are run;
+// A review's findings: the world and the audience, low. The pure helpers are run;
 // the storage, route and hook changes import Engine paths, so they are source pins.
 const pkg = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages");
 const read = (path: string) => readFileSync(join(pkg, path), "utf8");
 const en = JSON.parse(read("client/src/slp/locales/en.json")) as Record<string, string>;
 
-// ── R1-112: "Running now" follows the occurrence, then the date ──
+// ── "Running now" follows the occurrence, then the date ──
 const at = new Date("2026-06-10T12:00:00Z");
 const event = (id: string, activation: unknown) =>
   slurpPlatformEventSchema.parse({
@@ -72,7 +72,7 @@ assert.match(
   /slurpRunningPlatformEventIds\(events,/u,
 );
 
-// ── R1-117: only Creator rows count as Creators ──
+// ── Only Creator rows count as Creators ──
 assert.equal(slurpAccountRowIsCreator({ kind: "character", invited: "false" }), true);
 assert.equal(slurpAccountRowIsCreator({ kind: "persona", invited: "false" }), true);
 assert.equal(slurpAccountRowIsCreator({ kind: "persona", invited: "true" }), false);
@@ -88,21 +88,21 @@ assert.equal(
   3,
 );
 
-// ── R1-111: "Start now" starts the event and applies its outcomes ──
+// ── "Start now" starts the event and applies its outcomes ──
 const story = read("server/src/slp/data/world/slp-story-engine-storage.ts");
 const start = story.slice(story.indexOf("async startStoryEvent"), story.indexOf("async setStoryOccurrenceStatus"));
 assert.match(start, /status: "active",/u);
 assert.doesNotMatch(start, /"suggested"/u);
 assert.match(start, /applySlpStoryOutcomes\(\{\s*outcomes: event\.outcomes,/u);
 
-// ── R1-113: AI Off has its own answer; the call is claimed only for a run with work ──
+// ── AI Off has its own answer; the call is claimed only for a run with work ──
 const fan = read("server/src/slp/features/audience/slp-fan-activity-operation.ts");
 assert.match(fan, /return \{ status: "ai_off", created: 0 \}/u);
 const noWork = fan.indexOf('status: "no_eligible_posts"');
 const claim = fan.indexOf("await claimSlurpModelBudget(input.db, settings.modelBudget,");
 assert.ok(noWork > 0 && claim > noWork, "the budget claim comes after the no-eligible-posts exit");
 assert.match(read("server/src/slp/features/audience/slp-audience-routes.ts"), /result\.status === "ai_off"/u);
-// W, changed in 0.3.6: "Run audience" (Stir's "Wake the fans") is the player's tap: AI Off never blocks it,
+// Since changed: "Run audience" (Stir's "Wake the fans") is the player's tap: AI Off never blocks it,
 // and a manual run spends no budget.
 assert.doesNotMatch(read("server/src/slp/features/assist/slp-action-preview.ts"), /slurpModelWorkerAllows/u);
 assert.doesNotMatch(read("server/src/slp/features/assist/slp-stir-levers.ts"), /The AI budget is off\./u);
@@ -112,7 +112,7 @@ assert.match(
   /if \(world && !\(await claimSlurpModelBudget\(input\.db, settings\.modelBudget, "thread", at\)\)\)/u,
 );
 
-// ── R1-114: load error state; every continuity view refreshes after an action ──
+// ── Load error state; every continuity view refreshes after an action ──
 assert.match(
   read("client/src/slp/features/creators/SlpContinuityPanel.tsx"),
   /if \(query\.isError\) return <SlpErrorState/u,
@@ -126,20 +126,20 @@ assert.equal(
   2,
 );
 
-// ── R1-115: keep-posts purge touches only posts with media, and never stamps them edited ──
+// ── Keep-posts purge touches only posts with media, and never stamps them edited ──
 const purge = read("server/src/slp/features/maintenance/slp-autopurge.ts");
 assert.match(purge, /const hasMedia = Boolean\(path \|\| post\.imageUrl \|\| attachmentsByPost\.has\(post\.id\)\);/u);
 const strip = purge.slice(purge.indexOf("for (const post of postsToStrip)"), purge.indexOf("for (const message of"));
 assert.doesNotMatch(strip, /updatedAt:/u);
 
-// ── R1-118: the bank top-up merges into the bank as it is after the model call ──
+// ── The bank top-up merges into the bank as it is after the model call ──
 const bank = read("server/src/slp/features/world/slp-reaction-bank-operation.ts");
 assert.match(
   bank,
   /const current = \(await noodle\.getSettings\(\)\)\.audienceReactionBank;\s*const merged = mergeSlurpReactionBankBatch\(current,/u,
 );
 
-// ── R1-119: tick messages and commission requests go through the capped storage ──
+// ── Tick messages and commission requests go through the capped storage ──
 assert.equal(
   (
     read("server/src/slp/features/world/slp-world-actions.ts").match(
@@ -149,7 +149,7 @@ assert.equal(
   2,
 );
 
-// ── R1-110 / R1-116 / R1-119 / R1-120: copy tells the truth ──
+// ── Copy tells the truth ──
 assert.doesNotMatch(en["ui.slurp.settings.simulation.fields.clock.tickMinutes.detail"]!, /world time/u);
 assert.match(en["ui.slurp.settings.simulation.fields.clock.backgroundTimer.detail"]!, /four times a day/u);
 assert.match(en["ui.slurp.settings.simulation.estimate.detail"]!, /Fan Types, tips, unlocks/u);

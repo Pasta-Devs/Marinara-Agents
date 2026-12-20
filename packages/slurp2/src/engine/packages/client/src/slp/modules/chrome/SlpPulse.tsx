@@ -47,7 +47,7 @@ export function SlpPulseCard(props: { open: boolean; onOpen: () => void; note?: 
 function SlpPulseCardBody({ open, onOpen, note = false }: { open: boolean; onOpen: () => void; note?: boolean }) {
   const { t } = useUiTranslation();
   const serverTasks = useSlpPulseTasks(false);
-  // Long actions started in this tab count too (task B), so the dot shows the moment one starts.
+  // Long actions started in this tab count too, so the dot shows the moment one starts.
   const clientRunning = useSlpTasks((state) => state.tasks.filter((task) => task.status === "running").length);
   const activeCount = slpPulseRunningCount(serverTasks.data?.tasks) + clientRunning;
   return (
@@ -60,7 +60,7 @@ function SlpPulseCardBody({ open, onOpen, note = false }: { open: boolean; onOpe
     >
       <span className="relative flex h-7 w-7 shrink-0 items-center justify-center text-[var(--noodle-accent-foreground)]">
         <Activity size={17} strokeWidth={2.4} aria-hidden="true" />
-        {/* A still live dot, not a looping ping (marinara-design §7: no decorative loops). */}
+        {/* A still live dot, not a looping ping (no decorative loops). */}
         {(activeCount > 0 || note) && (
           <span className="absolute end-0 top-0.5 size-2 rounded-full bg-[var(--noodle-accent)] ring-2 ring-[var(--slurp-surface-raised)]" />
         )}
@@ -80,10 +80,10 @@ function SlpPulseCardBody({ open, onOpen, note = false }: { open: boolean; onOpe
 }
 
 /**
- * Pulse: what Slurp is doing, what it did and what comes next (task C). A SlpSheet, so it never
- * stacks on the More sheet (B8). Sections: Running · Queued · Failed (why + Try again) · Coming up ·
+ * Pulse: what Slurp is doing, what it did and what comes next. A SlpSheet, so it never
+ * stacks on the More sheet. Sections: Running · Queued · Failed (why + Try again) · Coming up ·
  * Done, with today's AI use on top. A tap on a task opens what it made: the post, the chat, the
- * Creator. Long actions started anywhere land here (task B); Stir plays are tasks too.
+ * Creator. Long actions started anywhere land here; Stir plays are tasks too.
  */
 export function SlpPulsePanel({
   open,
@@ -206,7 +206,7 @@ export function SlpPulsePanel({
         />
 
         {budgetNote && (
-          // One-time note from Slurp after the AI budget defaults went up (task F). Either button clears it.
+          // One-time note from Slurp after the AI budget defaults went up. Either button clears it.
           <section
             aria-labelledby="slurp-pulse-budget-note"
             className="space-y-2 rounded-xl bg-[color-mix(in_srgb,var(--noodle-accent)_9%,var(--slurp-surface-raised))] p-4 ring-1 ring-inset ring-[var(--noodle-accent)]/18"
@@ -362,7 +362,7 @@ type PulseGroup = {
 
 type PulseTasksResponse = {
   tasks: PulseServerTask[];
-  /** What Slurp does next on its own (task C); older servers send none. */
+  /** What Slurp does next on its own; older servers send none. */
   next?: PulseNext[];
   accounts: PulseAccount[];
 };
@@ -373,7 +373,7 @@ function useSlpPulseTasks(active = false) {
   return useQuery({
     queryKey: ["slurp", "pulse", "tasks"],
     queryFn: () => api.get<PulseTasksResponse>("/slurp2/slurp/tasks"),
-    // The route reads many tables: poll fast only while something runs (0.3.6), slowly otherwise.
+    // The route reads many tables: poll fast only while something runs, slowly otherwise.
     refetchInterval: (query) =>
       clientRunning || slpPulseRunningCount(query.state.data?.tasks) > 0
         ? active
@@ -388,7 +388,7 @@ function useSlpPulseTasks(active = false) {
 }
 
 /**
- * The server's tasks by state. Long actions from this tab come from the task store (task B), so the
+ * The server's tasks by state. Long actions from this tab come from the task store, so the
  * old copy of every pending "slurp" mutation is gone (it showed each action twice, without a name).
  */
 function mergePulseTasks(serverTasks: PulseServerTask[]) {
@@ -484,7 +484,7 @@ function PulseTaskRow({
   running?: boolean;
   compact?: boolean;
   stacked?: boolean;
-  /** A failed task shows its reason in full and its Try again (task C). */
+  /** A failed task shows its reason in full and its Try again. */
   failed?: boolean;
   onRetry?: () => void;
   /** A tap opens what it made (the post, the chat, the Creator). */
@@ -751,7 +751,7 @@ function pulseTaskStatus(
   if (taskStatus === "scheduled") {
     return t("ui.slurp.pulse.scheduledStatus", { defaultValue: "Scheduled" });
   }
-  // A follow-up waiting for its time is queued, not finished (task C).
+  // A follow-up waiting for its time is queued, not finished.
   if (["queued", "prepared", "pending", "claimed"].includes(taskStatus)) {
     return t("ui.slurp.pulse.queued", { defaultValue: "Queued" });
   }
@@ -770,7 +770,7 @@ function pulseTaskLabel(
   t: (key: string, options?: Record<string, unknown>) => string,
 ) {
   const key = task.kind;
-  // A Stir play is named by its first card ("Play: Post now"), like the deck names it (task C).
+  // A Stir play is named by its first card ("Play: Post now"), like the deck names it.
   if (key === "stir-play") {
     const action = task.stirActions?.[0];
     const what = action ? t(`ui.slurp.stir.card.${action}.title`, { defaultValue: action }) : "";

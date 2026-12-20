@@ -137,7 +137,7 @@ const messagesView = read(join(client, "components/slurp/SlurpMessages.tsx"));
 assert.match(messagesView, /\{unlock\.isError && \(/u);
 
 const settings = slurp2BackstageSource();
-// Slice 12 moved this operation route from /noodler/* to /slurp/*.
+// This operation route moved from /noodler/* to /slurp/*.
 assert.match(settings, /\.download\("\/slurp2\/slurp\/ads\/export"[\s\S]{0,120}?\.catch\(/u);
 
 const shell = read(join(client, "components/slurp/SlurpShell.tsx"));
@@ -145,8 +145,8 @@ const shell = read(join(client, "components/slurp/SlurpShell.tsx"));
 assert.match(shell, /aria-current=\{selected \? "true" : undefined\}/u);
 
 const profileSurface = read(join(client, "components/slurp/SlurpProfileSurface.tsx"));
-// The upload button itself now only renders when avatarUpload.canEdit (step 3's hero redesign),
-// so the aria-label on it no longer needs its own canEdit ternary.
+// The upload button itself now only renders when avatarUpload.canEdit (the hero redesign), so the
+// aria-label on it no longer needs its own canEdit ternary.
 assert.match(
   profileSurface,
   /avatarUpload\?\.canEdit \? \([\s\S]{0,600}?aria-label=\{localizeUi\("editor\.avatar\.upload"\)\}/u,
@@ -166,7 +166,7 @@ assert.match(
 // This split across two functions (slp-post-media-operation.ts, part of this mapping): the caller
 // builds the story-conditional metadata, and persistSlurpGeneratedImageSet commits the image URL
 // together with that same metadata in one persist call — renamed noodlerPostMediaUrl ->
-// slpCreatorPostMediaUrl (Slice 12).
+// slpCreatorPostMediaUrl.
 assert.match(
   generation,
   /primary: \{ \.\.\.image, metadata: \{ \.\.\.image\.metadata, \.\.\.\(input\.story \? \{ noodlerPostType: "story" \} : \{\}\) \} \}/u,
@@ -191,7 +191,7 @@ assert.match(
   /if \(!hasMedia\) delete preparedMetadata\.noodlerPostType;/u,
   "publishing a prepared post without an image must drop the story flag",
 );
-// The Story size is chosen in the shared image run from this flag (R1-052), so every path uses it.
+// The Story size is chosen in the shared image run from this flag, so every path uses it.
 assert.match(generation, /negativePromptAdditions: negativePrompt,\s*story: storyVariation,/u);
 
 const cropEditor = read(join(client, "components/slurp/PostImageCropEditor.tsx"));
@@ -257,8 +257,8 @@ assert.match(
   postOperation,
   /input\.unlockPrice \?\?[\s\S]{0,160}?\.unlockPrice \?\?\s*\(await noodle\.getSettings\(\)\)\.walletUnlockCost;/u,
 );
-// Renamed noodlerUnlockPriceMetadata -> slpCreatorUnlockPriceMetadata (Slice 12); the generation
-// path also gained a Creator-messaging fallback tier before the global setting.
+// Renamed noodlerUnlockPriceMetadata -> slpCreatorUnlockPriceMetadata; the generation path also
+// gained a Creator-messaging fallback tier before the global setting.
 assert.doesNotMatch(
   postOperation,
   /slpCreatorUnlockPriceMetadata\(\)/u,
@@ -289,8 +289,8 @@ assert.match(slurpStorage, /listViewerWallets[\s\S]{0,700}?coins: \(await getWal
 // A persona's own Slurp identity is provisioned the first time it likes or replies. It was then
 // listed in Creator profiles as "Setup Needed" and shown in every other viewer's Discover.
 assert.match(slurpStorage, /export function isSlurpViewerActorAccount\(/u);
-// listNoodlerStageProfiles grew a 15s cache (0.3.6) in front of the real builder, which also
-// gained a fan-account exclusion (0.3.0 report B) alongside the original viewer-actor filter.
+// listNoodlerStageProfiles grew a 15s cache in front of the real builder, which also
+// gained a fan-account exclusion alongside the original viewer-actor filter.
 assert.match(
   slurpStorage,
   /buildNoodlerStageProfiles[\s\S]{0,300}?\.filter\(\s*\(account\) => !isSlurpViewerActorAccount\(account\) && !isSlurpCharacterFanAccount\(account\),/u,

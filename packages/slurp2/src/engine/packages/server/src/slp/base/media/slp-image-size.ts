@@ -1,5 +1,5 @@
 /**
- * A picture's pixel size from its file header (V: adaptive post frames). The client reserves each
+ * A picture's pixel size from its file header (adaptive post frames). The client reserves each
  * post's frame in its picture's own ratio before the picture loads, so nothing jumps; the size comes
  * from the stored file, so old posts get it too without a migration.
  *
@@ -8,8 +8,6 @@
  * ponytail: no EXIF orientation, so a rotated phone JPEG upload reads sideways (its frame takes the
  * swapped ratio and the picture is cut to it); read tag 0x0112 if player uploads show it.
  */
-import { closeSync, openSync, readSync } from "node:fs";
-
 export type SlpImageSize = { width: number; height: number };
 
 const ok = (width: number, height: number): SlpImageSize | null =>
@@ -55,22 +53,24 @@ export function readSlpImageSize(bytes: Uint8Array): SlpImageSize | null {
 const HEAD_BYTES = 512 * 1024;
 const cache = new Map<string, SlpImageSize | null>();
 
-/** The size of a stored picture, read once per file. Null when unreadable. */
-export function slpImageSizeOfFile(absolutePath: string): SlpImageSize | null {
-  if (cache.has(absolutePath)) return cache.get(absolutePath)!;
-  let size: SlpImageSize | null = null;
+/**
+ * The size of a stored picture, read once per file through `readHead` (its first bytes, or null when there is no
+ * file). Null when unreadable.
+ */
+export async function slpImageSizeOfFile(
+  path: string,
+  readHead: (path: string, length: number) => Promise<Uint8Array | null>,
+): Promise<SlpImageSize | null> {
+  if (cache.has(path)) return cache.get(path)!;
+  let head: Uint8Array | null;
   try {
-    const fd = openSync(absolutePath, "r");
-    try {
-      const head = Buffer.alloc(HEAD_BYTES);
-      size = readSlpImageSize(head.subarray(0, readSync(fd, head, 0, HEAD_BYTES, 0)));
-    } finally {
-      closeSync(fd);
-    }
+    head = await readHead(path, HEAD_BYTES);
   } catch {
-    return null; // missing now: not cached, so a file that lands later is read then
+    head = null;
   }
+  if (!head) return null; // missing now: not cached, so a file that lands later is read then
+  const size = readSlpImageSize(head);
   if (cache.size > 5_000) cache.clear();
-  cache.set(absolutePath, size);
+  cache.set(path, size);
   return size;
 }

@@ -1,11 +1,11 @@
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
-import { inputClass } from "./shared-controls";
+import { inputClass, useTabColumns } from "./shared-controls";
 import { PickerRowBody, pickerRowClass } from "./picker";
 import { scopeKindCategories } from "./display-labels";
 import { selectLtmPluralForm, useLtmTranslation } from "./localization";
 import { placeListLimit } from "./scope-targets";
-import { nextTabIndex } from "./tab-keys";
+import { Tabs } from "../../components/ui/Tabs";
 import { targetDisplayLabel } from "./sources/source-shared";
 import type { ScopeTarget, ScopeTargetKind } from "./sources/source-shared";
 
@@ -50,11 +50,12 @@ export function SourceScopeCombobox({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeKind, setActiveKind] = useState<ScopeTargetKind>("all");
+  const [tabRow, setTabRow] = useState<HTMLDivElement | null>(null);
+  const tabColumns = useTabColumns(tabRow, 16, 15);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const panelId = useId();
   const tablistId = useId();
   const categories = scopeKindCategories(localizeUi);
   const selectedTarget = targets.find((target) => target.id === value);
@@ -123,18 +124,23 @@ export function SourceScopeCombobox({
     setActiveKind("all");
     resetNoMemories();
     setShown({ key: "", counts: initialShownCounts });
-    requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
+    // Focus goes back to the place button only if the closing list took it or it is still in this picker. A click
+    // into another field, or a move to another control within the frame, keeps focus there.
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || rootRef.current?.contains(active))
+        triggerRef.current?.focus({ preventScroll: true });
+    });
   };
   // A lock that starts while the list is open closes it, so the open list cannot still change the scope.
   useEffect(() => {
     if (disabled && open) close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled]);
-  const selectKind = (kind: ScopeTargetKind, focusTab = false) => {
+  const selectKind = (kind: ScopeTargetKind) => {
     setActiveKind(kind);
     setHighlightedId("");
     if (!needle) resetNoMemories();
-    if (focusTab) document.getElementById(`${tablistId}-${kind}`)?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
@@ -188,12 +194,6 @@ export function SourceScopeCombobox({
         : (currentIndex + direction + optionIds.length) % optionIds.length;
     setHighlightedId(optionIds[nextIndex]!);
     document.getElementById(`${listId}-option-${optionIds[nextIndex]}`)?.scrollIntoView({ block: "nearest" });
-  };
-  const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const nextIndex = nextTabIndex(event.key, index, categories.length);
-    if (nextIndex === null) return;
-    event.preventDefault();
-    selectKind(categories[nextIndex]![0], true);
   };
   const option = (target: ScopeTarget) => (
     <button
@@ -331,54 +331,25 @@ export function SourceScopeCombobox({
               }}
             />
           </label>
-          <div
-            role="tablist"
-            aria-label={ariaLabel}
-            data-ltm-scope-tablist
-            className="mari-editor-tab-rail grid w-full min-w-0 gap-1 border-b border-[var(--marinara-editor-divider)] p-1"
-          >
-            <style>{`
-              [data-ltm-scope-tablist] {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-              }
-              [data-ltm-scope-tab]:not([data-active="true"]):not(:hover) {
-                background: var(--marinara-editor-control-bg);
-              }
-              @container (min-width: 16rem) {
-                [data-ltm-scope-tablist] {
-                  grid-template-columns: repeat(4, minmax(0, 1fr));
-                }
-              }
-              @container (max-width: 15rem) {
-                [data-ltm-scope-tablist] {
-                  grid-template-columns: minmax(0, 1fr);
-                }
-              }
-            `}</style>
-            {categories.map(([kind, label], index) => (
-              <button
-                key={kind}
-                type="button"
-                role="tab"
-                id={`${tablistId}-${kind}`}
-                aria-controls={panelId}
-                tabIndex={activeKind === kind ? 0 : -1}
-                aria-selected={activeKind === kind}
-                data-ltm-scope-tab={kind}
-                data-active={activeKind === kind}
-                data-ltm-tab-focus
-                className="mari-editor-tab min-h-11 min-w-0 rounded-md px-1 text-xs font-semibold"
-                onClick={() => selectKind(kind, true)}
-                onKeyDown={(event) => handleTabKey(event, index)}
-              >
-                <span className="block truncate">{label}</span>
-              </button>
-            ))}
+          <div ref={setTabRow} className="border-b border-[var(--marinara-editor-divider)] p-1">
+            <Tabs<ScopeTargetKind>
+              label={ariaLabel}
+              idPrefix={tablistId}
+              value={activeKind}
+              onChange={selectKind}
+              columns={tabColumns}
+              tabClassName="!min-h-11"
+              items={categories.map(([kind, label]) => ({
+                id: kind,
+                label,
+                buttonProps: { "data-ltm-scope-tab": kind },
+              }))}
+            />
           </div>
           <div
-            id={panelId}
+            id={`${tablistId}-panel-${activeKind}`}
             role="tabpanel"
-            aria-labelledby={`${tablistId}-${activeKind}`}
+            aria-labelledby={`${tablistId}-tab-${activeKind}`}
             data-ltm-scope-tabpanel={activeKind}
           >
             <div id={listId} role="listbox" aria-label={ariaLabel} className="max-h-72 overflow-y-auto">

@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 // Issue #1085: bounded, deterministic post-extraction reconciliation for the
 // non-character streams that currently derive their target from the model-chosen
@@ -24,7 +25,7 @@ async function main() {
   const scopeA = { chatId: "chat-a", chatIds: ["chat-a"] };
   const scopeB = { chatId: "chat-b", chatIds: ["chat-b"] };
   const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-reconcile-"));
-  const releaseHost = configurePackageRuntime({ dataDir, logger });
+  const releaseHost = configurePackageRuntime({ ...ltmTestRuntime(dataDir), logger });
   const root = join(dataDir, "long-term-memory");
 
   const note = (input: {
@@ -991,7 +992,7 @@ async function recallBeyondPromptWindow() {
   const releaseHost = configurePackageRuntime({
     isDebugAgentsEnabled: () => false,
     logger: { debug() {}, info() {}, warn() {}, error() {} },
-    dataDir,
+    ...ltmTestRuntime(dataDir),
     resources: {
       listCharacters: async () => [],
       listPersonas: async () => [],

@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /**
  * Creator-initiated follow-up messages with promise tracking.
@@ -30,7 +28,7 @@ export type ScheduledFollowUp = {
   totalInSequence?: number;
   /** For recurring: pattern like "every 4 hours" */
   recurringPattern?: string;
-  /** When it first came due; `scheduledAt` moves with each wait (task E). */
+  /** When it first came due; `scheduledAt` moves with each wait. */
   firstDueAt?: string;
 };
 
@@ -88,8 +86,6 @@ export function detectPromiseFromText(text: string): {
   timing: string;
   reason: string;
 } | null {
-  const lower = text.toLowerCase();
-
   // Promise delivery patterns
   const promisePatterns = [
     /i['’]ll (?:send|give|show) (?:you )?(.+?) (?:later|tonight|tomorrow|soon)/i,
@@ -181,7 +177,7 @@ export function createScheduledFollowUps(
     for (let i = 0; i < intent.count; i++) {
       const delayMinutes = intervalMinutes * (i + 1);
       followUps.push({
-        id: `followup-${randomUUID()}`,
+        id: `followup-${globalThis.crypto.randomUUID()}`,
         scheduledAt: new Date(currentTime.getTime() + delayMinutes * 60_000).toISOString(),
         type: intent.type,
         reason: intent.reason,
@@ -196,7 +192,7 @@ export function createScheduledFollowUps(
     // Single follow-up
     const delayMinutes = parseTimingToMinutes(intent.timing) ?? 60;
     followUps.push({
-      id: `followup-${randomUUID()}`,
+      id: `followup-${globalThis.crypto.randomUUID()}`,
       scheduledAt: new Date(currentTime.getTime() + delayMinutes * 60_000).toISOString(),
       type: intent.type,
       reason: intent.reason,
@@ -216,7 +212,7 @@ export function isFollowUpDue(followUp: ScheduledFollowUp, now: Date = slurpWorl
 }
 
 /**
- * Follow-ups are promises (task E): a blocked one waits and tries again, it is never dropped for
+ * Follow-ups are promises: a blocked one waits and tries again, it is never dropped for
  * being old. Only an opener (nobody asked for it) ends two days after it was planned; a promise
  * ends only with its thread (gone, closed, cleared). The Creator's "writes on their own" switch
  * stops openers only; a promise made in a reply still goes out.
@@ -352,7 +348,7 @@ export function formatFollowUpContext(followUp: ScheduledFollowUp, promiseText?:
     context += ` What you promised: "${promiseText}". Keep this promise now.`;
   }
 
-  // A promise kept late is still kept (task E): she owns the wait in her own words, then delivers.
+  // A promise kept late is still kept: she owns the wait in her own words, then delivers.
   if (late) {
     context += ` You are late with this. Open with a short, casual sorry for the wait in your own voice (one line, no excuses list), then keep the promise.`;
   }

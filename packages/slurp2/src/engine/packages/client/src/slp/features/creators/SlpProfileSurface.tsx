@@ -4,6 +4,7 @@ import type { ChangeEvent, CSSProperties, ReactNode, RefObject } from "react";
 import { cn } from "../../../lib/utils";
 import { Avatar, SLP_IMG_FRAME_CLASS, SLP_TYPE, SlurpMediaImg } from "../../base/chrome/SlpChrome";
 import { formatSlpNumber } from "../../base/ui/slp-number-format";
+import { Tabs } from "../../../components/ui/Tabs";
 import { SlpRingGlint, SlpTwinkle } from "../../modules/sparkle/SlpSparkle";
 import { useSlpStoryRings } from "../../modules/story/SlpStoryRing";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -66,7 +67,7 @@ interface SlurpProfileSurfaceProps<TTab extends string = SlurpProfileTab> {
   /** The action row (Subscribe, Follow, Message, Tip, or the owner's own row). */
   leadingActions?: ReactNode;
   location?: string;
-  /** Under the location: who they are with, or whose shared page this is (7b-couples). */
+  /** Under the location: who they are with, or whose shared page this is. */
   coupleLine?: ReactNode;
   bioContent: ReactNode;
   tabs?: Array<{ id: TTab; label: string; count?: number | null; ariaLabel?: string; management?: boolean }>;
@@ -77,7 +78,6 @@ interface SlurpProfileSurfaceProps<TTab extends string = SlurpProfileTab> {
   /** Right under the sticky tabs, above the list: the Posts tab's fan cards and the Creator tools card. */
   afterTabsContent?: ReactNode;
   postList: ReactNode;
-  postPanelId?: string;
   accent?: string;
   status?: "online" | "away" | "offline";
   /** A null stat is still loading and shows a dash, never a false 0. */
@@ -103,7 +103,6 @@ export function SlurpProfileSurface<TTab extends string = SlurpProfileTab>({
   pageContent,
   afterTabsContent,
   postList,
-  postPanelId = "slurp-profile-panel",
   accent,
   status = "away",
   stats,
@@ -118,14 +117,6 @@ export function SlurpProfileSurface<TTab extends string = SlurpProfileTab>({
       { id: "likes", label: localizeUi("ui.noodle.profile.tabs.likes") },
       { id: "media", label: localizeUi("ui.noodle.profile.tabs.media") },
     ] as Array<{ id: TTab; label: string; count?: number | null; ariaLabel?: string; management?: boolean }>);
-  const focusTabAt = (index: number) => {
-    const next = resolvedTabs[(index + resolvedTabs.length) % resolvedTabs.length];
-    if (!next) return;
-    onTabChange(next.id);
-    window.requestAnimationFrame(() => {
-      document.getElementById(`${postPanelId}-tab-${String(next.id)}`)?.focus();
-    });
-  };
   const statusLabel = localizeUi(`ui.slurp.profile.status.${status}`, { defaultValue: status });
 
   const storyRings = useSlpStoryRings();
@@ -173,10 +164,10 @@ export function SlurpProfileSurface<TTab extends string = SlurpProfileTab>({
         ) : (
           <ProfileAvatar account={account} />
         )}
-        {/* The ring means "has a live Story" only: glint while unwatched, muted once watched (T). */}
+        {/* The ring means "has a live Story" only: glint while unwatched, muted once watched. */}
         {!editing && heroRing && <SlpRingGlint seen={heroRing === "seen"} />}
       </span>
-      {/* Status sits on the avatar (B36): a dot, with the word for screen readers and on hover. */}
+      {/* Status sits on the avatar: a dot, with the word for screen readers and on hover. */}
       {!editing && (
         <span
           className={cn(
@@ -261,7 +252,7 @@ export function SlurpProfileSurface<TTab extends string = SlurpProfileTab>({
       className={cn(inPlaceFieldClass, "mt-3 h-24 resize-none text-sm leading-relaxed")}
     />
   ) : bioContent ? (
-    // No "Bio" label (B37, design language §4: the only eyebrow is a group heading).
+    // No "Bio" label (the only eyebrow is a group heading).
     <div className="mt-3 max-w-[65ch] text-[13px] leading-[19px] text-[color-mix(in_srgb,var(--slurp-text)_82%,transparent)] text-pretty">
       {bioContent && bioCollapsible && (
         <details className="group/bio">
@@ -360,51 +351,36 @@ export function SlurpProfileSurface<TTab extends string = SlurpProfileTab>({
       {pageContent && <div className="@min-[680px]:mx-5 @min-[1040px]:mx-8">{pageContent}</div>}
 
       <div className="mt-5 @min-[680px]:mx-5 @min-[1040px]:mx-8">
-        {/* Sticky under the profile's scroll top, on glass, so switching tabs never needs a scroll up. */}
-        <div
-          className="sticky top-0 z-20 flex snap-x overflow-x-auto border-b border-[var(--noodle-divider)] bg-[color-mix(in_srgb,var(--slurp-canvas)_86%,transparent)] px-2 [scrollbar-width:none] backdrop-blur-xl [mask-image:linear-gradient(to_right,#000_88%,transparent)] [&::-webkit-scrollbar]:hidden @min-[620px]:px-0 @min-[620px]:[mask-image:none]"
-          role="tablist"
-          aria-label={localizeUi("ui.noodle.noodleprofilesurface.profileSections")}
-        >
-          {resolvedTabs.map((tab, index) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`${postPanelId}-tab-${String(tab.id)}`}
-              aria-controls={`${postPanelId}-panel`}
-              tabIndex={activeTab === tab.id ? 0 : -1}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowRight") focusTabAt(index + 1);
-                else if (event.key === "ArrowLeft") focusTabAt(index - 1);
-                else if (event.key === "Home") focusTabAt(0);
-                else if (event.key === "End") focusTabAt(resolvedTabs.length - 1);
-                else return;
-                event.preventDefault();
-              }}
-              onClick={() => onTabChange(tab.id)}
-              aria-label={tab.ariaLabel}
-              aria-selected={activeTab === tab.id}
-              className={cn(
-                "relative flex min-h-12 flex-none snap-start items-center justify-center gap-1.5 whitespace-nowrap px-3 text-[13px] font-semibold text-[var(--slurp-muted)] transition-[color,transform] after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:origin-center after:scale-x-0 after:rounded-full after:bg-[var(--noodle-accent)] after:shadow-[0_0_10px_var(--noodle-accent)] after:transition-transform hover:text-[var(--slurp-text)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--slurp-focus)] motion-reduce:transition-none motion-reduce:after:transition-none motion-reduce:active:scale-100 @min-[620px]:flex-1",
+        {/* Sticky under the profile's scroll top, on glass, so switching tabs never needs a scroll up. The bar sits
+            below the fold on a phone; since Capability API 1.865 the Engine's Tabs scrolls only its own row, so the
+            page stays where it is. The selected tab's bar and the row's edge fades take the Creator's colours. */}
+        <div className="sticky top-0 z-20 bg-[color-mix(in_srgb,var(--slurp-canvas)_86%,transparent)] px-2 backdrop-blur-xl [--card:var(--slurp-canvas)] [--primary:var(--noodle-accent)] @min-[620px]:px-0">
+          <Tabs
+            variant="underline"
+            items={resolvedTabs.map((tab, index) => ({
+              id: tab.id,
+              label: tab.label,
+              // Counts only once known and above zero: no "(0)" while loading.
+              badge:
+                typeof tab.count === "number" && tab.count > 0 ? (
+                  <span className="text-xs font-semibold tabular-nums text-[var(--slurp-muted)]">
+                    {formatSlpCompact(tab.count)}
+                  </span>
+                ) : undefined,
+              buttonProps: {
+                "aria-label": tab.ariaLabel,
                 // Management tabs follow a hairline, so they read as a second group.
-                tab.management &&
-                  !resolvedTabs[index - 1]?.management &&
-                  "ms-2 before:absolute before:inset-y-3 before:-start-1 before:w-px before:bg-[var(--noodle-divider)]",
-                activeTab === tab.id && "font-bold text-[var(--slurp-text)] after:scale-x-100",
-              )}
-            >
-              {tab.label}
-              {/* Counts only once known and above zero: no "(0)" while loading. */}
-              {typeof tab.count === "number" && tab.count > 0 && (
-                <span className="text-xs font-semibold tabular-nums text-[var(--slurp-muted)]">
-                  {formatSlpCompact(tab.count)}
-                </span>
-              )}
-            </button>
-          ))}
+                "data-slp-tab-group": tab.management && !resolvedTabs[index - 1]?.management ? "" : undefined,
+              },
+            }))}
+            value={activeTab}
+            onChange={onTabChange}
+            label={localizeUi("ui.noodle.noodleprofilesurface.profileSections")}
+            idPrefix="slp-profile"
+            tabClassName="min-h-12 text-[13px] @min-[620px]:flex-1 @min-[620px]:justify-center data-[slp-tab-group]:before:absolute data-[slp-tab-group]:before:inset-y-3 data-[slp-tab-group]:before:-start-2 data-[slp-tab-group]:before:w-px data-[slp-tab-group]:before:bg-[var(--noodle-divider)]"
+          />
         </div>
-        <div id={`${postPanelId}-panel`} role="tabpanel" aria-labelledby={`${postPanelId}-tab-${String(activeTab)}`}>
+        <div id={`slp-profile-panel-${activeTab}`} role="tabpanel" aria-labelledby={`slp-profile-tab-${activeTab}`}>
           {afterTabsContent}
           {postList}
         </div>

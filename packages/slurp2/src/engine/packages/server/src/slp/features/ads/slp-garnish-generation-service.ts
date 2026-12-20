@@ -38,7 +38,7 @@ import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js"
 export type GarnishTone = "corporate" | "scammy" | "local" | "luxury" | "unhinged";
 export type GarnishEra = "present" | "nineties" | "cyberpunk" | "retrofuture";
 
-/** One product of a generated brand (R decision: "Write new ads" writes whole brands). */
+/** One product of a generated brand ("Write new ads" writes whole brands). */
 const generatedAdSchema = z.object({
   product: z.string().trim().min(1).max(120),
   copy: z.string().trim().min(1).max(400),

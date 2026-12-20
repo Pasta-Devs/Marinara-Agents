@@ -1,5 +1,5 @@
 /**
- * Drama phase 2 (`docs/DRAMA.md`): bonds — friends, roommates, coworkers and exes between Creators.
+ * Drama (`docs/DRAMA.md`): bonds — friends, roommates, coworkers and exes between Creators.
  * Cards seed them once, breakups leave exes, rivalries make them tense, friends grow and drift within
  * caps, the player's bonds are locked, and a 90-day world with Creators joining and leaving keeps
  * every rule. Old data reads back safely, and every ties write keeps the bonds.
@@ -114,7 +114,7 @@ async function main() {
   assert.equal(slurpBondFromRelation("best friend, never apart")?.kind, "friend");
   assert.equal(slurpBondFromRelation("coworker, can't stand him")?.kind, "coworker");
   assert.equal(slurpBondFromRelation("sister she never sees")?.kind, "family");
-  // R3: family is a bond of its own, never romance; a "mom friend" or a "family friend" is a friend.
+  // Family is a bond of its own, never romance; a "mom friend" or a "family friend" is a friend.
   assert.equal(slurpBondFromRelation("sister")?.kind, "family");
   assert.equal(slurpBondFromRelation("her daughter")?.kind, "family");
   assert.equal(slurpBondFromRelation("stepmom")?.kind, "family");
@@ -283,7 +283,7 @@ async function main() {
       slurpSetBond(bonds, { aId: "hub", bId: "one-more", kind: "friend", level: 1 }, { at: T0, id: "z" }),
       "full",
     );
-    // CodeRabbit: going straight to close or best friend counts against the friend cap too.
+    // Going straight to close or best friend counts against the friend cap too.
     assert.equal(
       slurpSetBond(bonds, { aId: "hub", bId: "one-more", kind: "friend", level: 2 }, { at: T0, id: "z2" }),
       "full",
@@ -348,7 +348,7 @@ async function main() {
     );
   }
 
-  // CodeRabbit: an ended card bond is never trimmed either, so a card cannot bring back a bond the player ended.
+  // An ended card bond is never trimmed either, so a card cannot bring back a bond the player ended.
   {
     const card = readSlurpBonds([
       {

@@ -74,7 +74,7 @@ export async function generateSlurpCommissionImage(
   });
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string" || !image.stagedMedia) {
-    image.stagedMedia?.compensate();
+    await image.stagedMedia?.compensate();
     return "unavailable";
   }
   return {
@@ -85,13 +85,13 @@ export async function generateSlurpCommissionImage(
 }
 
 /**
- * Draw the photo the player took and sends in a chat (R1-054). It is the player's photo, not the
+ * Draw the photo the player took and sends in a chat. It is the player's photo, not the
  * Creator's work: the persona's own appearance, no Creator face, name or references, and the
  * Creator spends no energy. The Creator's image connection and style still draw it, as before.
  */
 export async function generateSlurpViewerPhoto(
   db: DB,
-  /** `personaId` null: Slurp Support's picture shows only the brief, nobody's appearance (0.3.6). */
+  /** `personaId` null: Slurp Support's picture shows only the brief, nobody's appearance. */
   input: { creatorAccountId: string; personaId: string | null; brief: string },
 ): Promise<{ mediaPath: string; promote: () => void; compensate: () => void } | "unavailable"> {
   const noodle = createSlurpStorage(db);
@@ -128,7 +128,7 @@ export async function generateSlurpViewerPhoto(
   });
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string" || !image.stagedMedia) {
-    image.stagedMedia?.compensate();
+    await image.stagedMedia?.compensate();
     return "unavailable";
   }
   return {

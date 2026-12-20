@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: his message of the day, handwritten on a slip of paper. It is written once per local day on the first
+// Otome Hearth: his message of the day, handwritten on a slip of paper. It is written once per local day on the first
 // Home visit (the server keeps it after that); Play reads it in his voice, Reply opens his thread with the note quoted.
 // The note can be folded away so his face shows. The newest Photo Shoot photo with him (#2087) is taped into it, its
 // words wrapping around the print: the print floats inside the note's scrolling text, so it scrolls with the words.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Feather, MessageCircleHeart, Play, RotateCcw, Square } from "lucide-react";
@@ -12,11 +10,11 @@ import { initialsOf } from "../../lib/accent";
 import type { NoteView, Segment } from "../../shared/api-types";
 
 /**
- * Home's voice: a line voiced through the story's audio (M2b, hooks/use-otome-audio.ts), with the kit's voice picking
+ * Home's voice: a line voiced through the story's audio (hooks/use-otome-audio.ts), with the kit's voice picking
  * over the Engine's voice settings (his card's own voice, else the pool for his voice). `can` is false while Settings →
  * Audio voices nobody (or the Engine has no voice service), and then nothing is offered or played. A line this screen
- * started stops when the screen leaves. `cache: false` keeps a line out of the Engine's audio cache (a comfort line,
- * plan §1.9); every other line is cached under its ref.
+ * started stops when the screen leaves. `cache: false` keeps a line out of the Engine's audio cache (a comfort line);
+ * every other line is cached under its ref.
  */
 export function useLineVoice() {
   const audio = useOtomeAudio();
@@ -77,6 +75,7 @@ export function NoteCard({ liId, name, accent, status, onReply, photo = null }: 
       data-state={status.kind}
       aria-labelledby={titleId}
       style={{ "--of-li-accent": accent } as CSSProperties}
+      data-of-guide="note"
     >
       <div className="of-note-head">
         <h2 id={titleId} className="of-note-from">

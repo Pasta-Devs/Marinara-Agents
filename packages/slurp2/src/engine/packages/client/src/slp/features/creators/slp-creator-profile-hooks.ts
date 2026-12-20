@@ -48,7 +48,7 @@ export function useBulkCreateCreatorStageProfiles() {
   const { t: localizeUi } = useUiTranslation();
   return useMutation({
     /**
-     * A server job (0.3.11): the request answers at once and this polls the progress, so a big batch
+     * A server job: the request answers at once and this polls the progress, so a big batch
      * never hangs on one request a proxy or a phone gives up on. `then` runs on the server when it is
      * done (image connection, first posts, onboarding, a notification), even if this tab is gone.
      */
@@ -85,7 +85,10 @@ export function useBulkCreateCreatorStageProfiles() {
         progress = await api.get<Progress>(`/slurp2/slurp/accounts/bulk/${encodeURIComponent(input.executionId!)}`);
       }
       onProgress?.(progress.total, progress.total);
-      if (!progress.result) throw new Error(progress.error ?? "The sign-up stopped.");
+      if (!progress.result)
+        throw new Error(
+          progress.error ?? localizeUi("ui.slurp.pulse.task.signUpStopped", { defaultValue: "The sign-up stopped." }),
+        );
       return progress.result;
     },
     onSuccess: (result) => {

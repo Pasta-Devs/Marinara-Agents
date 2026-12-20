@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Slice 12: Slurp2 owns its social vocabulary. It declares the shapes of its own `slurp2_*` rows
-// and its own `/api/slurp2` payloads in `packages/shared/src/slp/`, and no longer borrows the
-// Engine Noodle names. The Engine is unchanged, so legacy Slurp and Noodle keep building.
+// Slurp2 owns its social vocabulary. It declares the shapes of its own `slurp2_*` rows and its
+// own `/api/slurp2` payloads in `packages/shared/src/slp/`, and no longer borrows the Engine
+// Noodle names. The Engine is unchanged, so legacy Slurp and Noodle keep building.
 const repoRoot = join(import.meta.dirname, "..");
 const packageRoot = join(repoRoot, "packages/slurp2");
 const engineRoot = join(packageRoot, "src/engine");
@@ -23,12 +23,14 @@ const ALLOWED_ENGINE_IMPORTS = new Set([
   "avatarCropSchema",
   "isOpenAIGpt56Model",
   "normalizeAvatarCrop",
-  // Generic Engine host contracts added after Slice 12: scene origin (the Engine scene API that
+  // Generic Engine host contracts added after the copy: scene origin (the Engine scene API that
   // Slurp DM scenes plug into), capability integrations, chat and image types, macro resolution.
   "CapabilityIntegrationHost",
   "CapabilityIntegrationProvider",
   "ChatMessage",
   "ImageGenResult",
+  "ImageStyleProfile",
+  "ImageStyleProfileSettings",
   "StagedGalleryImage",
   "inferImageSource",
   // Stored Engine lorebook attachment format.
@@ -39,7 +41,7 @@ const ALLOWED_ENGINE_IMPORTS = new Set([
   "SceneOriginProvider",
 ]);
 
-// Every Engine name Slice 12 reclassified as Slurp2-owned, mapped to the name that replaced it.
+// Every Engine name reclassified as Slurp2-owned, mapped to the name that replaced it.
 // Nothing may be removed from this map: it is the record of what the copy took over.
 const RECLASSIFIED: Record<string, string> = JSON.parse(
   readFileSync(join(packageRoot, "docs/architecture/slurp2-owned-vocabulary.json"), "utf8"),

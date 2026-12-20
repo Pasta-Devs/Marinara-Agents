@@ -1,10 +1,10 @@
 /**
- * Editing a DM thread by hand (docs/FEEDBACK-2026-10.md R9): change your own words, delete a
+ * Editing a DM thread by hand: change your own words, delete a
  * message, or have the Creator write their last answer again. The rules are in
- * `modules/messages/slp-message-edit.ts`; a scene in progress locks all three (slp-roleplay-scene-lock.ts).
+ * `shared/src/slp/slp-message-edit.ts`; a scene in progress locks all three (slp-roleplay-scene-lock.ts).
  */
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { personaQuerySchema } from "../../modules/messages/slp-messages-schemas.js";
 import {
   slurpLastAnswer,
@@ -22,7 +22,7 @@ import { createSlurpReplyQueueStorage } from "../../data/messages/slp-reply-queu
 import { replyToSlurpMessage } from "./slp-message-operation.js";
 import type { SlpMessagesContext } from "./slp-messages-context.js";
 
-export async function slpMessageEditRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpMessageEditRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { freshView, maskForViewer, messages, requireViewer, seatIn, visibleMessages } = messaging;
 
   /** The thread and the persona's seat in it, or null for a 404. */

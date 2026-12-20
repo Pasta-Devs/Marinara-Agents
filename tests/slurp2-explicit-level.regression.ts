@@ -30,7 +30,7 @@ assert.equal(sanitizeSlurpPostGuidance({ defaults: { level: "filth" } }).default
 
 // The paywall has to mean something: locked delivers, public sits one step under it.
 assert.equal(slurpPostSexualLevel({ level: "explicit", access: "locked" }), "explicit");
-// Slice I (user, 2026-09-28): an Explicit Creator's public posts stop at a tease; nudity goes behind the lock.
+// An Explicit Creator's public posts stop at a tease; nudity goes behind the lock.
 assert.equal(slurpPostSexualLevel({ level: "explicit", access: "public" }), "suggestive");
 assert.equal(slurpPostSexualLevel({ level: "nudity", access: "public" }), "suggestive");
 assert.equal(slurpPostSexualLevel({ level: "suggestive", access: "public" }), "none");
@@ -63,7 +63,7 @@ for (const level of ["none", "suggestive", "nudity", "explicit"]) {
 const creatorPublishing = slurp2Source(
   "packages/slurp2/src/engine/packages/client/src/slp/features/creators/settings/SlpCreatorPublishingSection.tsx",
 );
-// 0.3.17: one spice scale (Clean = "none", then Flirty, Suggestive, Explicit) offers every level.
+// One spice scale (Clean = "none", then Flirty, Suggestive, Explicit) offers every level.
 assert.match(creatorPublishing, /<SlpSpiceLevelChoice/u, "Creator settings must offer every picture level");
 assert.match(
   slurp2Source("packages/slurp2/src/engine/packages/client/src/slp/features/creators/SlpSpiceLevelChoice.tsx"),

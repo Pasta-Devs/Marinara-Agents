@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Chat Gallery Images
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 import { chats } from "./chats.js";
 import { characters, personas } from "./characters.js";
@@ -73,9 +70,7 @@ export const personaImages = fileTable("persona_images", {
   createdAt: text("created_at").notNull(),
 });
 
-// ──────────────────────────────────────────────
 // Schema: Global Gallery (profile-wide images + flat folders)
-// ──────────────────────────────────────────────
 
 export const galleryFolders = fileTable("gallery_folders", {
   id: text("id").primaryKey(),

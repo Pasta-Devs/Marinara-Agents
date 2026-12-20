@@ -1,8 +1,4 @@
-import { unlink, readdir, readFile, stat } from "node:fs/promises";
 import { slurpAccountRowIsCreator } from "../../../../../shared/src/slp/slp-audience-characters.js";
-import { DATA_DIR } from "../../../utils/data-dir.js";
-import { join } from "path";
-import { randomUUID } from "node:crypto";
 import { claimSlurpBackup } from "../../base/locking/slp-operation-lock.js";
 import { pauseNoodleAutoPost } from "../feed/slp-feed-contract.js";
 import { pauseSlpRefreshScheduler } from "../feed/slp-feed-contract.js";
@@ -10,9 +6,8 @@ import { listCreatorMediaFiles, removeAllCreatorMedia, restoreCreatorMediaFile }
 import { loadSlurpWorldClock } from "../../data/settings/slp-world-clock-storage.js";
 import { slurpWorldNowMs, slurpWorldOffsetMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { type StoredZipEntry, jsonEntry, writeStoredZip, readStoredZip } from "../../modules/maintenance/slp-backup.js";
-import { createWriteStream } from "fs";
-import { finished } from "node:stream/promises";
-import type { FastifyInstance } from "fastify";
+import { slpFiles } from "../../base/host/slp-package-files.js";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { migrateSlurpSupportThreads } from "../../data/messages/slp-support-migration.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 
@@ -20,9 +15,9 @@ import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
  * The backup/restore engine. Jobs, inspections, and the archive sweep timer live here and are
  * created once, when the maintenance routes mount.
  */
-export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
+export function createSlpBackupJobs(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
-  // ── Backup: export and restore ────────────────────────────────────────────
+  // Backup: export and restore
   //
   // Both directions run as jobs rather than one long request: a real install carries thousands of
   // rows and every generated image, which takes far longer than a browser will wait. The client
@@ -62,35 +57,43 @@ export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
   const BACKUP_RETENTION_MS = 24 * 60 * 60 * 1000;
   const RESTORE_INSPECTION_RETENTION_MS = 15 * 60 * 1000;
   const BACKUP_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
-  const BACKUP_FILE_PREFIX = "slurp2-backup-";
-  const RESTORE_INSPECTION_PREFIX = "slurp2-restore-inspection-";
+  // Archives waiting for download and uploads waiting for Apply, in Slurp's own folder.
+  const BACKUP_FOLDER = "backups/";
+  const BACKUP_FILE_PREFIX = `${BACKUP_FOLDER}slurp2-backup-`;
+  const RESTORE_INSPECTION_PREFIX = `${BACKUP_FOLDER}slurp2-restore-inspection-`;
+  const removeArchive = (path: string) =>
+    slpFiles()
+      .remove(path)
+      .catch(() => false);
+  // Archives still being written. An export names its file on the job only once it is whole, and each piece it
+  // appends would recreate a file the sweep removed, so the job would hand out the end of an archive.
+  const writingArchives = new Set<string>();
 
   async function sweepBackupArchives() {
-    const liveFilePaths = new Set<string>();
     const now = Date.now();
     for (const [id, job] of backupJobs) {
-      if (job.filePath) liveFilePaths.add(job.filePath);
       if (job.terminalAt === null || now - job.terminalAt < BACKUP_RETENTION_MS) continue;
-      if (job.filePath) await unlink(job.filePath).catch(() => {});
+      if (job.filePath) await removeArchive(job.filePath);
       backupJobs.delete(id);
     }
     for (const [id, inspection] of restoreInspections) {
-      if (now < inspection.expiresAt) {
-        liveFilePaths.add(inspection.filePath);
-        continue;
-      }
-      await unlink(inspection.filePath).catch(() => {});
+      if (now < inspection.expiresAt) continue;
+      await removeArchive(inspection.filePath);
       restoreInspections.delete(id);
     }
-    for (const name of await readdir(DATA_DIR)) {
+    // Asked for each file after the listing, so an export that started or finished since then is kept.
+    const isLive = (path: string) =>
+      writingArchives.has(path) ||
+      [...backupJobs.values()].some((job) => job.filePath === path) ||
+      [...restoreInspections.values()].some((inspection) => inspection.filePath === path);
+    for (const { path } of await slpFiles().list(BACKUP_FOLDER)) {
       if (
-        (!name.startsWith(BACKUP_FILE_PREFIX) && !name.startsWith(RESTORE_INSPECTION_PREFIX)) ||
-        !name.endsWith(".zip")
+        (!path.startsWith(BACKUP_FILE_PREFIX) && !path.startsWith(RESTORE_INSPECTION_PREFIX)) ||
+        !path.endsWith(".zip")
       )
         continue;
-      const stalePath = join(DATA_DIR, name);
-      if (liveFilePaths.has(stalePath)) continue;
-      await unlink(stalePath).catch(() => {});
+      if (isLive(path)) continue;
+      await removeArchive(path);
     }
   }
 
@@ -99,15 +102,18 @@ export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
   // A reload (sideload, update) builds a new instance in the same process, and the old timer swept
   // with its own empty job map, deleting the new instance's live archives. One timer per process:
   // the newest instance replaces the previous one, across bundle copies too (hence globalThis).
-  void sweepBackupArchives();
+  void sweepBackupArchives().catch(() => undefined);
   const sweepSlot = globalThis as { __slurp2BackupSweepTimer?: ReturnType<typeof setInterval> };
   clearInterval(sweepSlot.__slurp2BackupSweepTimer);
-  const backupSweepTimer = setInterval(() => void sweepBackupArchives(), BACKUP_SWEEP_INTERVAL_MS);
+  const backupSweepTimer = setInterval(
+    () => void sweepBackupArchives().catch(() => undefined),
+    BACKUP_SWEEP_INTERVAL_MS,
+  );
   backupSweepTimer.unref();
   sweepSlot.__slurp2BackupSweepTimer = backupSweepTimer;
 
   const newBackupJob = (kind: "export" | "restore", detail: string): BackupJob => ({
-    id: randomUUID(),
+    id: globalThis.crypto.randomUUID(),
     kind,
     state: "queued",
     stage: "queued",
@@ -153,8 +159,9 @@ export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
     }
   };
 
-  /** Write the whole archive for `job` to `filePath`. Callers own exclusivity (`runExclusive`). */
+  /** Write the whole archive for `job` to `filePath` in Slurp's folder. Callers own exclusivity (`runExclusive`). */
   const writeBackupArchive = async (job: BackupJob, filePath: string) => {
+    const files = slpFiles();
     job.state = "preparing";
     job.stage = "reading-data";
     job.detail = "Reading Slurp database records.";
@@ -193,28 +200,38 @@ export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
       })),
       ...mediaFiles.map((media) => ({
         name: media.relativePath,
-        read: () => readFile(media.absolutePath),
+        read: async () => {
+          const bytes = await files.read(media.path);
+          if (!bytes) throw new Error(`${media.relativePath} was removed while the backup was being written.`);
+          return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        },
       })),
     ];
-    const output = createWriteStream(filePath, { mode: 0o600 });
-    const outputFinished = finished(output);
-    await Promise.all([
-      writeStoredZip(output, entries, ({ index, total, bytes, name }) => {
-        job.mediaCompleted = Math.max(0, index - (entries.length - mediaFiles.length));
-        if (name.startsWith("media/")) job.mediaBytes += bytes;
-        job.detail = `Writing ${index} of ${total} archive entries. Last: ${name}`;
-      }),
-      outputFinished,
-    ]);
-    job.filePath = filePath;
-    job.archiveBytes = (await stat(filePath)).size;
+    // The archive is written in pieces, so start from no file. Only the account running Marinara may read it.
+    writingArchives.add(filePath);
+    try {
+      await files.remove(filePath);
+      await writeStoredZip(
+        (chunk) => files.append(filePath, chunk, { private: true }),
+        entries,
+        ({ index, total, bytes, name }) => {
+          job.mediaCompleted = Math.max(0, index - (entries.length - mediaFiles.length));
+          if (name.startsWith("media/")) job.mediaBytes += bytes;
+          job.detail = `Writing ${index} of ${total} archive entries. Last: ${name}`;
+        },
+      );
+      job.filePath = filePath;
+    } finally {
+      writingArchives.delete(filePath);
+    }
+    job.archiveBytes = (await files.stat(filePath))?.size ?? 0;
   };
 
   const createBackupJob = async () => {
     const job = newBackupJob("export", "Waiting for the backup worker.");
     backupJobs.set(job.id, job);
     void runExclusive(job, async () => {
-      await writeBackupArchive(job, join(DATA_DIR, `${BACKUP_FILE_PREFIX}${job.id}.zip`));
+      await writeBackupArchive(job, `${BACKUP_FILE_PREFIX}${job.id}.zip`);
       job.stage = "completed";
       job.state = "completed";
       job.terminalAt = Date.now();
@@ -310,9 +327,9 @@ export function createSlpBackupJobs(app: FastifyInstance, deps: SlpRouteDeps) {
     job.mediaFiles = mediaEntries.length;
     // Media is replaced wholesale alongside the rows it belongs to, so a restore cannot leave
     // images from the previous data set attached to posts that no longer exist.
-    removeAllCreatorMedia();
+    await removeAllCreatorMedia();
     for (const [name, data] of mediaEntries) {
-      if (restoreCreatorMediaFile(name, data)) {
+      if (await restoreCreatorMediaFile(name, data)) {
         job.mediaCompleted += 1;
         job.mediaBytes += data.length;
       } else {

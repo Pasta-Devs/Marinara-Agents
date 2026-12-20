@@ -1,9 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the reader's title, scene count, place and content tags. Desktop shows its tools inline; mobile keeps
+// Otome Hearth: the reader's title, scene count, place and content tags. Desktop shows its tools inline; mobile keeps
 // mute, fullscreen and the disclosure visible, with the secondary tools stacked below. Rewrite names its call cost.
+// #2924: Edit (a pencil) sits beside Rewrite and Ease off and opens the scene's lines read so far.
 // A place waiting for "Ask before painting" (or failed) offers its paint beside its name, with its cost, and every place
 // offers a background from the Engine's library (#2147), which paints nothing.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,6 +14,7 @@ import {
   MapPin,
   MoreHorizontal,
   Paintbrush,
+  Pencil,
   Pause,
   Play,
   RefreshCw,
@@ -28,8 +28,9 @@ import {
 import type { ChapterKind, ChapterView, MomentKind, NodeKind, RunLiView } from "../../shared/api-types";
 import { hisSideLiOf } from "../../shared/arcs";
 import { friendAirOfKey } from "../../shared/friends";
-import { birthdayOfKey } from "../../shared/birthdays";
+import { birthdayOfKey, playerBirthdayYear } from "../../shared/birthdays";
 import { clearAirOfKey } from "../../shared/dates";
+import { homeSceneOf } from "../../shared/hearth";
 import { figurineLiOf } from "../../shared/shop";
 import { FullscreenButton } from "../../components/Stage";
 import { ImageDescription } from "../../components/ImageDescription";
@@ -48,14 +49,16 @@ const KIND_KEYS: Record<Exclude<ChapterKind, "main">, string> = {
  * A chapter's title as the player reads it. A figurine scene (#2128) or a birthday scene (#2153) has no banner item to
  * name it, so it is titled in the player's language from its love interest's name (and the birthday's year); its saved
  * English title is the story's own, for prompts and memory (S/items/character-story.ts), and so does a scene that clears
- * the air with him (#2303). His side (#2155) keeps the title of the chapter it tells again, and is named as his side
- * of it.
+ * the air with him (#2303), and a home scene (#2542, time spent with him at her Hearth). His side (#2155) keeps the
+ * title of the chapter it tells again, and is named as his side of it.
  */
 export function chapterTitle(
   t: ReturnType<typeof useTranslation>["t"],
   chapter: Pick<ChapterView, "key" | "title">,
   lis: ReadonlyArray<Pick<RunLiView, "id" | "name">>,
 ): string {
+  const year = playerBirthdayYear(chapter.key);
+  if (year !== null) return t("ui.otomeForge.birthday.playerTitle", { year });
   const birthday = birthdayOfKey(chapter.key);
   // #2458: a friend's scene to clear the air is named as a love interest's is.
   const clearAir =
@@ -64,10 +67,12 @@ export function chapterTitle(
       const friend = friendAirOfKey(chapter.key);
       return friend ? { li: friend.id } : null;
     })();
-  const li = birthday?.li ?? clearAir?.li ?? figurineLiOf(chapter.key);
+  const home = homeSceneOf(chapter.key);
+  const li = birthday?.li ?? clearAir?.li ?? home?.li ?? figurineLiOf(chapter.key);
   const name = li ? lis.find((entry) => entry.id === li)?.name : undefined;
   if (name && birthday) return t("ui.otomeForge.birthday.sceneTitle", { name, year: birthday.year });
   if (name && clearAir) return t("ui.otomeForge.phone.clearAirTitle", { name });
+  if (name && home) return t("ui.otomeForge.hearth.sceneTitle", { name });
   if (name) return t("ui.otomeForge.shop.sceneTitle", { name });
   const side = hisSideLiOf(chapter.key);
   const his = side ? lis.find((entry) => entry.id === side)?.name : undefined;
@@ -99,7 +104,7 @@ export function chapterEyebrowKey(
     return [FRIEND_KIND_KEYS[chapter.friendStory.kind], { name, level: chapter.friendStory.level ?? 1 }];
   }
   if (chapter.kind !== "main") return [KIND_KEYS[chapter.kind], {}];
-  // #1983 M4: a main chapter in an arc names it beside its number.
+  // #1983: a main chapter in an arc names it beside its number.
   return chapter.arc
     ? ["ui.otomeForge.story.arcChapter", { arc: chapter.arc, number: chapter.number ?? 1 }]
     : ["ui.otomeForge.story.chapterNumber", { number: chapter.number ?? 1 }];
@@ -161,11 +166,14 @@ interface ReaderControlsProps {
   imageDescription?: string;
   /** The place's picture waits for a tap (consent, a retry after a failure), or a painted one can be repainted. */
   placePaint?: { retry: boolean; repaint: boolean; busy: boolean; onPaint: () => void };
-  /** 0.20.0: the speaking side character's sprite waits for a tap (Ask before painting) or a Retry, or a painted one
+  /** The speaking side character's sprite waits for a tap (Ask before painting) or a Retry, or a painted one
    * can be repainted. */
   sidePaint?: { name: string; retry: boolean; repaint: boolean; busy: boolean; onPaint: () => void };
-  /** 0.24.0: the key image on screen is painted, so it can be painted again (or, if that failed, tried again). */
-  cgPaint?: { retry: boolean; busy: boolean; onPaint: () => void };
+  /**
+   * The key image on screen is painted, so it can be painted again (or, if that failed, tried again). #2923:
+   * `explicitFailed`, its repaint failed on the Explicit pictures connection, which the kept picture names.
+   */
+  cgPaint?: { retry: boolean; explicitFailed?: boolean; busy: boolean; onPaint: () => void };
   /** #2147: opens the Engine's backgrounds for the place, with or without an image connection. */
   onPlaceBackground?: () => void;
   tags: string[];
@@ -178,11 +186,14 @@ interface ReaderControlsProps {
   onLog: () => void;
   onHide: () => void;
   canRewrite: boolean;
-  /** 0.38.0: why the server cannot take this scene back, so Rewrite shows greyed with the reason. */
+  /** Why the server cannot take this scene back, so Rewrite shows greyed with the reason. */
   rewriteBlocked?: "stance" | "moved" | "unrecorded" | null;
   /** A rewrite paints the scene's key moment again by itself (its old image is let go). */
   rewritePaints?: boolean;
   onRewrite: () => void;
+  /** #2924: the scene's lines read so far can be edited (Edit lines). */
+  canEdit: boolean;
+  onEdit: () => void;
   canEaseOff: boolean;
   onEaseOff: () => void;
   onExit: () => void;
@@ -190,7 +201,7 @@ interface ReaderControlsProps {
   inert?: boolean;
 }
 
-/** 0.38.0: why Rewrite is greyed (use-reader rewriteBlocked). */
+/** Why Rewrite is greyed (use-reader rewriteBlocked). */
 const REWRITE_BLOCKED_KEYS = {
   stance: "ui.otomeForge.reader.rewriteBlockedStance",
   moved: "ui.otomeForge.reader.rewriteBlockedMoved",
@@ -286,6 +297,18 @@ export function ReaderControls(props: ReaderControlsProps) {
       <span>{t("ui.otomeForge.reader.rewrite")}</span>
     </button>
   ) : null;
+  const edit = props.canEdit ? (
+    <button
+      type="button"
+      className="of-reader-pill of-glass"
+      aria-label={t("ui.otomeForge.reader.editLabel")}
+      title={t("ui.otomeForge.reader.editLabel")}
+      onClick={props.onEdit}
+    >
+      <Pencil size={14} strokeWidth={2.1} aria-hidden="true" />
+      <span>{t("ui.otomeForge.reader.edit")}</span>
+    </button>
+  ) : null;
   const ease = props.canEaseOff ? (
     <button
       type="button"
@@ -360,6 +383,7 @@ export function ReaderControls(props: ReaderControlsProps) {
             {hide}
             {log}
             {rewrite}
+            {edit}
             {ease}
           </div>
         </div>
@@ -494,9 +518,15 @@ export function ReaderControls(props: ReaderControlsProps) {
         <div className="of-reader-tools of-reader-desktop">
           {hide}
           {rewrite}
+          {edit}
           {ease}
         </div>
       </div>
+      {props.cgPaint?.explicitFailed ? (
+        <p className="of-hint" role="status">
+          {t("ui.otomeForge.reader.cgFailedExplicit")}
+        </p>
+      ) : null}
       <ImageDescription text={props.imageDescription} />
     </header>
   );

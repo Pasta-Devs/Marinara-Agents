@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { SLP_SPARKLE_STYLES } from "../packages/slurp2/src/engine/packages/client/src/slp/modules/sparkle/slp-sparkle-styles";
 
-// Redesign step 0b: design-language foundations (tokens, type floor, sparkle rules, spend moment).
+// The redesign's design-language foundations (tokens, type floor, sparkle rules, spend moment).
 const slp = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
 const src = (path: string) => readFileSync(join(slp, path), "utf8");
 const walk = (dir: string): string[] =>
@@ -19,7 +19,7 @@ for (const token of ["--slurp-ink", "--slurp-tint", "--slurp-glow", "--slurp-on-
 }
 assert.match(chrome, /NOODLE_ICON_SCOPE_CLASS = "\[&_:where\(svg\)\]:text-\[var\(--noodle-accent-foreground\)\]"/u);
 
-// The primary CTA is the Slurp pink fill with plum text (user decision after the 0b screenshots).
+// The primary CTA is the Slurp pink fill with plum text.
 assert.match(src("modules/chrome/SlpButton.tsx"), /bg-\[var\(--noodle-accent\)\] text-\[var\(--slurp-on-accent\)\]/u);
 
 // Text on pink fills uses the token, never a hard-coded zinc.
@@ -57,7 +57,7 @@ const unlockAt = locked.indexOf("await onUnlock(post.id)");
 const momentAt = locked.indexOf("if (spent) playSlpSpendMoment(origin)");
 assert.ok(unlockAt > 0 && momentAt > unlockAt, "the spend moment follows the resolved unlock");
 assert.match(locked, /spent = result\.outcome !== "free" && result\.outcome !== "already-unlocked"/u);
-// Fix phase 1 (R1-077): a free subscription (SlurpCoins off) gets no coin fly, like a free gamble.
+// A free subscription (SlurpCoins off) gets no coin fly, like a free gamble.
 assert.match(
   src("app/screens/SlpProfileLeadingActions.tsx"),
   /\.then\(\s*(?:\/\/[^\n]*\n\s*)?\(\) => \(slurpSubscriptionPriceOf\(viewerCreator\) > 0 \? playSlpSpendMoment\(origin\) : undefined\),/u,

@@ -1,6 +1,3 @@
-import { createReadStream } from "node:fs";
-import { createInterface } from "node:readline";
-import { mkdir, readdir, readFile, rm, unlink } from "node:fs/promises";
 import { z } from "zod";
 import {
   ltmEventSchema,
@@ -8,6 +5,7 @@ import {
   type LtmEvent,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { readJsonFile, writeJsonAtomic } from "./atomic-json.js";
+import { readFolder, readLines, readText, removePath } from "./package-files.js";
 import { isEnoent } from "../ltm-utils.js";
 import { getLongTermMemoryDirectories, safeJoin } from "./paths.js";
 import { logger } from "../package-runtime.js";
@@ -25,7 +23,7 @@ function activityPath(root: string, noteId: string) {
 
 async function readActivityFile(root: string, noteId: string) {
   try {
-    const value = JSON.parse(await readFile(activityPath(root, noteId), "utf8"));
+    const value = JSON.parse(await readText(activityPath(root, noteId)));
     return Array.isArray(value)
       ? value.flatMap((event) => {
           const parsed = ltmEventSchema.safeParse(event);
@@ -62,30 +60,21 @@ export async function appendLtmActivityEvents(root: string, events: readonly Ltm
 
 export async function rebuildLtmActivityIndex(root: string) {
   const grouped = new Map<string, LtmEvent[]>();
-  try {
-    const lines = createInterface({
-      input: createReadStream(getLongTermMemoryDirectories(root).eventLog),
-      crlfDelay: Infinity,
-    });
-    for await (const line of lines) {
-      if (!line.trim()) continue;
-      try {
-        const parsed = ltmEventSchema.safeParse(JSON.parse(line));
-        if (!parsed.success || !parsed.data.target) continue;
-        const events = grouped.get(parsed.data.target) ?? [];
-        events.push(parsed.data);
-        grouped.set(parsed.data.target, events.slice(-MAX_ACTIVITY_EVENTS));
-      } catch {
-        // Historical JSONL may contain malformed lines.
-      }
+  for (const line of (await readLines(getLongTermMemoryDirectories(root).eventLog)) ?? []) {
+    if (!line.trim()) continue;
+    try {
+      const parsed = ltmEventSchema.safeParse(JSON.parse(line));
+      if (!parsed.success || !parsed.data.target) continue;
+      const events = grouped.get(parsed.data.target) ?? [];
+      events.push(parsed.data);
+      grouped.set(parsed.data.target, events.slice(-MAX_ACTIVITY_EVENTS));
+    } catch {
+      // Historical JSONL may contain malformed lines.
     }
-  } catch (error) {
-    if (!isEnoent(error)) throw error;
   }
 
   const dirs = getLongTermMemoryDirectories(root);
-  await rm(dirs.activityIndex, { recursive: true, force: true });
-  await mkdir(dirs.activityIndex, { recursive: true });
+  await removePath(dirs.activityIndex);
   for (const [noteId, events] of grouped) await writeJsonAtomic(activityPath(root, noteId), events);
   await writeJsonAtomic(activityIndexStatePath(root), { version: 1 });
 }
@@ -102,18 +91,12 @@ export async function ensureLtmActivityIndex(root: string) {
 
 export async function pruneLtmActivityIndex(root: string, cutoff: number) {
   const dirs = getLongTermMemoryDirectories(root);
-  for (const entry of await readdir(dirs.activityIndex, { withFileTypes: true }).catch((error) => {
-    if (isEnoent(error)) return [];
-    throw error;
-  })) {
+  for (const entry of await readFolder(dirs.activityIndex)) {
     if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
     const noteId = entry.name.slice(0, -5);
     const events = await readActivityFile(root, noteId);
     const retained = events.filter((event) => Date.parse(event.ts) >= cutoff);
     if (retained.length) await writeJsonAtomic(activityPath(root, noteId), retained);
-    else
-      await unlink(activityPath(root, noteId)).catch((error) => {
-        if (!isEnoent(error)) throw error;
-      });
+    else await removePath(activityPath(root, noteId));
   }
 }

@@ -1,13 +1,7 @@
-// ──────────────────────────────────────────────
-// Storage: Slurp direct messages
-// ──────────────────────────────────────────────
-//
-// Its own module rather than more of `slurp.storage.ts`, which is already past five thousand
-// lines. It composes that storage for accounts, subscriptions, and the wallet instead of
-// reimplementing them, so a DM tip and a profile tip move coins through exactly one code path.
+// This module composes the Slurp storage for accounts, subscriptions, and the wallet instead of reimplementing
+// them, so a DM tip and a profile tip move coins through exactly one code path.
 import { and, desc, eq, gt, inArray } from "../../../db/file-query.js";
 import { newId } from "../../../utils/id-generator.js";
-import type { DB } from "../../../db/connection.js";
 import {
   slurpMessageClaims,
   slurpMessages,
@@ -15,11 +9,7 @@ import {
   slurpFollowUps,
   slurpThreads,
 } from "../../../db/schema/slurp.js";
-import {
-  slurpMessagePreview,
-  type SlurpCreatorMessaging,
-  type SlurpMessageKind,
-} from "../../modules/messages/slp-messaging.js";
+import { slurpMessagePreview, type SlurpMessageKind } from "../../modules/messages/slp-messaging.js";
 import { mapMessage, now } from "./slp-messages-storage-helpers.js";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
 import { int } from "./slp-messages-storage-helpers.js";

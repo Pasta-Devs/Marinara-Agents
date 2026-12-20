@@ -25,83 +25,73 @@ const QM_WARDROBE_ERROR_MESSAGES = {
 Object.assign(QM.dock, {
   _wardrobeDirection: "",
   _wardrobeIncludePersonaContext: true,
-  _wardrobeViewState: "form", // "form" | "loading" | "preview" | "hidden" | "error"
-  _wardrobeProposal: null,
-  // Hidden items the proposal would use (server.mjs's wardrobeHiddenMatches)
-  // and what the user picked for each: { [itemId]: { action, show } }.
-  _wardrobeHiddenMatches: [],
-  _wardrobeHiddenChoices: {},
-  _wardrobeError: null,
-  _wardrobeSummary: null,
+  // The run the window shows, or null for the form. A run is one request and
+  // its reply: { sheet, viewState ("loading" | "preview" | "hidden" |
+  // "error"), proposal, hiddenMatches (server.mjs's wardrobeHiddenMatches),
+  // hiddenChoices ({ [itemId]: { action, show } }), show (the asking chat's
+  // starting Show), error, summary, confirming }.
+  _wardrobeRun: null,
+  // A generation outlives the modal, the dock and a change of chat: closing
+  // either while the model is working must not lose the reply (it is slow and
+  // costs a call). Each sheet keeps its newest run here until it is added or
+  // discarded, and the review opens by itself, at once if the dock is open on
+  // that sheet, else the next time it is.
+  _wardrobeRuns: new Map(),
   _wardrobeContentContainer: null,
   // Bumped every time the modal closes (including the close-then-reopen
-  // _openWardrobeBuilder already does) -- lets _submitWardrobeGeneration tell
-  // a still-in-flight generation from a previous session apart from the
-  // current one, so a stale response can't overwrite what the user's looking
-  // at now.
+  // _openWardrobeBuilder already does) -- lets _submitWardrobeConfirm tell a
+  // still-in-flight confirm from a previous session apart from the current
+  // one, so a stale response can't overwrite what the user's looking at now.
   _wardrobeSessionToken: 0,
+
+  _wardrobeCurrentSheet() {
+    return `${QM.state.chatId}|${QM_OWNER_ID}`;
+  },
+
+  // This sheet's request in flight, or its reply not yet answered.
+  _wardrobeWaitingRun() {
+    const run = this._wardrobeRuns.get(this._wardrobeCurrentSheet());
+    if (!run || run.confirming) return null;
+    const view = run.viewState;
+    const waiting = view === "loading" || view === "hidden" || view === "error" || (view === "preview" && !run.summary);
+    return waiting ? run : null;
+  },
+
+  // Cancel, Try Again, and Close after adding: this sheet's run is done with.
+  _forgetWardrobeRun() {
+    const run = this._wardrobeRun;
+    if (run && this._wardrobeRuns.get(run.sheet) === run) this._wardrobeRuns.delete(run.sheet);
+    this._wardrobeRun = null;
+  },
+
+  _discardWardrobe() {
+    this._forgetWardrobeRun();
+    this._closeWardrobeBuilder();
+  },
+
+  // Called when the dock opens: shows a reply that came back while it was shut.
+  _resumeWardrobe() {
+    const run = this._wardrobeWaitingRun();
+    if (!this.wardrobeBuilderBackdrop && run && run.viewState !== "loading") this._openWardrobeBuilder();
+  },
 
   _openWardrobeBuilder() {
     this._closeWardrobeBuilder();
-    this._wardrobeViewState = "form";
-    this._wardrobeProposal = null;
-    this._wardrobeHiddenMatches = [];
-    this._wardrobeHiddenChoices = {};
-    this._wardrobeError = null;
-    this._wardrobeSummary = null;
-
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
-    });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeWardrobeBuilder();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: `1px solid ${QM_COLOR_SUCCESS}`,
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(360px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Build Wardrobe";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeWardrobeBuilder());
-    header.append(title, closeButton);
+    // Picks up where it was when there is something waiting for this sheet;
+    // another sheet's run stays where it is.
+    this._wardrobeRun = this._wardrobeWaitingRun();
 
     const contentContainer = document.createElement("div");
     Object.assign(contentContainer.style, { display: "flex", flexDirection: "column", gap: "8px" });
     this._wardrobeContentContainer = contentContainer;
-
-    panel.append(header, contentContainer);
-    backdrop.appendChild(panel);
-    this.wardrobeBuilderBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._wardrobeEscapeHandler = this._bindEscapeClose(() => this._closeWardrobeBuilder());
+    this.wardrobeBuilderBackdrop = this._openDialog({
+      title: "Build Wardrobe",
+      width: "max-w-sm",
+      panelWidth: "360px",
+      border: QM_COLOR_SUCCESS,
+      onClose: () => this._closeWardrobeBuilder(),
+      children: [contentContainer],
+    });
 
     this._renderWardrobeBuilderContent();
   },
@@ -111,20 +101,19 @@ Object.assign(QM.dock, {
     this.wardrobeBuilderBackdrop?.remove();
     this.wardrobeBuilderBackdrop = null;
     this._wardrobeContentContainer = null;
-    this._unbindEscapeClose(this._wardrobeEscapeHandler);
-    this._wardrobeEscapeHandler = null;
   },
 
   _renderWardrobeBuilderContent() {
     if (!this._wardrobeContentContainer) return;
+    const view = this._wardrobeRun?.viewState ?? "form";
     const node =
-      this._wardrobeViewState === "loading"
+      view === "loading"
         ? this._renderWardrobeBuilderLoading()
-        : this._wardrobeViewState === "preview"
+        : view === "preview"
           ? this._renderWardrobeBuilderPreview()
-          : this._wardrobeViewState === "hidden"
+          : view === "hidden"
             ? this._renderWardrobeHiddenChoices()
-            : this._wardrobeViewState === "error"
+            : view === "error"
               ? this._renderWardrobeBuilderError()
               : this._renderWardrobeBuilderForm();
     this._wardrobeContentContainer.replaceChildren(node);
@@ -155,7 +144,7 @@ Object.assign(QM.dock, {
     });
     const contextLabel = document.createElement("span");
     contextLabel.textContent = "Include persona details (description, personality, appearance)";
-    contextRow.append(contextCheckbox, contextLabel);
+    contextRow.append(QM.hostControl(contextCheckbox), contextLabel);
 
     const generateButton = QM.button("Generate", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     generateButton.style.width = "100%";
@@ -173,7 +162,7 @@ Object.assign(QM.dock, {
 
   _renderWardrobeBuilderLoading() {
     const node = document.createElement("div");
-    node.textContent = "Generating wardrobe…";
+    node.textContent = "Generating wardrobe… You can close this; the result will open here when it is ready.";
     Object.assign(node.style, {
       fontSize: "12px",
       textAlign: "center",
@@ -184,31 +173,40 @@ Object.assign(QM.dock, {
   },
 
   async _submitWardrobeGeneration() {
-    const token = this._wardrobeSessionToken;
-    this._wardrobeViewState = "loading";
+    const run = {
+      sheet: this._wardrobeCurrentSheet(),
+      viewState: "loading",
+      proposal: null,
+      hiddenMatches: [],
+      hiddenChoices: {},
+      // Show starts from the access setting of the chat that asked.
+      show: qmAccessModeShows(QM.state.hiddenItemAccess),
+      error: null,
+      summary: null,
+      confirming: false,
+    };
+    this._wardrobeRuns.set(run.sheet, run);
+    this._wardrobeRun = run;
     this._renderWardrobeBuilderContent();
     try {
       const result = await QM.state.generateWardrobe(this._wardrobeDirection, this._wardrobeIncludePersonaContext);
-      if (token !== this._wardrobeSessionToken) return; // modal closed/reopened while this was in flight
-      this._wardrobeProposal = result.proposal;
-      this._wardrobeHiddenMatches = result.hiddenMatches ?? [];
-      // Skip by default; Show starts from the chat's access setting.
-      this._wardrobeHiddenChoices = Object.fromEntries(
-        this._wardrobeHiddenMatches.map((match) => [
-          match.itemId,
-          { action: "skip", show: qmAccessModeShows(QM.state.hiddenItemAccess) },
-        ]),
+      if (this._wardrobeRuns.get(run.sheet) !== run) return; // discarded, or a newer request replaced this one
+      run.proposal = result.proposal;
+      run.hiddenMatches = result.hiddenMatches ?? [];
+      run.hiddenChoices = Object.fromEntries(
+        run.hiddenMatches.map((match) => [match.itemId, { action: "skip", show: run.show }]),
       );
-      this._wardrobeSummary = null;
-      this._wardrobeViewState = "preview";
+      run.viewState = "preview";
     } catch (error) {
-      if (token !== this._wardrobeSessionToken) return;
+      if (this._wardrobeRuns.get(run.sheet) !== run) return;
       const code = error && error.message;
-      this._wardrobeError =
-        (code && QM_WARDROBE_ERROR_MESSAGES[code]) || code || "The wardrobe could not be generated.";
-      this._wardrobeViewState = "error";
+      run.error = (code && QM_WARDROBE_ERROR_MESSAGES[code]) || code || "The wardrobe could not be generated.";
+      run.viewState = "error";
     }
-    this._renderWardrobeBuilderContent();
+    // Still open on this run: show it. Closed with the dock open on this
+    // sheet: open the review. Otherwise it waits for _resumeWardrobe.
+    if (this.wardrobeBuilderBackdrop && this._wardrobeRun === run) this._renderWardrobeBuilderContent();
+    else if (this.isOpenFlag) this._resumeWardrobe();
   },
 
   // Sectioned, not one run-on sentence — a wardrobe touching a dozen
@@ -262,16 +260,16 @@ Object.assign(QM.dock, {
   _renderWardrobeBuilderPreview() {
     const fragment = document.createDocumentFragment();
 
-    if (this._wardrobeSummary) {
-      fragment.append(this._buildWardrobeSummaryNode(this._wardrobeSummary));
+    if (this._wardrobeRun.summary) {
+      fragment.append(this._buildWardrobeSummaryNode(this._wardrobeRun.summary));
       const closeButton = QM.button("Close", { border: true });
       closeButton.style.width = "100%";
-      closeButton.addEventListener("click", () => this._closeWardrobeBuilder());
+      closeButton.addEventListener("click", () => this._discardWardrobe());
       fragment.append(closeButton);
       return fragment;
     }
 
-    const proposal = this._wardrobeProposal;
+    const proposal = this._wardrobeRun.proposal;
     const list = document.createElement("div");
     Object.assign(list.style, {
       display: "flex",
@@ -311,10 +309,10 @@ Object.assign(QM.dock, {
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
     const confirmButton = QM.button("Confirm and Add to Inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     confirmButton.style.flex = "1";
-    if (this._wardrobeHiddenMatches.length > 0) {
+    if (this._wardrobeRun.hiddenMatches.length > 0) {
       confirmButton.textContent = "Next: Hidden Items";
       confirmButton.addEventListener("click", () => {
-        this._wardrobeViewState = "hidden";
+        this._wardrobeRun.viewState = "hidden";
         this._renderWardrobeBuilderContent();
       });
     } else {
@@ -323,7 +321,7 @@ Object.assign(QM.dock, {
     const retryButton = QM.button("Retry", { border: true });
     retryButton.addEventListener("click", () => this._submitWardrobeGeneration());
     const cancelButton = QM.button("Cancel", { border: true });
-    cancelButton.addEventListener("click", () => this._closeWardrobeBuilder());
+    cancelButton.addEventListener("click", () => this._discardWardrobe());
     buttonRow.append(confirmButton, retryButton, cancelButton);
 
     fragment.append(list, buttonRow);
@@ -348,7 +346,7 @@ Object.assign(QM.dock, {
       maxHeight: "300px",
       overflowY: "auto",
     });
-    for (const match of this._wardrobeHiddenMatches) list.appendChild(this._buildWardrobeHiddenMatchRow(match));
+    for (const match of this._wardrobeRun.hiddenMatches) list.appendChild(this._buildWardrobeHiddenMatchRow(match));
 
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
@@ -357,7 +355,7 @@ Object.assign(QM.dock, {
     confirmButton.addEventListener("click", () => this._submitWardrobeConfirm(confirmButton));
     const backButton = QM.button("Back", { border: true });
     backButton.addEventListener("click", () => {
-      this._wardrobeViewState = "preview";
+      this._wardrobeRun.viewState = "preview";
       this._renderWardrobeBuilderContent();
     });
     buttonRow.append(confirmButton, backButton);
@@ -367,7 +365,7 @@ Object.assign(QM.dock, {
   },
 
   _buildWardrobeHiddenMatchRow(match) {
-    const choice = this._wardrobeHiddenChoices[match.itemId];
+    const choice = this._wardrobeRun.hiddenChoices[match.itemId];
     const row = document.createElement("div");
     Object.assign(row.style, {
       border: "1px solid var(--border, rgba(128,128,128,0.3))",
@@ -456,26 +454,38 @@ Object.assign(QM.dock, {
     });
     const showText = document.createElement("span");
     showText.textContent = "Show (unhide) this item";
-    showLabel.append(showBox, showText);
+    showLabel.append(QM.hostControl(showBox), showText);
     row.appendChild(showLabel);
     return row;
   },
 
   async _submitWardrobeConfirm(confirmButton) {
+    const run = this._wardrobeRun;
+    if (!run) return;
+    // Added only to the sheet it was made for. If the chat changed under the
+    // open window, the review waits for that chat instead.
+    if (run.sheet !== this._wardrobeCurrentSheet()) {
+      this._closeWardrobeBuilder();
+      return;
+    }
     const token = this._wardrobeSessionToken;
-    const chatId = QM.state.chatId;
+    const showing = () =>
+      token === this._wardrobeSessionToken && this._wardrobeRun === run && run.sheet === this._wardrobeCurrentSheet();
     confirmButton.disabled = true;
+    // Being added: no longer something to show again if the window is closed now.
+    run.confirming = true;
     try {
-      const result = await QM.state.confirmWardrobe(this._wardrobeProposal, this._wardrobeHiddenChoices);
-      if (token !== this._wardrobeSessionToken || chatId !== QM.state.chatId) return;
-      this._wardrobeSummary = result.summary;
-      this._wardrobeViewState = "preview";
-      this._renderWardrobeBuilderContent();
+      const result = await QM.state.confirmWardrobe(run.proposal, run.hiddenChoices);
+      run.summary = result.summary;
+      run.viewState = "preview";
+      if (showing()) this._renderWardrobeBuilderContent();
     } catch (error) {
-      if (token !== this._wardrobeSessionToken || chatId !== QM.state.chatId) return;
+      // Not added: the review is waiting again, here or when the dock next opens on its sheet.
+      run.confirming = false;
+      run.error = (error && error.message) || "The wardrobe could not be added.";
+      run.viewState = "error";
+      if (!showing()) return;
       confirmButton.disabled = false;
-      this._wardrobeError = (error && error.message) || "The wardrobe could not be added.";
-      this._wardrobeViewState = "error";
       this._renderWardrobeBuilderContent();
     }
   },
@@ -483,18 +493,17 @@ Object.assign(QM.dock, {
   _renderWardrobeBuilderError() {
     const fragment = document.createDocumentFragment();
     const message = document.createElement("div");
-    message.textContent = this._wardrobeError || "Something went wrong.";
+    message.textContent = this._wardrobeRun?.error || "Something went wrong.";
     Object.assign(message.style, { fontSize: "12px", color: QM_COLOR_DANGER });
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
     const tryAgainButton = QM.button("Try Again", { border: true });
     tryAgainButton.addEventListener("click", () => {
-      this._wardrobeViewState = "form";
-      this._wardrobeError = null;
+      this._forgetWardrobeRun();
       this._renderWardrobeBuilderContent();
     });
     const cancelButton = QM.button("Cancel", { border: true });
-    cancelButton.addEventListener("click", () => this._closeWardrobeBuilder());
+    cancelButton.addEventListener("click", () => this._discardWardrobe());
     buttonRow.append(tryAgainButton, cancelButton);
     fragment.append(message, buttonRow);
     return fragment;

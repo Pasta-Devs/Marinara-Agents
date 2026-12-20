@@ -1,5 +1,5 @@
 /**
- * `preview(name, input)` for every action (W): who it touches, what happens, when it shows, what it
+ * `preview(name, input)` for every action: who it touches, what happens, when it shows, what it
  * costs, the fit notes from the Creator's card, and why it cannot happen, without writing anything.
  * Stir shows it as a card before "Do it"; Professor Mari can ask for it before she runs something.
  */
@@ -159,7 +159,7 @@ async function previewOther(
       return {
         who,
         detail: { idea: post.idea ?? null, story: post.story },
-        // Review for everyone (0.3.14): Stir never posts this; the card opens the page's composer,
+        // Review for everyone: Stir never posts this; the card opens the page's composer,
         // which drafts the idea for the player to check. Professor Mari still runs it directly.
         error: "draftInComposer",
         summary: `${nameOf} drafts their next ${post.story ? "Story" : "post"} for the player to review.`,

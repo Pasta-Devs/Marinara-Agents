@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's app dialogs, as package clients see them (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // A package opens alerts, confirms and prompts through the Engine's own module (`__MARINARA_HOST__.services.dialogs`),
 // and the Engine's one renderer shows them on its topmost layer. Packages render no dialog renderer of their own.
 // On an Engine without the member a dialog resolves at once as cancelled and says why: it never waits forever.

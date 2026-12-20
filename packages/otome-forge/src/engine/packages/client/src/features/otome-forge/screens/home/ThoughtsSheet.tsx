@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Your thoughts… (#2127). What the protagonist is thinking, feeling or planning after what happened
+// Otome Hearth: Your thoughts… (#2127). What the protagonist is thinking, feeling or planning after what happened
 // lately, in the player's own words: an investigation to follow, something a love interest did, a wish to be held.
 // Send saves them with no model call (POST .../home/thoughts {text} → {thoughts}); the next main chapter's plan and
 // each of its scenes read them, then they are let go (S/story/chapters.ts). Until then the window opens with them, to
 // change or clear. Enter starts a new line, and only Send sends, as in Messages.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOtomeApi } from "../../api";

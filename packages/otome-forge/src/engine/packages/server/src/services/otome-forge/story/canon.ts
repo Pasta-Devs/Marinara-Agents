@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Forge: first-play canon. What a beat says once its choices are made, the chapter so far, the story reader that
+// Otome Hearth: first-play canon. What a beat says once its choices are made, the chapter so far, the story reader that
 // hands completed chapters to the kit's memory (S/memory/sources.ts) and to Who said what? (#2041,
 // S/minigames/who-said-what.ts), and the story before a prompt (recallText)
-// ──────────────────────────────────────────────
 // A beat's canon is the kit's forgeCanonicalSegments: the mainline with each first-play pick's marker, selection and
 // branch spliced in, and nothing while a big choice waits. A beat the player eased off is cut at that segment and ends
 // on EASE_OFF_MARKER, so every later prompt continues from the aftermath without depicting it. Replays never change
 // canon: picks are written once (S/story/beats.ts).
-// A Confrontation's canon (M2b) is its opening, then each round played: his lines, the stance taken with what she said
+// A Confrontation's canon is its opening, then each round played: his lines, the stance taken with what she said
 // or did, and his answer; then the ending. It is unsettled (null) until the ending, as a beat is while its big choice
 // waits, so nothing is written after it before it ends. Eased off, it keeps what was played and closes on the marker.
 //
@@ -16,7 +14,7 @@
 //   date, story              → kind "character-story": a love interest's date, or a Memory's Character Story,
 //                              Moment or first-wear scene (GF's bond chapter), each summarized: a date is recalled by
 //                              its summary as a small memory of his (#2066, S/memory/memory.ts), never in the
-//                              timeline; a Character Story joins the timeline (0.7.3)
+//                              timeline; a Character Story joins the timeline
 //   an extra story (#2025)   → none: it is imagined together for fun, never canon
 //   his side (#2155)         → kind "chapter", his own (audience [li], no cameos): a scene beside the chapter it follows that the protagonist never saw
 //                              from his point of view, summarized into the timeline when it is read, titled as that
@@ -24,7 +22,7 @@
 // Every chapter but a main one has audience [its love interest's id]: as recent canon, as a recall and in full it
 // reaches only a prompt for his own reader or a scene he is in (mayKnow), but for the last Character Story in the
 // storyline chapters' prompts (`lastStory`, below). Another love interest knows his route or repair chapter only
-// through the timeline (0.6.17: before it such a chapter was a `chat`, out of the overview, so long routes lost their
+// through the timeline (such a chapter was once a `chat`, out of the overview, so long routes lost their
 // history), where its summary opens by saying whose it is and that it is private (titleOf,
 // S/prompts.ts CHAPTER_SUMMARY_WORDING), and the knowledge boundary keeps him from claiming he was there. Audience entries are plain LI ids, so recall's `cast` and `reader` are LI ids too. Care data is
 // never a source. The group chat's sessions add "group" to their members, and its prompt reads as reader "group" (#2154,
@@ -43,21 +41,49 @@
 // - the story's timeline as saved (#2066, S/memory/timeline.ts savedStory: the summaries of the chapters folded so far,
 //   a condensed head and the newest after it, in story order), without the previous chapter's own entry, which goes in
 //   full;
-// - long-term recall (0.19.0, S/memory/recall-index.ts): between the timeline's condensed head and its newest entries
-//   ("# Canon to date, continued"), up to three earlier chapters by their original summaries ("# Chapter 3 in detail"),
+// - long-term recall (S/memory/recall-index.ts): between the timeline's condensed head and its newest entries
+//   ("# Canon to date, continued"), earlier chapters by their original summaries ("# Chapter 3 in detail"),
 //   in story order: only chapters the head condensed, so none the prompt has otherwise (an entry, the previous chapter
 //   or his side of it, the last Character Story), and with `cached` only those every call of its chapter may know,
 //   otherwise those this one may (mayKnow); #2304: a main chapter's Lead's own route and repair chapters too, titled
-//   private (`recallLed`), and its plan chooses only among its Lead's chapters. A main chapter's plan chooses them by
+//   private (`recallLed`), with public events across leads. The plan chooses by
 //   meaning (`chooseBy`: its arc's purpose,
 //   lead and cast, the player's thoughts, and here how the previous chapter ended) and saves them on the chapter, and
-//   each of its scenes sends exactly those, in that order (`recalled`), so the cached story context stays the same. No
-//   index, no embedding model or none similar enough: none, and the context is as it was without them;
+//   each of its scenes sends exactly those, in that order (`recalled`), so the cached story context stays the same.
+//   #2615: so does the plan of a date, a route or repair chapter, a Character Story (a
+//   bond story and an extra story too), a friend's story and the epilogue, from its own inputs, among what every scene
+//   of its chapter may know: a route or repair chapter's (`cached`) as a Lead's (#2304, `recallLed`), his own Character
+//   Stories too, and the others', which are not `cached`, only what is shared or its own love interest's or friend's
+//   (`recallFor`), the epilogue's only what is shared, so a date or a Character Story never recalls another love
+//   interest's private chapter. A Moment or a first-wear scene has no plan
+//   call: its first scene chooses them, and saves them for any scene that writes it again (S/story/beats.ts). No
+//   index, no embedding model, no vectors within the wait every choice by meaning has (queryDeadline) or none similar
+//   enough: none, and the context is as it was without them. #2571, #2615:
+//   they have their own room, a tenth of the memory size (SH/memory.ts memoryBudget's
+//   `recall`), beside the story so far's 65% (`summaries`, where the timeline is condensed): when the plan chooses
+//   them, as many as are close enough (no count: RECALLED_MAX only bounds a saved list, and the room is always less),
+//   each goes in, closest first, only while the story so far as that prompt sends it, with the ones kept, stays within
+//   that tenth past its own part, or past where it stands when it is over that part already (owed the upkeep, or at
+//   its floor). When a whole summary fails to fit, try its matching passage. The blocks every call of a storyline chapter gets
+//   beside the timeline (`lastStory`: the last Character Story and, #2572, the home scenes it does not cover yet) are
+//   part of the story so far, as the timeline is. #2614 (strict 65%): the story so far
+//   as a storyline chapter's prompt sends it, those blocks and the timeline's tags with it (storyMeasure), is what the
+//   upkeep keeps within its part and every prompt reads the timeline as owed by, so none sends more than that part.
+//   #2676 (memory by place, tied to recall by meaning and within its room): a plan's
+//   choice adds PLACE_RECALL_BONUS (S/memory/recall-index.ts) to an earlier chapter set at one of its chapter's planned
+//   places (`places`), so one at the same place comes before one as close elsewhere, and one a little under the floor
+//   comes back too. A chapter's places are the place keys its written beats saved, read only when the chapter plans a
+//   place the story has been to (in world.places by placeKey, so by its saved key or its name), so a story with none
+//   reads no beat. The places are known once the plan is written: each plan site then chooses again with them
+//   (recallAtPlaces) and saves that list, and a main chapter that context, in place of the first, when one set there is
+//   among them and the list differs. The plan itself read the first choice; only its scenes send the place-aware list.
+//   A date's own place, known before its plan, and a Moment's or first-wear scene's nodes, which have no plan, go to
+//   the first choice. The room and how it is filled are as above, so nothing more is sent;
 // - around the previous chapter, in story order, every other chapter the prompt may know that the timeline does not
 //   cover: by its saved summary when it has one ("# Recent canon summary"), and in full only while it has none, being
 //   summarized, its summary failed or never written ("# Canon in full"). A chapter that has a summary never goes in
 //   full;
-// - his side of the previous chapter (#2155, the maintainer's: it is part of the chapter it follows), once read: right
+// - his side of the previous chapter (#2155: it is part of the chapter it follows), once read: right
 //   after that chapter, in full, titled as private to him, in the storyline chapters' prompts (`lastStory`: the next
 //   chapter built) whoever they are for, and in any other prompt only where it may be known (mayKnow: his own reader,
 //   or a scene he is in; in a `cached` one, only when it is the chapter's own love interest's), so another love
@@ -75,52 +101,83 @@
 //   timeline, and could contradict it. By its summary (the kit's one record of it, pieces joined), or in full while it
 //   has none, as above; it goes in even when the timeline covers it, its entry left out of the timeline, or beside the
 //   condensed head that holds it;
-// - the hand-off (`handOff`, the maintainer's, 2026-11-09): when that last Character Story is a bond story and the
+// - the hand-off (`handOff`): when that last Character Story is a bond story and the
 //   newest thing that happened (no chapter but his side or a figurine, birthday or clear-the-air scene completed after
 //   it) and its block went in, the main story's prompts get its title, so a main chapter's plan and first scene pick up
 //   from how it ended, as chapter 1 picks up from the prologue (S/prompts.ts storyHandOff). A figurine, birthday or
 //   clear-the-air scene is never the last Character Story (isFigurineOrBirthday). A Memory's story, a Moment or a
-//   first-wear scene never hands off (the maintainer's, 2026-11-23): it is a side story set between main chapters, in
+//   first-wear scene never hands off: it is a side story set between main chapters, in
 //   the past, and its block says so (lastStoryTitle);
-// - the recall pool (S/memory/memory.ts: the newest small memories this prompt may know, within 5k tokens, each date the
-//   timeline covers by its summary among them, and #2430's few older ones closest in meaning to its query), after the
+// - #2572, also with `lastStory`: every home scene (time with him at her home, the Hearth's Spend time) the timeline
+//   does not cover yet, for every cast, in story order, by its summary or in full while it has none, under the usual
+//   headings ("# Recent canon summary", "# Canon in full") with lastStoryTitle: private between the protagonist and
+//   him, a side story the main story does not pick up from. Without it a chapter another love interest led was
+//   planned without the scene until its summary was folded into the timeline, and kept that plan's story context for
+//   all its scenes. It is no last Character Story and never hands off (isFigurineOrBirthday); once the timeline
+//   covers it, it goes as his own chapter there. A story without home scenes prompts as before;
+// - the recall pool (S/memory/memory.ts: the newest small memories this prompt may know, within the run's size for them
+//   (25% of the memory size, 5k tokens at the default), each date the timeline covers by its summary among them,
+//   and #2430's few older ones closest in meaning to its query), each under where it falls (below), after the
 //   timeline or, when `cached`, as a context of its own that the prompt sends after its cached part. With `apart`
 //   (P17 and the group chat's), those older ones are such a context (`recalls`) and the pool after the timeline is the
-//   newest alone. A recall that fails is the same story context without it.
-// When the prompt does not fit, the recalls give way first; then, only while the reply would get less than its floor,
+//   newest alone. A recall that fails is the same story context without it. #2615: with
+//   `apart`, long-term recall's earlier chapters come back there too, chosen by the newest messages (`query`, under the
+//   same wait for its vectors as those memories, queryDeadline), among those the head condensed that this reader may
+//   know (the group chat's reader, only shared canon). Those memories and these chapters, every one close enough, are
+//   ranked together by how close each is, and kept closest first while they fit the room of what is recalled by
+//   meaning (a tenth of the memory size, as a plan's chapters have it, above; keptWhile), the memories in story order,
+//   then the chapters under "# Chapter 3 in detail" in story order, in the same context after the cached part, so the
+//   cached part stays the same through a conversation. The chapters give way first, at the floor. No index, no vectors
+//   in time or none close enough: none, and the prompt is as before.
+// Before the connection fit, memory/limit.ts caps all rendered parts together at the player's size,
+// including the previous chapter, private notes and arc recaps. A saved context is capped again
+// alongside the live pool, even when a smaller size is still waiting for timeline upkeep.
+// When the prompt does not fit the connection, the recalls give way first; then, only while the reply would get less than its floor,
 // the older storyline chapter summaries, oldest first, then the chapters in full, oldest first, then the previous
 // chapter's earliest scenes. As in GF, the timeline, the previous chapter's last scene, the newest chapter summary and
 // every date's and Character Story's summary always stay. Memory that lags (stale or pending) is queued to catch up in
-// the background; a failed summary waits until Retry, or the upkeep that new canon (a finished chapter, phone session
-// or Read Him set) queues, succeeds (after a connection change, say). The kit summarizes in story order and stops at
-// the first failure, and folds nothing into the timeline until every chapter has its summary, so meanwhile that
-// chapter and every chapter completed after it go in full (one summarized before it in that round goes by its summary).
+// the background, and so is (#2614) ready memory whose story so far is past the run's memory size (S/memory/timeline.ts
+// owedAt, measured by storyMeasure) while no upkeep waits or runs; a failed summary waits until Retry, or the upkeep that
+// new canon (a finished chapter, phone session or Read Him set) queues, succeeds (after a connection change, say). The
+// kit summarizes in story order and stops at the first failure, and folds nothing into the timeline until every
+// chapter has its summary, so meanwhile that chapter and every chapter completed after it go in full (one summarized
+// before it in that round goes by its summary).
 // No decisions list goes beside it any more (#2066): every chapter's summary names each choice the protagonist made,
 // and a chapter in full is what was played.
 // A prompt that caches its story context (`cached`: P5, P6, P12, P12c, #2091) is given only what every call of its
 // chapter may know, so the context is the same whatever the call's cast: the timeline, the previous chapter in full
 // (the same for every node: a main chapter's is the main story's, and a love interest is in every node of his own
 // chapter), the chapters not covered yet that are shared, or the chapter's own love interest's, and the last Character
-// Story (`lastStory`). What only some may know (another love interest's own chapters not covered yet, by summary or in
-// full, but that story) goes with the recalls, for the call's own cast, which the prompt sends after its cached part.
+// Story and the home scenes not covered yet (`lastStory`). What only some may know (another love interest's own
+// chapters not covered yet, by summary or in full, but those) goes with the recalls, for the call's own cast, which the
+// prompt sends after its cached part.
 // The rules that decide what gives way are worked out within each part, so neither follows the other: each part keeps
 // its own newest summary. The fitter is given the recalls' part first (S/generation.ts), so its optional blocks give
 // way before the cached part's.
 // The canon only some may know is told after the cached part, so it no longer sits in story order among the rest; its
 // titles say whose it is and its tags where it falls (below), and its blocks keep their own order.
-// Every chapter goes in under its tag (storyTags, the maintainer's, 2026-11-10 and 2026-11-14: so the model knows what
-// happened when): "[Chapter 3] The Ashen Gate", "[After chapter 3] Kai's own route chapter …", "[Character Story 2,
-// after chapter 3] …", in the timeline's entries and every block above; the condensed head opens with the main
-// chapters it holds ("[Chapters 1–4]"), and an earlier chapter recalled by meaning goes as "# Chapter 3 in detail". The
-// tags are worked out each time from the keys and story order, never saved, so a story already in progress has them
-// on its next prompt, its summaries untouched; a chapter that saved its story context (0.24.2) keeps it as it was, but
-// for one read from an earlier timeline form (0.34.0, ChapterContext.form), replaced once the rebuild is done.
-// 0.20.4, a chapter's small memories (`pool`, the maintainer's: cached, and never switching between scenes): with
+// Every chapter goes in under its tag (storyTags: so the model knows what
+// happened when): "[Chapter 3] The Ashen Gate", "[Between chapters 3 and 4] Kai's own route chapter …", "[Character
+// Story 2, between chapters 3 and 4] …", in the timeline's entries and every block above; the condensed head opens
+// with the main chapters it holds ("[Chapters 1–4]"), and an earlier chapter recalled by meaning goes as "# Chapter 3
+// in detail". #2571 (every memory says between which chapters it happened): what is no
+// main chapter falls "between chapters 3 and 4" once main chapter 4 is completed too, "after chapter 3" until then
+// (whereOf), and every small memory of the recall pool is told under the same words ("# Recalled memory: [Between
+// chapters 3 and 4] …", S/memory/memory.ts), as is each conversation P17 and the group chat list as over (tagAt), so
+// a prompt reads as one timeline. The tags are worked out each time
+// from the keys and story order, never saved, so a story already in progress has them on its next prompt, its
+// summaries untouched; a chapter that saved its story context keeps it as it was, but for one read from an
+// earlier timeline form (ChapterContext.form), replaced once the rebuild is done, and (#2614) one read at a
+// larger memory size than the run's now (ChapterContext.memoryTokens), replaced once the upkeep has brought the
+// timeline within the new size, its small memories and recalled chapters fitted to it (`fit`). A context read while
+// the timeline is owed the upkeep is not settled, so it is never saved as current.
+// A chapter's small memories (`pool`: cached, and never switching between scenes): with
 // `cached`, the recall pool is everyone's in the chapter, chosen once (`memories`, which S/story/beats.ts saves on the
 // chapter) and a context of its own (`pool`), which the prompt sends as its own cached part after the story context.
 // Each memory's title says who knows it, as the last Character Story's does. They give way all together or not at
 // all, so no scene sends fewer of them than another.
 import { forgeCanonicalSegments } from "@forge-kit/player-choices-server.mjs";
+import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeMemoryContext, type ForgeMemoryContext } from "@forge-kit/story-memory-fit.mjs";
 import type { ForgeMemorySource, ForgeRecallOptions, ForgeRecallResult } from "@forge-kit/story-memory.mjs";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
@@ -131,23 +188,63 @@ import type {
   LiId,
   RunState,
   Segment,
+  World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { CLIMAX_MOVES, climaxOf } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
-import { birthdayOfKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
+import { CLIMAX_MOVES, climaxOf, isSoloMain } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { birthdayOfKey, playerBirthdayYear } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { clearAirOfKey, dateCast } from "../../../../../client/src/features/otome-forge/shared/dates.js";
+import { homeSceneOf } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { figurineLiOf } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { EPILOGUE_KEY } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { beatId, chapterId, isItemStoryKey, mainChapterNumber, memoryId, playerId, stateId, unitId } from "../ids.js";
+import {
+  MEMORY_TOKENS_DEFAULT,
+  MEMORY_TOKENS_MIN,
+  memoryBudget,
+} from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
+import {
+  beatId,
+  chapterId,
+  isItemStoryKey,
+  mainChapterNumber,
+  memoryId,
+  playerId,
+  stateId,
+  unitId,
+  worldId,
+} from "../ids.js";
+import { continuity, specificMatches } from "../memory/continuity.js";
+import { fitStoryMemory, renderMemory, withContinuity } from "../memory/limit.js";
 import type { OtomeMemory, RecallItem, RecallPoolOptions } from "../memory/memory.js";
-import { lastWords, type RecallIndex } from "../memory/recall-index.js";
-import { OVERVIEW_STYLE, parseTimeline, renderTimeline, savedStory } from "../memory/timeline.js";
+import { publicEvents } from "../memory/public.js";
+import {
+  PLACE_RECALL_BONUS,
+  fingerprintOf,
+  publicKey,
+  recallChunks,
+  lastWords,
+  queryDeadline,
+  recallQueryText,
+  type RecallIndex,
+} from "../memory/recall-index.js";
+import {
+  OVERVIEW_STYLE,
+  owedAt,
+  parseTimeline,
+  renderTimeline,
+  savedStory,
+  type Measure,
+  type SavedStory,
+  type Timeline,
+} from "../memory/timeline.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeState } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
 import { normalizeUnit } from "../schemas/unit.js";
+import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 
-/** Closes an eased-off beat's canon (plan M2a: Ease off). The reader shows its own aftermath line instead. */
+/** Closes an eased-off beat's canon (Ease off). The reader shows its own aftermath line instead. */
 export const EASE_OFF_MARKER =
   "[The scene was cut short by the player. Continue from its aftermath without depicting it.]";
 
@@ -310,6 +407,36 @@ async function cameosOf(
 }
 
 /**
+ * #2676: of a chapter's planned places (by name), the keys of those the story has been to: a planned place matches a
+ * saved one by its saved key or its name (world.places is keyed by placeKey), and one never been to matches nothing.
+ */
+const savedPlaceKeys = (world: Pick<World, "places"> | null, places: ReadonlyArray<string | undefined>) =>
+  places.flatMap((name) => {
+    const key = name?.trim() ? placeKey(name) : "";
+    return key && world && Object.hasOwn(world.places, key) ? [key] : [];
+  });
+
+/**
+ * #2676: whether a written beat of the chapter saved one of `places` (placeKeys) as a place it is set in.
+ * ponytail: read from the beats each time a plan names a place the story has been to, so such a plan reads every scene
+ * of the earlier chapters offered (and the story context twice, recallAtPlaces). Ceiling: a story of some hundred
+ * chapters reads some hundreds of small documents per plan. Upgrade path: save a chapter's place keys on it, or beside
+ * its entry in the recall index, when its scenes are written.
+ */
+async function wasSetAt(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  chapter: Chapter,
+  places: ReadonlySet<string>,
+): Promise<boolean> {
+  for (let i = 0; i < chapter.nodes.length; i += 1) {
+    const beat = await readBeat(store, runId, chapter.key, i).catch(() => null);
+    if (beat?.places.some(({ name }) => places.has(placeKey(name)))) return true;
+  }
+  return false;
+}
+
+/**
  * The kit's kind of a chapter (see the header): a storyline's chapter, or a side story (GF's bond chapter). His side
  * (#2155) is part of a storyline's chapter, so it joins the timeline as one.
  */
@@ -389,44 +516,57 @@ function titleOf({ chapter, owner, guests }: Completed & { guests?: string[] }):
 }
 
 /**
- * A Shop figurine's scene (#2128), a birthday scene (#2153) or a scene that clears the air with him (#2303): a `story-`
- * chapter with no story item behind it. None counts toward the story (the maintainer's, 2026-11-10): it is never the
- * last Character Story, and the hand-off looks past it. It stays its love interest's own chapter, as before.
+ * A Shop figurine's scene (#2128), a birthday scene (#2153), a scene that clears the air with him (#2303) or a home
+ * scene (#2542): a `story-` chapter with no story item behind it. None counts toward the story: it is never the last
+ * Character Story, and the hand-off looks past it. It stays its love interest's own chapter, as before.
  */
 const isFigurineOrBirthday = (key: string) =>
   figurineLiOf(key) !== null ||
   birthdayOfKey(key) !== null ||
+  playerBirthdayYear(key) !== null ||
   clearAirOfKey(key) !== null ||
+  homeSceneOf(key) !== null ||
   // #2458, #2459: a friend's story, a hangout and the epilogue are no love interest's Character Story either.
   /^story-(?:friend-|hangout-)/u.test(key) ||
   key === EPILOGUE_KEY;
 
 /**
  * The last Character Story (#2126, see the header): the newest completed `story-<itemId>` chapter (a Memory's
- * Character Story, a Moment or a first-wear scene), chosen from every completed chapter and never from what a cast may
- * know, so a cached story context stays the same whatever the call's cast. completedChapters is in story order, where
- * a story sorts by when it completed; an extra story is not among them, a date is no story, and neither is a figurine
- * or birthday scene (isFigurineOrBirthday).
+ * Character Story, a Moment or a first-wear scene), chosen from every completed chapter (or, with `owner`, from that
+ * character's own Character Stories, #2643) so a cached story context stays the same whatever the call's cast.
+ * completedChapters is in story order, where a story sorts by when it completed; an extra story is not among them, a
+ * date is no story, and neither is a figurine or birthday scene (isFigurineOrBirthday).
  */
-const lastStoryOf = (chapters: readonly Completed[]) =>
-  chapters
-    .filter(
-      ({ chapter }) =>
-        chapter.kind === "story" &&
-        isItemStoryKey(chapter.key) &&
-        !isFigurineOrBirthday(chapter.key) &&
-        // #2458, #2459: a friend's story and the epilogue are no love interest's Character Story.
-        !chapter.friendStory &&
-        !chapter.ending,
-    )
-    .at(-1);
+const lastStoryOf = (chapters: readonly Completed[], owner?: LiId) =>
+  chapters.filter(({ chapter, audience }) => isCharacterStory(chapter) && (!owner || audience?.[0] === owner)).at(-1);
+
+/**
+ * #2643: a character's own canon chapters (route, repair, and `story-*` chapters such as Character Stories, bond
+ * stories, moments, first-wear, home, birthday, figurine, clear-the-air and friend rank/make-up stories, excluding
+ * `hisSide`, which the protagonist never saw).
+ */
+const isOwnCharacterChapter = ({ chapter, audience }: Completed, owner: LiId) =>
+  !chapter.hisSide &&
+  !chapter.key.startsWith("story-hangout-") &&
+  audience?.[0] === owner &&
+  (chapter.kind === "route" || chapter.kind === "repair" || (chapter.kind === "story" && isItemStoryKey(chapter.key)));
+
+/** A love interest's Character Story: a Memory's, a Moment, a first-wear scene or a bond story (see lastStoryOf). */
+export const isCharacterStory = (chapter: Chapter) =>
+  chapter.kind === "story" &&
+  isItemStoryKey(chapter.key) &&
+  !isFigurineOrBirthday(chapter.key) &&
+  // #2458, #2459: a friend's story and the epilogue are no love interest's Character Story.
+  !chapter.friendStory &&
+  !chapter.ending;
 
 /**
  * The last Character Story's title in the storyline chapters' prompts (#2126): private between the protagonist and its
  * love interest, naming anyone else who appears in it (cameosOf), and nobody else knows what happened in it. Its own
  * words, not titleOf's: that title is also its memory source's, which the summary prompt and the kit's fingerprints
  * read. One that is no bond story is a side story set between main chapters, now in the past, which the main story
- * does not pick up from (the maintainer's, 2026-11-23); a bond story hands off instead (`handOff`).
+ * does not pick up from; a bond story hands off instead (`handOff`). #2572: a home
+ * scene the timeline does not cover yet goes in under it too (see the header).
  */
 function lastStoryTitle({ chapter, owner, guests }: Completed, protagonist: string): string {
   const also = guests?.length ? `; ${guests.join(" and ")} also appear${guests.length === 1 ? "s" : ""} in it` : "";
@@ -438,46 +578,80 @@ function lastStoryTitle({ chapter, owner, guests }: Completed, protagonist: stri
 }
 
 /**
- * Where each completed chapter falls in the story, as the prompts tag it before its title (the maintainer's, 2026-11-10
- * and 2026-11-14: every summary says which chapter it is, so the model knows what happened when):
+ * Where each completed chapter falls in the story, as the prompts tag it before its title (every summary says which
+ * chapter it is, so the model knows what happened when):
  * - a main chapter is "[Chapter 3]";
  * - a Character Story (a Memory's, a Moment, a first-wear scene or a bond story, S/story/bond.ts) is "[Character Story
- *   2, after chapter 3]", numbered in the order they were finished; a figurine or birthday scene is none
+ *   2, between chapters 3 and 4]", numbered in the order they were finished; a figurine or birthday scene is none
  *   (isFigurineOrBirthday: neither counts toward the story);
- * - every other chapter (route, repair, date, his side, figurine, birthday) is "[After chapter 3]", or "[Before chapter
- *   1 ended]" while no main chapter was done when it was.
+ * - every other chapter (route, repair, date, his side, figurine, birthday) is "[Between chapters 3 and 4]", "[After
+ *   chapter 3]" while main chapter 4 is not completed, or "[Before chapter 1 ended]" while no main chapter was done
+ *   when it was (whereOf).
  * `chapters` are every completed chapter's key and story order (completedChapters, or the memory's sources), oldest
  * first; recallText gives his side its chapter's order. Only the prompts read the tags: titleOf and the titles saved
  * with the memory stay as they are (they feed the summary prompt, the kit's fingerprints and the timeline's entries),
  * so every chapter already saved is tagged too.
  */
 export function storyTags(chapters: Iterable<{ key: string; order: number }>): Map<string, StoryTag> {
+  const all = [...chapters];
+  const mains = new Set(all.flatMap(({ key }) => mainChapterNumber(key) ?? []));
   const tags = new Map<string, StoryTag>();
   let stories = 0;
-  for (const { key, order } of chapters) {
+  for (const { key, order } of all) {
     const main = mainChapterNumber(key);
     if (main !== null) {
       tags.set(key, { name: `Chapter ${main}` });
       continue;
     }
-    // A chapter that is not a main one sorts after the main chapters done before it (completedChapters).
-    const done = Math.floor(order / 10000);
-    const where = done > 0 ? `after chapter ${done}` : "before chapter 1 ended";
+    const where = whereOf(order, mains);
     const story = isItemStoryKey(key) && !isFigurineOrBirthday(key);
     tags.set(key, story ? { name: `Character Story ${++stories}`, where } : { where });
   }
   return tags;
 }
 
+/**
+ * Where something that is no main chapter falls among them (#2571: every memory says
+ * between which chapters it happened). Its story order is `done * 10000 + …`, `done` the main chapters completed before
+ * it (completedChapters, and each small memory's own order, S/memory/memory.ts), so it is "between chapters 3 and 4"
+ * once main chapter 4 is completed too, "after chapter 3" until then, and "before chapter 1 ended" while none was done.
+ * `mains` are the completed main chapters' numbers.
+ */
+export function whereOf(order: number, mains: ReadonlySet<number>): string {
+  const done = Math.floor(order / 10000);
+  if (done <= 0) return "before chapter 1 ended";
+  return mains.has(done + 1) ? `between chapters ${done} and ${done + 1}` : `after chapter ${done}`;
+}
+
+/** Where a moment sits in story order: after the main chapters completed before it, then by time (S/phone/memory.ts). */
+export function storyOrderAt(chapters: Record<string, { completed?: string | null }>, at: string): number {
+  const mainDone = Object.entries(chapters).filter(
+    ([key, progress]) => key.startsWith("main-") && progress.completed && progress.completed < at,
+  ).length;
+  return mainDone * 10000 + 5000 + (Date.parse(at) || 0) / 1e13;
+}
+
+/**
+ * #2571: the tag of a moment at `at` among the main chapters `chapters` (the run's state) has completed, as every small
+ * memory is told ("[Between chapters 3 and 4]"): P17's and the group chat's own lists of a thread's conversations that
+ * are over, whose closing time gives the same story order as their memory source.
+ */
+export function tagAt(chapters: Record<string, { completed?: string | null }>, at: string): string {
+  const mains = new Set(
+    Object.entries(chapters).flatMap(([key, progress]) => (progress.completed ? (mainChapterNumber(key) ?? []) : [])),
+  );
+  return tagText({ where: whereOf(storyOrderAt(chapters, at), mains) });
+}
+
 /** A chapter's place in the story (storyTags): its number when it has one, and where it falls when it is no main one. */
 export interface StoryTag {
   /** "Chapter 3", "Character Story 2". */
   name?: string;
-  /** "after chapter 3", "before chapter 1 ended". */
+  /** "between chapters 3 and 4", "after chapter 3", "before chapter 1 ended" (whereOf). */
   where?: string;
 }
 
-/** A chapter's tag as the prompts write it: "[Character Story 2, after chapter 3]", or "" without one. */
+/** A chapter's tag as the prompts write it: "[Character Story 2, between chapters 3 and 4]", or "" without one. */
 export function tagText(tag: StoryTag | undefined): string {
   const text = [tag?.name, tag?.where].filter(Boolean).join(", ");
   return text ? `[${text[0]!.toUpperCase()}${text.slice(1)}]` : "";
@@ -488,7 +662,7 @@ export const tagged = (tag: StoryTag | undefined, title: string) => [tagText(tag
 
 /**
  * The main chapters a condensed head holds (the timeline's `covered` minus its entries), as its tag: "[Chapters 1–4]"
- * (the maintainer's: the constant summary just says it covers chapters 1 to x). None while it holds no main chapter.
+ * (the constant summary just says it covers chapters 1 to x). None while it holds no main chapter.
  */
 function headTag(covered: Iterable<string>, entries: ReadonlySet<string>): string | undefined {
   let upTo = 0;
@@ -564,7 +738,7 @@ export async function readStorySources(
   return sourcesOf(store, runId, await completedChapters(store, runId, state), protagonist);
 }
 
-// ── The story before a prompt ──
+// The story before a prompt
 
 /** The story memory the prompts read (S/memory/memory.ts builds it on the kit's createForgeStoryMemory). */
 export type StoryMemory = Pick<OtomeMemory, "recall" | "maintain">;
@@ -584,9 +758,16 @@ export function mayKnow({ reader, cast }: Knowing, audience: readonly string[] |
 
 /** Who a prompt is written for, and the storyline it continues (see the header). */
 export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
+  /** Private notes follow this scene. The shared chapter context still uses the full cast. */
+  sceneCast?: readonly string[];
   debugMode?: boolean;
-  /** "main" for the main story's plans and scenes, a love interest's id for his route and repair plans and scenes. */
-  continues?: "main" | LiId;
+  /** Closed conversations the phone prompt can actually show at the current memory size. */
+  listedAt?: (memoryTokens: number) => string[];
+  /**
+   * "main" for the main story's plans and scenes, a love interest's id for his route and repair plans and scenes, or
+   * `{ story: id }` (#2643) for a character's own Character Stories, bond stories and friend rank/make-up stories.
+   */
+  continues?: "main" | LiId | { story: LiId };
   /**
    * For a prompt that caches its story context (see the header): only what every call of its chapter may know, with
    * `li` (his route, repair, date or story chapter) the chapter's own love interest's canon too; the rest, and the
@@ -601,17 +782,38 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
   lastStory?: boolean;
   /** Long-term recall (see the header): the earlier chapters a chapter's plan chose, by key, as its scenes send them. */
   recalled?: readonly string[];
+  recallPieces?: Chapter["recallPieces"];
+  /**
+   * #2614, a chapter's scene that saves its story context in place of none or of one not current at the run's memory
+   * size (read at a larger size, or #2615 none yet since its plan chose at a size that may have been lowered since):
+   * when this context is settled, `recalled` is fitted to the room of what is recalled by meaning as a plan fits its
+   * choice, and the pool's `ids` to its quarter, newest first; the context's `recalled` and `memories` are what is
+   * left, which S/story/beats.ts saves with it.
+   */
+  fit?: boolean;
   /**
    * Long-term recall, for a chapter's plan (see the header): what the chapter is about, to choose its earlier chapters
    * by; how the previous chapter ended is added here. The chosen come back as the context's `recalled`.
    */
   chooseBy?: readonly string[];
   /**
-   * A main chapter's Lead (#2304, the maintainer's): its plan's long-term recall chooses only among the chapters they
-   * led (main chapters with them as Lead, and their own route and repair chapters), and the chapter's plan and scenes
+   * #2676, with `chooseBy`: the chapter's planned places by name (its nodes' `place`, a date's place name). An earlier
+   * chapter set at one the story has been to (savedPlaceKeys) is chosen with PLACE_RECALL_BONUS (see the header).
+   */
+  places?: ReadonlyArray<string | undefined>;
+  /**
+   * A main chapter's lead. Their chapters rank ahead of similar public events from other leads. The plan and scenes
    * may recall their route and repair chapters, titled private, though those are not every call's to know.
    */
-  recallLed?: LiId;
+  // An explicit null means the MC leads alone. Guests cannot inherit a lead's private recall.
+  recallLed?: LiId | null;
+  /**
+   * #2615, the plan of a chapter whose scenes are `cached` as this (a date, a Character Story or a friend's story for
+   * its love interest or friend, `{ li }`; the epilogue for everyone, `{}`; see the header), written without `cached`:
+   * its long-term recall chooses only among what every one of those scenes may know, the shared chapters and with `li`
+   * that one's own, so each of them sends exactly what it chose.
+   */
+  recallFor?: { li?: LiId };
   /**
    * A chapter's small memories (see the header): the recall pool for everyone in the chapter, or exactly its saved
    * `ids`. With `cached` they are the context's `pool`, and the ones sent come back as its `memories`.
@@ -621,6 +823,8 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    * #2430, for a prompt that caches its story context without `cached` (P17 and the group chat's): the older memories
    * chosen by meaning are the context's `recalls`, which the prompt sends after its cached part, and the recall pool in
    * `text` is the newest alone, so it stays the same through a conversation (S/memory/memory.ts). Never with `cached`.
+   * #2615: the earlier chapters its `query` brings back by meaning go in `recalls` too, after those memories (see the
+   * header).
    */
   apart?: boolean;
 };
@@ -632,6 +836,7 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
 export type StoryContext = ForgeMemoryContext & {
   recalls?: ForgeMemoryContext;
   recalled?: string[];
+  recallPieces?: Chapter["recallPieces"];
   /** A chapter's small memories, a cached part of their own, and their ids as sent (see the header). */
   pool?: ForgeMemoryContext;
   memories?: string[];
@@ -641,12 +846,16 @@ export type StoryContext = ForgeMemoryContext & {
    */
   handOff?: string;
   /**
-   * 0.34.0: read from the timeline in its current form with no rebuild under way, and the story and its memory both read:
+   * Read from the timeline in its current form with no rebuild under way, and the story and its memory both read:
    * a chapter context saved from it is marked current (chapterContextOf), and one that is not may be replaced by it.
    */
   settled?: boolean;
   /** #2509: the key of the previous chapter it sends in full, whose last scene a chapter's looks carry on from. */
   previous?: string;
+  /** #2614: the run's memory size it was read at (World.memoryTokens; the default when none is saved). */
+  memoryTokens?: number;
+  /** #2676: an earlier chapter set at one of its `places` is among those it recalls (recallAtPlaces). */
+  byPlace?: boolean;
 };
 
 /** The heading of a chapter's small memories (see the header), which the prompt sends as they are. */
@@ -665,24 +874,6 @@ interface Block {
 
 const byOrder = (a: Block, b: Block) => a.order - b.order;
 
-/**
- * The timeline (the kit's overview, already rendered) and the recalls, newest first as the fitter drops them from the
- * end, told oldest first. Every block is trimmed, so the prompt's `memory.trim()` is the context's text exactly.
- */
-const renderMemory = ({
-  overview,
-  details,
-}: {
-  overview: string;
-  details: Array<{ title: string; content: string }>;
-}) =>
-  [
-    overview.trim() ? `# Canon to date\n${overview.trim()}` : "",
-    ...[...details].reverse().map((item) => `# Recalled memory: ${item.title}\n${item.content.trim()}`),
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-
 const block = (heading: string, title: string, content: string) => `# ${heading}: ${title}\n${content.trim()}`;
 
 /**
@@ -693,11 +884,32 @@ function previousOf(known: readonly Completed[], continues: RecallTextOptions["c
   const chapters = known.filter(({ chapter }) => storyline(chapter));
   const main = () => chapters.filter(({ chapter }) => chapter.kind === "main").at(-1);
   if (continues === "main") return main();
+  if (continues && typeof continues === "object") {
+    const his = known.filter((entry) => isOwnCharacterChapter(entry, continues.story));
+    return his.at(-1) ?? main();
+  }
   if (continues) {
     const his = chapters.filter(({ chapter, audience }) => chapter.kind !== "main" && audience?.[0] === continues);
     return his.at(-1) ?? main();
   }
   return chapters.at(-1);
+}
+
+/**
+ * #2571, #2615: of `order` (closest first), each kept only while `fits` holds with it and those kept before it; one that
+ * does not is left out and the next tried (see the header: what is recalled by meaning, in its room).
+ */
+function keptWhile<T>(
+  order: readonly T[],
+  fits: (kept: ReadonlySet<T>) => boolean,
+  shorten: (item: T) => boolean,
+): Set<T> {
+  const kept = new Set<T>();
+  for (const item of order) {
+    kept.add(item);
+    if (!fits(kept) && !(shorten(item) && fits(kept))) kept.delete(item);
+  }
+  return kept;
 }
 
 /**
@@ -717,8 +929,9 @@ function contextOf(
 }
 
 /**
- * 0.24.2: what a chapter keeps of its story context (Chapter.context): the parts it is rendered from (frozenContext).
- * 0.34.0: marked with the timeline form it was read from when it was read whole (StoryContext `settled`).
+ * What a chapter keeps of its story context (Chapter.context): the parts it is rendered from (frozenContext).
+ * Marked with the timeline form it was read from when it was read whole (StoryContext `settled`). #2614: and
+ * with the memory size it was read at.
  */
 export const chapterContextOf = ({
   overview,
@@ -727,6 +940,7 @@ export const chapterContextOf = ({
   fate,
   optional,
   settled,
+  memoryTokens,
 }: StoryContext): ChapterContext => ({
   overview,
   details: details.map(({ kind, title, content }) => ({ kind, title, content })),
@@ -734,23 +948,163 @@ export const chapterContextOf = ({
   fate,
   optional: [...optional],
   ...(settled ? { form: OVERVIEW_STYLE } : {}),
+  ...(memoryTokens ? { memoryTokens } : {}),
 });
 
-/** 0.34.0: a saved chapter context read from the timeline in its current form (chapterContextOf). */
-export const currentContext = (context: ChapterContext | undefined) => context?.form === OVERVIEW_STYLE;
+/** #2614: the memory size a saved chapter context was read at; one saved before it was read at the default. */
+const contextTokens = (context: ChapterContext) => context.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
 
 /**
- * 0.24.2: `live` with the chapter's story context in place of its own: rebuilt from what the chapter kept, not only its
+ * A saved chapter context read from the timeline in its current form (chapterContextOf); #2614: at no larger a
+ * memory size than the run's `memoryTokens` now.
+ */
+export const currentContext = (context: ChapterContext | undefined, memoryTokens = MEMORY_TOKENS_DEFAULT) =>
+  context?.form === OVERVIEW_STYLE && contextTokens(context) <= memoryTokens;
+
+/**
+ * `live` with the chapter's story context in place of its own: rebuilt from what the chapter kept, not only its
  * text, so the fitter, which renders a context again from its parts when the prompt must shed some, sheds this one's.
  * The connection's limit, the recalls and the pool stay `live`'s.
  */
-export const frozenContext = (saved: ChapterContext, { settled: _live, ...live }: StoryContext): StoryContext => ({
-  ...live,
-  ...forgeMemoryContext(
-    { overview: saved.overview, details: saved.details, maxContext: live.maxContext },
-    { prefix: saved.prefix, fate: saved.fate, optional: saved.optional, renderMemory },
-  ),
-});
+export const frozenContext = (saved: ChapterContext, { settled: _live, ...live }: StoryContext): StoryContext =>
+  fitStoryMemory({
+    ...live,
+    ...forgeMemoryContext(
+      { overview: saved.overview, details: saved.details, maxContext: live.maxContext },
+      { prefix: saved.prefix, fate: saved.fate, optional: saved.optional, renderMemory },
+    ),
+  });
+
+/** A chapter's memory source key, JSON [kind, id], as the timeline and the saved summaries name it. */
+const sourceKey = ({ chapter }: Completed) => JSON.stringify([kindOf(chapter), chapter.key]);
+
+/**
+ * The timeline as the prompts tell it (storyTags): the condensed head under the main chapters it holds, each entry
+ * under its chapter's tag. The saved timeline, the condensing call and What happened so far… keep it as saved.
+ */
+function toldTimeline(
+  timeline: Timeline,
+  chapters: readonly Completed[],
+  tags: ReadonlyMap<string, StoryTag>,
+  covered: Iterable<string>,
+): Timeline {
+  const bySource = new Map(chapters.map((completed) => [sourceKey(completed), completed]));
+  const condensedTag = timeline.head.trim()
+    ? headTag(covered, new Set(timeline.entries.map((entry) => entry.key)))
+    : undefined;
+  return {
+    head: condensedTag ? `${condensedTag}\n${timeline.head.trim()}` : timeline.head,
+    entries: timeline.entries.map((entry) => {
+      const completed = bySource.get(entry.key);
+      return completed ? { ...entry, title: tagged(tags.get(completed.chapter.key), entry.title) } : entry;
+    }),
+  };
+}
+
+/** A block the storyline chapters' prompts send beside the timeline (besideBlocks). */
+interface Beside {
+  completed: Completed;
+  /** Its source key (sourceKey). */
+  key: string;
+  text: string;
+  /** Sent by its summary, or in full while it has none. */
+  summarized: boolean;
+}
+
+async function besideBlock(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  completed: Completed,
+  isLastStory: boolean,
+  saved: Pick<SavedStory, "covered" | "summaries"> | null,
+  tags: ReadonlyMap<string, StoryTag>,
+  protagonist: string,
+): Promise<Beside | null> {
+  const { chapter } = completed;
+  const key = sourceKey(completed);
+  const summary = saved?.summaries.get(key);
+  const content = summary ?? (await chapterCanon(store, runId, chapter, protagonist).catch(() => null))?.trim();
+  if (!content) return null;
+  // #2572: a home scene, for every cast, says whom it is private between, as the last Character Story does.
+  const title = tagged(tags.get(chapter.key), lastStoryTitle(completed, protagonist));
+  const heading = isLastStory
+    ? summary
+      ? "Last Character Story, by its summary"
+      : "Last Character Story in full"
+    : summary
+      ? "Recent canon summary"
+      : "Canon in full";
+  return { completed, key, text: block(heading, title, content), summarized: !!summary };
+}
+
+/**
+ * #2126, #2572: what every storyline chapter's prompt sends beside the timeline, whoever it is for (see the header):
+ * the last Character Story, even when the timeline covers it, and every home scene the timeline does not cover yet,
+ * each by its summary or in full while it has none, under its own heading, in story order; one with nothing to send
+ * is left out. #2614: part of the story so far, which storyMeasure counts for every prompt and the upkeep.
+ */
+async function besideBlocks(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  chapters: readonly Completed[],
+  saved: Pick<SavedStory, "covered" | "summaries"> | null,
+  tags: ReadonlyMap<string, StoryTag>,
+  protagonist: string,
+): Promise<Map<Chapter, Beside>> {
+  const lastStory = lastStoryOf(chapters);
+  const blocks = new Map<Chapter, Beside>();
+  for (const completed of chapters) {
+    const { chapter } = completed;
+    const key = sourceKey(completed);
+    const isLastStory = completed === lastStory;
+    if (!isLastStory && (homeSceneOf(chapter.key) === null || saved?.covered.has(key))) continue;
+    const built = await besideBlock(store, runId, completed, isLastStory, saved, tags, protagonist);
+    if (built) blocks.set(chapter, built);
+  }
+  return blocks;
+}
+
+/**
+ * #2614 (strict 65%): the story so far as a storyline chapter's prompt sends it, the
+ * most any story prompt sends of it (S/memory/timeline.ts Measure): the timeline under its tags (toldTimeline), the
+ * last Character Story's entry left out for its own block, and the blocks beside it (besideBlocks), with no previous
+ * chapter left out. Every other prompt sends less of it: a previous chapter's entry goes in full, outside the memory
+ * size, and a prompt without `lastStory` sends neither block. A home scene the timeline holds as an entry (one being
+ * folded) is counted there alone.
+ */
+function storyMeasure(
+  chapters: readonly Completed[],
+  saved: Pick<SavedStory, "covered"> | null,
+  tags: ReadonlyMap<string, StoryTag>,
+  besides: ReadonlyMap<Chapter, Beside>,
+): Measure {
+  const lastStory = lastStoryOf(chapters);
+  const lastKey = [...besides.values()].find(({ completed }) => completed === lastStory)?.key;
+  return (timeline) => {
+    const entries = new Set(timeline.entries.map((entry) => entry.key));
+    const told = toldTimeline(timeline, chapters, tags, saved?.covered ?? []);
+    const beside = [...besides.values()]
+      .filter(({ key }) => key === lastKey || !entries.has(key))
+      .map(({ text }) => text);
+    return estimateTextTokens([renderTimeline(told, lastKey), ...beside].filter(Boolean).join("\n\n"));
+  };
+}
+
+/**
+ * #2614: storyMeasure for a run as its prompts read it now (recallText reads the same), for the upkeep
+ * (S/memory/memory.ts), so the two agree on what the timeline owes.
+ */
+export async function storyMeasureOf(store: Pick<OtomeStore, "readDoc">, runId: string): Promise<Measure> {
+  const [state, player, saved] = await Promise.all([
+    store.readDoc(stateId(runId), normalizeState),
+    store.readDoc(playerId(runId), normalizePlayer),
+    store.readDoc(memoryId(runId), savedStory),
+  ]);
+  const chapters = state ? await completedChapters(store, runId, state) : [];
+  const protagonist = player?.name ?? "";
+  const tags = chapterTags(chapters);
+  return storyMeasure(chapters, saved, tags, await besideBlocks(store, runId, chapters, saved, tags, protagonist));
+}
 
 /**
  * The story before a prompt, as the kit's memory context (see the header): the generation core fits it to the
@@ -769,26 +1123,42 @@ export async function recallText(
   runId: string,
   options: RecallTextOptions,
 ): Promise<StoryContext> {
-  const { debugMode, continues, cached, lastStory: withLastStory, recalled, chooseBy, recallLed, ...recall } = options;
+  const {
+    sceneCast,
+    debugMode,
+    listedAt,
+    continues,
+    cached,
+    lastStory: withLastStory,
+    recalled,
+    recallPieces,
+    chooseBy,
+    places,
+    recallLed,
+    fit,
+    recallFor,
+    ...recall
+  } = options;
   const chapterPool = !!cached && !!recall.pool;
   const warn = (what: string, error: unknown) =>
     deps.runtime?.logger.warn("[otome-forge] %s: %s", what, error instanceof Error ? error.message : String(error));
-  // 0.34.0: either read failing leaves the context unsettled (StoryContext `settled`).
+  // Either read failing leaves the context unsettled (StoryContext `settled`).
   let unread = false;
-  const [story, saved] = await Promise.all([
+  const [story, saved, world] = await Promise.all([
     (async () => {
       const [state, player] = await Promise.all([
         deps.store.readDoc(stateId(runId), normalizeState),
         deps.store.readDoc(playerId(runId), normalizePlayer),
       ]);
       return {
+        state,
         chapters: state ? await completedChapters(deps.store, runId, state) : [],
         protagonist: player?.name ?? "",
       };
     })().catch((error: unknown) => {
       warn("The story could not be read", error);
       unread = true;
-      return { chapters: [] as Completed[], protagonist: "" };
+      return { state: null, chapters: [] as Completed[], protagonist: "" };
     }),
     // What the memory has saved, read as it is whatever the memory's phase (see the header).
     deps.store.readDoc(memoryId(runId), savedStory).catch((error: unknown) => {
@@ -796,20 +1166,58 @@ export async function recallText(
       unread = true;
       return null;
     }),
+    // #2571: fall back to the smallest size if a read fails. A legacy world without a setting uses the default.
+    deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null),
   ]);
   const { chapters, protagonist } = story;
+  const memoryTokens = world ? (world.memoryTokens ?? MEMORY_TOKENS_DEFAULT) : MEMORY_TOKENS_MIN;
+  const budget = memoryBudget(memoryTokens);
   // Each chapter's tag (chapterTags): from every completed chapter, whoever the prompt is for, so a cached story
   // context stays the same whatever the call's cast, and the recall pool tags the same chapter the same way.
   const tags = chapterTags(chapters);
+  // #2126, #2572: the blocks the storyline chapters' prompts send beside the timeline, read for every prompt, as the
+  // story so far is measured with them (#2614, storyMeasure).
+  const besides = await besideBlocks(deps.store, runId, chapters, saved, tags, protagonist);
+  // #2614: a saved timeline the upkeep still owes at this size (S/memory/timeline.ts owedAt), measured as the upkeep
+  // measures it (storyMeasure), leaves the context unsettled, as a rebuild does, so a chapter that saves it replaces it
+  // from its first scene after the upkeep.
+  const owed =
+    !!saved &&
+    !saved.rebuilding &&
+    owedAt(parseTimeline(saved.timeline), budget, storyMeasure(chapters, saved, tags, besides)) !== null;
+  const settled = !unread && !saved?.rebuilding && !owed;
+  // #2614: a chapter's saved lists are fitted only in a settled context that is saved in place of its own (`fit`).
+  const fitting = !!fit && settled;
   const heading = (completed: Completed) => tagged(tags.get(completed.chapter.key), titleOf(completed));
-  // The last Character Story goes in whoever the prompt is for (#2126, see the header).
-  const lastStory = withLastStory ? lastStoryOf(chapters) : undefined;
-  const known = chapters.filter((entry) => entry === lastStory || mayKnow(recall, entry.audience));
+  const continuesOwner =
+    typeof continues === "string" ? (continues === "main" ? undefined : continues) : continues?.story;
+  // The last Character Story goes in whoever the prompt is for on the main story (#2126), and for a character's own
+  // route, repair or Character Story, his own newest Character Story (#2643). Home scenes follow the same scope.
+  const lastStory = withLastStory ? lastStoryOf(chapters, continuesOwner) : undefined;
+  const homeScenes = new Set(
+    withLastStory
+      ? chapters
+          .filter(
+            ({ chapter, audience }) =>
+              homeSceneOf(chapter.key) !== null &&
+              (!continuesOwner || audience?.[0] === continuesOwner) &&
+              !saved?.covered.has(JSON.stringify([kindOf(chapter), chapter.key])),
+          )
+          .map(({ chapter }) => chapter)
+      : [],
+  );
+  const known = chapters.filter(
+    (entry) => entry === lastStory || homeScenes.has(entry.chapter) || mayKnow(recall, entry.audience),
+  );
   // A `cached` prompt's own canon (see the header): a love interest's own chapter, unless it is the chapter's, or the
-  // last Character Story, which every call of the chapter is given.
+  // last Character Story or a home scene above, which every call of the chapter is given.
   const audiences = new Map(chapters.map(({ chapter, audience }) => [chapter, audience]));
   const own = (chapter: Chapter) =>
-    !!cached && chapter !== lastStory?.chapter && !!audiences.get(chapter) && audiences.get(chapter)![0] !== cached.li;
+    !!cached &&
+    chapter !== lastStory?.chapter &&
+    !homeScenes.has(chapter) &&
+    !!audiences.get(chapter) &&
+    audiences.get(chapter)![0] !== cached.li;
   // The memory context of these blocks (contextOf); when `cached`, the own blocks go with the recalls, a context of
   // their own, and each part keeps its own newest summary (`summaries`, oldest first, may give way but for it).
   const storyContext = (
@@ -832,7 +1240,7 @@ export async function recallText(
       blocks.filter(mine),
       [...older(summaries.filter(mine)), ...optional.filter(mine)],
     );
-    // All or none (Dottore on #2198): one detail for the fitter, so a scene that does not fit leaves out all of the
+    // All or none (#2198): one detail for the fitter, so a scene that does not fit leaves out all of the
     // chapter's memories, as it would its recalls, and never sends fewer of them than another.
     // `details` come newest first, the order the fitter gives a recall pool's way in; told oldest first, in story order.
     const memories = [...result.details]
@@ -879,7 +1287,7 @@ export async function recallText(
     ? chapters.filter(
         ({ chapter, audience }) =>
           chapter.hisSide?.ref.startsWith(`${previousKey}/`) &&
-          (withLastStory || (mayKnow(recall, audience) && !own(chapter))),
+          ((withLastStory && typeof continues !== "object") || (mayKnow(recall, audience) && !own(chapter))),
       )
     : [];
   const sideBlocks: Block[] = [];
@@ -898,18 +1306,28 @@ export async function recallText(
 
   // The recall pool. Memory that fell behind catches up in the background; a failed summary waits for Retry.
   const memory = deps.memory;
+  // #2615 (`apart`, see the header): its older small memories and its earlier chapters are chosen by meaning under one
+  // wait for the query's vectors, so a reply never waits twice.
+  const deadline = recall.apart ? queryDeadline(recall.signal) : undefined;
   const result = memory
     ? await memory
         .recall({
           ...recall,
+          ...(listedAt ? { listed: listedAt(memoryTokens) } : {}),
+          ...(deadline ? { deadline } : {}),
           runId,
           excludeChapterIds: [...(recall.excludeChapterIds ?? []), ...(previousKey ? [previousKey] : []), ...sideKeys],
+          ...(fitting && recall.pool ? { pool: { ...recall.pool, fit: true } } : {}),
           debugMode: debugMode === true,
         })
         .then((recalled) => {
           const phase = recalled.status?.phase;
           const lagging = phase === "ready" ? recalled.lagging : phase === "stale" || phase === "pending";
-          if (lagging) void Promise.resolve(memory.maintain({ runId, debugMode })).catch(() => undefined);
+          // #2614: a ready memory whose timeline is past the run's size is owed the upkeep too, whatever dropped it (a
+          // restart, a deactivation), but only while none waits or runs, so a recall never sends one round again.
+          if (lagging || (phase === "ready" && owed)) {
+            void Promise.resolve(memory.maintain({ runId, debugMode, unlessQueued: !lagging })).catch(() => undefined);
+          }
           return recalled;
         })
         .catch((error: unknown) => {
@@ -925,6 +1343,8 @@ export async function recallText(
   const others: Block[] = [];
   const summaries: Block[] = [];
   const full: Block[] = [];
+  // #2571, #2572: what every call of a storyline chapter gets beside the timeline, which recalled chapters fit beside.
+  const beside: string[] = [];
   let lastStoryKey: string | undefined;
   for (const completed of known) {
     const { chapter, order } = completed;
@@ -933,21 +1353,28 @@ export async function recallText(
     if (chapter.key === previousKey || sideKeys.includes(chapter.key) || (!isLastStory && saved?.covered.has(key))) {
       continue;
     }
+    // The last Character Story and the home scenes not covered yet, as besideBlocks wrote them for every prompt (or
+    // built here when a character's own lastStory is not the story's global newest one, #2643).
+    if (isLastStory || homeScenes.has(chapter)) {
+      const written =
+        besides.get(chapter) ??
+        (await besideBlock(deps.store, runId, completed, isLastStory, saved, tags, protagonist));
+      if (!written) continue;
+      const item: Block = { order, text: written.text };
+      if (isLastStory) lastStoryKey = key;
+      beside.push(item.text);
+      others.push(item);
+      if (!written.summarized) full.push(item);
+      continue;
+    }
     const summary = saved?.summaries.get(key);
     const content = summary ?? (await chapterCanon(deps.store, runId, chapter, protagonist).catch(() => null))?.trim();
     if (!content) continue;
     const item: Block = {
       order,
-      text: isLastStory
-        ? block(
-            summary ? "Last Character Story, by its summary" : "Last Character Story in full",
-            tagged(tags.get(chapter.key), lastStoryTitle(completed, protagonist)),
-            content,
-          )
-        : block(summary ? "Recent canon summary" : "Canon in full", heading(completed), content),
+      text: block(summary ? "Recent canon summary" : "Canon in full", heading(completed), content),
       ...(own(chapter) ? { own: true } : {}),
     };
-    if (isLastStory) lastStoryKey = key;
     others.push(item);
     if (!summary) full.push(item);
     else if (storyline(chapter)) summaries.push(item);
@@ -956,18 +1383,29 @@ export async function recallText(
   // (#2126: it goes in as its own block). A head that condensed it keeps it, so it goes in beside that.
   const timeline = parseTimeline(saved?.timeline);
   const without = [
-    previousKey ? JSON.stringify(["chapter", previousKey]) : undefined,
+    last && previousKey ? sourceKey(last) : undefined,
     lastStoryKey,
     ...sideKeys.map((key) => JSON.stringify(["chapter", key])),
   ];
   // Long-term recall (see the header): what the condensed head holds and nothing else in the prompt does. #2304: a main
-  // chapter's plan chooses only among its Lead's chapters, and their own route and repair chapters may be recalled,
-  // titled private (titleOf), in every call of it.
+  // chapter's plan prefers its Lead's chapters, and their own route and repair chapters may be recalled,
+  // titled private (titleOf), in every call of it; #2615: so does a route or repair chapter's plan, among his, and
+  // (#2643) his own `story-*` chapters too, which its scenes, `cached` for him, may know:
+  // a plan that continues his own storyline (`continues`). Never another love interest's.
   const ledOwn = ({ chapter }: Completed) =>
     !!recallLed && (chapter.kind === "route" || chapter.kind === "repair") && chapter.li === recallLed;
+  const hisStory = ({ chapter, audience }: Completed) =>
+    !!recallLed &&
+    continuesOwner === recallLed &&
+    chapter.kind === "story" &&
+    !chapter.hisSide &&
+    isItemStoryKey(chapter.key) &&
+    audience?.[0] === recallLed;
   const led = (completed: Completed) =>
-    !recallLed || (completed.chapter.kind === "main" && completed.chapter.lead === recallLed) || ledOwn(completed);
-  const sourceKey = ({ chapter }: Completed) => JSON.stringify([kindOf(chapter), chapter.key]);
+    !recallLed ||
+    (completed.chapter.kind === "main" && completed.chapter.lead === recallLed) ||
+    ledOwn(completed) ||
+    hisStory(completed);
   const entries = new Set(timeline.entries.map((entry) => entry.key));
   const recallable = (completed: Completed) =>
     (kindOf(completed.chapter) === "chapter" || isItemStoryKey(completed.chapter.key)) &&
@@ -977,57 +1415,253 @@ export async function recallText(
     completed.chapter.key !== previousKey &&
     !sideKeys.includes(completed.chapter.key) &&
     completed !== lastStory &&
-    (ledOwn(completed) || (cached ? !own(completed.chapter) : mayKnow(recall, completed.audience)));
-  const candidates = chapters.filter(recallable);
-  let earlier: Completed[] = [];
-  if (recalled) {
-    earlier = recalled.flatMap((key) => candidates.filter(({ chapter }) => chapter.key === key));
-  } else if (chooseBy && deps.recall && candidates.some(led)) {
-    // How the previous chapter ended, its last scene's last words, with what the chapter is about.
-    const ending = lastWords(scenes.at(-1) ?? "", ENDING_WORDS);
-    const chosen = await deps.recall.choose(runId, {
-      query: [...chooseBy, ending]
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .join("\n"),
-      candidates: candidates.filter(led).map((completed) => ({
-        completed,
-        key: sourceKey(completed),
-        title: titleOf(completed),
-        summary: saved!.summaries.get(sourceKey(completed))!,
-      })),
-      ...(recall.signal ? { signal: recall.signal } : {}),
-      debugMode: debugMode === true,
-      label: "recall",
-    });
-    earlier = candidates.filter((completed) => chosen.some((entry) => entry.completed === completed));
-  }
-  // The timeline as the prompts tell it (storyTags): the condensed head under the main chapters it holds, each entry
-  // under its chapter's tag. The saved timeline, the condensing call and What happened so far… keep it as saved.
-  const bySource = new Map(chapters.map((completed) => [sourceKey(completed), completed]));
-  const condensedTag = timeline.head.trim() ? headTag(saved?.covered ?? [], entries) : undefined;
-  const told = {
-    head: condensedTag ? `${condensedTag}\n${timeline.head.trim()}` : timeline.head,
-    entries: timeline.entries.map((entry) => {
-      const completed = bySource.get(entry.key);
-      return completed ? { ...entry, title: tagged(tags.get(completed.chapter.key), entry.title) } : entry;
-    }),
+    (ledOwn(completed) ||
+      (cached
+        ? !own(completed.chapter)
+        : mayKnow(recall, completed.audience) &&
+          // #2615: only what every scene of a chapter `cached` as `recallFor` may know (`own`, above).
+          (!recallFor || !completed.audience || completed.audience[0] === recallFor.li)));
+  // Outside the original lead's own prompt, match and show only a main summary's marked public lines.
+  // Never bring the original title or a private line back with them, even on a saved plan's next scene.
+  const detailOwner = recallLed === null ? null : (recallLed ?? recallFor?.li ?? cached?.li ?? recall.reader);
+  const shared = new Map<Completed, string>();
+  const candidates = chapters.filter((completed) => {
+    if (!recallable(completed)) return false;
+    const { chapter } = completed;
+    if (chapter.kind !== "main" || chapter.lead === detailOwner) return true;
+    // The protagonist's own chapters follow them through the main story, regardless of the next lead.
+    if (continues === "main" && isSoloMain(chapter)) return true;
+    const summary = saved!.summaries.get(sourceKey(completed))!;
+    if (summary.includes("[Public]")) {
+      const events = publicEvents(summary, chapter);
+      if (!events) return false;
+      shared.set(completed, events);
+      return true;
+    }
+    if (recallLed === null) return false;
+    // Older unmarked chapters retain their existing audience. For the new cross-lead selection,
+    // require both leads in every node and no private revelation.
+    if (!recallLed || continues !== "main") return true;
+    return (
+      chapter.nodes.length > 0 &&
+      chapter.nodes.every(
+        (node) =>
+          node.cast.includes(recallLed) &&
+          node.cast.includes(chapter.lead) &&
+          !node.reveals?.length &&
+          !node.reveal &&
+          !node.intimate &&
+          !node.sex,
+      )
+    );
+  });
+  const source = (completed: Completed) => {
+    const key = sourceKey(completed);
+    const events = shared.get(completed);
+    return {
+      completed,
+      key: events ? publicKey(key) : key,
+      title: events ? "Public events" : titleOf(completed),
+      summary: events ?? saved!.summaries.get(key)!,
+    };
   };
+  // Keep the winning piece's position, not a second copy of the player's summary. The chapter's
+  // scenes reuse it without running another search. A lowered size can switch a whole match to it.
+  const matches = new Map((recallPieces ?? []).map((piece) => [piece.key, { ...piece }]));
+  const excerpts = new Map<Completed, string>();
+  const usePassage = (completed: Completed) => {
+    const match = matches.get(completed.chapter.key);
+    if (match?.index === undefined || excerpts.has(completed)) return false;
+    const { summary } = source(completed);
+    const passage = recallChunks(summary)[match.index];
+    if (!passage || passage === summary) return false;
+    excerpts.set(completed, passage);
+    match.excerpt = true;
+    return true;
+  };
+  // The timeline as the prompts tell it (toldTimeline).
+  const told = toldTimeline(timeline, chapters, tags, saved?.covered ?? []);
   const head = renderTimeline({ head: told.head, entries: [] });
   const rest = renderTimeline({ head: "", entries: told.entries }, ...without);
   // An earlier chapter recalled by meaning, by its number when it has one: "# Chapter 3 in detail: The Ashen Gate".
   const inDetail = (completed: Completed) => {
     const tag = tags.get(completed.chapter.key);
-    const summary = saved!.summaries.get(sourceKey(completed))!;
+    const { title, summary } = source(completed);
+    const excerpt = excerpts.get(completed);
+    const text = excerpt ? `[Excerpt] ${excerpt}` : summary;
     return tag?.name
-      ? block(`${tag.name} in detail${tag.where ? `, ${tag.where}` : ""}`, titleOf(completed), summary)
-      : block("Earlier, in detail", heading(completed), summary);
+      ? block(`${tag.name} in detail${tag.where ? `, ${tag.where}` : ""}`, title, text)
+      : block("Earlier, in detail", tagged(tag, title), text);
   };
-  const overview = earlier.length
-    ? [head, ...earlier.map(inDetail), rest ? `# Canon to date, continued\n${rest}` : ""].filter(Boolean).join("\n\n")
-    : renderTimeline(told, ...without);
+  /** The story so far as this prompt sends it: the timeline, with these earlier chapters in detail after its head. */
+  const storySoFar = (detailed: readonly Completed[]) =>
+    detailed.length
+      ? [head, ...detailed.map(inDetail), rest ? `# Canon to date, continued\n${rest}` : ""]
+          .filter(Boolean)
+          .join("\n\n")
+      : renderTimeline(told, ...without);
+  // #2571, #2615: what is recalled by meaning has its own room beside the story so far,
+  // a tenth of the memory size (`recall`, see the header). The story so far is the timeline as this prompt sends it,
+  // with the last Character Story and the home scenes not covered yet (`beside`, #2572); what is recalled takes it at
+  // most that tenth past its own part (`summaries`), or past where it already stands when it is over that part (a
+  // timeline the upkeep has not condensed yet, or one at its floor), so the prompt keeps within its size. Each is kept
+  // in the order given (closest first; #2614 a chapter's saved ones in story order) only while it fits, one that does
+  // not fitting retried as a passage before moving to the next chapter.
+  const inStoryOrder = (kept: ReadonlySet<Completed>) => candidates.filter((completed) => kept.has(completed));
+  const sent = (detailed: readonly Completed[]) => estimateTextTokens([storySoFar(detailed), ...beside].join("\n\n"));
+  const alone = sent([]);
+  const ceiling = Math.min(alone, budget.summaries) + budget.recall;
+  const fitted = (order: readonly Completed[]) => {
+    const kept = inStoryOrder(keptWhile(order, (chosen) => sent(inStoryOrder(chosen)) <= ceiling, usePassage));
+    if (kept.length < order.length) {
+      deps.runtime?.logger.debug(
+        "[otome-forge] Long-term recall kept %d of the %d chapters chosen: the rest would take the story so far past %d tokens",
+        kept.length,
+        order.length,
+        ceiling,
+      );
+    }
+    return kept;
+  };
+  let earlier: Completed[] = [];
+  // #2676: the earlier chapters set at one of the planned places (below).
+  let atPlace: ReadonlySet<Completed> = new Set();
+  if (recalled) {
+    const fullKeys = new Set(recalled);
+    earlier = candidates.filter((completed) => {
+      const { key } = completed.chapter;
+      return fullKeys.has(key) || (matches.get(key)?.publicOnly && shared.has(completed));
+    });
+    // #2614: saved at a size that may be larger than this one, they are fitted again, once, to this one (`fitting`).
+    // ponytail: a chapter saves them in story order, not how close each was, so a lowered size keeps the earliest that
+    // fit rather than the closest. Ceiling: a tenth of the size, one refit per lowering. Upgrade path: save them
+    // closest first, and send them in story order.
+    for (const completed of earlier) {
+      const { key } = completed.chapter;
+      const match = matches.get(key);
+      if (match?.index === undefined) continue;
+      // Editing a summary can move every chunk. Use the revised summary whole if it fits, never a stale index.
+      if (match.fingerprint !== fingerprintOf(source(completed).summary)) matches.delete(key);
+      else if (match.excerpt) usePassage(completed);
+    }
+    if (fitting || sent(earlier) > ceiling) earlier = fitted(earlier);
+  } else if (chooseBy) {
+    // #2643: during a character's own chapters (route, repair, Character Stories, bond stories, friend rank/make-up
+    // stories), always prioritize his earlier condensed character chapters newest first inside the 10% recall budget
+    // before semantic recall fills any remaining room, even without embeddings or an overlapping topic.
+    const ownPrioritized = continuesOwner
+      ? candidates.filter((completed) => isOwnCharacterChapter(completed, continuesOwner)).reverse()
+      : [];
+    const ownSet = new Set(ownPrioritized);
+    const offered = candidates.filter(
+      (completed) =>
+        !ownSet.has(completed) && (led(completed) || (continues === "main" && completed.chapter.kind === "main")),
+    );
+    let semantic: Completed[] = [];
+    if (deps.recall && offered.length) {
+      // How the previous chapter ended, its last scene's last words, with what the chapter is about.
+      const ending = lastWords(scenes.at(-1) ?? "", ENDING_WORDS);
+      // #2676 (see the header): the ones set at a planned place the story has been to, read only when there is one.
+      const planned = new Set(savedPlaceKeys(world, places ?? []));
+      const setAt = planned.size
+        ? await Promise.all(offered.map((completed) => wasSetAt(deps.store, runId, completed.chapter, planned)))
+        : [];
+      atPlace = new Set(offered.filter((_, at) => setAt[at]));
+      // #2615: under the wait for the query's vectors every choice by meaning has (queryDeadline), so a slow embedder
+      // never holds the plan up: past it, none is chosen.
+      const wait = deadline ?? queryDeadline(recall.signal);
+      const chosen = await wait.by(
+        deps.recall.choose(runId, {
+          query: [...chooseBy, ending]
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .join("\n"),
+          candidates: offered.map(source),
+          // #2615: every one close enough, with no count; the room decides how many go (fitted).
+          max: offered.length,
+          ...(atPlace.size
+            ? { boost: ({ completed }: { completed: Completed }) => (atPlace.has(completed) ? PLACE_RECALL_BONUS : 0) }
+            : {}),
+          signal: wait.signal,
+          debugMode: debugMode === true,
+          label: "recall",
+        }),
+      );
+      // Prefer the current lead among close matches without letting unrelated chapters pass the similarity floor.
+      const specific = specificMatches(chooseBy, chosen);
+      const priority = ({ completed, score, key }: (typeof chosen)[number]) =>
+        (score ?? 0) + (led(completed) ? 0.1 : 0) + (specific.has(key) ? 0.15 : 0);
+      semantic = chosen
+        .sort((a, b) => priority(b) - priority(a))
+        .map(({ completed, summary, piece }) => {
+          const { key } = completed.chapter;
+          if (piece !== undefined) matches.set(key, { key, index: piece, fingerprint: fingerprintOf(summary) });
+          return completed;
+        });
+    }
+    if (ownPrioritized.length || semantic.length) {
+      // Chosen and fitted once, here (fitted); the chapter's scenes send exactly these (`recalled`).
+      earlier = fitted([...ownPrioritized, ...semantic]);
+    }
+  }
+  const overview = storySoFar(earlier);
+  // #2615 (`apart`, see the header): P17 and the group chat choose earlier chapters by their newest messages, under the
+  // wait their small memories took, and rank them with those memories (`pinned`), closest first, in the room of what
+  // is recalled by meaning: what the story so far as sent leaves of `ceiling`. They go after the cached part.
+  // ponytail: the query is embedded twice, for the small memories and then for these, under the one deadline; the
+  // upgrade path is the index's choose taking the query's vectors.
+  const query = recall.apart ? recallQueryText(recall.query) : "";
+  const apartChosen =
+    deadline && deps.recall && query && candidates.length && !deadline.signal.aborted
+      ? await deadline.by(
+          deps.recall.choose(runId, {
+            query,
+            candidates: candidates.map(source),
+            // Every one close enough, with no count: the room decides how many go (apart, below).
+            max: candidates.length,
+            signal: deadline.signal,
+            debugMode: debugMode === true,
+            label: "recall",
+          }),
+        )
+      : [];
+  type Offer = { score?: number; item?: RecallItem; completed?: Completed };
+  const offers: Offer[] = [
+    ...(result?.pinned ?? []).map((item) => ({ score: item.score, item })),
+    ...apartChosen.map(({ completed, score, piece }) => {
+      const { key } = completed.chapter;
+      if (piece !== undefined) matches.set(key, { key, index: piece });
+      return { score, completed };
+    }),
+  ].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   const details = (items: readonly RecallItem[] = []) =>
     items.map(({ id, title, content }) => ({ id, kind: "recall", title, content })).reverse();
+  /** #2430, #2615 (`apart`): the older memories chosen by meaning, then the earlier chapters, each in story order. */
+  const apartContext = (kept: ReadonlySet<Offer>) => {
+    const memories = [...kept].flatMap(({ item }) => (item ? [item] : [])).sort((a, b) => a.order - b.order);
+    const chapterBlocks = inStoryOrder(
+      new Set([...kept].flatMap(({ completed }) => (completed ? [completed] : []))),
+    ).map((completed) => ({ order: completed.order, text: inDetail(completed) }));
+    return contextOf(
+      { overview: "", details: details(memories), maxContext: result?.maxContext ?? null },
+      chapterBlocks,
+      chapterBlocks,
+    );
+  };
+  const room = ceiling - alone;
+  const apart = keptWhile(
+    offers,
+    (kept) => estimateTextTokens(apartContext(kept).text) <= room,
+    ({ completed }) => !!completed && usePassage(completed),
+  );
+  if (apart.size < offers.length) {
+    deps.runtime?.logger.debug(
+      "[otome-forge] Recalled by meaning: kept %d of the %d memories and chapters chosen, within %d tokens",
+      apart.size,
+      offers.length,
+      room,
+    );
+  }
   const recalls = details(result?.recalls);
   const context = storyContext(
     { overview, details: recalls, maxContext: result?.maxContext ?? null },
@@ -1035,13 +1669,23 @@ export async function recallText(
     [...full, ...earliestScenes],
     summaries,
   );
-  // #2430 (`apart`): the older memories chosen by meaning, a context of their own after the cached part.
-  const pinned = details(result?.pinned);
-  if (pinned.length) {
-    context.recalls = contextOf({ overview: "", details: pinned, maxContext: result?.maxContext ?? null }, [], []);
+  // #2430 (`apart`): the older memories chosen by meaning, a context of their own after the cached part; #2615: with
+  // the earlier chapters chosen by meaning after them, in story order, which give way first at the floor.
+  if (apart.size) context.recalls = apartContext(apart);
+  if (earlier.length) {
+    // Older versions read every key in recalled as a full summary. Keep public-only choices separate,
+    // including single-piece summaries, so a downgrade cannot expand them into private text.
+    context.recalled = earlier.filter((completed) => !shared.has(completed)).map(({ chapter }) => chapter.key);
+    const pieces = earlier.flatMap((completed) => {
+      const { key } = completed.chapter;
+      const match = matches.get(key);
+      return shared.has(completed) ? { ...match, key, publicOnly: true } : (match ?? []);
+    });
+    if (pieces.length) context.recallPieces = pieces;
   }
-  if (earlier.length) context.recalled = earlier.map(({ chapter }) => chapter.key);
-  if (!unread && !saved?.rebuilding) context.settled = true;
+  if (earlier.some((completed) => atPlace.has(completed))) context.byPlace = true;
+  if (settled) context.settled = true;
+  context.memoryTokens = memoryTokens;
   if (previousKey) context.previous = previousKey;
   // Only a pool that was read: one that failed sends none, and is chosen again on the next call.
   if (chapterPool && result && !result.poolFailed) context.memories = recalls.map(({ id }) => id).reverse();
@@ -1051,5 +1695,39 @@ export async function recallText(
   if (continues === "main" && lastStory?.chapter.bond && lastStory === newest && lastStoryKey) {
     context.handOff = lastStory.chapter.title || lastStory.chapter.key;
   }
-  return context;
+  // Only an individual may read their notebook. A chapter plan can have a single lead but its
+  // shared context survives into scenes with a different cast. Keep the notes on the live side.
+  const viewers = new Set([...(sceneCast ?? recall.cast ?? []), ...(recall.reader ? [recall.reader] : [])]);
+  const viewer = viewers.size === 1 ? [...viewers][0] : undefined;
+  const extra = story.state
+    ? await continuity(deps.store, runId, story.state, chapters, saved, viewer, memoryTokens)
+    : [];
+  return fitStoryMemory(withContinuity(context, extra, !!cached || !!recall.apart));
+}
+
+/**
+ * #2676 (see the header): the story context a plan's chapter saves (its `recalled`, and its `context` where it saves
+ * one), once the plan names its places (`places`, as RecallTextOptions has them): `first`, read with `options` for the
+ * plan, or when one of those places is one the story has been to, the one chosen again with them, if an earlier chapter
+ * set there is among those it recalls and the list differs. `first` too when `options` already had the places (a date's
+ * own place, known before its plan).
+ */
+export async function recallAtPlaces(
+  deps: Parameters<typeof recallText>[0],
+  runId: string,
+  options: RecallTextOptions,
+  first: StoryContext,
+  places: ReadonlyArray<string | undefined>,
+): Promise<StoryContext> {
+  if (!options.chooseBy || options.places) return first;
+  const world = await deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null);
+  // A plan cancelled meanwhile is not saved, as it would not have been before this second choice, place or none.
+  options.signal?.throwIfAborted();
+  if (!savedPlaceKeys(world, places).length) return first;
+  const placed = await recallText(deps, runId, { ...options, places });
+  options.signal?.throwIfAborted();
+  // Ranking by place can change which chapter was excerpted even when the keys did not change.
+  const same =
+    JSON.stringify([placed.recalled, placed.recallPieces]) === JSON.stringify([first.recalled, first.recallPieces]);
+  return placed.byPlace && !same ? placed : first;
 }

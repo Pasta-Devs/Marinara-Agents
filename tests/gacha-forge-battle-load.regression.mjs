@@ -404,7 +404,7 @@ test("a fight that cannot be set up says why: a changed story has its own words,
 });
 
 test("a refused start says why on the fight screen and Retry loads it again; only no-vigor keeps the briefing", async () => {
-  // 1.26.3: a start the server refused (a cleared story event fight answered event-already-played) went to
+  // A start the server refused (a cleared story event fight answered event-already-played) once went to
   // _combatVigorError, which the briefing never draws, so Start battle stayed and did nothing.
   const h = host();
   delete h._startBattle;
@@ -449,7 +449,7 @@ test("a refused start says why on the fight screen and Retry loads it again; onl
 });
 
 test("a no-vigor answer stays with the fight it refused: the next fight's briefing reads its own cost", async () => {
-  // Before 1.26.3 only a successful start cleared _combatVigorError, so a 10-Vigor Materials start refused for Vigor
+  // Only a successful start used to clear _combatVigorError, so a 10-Vigor Materials start refused for Vigor
   // left "7 of 10" and a disabled Start battle on a 5-Vigor story fight's briefing, though 7 Vigor covers it.
   const h = host();
   delete h._startBattle;

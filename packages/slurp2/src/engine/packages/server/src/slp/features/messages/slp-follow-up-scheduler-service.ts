@@ -1,5 +1,6 @@
-import { parseRecord } from "../../modules/creators/slp-public-support.js";
-import type { FastifyInstance } from "fastify";
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
+import { parseNestedRecord } from "../../modules/creators/slp-public-support.js";
+import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpMessagesStorage } from "../../data/slp-storage.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
@@ -40,7 +41,7 @@ const POLL_MS = 120_000; // Check every 2 minutes
  *
  * Processes reminders, task updates, promise deliveries, and proactive check-ins.
  */
-export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?: (stop: () => Promise<void>) => void) {
+export function startSlurpFollowUpScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let timer: NodeJS.Timeout | null = null;
   let stopped = false;
   let active: Promise<void> | null = null;
@@ -49,7 +50,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
 
   const schedule = (delayMs: number) => {
     if (stopped) return;
-    timer = setTimeout(() => poll(), delayMs);
+    timer = setTimeout(() => withSlpAutomaticGeneration(poll), delayMs);
   };
 
   const poll = async () => {
@@ -60,7 +61,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
         const slurp = createSlurpStorage(app.db);
         const settings = await slurp.getSettings();
         // "Pause all": no follow-ups while Slurp is paused.
-        if (settings.paused) return;
+        if (settings.paused || !slpAutomaticGenerationAllowed()) return;
         const dueThreads = await messages.getThreadsWithDueFollowUps();
         // Nothing due and no earlier warning: skip the connection lookup.
         if (!dueThreads.length && !warnedNoConnection) return;
@@ -92,6 +93,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
             const followUp: ScheduledFollowUp = threadRow.dueFollowUp;
             if (!isFollowUpDue(followUp)) continue;
 
+            if (!slpAutomaticGenerationAllowed()) return;
             if (!(await messages.claimScheduledFollowUp(followUp.id))) continue;
 
             logger.info(
@@ -196,7 +198,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
             const messaging = await messages.getCreatorMessaging(threadRow.creatorAccountId);
             // The operator turned this Creator's unprompted messages off: a queued opener (nobody
             // asked for it) is dropped, never postponed. A promise was made in a reply and still goes
-            // out (Pulse + E decision: follow-ups are promises; the switch stops new first messages).
+            // out (follow-ups are promises; the switch stops new first messages).
             if (!messaging.proactiveMessages && followUp.type === "opener") {
               await messages.cancelScheduledFollowUp(threadRow.id, followUp.id);
               continue;
@@ -285,7 +287,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
                 createdAt: message.createdAt,
                 preserveReplyObligation: true,
                 scheduledFollowUpId: followUp.id,
-                metadata: parseRecord(message.metadata),
+                metadata: parseNestedRecord(message.metadata),
               });
               // The thread closed or the follow-up was cancelled while the model wrote. Nothing failed.
               if (!stored) {
@@ -352,6 +354,14 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
               followUp.sequenceNumber ? ` (${followUp.sequenceNumber}/${followUp.totalInSequence})` : "",
             );
           } catch (error) {
+            if (!slpAutomaticGenerationAllowed()) {
+              await messages.postponeScheduledFollowUp(
+                threadRow.id,
+                threadRow.dueFollowUp.id,
+                slurpWorldNow().toISOString(),
+              );
+              return;
+            }
             if (error instanceof SlurpMessageBudgetUnavailableError) {
               await messages
                 .postponeScheduledFollowUp(
@@ -392,7 +402,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
   };
 
   schedule(INITIAL_DELAY_MS);
-  if (registerStop) registerStop(stop);
+  registerStop(stop);
   logger.info("[slurp-follow-up] Follow-up scheduler started");
   return stop;
 }

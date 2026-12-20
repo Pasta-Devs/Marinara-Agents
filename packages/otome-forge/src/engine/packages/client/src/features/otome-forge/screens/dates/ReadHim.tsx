@@ -1,17 +1,15 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Read {{name}} (plan M5 "Read Him"). Five small moments with one love interest: the moment, what is said
+// Otome Hearth: Read {{name}}. Five small moments with one love interest: the moment, what is said
 // and the face worn saying it; the player picks which reading is what is really felt, then hears the thought behind
 // it. Failure still pays, the day's caps limit only the pay, and a set left half-played picks up where it stopped.
-// ──────────────────────────────────────────────
 // Routes (S/routes/read-him.ts): POST /runs/:run/read-him {li} → ReadHimSetView (never a round's truth before it is
 // answered); POST .../read-him/:set/answer {round, pick} → ReadHimAnswer (the first pick is the answer); POST
 // .../read-him/:set/finish → {grants, starlight} (pays once). The Dates hub opens it with ActivityScreenProps, and the
 // router focuses its <h1> on arrival and gives the top bar's Back (to Dates). Keys 1–4 pick a reading; focus moves to
 // each new moment, to Next after an answer, and to the result; the verdict and the thought go to a polite live region.
-// Each moment shows the face it names through the reader's FacePlate: their painted face once M2b's set is ready (the
+// Each moment shows the face it names through the reader's FacePlate: their painted face once their set is ready (the
 // run view's `expressions`), else their look with the face as a labelled chip, else their initials with an aura and
-// the chip, so nothing rests on a picture or on colour alone. Their line is voiced as the reader voices one (M2b's
-// audio, with the kit's voice picking) when the moment opens; the thought, like every thought, never is.
+// the chip, so nothing rests on a picture or on colour alone. Their line is voiced as the reader voices one (the
+// story's audio, with the kit's voice picking) when the moment opens; the thought, like every thought, never is.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -398,16 +396,31 @@ function Round({ li, set, index, label, answering, error, roundRef, nextRef, onA
   const truth = answer ? (round.readings[answer.trueIndex] ?? "") : "";
 
   // Their line is voiced once, as the moment opens (never for a moment answered before, when a set is picked up again),
-  // and leaving the moment stops it. The snapshot re-renders this when the voice settings change.
+  // and leaving the moment stops it. The snapshot re-renders this when the voice settings change. The lines of the
+  // moments still to come are made ahead after it, so each starts as its moment opens.
   const audio = useOtomeAudio();
   useAudioSnapshot();
   const [opened] = useState(() => !round.answer);
-  const said: Segment = { speaker: name, text: round.line, ...(round.face ? { expression: round.face } : {}) };
+  const lineOf = (moment: typeof round): Segment => ({
+    speaker: name,
+    text: moment.line,
+    ...(moment.face ? { expression: moment.face } : {}),
+  });
+  const said = lineOf(round);
   const voicedRef = opened && audio?.wouldSpeak(said) ? `readhim:${set.setId}:${index}` : "";
   useEffect(() => {
     if (!audio || !voicedRef) return;
     void audio.speak(said, voicedRef);
-    return () => audio.stopVoice();
+    audio.prepare([
+      { segment: said, ref: voicedRef },
+      ...set.rounds.flatMap((moment, at) =>
+        at > index && !moment.answer ? [{ segment: lineOf(moment), ref: `readhim:${set.setId}:${at}` }] : [],
+      ),
+    ]);
+    return () => {
+      audio.prepare([]);
+      audio.stopVoice();
+    };
     // Once per moment: the line belongs to its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audio, voicedRef]);
@@ -616,7 +629,7 @@ function Done({ li, set, result, levelBefore, doneRef, number, onAgain, onExit }
   );
 }
 
-// ── Styles: the lead adds READ_HIM_RULES to theme/styles.ts otomeForgeStyles() (before DIALOG_RULES). ──
+// Styles: the lead adds READ_HIM_RULES to theme/styles.ts otomeForgeStyles() (before DIALOG_RULES).
 
 const R = ".of-root";
 

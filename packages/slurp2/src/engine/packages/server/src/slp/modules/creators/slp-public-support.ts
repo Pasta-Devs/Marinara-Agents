@@ -6,34 +6,12 @@ import {
 } from "../../../../../shared/src/slp/slp-social.types.js";
 import { basename } from "path";
 import { parseSlpAvatarCrop } from "../records/slp-storage-model.js";
-import { normalizeSlpHandle } from "../../base/identity/slp-handle.js";
+import { normalizeHandle as normalizeSlpHandle } from "@social-kit/handle";
 
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
-export function parseRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      return parseRecord(JSON.parse(value));
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
+import { parseNestedRecord } from "@social-kit/public-support";
 
-export function parseStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string" && item.length > 0);
-  if (typeof value !== "string") return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === "string" && item.length > 0)
-      : [];
-  } catch {
-    return [];
-  }
-}
-
+export { characterNameFromRow, getErrorMessage, parseNestedRecord } from "@social-kit/public-support";
 export {
   characterContextFromRow,
   escapePromptAttribute,
@@ -56,16 +34,7 @@ export function sinceHoursIso(hours: number) {
 }
 
 export function characterAvatarCrop(row: { data: unknown }) {
-  return parseSlpAvatarCrop(parseRecord(parseRecord(row.data).extensions).avatarCrop);
-}
-
-export function characterNameFromRow(row: { data: unknown } | null | undefined) {
-  const data = parseRecord(row?.data);
-  return typeof data.name === "string" && data.name.trim() ? data.name.trim() : "Character";
-}
-
-export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return parseSlpAvatarCrop(parseNestedRecord(parseNestedRecord(row.data).extensions).avatarCrop);
 }
 
 export function mentionedCharacterAccounts(accounts: SlpAccount[], content: string): SlpAccount[] {

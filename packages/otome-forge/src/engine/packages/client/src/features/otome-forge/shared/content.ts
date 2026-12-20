@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: content settings (Heat, Darkness, Lines & Veils, image rating) and the rules that bound them
-// ──────────────────────────────────────────────
+// Otome Hearth: content settings (Heat, Darkness, Lines & Veils, image rating) and the rules that bound them
 // Pure TypeScript shared by both bundles: the client's Content step shows these choices, and the server enforces the
 // same rules on every write (the client is never trusted). Prompt wording for each limit is English and never
 // localized; the client labels limits through its own literal map of ui.otomeForge.* keys.
@@ -53,6 +51,8 @@ export interface ContentSettings {
   darkness: Darkness;
   limits: Record<LimitId, LimitLevel>;
   custom: CustomLimit[];
+  /** A Line the player chose can coincide with a default or a temporary lock. Keep that distinction on reload. */
+  chosenLines?: LimitId[];
   /** The protagonist's Sub, Dom or Switch preference; absent (the default) leaves it unspecified. NSFW only. */
   mcRole?: McRole;
 }
@@ -136,14 +136,18 @@ export function defaultLimits(darkness: Darkness): Record<LimitId, LimitLevel> {
 }
 
 /**
- * The levels the player set away from their Darkness's defaults (limits held at Line aside). Changing Darkness keeps
- * these and takes the new Darkness's defaults for every other limit, so a Line the player chose is never lost.
+ * Keep the player's own Lines even when they match a default or a temporary lock. Other editable levels
+ * follow the new Darkness's defaults unless the player changed them.
  */
 export function playerLimits(content: ContentSettings, ageGate: boolean): Partial<Record<LimitId, LimitLevel>> {
   const picks: Partial<Record<LimitId, LimitLevel>> = {};
+  const { limits, chosenLines } = effectiveContent(content);
   for (const id of LIMIT_IDS) {
-    const level = content.limits[id];
-    if (!limitIsFixed(id, content, ageGate) && level !== LIMIT_DEFAULTS[content.darkness][id]) picks[id] = level;
+    if (
+      chosenLines?.includes(id) ||
+      (!limitIsFixed(id, content, ageGate) && limits[id] !== LIMIT_DEFAULTS[content.darkness][id])
+    )
+      picks[id] = limits[id];
   }
   return picks;
 }
@@ -158,7 +162,7 @@ export function limitsForDarkness(
   return limits;
 }
 
-/** Maintainer defaults: Heat SFW, Darkness Angst, image rating SFW. */
+/** Defaults: Heat SFW, Darkness Angst, image rating SFW. */
 export const DEFAULT_IMAGE_RATING: ImageRating = "sfw";
 /** The player's image style (Settings → Images): a short line of art-style words. */
 export const IMAGE_STYLE_MAX = 300;
@@ -178,6 +182,34 @@ export function contentNeedsAgeGate(content: Pick<ContentSettings, "heat" | "dar
 export function intimacyOpen(content: Pick<ContentSettings, "heat">): boolean {
   return content.heat !== "sfw";
 }
+
+/**
+ * #2728: sex scenes go to their own connection: the story's switch is on, a connection is picked for them, and its
+ * Heat is NSFW. Otherwise nothing is marked and every scene is written as before.
+ */
+export const sexHandoff = (world: {
+  content: Pick<ContentSettings, "heat">;
+  connections: { sex?: string };
+  sexScenes?: boolean;
+}): boolean => world.sexScenes === true && !!world.connections.sex && intimacyOpen(world.content);
+
+/** Explicit Heat and the Explicit rating: only then may a key image's brief be explicit. */
+export function explicitCgAllowed(world: {
+  content: Pick<ContentSettings, "heat">;
+  images: { rating: ImageRating };
+}): boolean {
+  return world.content.heat === "explicit" && world.images.rating === "explicit";
+}
+
+/**
+ * #2923: a picture its writer marked explicit (a key image's brief, his [explicit selfie: …]) is painted explicit only
+ * where explicitCgAllowed, and then the Explicit pictures connection (Settings → Images) paints it, when one is chosen.
+ * Every other picture, and every one while none is chosen, paints where it did.
+ */
+export const paintsOnExplicitConnection = (
+  world: { content: Pick<ContentSettings, "heat">; images: { rating: ImageRating; explicitConnectionId?: string } },
+  explicit: boolean | undefined,
+): boolean => explicit === true && !!world.images.explicitConnectionId && explicitCgAllowed(world);
 
 /** True when this image rating needs the 18+ gate (anything above SFW). */
 export function imageRatingNeedsAgeGate(rating: ImageRating): boolean {
@@ -214,6 +246,36 @@ export function limitIsFixed(id: LimitId, content: Pick<ContentSettings, "heat" 
   return false;
 }
 
+const limitKey = (text: string) => text.trim().toLowerCase();
+const builtInLimit = (key: string) => LIMIT_IDS.find((id) => LIMIT_PROMPT_TEXT[id] === key || id === key);
+
+/** Keep the text being typed intact, but show the same level as the matching built-in or custom row. */
+export function customLimitLevel(resolved: ContentSettings, draft: CustomLimit): LimitLevel {
+  const key = limitKey(draft.text);
+  const id = builtInLimit(key);
+  return id ? resolved.limits[id] : (resolved.custom.find((item) => limitKey(item.text) === key)?.level ?? draft.level);
+}
+
+/** A saved world can still say Allow where Heat or Darkness now forces a Line. Resolve those and repeated names together. */
+export function effectiveContent(content: ContentSettings): ContentSettings {
+  const limits = { ...content.limits };
+  // Drop a previous pick once the player edits its built-in row. A lock alone never counts as a pick.
+  const { chosenLines, ...rest } = content;
+  const chosen = new Set(chosenLines?.filter((id) => limits[id] === "line"));
+  for (const id of LIMIT_IDS) if (limitIsFixed(id, content, true)) limits[id] = "line";
+  const custom = new Map<string, ContentSettings["custom"][number]>();
+  for (const limit of content.custom) {
+    const key = limitKey(limit.text);
+    const id = builtInLimit(key);
+    if (id && limit.level === "line") chosen.add(id);
+    const previous = id ? limits[id] : custom.get(key)?.level;
+    if (previous && LIMIT_LEVELS.indexOf(previous) >= LIMIT_LEVELS.indexOf(limit.level)) continue;
+    if (id) limits[id] = limit.level;
+    else custom.set(key, limit);
+  }
+  return { ...rest, limits, custom: [...custom.values()], ...(chosen.size ? { chosenLines: [...chosen] } : {}) };
+}
+
 /** The two consent limits, in the order the contract names them (#2279). */
 const CONSENT_LIMITS: readonly LimitId[] = ["dubious-consent", "non-consent"];
 
@@ -222,13 +284,15 @@ const CONSENT_LIMITS: readonly LimitId[] = ["dubious-consent", "non-consent"];
  * held at Line. limitIsFixed takes the gate as confirmed, as the prompts do. The prompts' open refusal and the Dark
  * notice in Settings → Content both follow this.
  */
-export function consentOpen(content: ContentSettings) {
-  return CONSENT_LIMITS.some((id) => !limitIsFixed(id, content, true) && content.limits[id] !== "line");
+export function consentOpen(settings: ContentSettings) {
+  const content = effectiveContent(settings);
+  return CONSENT_LIMITS.some((id) => content.limits[id] !== "line");
 }
 
 /** #2279: the consent limits the player set to Allow (never merely a Veil), in that order. */
-export function consentAllowedIds(content: ContentSettings): LimitId[] {
-  return CONSENT_LIMITS.filter((id) => !limitIsFixed(id, content, true) && content.limits[id] === "allow");
+export function consentAllowedIds(settings: ContentSettings): LimitId[] {
+  const content = effectiveContent(settings);
+  return CONSENT_LIMITS.filter((id) => content.limits[id] === "allow");
 }
 
 /**
@@ -253,14 +317,19 @@ export function contentWithHeat(
 export function enforceContent(content: ContentSettings, ageGate: boolean): ContentSettings {
   const heat: Heat = ageGate ? content.heat : "sfw";
   const darkness: Darkness = !ageGate && content.darkness === "dark" ? "angst" : content.darkness;
-  const limits = { ...content.limits };
-  for (const id of LIMIT_IDS) if (limitIsFixed(id, { heat, darkness }, ageGate)) limits[id] = "line";
   const custom = content.custom
     .map((limit) => ({ text: limit.text.trim().slice(0, CUSTOM_LIMIT_TEXT_MAX), level: limit.level }))
     .filter((limit) => limit.text)
     .slice(0, CUSTOM_LIMITS_MAX);
   // The protagonist's role goes with NSFW Heat: lowering Heat, or withdrawing the 18+ confirmation, drops it.
-  return { heat, darkness, limits, custom, ...(content.mcRole && heat !== "sfw" ? { mcRole: content.mcRole } : {}) };
+  return effectiveContent({
+    heat,
+    darkness,
+    limits: content.limits,
+    chosenLines: content.chosenLines,
+    custom,
+    ...(content.mcRole && heat !== "sfw" ? { mcRole: content.mcRole } : {}),
+  });
 }
 
 const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
@@ -270,7 +339,7 @@ function field(data: unknown, key: string): unknown {
   return data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>)[key] : undefined;
 }
 
-/** Stored or drafted content in its full shape: each bad or missing field takes its default. Enforces nothing. */
+/** Read old saves and drafts with one level per subject. The age gate is applied separately on save. */
 export function normalizeContent(data: unknown): ContentSettings {
   const fallback = defaultContent();
   const heat = field(data, "heat");
@@ -290,13 +359,15 @@ export function normalizeContent(data: unknown): ContentSettings {
     if (typeof text === "string" && isOneOf(LIMIT_LEVELS, level)) custom.push({ text, level });
   }
   const mcRole = field(data, "mcRole");
-  return {
+  const chosenLines = field(data, "chosenLines");
+  return effectiveContent({
     heat: isOneOf(HEATS, heat) ? heat : fallback.heat,
     darkness: resolvedDarkness,
     limits,
     custom: custom.slice(0, CUSTOM_LIMITS_MAX),
+    chosenLines: Array.isArray(chosenLines) ? LIMIT_IDS.filter((id) => chosenLines.includes(id)) : [],
     ...(isOneOf(MC_ROLES, mcRole) ? { mcRole } : {}),
-  };
+  });
 }
 
 export function normalizeImageRating(value: unknown): ImageRating {

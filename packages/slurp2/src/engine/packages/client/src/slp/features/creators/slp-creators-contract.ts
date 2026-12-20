@@ -58,7 +58,7 @@ export {
   useUpdateCreatorStageProfile,
 } from "./slp-creator-profile-hooks.js";
 export { useSlpViewerPersonaId, useUpdateCreatorStrategy } from "./slp-creators-hooks.js";
-// W: the steering card lives in the Stir ✦ sheet now.
+// The steering card lives in the Stir ✦ sheet now.
 export { SlpCreatorSteeringCard } from "./SlpCreatorSteeringCard";
 // The guided post offers the page's saved ideas and wardrobe looks as things to add.
 export { useSlurpCreatorSteering, useSlurpCreatorSteeringMutations } from "./slp-steering-hooks";

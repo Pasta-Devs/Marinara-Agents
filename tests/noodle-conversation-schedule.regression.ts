@@ -11,6 +11,7 @@ import {
   toZonedWallClockDate,
 } from "../sources/engine/packages/server/src/services/conversation/timezone.js";
 import { areConversationSchedulesEnabled } from "../sources/engine/packages/server/src/services/generation/conversation-context-utils.js";
+import { parseNestedRecord } from "@social-kit/public-support";
 import { slurp2Source } from "./slurp2-source";
 
 const slurpScheduleGenerationSource = slurp2Source(
@@ -79,27 +80,15 @@ const promptSource = slurp2Source(
     import.meta.url,
   ),
 );
-const supportSource = slurp2Source(
-  new URL(
-    "../packages/noodle/src/engine/packages/server/src/services/noodle/noodle-public-support.ts",
-    import.meta.url,
-  ),
-);
 const scheduleSource = promptSource.slice(
   promptSource.indexOf("function parseWeekSchedule("),
   promptSource.indexOf("/**", promptSource.indexOf("export async function buildGeneratedCharacterScheduleContext(")),
 );
-const recordSource = supportSource.slice(
-  supportSource.indexOf("export function parseRecord("),
-  supportSource.indexOf("export function parseStringArray("),
-);
 assert.ok(scheduleSource.includes("export async function buildGeneratedCharacterScheduleContext("));
-assert.ok(recordSource.includes("export function parseRecord("));
 const buildGeneratedCharacterScheduleContext = runInNewContext(
-  stripTypeScriptTypes(
-    `${recordSource}\n${scheduleSource}\nbuildGeneratedCharacterScheduleContext;`.replace(/^export /gmu, ""),
-  ),
+  stripTypeScriptTypes(`${scheduleSource}\nbuildGeneratedCharacterScheduleContext;`.replace(/^export /gmu, "")),
   {
+    parseNestedRecord,
     getTodaySchedule,
     scheduleNeedsRefresh,
     normalizePromptTimeZone,

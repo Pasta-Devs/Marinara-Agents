@@ -37,7 +37,7 @@ export async function persistSlurpGeneratedImageSet<T>(input: {
 }): Promise<T> {
   const secondary = input.multi ? await generateSlurpSecondaryImages(input.imageInput, input.shots) : [];
   try {
-    input.primary.stagedMedia?.promote();
+    await input.primary.stagedMedia?.promote();
     const post = await input.persist({
       id: input.postId,
       imagePrompt: input.imagePrompt,
@@ -45,8 +45,9 @@ export async function persistSlurpGeneratedImageSet<T>(input: {
       metadata: input.primary.metadata,
     });
     const promoted = secondary.filter((item) => item.stagedMedia);
-    for (const item of promoted) item.stagedMedia!.promote();
     try {
+      // Inside: the primary post is saved, so a failed alternate write drops only the alternates.
+      for (const item of promoted) await item.stagedMedia!.promote();
       const stored = await addSlurpPostMedia(
         input.db,
         input.postId,
@@ -67,13 +68,13 @@ export async function persistSlurpGeneratedImageSet<T>(input: {
       }
       if (input.shootId) await recordSlurpShootSelection(input.db, input.shootId, promoted.length + 1);
     } catch (error) {
-      for (const item of promoted) item.stagedMedia!.compensate();
+      for (const item of promoted) await item.stagedMedia!.compensate();
       logger.warn(error, "[slurp] Secondary media persistence failed for %s; publishing primary only", input.postId);
     }
     return post;
   } catch (error) {
-    input.primary.stagedMedia?.compensate();
-    for (const item of secondary) item.stagedMedia?.compensate();
+    await input.primary.stagedMedia?.compensate();
+    for (const item of secondary) await item.stagedMedia?.compensate();
     throw error;
   }
 }

@@ -140,7 +140,7 @@ export function slurpTrendLabel(title: string | null | undefined): string {
     .replace(/[.,;:!?…-]+$/u, "");
 }
 
-// ─── Taking off ─────────────────────────────────────────────────────────────────────────────────
+// Taking off
 
 export type SlurpTrendPost = {
   id: string;
@@ -185,7 +185,7 @@ export function slurpTrendOrigin(posts: readonly SlurpTrendPost[], at: Date): Sl
   );
 }
 
-// ─── Roles and joining ──────────────────────────────────────────────────────────────────────────
+// Roles and joining
 
 /** The base mix, out of 100: trendsetter 8, early 20, follower 40, contrarian 12, ignores 20. */
 const ROLE_CUTS: readonly [SlurpTrendRole, number][] = [

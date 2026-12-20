@@ -7,6 +7,7 @@ import { SlpExtensionSwitch } from "../../modules/settings/SlpExtensionSwitch";
 import { ChoiceSetting } from "../../modules/settings/SlpSettingsInputs";
 
 import { api } from "../../../lib/api-client";
+import { Select } from "../../../components/ui/Select";
 import { toast } from "sonner";
 import { SettingAnchor } from "../../modules/settings/SlpSettingsKit";
 
@@ -204,19 +205,20 @@ export function SlpAdsPanel(page: SlpBackstagePageProps) {
           label={t("ui.slurp.settings.ads.imageConnection")}
           detail={t("ui.slurp.settings.ads.imageConnectionDetail")}
         >
-          <select
+          <Select
+            label={t("ui.slurp.settings.ads.imageConnection")}
             value={settings.inlineAdsImageConnectionId ?? ""}
             disabled={updateSettings.isPending || connectionsQuery.isLoading}
-            onChange={(event) => void update("inlineAdsImageConnectionId", event.target.value || null)}
+            onChange={(value) => void update("inlineAdsImageConnectionId", value || null)}
             className="min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-50 sm:text-sm"
-          >
-            <option value="">{t("ui.slurp.settings.ads.imageConnectionDefault")}</option>
-            {imageConnections.map((connection) => (
-              <option key={connection.id} value={connection.id}>
-                {connection.name ?? connection.model ?? connection.id}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: t("ui.slurp.settings.ads.imageConnectionDefault") },
+              ...imageConnections.map((connection) => ({
+                value: connection.id,
+                label: connection.name ?? connection.model ?? connection.id,
+              })),
+            ]}
+          />
         </Field>
         <Field
           settingKey="inlineAdsLorebookId"
@@ -224,26 +226,24 @@ export function SlpAdsPanel(page: SlpBackstagePageProps) {
           detail={t("ui.slurp.settings.ads.lorebookDetail")}
         >
           <div className="flex flex-wrap gap-2">
-            <select
+            <Select
+              label={t("ui.slurp.settings.ads.lorebook")}
               value={settings.inlineAdsLorebookId ?? ""}
               disabled={updateSettings.isPending || adLorebooks.isLoading}
-              onChange={(event) =>
+              onChange={(value) =>
                 void updatePatch({
-                  inlineAdsLorebookId: event.target.value || null,
+                  inlineAdsLorebookId: value || null,
                   // Clearing the fingerprint makes the next sync regenerate against
                   // the newly chosen book instead of treating it as already applied.
                   inlineAdsLorebookRevision: null,
                 })
               }
               className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-50 sm:text-sm"
-            >
-              <option value="">{t("ui.slurp.settings.ads.lorebookNone")}</option>
-              {(adLorebooks.data?.items ?? []).map((book) => (
-                <option key={book.id} value={book.id}>
-                  {book.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: t("ui.slurp.settings.ads.lorebookNone") },
+                ...(adLorebooks.data?.items ?? []).map((book) => ({ value: book.id, label: book.name })),
+              ]}
+            />
             <button
               type="button"
               disabled={!settings.inlineAdsLorebookId || syncAdLorebook.isPending}

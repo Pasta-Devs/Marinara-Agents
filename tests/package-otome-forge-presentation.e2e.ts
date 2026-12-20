@@ -1,4 +1,4 @@
-// Otome Forge's M2b presentation in the Engine's Home tab, with /api/otome-forge/** and the Engine's audio routes
+// Otome Hearth's presentation in the Engine's Home tab, with /api/otome-forge/** and the Engine's audio routes
 // stubbed: a rupture's banner plans the repair ("Make it right"), route cards open, wait for affection or stay shut,
 // and a route chapter's gate shows the stage it opened; a rupture that opens elsewhere while a gate scene is on screen
 // holds it, and the reader says with whom and leads back to the banner's Make it right, also when it refuses a Rewrite
@@ -368,7 +368,7 @@ const REPAINT_ERROR = "The new expressions didn’t finish. Your current artwork
 const LOOK_PROMPT = { prompt: "Ilvar Thorne, copper etching portrait.", negativePrompt: "lowres, child, underage" };
 
 /**
- * 0.47.1: a repaint answers pending at once and paints on in the background: the run view says so until `land`
+ * A repaint answers pending at once and paints on in the background: the run view says so until `land`
  * resolves (at once without it), then has the new picture, or (`failFirst`'s first set, `failLookFirst`'s first look)
  * says it failed.
  */
@@ -491,7 +491,7 @@ test("Otome Hearth repaints paint in the background: Your cast can be left and t
   const button = root.getByRole("button", { name: "Repaint expressions for Ilvar Thorne", exact: true });
   const look = root.getByRole("button", { name: "Repaint Ilvar Thorne’s look", exact: true });
   const actions = root.locator(".of-forge-retry--paints");
-  const card = root.locator(".of-cast-card").first();
+  const card = root.locator(".of-cast-card").filter({ hasText: "Ilvar Thorne" });
   await expect(button).toBeVisible();
   await expect(look).toBeVisible();
   await expect(actions.getByText("Paints 1 image", { exact: true })).toBeVisible();
@@ -532,6 +532,53 @@ test("Otome Hearth repaints paint in the background: Your cast can be left and t
   expect(errors).toEqual([]);
 });
 
+test("#2570: a picture uploaded on your card in Your cast reaches a Wardrobe already open before it", async ({
+  page,
+}) => {
+  const fixture = expressionRepaintFixture();
+  const calls: Call[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const answer = (call: Call): Answer | undefined => {
+    if (call.path.endsWith("/wardrobe"))
+      return { status: 200, json: { him: {}, me: [], couples: [], noticed: null, noticing: false } };
+    if (call.path.endsWith("/player/avatar")) {
+      // As the server does: the picture is their look, and the old one is deleted at once.
+      const url = call.body!.image;
+      Object.assign(fixture.view.player, { portrait: url, art: { state: "ready", at: now(), url } });
+      return { status: 200, json: { player: fixture.view.player, forge: fixture.view.forge } };
+    }
+    return fixture.answer(call);
+  };
+  await stubRoutes(page, answer, calls);
+  const root = await openOtome(page);
+  const reads = () => calls.filter((call) => call.method === "GET" && call.path.endsWith("/wardrobe")).length;
+  const openWardrobe = async () => {
+    await root
+      .getByRole("navigation", { name: "Game menu" })
+      .getByRole("button", { name: "Wardrobe", exact: true })
+      .click();
+    await expect(root.getByRole("heading", { name: "Wardrobe", exact: true, level: 1 })).toBeVisible();
+  };
+  await openWardrobe();
+  await expect.poll(reads).toBe(1);
+  await openCast(root);
+  const you = root.locator(".of-cast-card").first();
+  // A 1×1 PNG, as a picture the player uploads.
+  const picture = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await you.getByLabel("Upload a picture").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: picture });
+  await expect(you.getByText("Picture saved. It’s your look now.")).toBeVisible();
+  await expect(you.locator("img")).toHaveAttribute("src", /^data:image\//u);
+  await root.getByRole("button", { name: "Back", exact: true }).click();
+  // Within the cache's fresh window, the Wardrobe reads Me's look again instead of the deleted picture.
+  await openWardrobe();
+  await expect.poll(reads).toBe(2);
+  expect(errors).toEqual([]);
+});
+
 test("Otome Hearth expression repaint reviews five prompts before paying, cancels cleanly and retains edits after failure", async ({
   page,
 }, testInfo) => {
@@ -563,7 +610,7 @@ test("Otome Hearth expression repaint reviews five prompts before paying, cancel
     if (index < REPAINT_FACES.length - 1) await dialog.getByRole("button", { name: "Review next expression" }).click();
   }
   await page.screenshot({ path: testInfo.outputPath("expression-repaint-last-review-pearl.png") });
-  // 0.47.1: the reviewed set starts and the dialog closes; the faces paint in the background.
+  // The reviewed set starts and the dialog closes; the faces paint in the background.
   await dialog.getByRole("button", { name: "Repaint 5 expressions", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   const first = posts(calls, "/art/expressions")[0]!.body!;
@@ -836,7 +883,7 @@ for (const theme of ["dark", "light"] as const) {
     );
     try {
       const root = await openRepaintCast(page);
-      const card = root.locator(".of-cast-card").first();
+      const card = root.locator(".of-cast-card").filter({ hasText: "Ilvar Thorne" });
       const openBible = async () => {
         await card.getByRole("button", { name: "Open Ilvar Thorne’s bible (spoilers)", exact: true }).click();
         await root.getByRole("button", { name: "Show spoilers", exact: true }).click();
@@ -1461,6 +1508,9 @@ function createSceneStub({
     const base = `/runs/${RUN}`;
     if (path === "/index" || path === "/index/opened") return { status: 200, json: { index: index() } };
     if (path === base) return { status: 200, json: { view: stub.view } };
+    if (call.method === "GET" && path === `${base}/memory/relationships`) {
+      return { status: 200, json: { memories: [] } };
+    }
     if (path === `${base}/story`) {
       return {
         status: 200,
@@ -1887,7 +1937,7 @@ test("Otome Hearth backgrounds: reading waits for the current place paint and im
   ).toHaveCount(0);
   await page.getByRole("dialog", { name: "Backlog" }).getByRole("button", { name: "Close" }).click();
   expect(posts(calls, "/read")).toHaveLength(0);
-  // 0.37.0: the held line's voice may be made ahead, but nothing is spoken before its place paints.
+  // The held line's voice may be made ahead, but nothing is spoken before its place paints.
   expect(await spoken(page)).toEqual([]);
   painted = true;
   await expect.poll(() => decodeRequested).toBe(true);
@@ -2394,13 +2444,14 @@ test.describe("Otome Forge reader mobile", () => {
       };
       await openTools();
       const tools = secondary.getByRole("button");
-      await expect(tools).toHaveCount(6);
+      await expect(tools).toHaveCount(7);
       expect(await tools.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")))).toEqual([
         "Auto",
         "Skip what you’ve read",
         "Hide the text",
         "Backlog",
         expect.stringMatching(/^Rewrite this scene/u),
+        "Edit the lines of this scene you’ve read",
         "Ease off",
       ]);
       const boxes = await tools.evaluateAll((buttons) =>
@@ -2444,6 +2495,9 @@ test.describe("Otome Forge reader mobile", () => {
         });
       }
       expect(await secondary.getByRole("button", { name: /^Rewrite this scene/u }).innerText()).toBe("");
+      expect(
+        await secondary.getByRole("button", { name: "Edit the lines of this scene you’ve read" }).innerText(),
+      ).toBe("");
       expect(await secondary.getByRole("button", { name: "Ease off" }).innerText()).toBe("");
       await page.screenshot({ path: testInfo.outputPath(`mobile-${viewport.width}-controls.png`) });
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
@@ -2692,7 +2746,9 @@ test.describe("Otome Forge reader desktop", () => {
     await expect(line(root)).toContainText("I should have stayed away.");
   });
 
-  test("keeps the existing controls and full cut-out framing", async ({ page }, testInfo) => {
+  test("keeps the existing controls, and the cut-out stands low in the stage and in fullscreen", async ({
+    page,
+  }, testInfo) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
     const calls: Call[] = [];
@@ -2708,13 +2764,30 @@ test.describe("Otome Forge reader desktop", () => {
     await expect(root.getByRole("button", { name: "Hide the text" })).toBeVisible();
     await expect(root.getByRole("button", { name: /^Rewrite this scene/u })).toHaveText("Rewrite");
     await expect(root.getByRole("button", { name: "Ease off", exact: true })).toHaveText("Ease off");
-    const sprite = (await root.locator('.of-face-img[data-front="true"]').boundingBox())!;
-    const dialogue = (await root.locator(".of-dialogue").boundingBox())!;
-    expect(sprite.y + sprite.height).toBeLessThanOrEqual(dialogue.y);
+    // #2625: wider than a phone, the cut-out stands as on a phone, its head high in the scene and its lower body
+    // behind the dialogue, with its whole width shown; it used to fit whole above the dialogue, mid-scene.
+    const standsLow = async (where: string) => {
+      const image = root.locator('.of-face-img[data-front="true"][data-cut="true"]');
+      await expect(image).toHaveCSS("object-fit", "cover");
+      const sprite = (await image.boundingBox())!;
+      const dialogue = (await root.locator(".of-dialogue").boundingBox())!;
+      const stage = (await root.locator(".of-stage").boundingBox())!;
+      // The SVG (360 × 800) is drawn from its top: its marked head is y=32..120 and its boots y=600 and below.
+      const scale = Math.max(sprite.width / 360, sprite.height / 800);
+      expect(sprite.y + 120 * scale, `${where}: the head shows above the dialogue`).toBeLessThan(dialogue.y);
+      expect(sprite.y + 600 * scale, `${where}: the boots are behind the dialogue`).toBeGreaterThan(dialogue.y);
+      expect(sprite.y - stage.y, `${where}: the head is in the scene's upper part`).toBeLessThan(0.25 * stage.height);
+      expect(sprite.width, `${where}: the sides are not cropped`).toBeGreaterThanOrEqual(0.95 * 360 * scale);
+    };
+    await standsLow("the 9:16 stage");
     await page.screenshot({ path: testInfo.outputPath("desktop-reader.png") });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
     await expect(root).toHaveAttribute("data-look", "midnight");
     await page.screenshot({ path: testInfo.outputPath("desktop-reader-midnight.png") });
+    await root.getByRole("button", { name: /fullscreen/iu }).click();
+    await expect(root.locator(".of-frame")).toHaveAttribute("data-fullscreen", "true");
+    await standsLow("fullscreen");
+    await page.screenshot({ path: testInfo.outputPath("desktop-reader-fullscreen.png") });
   });
 });
 
@@ -2749,7 +2822,7 @@ test("Otome Forge reader: a CG unlocks once seen, faces swap, lines are voiced, 
     characterId: "card-ilvar",
   });
   expect(first.cacheKey).toBe(`otome-forge:${RUN}:main-1/0r0/1`);
-  // 0.37.0: his later line is made ahead too; this one is asked for once, ahead and played alike.
+  // His later line is made ahead too; this one is asked for once, ahead and played alike.
   await expect
     .poll(() => posts(calls, "/api/tts/speak").filter((call) => call.body!.text === first.text).length)
     .toBe(1);
@@ -3244,7 +3317,7 @@ test("Otome Hearth chapter music is optional, saved, starts after Begin and reus
   expect(chapterGenerations(calls)).toHaveLength(2);
 });
 
-test("Otome Hearth keeps current music on chapter generation failure without retrying on another line", async ({
+test("Otome Hearth keeps current music on chapter generation failure, tries again by itself, then offers Try again", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -3258,15 +3331,36 @@ test("Otome Hearth keeps current music on chapter generation failure without ret
         : fixture.answer(call),
     calls,
   );
+  // Each failure is logged as its retry is set, so the clock jumps only once the retry is waiting.
+  let failures = 0;
+  page.on("console", (message) => {
+    if (message.type() === "warning" && message.text().includes("Otome Hearth could not generate music")) failures += 1;
+  });
+  // The page's clock runs as usual, and jumps ahead to each retry.
+  await page.clock.install();
   const root = await openStory(page, { recordMusic: true });
   await expect.poll(async () => (await musicEvents(page)).at(-1)).toContain("-home:");
   await root.getByRole("button", { name: "Continue: The Observation Room", exact: true }).click();
   const before = await musicEvents(page);
   await root.getByRole("button", { name: "Begin" }).click();
-  await expect(root).toContainText("Chapter music couldn’t be generated.");
+  await expect.poll(() => failures).toBe(1);
   await next(root);
   await next(root);
   expect(chapterGenerations(calls)).toHaveLength(1);
+  const notice = root.locator(".of-toast--audio").filter({ hasText: "Chapter music couldn’t be generated." });
+  await expect(notice).toHaveCount(0);
+  await page.clock.fastForward(30_000);
+  await expect.poll(() => failures).toBe(2);
+  await expect(notice).toHaveCount(0);
+  await page.clock.fastForward(120_000);
+  await expect.poll(() => failures).toBe(3);
+  await expect(notice).toBeVisible();
+  expect(chapterGenerations(calls)).toHaveLength(3);
+  expect(await musicEvents(page)).toEqual(before);
+  await notice.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(notice).toHaveCount(0);
+  await expect.poll(() => failures).toBe(4);
+  expect(chapterGenerations(calls)).toHaveLength(4);
   expect(await musicEvents(page)).toEqual(before);
 });
 
@@ -3620,7 +3714,18 @@ test("Otome Hearth Settings fills its frame and exposes every tab on desktop and
   await root.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = root.locator(".of-settings");
   const tabs = settings.getByRole("tablist");
-  const names = ["Look", "Stories", "Content", "Connections", "Images", "Audio", "Tracker", "Privacy & data", "Debug"];
+  const names = [
+    "Look",
+    "Stories",
+    "Memories",
+    "Content",
+    "Connections",
+    "Images",
+    "Audio",
+    "Tracker",
+    "Privacy & data",
+    "Debug",
+  ];
   for (const [index, size] of sizes.entries()) {
     await page.setViewportSize(size);
     await settings.evaluate((element) => element.scrollTo(0, 0));
@@ -3685,6 +3790,7 @@ test("Otome Hearth Settings fills its frame and exposes every tab on desktop and
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
       await expect(settings.getByRole("tabpanel")).toBeVisible();
+      if (name === "Memories") await expect(settings.getByRole("button", { name: "Add memory" })).toBeVisible();
     }
     await tabs.getByRole("tab", { name: "Debug", exact: true }).focus();
     await page.keyboard.press("Home");
@@ -3878,7 +3984,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
     fear: "Being ordinary.",
     flaws: ["stubborn"],
     virtues: ["loyal"],
-    voice: { register: "Precise.", tics: ["Honestly."], samples: { warm: "W", teasing: "T", worried: "R" } },
+    voice: { register: "Precise.", tics: ["Honestly."] },
     likes: ["blueprints"],
     dislikes: ["mess"],
     growth: { "1": "RANK-ONE", "2": "RANK-TWO", "3": "RANK-THREE", "4": "RANK-FOUR", "5": "RANK-FIVE" },
@@ -3964,6 +4070,8 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
   await openCast(root);
   await expect(root.getByRole("heading", { name: "Friends", exact: true })).toBeVisible();
   const friends = root.getByRole("list", { name: "Friends", exact: true });
+  // Export Bibles, which saves the friends' bibles too, comes after them at the end of Your cast.
+  await expect(friends.locator("xpath=following::button[normalize-space(.)='Export Bibles']")).toBeVisible();
   const card = friends.getByRole("listitem").filter({ hasText: "Kaveh" });
   await expect(card.getByText("Friend · he/him", { exact: true })).toBeVisible();
   await expect(card.getByRole("form", { name: "Image appearance for Kaveh", exact: true })).toBeVisible();
@@ -4034,6 +4142,13 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
     about: "Architect. Your neighbour.",
   };
   view.friends = [kaveh];
+  (view.world as Json).places = {
+    "the-lantern-market": {
+      name: "The Lantern Market",
+      tags: "lanterns, night",
+      art: { state: "ready", at: now(), url: PLACE_ART },
+    },
+  };
   const calls: Call[] = [];
   const answer = (call: Call): Answer | undefined => {
     const path = call.path.replace(/^\/api\/otome-forge/u, "");
@@ -4139,6 +4254,45 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
   const plan = page.getByRole("dialog", { name: "Plan a hangout" });
   const go = plan.getByRole("button", { name: "Hang out", exact: true });
   await expect(go).toBeDisabled();
+  // A story's own places draw their icons without the glass blur (a story can have hundreds, and on an iPhone each blur
+  // held graphics memory until Plan a hangout reloaded the page); the picker's own places keep it.
+  const blurOf = (card: Locator) =>
+    card.locator(".of-place-icon").evaluate((icon) => {
+      const style = getComputedStyle(icon) as CSSStyleDeclaration & { webkitBackdropFilter?: string };
+      return style.backdropFilter || style.webkitBackdropFilter || "none";
+    });
+  // Reduced motion takes every blur away, so the check runs without it.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(() => blurOf(plan.locator('.of-date-place[data-place="aquarium"]'))).not.toBe("none");
+  expect(await blurOf(plan.locator('.of-date-place[data-place="story"]'))).toBe("none");
+  // #2814: nor a shadow past their card. It overlapped the next card, so once one card above them had a layer of its
+  // own (the checked "they choose" an invitation from Messages opens with), WebKit layered every one of them.
+  const outerShadows = await plan
+    .locator('.of-date-place[data-place="story"] .of-place-icon')
+    .evaluate((icon) => getComputedStyle(icon).boxShadow.split(/,(?![^(]*\))/u));
+  expect(outerShadows.filter((shadow) => shadow !== "none" && !/\binset\b/u.test(shadow))).toEqual([]);
+  // And a card lifts under the pointer by its top, not a transform: while a transform moved, WebKit layered every card
+  // after it.
+  const lifted = plan.locator('.of-date-place[data-place="aquarium"]');
+  await page.mouse.move(0, 0);
+  await expect.poll(() => lifted.evaluate((card) => getComputedStyle(card).top)).toBe("0px");
+  // It rests at a top of 0, not auto, so the lift eases in: from auto, top would jump with no transition. The lift is
+  // slowed here so it is still running when the check reads it, then finished.
+  await lifted.evaluate((card) => {
+    (card as HTMLElement).style.transitionDuration = "60s";
+  });
+  await lifted.hover();
+  expect(
+    await lifted.evaluate((card) => {
+      const eased = card.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty);
+      for (const animation of card.getAnimations()) animation.finish();
+      (card as HTMLElement).style.transitionDuration = "";
+      return eased;
+    }),
+  ).toContain("top");
+  await expect.poll(() => lifted.evaluate((card) => getComputedStyle(card).top)).toBe("-2px");
+  expect(await lifted.evaluate((card) => getComputedStyle(card).transform)).toBe("none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await plan.getByRole("button", { name: "Kaveh", exact: true }).click();
   await plan.getByText("Let Kaveh choose", { exact: true }).click();
   // #2502: what she wants to talk about goes with the plan, trimmed; Close stops a plan being written.
@@ -4205,17 +4359,18 @@ test("Otome Hearth affection shows per-level progress below Level beside its hea
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   const fixture = createSceneStub({ images: false, audio: false });
   const lis = fixture.stub.view.lis as Json[];
-  Object.assign(lis[0]!, { level: 1, affectionProgress: { current: 0, required: 300 } });
-  Object.assign(lis[1]!, { level: 1, affectionProgress: { current: 299, required: 300 } });
-  Object.assign(lis[2]!, { level: 2, affectionProgress: { current: 0, required: 300 } });
+  Object.assign(lis[0]!, { stage: 1, level: 1, affectionProgress: { current: 0, required: 200 } });
+  Object.assign(lis[1]!, { stage: 1, level: 2, affectionProgress: { current: 249, required: 250 } });
+  Object.assign(lis[2]!, { stage: 1, level: 3, affectionProgress: { current: 300, required: 300 } });
   lis.push({
     ...lis[2]!,
     id: "li-max-0004",
     name: "Marin",
+    stage: 5,
     level: 10,
-    affectionProgress: { current: 300, required: 300 },
+    affectionProgress: { current: 600, required: 600 },
   });
-  lis.push({ ...lis[2]!, id: "li-legacy-0005", name: "Ren", level: 3 });
+  lis.push({ ...lis[2]!, id: "li-legacy-0005", name: "Ren", stage: 2, level: 3 });
   delete lis[4]!.affectionProgress;
   const calls: Call[] = [];
   await stubRoutes(page, fixture.answer, calls);
@@ -4232,14 +4387,15 @@ test("Otome Hearth affection shows per-level progress below Level beside its hea
       await expect(meter).toBeVisible();
       await expect(meter).toHaveText(`${li.affectionProgress.current} / ${li.affectionProgress.required}`);
       await expect(meter).toHaveAttribute("aria-valuemin", "0");
-      await expect(meter).toHaveAttribute("aria-valuemax", "300");
+      await expect(meter).toHaveAttribute("aria-valuemax", String(li.affectionProgress.required));
       await expect(meter).toHaveAttribute("aria-valuenow", String(li.affectionProgress.current));
       await expect(meter).toHaveAttribute(
         "aria-valuetext",
-        li.level === 10
-          ? "Maximum affection level reached"
-          : `${li.affectionProgress.current} of 300 affection toward the next level`,
+        `${li.affectionProgress.current} of ${li.affectionProgress.required} affection toward the next level`,
       );
+      await expect(
+        row.getByText("Finish the next chapter in Routes to get past this level. Extra affection carries over."),
+      ).toHaveCount(li.level === 3 || li.level === 10 ? 1 : 0);
       const [counter, level, hearts] = await Promise.all([
         meter.boundingBox(),
         row.locator(".of-affection-level").boundingBox(),
@@ -4279,7 +4435,7 @@ test("Otome Hearth shows prestige at the last bond rank and writes an unlocked e
     ...lis[2]!,
     id: MARIN,
     name: "Marin",
-    // 0.23.0: prestige opens at the last bond rank (20), the ten bond stories played, never at level 10.
+    // Prestige opens at the last bond rank (20), the ten bond stories played, never at level 10.
     level: 20,
     bond: { level: 20, name: "always", played: 10, next: null },
     affectionProgress: { current: 1100, required: 1100 },
@@ -4337,7 +4493,7 @@ test("Otome Hearth shows prestige at the last bond rank and writes an unlocked e
     section.getByText("Past the last bond rank, every 300 affection earns a prestige point.", { exact: false }),
   ).toBeVisible();
   // The bond ladder is under way at rank 11: no prestige row yet, and the level text is his real level, not the ten
-  // outer hearts (2026-11-19: ranks 11 to 20 all read "Level 10 · <rank>").
+  // outer hearts (ranks 11 to 20 all read "Level 10 · <rank>").
   const mid = section.getByRole("listitem").filter({ hasText: "Ren" });
   await expect(mid.locator(".of-prestige")).toHaveCount(0);
   await expect(mid.getByRole("meter", { name: "Ren: affection progress", exact: true })).toHaveText("0 / 650");
@@ -4345,7 +4501,7 @@ test("Otome Hearth shows prestige at the last bond rank and writes an unlocked e
   await expect(row.locator(".of-affection-level")).toHaveText("Level 20");
   // His "Open named" sits in a row of its own under his hearts and leaves the row lined up with the others: his name
   // where theirs starts, his hearts as wide and as many lines as Marin's, who also has a counter and no button
-  // (2026-11-17: the button took the picture's column and squeezed the hearts into three rows).
+  // (the button took the picture's column and squeezed the hearts into three rows).
   const open = mid.getByRole("button", { name: "Open named", exact: true });
   await expect(open).toBeVisible();
   const [openBox, midHearts, midName, marinHearts, marinName] = await Promise.all([
@@ -4360,7 +4516,7 @@ test("Otome Hearth shows prestige at the last bond rank and writes an unlocked e
   expect(Math.abs(midName!.x - marinName!.x)).toBeLessThanOrEqual(1);
   // One line each; a narrow column may draw them a little smaller than 16px, so the heights match within 2px.
   expect(Math.abs(midHearts!.height - marinHearts!.height)).toBeLessThanOrEqual(2);
-  // Ten hearts stay on one line, at any text size and in a narrow column (2026-11-17: the last one wrapped).
+  // Ten hearts stay on one line, at any text size and in a narrow column (the last one wrapped).
   const heartLines = (li: Locator) =>
     li
       .locator(".of-heart")
@@ -4437,7 +4593,11 @@ test("Otome Hearth edits image appearance above Bible without spoilers or painti
     const bible = root.getByRole("button", { name: "Open Ilvar Thorne’s bible (spoilers)", exact: true });
     const [editor, bibleBox] = await Promise.all([form.boundingBox(), bible.boundingBox()]);
     expect(editor!.y + editor!.height).toBeLessThanOrEqual(bibleBox!.y);
-    const portrait = await root.locator(".of-cast-card").first().locator("img").getAttribute("src");
+    const portrait = await root
+      .locator(".of-cast-card")
+      .filter({ hasText: "Ilvar Thorne" })
+      .locator("img")
+      .getAttribute("src");
     const first = "An adult cartographer with dark hair and round glasses.";
     await field.fill(first);
     await save.click();
@@ -4465,7 +4625,10 @@ test("Otome Hearth edits image appearance above Bible without spoilers or painti
     await save.click();
     await (await restored).finished();
     await expect(field).toHaveValue(identityLine);
-    await expect(root.locator(".of-cast-card").first().locator("img")).toHaveAttribute("src", portrait!);
+    await expect(root.locator(".of-cast-card").filter({ hasText: "Ilvar Thorne" }).locator("img")).toHaveAttribute(
+      "src",
+      portrait!,
+    );
     expect(fixture.view.lis[0].look.outfitLine).toBe("A navy winter coat.");
     expect(
       calls.filter((call) => call.method === "POST" && call.path === path).map((call) => call.body!.identityLine),

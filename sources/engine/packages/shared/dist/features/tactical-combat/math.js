@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — pure combat math
-// ──────────────────────────────────────────────
 // Stateless helpers: distance, terrain lookups, stat-derived movement / range,
 // the element multiplier table (mirrors the classic element wheel, simplified
 // to strong 1.5x / weak 0.5x per the plan), and the hit / crit / damage
@@ -33,7 +31,7 @@ export function isImpassable(grid, x, y) {
 export function deriveMovement(speed) {
     return clamp(3 + Math.floor(speed / 10), 3, 6);
 }
-// ── Difficulty ──
+// Difficulty
 /** Classic combat difficulty multipliers (combat.service.ts). Applied to ENEMY damage in tactical. */
 export const DIFFICULTY_DAMAGE_MULT = {
     casual: 0.6,
@@ -41,7 +39,7 @@ export const DIFFICULTY_DAMAGE_MULT = {
     hard: 1.3,
     brutal: 1.6,
 };
-// ── Elements ──
+// Elements
 // Simplified wheel over the classic six elements. Fire/Ice/Lightning form a
 // rock-paper-scissors trio; Holy and Shadow are mutually super-effective;
 // Poison is neutral. strong = 1.5x, weak = 0.5x, otherwise 1.0x.
@@ -74,7 +72,7 @@ export function elementMultiplier(attackElement, defenderElement) {
         return 0.5;
     return 1;
 }
-// ── Status-effect derived stats ──
+// Status-effect derived stats
 export function activeEffects(unit) {
     return (unit.statusEffects ?? []).filter((e) => e.turnsLeft > 0);
 }
@@ -92,7 +90,7 @@ export function effectiveDefense(unit) {
 export function effectiveSpeed(unit) {
     return Math.max(0, unit.speed + statModifier(unit, "speed"));
 }
-// ── Hit / crit / damage ──
+// Hit / crit / damage
 export function terrainAvoid(grid, unit) {
     return terrainInfoAt(grid, unit.x, unit.y).avoidBonus;
 }

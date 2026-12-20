@@ -42,12 +42,18 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: ${{ matrix.language }}
           build-mode: none
+          # tests/ (package regressions, browser suites and their fixtures) and scripts/tests/ (script regressions)
+          # are test code that never ships. They are about a fifth of the files the JavaScript scan extracts.
+          config: |
+            paths-ignore:
+              - tests
+              - scripts/tests
 
       - name: Analyze
-        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /language:${{ matrix.language }}

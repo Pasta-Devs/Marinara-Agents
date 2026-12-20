@@ -21,18 +21,18 @@ const settingKeys = [...hooks.slice(settingsStart, settingsEnd).matchAll(/^\s{2}
   (match) => match[1],
 );
 
-// Configurator slice 1: Basic, then the pages every player needs, then one section per extension.
+// The configurator: Basic, then the pages every player needs, then one section per extension.
 assert.deepEqual(SLP_BACKSTAGE_SECTIONS, [
   "overview",
   "basic",
   "creators",
-  // 7b-spice: Backstage › Spice (user plan: "Backstage › Spice › Your taste").
+  // Backstage › Spice ("Backstage › Spice › Your taste").
   "spice",
   "prompts",
   "ads",
   "content",
   "world",
-  // 0.3.5: Settings › Stir, now labelled Support desk; polyamory and drama moved to Storylines.
+  // Settings › Stir, now labelled Support desk; polyamory and drama moved to Storylines.
   "stir",
   "live",
   "engine",
@@ -48,7 +48,7 @@ assert.equal(slpBackstageSectionFor("stir", "drama"), "content");
 for (const removed of ["automation", "content", "world", "advanced"])
   assert.equal(isSlpBackstageTarget(removed), false);
 assert.equal(SLP_LEGACY_SETTINGS_DESTINATION.advanced.target, "autopurge", "old Backup links land on Storage");
-// The four sections slice 1 folded into Basic still open a page.
+// The four sections folded into Basic still open a page.
 for (const old of ["models", "automation", "fans", "maintenance"] as const) {
   assert.equal(isSlpBackstageSection(old), false);
   assert.equal(SLP_LEGACY_SETTINGS_DESTINATION[old].section, "basic");

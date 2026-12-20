@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { createSlurpMessagesStorage, createSlurpStorage } from "../../data/slp-storage.js";
@@ -21,7 +21,7 @@ const packOf = (id: string, toggles: Readonly<Record<string, boolean>>) => {
  * Drama (`docs/DRAMA.md`) for Stir and the thread view: what can run and what runs now, with its
  * cast, stage and story so far; the player's answer to a drama's question; ending a drama.
  */
-export async function slpDramaRoutes(app: FastifyInstance, { noodle, resolveViewerPersona }: SlpRouteDeps) {
+export async function slpDramaRoutes(app: SlpRouter, { noodle, resolveViewerPersona }: SlpRouteDeps) {
   const personaSchema = z.object({ personaId: z.string().trim().min(1) }).passthrough();
 
   // Install-wide, like the settings it goes with: no persona needed to read it.
@@ -115,8 +115,8 @@ export async function slpDramaRoutes(app: FastifyInstance, { noodle, resolveView
   });
 
   /**
-   * Start a switched-on drama now, or end one: the same levers as Stir's `start-drama` / `end-drama`
-   * (0.3.11), for callers that do not keep a play in the ledger.
+   * Start a switched-on drama now, or end one: the same levers as Stir's `start-drama` / `end-drama`,
+   * for callers that do not keep a play in the ledger.
    */
   app.post("/slurp/drama/start", async (req, reply) => {
     const parsed = personaSchema.extend({ dramaId: z.string().trim().min(1).max(64) }).safeParse(req.body ?? {});

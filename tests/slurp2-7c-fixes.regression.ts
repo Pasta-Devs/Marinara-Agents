@@ -1,6 +1,6 @@
 /**
- * 7c messages review fixes (REVIEW-MSG M-002 …). The rules run on real inputs; a few wiring checks
- * at the end keep the guards on the paths that use them (the storage layer needs the Engine DB).
+ * Messages review fixes. The rules run on real inputs; a few wiring checks at the end keep the
+ * guards on the paths that use them (the storage layer needs the Engine DB).
  */
 import assert from "node:assert/strict";
 import {
@@ -39,7 +39,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
 const T0 = Date.parse("2026-09-28T08:00:00.000Z");
 const at = (days: number) => new Date(T0 + days * 86_400_000);
 
-// M-002 / M-003. A shared couple page is not a person, and a closed one takes nothing new.
+// A shared couple page is not a person, and a closed one takes nothing new.
 {
   assert.equal(slurpIsCouplePage({ sourceEntityId: `${SLURP_COUPLE_PAGE_SOURCE}c1` }), true);
   assert.equal(slurpIsCouplePage({ sourceEntityId: "character-42" }), false);
@@ -62,8 +62,8 @@ const at = (days: number) => new Date(T0 + days * 86_400_000);
   assert.deepEqual([...slurpClosedCouplePageIds([together])], [], "a couple with no page has none");
 }
 
-// M-002 wiring: every chat into a couple page stops in openThread (send, tip, share, commission,
-// AI fan opener all open through it); the new-chat list and payment thanks leave the page out;
+// Wiring: every chat into a couple page stops in openThread (send, tip, share, commission, AI
+// fan opener all open through it); the new-chat list and payment thanks leave the page out;
 // a closed page refuses tips, subscriptions and unlocks; the profile's Message asks which partner.
 {
   const base = server("data/messages/slp-messages-storage-base.ts");
@@ -84,7 +84,7 @@ const at = (days: number) => new Date(T0 + days * 86_400_000);
   assert.match(client("features/projects/SlpCouples.tsx"), /export function SlpCouplePageWriteSheet/u);
 }
 
-// M-005. Paid commissions of automatic Creators always get a delivery time; the two stuck prod rows
+// Paid commissions of automatic Creators always get a delivery time; the two stuck prod rows
 // (accepted by an AI fan days ago, no delivery time) are due at once on the next tick.
 {
   const now = new Date("2026-09-28T04:00:00.000Z");
@@ -152,7 +152,7 @@ const at = (days: number) => new Date(T0 + days * 86_400_000);
   );
 }
 
-// M-004. "Help me write" in a DM sees the chat, from the right seat, in the chat's language.
+// "Help me write" in a DM sees the chat, from the right seat, in the chat's language.
 {
   const msg = (role: "viewer" | "creator", content: string, over: Record<string, unknown> = {}) => ({
     role,
@@ -255,8 +255,8 @@ const at = (days: number) => new Date(T0 + days * 86_400_000);
   assert.match(dmUser!.content, /Kannst du mir was Exklusives schicken\?/u);
 }
 
-// M-003. The audience pass: a closed shared page takes no new subscriber and renews nobody; a paid
-// week still runs out as usual. The same fan on an open page would subscribe or renew.
+// The audience pass: a closed shared page takes no new subscriber and renews nobody; a paid week
+// still runs out as usual. The same fan on an open page would subscribe or renew.
 {
   const day = new Date("2026-09-28T12:00:00.000Z");
   const fan = {
@@ -280,8 +280,8 @@ const at = (days: number) => new Date(T0 + days * 86_400_000);
   assert.match(server("features/world/slp-world-operation.ts"), /closed: closedPages\.has\(account\.id\)/u);
 }
 
-// M-007. The prod row: promised 2026-09-25 22:35, still moved forward on 09-28 03:47. Two days after
-// the promise, the next postpone drops it instead.
+// The prod row: promised 2026-09-25 22:35, still moved forward on 09-28 03:47. Two days after the
+// promise, the next postpone drops it instead.
 {
   const promise = { createdAt: "2026-09-25T22:35:00.000Z" };
   assert.equal(isFollowUpOverdue(promise, new Date("2026-09-26T09:00:00.000Z")), false, "a normal wait");
@@ -290,8 +290,8 @@ const at = (days: number) => new Date(T0 + days * 86_400_000);
   assert.equal(SLURP_FOLLOW_UP_OVERDUE_MS, 2 * 86_400_000);
   assert.equal(isFollowUpOverdue({}, new Date()), false, "no date, no guess");
   const storage = server("data/messages/slp-messages-storage-follow-ups.ts");
-  // Pulse + E (user, 2026-09-28): follow-ups are promises. The two-day cap now ends only an opener
-  // nobody asked for; a promise waits and is delivered late (tests/slurp2-pulse-e.regression.ts).
+  // Follow-ups are promises. The two-day cap now ends only an opener nobody asked for; a promise
+  // waits and is delivered late (tests/slurp2-pulse-e.regression.ts).
   assert.match(
     storage,
     /async postponeScheduledFollowUp\([^)]*\): Promise<void> \{\s+const row = [^\n]+\n\s+const overdue = Boolean\(\s*row && slurpFollowUpExpires\(\{ type: String\(row\.type\), createdAt: String\(row\.createdAt\) \}\),?\s*\);[\s\S]{0,200}overdue\s+\? \{ status: "cancelled"/u,
@@ -299,7 +299,7 @@ const at = (days: number) => new Date(T0 + days * 86_400_000);
   );
 }
 
-// M-009. The six prod requests (AI fans to AI Creators, no reply owed, oldest 2026-09-23) expire;
+// The six prod requests (AI fans to AI Creators, no reply owed, oldest 2026-09-23) expire;
 // a persona's request still owed a reply, a hand-run Creator's request and a fresh one stay.
 {
   const now = new Date("2026-09-28T04:00:00.000Z");
@@ -329,7 +329,7 @@ const at = (days: number) => new Date(T0 + days * 86_400_000);
   assert.doesNotMatch(upkeep, /generate|replyToSlurpMessage/u);
 }
 
-// M-008. The delivery note speaks the chat's language (the prod thread F1nLxs is German).
+// The delivery note speaks the chat's language (the prod thread F1nLxs is German).
 {
   const german = [
     "Hey, dein letzter Post war der Wahnsinn",
@@ -364,7 +364,7 @@ const at = (days: number) => new Date(T0 + days * 86_400_000);
   assert.match(server("features/world/slp-pending-text-service.ts"), /keep the note's language/u);
 }
 
-// M-010. A fan with no name: every sentence of the header still reads right.
+// A fan with no name: every sentence of the header still reads right.
 {
   const line = (role: "viewer" | "creator", content: string) => ({
     id: `${role}-${content.length}`,

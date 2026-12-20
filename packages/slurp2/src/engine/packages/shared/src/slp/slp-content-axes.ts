@@ -48,14 +48,6 @@ export const SLURP_CONTENT_WORKFLOWS = [
 ] as const;
 export type SlurpContentWorkflow = (typeof SLURP_CONTENT_WORKFLOWS)[number];
 
-export function isSlurpContentIntent(value: unknown): value is SlurpContentIntent {
-  return typeof value === "string" && (SLURP_CONTENT_INTENTS as readonly string[]).includes(value);
-}
-
-export function isSlurpContentDelivery(value: unknown): value is SlurpContentDelivery {
-  return typeof value === "string" && (SLURP_CONTENT_DELIVERIES as readonly string[]).includes(value);
-}
-
 const COMPATIBLE_DELIVERIES: Record<SlurpContentIntent, readonly SlurpContentDelivery[]> = {
   casual: ["text_only", "new_capture", "existing_media", "story"],
   teaser: ["text_only", "new_capture", "existing_media", "story", "cropped_preview"],
@@ -89,8 +81,4 @@ const LOCKED_INTENTS: readonly SlurpContentIntent[] = [
 
 export function slurpIntentFitsAccess(intent: SlurpContentIntent, access: "public" | "locked"): boolean {
   return access === "public" || LOCKED_INTENTS.includes(intent);
-}
-
-export function isSlurpContentWorkflow(value: unknown): value is SlurpContentWorkflow {
-  return typeof value === "string" && (SLURP_CONTENT_WORKFLOWS as readonly string[]).includes(value);
 }

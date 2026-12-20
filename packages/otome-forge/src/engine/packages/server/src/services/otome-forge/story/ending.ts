@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: End the Story (#2459)
-// ──────────────────────────────────────────────
 // Once every love interest stands at level 20 (the last bond rank), Story offers End the Story; nothing forces it.
 // POST /runs/:run/ending takes the next step, once at a time, through the run's foreground queue:
 // - no finale yet: the finale, a main chapter planned by P5 with its finale lines (S/story/chapters.ts planNextChapter
 //   with `finale`): it settles the arc in progress, any standing grievance and the central mystery (its last node tells
 //   the truth when no arc has), and ends happily. Its Lead is the one the Story screen would offer first.
 // - the finale read to its end: the epilogue (`story-epilogue`), three scenes some time later with every love interest
-//   and her friends (S/story/friend-stories.ts planFriendChapter).
+//   and her friends (S/story/friend-stories.ts planFriendChapter), whose plan recalls the shared earlier chapters closest
+//   in meaning, as every chapter's plan does (#2615).
 // - an unfinished step is returned as it is.
 // Reading the epilogue's last scene ends the story (S/state/rewards.ts sets `state.ended`); from then on it only opens
 // to look at (S/routes/ended.ts). While the finale waits, no other main chapter or arc is planned.
@@ -16,7 +15,7 @@ import { BOND_MAX_LEVEL, bondRankOf } from "../../../../../client/src/features/o
 import { LAST_STAGE } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { EPILOGUE_KEY } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, conflict, locked } from "../http.js";
 import { chapterId } from "../ids.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -60,17 +59,17 @@ export async function nextEndingStep(
   { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-  if (run.state.ended) throw new OtomeForgeError(409, "This story has ended.", "locked");
+  if (!run) throw runNotFound();
+  if (run.state.ended) throw locked("This story has ended.");
   const mains = await mainChapters(deps.store, runId);
   const finale = mains.find((chapter) => chapter.ending === "finale");
   if (!finale) {
     const cast = run.units.filter((unit) => unit.bible).map((unit) => unit.id);
     if (!everyoneAtTwenty(run.state, cast)) {
-      throw new OtomeForgeError(409, "The story can end once every love interest reaches level 20.", "locked");
+      throw locked("The story can end once every love interest reaches level 20.");
     }
     const open = mains.find((chapter) => !run.state.chapters[chapter.key]?.completed);
-    if (open) throw new OtomeForgeError(409, "Finish the chapter you are reading first.", "conflict");
+    if (open) throw conflict("Finish the chapter you are reading first.");
     const lead = leadCandidates(run.state, leaders(run.state, cast))[0]?.li ?? cast[0]!;
     return planNextChapter(deps, runId, lead, { debugMode, ...(signal ? { signal } : {}), finale: true });
   }

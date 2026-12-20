@@ -11,7 +11,8 @@ import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../generation/generation-parameters.js";
 import type { ImageCaptioningRuntime } from "../generation/image-captioning-runtime.js";
 import { clampGenerationMaxOutputTokens } from "../generation/output-token-limits.js";
-import { noodleSamplingOptions } from "./noodle-sampling-options.js";
+import { samplingOptions as noodleSamplingOptions } from "@social-kit/sampling-options";
+import { parseStringArray } from "@helper-kit/readers";
 import {
   NOODLE_TIMELINE_MIN_OUTPUT_TOKENS,
   noodleTimelineMaxTokensForPrompt,
@@ -54,7 +55,7 @@ import {
   ensureProfessorMariAccount,
   filterResolvableNoodleParticipants,
   getErrorMessage,
-  parseRecord,
+  parseNestedRecord,
   resolvePersonaAccount,
 } from "./noodle-public-support.js";
 import { noodleResponseFormat } from "./noodle-response-format.js";
@@ -153,19 +154,6 @@ class NoodleTimelineBudgetProvider extends BaseLLMProvider {
   }
 }
 
-function parseStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string" && item.length > 0);
-  if (typeof value !== "string") return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === "string" && item.length > 0)
-      : [];
-  } catch {
-    return [];
-  }
-}
-
 function sinceHoursIso(hours: number) {
   return new Date(Date.now() - Math.max(1, hours) * 60 * 60 * 1000).toISOString();
 }
@@ -192,7 +180,7 @@ async function ensureSelectedGroupCharacterAccounts(
       displayName: characterNameFromRow(row),
       avatarUrl: row.avatarPath ?? null,
       avatarCrop: characterAvatarCrop(row),
-      bio: String(parseRecord(row.data).description ?? ""),
+      bio: String(parseNestedRecord(row.data).description ?? ""),
       syncIdentity: true,
     });
   }

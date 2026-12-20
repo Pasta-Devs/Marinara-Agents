@@ -16,18 +16,6 @@ import { createProcessingStatusManager } from "./activity.mjs";
 import { RelationshipHistoryError, createHistoryUpdateService } from "./history.mjs";
 import { createPersonaStateRepository } from "./persona-state.mjs";
 
-export { PACKAGE_ID, READ_API_VERSION, STATE_SCHEMA_VERSION };
-export const READ_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/relationships";
-export const SETTINGS_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/settings";
-export const PANEL_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/panel";
-export const STATUS_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/status";
-export const MANUAL_RELATIONSHIP_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/relationships/manual";
-export const RESUME_RELATIONSHIP_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/relationships/resume";
-export const HISTORY_UPDATE_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/history-update";
-export const PERSONA_VISIBILITY_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/persona/visibility";
-export const MANUAL_PERSONA_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/persona/manual";
-export const RESUME_PERSONA_API_PATH = "/api/relationship-tracker/v1/chats/:chatId/persona/resume";
-
 let active = false;
 let activeService = null;
 let activePromptContributor = null;

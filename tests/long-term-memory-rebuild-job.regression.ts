@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mock } from "node:test";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
 
@@ -71,7 +72,7 @@ async function main() {
       return adapter.embed(texts, signal, inputType);
     },
   };
-  const releaseHost = configurePackageRuntime({ dataDir, logger, embeddings: adapter });
+  const releaseHost = configurePackageRuntime({ ...ltmTestRuntime(dataDir), logger, embeddings: adapter });
   const scope = { chatId: "chat-a", chatIds: ["chat-a"] };
   const timestamp = "2026-10-20T00:00:00.000Z";
   const worldNote = (id: string, text: string) => ({

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Wordle — deterministic engine (server-authoritative)
-// ──────────────────────────────────────────────
 // Pure functions over WordleState. Every seat races to find the same word on
 // its own six-row board, one guess per turn. The word comes from the chat and
 // the day, so a chat has one word per day and an edit or regenerate replays the
@@ -61,7 +59,7 @@ const clone = cloneState<WordleState>;
 const nameOf = nameOfSeat;
 const record = (state: WordleState, event: GameEvent): void => recordEvent(state, event, WORDLE_LOG_CAP);
 
-// ── days and the word of the day ────────────────────────────────────────────
+// days and the word of the day
 
 /** Days since 1970-01-01 for a YYYY-MM-DD string, or null when it is not a real calendar date. */
 export function wordleDayNumber(day: string): number | null {
@@ -122,7 +120,7 @@ export function wordleAnswerFor(chatId: string, day: string): string {
   return WORDLE_ANSWERS[index]!;
 }
 
-// ── scoring ─────────────────────────────────────────────────────────────────
+// scoring
 
 /** Standard Wordle marks: exact matches first, then each remaining answer letter can mark one guessed letter present. */
 export function scoreWordleGuess(guess: string, answer: string): WordleMark[] {
@@ -168,7 +166,7 @@ function exampleMoves(state: WordleState, seatId: string): WordleMove[] {
   return EXAMPLE_GUESSES.filter((word) => !used.has(word)).map((word) => ({ type: "guess" as const, word }));
 }
 
-// ── turn order ──────────────────────────────────────────────────────────────
+// turn order
 
 function currentSeatOf(state: WordleState): string | null {
   return state.status === "finished" ? null : (state.order[state.turn] ?? null);
@@ -209,7 +207,7 @@ function winLine(winners: string[], best: number | null): string {
   return `${who} with ${best} guess${best === 1 ? "" : "es"}.`;
 }
 
-// ── prompt builders ─────────────────────────────────────────────────────────
+// prompt builders
 
 /** What a seat's own clues have established, in plain words. */
 function describeClues(board: WordleBoard): string[] {
@@ -346,7 +344,7 @@ function buildParticipantSummary(state: WordleState, seatId: string): string {
   return lines.join("\n");
 }
 
-// ── public view ─────────────────────────────────────────────────────────────
+// public view
 
 function lettersFor(board: WordleBoard | undefined): Record<string, WordleMark> {
   const letters: Record<string, WordleMark> = {};
@@ -360,7 +358,7 @@ function lettersFor(board: WordleBoard | undefined): Record<string, WordleMark> 
   return letters;
 }
 
-// ── the engine object ───────────────────────────────────────────────────────
+// the engine object
 
 export const wordleEngine: TurnGameEngine<WordleState, WordleMove, WordleConfig, WordlePublicView> = {
   gameType: "wordle",

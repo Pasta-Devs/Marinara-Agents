@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -6,6 +6,7 @@ import { useReplaceSlurpDiscoveryTag, useSlurpDiscoveryTagUsage } from "./slp-di
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { groupSlurpDiscoveryTags, normalizeSlurpDiscoveryTag, SLURP_DISCOVERY_TAG_MAX_LENGTH } from "./slp-discovery";
 import { cn } from "../../../lib/utils";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { BackstagePageHeader } from "../../modules/settings/SlpSettingsKit";
 
 type DiscoveryTag = { tag: string; group: string };
@@ -155,16 +156,14 @@ export function SlurpTagsSettings({
   return (
     <div className="space-y-5">
       <BackstagePageHeader detail={t("ui.slurp.settings.tags.detail")} />
-      <label className="relative flex min-h-11 items-center gap-2 rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 focus-within:ring-2 focus-within:ring-[var(--slurp-focus)]">
-        <Search size={15} aria-hidden="true" className="text-[var(--slurp-muted)]" />
-        <span className="sr-only">{t("ui.slurp.settings.tags.filter")}</span>
-        <input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder={t("ui.slurp.settings.tags.filter")}
-          className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm"
-        />
-      </label>
+      {/* Positioned, so the field's hidden label stays inside it and Firefox does not scroll on focus. */}
+      <SearchInput
+        value={filter}
+        onChange={setFilter}
+        label={t("ui.slurp.settings.tags.filter")}
+        placeholder={t("ui.slurp.settings.tags.filter")}
+        className="relative"
+      />
 
       {groups.length === 0 ? (
         <p className="text-sm text-[var(--slurp-muted)]">{t("ui.slurp.settings.tags.empty")}</p>

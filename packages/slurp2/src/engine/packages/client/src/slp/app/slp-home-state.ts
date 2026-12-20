@@ -73,7 +73,7 @@ import { toast } from "sonner";
 import { slurp2SplashPending } from "../features/onboarding/SlpSplash";
 import type { SlurpHomeProps } from "./slp-home.types";
 import { slpExtensionOn, slpTrendsOn } from "../../../../shared/src/slp/slp-extensions.js";
-export function useSlurpHomeBaseState({ navigation, onNavigate: navigateRaw, onLeave }: SlurpHomeProps) {
+export function useSlurpHomeBaseState({ navigation, onNavigate: navigateRaw }: SlurpHomeProps) {
   const onNavigate = useSlpBackstageLeaveGuard(navigation, navigateRaw);
   const { t: localizeUi } = useUiTranslation();
   const creatorView = navigation.mode === "creator" ? navigation.view : null;
@@ -135,7 +135,7 @@ export function useSlurpHomeBaseState({ navigation, onNavigate: navigateRaw, onL
               updatedAt: myCreatorProfile.updatedAt,
             }
           : {}),
-        // Likes, comments and votes on other Creators' posts are stored under this fan account (R1-020).
+        // Likes, comments and votes on other Creators' posts are stored under this fan account.
         fanActorAccountId: (viewerQuery.data as { viewerActorAccountId?: string | null } | undefined)
           ?.viewerActorAccountId,
       } as SlpAccount)
@@ -521,7 +521,10 @@ export function useSlurpHomeBaseState({ navigation, onNavigate: navigateRaw, onL
     deduplicatePollBody: false,
     imageEditing: {
       loadPostImage: async (post) => {
-        if (!post.imageUrl) throw new Error("This post does not have an image.");
+        if (!post.imageUrl)
+          throw new Error(
+            localizeUi("ui.slurp.post.imageMissing", { defaultValue: "This post does not have an image." }),
+          );
         return loadPostImage.mutateAsync({ imageUrl: post.imageUrl });
       },
     },

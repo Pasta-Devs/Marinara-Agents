@@ -13,7 +13,7 @@ import { playSlpBurst } from "../../modules/sparkle/SlpSparkle";
 import { errorMessage } from "./SlpHomeHelpers";
 
 /**
- * Creator earnings with one action, "Collect 340 ©" (design step 6). The same card sits under the
+ * Creator earnings with one action, "Collect 340 ©". The same card sits under the
  * Wallet balance and in Studio, so collecting has one name and one look everywhere.
  *
  * Collect moves today's allowance into the Wallet, which is what connects the two seats the player
@@ -31,7 +31,7 @@ export function SlpCollectCard({
 }) {
   const { t: localizeUi, i18n } = useUiTranslation();
   const payout = useSlurpPayout();
-  // Earnings are platform dollars; the Wallet gets SlurpCoins (0.3.7). `allowance` is the dollars.
+  // Earnings are platform dollars; the Wallet gets SlurpCoins. `allowance` is the dollars.
   const allowance = creator.payoutAllowance;
   const coins = creator.payoutCoins;
   const collect = (button: HTMLElement) => {
@@ -87,7 +87,7 @@ export function SlpCollectCard({
               })}
             </SlpCoinText>
           ) : creator.earnings.coins <= 0 ? (
-            // Nothing earned is not "all collected" (R1-087).
+            // Nothing earned is not "all collected".
             localizeUi("ui.slurp.wallet.nothingToCollect", { defaultValue: "Nothing to collect yet." })
           ) : (
             localizeUi("ui.slurp.wallet.collectedAll", {

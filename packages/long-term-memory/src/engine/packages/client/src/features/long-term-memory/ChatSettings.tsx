@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   DEFAULT_LTM_GLOBAL_SETTINGS,
   type LtmGlobalSettings,
+  type LtmScope,
 } from "../../../../shared/src/features/agents/long-term-memory/schema.js";
 import {
   branchMemoriesPath,
@@ -13,6 +14,7 @@ import {
   statusQueryOptions,
   type LtmBranchMemories,
 } from "./api";
+import { ChatDestinationField } from "./ChatDestinationField";
 import { requestLtmOpen } from "./auto-import-status";
 import {
   Button,
@@ -21,11 +23,11 @@ import {
   NumberField,
   StatusSurface,
   compactInputClass,
-  compactInputStyle,
   lockedActionProps,
 } from "./shared-controls";
 import type { CapabilityProps } from "./types";
 import { ActivityCardView, openChatPlaceInVault, useActivityCardState } from "./ActivityCard";
+import { Select } from "../../components/ui/Select";
 import { useBranchHiddenTail } from "./BranchHiddenTail";
 import { readSetupProgress } from "./onboarding/progress";
 import { selectLtmPluralForm, useLtmTranslation } from "./localization";
@@ -46,19 +48,19 @@ import {
   chatReadFromOptions,
 } from "./chat-memories";
 
+// compactInputStyle as classes: the host's dropdown takes no style.
+const compactSelectClass = `${compactInputClass} relative text-[var(--foreground)]`;
 // One compact look for every "Use the default" button here, so it sits level with the fields beside it.
 const compactButtonProps = { className: "mari-editor-action--compact text-[0.625rem]", style: { minHeight: "2rem" } };
 
 export function ChatSettings({ props }: { props: CapabilityProps }) {
   const { t: localizeUi, locale } = useLtmTranslation();
-  const recallStyleLabelId = useId();
   const recallStyleDescriptionId = useId();
   const chatMemoriesDescriptionId = useId();
-  const chatMemoriesLabelId = useId();
-  const readFromLabelId = useId();
   const readFromDescriptionId = useId();
   const [pending, setPending] = useState(false);
-  // A pending save keeps its controls focusable (aria-disabled, not `disabled`), so this guard ignores input meanwhile.
+  // A pending save keeps its controls focusable (aria-disabled, or a dimmed dropdown, not `disabled`), so this guard
+  // ignores input meanwhile.
   const pendingRef = useRef(false);
   // The recall field that just saved shows a muted "Saved" until the next edit or a few seconds pass.
   const [savedKey, setSavedKey] = useState<string | null>(null);
@@ -125,6 +127,11 @@ export function ChatSettings({ props }: { props: CapabilityProps }) {
       await props.onChatSettingsChange?.({ longTermMemoryChatReadFrom: value });
       await chatMemories.refetch();
     });
+  const updateDestination = (scope: LtmScope | null) =>
+    void runUpdate(async () => {
+      await props.onChatSettingsChange?.({ longTermMemoryChatDestination: scope });
+      await chatMemories.refetch();
+    });
   const settings = props.chatSettings ?? {};
   const readOnly = typeof props.onChatSettingsChange !== "function";
   // Until the global defaults arrive, an inherited value is unknown: show a neutral placeholder, not an invented number.
@@ -186,8 +193,8 @@ export function ChatSettings({ props }: { props: CapabilityProps }) {
 
   return (
     <section data-ltm-surface="chat-settings" data-ltm-density="compact" className="space-y-1.5">
-      {/* D27 (initial load only, so a background refetch keeps the card; error/Retry unchanged) and the
-          memory-on gate live in ActivityCardView, shared with the Agent activity panel. */}
+      {/* The card's loading state (initial load only, so a background refetch keeps the card; error/Retry unchanged)
+          and the memory-on gate live in ActivityCardView, shared with the Agent activity panel. */}
       <ActivityCardView props={props} card={card} onRaiseLimit={readOnly ? undefined : raiseLimit} />
       {/* Until setup is done, a chat with memory off offers it here; setup opens in the agent's page. */}
       {props.chatId && !props.enabledForChat && props.onOpenAgentSettings && readSetupProgress() !== "done" ? (
@@ -218,36 +225,23 @@ export function ChatSettings({ props }: { props: CapabilityProps }) {
       ) : null}
       {props.chatId ? (
         <div data-ltm-chat-memories-field className="space-y-1 text-[0.625rem] font-medium">
-          <span id={chatMemoriesLabelId} className="flex items-center gap-1 text-[var(--foreground)]">
+          <span className="flex items-center gap-1 text-[var(--foreground)]">
             {localizeUi("ui.longTermMemory.chatsettings.memoriesFromThisChat")}
           </span>
-          <select
-            aria-labelledby={chatMemoriesLabelId}
+          <Select<LtmChatMemoriesMode>
+            label={localizeUi("ui.longTermMemory.chatsettings.memoriesFromThisChat")}
             aria-describedby={effectiveChatMemories ? chatMemoriesDescriptionId : undefined}
-            data-ltm-control="select"
-            data-ltm-chat-memories="chat"
-            className={`${compactInputClass}${pending ? " opacity-50" : ""}`}
-            style={compactInputStyle}
+            className={`${compactSelectClass}${pending ? " opacity-50" : ""}`}
             disabled={readOnly || !chatMemories.data}
-            aria-disabled={pending || undefined}
-            value={effectiveChatMemories ?? ""}
-            onChange={(event) => updateChatMemories(event.target.value as LtmChatMemoriesMode)}
-          >
-            {effectiveChatMemories === null ? (
-              <option value="" disabled hidden>
-                {localizeUi(
-                  chatMemories.isError || extraction.isError
-                    ? "ui.longTermMemory.chatsettings.defaultUnavailable"
-                    : "ui.longTermMemory.chatsettings.defaultLoading",
-                )}
-              </option>
-            ) : null}
-            {chatMemoriesModes.map((mode) => (
-              <option key={mode} value={mode}>
-                {localizeUi(chatMemoriesLabelKey(mode))}
-              </option>
-            ))}
-          </select>
+            value={effectiveChatMemories}
+            placeholder={localizeUi(
+              chatMemories.isError || extraction.isError
+                ? "ui.longTermMemory.chatsettings.defaultUnavailable"
+                : "ui.longTermMemory.chatsettings.defaultLoading",
+            )}
+            onChange={updateChatMemories}
+            options={chatMemoriesModes.map((mode) => ({ value: mode, label: localizeUi(chatMemoriesLabelKey(mode)) }))}
+          />
           {effectiveChatMemories ? (
             <p
               id={chatMemoriesDescriptionId}
@@ -273,27 +267,21 @@ export function ChatSettings({ props }: { props: CapabilityProps }) {
       ) : null}
       {props.chatId && effectiveChatMemories && effectiveChatMemories !== "manual" ? (
         <div data-ltm-chat-read-from-field className="space-y-1 text-[0.625rem] font-medium">
-          <span id={readFromLabelId} className="flex items-center gap-1 text-[var(--foreground)]">
+          <span className="flex items-center gap-1 text-[var(--foreground)]">
             {localizeUi("ui.longTermMemory.chatsettings.readFrom")}
           </span>
-          <select
-            aria-labelledby={readFromLabelId}
+          <Select<LtmChatReadFrom>
+            label={localizeUi("ui.longTermMemory.chatsettings.readFrom")}
             aria-describedby={readFromDescriptionId}
-            data-ltm-control="select"
-            data-ltm-chat-read-from="chat"
-            className={`${compactInputClass}${pending ? " opacity-50" : ""}`}
-            style={compactInputStyle}
+            className={`${compactSelectClass}${pending ? " opacity-50" : ""}`}
             disabled={readOnly || !chatMemories.data}
-            aria-disabled={pending || undefined}
             value={readFrom}
-            onChange={(event) => updateReadFrom(event.target.value as LtmChatReadFrom)}
-          >
-            {chatReadFromOptions.map((option) => (
-              <option key={option} value={option}>
-                {localizeUi(chatReadFromLabelKey(option))}
-              </option>
-            ))}
-          </select>
+            onChange={updateReadFrom}
+            options={chatReadFromOptions.map((option) => ({
+              value: option,
+              label: localizeUi(chatReadFromLabelKey(option)),
+            }))}
+          />
           <p
             id={readFromDescriptionId}
             data-ltm-chat-read-from-description
@@ -314,6 +302,15 @@ export function ChatSettings({ props }: { props: CapabilityProps }) {
             </Button>
           ) : null}
         </div>
+      ) : null}
+      {props.chatId && effectiveChatMemories && effectiveChatMemories !== "manual" ? (
+        <ChatDestinationField
+          chatId={props.chatId}
+          destination={chatMemories.data?.destinationScope ?? null}
+          disabled={readOnly || !chatMemories.data}
+          pending={pending}
+          onChange={updateDestination}
+        />
       ) : null}
       {props.chatId && effectiveChatMemories === "manual" ? (
         <ChatMemoriesStatusLine
@@ -382,31 +379,19 @@ export function ChatSettings({ props }: { props: CapabilityProps }) {
           {localizeUi("ui.longTermMemory.chatsettings.recallExplanation")}
         </p>
         <div className="space-y-1 text-[0.625rem] font-medium">
-          <span id={recallStyleLabelId} className="flex items-center gap-1 text-[var(--foreground)]">
+          <span className="flex items-center gap-1 text-[var(--foreground)]">
             {localizeUi("ui.longTermMemory.chatsettings.recallStyle")}
           </span>
-          <select
-            aria-labelledby={recallStyleLabelId}
+          <Select
+            label={localizeUi("ui.longTermMemory.chatsettings.recallStyle")}
             aria-describedby={effectiveStyle ? recallStyleDescriptionId : undefined}
-            data-ltm-control="select"
-            className={`${compactInputClass}${pending ? " opacity-50" : ""}`}
-            style={compactInputStyle}
+            className={`${compactSelectClass}${pending ? " opacity-50" : ""}`}
             disabled={readOnly}
-            aria-disabled={pending || undefined}
-            value={effectiveStyle ?? ""}
-            onChange={(event) => update({ longTermMemoryRecallStyle: event.target.value })}
-          >
-            {effectiveStyle === null ? (
-              <option value="" disabled hidden>
-                {unknownValueLabel}
-              </option>
-            ) : null}
-            {recallStyles.map((style) => (
-              <option key={style} value={style}>
-                {localizeUi(recallStyleLabelKey(style))}
-              </option>
-            ))}
-          </select>
+            value={effectiveStyle}
+            placeholder={unknownValueLabel}
+            onChange={(style) => update({ longTermMemoryRecallStyle: style })}
+            options={recallStyles.map((style) => ({ value: style, label: localizeUi(recallStyleLabelKey(style)) }))}
+          />
           {effectiveStyle ? (
             <p
               id={recallStyleDescriptionId}

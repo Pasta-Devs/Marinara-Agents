@@ -58,7 +58,7 @@ async function openSettings(page: Page, mobile: boolean) {
   } else {
     await noodle.getByRole("button", { name: "Settings", exact: true }).click();
   }
-  await noodle.getByRole("button", { name: "Advanced", exact: true }).click();
+  await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
   await noodle
     .locator('[data-component="NoodleView.PromptSetting"]')
     .getByRole("button", { name: "Edit prompt" })
@@ -101,6 +101,8 @@ for (const theme of ["dark", "light"] as const) {
               }),
             );
             localStorage.setItem("marinara:noodle:ui", JSON.stringify({ noodleSelectedPersonaId: personaId }));
+            // The welcome card opens just after the timeline renders and would take focus from the field.
+            localStorage.setItem("marinara:noodle:intro-seen", "true");
           },
           { appVersion, theme, personaId: persona.id },
         );
@@ -124,8 +126,6 @@ for (const theme of ["dark", "light"] as const) {
         await page.getByRole("tab", { name: "Open Noodle" }).click();
         const noodle = page.locator('[data-component="NoodleView"]');
         await expect(noodle).toBeVisible();
-        const welcome = page.getByRole("dialog", { name: "Welcome to Noodle" });
-        if (await welcome.isVisible()) await welcome.getByRole("button", { name: "Start reading" }).click();
         const nav = noodle.locator('[data-component="NoodleView.MobileBottomNav"]');
         if (mobile) await expect(nav).toBeVisible();
         else await expect(nav).toBeHidden();

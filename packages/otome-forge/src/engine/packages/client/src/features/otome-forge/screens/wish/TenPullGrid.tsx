@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a wish's results, one card or ten, each in its rarity's frame, with a NEW ribbon on a first copy and the
-// Starlight a repeat gave back. A card opens the item's page here (ItemDetail, which the Album reuses): its first open
-// (the story it writes and the art it paints, with their cost), Paint or Try again for held or failed art, Read for its
-// story, and the Wardrobe for a look.
-// ──────────────────────────────────────────────
+// Otome Hearth: a wish's results, one card or ten, each in its rarity's frame, with a NEW ribbon on a first copy and
+// the Starlight a repeat gave back. A card opens the item's page here (ItemDetail, which the Album reuses): its first
+// open (the story it writes and the art it paints, with their cost), Paint or Try again for held or failed art, Read
+// for its story, and the Wardrobe for a look.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useSpriteDisplay } from "../../hooks/use-sprite-display";
@@ -335,8 +333,8 @@ interface TenPullGridProps {
   /** The Starlight the wish cost. */
   spent: number;
   actions: ItemActions;
-  /** The banner's art, for its featured item until the item's own is ready. */
-  bannerArt: ReadyPicture | null;
+  /** The banner's art, for its featured item until the item's own is ready; null for any other item. */
+  bannerArt: (item: ItemView) => ReadyPicture | null;
   reducedMotion: boolean;
   onDone: () => void;
   onOpenStory?: (key: string) => void;
@@ -395,7 +393,7 @@ export function TenPullGrid({
           view={view}
           item={resolve(result.item)}
           actions={actions}
-          fallbackArt={result.rarity === 5 ? bannerArt : null}
+          fallbackArt={bannerArt(result.item)}
           onOpenStory={onOpenStory}
           onOpenWardrobe={onOpenWardrobe}
           onOpenDate={onOpenDate}
@@ -434,7 +432,7 @@ export function TenPullGrid({
                 data-rarity={RARITY_NAMES[result.rarity]}
                 onClick={() => setShown(index)}
               >
-                <ItemArt item={item} view={view} fallbackArt={result.rarity === 5 ? bannerArt : null} />
+                <ItemArt item={item} view={view} fallbackArt={bannerArt(item)} />
                 {result.isNew ? (
                   <span className="of-ribbon">{t("ui.otomeForge.wish.new")}</span>
                 ) : (

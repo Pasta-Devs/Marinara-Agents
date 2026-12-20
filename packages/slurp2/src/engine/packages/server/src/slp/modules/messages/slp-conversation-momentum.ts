@@ -2,7 +2,7 @@ import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js"
 /**
  * Conversation momentum: tracks whether a thread is in active flow or has gone cold.
  *
- * Pure function module like slurp-rapport.ts and slurp-messaging.ts. Momentum describes:
+ * Pure function module like slp-rapport.ts and slp-messaging.ts. Momentum describes:
  * - Conversational heat: hot conversations are active and flowing
  * - Pacing: replies during hot flow are faster
  * - Mood recovery: paused during active conflict
@@ -117,25 +117,6 @@ export function extendedOnlineDurationMinutes(momentum: ConversationMomentum, ra
   const variance = Math.round(Math.random() * 10) - 5; // ±5 minutes
 
   return base + rapportBonus + variance;
-}
-
-/**
- * Typing speed multiplier based on momentum.
- *
- * Hot conversations = faster typing (already in the flow, thoughts ready).
- * Cold threads = slower, more considered replies.
- */
-export function typingSpeedMultiplier(momentum: ConversationMomentum): number {
-  switch (momentum) {
-    case "hot":
-      return 1.25; // 25% faster typing
-    case "warm":
-      return 1.0; // Normal speed
-    case "cold":
-      return 0.85; // 15% slower
-    case "frozen":
-      return 0.75; // 25% slower (rusty, need to reread context)
-  }
 }
 
 /**

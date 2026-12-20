@@ -5,7 +5,7 @@
  *
  * ## Why this exists
  *
- * `slurp-stance.ts` collapses rapport, mood, the day, availability and the audience tone into a
+ * `slp-stance.ts` collapses rapport, mood, the day, availability and the audience tone into a
  * single instruction for a direct message, and its header says why: nine prompt lines describing
  * one person is not detail, it is a contradiction the model resolves by averaging, which is how
  * every Creator ends up sounding the same.
@@ -38,7 +38,7 @@
  * here would quietly overrule a setting the player owns.
  *
  * It also never stops a post. Blocking on low energy would read as a broken scheduler, and
- * `slurp-stance.ts` already settled the same question the same way for availability: shape the
+ * `slp-stance.ts` already settled the same question the same way for availability: shape the
  * output, do not withhold it.
  */
 import {
@@ -60,9 +60,9 @@ export type SlurpPostStance = {
 
 export type SlurpPostStanceInput = {
   state: SlurpCreatorState;
-  /** From `slurp-day-vibe.ts`, already phrased. Null on an ordinary day. */
+  /** From `slp-day-vibe.ts`, already phrased. Null on an ordinary day. */
   dayVibe: string | null;
-  /** From `slurp-goal.ts`. Null when no goal is open. */
+  /** From `slp-goal.ts`. Null when no goal is open. */
   goal: SlurpGoalProgress | null;
   at?: Date;
 };

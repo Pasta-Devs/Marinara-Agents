@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: one run (GET /runs/:run → {view}), polled every 2 s while forging, free sprite cleanup or a sticker
+// Otome Hearth: one run (GET /runs/:run → {view}), polled every 2 s while forging, free sprite cleanup or a sticker
 // (#2044) is working
-// ──────────────────────────────────────────────
 // Polling runs while a step is running, or pending with nothing failed before it (SH/forge.ts forgeIsWorking): the
 // text steps, and a paid paint the player asked for. It stops while the world waits on a failed step's Retry (whose
 // answer patches the view and starts it again), and after a restart the server reports a step with no live owner as
-// failed. 0.47.1: also while Your cast's paints go on in the background (castPainting), wherever the player is.
+// failed. Also while Your cast's paints go on in the background (castPainting), wherever the player is.
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useOtomeApi } from "../api";
@@ -19,12 +17,14 @@ const POLL_MS = 2_000;
 export const runQueryKey = (runKey: string) => ["otome-forge", "run", runKey] as const;
 /** A love interest's spoiler-gated bible (BibleView); the cast's intimacy fill refreshes it too. */
 export const bibleQueryKey = (runKey: string, li: string) => ["otome-forge", "bible", runKey, li] as const;
+/** #2689: every bible of the run that was read (bibleQueryKey's prefix), to read them again once an arc changed them. */
+export const biblesQueryKey = (runKey: string) => ["otome-forge", "bible", runKey] as const;
 
 /** GET /runs/:run, for useRun and for opening a story, which loads it before showing it. */
 export const fetchRunView = async (otome: ReturnType<typeof useOtomeApi>, runKey: string) =>
   (await otome.get<{ view: RunView }>(`/runs/${encodeURIComponent(runKey)}`)).view;
 
-/** 0.47.1: a look or a set of faces is being painted (the server says `stopped` once a restart left one pending). */
+/** A look or a set of faces is being painted (the server says `stopped` once a restart left one pending). */
 export const castPainting = (view: RunView) =>
   [view.player, ...view.lis, ...(view.friends ?? [])].some(
     (person) => person.art?.state === "pending" || ("facesPaint" in person && person.facesPaint?.state === "pending"),

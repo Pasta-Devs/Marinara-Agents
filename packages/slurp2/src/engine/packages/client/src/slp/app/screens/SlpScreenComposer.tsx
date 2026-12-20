@@ -57,10 +57,10 @@ export type { PendingCreatorImage } from "./SlpHomeHelpers";
 export type SlpCreatorComposerTool = "image" | "poll" | "media" | "draw";
 
 /**
- * The one composer (design step 7): a full-screen glass sheet on phones, a centred modal on wide
+ * The one composer: a full-screen glass sheet on phones, a centred modal on wide
  * screens. Post | Story switch in the header, then the picture, who sees it, and one switch for the
  * text: "Write it myself" (title and text) or "Guided" (a wish, written by the page). Operator
- * settings sit under "Advanced", with a sticky Post bar. A guided draft fills these same fields (0.3.31): there
+ * settings sit under "Advanced", with a sticky Post bar. A guided draft fills these same fields: there
  * is no second, read-only mode. The draft lives outside the sheet, so closing it keeps it.
  */
 export function NoodlerPostComposer({
@@ -95,10 +95,10 @@ export function NoodlerPostComposer({
       ? composerSettings.storyImageWidth / composerSettings.storyImageHeight
       : 4 / 5;
   // The Creator's own unlock price, the one the server stamps on a locked post (weekly dynamic
-  // pricing moves it); the Slurp-wide price only until it loads (R1-025).
+  // pricing moves it); the Slurp-wide price only until it loads.
   const viewerPersonaId = useSlpViewerPersonaId();
   const creatorPrices = useSlurpCreatorMessagingSettings(profile.id, viewerPersonaId).data;
-  // The guided post (0.3.14): an idea Stir handed over for this page drafts once when the sheet opens.
+  // The guided post: an idea Stir handed over for this page drafts once when the sheet opens.
   const handedGuide = useSlurpUIStore((state) =>
     state.composeGuide?.accountId === profile.id ? state.composeGuide : null,
   );
@@ -207,7 +207,7 @@ export function NoodlerPostComposer({
     resetLocal();
     onClose();
   };
-  // Remove is one tap; the toast offers Undo (design step 7).
+  // Remove is one tap; the toast offers Undo.
   const removeImage = () => {
     if (!image || composerBusyRef.current) return;
     const removed = image;
@@ -225,7 +225,7 @@ export function NoodlerPostComposer({
     event.target.value = "";
     if (!file || composerBusyRef.current) return;
     if (!file.type.startsWith("image/")) {
-      setAttachmentError("Choose an image file.");
+      setAttachmentError(localizeUi("ui.noodle.noodlehome.chooseAnImageFile"));
       return;
     }
     setAttachmentError(null);
@@ -239,12 +239,13 @@ export function NoodlerPostComposer({
     setAttachmentError(null);
     try {
       const parsed = new URL(imageUrl);
-      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Use an HTTP or HTTPS image URL.");
+      if (!["http:", "https:"].includes(parsed.protocol))
+        throw new Error(localizeUi("ui.slurp.composer.imageUrlProtocol"));
       setImageUrlDraft("");
       onDraftChange({ image: { source: parsed.toString(), crop: null }, generateImage: false });
       setActiveTool(null);
     } catch (error) {
-      setAttachmentError(errorMessage(error, "Enter a valid image URL."));
+      setAttachmentError(errorMessage(error, localizeUi("ui.slurp.composer.imageUrlInvalid")));
     }
   };
   // What Write / Improve should know besides the text: the title, and the Purpose & Delivery picked
@@ -310,7 +311,7 @@ export function NoodlerPostComposer({
   const submission = (): SlpCreatorPostSubmission => ({
     profileId: profile.id,
     title,
-    // A post needs text; an image-only post carries a camera, not an English sentence (R1-043).
+    // A post needs text; an image-only post carries a camera, not an English sentence.
     body: body.trim() || (image && !poll ? "📸" : ""),
     access,
     image,
@@ -328,7 +329,7 @@ export function NoodlerPostComposer({
     if (composerBusyRef.current || drafting) return;
     setPostError(null);
     if (pendingImage) {
-      setPostError("Apply or cancel the image crop before posting.");
+      setPostError(localizeUi("ui.slurp.composer.cropPending"));
       return;
     }
     if (story && !image) {
@@ -336,11 +337,11 @@ export function NoodlerPostComposer({
       return;
     }
     if (!body.trim() && !image && !poll) {
-      setPostError("Add a body, image, or poll.");
+      setPostError(localizeUi("ui.slurp.composer.emptyPost"));
       return;
     }
     if (poll && !pollIsValid) {
-      setPostError("Polls need a question and two unique answers.");
+      setPostError(localizeUi("ui.slurp.composer.pollInvalid"));
       return;
     }
     try {

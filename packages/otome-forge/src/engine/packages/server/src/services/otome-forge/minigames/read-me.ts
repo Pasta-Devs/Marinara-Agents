@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Read Me (#1945; design: Mini-games). Read Him the other way round, and the notebook it fills.
-// ──────────────────────────────────────────────
+// Otome Hearth: Read Me (#1945). Read Him the other way round, and the notebook it fills.
 // A set is `${R}:readme:${setId}`: READ_ME_GUESSES guesses one model call writes about the protagonist, each in a
 // notebook category, with where the love interest sits down to study them, what they say, the face they wear, the
 // guess as one short fact about the protagonist and (hidden) their reaction to each verdict: right, close or wrong.
@@ -27,7 +25,6 @@
 // know it (S/prompts.ts ownView): nothing another love interest's own chapter or notebook holds. Its one narrow
 // rule: no guess about health, illness or medication, or anyone's period or cycle; nothing from the period tracker
 // ever reaches the server. Prompts are English and never localized; the set is written in the world's language.
-import { randomInt } from "node:crypto";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
 import type { ActivityGrant, LiId, RunState } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
@@ -55,8 +52,9 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/read-me.js";
 import { updateIfChanged } from "../art/paint.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
-import { runDocTarget, stateId, worldId } from "../ids.js";
+import { runNotFound, liNotFound, notFound, badRequest, conflict } from "../http.js";
+import { runDocTarget, stateId, token, worldId } from "../ids.js";
+import { keepExpiringPins } from "../memory/relationships.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { STATE_LIMITS, clipText, keepNewest, keepTimeline, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -74,7 +72,7 @@ const TEXT_MAX = 1200;
 /** A notebook entry's text, in UTF-16 units (S/schemas/state.ts NotebookEntrySchema keeps no longer one). */
 const NOTEBOOK_TEXT_MAX = 300;
 
-// ── The set document ──
+// The set document
 
 export interface ReadMeReaction {
   line: string;
@@ -123,12 +121,9 @@ export const readMeId = (runId: string, setId: string) => `${runId}:readme:${set
 /** The `{id, kind, name}` a set is saved with ("readme" is one of RUN_DOC_KINDS, so deleting a run sweeps its sets). */
 export const readMeTarget = (runId: string, setId: string) => runDocTarget("readme", readMeId(runId, setId));
 
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** `rm-<Date.now base36>-<6 [a-z0-9]>` (SH/read-me.ts READ_ME_SET_ID). */
 export function newReadMeSetId(now = Date.now()): string {
-  let token = "";
-  for (let index = 0; index < 6; index += 1) token += ALPHABET[randomInt(ALPHABET.length)];
-  return `rm-${Math.max(0, Math.trunc(now)).toString(36)}-${token}`;
+  return `rm-${Math.max(0, Math.trunc(now)).toString(36)}-${token(6)}`;
 }
 
 /** A notebook entry's id: `${setId}/${guess index}`. */
@@ -220,7 +215,7 @@ export function answerOf(set: ReadMeSet, index: number): ReadMeAnswer | null {
   };
 }
 
-// ── The Read Me prompt (structured, 0.9, chat contract, foreground lane) ──
+// The Read Me prompt (structured, 0.9, chat contract, foreground lane)
 
 export interface ReadMeReplyReaction {
   line: string;
@@ -313,19 +308,12 @@ export function checkReadMeReply(reply: ReadMeReply): ReadMeReply | string {
   return { context, guesses };
 }
 
-// ── Start, answer, finish ──
+// Start, answer, finish
 
 export interface ReadMeDeps extends GenerationDeps {
   store: OtomeStore;
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
-const setNotFound = () => new OtomeForgeError(404, "No such Read Me set.", "not-found");
-const entryNotFound = () => new OtomeForgeError(404, "No such notebook entry.", "not-found");
-const medical = () =>
-  new OtomeForgeError(400, "Invalid request: the notebook keeps nothing about health or medicine.", "bad-request");
 
 /** Every readable set of the run, newest first. */
 async function listSets(store: Pick<OtomeStore, "listRun">, runId: string): Promise<ReadMeSet[]> {
@@ -341,7 +329,8 @@ async function listSets(store: Pick<OtomeStore, "listRun">, runId: string): Prom
  */
 export function playerWords(value: string | undefined): string {
   const words = clean(value ?? "");
-  if (words && soundsMedical(words)) throw medical();
+  if (words && soundsMedical(words))
+    throw badRequest("Invalid request: the notebook keeps nothing about health or medicine.");
   return clipText(words, READ_ME_WORDS_MAX).trim();
 }
 
@@ -368,15 +357,24 @@ export async function startReadMe(
     if (!run) throw runNotFound();
     const unit = run.units.find((entry) => entry.id === li);
     if (!unit || !run.state.lis[li]) throw liNotFound();
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
-    const { liState, relationship, offscreen, bondPlayed } = ownView(run.state, li);
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
+    const { liState, relationship, offscreen, bondPlayed, savedPreferences } = ownView(run.state, li);
     const lately = [relationship, offscreen].filter((line) => !!line.trim());
     const recalled = await recalledLine(deps.memory, runId, unit, debugMode);
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
       job: "narration",
       label: `read-me/${li}`,
-      messages: readMeMessages({ world: run.world, player: run.player, unit, liState, bondPlayed, recalled, lately }),
+      messages: readMeMessages({
+        world: run.world,
+        player: run.player,
+        unit,
+        liState,
+        savedPreferences,
+        bondPlayed,
+        recalled,
+        lately,
+      }),
       schema: ReadMeReplySchema,
       normalize: checkReadMeReply,
       maxTokens: READ_ME_MAX_TOKENS,
@@ -427,15 +425,15 @@ export async function answerReadMe(
   const open = await deps.store.readDoc(target.id, normalizeSet);
   if (open) await assertFreeToDate(deps.store, runId, open.li);
   const saved = await deps.store.updateDoc(target, normalizeSet, (current) => {
-    if (!current) throw setNotFound();
-    if (!current.guesses[guess]) throw new OtomeForgeError(400, "Invalid request: no such guess", "bad-request");
+    if (!current) throw notFound("Read Me set");
+    if (!current.guesses[guess]) throw badRequest("Invalid request: no such guess");
     if (current.answers[guess]) return current;
     const answers = [...current.answers];
     answers[guess] = { verdict, ...(own ? { words: own } : {}), at };
     return { ...current, answers };
   });
   const answer = saved && answerOf(saved, guess);
-  if (!answer) throw setNotFound();
+  if (!answer) throw notFound("Read Me set");
   return answer;
 }
 
@@ -485,15 +483,16 @@ export function applyReadMe(
   const liState = next.lis[set.li]!;
   const first = !liState.firsts[FIRST_READ_ME];
   const fresh = notebookEntries(set, at).filter((entry) => !liState.known.some((known) => known.id === entry.id));
+  const all = [...liState.known, ...fresh];
   return {
     grants,
     state: {
-      ...next,
+      ...keepExpiringPins(next, set.li, all.slice(0, -NOTEBOOK_MAX)),
       lis: {
         ...next.lis,
         [set.li]: {
           ...liState,
-          known: keepNewest([...liState.known, ...fresh], NOTEBOOK_MAX),
+          known: keepNewest(all, NOTEBOOK_MAX),
           firsts: first ? { ...liState.firsts, [FIRST_READ_ME]: at } : liState.firsts,
         },
       },
@@ -536,7 +535,7 @@ export async function finishReadMe(
 ): Promise<ReadMeFinishResult> {
   const target = readMeTarget(runId, setId);
   const set = await deps.store.readDoc(target.id, normalizeSet);
-  if (!set) throw setNotFound();
+  if (!set) throw notFound("Read Me set");
   if (set.finished) {
     const state = await deps.store.readDoc(stateId(runId), normalizeState);
     return {
@@ -547,7 +546,7 @@ export async function finishReadMe(
   }
   // An answer, once given, never changes: every guess answered now stays answered for the write below.
   if (set.answers.some((answer) => answer === null)) {
-    throw new OtomeForgeError(409, "Answer every guess before finishing.", "conflict");
+    throw conflict("Answer every guess before finishing.");
   }
   const at = new Date().toISOString();
   // Set by the write that was saved (updateDoc applies the change again after a stale revision).
@@ -571,13 +570,13 @@ export async function finishReadMe(
   // Then the set: finished, with what it paid. A failure here is retried by the next finish, which the state's mark
   // keeps from paying or writing the notebook again.
   await deps.store.updateDoc(target, normalizeSet, (current) => {
-    if (!current) throw setNotFound();
+    if (!current) throw notFound("Read Me set");
     return current.finished ? current : { ...current, finished: { at, grants } };
   });
   return { grants, starlight: state.wallet.starlight, known: state.lis[set.li]?.known ?? [] };
 }
 
-// ── The notebook ──
+// The notebook
 
 /** GET /runs/:run/lis/:li/notebook: what they know about the protagonist, newest last. 404 for an unknown run or LI. */
 export async function readNotebook(store: Pick<OtomeStore, "readDoc">, runId: string, li: LiId): Promise<NotebookView> {
@@ -607,12 +606,14 @@ export async function changeNotebook(
     const liState = current.lis[li];
     if (!liState) throw liNotFound();
     const entry = liState.known.find((item) => item.id === change.id);
-    if (!entry) throw entryNotFound();
-    if (change.action === "edit" && (entry.words ?? "") === words) return undefined;
+    if (!entry) throw notFound("notebook entry");
+    if (change.action === "edit" && (entry.words ?? "") === words && !entry.journal) return undefined;
+    // The player's latest notebook edit supersedes any journal correction, pin or hide.
+    const { journal: _old, ...original } = entry;
     const known =
       change.action === "delete"
         ? liState.known.filter((item) => item.id !== change.id)
-        : liState.known.map((item) => (item.id === change.id ? withWords(item, words) : item));
+        : liState.known.map((item) => (item.id === change.id ? withWords(original, words) : item));
     return { ...current, lis: { ...current.lis, [li]: { ...liState, known } } };
   });
   if (!saved) throw runNotFound();

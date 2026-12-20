@@ -1,3 +1,15 @@
+## 1.0.5 — 2026-12-17
+
+- Nothing changes in play. Character hooks the game never used are gone from the shared host code it builds from.
+
+## 1.0.4 — 2026-12-15
+
+- Nothing changes in play. The game's client code now comes from code the other turn games share, in place of its own copies.
+
+## 1.0.3 — 2026-12-15
+
+- Changed: on the setup screen, Dealer and "Decks in the shoe" open Marinara's own dropdown in place of the browser's.
+
 ## 1.0.2 — 2026-11-19
 
 - Changed: "End game" asks in Marinara's own dialog in place of the browser's.

@@ -12,8 +12,8 @@
  * below produce hundreds of thousands of distinct people at zero cost, and a member is only ever
  * written to the database once they act somewhere the player can see.
  *
- * Nobody here has a profile, a post grid, or an avatar to generate. That is the maintainer's
- * constraint and it is what makes an audience affordable where synthetic creators were not.
+ * Nobody here has a profile, a post grid, or an avatar to generate. That
+ * constraint is what makes an audience affordable where synthetic creators were not.
  */
 
 import type { SlpCreatorFanArchetype } from "./slp-social.types.js";

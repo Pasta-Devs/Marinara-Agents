@@ -1,4 +1,5 @@
-import type { FastifyInstance } from "fastify";
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
+import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { runCreatorFanActivity, type SlpCreatorFanRunResult } from "./slp-fan-activity-operation.js";
 import { slurpPollBackoffMs } from "../../base/model/slp-poll-backoff.js";
@@ -7,23 +8,20 @@ import { slurpPausedNow } from "../../data/settings/slp-pause-storage.js";
 const INITIAL_DELAY_MS = 45_000;
 const POLL_MS = 60_000;
 
-export function startCreatorFanActivityScheduler(
-  app: FastifyInstance,
-  registerStop?: (stop: () => Promise<void>) => void,
-) {
+export function startCreatorFanActivityScheduler(app: { db: DB }, registerStop: (stop: () => Promise<void>) => void) {
   let stopped = false;
   let active: Promise<SlpCreatorFanRunResult> | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let consecutiveFailures = 0;
   const schedule = (delay: number) => {
     if (stopped) return;
-    timer = setTimeout(() => void poll(), delay);
+    timer = setTimeout(() => void withSlpAutomaticGeneration(poll), delay);
     timer.unref?.();
   };
   const poll = async () => {
     if (stopped || active) return;
     // "Pause all": no audience at all while Slurp is paused.
-    if (await slurpPausedNow(app.db)) return schedule(POLL_MS);
+    if ((await slurpPausedNow(app.db)) || !slpAutomaticGenerationAllowed()) return schedule(POLL_MS);
     if (stopped || active) return;
     active = runCreatorFanActivity({
       db: app.db,
@@ -48,12 +46,7 @@ export function startCreatorFanActivityScheduler(
     if (timer) clearTimeout(timer);
     await active?.catch(() => {});
   };
-  registerStop?.(stop);
+  registerStop(stop);
   schedule(INITIAL_DELAY_MS);
-  app.addHook("onClose", async () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
-    await active?.catch(() => {});
-  });
   return { stop };
 }

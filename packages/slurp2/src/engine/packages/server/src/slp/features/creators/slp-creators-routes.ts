@@ -30,7 +30,7 @@ import {
   stageProfilePublicIdentityLeak,
   stageProfileSourceDetailLeak,
 } from "../../base/identity/slp-identity-protection.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpDiscoveryTagNameSchema } from "../../modules/requests/slp-request-schemas.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
@@ -51,7 +51,7 @@ const slpStageProfileUpdateRequestSchema = slpStageProfileUpdateSchema.extend({
     .optional(),
   confirmAvatarReview: z.boolean().optional(),
 });
-export async function slpCreatorsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpCreatorsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   await slpContinuityRoutes(app);
   await slpWardrobeRoutes(app, deps);
   const { characters, connections, noodle, resolveNoodlerPublicIdentity, resolveViewerPersona } = deps;
@@ -157,7 +157,7 @@ export async function slpCreatorsRoutes(app: FastifyInstance, deps: SlpRouteDeps
     return { page: result.page };
   });
 
-  app.get("/slurp/accounts", async (_req, reply) => {
+  app.get("/slurp/accounts", async (_req) => {
     return noodle.listNoodlerStageProfiles();
   });
 
@@ -204,7 +204,7 @@ export async function slpCreatorsRoutes(app: FastifyInstance, deps: SlpRouteDeps
     const character = await characters.getById(source.entityId);
     if (!character) return reply.code(404).send({ error: "Linked Engine character not found." });
     const scheduleSettings = await noodle.getSettings();
-    // The player pressed it: the AI budget's connection applies, never its mode or caps (0.3.6).
+    // The player pressed it: the AI budget's connection applies, never its mode or caps.
     const connection = await resolveSlurpTextConnection(
       connections,
       scheduleSettings.modelBudget.connectionId ?? scheduleSettings.generationConnectionId,

@@ -47,7 +47,7 @@ export function useSlpMediaBackstageState({
     (connection) => connection.id === imageSettings?.defaultConnectionId,
   );
   // Ready only when a picture can actually be drawn: the Slurp default resolves, or the Engine has a
-  // default image connection to fall back to, as the server does (R1-058). Any image connection
+  // default image connection to fall back to, as the server does. Any image connection
   // existing was not enough.
   const engineDefaultImageConnection = imageConnections.some(
     (connection) => connection.defaultForAgents === true || connection.defaultForAgents === "true",

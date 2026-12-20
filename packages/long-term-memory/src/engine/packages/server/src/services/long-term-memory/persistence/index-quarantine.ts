@@ -1,7 +1,6 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, rename } from "node:fs/promises";
-import { dirname, relative } from "node:path";
+import { relative } from "node:path";
 import { isEnoent } from "../ltm-utils.js";
+import { movePath } from "./package-files.js";
 import { getLongTermMemoryDirectories, safeJoin } from "./paths.js";
 
 export async function quarantineLtmIndexArtifact(root: string, path: string) {
@@ -11,10 +10,9 @@ export async function quarantineLtmIndexArtifact(root: string, path: string) {
     .join("/");
   if (!artifact || artifact === ".." || artifact.startsWith("../"))
     throw new Error(`Index artifact is outside the long-term memory index directory: ${path}`);
-  const target = safeJoin(root, `quarantine/indexes/${Date.now()}-${randomUUID()}/${artifact}`);
+  const target = safeJoin(root, `quarantine/indexes/${Date.now()}-${globalThis.crypto.randomUUID()}/${artifact}`);
   try {
-    await mkdir(dirname(target), { recursive: true });
-    await rename(path, target);
+    await movePath(path, target);
     return target;
   } catch (error) {
     if (isEnoent(error)) return null;

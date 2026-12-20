@@ -19,7 +19,7 @@ import {
 } from "../../../db/schema/slurp.js";
 import { NOODLER_CONTENT_HARD_MAX_LENGTH } from "../../base/prompting/slp-content-format.js";
 import { newId, now } from "../../../utils/id-generator.js";
-import { parseRecord, parseStringArray } from "../../modules/records/slp-storage-model.js";
+import { parseRecord, parseStringArray } from "@helper-kit/readers";
 import {
   snapshotForAccount,
   mapPost,
@@ -29,35 +29,8 @@ import {
 } from "../host/slp-storage-mappers.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
-import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createFeedPostStorage2(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db } = context;
   const storage = {
     async createPost(
       input: Omit<SlpCreatePostInput, "authorKind" | "authorEntityId"> & {
@@ -360,8 +333,8 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
       input: SlpCreatorPostUpdateInput,
       media?: { imageUrl: string; noodlerMediaPath: string },
     ): Promise<SlpCreatorManagedPost | null> {
-      // A crop or a replacement for a later picture of a set touches that picture only (R1-039).
-      // Remove always takes the whole set (R1-051), so it ignores the position.
+      // A crop or a replacement for a later picture of a set touches that picture only.
+      // Remove always takes the whole set, so it ignores the position.
       const setPosition = !input.removeImage && (input.imagePosition ?? 0) > 0 ? input.imagePosition! : null;
       const imageChanged = setPosition === null && Boolean(media || input.removeImage);
       const updated = await db.transaction(async (tx) => {
@@ -394,7 +367,7 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
           const postMedia = slpWithSetPictureChange(nextMetadata.postMedia, setPosition, {
             replaced: Boolean(media),
             crop: input.imageCrop,
-            size: media ? slpStoredMediaSize(media.noodlerMediaPath) : null,
+            size: media ? await slpStoredMediaSize(media.noodlerMediaPath) : null,
           });
           if (!postMedia) return false;
           nextMetadata.postMedia = postMedia;
@@ -408,7 +381,7 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
         }
         if (media && setPosition === null) nextMetadata.noodlerMediaPath = media.noodlerMediaPath;
         // Removing the picture of a photo set removes the whole set; otherwise the second picture
-        // became the post picture (R1-051). The caller unlinks the files.
+        // became the post picture. The caller unlinks the files.
         if (input.removeImage) {
           delete nextMetadata.postMedia;
           await tx.delete(slpPostMedia).where(eq(slpPostMedia.postId, id));

@@ -1,5 +1,5 @@
 /**
- * Bug sweep 3 (0.3.64): reported Slurp bugs, each pinned where it was fixed.
+ * Bug sweep 3: reported Slurp bugs, each pinned where it was fixed.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

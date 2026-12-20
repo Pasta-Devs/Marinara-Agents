@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Poker (No-Limit Texas Hold'em) — deterministic engine (server-authoritative)
-// ──────────────────────────────────────────────
 // Pure functions over PokerState. The single source of truth for legality,
 // betting-round closure, and win conditions. The LLM only proposes moves
 // (validated here) and narrates the engine-confirmed outcome; it never deals
@@ -49,7 +47,7 @@ import {
   type PokerYourActions,
 } from "./types.js";
 
-// ── small helpers ───────────────────────────────────────────────────────────
+// small helpers
 
 function clone(state: PokerState): PokerState {
   return JSON.parse(JSON.stringify(state)) as PokerState;
@@ -81,7 +79,7 @@ function setLast(state: PokerState, seatId: string, summary: string): void {
   state.lastAction = { seatId, summary };
 }
 
-// ── deck / dealing ──────────────────────────────────────────────────────────
+// deck / dealing
 
 /** This hand's full shuffled deck. Cheap to recompute; deliberately never persisted (see file header). */
 function handDeck(state: PokerState): Card[] {
@@ -95,7 +93,7 @@ function drawCards(state: PokerState, n: number): Card[] {
   return out;
 }
 
-// ── seat / hand-membership helpers ──────────────────────────────────────────
+// seat / hand-membership helpers
 
 function isBusted(state: PokerState, seatId: string): boolean {
   return state.bustedSeatIds.includes(seatId);
@@ -199,7 +197,7 @@ function orderClosestLeftOfButton(state: PokerState, seatIds: string[]): string[
   });
 }
 
-// ── chip movement ────────────────────────────────────────────────────────────
+// chip movement
 
 /** Move up to `n` chips (capped by the seat's stack) from stack into the pot for the current street. */
 function commitChips(state: PokerState, seatId: string, n: number): void {
@@ -219,7 +217,7 @@ function clearActedExcept(state: PokerState, seatId: string): void {
   state.actedSeatIds = [seatId];
 }
 
-// ── betting-round closure ───────────────────────────────────────────────────
+// betting-round closure
 
 function roundClosed(state: PokerState): boolean {
   if (contenders(state).length <= 1) return true;
@@ -228,7 +226,7 @@ function roundClosed(state: PokerState): boolean {
   return actors.every((s) => state.actedSeatIds.includes(s) && currentBet(state, s) === state.betToMatch);
 }
 
-// ── move handlers (operate on the already-cloned state `state`) ──────────────
+// move handlers (operate on the already-cloned state `state`)
 
 function handleFold(state: PokerState, seatId: string, events: GameEvent[]): MoveResult<PokerState, PokerMove> {
   state.foldedSeatIds.push(seatId);
@@ -353,7 +351,7 @@ function closeOrContinue(state: PokerState, events: GameEvent[]): MoveResult<Pok
   return { ok: true, state, events };
 }
 
-// ── street / hand progression ───────────────────────────────────────────────
+// street / hand progression
 
 function nextStreetOf(street: PokerStreet): PokerStreet {
   return street === "preflop" ? "flop" : street === "flop" ? "turn" : "river";
@@ -503,7 +501,7 @@ function dealNewHand(state: PokerState, events: GameEvent[]): void {
   startPreflop(state, events);
 }
 
-// ── showdown / hand end ─────────────────────────────────────────────────────
+// showdown / hand end
 
 /**
  * Layer `committedTotal` into main + side pots. Folded seats' chips count toward pot
@@ -675,7 +673,7 @@ function finishHandCommon(state: PokerState, events: GameEvent[]): void {
   state.currentSeatId = humanSeat;
 }
 
-// ── legal-move enumeration ────────────────────────────────────────────────────
+// legal-move enumeration
 
 function legalMovesFor(state: PokerState, seatId: string): PokerMove[] {
   if (state.status === "hand_over") {
@@ -704,7 +702,7 @@ function legalMovesFor(state: PokerState, seatId: string): PokerMove[] {
   return moves;
 }
 
-// ── prompt + view builders ────────────────────────────────────────────────────
+// prompt + view builders
 
 function communitySummary(state: PokerState): string {
   return state.community.length ? state.community.map(cardShort).join(" ") : "(no community cards yet)";
@@ -834,7 +832,7 @@ function buildParticipantSummary(state: PokerState, seatId: string): string {
   return lines.join("\n");
 }
 
-// ── the engine object ──────────────────────────────────────────────────────────
+// the engine object
 
 export const pokerEngine: TurnGameEngine<PokerState, PokerMove, PokerConfig, PokerPublicView> = {
   gameType: "poker",

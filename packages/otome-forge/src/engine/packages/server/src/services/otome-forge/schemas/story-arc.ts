@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the `${R}:arc:<n>` document (story arcs, #1980): a long-term plan for a run of main chapters.
-// ──────────────────────────────────────────────
+// Otome Hearth: the `${R}:arc:<n>` document (story arcs, #1980): a long-term plan for a run of main chapters.
 // One document per arc, read only by the arc path and storyView, never sent raw. The hidden story lives here (goal, the
 // big event, the reveal schedule, the antagonist), so only toArcView may describe it, and only with the few fields a
 // player may see. Outside the story, only Tarot night's roadAhead (S/minigames/tarot.ts) reads it: the covering arc's
@@ -13,6 +11,7 @@
 // normalizeArcPlan stamps `from + index - 1`. Off-by-one in a twelve-chapter schedule is the likeliest structural
 // failure, and this removes it. The prompt asks for one short sentence per purpose; a longer one is kept, not refused.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   ArcJudgment,
   LiId,
@@ -20,7 +19,8 @@ import type {
   StoryArcView,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 export type { StoryArc, StoryArcView };
-import { isRecord, readFields, validItems } from "./common.js";
+import { readFields, validItems } from "./common.js";
+import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 
 /** The chapters a story arc covers, and a breathing arc's. */
 export const ARC_LENGTH_MIN = 8;
@@ -36,7 +36,7 @@ export const ARC_PURPOSE_WORDS = 20;
  */
 const PURPOSE = 1200;
 
-/** The three ways a player may ask for the next arc (S/story/arcs #1983 M2). */
+/** The three ways a player may ask for the next arc (S/story/arcs #1983). */
 export const ARC_CHOICES = ["continue", "breathe", "newcomer"] as const;
 
 /** How many arcs a run may hold (each is 8–12 chapters, so this is far beyond any played story). */
@@ -47,6 +47,8 @@ export const JUDGMENT_QUESTION = 300;
 export const JUDGMENT_ANSWER = 160;
 
 const text = (max = 600) => z.string().max(max);
+/** The longest an arc's directions are kept: one or two short sentences, cut here when a reply runs on. */
+const DIRECTIONS_MAX = 400;
 
 /**
  * An arc's judgment (#2047), or undefined when it breaks a rule: a question, 2–4 distinct answers, and at least one
@@ -75,6 +77,7 @@ function judgmentOf(
 const PlanEntrySchema: ZodType<StoryArc["plan"][number]> = z.object({
   n: z.number().int().min(1),
   purpose: text(PURPOSE),
+  appearances: z.array(text(120)).max(LIS_MAX).optional(),
 });
 
 const RevealSchema: ZodType<StoryArc["reveals"][number]> = z.object({
@@ -103,6 +106,7 @@ export function normalizeArc(data: unknown): StoryArc | null {
       label: text(200),
       theme: text(400),
       goal: text(600),
+      directions: text(DIRECTIONS_MAX).optional(),
       from: z.number().int().min(1),
       endsAt: z.number().int().min(1),
       plan: (value) => validItems(PlanEntrySchema, value, ARC_LENGTH_MAX),
@@ -168,30 +172,18 @@ export function normalizeArc(data: unknown): StoryArc | null {
   return arc;
 }
 
-export interface ArcPlanReply {
-  kind: "story" | "breathing";
-  label: string;
-  theme: string;
-  goal: string;
-  /** One short sentence each, in play order; the server stamps the chapter numbers. */
-  chapters: string[];
-  /** How the arc ends, as one short sentence, and its 1-based position in `chapters` (0: the last). */
-  endsWith: { what: string; chapter?: number | null };
-  /** A piece or the truth, with the 1-based position of the chapter that reveals it. */
-  reveals: Array<{ chapter: number; kind: "piece" | "truth"; li?: string | null; what: string }>;
-  antagonist: { name: string; want: string; whyNow: string } | null;
-  /** When a newcomer arrives, the one sentence naming the scene they are met in. */
-  newcomer?: { how: string } | null;
-  /** #2047, optional: a question the protagonist may answer wrong, its 2–4 answers, and the 1-based chapters it fits. */
-  judgment?: { question: string; answers: string[]; chapters: number[] } | null;
-}
-
 export const ArcPlanSchema = z.object({
   kind: z.enum(["story", "breathing"]),
   label: text(200).min(1),
   theme: text(400),
   goal: text(600).min(1),
+  // No length limit here, so a long one never refuses the arc: normalizeArcPlan cuts it.
+  directions: z.string().nullish(),
   chapters: z.array(text(PURPOSE).min(1)).min(1).max(24),
+  appearances: z
+    .array(z.object({ chapter: z.number().int(), li: text(120) }))
+    .max(ARC_LENGTH_MAX * LIS_MAX)
+    .nullish(),
   endsWith: z.object({ what: text(600), chapter: z.number().int().nullable().optional() }).nullable(),
   reveals: z
     .array(
@@ -224,7 +216,9 @@ export interface ArcPlanContext {
   revealed: ReadonlySet<string>;
   /** The truth was already told: a new arc schedules no truth. */
   truthTold: boolean;
-  /** The newcomer this arc brings in (#1983 M3), when the player asked for one. */
+  /** True when the world has no central mystery: drop any stray reveals from a story arc without validating them. */
+  noReveals?: boolean;
+  /** The newcomer this arc brings in (#1983), when the player asked for one. */
   newcomer?: { id: LiId; how?: string } | null;
   /** How the player asked for this arc. */
   choice?: StoryArc["choice"]["kind"];
@@ -238,7 +232,9 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
   // The player's choice decides the kind: breathing room is a breathing arc whatever the model wrote, and the story
   // going on (or someone new) is a story arc.
   const kind = context.choice === "breathe" ? "breathing" : context.choice ? "story" : reply.kind;
-  const chapters = reply.chapters.map((purpose) => purpose.trim()).filter(Boolean);
+  const chapters = reply.chapters.map((purpose) => purpose.trim());
+  const blank = chapters.indexOf("");
+  if (blank !== -1) return `chapter ${blank + 1} needs a purpose`;
   const count = chapters.length;
   const [min, max] =
     kind === "breathing" ? [BREATHING_LENGTH_MIN, BREATHING_LENGTH_MAX] : [ARC_LENGTH_MIN, ARC_LENGTH_MAX];
@@ -247,8 +243,16 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
   if (!reply.label.trim()) return "the arc needs a short label the player will see";
   const from = context.from;
 
-  const plan = chapters.map((purpose, index) => ({ n: from + index, purpose }));
+  const plan: StoryArc["plan"] = chapters.map((purpose, index) => ({ n: from + index, purpose }));
+  for (const { chapter, li } of reply.appearances ?? []) {
+    const entry = plan[chapter - 1];
+    if (!entry) return `appearance in chapter ${chapter} is outside this arc. Use a chapter from 1 to ${count}`;
+    const id = context.resolveLi(li);
+    if (!id || entry.appearances?.includes(id)) continue;
+    (entry.appearances ??= []).push(id);
+  }
 
+  const directions = (reply.directions ?? "").trim().slice(0, DIRECTIONS_MAX);
   const how = (reply.newcomer?.how ?? "").trim();
   if (context.newcomer && !how) return "say how the newcomer meets the protagonist, in one sentence (newcomer.how)";
   if (kind === "breathing") {
@@ -261,6 +265,7 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
       label: reply.label.trim(),
       theme: reply.theme.trim(),
       goal: reply.goal.trim(),
+      ...(directions ? { directions } : {}),
       from,
       endsAt,
       plan,
@@ -285,26 +290,28 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
   const seenChapters = new Set<number>();
   const scheduled = new Set<LiId>();
   let sawTruth = false;
-  for (const reveal of [...(reply.reveals ?? [])].sort((a, b) => a.chapter - b.chapter)) {
-    const n = from + reveal.chapter - 1;
-    if (reveal.chapter > count)
-      return `a reveal is scheduled past the arc's last chapter (in chapter ${reveal.chapter})`;
-    if (reveal.kind === "truth") {
-      if (context.truthTold || sawTruth) continue;
+  if (!context.noReveals) {
+    for (const reveal of [...(reply.reveals ?? [])].sort((a, b) => a.chapter - b.chapter)) {
+      const n = from + reveal.chapter - 1;
+      if (reveal.chapter > count)
+        return `a reveal is scheduled past the arc's last chapter (in chapter ${reveal.chapter})`;
+      if (reveal.kind === "truth") {
+        if (context.truthTold || sawTruth) continue;
+        if (seenChapters.has(n)) return `chapter ${n} is scheduled to reveal twice; one reveal per chapter`;
+        seenChapters.add(n);
+        sawTruth = true;
+        reveals.push({ n, kind: "truth", what: reveal.what.trim() });
+        continue;
+      }
+      const li = context.resolveLi(reveal.li);
+      if (!li) return `a piece reveal must name one of the cast (got ${JSON.stringify(reveal.li ?? null)})`;
+      // A love interest holds one piece: told before, or already scheduled earlier in this arc, it is said once.
+      if (context.revealed.has(li) || scheduled.has(li)) continue;
       if (seenChapters.has(n)) return `chapter ${n} is scheduled to reveal twice; one reveal per chapter`;
       seenChapters.add(n);
-      sawTruth = true;
-      reveals.push({ n, kind: "truth", what: reveal.what.trim() });
-      continue;
+      scheduled.add(li);
+      reveals.push({ n, kind: "piece", li, what: reveal.what.trim() });
     }
-    const li = context.resolveLi(reveal.li);
-    if (!li) return `a piece reveal must name one of the cast (got ${JSON.stringify(reveal.li ?? null)})`;
-    // A love interest holds one piece: told before, or already scheduled earlier in this arc, it is said once.
-    if (context.revealed.has(li) || scheduled.has(li)) continue;
-    if (seenChapters.has(n)) return `chapter ${n} is scheduled to reveal twice; one reveal per chapter`;
-    seenChapters.add(n);
-    scheduled.add(li);
-    reveals.push({ n, kind: "piece", li, what: reveal.what.trim() });
   }
   // The truth comes after every piece this arc schedules, and the arc ends with it when it reveals it at all.
   const truthAt = reveals.find((reveal) => reveal.kind === "truth")?.n;
@@ -321,6 +328,7 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
     label: reply.label.trim(),
     theme: reply.theme.trim(),
     goal: reply.goal.trim(),
+    ...(directions ? { directions } : {}),
     from,
     endsAt,
     plan,

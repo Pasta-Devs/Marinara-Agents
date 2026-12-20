@@ -1,15 +1,15 @@
-// Per-creator messaging group, moved out of components/slurp/SlurpBackstageWorkflow.tsx in
-// Slice 10. It drives Messages hooks and the Economy price mutation, so Messages owns it.
+// Per-creator messaging group. It drives Messages hooks and the Economy price mutation, so
+// Messages owns it.
 
 import { Field, NumberSetting, SettingsGroup, Toggle } from "../../modules/settings/SlpSettingsControls";
 import { errorMessage } from "../../modules/settings/slp-backstage-format";
 import { useSetSlurpCreatorPrice } from "../economy/slp-economy-contract";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { SlurpCreatorMessaging } from "./slp-messages-contract";
 import { useSetSlurpCreatorMessaging, useSlurpCreatorMessagingSettings } from "./slp-messages-hooks";
 import { toast } from "sonner";
 import { Spinner } from "../../../components/ui/Spinner";
+import { Select } from "../../../components/ui/Select";
 
 export function CreatorMessagingGroup({
   creatorId,
@@ -58,23 +58,19 @@ export function CreatorMessagingGroup({
         </div>
       )}
       <Field label={t("ui.slurp.settings.creators.dmPolicy")} detail={t("ui.slurp.settings.creators.dmPolicyDetail")}>
-        <select
+        <Select
+          label={t("ui.slurp.settings.creators.dmPolicy")}
           value={messaging.dmPolicy}
           disabled={busy}
-          onChange={(event) =>
-            patch({
-              creatorAccountId: creatorId,
-              personaId,
-              dmPolicy: event.target.value as SlurpCreatorMessaging["dmPolicy"],
-            })
-          }
+          onChange={(dmPolicy) => patch({ creatorAccountId: creatorId, personaId, dmPolicy })}
           className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--slurp-canvas,var(--background))] px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--noodle-accent)] disabled:opacity-50 sm:text-sm"
-        >
-          <option value="open">{t("ui.slurp.settings.creators.dmPolicyOpen")}</option>
-          <option value="subscribers">{t("ui.slurp.settings.creators.dmPolicySubscribers")}</option>
-          <option value="paid">{t("ui.slurp.settings.creators.dmPolicyPaid")}</option>
-          <option value="closed">{t("ui.slurp.settings.creators.dmPolicyClosed")}</option>
-        </select>
+          options={[
+            { value: "open", label: t("ui.slurp.settings.creators.dmPolicyOpen") },
+            { value: "subscribers", label: t("ui.slurp.settings.creators.dmPolicySubscribers") },
+            { value: "paid", label: t("ui.slurp.settings.creators.dmPolicyPaid") },
+            { value: "closed", label: t("ui.slurp.settings.creators.dmPolicyClosed") },
+          ]}
+        />
       </Field>
       {messaging.dmPolicy === "paid" && (
         <Field

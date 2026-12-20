@@ -562,15 +562,9 @@ export const ltmEvidenceUnitExtractionResponseSchema = z
   })
   .strict();
 
-export const ltmPendingDraftsCountResponseSchema = z.object({
-  count: z.number(),
-});
 export type LtmDraftStatus = z.infer<typeof ltmDraftStatusSchema>;
-export type LtmDraftApplyState = z.infer<typeof ltmDraftApplyStateSchema>;
-export type LtmDraftIndexRebuildStatus = z.infer<typeof ltmDraftIndexRebuildStatusSchema>;
 export type LtmDraftRisk = z.infer<typeof ltmDraftRiskSchema>;
 export type LtmDraftSource = z.infer<typeof ltmDraftSourceSchema>;
-export type LtmDraftNoteInput = z.infer<typeof ltmDraftNoteInputSchema>;
 export type LtmDraftMutation = z.infer<typeof ltmDraftMutationSchema>;
 export type LtmExtractionDraft = z.infer<typeof ltmExtractionDraftSchema>;
 export type LtmExtractionDropReason = z.infer<typeof ltmExtractionDropReasonSchema>;
@@ -578,27 +572,19 @@ export type LtmExtractionRecoveryHint = z.infer<typeof ltmExtractionRecoveryHint
 export type LtmExtractionDroppedCandidate = z.infer<typeof ltmExtractionDroppedCandidateSchema>;
 export type LtmRejectedSuggestion = z.infer<typeof ltmRejectedSuggestionSchema>;
 export type LtmResolveSubjectIdentityResponse = z.infer<typeof ltmResolveSubjectIdentityResponseSchema>;
-export type LtmExtractionOutcomeState = z.infer<typeof ltmExtractionOutcomeStateSchema>;
 export type LtmExtractionOutcome = z.infer<typeof ltmExtractionOutcomeSchema>;
 export type LtmExtractionResponse = z.infer<typeof ltmExtractionResponseSchema>;
 export type LtmExtractionDiagnostic = z.infer<typeof ltmExtractionDiagnosticSchema>;
 export type LtmExtractionAccounting = z.infer<typeof ltmExtractionAccountingSchema>;
 export type LtmDraftFreshness = z.infer<typeof ltmDraftFreshnessSchema>;
 export type LtmDraftBlockReason = z.infer<typeof ltmDraftBlockReasonSchema>;
-export type LtmMutationDisposition = z.infer<typeof ltmMutationDispositionSchema>;
-export type LtmDraftReviewChange = z.infer<typeof ltmDraftReviewChangeSchema>;
 export type LtmDraftReviewMutation = z.infer<typeof ltmDraftReviewMutationSchema>;
 export type LtmDraftReviewTarget = z.infer<typeof ltmDraftReviewTargetSchema>;
 export type LtmDraftReviewDraft = z.infer<typeof ltmDraftReviewDraftSchema>;
 export type LtmDraftReviewSource = z.infer<typeof ltmDraftReviewSourceSchema>;
 export type LtmDraftReviewResponse = z.infer<typeof ltmDraftReviewResponseSchema>;
-export type LtmDraftPreflightRequest = z.infer<typeof ltmDraftPreflightRequestSchema>;
-export type LtmDraftPreflightBlocker = z.infer<typeof ltmDraftPreflightBlockerSchema>;
-export type LtmDraftPreflightRow = z.infer<typeof ltmDraftPreflightRowSchema>;
 export type LtmDraftPreflightResponse = z.infer<typeof ltmDraftPreflightResponseSchema>;
 export type LtmRejectedSuggestionsResponse = z.infer<typeof ltmRejectedSuggestionsResponseSchema>;
 export type LtmRejectedSuggestionsClearResponse = z.infer<typeof ltmRejectedSuggestionsClearResponseSchema>;
-export type LtmExtractSourceNoteRequest = z.infer<typeof ltmExtractSourceNoteRequestSchema>;
 export type LtmExtractSourceNoteResponse = z.infer<typeof ltmExtractSourceNoteResponseSchema>;
 export type LtmEvidenceUnitExtractionResponse = z.infer<typeof ltmEvidenceUnitExtractionResponseSchema>;
-export type LtmPendingDraftsCountResponse = z.infer<typeof ltmPendingDraftsCountResponseSchema>;

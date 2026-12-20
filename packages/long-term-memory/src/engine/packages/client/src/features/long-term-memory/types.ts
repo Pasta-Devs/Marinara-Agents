@@ -84,6 +84,12 @@ export type LongTermMemoryDestinationProps = {
   onOpenVault?: () => void;
   onOpenSources?: (source?: SourceTab, sourceNoteId?: string) => boolean | Promise<boolean>;
   onOpenReview?: (sourceNoteId?: string) => void;
+  /** Pending drafts right now, without sources that only have dropped memories; Sources offers Open Review only while there are any. */
+  pendingDraftCount?: number;
+  /** When that count was fetched, so Sources can tell a zero from before an import. */
+  pendingDraftCountedAt?: number;
+  /** Opens Memory Settings on the Extraction tab with the extraction model choice focused. */
+  onOpenExtractionSettings?: () => void;
   /** Opens Professor Mari's setup; passed only until setup is done, so the empty Vault offers it. */
   onOpenSetup?: () => void;
   /** Reopens Mari's setup from Troubleshooting. */

@@ -1,16 +1,13 @@
 name: Otome Forge Package Browser
 
+# "Otome Hearth browser" is a required check, so this workflow runs on every pull request: under a `paths` filter, a
+# pull request that changes no Otome Hearth file would wait for a check that never reports. The changes job runs the
+# shards only when the pull request changes a path it lists.
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
-    paths:
-      - ".github/workflows/otome-forge-browser.yml"
-      - "artifacts/otome-forge-*.zip"
-      - "packages/otome-forge/**"
-      - "scripts/typecheck-packages.mjs"
-      - "sources/forge-kit/**"
-      - "tests/otome-forge-*"
-      - "tests/package-otome-forge*.e2e.ts"
+    # Closing or merging a pull request starts a run whose jobs are skipped, and the concurrency group cancels the run
+    # still in progress. Pull requests often merge before the suite finishes, and no one reads it after that.
+    types: [opened, reopened, synchronize, ready_for_review, closed]
 
 concurrency:
   group: otome-forge-browser-pr-${{ github.event.pull_request.number }}
@@ -20,13 +17,58 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Otome Hearth changes
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      run: ${{ steps.files.outputs.run }}
+    steps:
+      - name: Find Otome Hearth changes
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # A rename lists its old path too: moving a file out of Otome Hearth changes it.
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          run=false
+          # GitHub lists at most 3,000 files of a pull request; past that, an Otome Hearth file may be missing here.
+          if [ "$(grep -c '' <<<"$files")" -ge 3000 ]; then
+            echo "The list of changed files may be cut short; the suite runs."
+            run=true
+          else
+            while IFS= read -r file; do
+              case "$file" in
+                .github/workflows/otome-forge-browser.yml | artifacts/otome-forge-*.zip | packages/otome-forge/* | \
+                  scripts/catalog-incomplete.mjs | scripts/install-package-browser-fixture.mjs | \
+                  scripts/run-package-browser-tests.mjs | scripts/start-package-browser-servers.mjs | \
+                  scripts/typecheck-packages.mjs | sources/forge-kit/* | \
+                  tests/otome-forge-* | tests/package-browser-warmup.ts | tests/package-otome-forge*.e2e.ts | \
+                  tests/playwright.package.config.ts)
+                  echo "$file changed; the suite runs."
+                  run=true
+                  break
+                  ;;
+              esac
+            done <<<"$files"
+          fi
+          echo "run=$run" >>"$GITHUB_OUTPUT"
+
   otome-forge-browser:
-    # One job per browser project: together they run ~85 minutes of tests, past one job's limit.
-    name: Otome Forge package browser (${{ matrix.project }})
+    # Two shards per browser project: one project's tests alone reached the 60-minute limit (#2596).
+    name: Otome Forge package browser (${{ matrix.project }}, ${{ matrix.shard }}/2)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     strategy:
       fail-fast: false
       matrix:
         project: [desktop-chromium, mobile-chromium]
+        shard: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -34,7 +76,9 @@ jobs:
       - name: Checkout Marinara Agents
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Old commits hold every zip ever committed: fetch their history, and only the files this job reads.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Checkout Marinara Engine staging
@@ -52,7 +96,7 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -66,14 +110,16 @@ jobs:
           ONNXRUNTIME_NODE_INSTALL: skip
         run: pnpm --dir engine install --frozen-lockfile
 
-      # The package server types its runtime host from @marinara-engine/shared, and the real-server visit loads the
-      # Engine server; both read the built shared package (dist/ is not committed), as the LTM and Noodle suites do.
+      # The package server types its runtime host from @marinara-engine/shared, so the typecheck reads the built shared
+      # package (dist/ is not committed). The suite's runner builds it itself before it starts the Engine.
       - name: Build Engine shared package
+        if: matrix.project == 'desktop-chromium' && matrix.shard == 2
         run: pnpm --dir engine --filter @marinara-engine/shared build
 
       # The strict run checks the package against the Engine's own dependency types, so it needs this Engine checkout;
-      # Pull Request Checks has none and runs only the name check.
+      # Pull Request Checks has none and runs only the name check. Every shard has the same input, so one runs it.
       - name: Typecheck Otome Forge strictly
+        if: matrix.project == 'desktop-chromium' && matrix.shard == 2
         env:
           MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
         run: node scripts/typecheck-packages.mjs otome-forge
@@ -82,18 +128,19 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # The suite runs the committed build (client.js, server.mjs): CI has no rebuild step, so what is tested is what
-      # ships. Package routes are stubbed per test except the real-server visit.
+      # ships. Package routes are stubbed per test except the real-server visit. Only the shard's project's Engine runs.
       - name: Run Otome Forge browser suite
         env:
+          MARINARA_BROWSER_PROJECT: ${{ matrix.project }}
           MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
           # Until release 1 the package is uncatalogued, then staging-only (the preview overlay).
           MARINARA_CATALOG_INCLUDE_INCOMPLETE: "1"
-        run: npm run test:browser:otome-forge -- --project ${{ matrix.project }}
+        run: npm run test:browser:otome-forge -- --project ${{ matrix.project }} --shard ${{ matrix.shard }}/2
 
       # The same real-server visit with Gacha Forge installed beside it: its unprefixed `index` document must not
       # break Otome Forge's.
       - name: Open Otome Forge beside Gacha Forge
-        if: matrix.project == 'desktop-chromium'
+        if: matrix.project == 'desktop-chromium' && matrix.shard == 1
         env:
           MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
           MARINARA_PACKAGE_IDS: gacha-forge
@@ -104,7 +151,19 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: otome-forge-browser-proof-${{ matrix.project }}-${{ github.run_attempt }}
+          name: otome-forge-browser-proof-${{ matrix.project }}-${{ matrix.shard }}-${{ github.run_attempt }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # The check the staging ruleset requires. Skipped shards pass it; a failed or cancelled job fails it. always() makes
+  # it report from a cancelled run too, where a skipped check would pass.
+  otome-hearth-browser:
+    name: Otome Hearth browser
+    needs: [changes, otome-forge-browser]
+    if: always() && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

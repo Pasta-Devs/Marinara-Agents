@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: logging the final prompt sent to the provider
-// ──────────────────────────────────────────────
+// Otome Hearth: logging the final prompt sent to the provider
 // Called after context fitting, right before the provider call. In debug mode (the UI's debugMode or DEBUG_AGENTS)
 // the kit logs the messages at info through debugOverride, otherwise only at the debug level. Each `redact` string is
 // replaced first, so care lines never reach Otome's logs.

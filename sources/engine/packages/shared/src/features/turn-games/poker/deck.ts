@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Poker — standard 52-card deck
-// ──────────────────────────────────────────────
 
 /** A suit letter: clubs, diamonds, hearts, spades. */
 export type Suit = "c" | "d" | "h" | "s";

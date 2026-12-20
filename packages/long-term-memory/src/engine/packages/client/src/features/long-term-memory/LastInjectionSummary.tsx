@@ -305,7 +305,7 @@ export function LastInjectionSummary({
   reading = false,
   readingSummaries = false,
   compact = false,
-  // D27 uses initial-load state for the title, so a retry needs its own in-flight
+  // The title uses initial-load state, so a retry needs its own in-flight
   // guard: without it, a cached-data refetch could be restarted by repeated clicks.
   retryPending = false,
 }: {

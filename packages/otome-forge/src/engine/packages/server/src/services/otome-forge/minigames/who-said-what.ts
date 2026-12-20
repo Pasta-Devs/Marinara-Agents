@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Who said what? (#2041). While a scene is written, the player may guess which love interest said a line
+// Otome Hearth: Who said what? (#2041). While a scene is written, the player may guess which love interest said a line
 // from the story already read. No model call, no write, nothing rewarded or recorded: the client keeps the round's
 // right or wrong on screen only.
-// ──────────────────────────────────────────────
 // Lines come only from what the player read along the path they played: the first-play canon (S/story/canon.ts
 // canonicalSegments: picked options and their branches, the stances taken and the ending reached; never an option not
 // taken) of every completed chapter (completedChapters: never the prologue, an extra story or a chapter still being
@@ -14,7 +12,7 @@
 // recognize are skipped, long ones cut with an ellipsis, and each is asked once (one two of them both said, never).
 // The choices are the love interests with a line, in cast order; with fewer than two, or too few lines, there is no
 // game. The batch draws a random line from a random love interest each time, so a quiet one still comes up.
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import type {
   LiId,
   Segment,
@@ -22,7 +20,7 @@ import type {
   WhoSaidWhatView,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound } from "../http.js";
 import { readRun } from "../schemas/state.js";
 import type { OtomeStore } from "../store.js";
 import { canonicalSegments, completedChapters, readBeat } from "../story/canon.js";
@@ -105,7 +103,7 @@ export async function whoSaidWhat(
 ): Promise<WhoSaidWhatView> {
   const { store } = deps;
   const run = await readRun(store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const protagonist = run.player.name;
   const chapters = (await completedChapters(store, runId, run.state)).filter(({ chapter }) => !chapter.hisSide);
   const canon = await Promise.all(

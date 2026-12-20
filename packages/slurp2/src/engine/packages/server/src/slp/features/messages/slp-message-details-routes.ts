@@ -1,10 +1,10 @@
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slpMessageDetailsSchema } from "../../../../../shared/src/slp/slp-message-details.js";
 import type { SlpMessagesContext } from "./slp-messages-context.js";
 import { SLURP_SUPPORT_ACCOUNT_ID } from "../../../../../shared/src/slp/slp-support.js";
 
-export async function slpMessageDetailsRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpMessageDetailsRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { messages, slurp, requireViewer, ownsCreator } = messaging;
   app.patch("/messages/threads/:threadId/details", async (req, reply) => {
     const parsed = slpMessageDetailsSchema.extend({ personaId: z.string().trim().min(1) }).safeParse(req.body);

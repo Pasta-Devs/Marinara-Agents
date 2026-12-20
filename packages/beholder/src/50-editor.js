@@ -1,4 +1,4 @@
-// ── Slot editor + locks ──────────────────────────────────────────────────────
+// Slot editor + locks
 // Clicking a slot card opens the extension's editor over it. Apply writes the
 // change back to the agent run that holds the chat's physical state, so the edit
 // is not merely cosmetic: the next turn's prompt is built from that same record,
@@ -76,11 +76,11 @@ BH.editor = {
     const onClick = (event) => {
       const target = event.target;
       if (!target || target.isConnected === false) return;
-      if (target.closest?.(".bh-editor, .bh-slot-card")) return;
+      if (target.closest?.(".bh-editor, .bh-slot-card") || BH.inHostLayer(target)) return;
       this.close();
     };
     const onKeydown = (event) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || BH.inHostLayer(event.target)) return;
       event.stopPropagation();
       this.close();
     };
@@ -131,6 +131,7 @@ BH.editor = {
         <button class="bh-btn bhe-cancel">Cancel</button>
         <button class="bh-btn bh-btn-primary bh-editor-apply"><i class="fa-solid fa-check"></i> Apply</button>
       </div>`;
+    BH.hostControls(editor);
 
     // Appended to the panel, not the document: .bh-editor is position:absolute and is
     // designed to be placed against the panel's own box. On the body it was laid out
@@ -211,7 +212,7 @@ BH.editor = {
     // Close on an outside click, but not on the click that opened it.
     setTimeout(() => {
       const onOutside = (event) => {
-        if (event.target.closest(".bh-editor") || event.target.closest(".bh-slot-card")) return;
+        if (event.target.closest(".bh-editor, .bh-slot-card") || BH.inHostLayer(event.target)) return;
         document.removeEventListener("click", onOutside);
         this.close();
       };
@@ -220,7 +221,7 @@ BH.editor = {
   },
 };
 
-// ── Locks ────────────────────────────────────────────────────────────────────
+// Locks
 // Per chat, per character+slot. A lock is a promise that the slot keeps the value
 // the operator set, so it has to be enforced rather than merely drawn: the extractor
 // does not read locks, and would happily overwrite a locked slot on the next turn.

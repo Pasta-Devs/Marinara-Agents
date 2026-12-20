@@ -1,4 +1,3 @@
-import { readdir, readFile } from "node:fs/promises";
 import { z } from "zod";
 import {
   ltmIndexStateSchema,
@@ -6,6 +5,7 @@ import {
   type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { readJsonFile, writeJsonAtomic } from "./atomic-json.js";
+import { readFolder, readText } from "./package-files.js";
 import { quarantineLtmIndexArtifact } from "./index-quarantine.js";
 import { nowIso } from "../ltm-utils.js";
 import { getLongTermMemoryDirectories, LTM_VAULT_FOLDERS, safeJoin } from "./paths.js";
@@ -72,11 +72,11 @@ export async function rebuildLtmNoteSummary(root: string) {
   const summary = emptySummary();
   const dirs = getLongTermMemoryDirectories(root);
   for (const folder of LTM_VAULT_FOLDERS) {
-    for (const entry of await readdir(safeJoin(dirs.vault, folder), { withFileTypes: true })) {
+    for (const entry of await readFolder(safeJoin(dirs.vault, folder))) {
       if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
       // Operational read failures stay terminal; only a note that is present
       // but malformed is skipped, so the summary never silently undercounts.
-      const raw = await readFile(safeJoin(dirs.vault, `${folder}/${entry.name}`), "utf8");
+      const raw = await readText(safeJoin(dirs.vault, `${folder}/${entry.name}`));
       let note: LtmNote;
       try {
         note = parseStoredLtmNote(JSON.parse(raw));
@@ -156,7 +156,7 @@ async function readOrRecover(root: string) {
 export async function readLtmIndexState(root: string) {
   try {
     return await readDisk(root);
-  } catch (error) {
+  } catch {
     return withKeyedLock(locks, root, () => readOrRecover(root));
   }
 }

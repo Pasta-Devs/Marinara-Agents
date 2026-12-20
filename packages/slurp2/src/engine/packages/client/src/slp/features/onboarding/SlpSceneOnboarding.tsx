@@ -1,4 +1,4 @@
-// The role-play Creator sign-up (overnight plan item 7, staged in onboarding pass 3): the player
+// The role-play Creator sign-up: the player
 // casts themselves in a part, then plays the scene while a phone beside the chat shows the page
 // building up chapter by chapter, until the page goes live. "Go live" is always there; the old
 // wizard stays one tap away as "Quick setup".
@@ -57,7 +57,7 @@ export function SlpSceneOnboarding({
   onQuickSetup: () => void;
   onFinished: () => void;
   onSeeFeed: () => void;
-  /** R6: update a Creator already on Slurp. The scene starts at once; leaving it is `onBack`. */
+  /** Update a Creator already on Slurp. The scene starts at once; leaving it is `onBack`. */
   existing?: SlpSceneSetup;
 }) {
   const [setup, setSetup] = useState<SlpSceneSetup | null>(existing ?? null);
@@ -404,7 +404,7 @@ function SceneStage({
   const phone = useSlpMediaQuery("(max-width: 639px)");
   const [missingNote, setMissingNote] = useState("");
   const liveRef = useRef<HTMLDivElement | null>(null);
-  // Closing the dialog after the photo shoot still finishes the page (step 10 answer): limits line,
+  // Closing the dialog after the photo shoot still finishes the page: limits line,
   // first post, kept chat and the first run marked done. No half-registered Creators.
   const latest = useRef({ model, onFinished });
   latest.current = { model, onFinished };

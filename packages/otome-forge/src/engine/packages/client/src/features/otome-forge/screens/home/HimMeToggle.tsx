@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: who stands on Home, the love interest (by name, whatever their pronouns) or the player ("Me"). Two
+// Otome Hearth: who stands on Home, the love interest (by name, whatever their pronouns) or the player ("Me"). Two
 // native radios, so the arrow keys move between them. The whole name shows and an ellipsis cuts one too long: a first
 // word may be a title ("Lord", "Dr."), never their name.
-// ──────────────────────────────────────────────
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { HomeShow } from "../../shared/api-types";
@@ -20,7 +18,7 @@ export function HimMeToggle({ name, show, onChange }: HimMeToggleProps) {
   const { t } = useTranslation();
   const group = useId();
   return (
-    <fieldset className="of-himme of-glass">
+    <fieldset className="of-himme of-glass" data-of-guide="him-me">
       <legend className="of-visually-hidden">{t("ui.otomeForge.home.showLabel")}</legend>
       {SIDES.map((side) => (
         <label

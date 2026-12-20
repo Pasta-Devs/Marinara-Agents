@@ -1,4 +1,3 @@
-import { and, like, or } from "../../../db/file-query.js";
 import { credit, slurpWalletKey, SlurpWallet } from "../../modules/economy/slp-wallet.js";
 import { createSlurpEventsStorage } from "../notifications/slp-notification-storage.js";
 import { createSlurpPopulationStorage } from "../audience/slp-audience-storage-funnel.js";
@@ -18,33 +17,8 @@ import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createEconomyStorage3(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, compensate, writeWallet, restoreWallet, enqueueFinancial, writeEarnings, getWalletNow } =
+    context;
   const storage = {
     /**
      * Notify the operator that money arrived.
@@ -72,7 +46,7 @@ export function createEconomyStorage3(context: SlurpStorageContext) {
                 : reason === "commission"
                   ? "commission_accepted"
                   : "unlock";
-      // A weekly renewal is not a new subscriber; Activity says "renewed" (R1-096).
+      // A weekly renewal is not a new subscriber; Activity says "renewed".
       await this.recordCreatorEvent(creatorAccountId, kind, {
         amount,
         actorLabel,

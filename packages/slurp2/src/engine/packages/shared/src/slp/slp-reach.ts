@@ -2,7 +2,7 @@
  * Synthetic platform reach: the numbers that make Slurp read as a platform rather than a demo.
  *
  * Pure by design. Nothing here touches the DB, so the curves can be unit-tested without an Engine
- * checkout — the same reason `slurp-wallet.ts` and `slurp-prices.ts` stand alone.
+ * checkout — the same reason `slp-wallet.ts` and `slp-prices.ts` stand alone.
  *
  * Slurp's real background cast is twelve accounts, so every count derived from real interaction
  * rows is tiny, and a creator with four followers cannot feel like a creator. Reach fills the gap
@@ -24,7 +24,7 @@
  *    quiet and losing subscribers. Real followers come from the funnel, and people leave it.
  *
  * Reach is presentation only. It never reaches the wallet, the ledger, a payout, or a subscriber
- * list. See `slurp-wallet.ts` for the numbers that must stay exact.
+ * list. See `slp-wallet.ts` for the numbers that must stay exact.
  */
 
 import { slurpWorldNow } from "./slp-world-clock.js";
@@ -123,7 +123,7 @@ function viralFollowerRush(accountId: string, createdAt: string, ceiling: number
 }
 
 /**
- * How many subscribers a creator appears to have (0.3.7). Each real paying fan stands for
+ * How many subscribers a creator appears to have. Each real paying fan stands for
  * `crowdWeight` people, like the earnings they bring; a player's own subscription counts once.
  */
 export const slurpShownSubscribers = (fans: number, players: number, crowdWeight: number): number =>

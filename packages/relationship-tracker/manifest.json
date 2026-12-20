@@ -10,7 +10,7 @@
   },
   "id": "relationship-tracker",
   "name": "Relationship Tracker",
-  "version": "0.7.3",
+  "version": "0.9.1",
   "description": "Tracks how the characters and your persona feel about each other. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
   "engine": {
     "min": "2.4.4",
@@ -38,13 +38,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "c73cb24e40b621c68d87c9cd0ac16ef453bf2da98425a281a4be6c0d710ae684",
-      "bytes": 12645
+      "sha256": "7c5c1abc7c2dcfd4b49ad6dd973713161a7d373c51faa15b0d35e245bac7c3e1",
+      "bytes": 11608
     },
     {
       "path": "state.mjs",
-      "sha256": "93f1ce48d4da35c94dc3050e89a7b4a03cda830c48a6496cbc52a5c6707fa019",
-      "bytes": 30791
+      "sha256": "a5e6c20bc20e9ebb05d0fbada419ad94a949d43443fcd9c5c95250fae2a3f199",
+      "bytes": 29725
     },
     {
       "path": "prompt.mjs",
@@ -53,8 +53,8 @@
     },
     {
       "path": "tracking.mjs",
-      "sha256": "b1dff8fce82558d8c539d24e441c72d269533826fba2e509cc71b0a3cf6f7feb",
-      "bytes": 38527
+      "sha256": "aaef40409199afd7650f2ca111fb602518c9a898b92338966c5a17e5abcdbe64",
+      "bytes": 33570
     },
     {
       "path": "activity.mjs",
@@ -63,13 +63,13 @@
     },
     {
       "path": "history.mjs",
-      "sha256": "2cac8e5d3111b2f5970ec1e4a86b33b41e31c8ca5ee28205b27602f52a4afb02",
-      "bytes": 37777
+      "sha256": "c6e9392359a61e2c253e89b1e37332ffcbf127303cb79ddbd3be89fec9f0d05a",
+      "bytes": 37712
     },
     {
       "path": "persona-state.mjs",
-      "sha256": "0f212da4ccef0dcd32a9ca1f79ca0176cc4ae46ff62e80ae3abc0ca95e9da1bb",
-      "bytes": 14886
+      "sha256": "c191538f94386b19cfee90ab72b57fab6f4c3d6d1744b754578e51a6032f97fd",
+      "bytes": 14516
     },
     {
       "path": "persona-tracking.mjs",
@@ -78,8 +78,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "7fad5a6bdb3b48a6241c4089b915c65f387fb295b45d5d8054413c915a774738",
-      "bytes": 89538
+      "sha256": "2f0a4484185348791df20e3185367479785d3052efdf39b5e3cafe22a8e57632",
+      "bytes": 108721
     },
     {
       "path": "contracts/relationship-state-v1.schema.json",

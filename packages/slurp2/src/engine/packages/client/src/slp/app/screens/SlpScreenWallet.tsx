@@ -36,7 +36,7 @@ import { SlpCollectCard } from "./SlpCollectCard";
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 type LedgerEntry = { kind: string; amount: number; at: string; note?: string; binding?: { creatorAccountId: string } };
 
-// Icon tiles in tokens only (design language §2): money warm, spends on Creators pink, locks violet.
+// Icon tiles in tokens only: money warm, spends on Creators pink, locks violet.
 const TONE = {
   success: "bg-[color-mix(in_srgb,var(--slurp-success)_14%,transparent)] text-[var(--slurp-success)]",
   pink: "bg-[var(--slurp-tint)] text-[var(--slurp-ink)]",
@@ -92,7 +92,7 @@ export function SlurpWalletView({
     coins: undefined,
   });
   useEffect(() => {
-    // Switching to a richer persona is not money arriving: the baseline resets per persona (R1-099).
+    // Switching to a richer persona is not money arriving: the baseline resets per persona.
     const previous = shownCoins.current.personaId === personaId ? shownCoins.current.coins : undefined;
     shownCoins.current = { personaId, coins: liveCoins };
     if (previous !== undefined && liveCoins !== undefined && liveCoins > previous && balanceRef.current)
@@ -190,7 +190,7 @@ export function SlurpWalletView({
   const entryLabel = (entry: LedgerEntry) =>
     ledgerMode === "earnings"
       ? localizeUi(`ui.slurp.earnings.entry.${entry.kind}`, { defaultValue: entry.kind })
-      : // A refund is money back, not income; a 0-coin renewal is a subscription that ended (R1-088, R1-089).
+      : // A refund is money back, not income; a 0-coin renewal is a subscription that ended.
         entry.kind === "income" && entry.note?.startsWith("refund:")
         ? localizeUi("ui.slurp.wallet.entry.refund", { defaultValue: "Refund" })
         : entry.kind === "renew" && entry.amount === 0
@@ -217,7 +217,7 @@ export function SlurpWalletView({
   return (
     <SlpCreatorFrame onBack={onBack} title={localizeUi("ui.slurp.navigation.wallet")} action={<span />}>
       <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-3 px-3 pb-8 pt-4 sm:px-5 sm:pt-5">
-        {/* The one hero-gradient moment on this screen (design language §2): the balance you spend. */}
+        {/* The one hero-gradient moment on this screen: the balance you spend. */}
         <section
           aria-label={localizeUi("ui.slurp.navigation.wallet")}
           className="relative isolate overflow-hidden rounded-[20px] bg-[image:var(--slurp-hero)] px-5 pb-5 pt-4 text-[var(--slurp-on-hero)] shadow-[0_22px_44px_-26px_var(--noodle-accent),inset_0_1px_0_rgb(255_255_255/0.22)] [text-shadow:0_1px_2px_rgb(60_0_30/0.35)]"
@@ -503,7 +503,7 @@ export function SlurpWalletView({
                             {gamble && entry.amount === 0 ? (
                               localizeUi("ui.slurp.wallet.free", { defaultValue: "Free" })
                             ) : entry.kind === "renew" && entry.amount === 0 ? null : ledgerMode === "earnings" ? (
-                              // Earnings are platform dollars (0.3.7); only the Wallet counts SlurpCoins.
+                              // Earnings are platform dollars; only the Wallet counts SlurpCoins.
                               `${entry.amount > 0 ? "+" : ""}${formatSlpDollars(entry.amount, i18n.language)}`
                             ) : (
                               <SlurpCoinAmount

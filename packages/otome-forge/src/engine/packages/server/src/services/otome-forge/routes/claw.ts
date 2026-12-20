@@ -1,17 +1,16 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Dates hub's view and the Claw Machine (plan M5)
-// ──────────────────────────────────────────────
+// Otome Hearth: the Dates hub's view and the Claw Machine
 // GET  /runs/:run/play                                      → PlayView: today's capped earnings, the plush shelf, and
 //                                                             how each love interest plays (bible.play), whether a
 //                                                             rupture stands between them or holds their dates, and
-//                                                             their claw and cold lines; 0.35.0, with images on, Kitty
+//                                                             their claw and cold lines; with images on, Kitty
 //                                                             Cards' painted kittens (`kittens`, `kittensPending`)
+//                                                             and Pinball's best scores and painted table
 // POST /runs/:run/claw/finish {li, round, first, caught, cheered} → ClawFinishResult {grants, newPlush, firstPlush,
 //                                                             line?, capped, replay, plush, starlight}
 // A finish never calls a model or paints an image (S/minigames/claw.ts). GET /play only queues, in the background, the
-// drawing of a love interest's own plush when they have none yet (#1954, S/minigames/plush.ts), and 0.35.0 his Kitty
-// Cards lines when his fixed pack was written before them (S/home/lines.ts ensureKittyLines) and, with images on, the
-// kittens' paints and free cut-outs (S/art/kittens.ts); it never waits for any of them.
+// drawing of a love interest's own plush when they have none yet (#1954, S/minigames/plush.ts), his Kitty Cards
+// and Pinball lines when his fixed pack was written before them (S/home/lines.ts ensureGameLines)
+// and, with images on, the kittens' paints and free cut-outs (S/art/kittens.ts); it never waits for any of them.
 // A finish is answered once per round id: the same body sent again (a lost answer, a double tap) is a replay that pays
 // nothing.
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
@@ -22,15 +21,18 @@ import {
   type ClawFinishResult,
 } from "../../../../../client/src/features/otome-forge/shared/claw.js";
 import { kittensView, queueKittenCutouts, queueKittens } from "../art/kittens.js";
-import { ensureKittyLines } from "../home/lines.js";
+import { pinballOf } from "../minigames/pinball.js";
+import { tableView } from "../minigames/pinball-table.js";
+import { ensureGameLines } from "../home/lines.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   parseBody,
   reviewModeOf,
   runParam,
   type OtomeRouter,
   type RouteDeps,
+  runNotFound,
+  liNotFound,
 } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { finishClawRound, playView } from "../minigames/claw.js";
@@ -48,9 +50,6 @@ const FinishBody = z.object({
   caught: z.array(z.object({ prize: z.string().min(1).max(100), by: ClawPlayer })).max(CLAW_MAX_CATCHES),
   cheered: z.boolean(),
 });
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 
 export function registerClawRoutes(
   router: OtomeRouter,
@@ -75,15 +74,18 @@ export function registerClawRoutes(
             error instanceof Error ? error.message : String(error),
           ),
         );
-      // A fixed pack from before Kitty Cards gains his kitty lines; until then the client plays the catalog's.
+      // A fixed pack from before Kitty Cards or Pinball's lines gains his lines for that game; until
+      // then the client plays the catalog's.
       if (!ended)
-        void ensureKittyLines(deps, runId, lis, { debugMode }).catch((error: unknown) =>
-          runtime.logger.warn(
-            "[otome-forge] Kitty lines not queued: %s",
-            error instanceof Error ? error.message : String(error),
-          ),
-        );
-      // 0.35.0: with images on, each painted kitten is cut out (free), and those owed are painted one at a time in the
+        for (const game of ["kitty", "pinball"] as const)
+          void ensureGameLines(deps, runId, lis, game, { debugMode }).catch((error: unknown) =>
+            runtime.logger.warn(
+              "[otome-forge] %s lines not queued: %s",
+              game,
+              error instanceof Error ? error.message : String(error),
+            ),
+          );
+      // With images on, each painted kitten is cut out (free), and those owed are painted one at a time in the
       // background (or wait for the tap under Ask or review); nothing here waits for them.
       const shown = await queueKittenCutouts(deps, runId, run);
       const art = deps.art;
@@ -92,6 +94,7 @@ export function registerClawRoutes(
       return {
         ...playView(run.state, run.units, run.world.content, forgeDayKey(Date.now())),
         ...kittensView(runId, shown, !!art),
+        pinball: { best: pinballOf(run.state).best, table: tableView(runId, run.state) },
       };
     }),
   );

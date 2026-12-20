@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Tarot night routes (#2151)
-// ──────────────────────────────────────────────
 // GET  /runs/:run/lis/:li/tarot                          → TarotView {open, deck}: their unfinished reading, and the
 //                                                          deck cards their readings show (no model call)
 // POST /runs/:run/tarot {li, mode, question?, picks}     → TarotReadingView: their unfinished reading, or a new one
@@ -27,7 +25,6 @@ import {
 import { paintTarotCardNow, tarotCardArtPrompt } from "../art/tarot-deck.js";
 import { ArtBody as ItemArtBody } from "./items.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   liParam,
   parseBody,
@@ -35,6 +32,8 @@ import {
   runParam,
   type OtomeRequest,
   type RegisterRoutes,
+  liNotFound,
+  notFound,
 } from "../http.js";
 import { isLiId } from "../ids.js";
 import { assertFreeToDate } from "../minigames/date-night.js";
@@ -78,12 +77,12 @@ const ArtBody = CardBody.merge(ItemArtBody);
 function readingParam(request: OtomeRequest): string {
   const params = request.params;
   const id = params && typeof params === "object" ? (params as Record<string, unknown>).reading : undefined;
-  if (!isTarotReadingId(id)) throw new OtomeForgeError(404, "No such Tarot reading.", "not-found");
+  if (!isTarotReadingId(id)) throw notFound("Tarot reading");
   return id;
 }
 
 const liOf = (li: string) => {
-  if (!isLiId(li)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!isLiId(li)) throw liNotFound();
   return li;
 };
 

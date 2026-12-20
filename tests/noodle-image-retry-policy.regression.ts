@@ -8,6 +8,7 @@ import {
   slpCreatorPostImageRetryAttempts,
   SLP_CREATOR_POST_IMAGE_RETRY_LIMIT,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-image-retry.js";
+import { IMAGE_GENERATION_MAX_ATTEMPTS, IMAGE_GENERATION_RETRY_DELAY_MS } from "@social-kit/image-generation";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const slurp = "packages/slurp2/src/engine/packages/server/src/slp/";
@@ -23,6 +24,8 @@ const noodleRetry = compile(
   {
     isConnectionAdmissionFailure: (error: unknown) =>
       error instanceof Error && error.name === "BackgroundConnectionBusyError",
+    NOODLE_IMAGE_GENERATION_MAX_ATTEMPTS: IMAGE_GENERATION_MAX_ATTEMPTS,
+    NOODLE_IMAGE_GENERATION_RETRY_DELAY_MS: IMAGE_GENERATION_RETRY_DELAY_MS,
   },
 ) as typeof generateSlpImageWithRetry;
 

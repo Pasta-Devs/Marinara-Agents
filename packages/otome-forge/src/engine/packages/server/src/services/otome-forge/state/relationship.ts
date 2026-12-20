@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: angst as state (design "Angst as state", plan M2a "State rules")
-// ──────────────────────────────────────────────
+// Otome Hearth: angst as state
 // Trust (−3..+3) and tension (0..3) move only through the effects of a first-play choice, at most ±1 within a beat and
 // ±2 within a chapter on each axis, and are never shown. Each unfinished chapter keeps its own counters, since route
 // and repair chapters are read alongside a main one. Grievances run both ways: one never closes in the beat that
@@ -16,9 +14,9 @@
 // with him in this story arc yet, and someone else could still lead a chapter. Otherwise, and for any rupture the
 // protagonist would hold, the grievance is saved as major (still remembered, still −15). While his stands he gains no
 // affection here either (a side-with backing); losses still apply.
-// #2424: what the protagonist writes in Messages can hurt him too (applyMessageHurts, S/phone/hurt.ts): the reply that
+// #2424: what the protagonist writes in Messages can hurt him too (applyMessageHurts, below): the reply that
 // answers her message names the hurt, and it is his grievance with her by the same rule, without the trust test (the
-// model judges how badly a message hurt; the maintainer's, 2026-11-20). Its `opened` is `chat/<her message>` in his
+// model judges how badly a message hurt). Its `opened` is `chat/<her message>` in his
 // thread, private to him, or `group/<her message>` in the group chat, which every love interest in it saw.
 //
 // Every function is pure. The choose route applies a pick inside one revision-checked write of `${R}:state`, and the
@@ -64,7 +62,7 @@ const ChapterShiftSchema: ZodType<ChapterShift> = z.object({
   tension: z.number().int(),
   beat: z.object({ i: z.number().int().min(0), trust: z.number().int(), tension: z.number().int() }).optional(),
 });
-/** The single slot a state saved before M2b's parallel chapters holds: one chapter's counters, under its key. */
+/** The single slot a state saved before parallel chapters holds: one chapter's counters, under its key. */
 const LegacyDeltaSchema = z.object({ key: z.string().max(120) }).and(ChapterShiftSchema);
 
 /**
@@ -90,7 +88,7 @@ export function readChapterDelta(value: unknown): LiState["chapterDelta"] {
 const isUnresolved = (grievance: Grievance) => grievance.status === "open" || grievance.status === "festering";
 
 /**
- * Where a loss stops for this love interest (0.23.0): his current level's floor, or at the last bond rank the last extra
+ * Where a loss stops for this love interest: his current level's floor, or at the last bond rank the last extra
  * story unlocked. Bond ranks only open past his finale (`li.stage`), and only one beyond the bond stories he has played,
  * so the floor has to know both.
  */
@@ -102,6 +100,8 @@ function floorOf(id: string, li: LiState, state: RunState): number {
 export interface ChoiceContext {
   /** The chapter key. */
   key: string;
+  /** Solo main chapters keep the consequences of choices without changing affection. */
+  solo?: boolean;
   /** The beat's index in the chapter: grievances open at `${key}/${i}`. */
   i: number;
   /** The kit's `choice-<n>` id. */
@@ -216,8 +216,8 @@ export function applyChoiceEffects(state: RunState, effects: readonly Effect[], 
     if (!current) continue;
     const delta = deltaFor(current, key, i);
     const li: LiState = { ...current, grievances: [...current.grievances], disclosures: [...current.disclosures] };
-    if (effect.trust === -1) harmed.add(effect.li);
-    if (effect.affection) moved.set(effect.li, (moved.get(effect.li) ?? 0) + effect.affection);
+    if (!context.solo && effect.trust === -1) harmed.add(effect.li);
+    if (!context.solo && effect.affection) moved.set(effect.li, (moved.get(effect.li) ?? 0) + effect.affection);
 
     const trust = shift(effect.trust ?? 0, li.trust, delta.trust, delta.beat.trust, TRUST_MIN, TRUST_MAX);
     const tension = shift(effect.tension ?? 0, li.tension, delta.tension, delta.beat.tension, TENSION_MIN, TENSION_MAX);
@@ -249,6 +249,7 @@ export function applyChoiceEffects(state: RunState, effects: readonly Effect[], 
         status: "open",
       };
       if (
+        !context.solo &&
         grievance.by === "li" &&
         !current.grievances.some((item) => item.by === "li" && isUnresolved(item) && item.text === grievance.text)
       )

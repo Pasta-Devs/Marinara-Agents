@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { repairForgeAchievementProgress } from "../packages/gacha-forge/src/achievement-progress.mjs";
 import { loadGachaBundlePatches, swapGachaBundleText } from "../scripts/gacha-forge-bundle-patches.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const packageRoot = new URL("../packages/gacha-forge/", import.meta.url);
 const ledger = await loadGachaBundlePatches(packageRoot);
@@ -110,16 +111,8 @@ async function harness({ level = 1, facet = 0, stats = {}, items = {}, roster = 
           },
         },
       },
-      async registerPrivilegedRoutes(register) {
-        await register({
-          get(path, handler) {
-            routes.set(`GET ${path}`, handler);
-          },
-          post(path, handler) {
-            routes.set(`POST ${path}`, handler);
-          },
-        });
-      },
+      ...emptyPackageFileApi,
+      registerRoutes: collectWebRoutes(routes),
     },
   });
   return {

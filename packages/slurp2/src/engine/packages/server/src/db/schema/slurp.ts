@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Slurp creator social media
-// ──────────────────────────────────────────────
 import { fileTable, integer, text } from "../file-schema.js";
 
 export const slpAccounts = fileTable(
@@ -73,7 +70,7 @@ export const slpPosts = fileTable("slurp2_posts", {
   parentPostId: text("parent_post_id"),
   quotePostId: text("quote_post_id"),
   source: text("source").notNull().default("manual"),
-  /** The project this post was published into, when one claimed it. See `slurp-project.ts`. */
+  /** The project this post was published into, when one claimed it. See `slp-project.ts`. */
   projectId: text("project_id"),
   /** The chapter the project was on when this post was written. Kept so editing the project cannot rewrite published history. */
   projectChapter: text("project_chapter"),
@@ -291,9 +288,7 @@ export const slurpImprovementProposals = fileTable("slurp2_improvement_proposals
   updatedAt: text("updated_at").notNull(),
 });
 
-// ──────────────────────────────────────────────
 // Direct messages
-// ──────────────────────────────────────────────
 
 /**
  * One thread per viewer/creator pair.
@@ -324,7 +319,7 @@ export const slurpThreads = fileTable(
     /** Cached rapport, recomputed on every send. Kept here so the inbox sorts without a scan. */
     rapport: text("rapport").notNull().default("{}"),
     /**
-     * How this conversation is going, from -100 to 100. See `slurp-mood.ts`.
+     * How this conversation is going, from -100 to 100. See `slp-mood.ts`.
      *
      * Rapport measures months and money and cannot move inside one chat, so nothing could express
      * "she is annoyed with you right now". This is the fast layer that can.
@@ -368,7 +363,7 @@ export const slurpThreads = fileTable(
     /** Cool-off periods this thread has had. Two inside the strike window closes it for good. */
     strikes: text("strikes").notNull().default("0"),
     lastStrikeAt: text("last_strike_at"),
-    /** Working and long-term facts the creator has learned about this fan. See `slurp-thread-notes.ts`. */
+    /** Working and long-term facts the creator has learned about this fan. See `slp-thread-notes.ts`. */
     notes: text("notes").notNull().default("[]"),
     /**
      * The Engine roleplay scene this conversation is in while it runs (docs/SCENES.md). Set only by the
@@ -403,7 +398,7 @@ export const slurpFollowUps = fileTable(
     recurringPattern: text("recurring_pattern"),
     /**
      * When the promise first came due. `scheduledAt` moves with every wait; this does not, so the
-     * Creator knows when she is late (task E). Null on rows from before it: `scheduledAt` stands in.
+     * Creator knows when she is late. Null on rows from before it: `scheduledAt` stands in.
      */
     firstDueAt: text("first_due_at"),
     status: text("status").notNull().default("pending"),
@@ -735,6 +730,7 @@ export const slurpShootSessions = fileTable("slurp2_shoot_sessions", {
    * Empty for shoots recorded before it existed: an unknown detail stays unknown, never invented.
    */
   brief: text("brief").notNull().default(""),
+  wardrobeImage: text("wardrobe_image").notNull().default(""),
   createdAt: text("created_at").notNull(),
 });
 
@@ -931,7 +927,7 @@ export const slurpWorldClaims = fileTable("slurp2_world_claims", {
   claimedAt: text("claimed_at").notNull(),
 });
 
-/** One live show (docs: LIVE-V3-PLAN.md). `state` is the JSON `SlpLiveState` only code changes. */
+/** One live show. `state` is the JSON `SlpLiveState` only code changes. */
 export const slurpLiveShows = fileTable("slurp2_live_shows", {
   id: text("id").primaryKey(),
   hostKind: text("host_kind").notNull(),

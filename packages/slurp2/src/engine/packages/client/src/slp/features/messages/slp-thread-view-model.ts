@@ -137,7 +137,7 @@ export function useSlurpThreadViewState(props: SlurpThreadViewProps) {
   // Slurp Support's desk step for the next line (docs/SUPPORT-DESK.md): an Offer or a move, and the
   // lever whose play sheet is open to build one.
   const [composerDesk, setComposerDesk] = useState<SlurpComposerDesk | null>(null);
-  // Support's "photo, right now" rides the next line like an Offer does (0.3.6).
+  // Support's "photo, right now" rides the next line like an Offer does.
   const [photoDemand, setPhotoDemand] = useState(false);
   const [deskPick, setDeskPick] = useState<{ action: SlpActionName; mode: "offer" | "now" } | null>(null);
   const [commissionPrefill, setCommissionPrefill] = useState("");
@@ -306,7 +306,7 @@ export function useSlurpThreadViewState(props: SlurpThreadViewProps) {
     () =>
       (asSupport
         ? ([
-            // Slurp's staff console (0.3.6): the player works at Slurp here, so the tools read like work tools.
+            // Slurp's staff console: the player works at Slurp here, so the tools read like work tools.
             {
               id: "write",
               icon: PenLine,
@@ -463,14 +463,6 @@ export function useSlurpThreadViewState(props: SlurpThreadViewProps) {
       ).slice(),
     [localizeUi, ownsCreator, asSupport],
   );
-
-  const messageSearchMatches = useMemo(() => {
-    const needle = messageSearch.trim().toLocaleLowerCase();
-    if (!needle) return [];
-    return messages
-      .filter((message) => message.content.toLocaleLowerCase().includes(needle))
-      .map((message) => message.id);
-  }, [messageSearch, messages]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

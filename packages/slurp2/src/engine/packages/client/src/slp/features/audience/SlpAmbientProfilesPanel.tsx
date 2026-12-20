@@ -1,5 +1,4 @@
-// Ambient profiles panel, moved out of components/slurp/SlurpBackstageWorkflow.tsx in Slice 10.
-// It drives the ambient-profile hooks, so Audience owns it.
+// Ambient profiles panel. It drives the ambient-profile hooks, so Audience owns it.
 
 import { Toggle } from "../../modules/settings/SlpSettingsControls";
 import { errorMessage } from "../../modules/settings/slp-backstage-format";

@@ -1,6 +1,6 @@
 /**
  * What a Creator knows about their own love life, as plain sentences for the briefs and the DMs:
- * a crush before dating, the partner while together, an ex after a breakup (U).
+ * a crush before dating, the partner while together, an ex after a breakup.
  */
 import { slurpCoupleActive, slurpCoupleFor, slurpCoupleOf, type SlurpCouple } from "./slp-creator-couples.js";
 import { slurpForcedCoupleLine } from "./slp-couple-words.js";
@@ -26,7 +26,7 @@ export type SlurpRelationshipOptions = {
 /**
  * What a Creator knows about their own love life, in one plain sentence, or "". In a chat with the
  * partner (or the ex) it says who they are to each other; anywhere else it is part of their life,
- * and for a while after a breakup the ex is too (U: exes show up in posts and DMs).
+ * and for a while after a breakup the ex is too (exes show up in posts and DMs).
  */
 export function slurpRelationshipLine(
   couples: readonly SlurpCouple[],
@@ -35,7 +35,7 @@ export function slurpRelationshipLine(
   options: SlurpRelationshipOptions = {},
 ): string {
   const line = oneRelationshipLine(couples, creatorId, names, options);
-  // Polyamory (0.3.5): one person in several couples hears about all of them.
+  // Polyamory: one person in several couples hears about all of them.
   const main = options.withId ? slurpCoupleOf(couples, creatorId, options.withId) : slurpCoupleFor(couples, creatorId);
   const more = couples
     .filter((couple) => couple !== main && slurpCoupleActive(couple))
@@ -65,7 +65,7 @@ function oneRelationshipLine(
   const withThem = options.withId ? slurpCoupleOf(couples, creatorId, options.withId) : null;
   const couple = withThem ?? slurpCoupleFor(couples, creatorId) ?? slurpRecentEx(couples, creatorId, at);
   if (!couple) return "";
-  // Polyamory (0.3.5): a couple of three or four names every partner; "they" for more than one.
+  // Polyamory: a couple of three or four names every partner; "they" for more than one.
   const partnerIds = slurpCouplePartners(couple, creatorId);
   const partner = slurpNameList(partnerIds.flatMap((id) => (names.has(id) ? [names.get(id)!] : [])));
   if (!partner) return "";
@@ -78,7 +78,7 @@ function oneRelationshipLine(
       days,
     });
   const trouble = [...couple.moments].reverse().find((moment) => moment.kind === "fight" || moment.kind === "jealous");
-  // A couple the player forced against a card: the card colors how it feels (slice I).
+  // A couple the player forced against a card: the card colors how it feels.
   const tone = slurpCoupleActive(couple) ? slurpForcedCoupleLine(couple, creatorId, partner) : "";
   const colored = (line: string) => (tone ? `${line} ${tone}` : line);
   if (withThem) {

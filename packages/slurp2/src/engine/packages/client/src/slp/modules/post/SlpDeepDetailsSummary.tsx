@@ -1,4 +1,3 @@
-import i18next from "i18next";
 import {
   Camera,
   ChevronRight,
@@ -14,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import type { SlpDeepDetailsResponse } from "../../../../../shared/src/slp/slp-deep-details.js";
 import { SLP_GROUP_CLASS, SLP_TYPE } from "../../base/chrome/SlpChrome";
 import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
@@ -24,6 +24,7 @@ import {
   type SlpDeepRow,
   type SlpDeepRowId,
 } from "./slp-deep-details-story";
+import type { SlpLocalize } from "./slp-deep-details-text";
 
 const ROW_ICON: Record<SlpDeepRowId, LucideIcon> = {
   why: Flag,
@@ -39,13 +40,14 @@ const ROW_ICON: Record<SlpDeepRowId, LucideIcon> = {
 };
 
 /**
- * The phone view of Deep details (04 §9, M): the post's story in a few rows (why it went up, what
+ * The phone view of Deep details: the post's story in a few rows (why it went up, what
  * happens, who the Creator was that day, your steering, spice, who it was made with, the picture,
  * the writing, the cost, how it did). Each row is one line that opens to plain words; the full
  * record stays in "All data".
  */
 export function SlpDeepDetailsSummary({ data }: { data: SlpDeepDetailsResponse }) {
-  const rows = buildSlpDeepDetailsStory(data, i18next.language);
+  const { t, i18n } = useTranslation();
+  const rows = buildSlpDeepDetailsStory(t, data, i18n.language);
   return (
     <div className={SLP_GROUP_CLASS}>
       {rows.map((row) => (
@@ -57,8 +59,9 @@ export function SlpDeepDetailsSummary({ data }: { data: SlpDeepDetailsResponse }
 
 /** One 56 px row: icon, title, one line of what happened, and the story behind it when opened. */
 function SummaryRow({ row }: { row: SlpDeepRow }) {
+  const { t } = useTranslation();
   const Icon = ROW_ICON[row.id];
-  const body = rowBody(row);
+  const body = rowBody(t, row);
   const head = (
     <>
       <span
@@ -70,7 +73,7 @@ function SummaryRow({ row }: { row: SlpDeepRow }) {
       <span className="min-w-0 flex-1">
         <span className={`${SLP_TYPE.body} block font-semibold`}>{row.title}</span>
         <span className={`${SLP_TYPE.meta} block truncate text-[var(--slurp-muted)]`}>
-          {row.line ?? "Not recorded"}
+          {row.line ?? t("ui.slurp.deepDetails.status.missing", { defaultValue: "Not recorded" })}
         </span>
       </span>
       {row.status && <StepStatus status={row.status} />}
@@ -92,7 +95,7 @@ function SummaryRow({ row }: { row: SlpDeepRow }) {
   );
 }
 
-function rowBody(row: SlpDeepRow): ReactNode {
+function rowBody(t: SlpLocalize, row: SlpDeepRow): ReactNode {
   const parts: ReactNode[] = [];
   if (row.chain?.length) parts.push(<Chain key="chain" steps={row.chain} />);
   if (row.quote) {
@@ -100,7 +103,7 @@ function rowBody(row: SlpDeepRow): ReactNode {
       <figure key="quote" className="rounded-xl bg-[var(--slurp-canvas)] px-3 py-2">
         <figcaption className={`${SLP_TYPE.meta} text-[var(--slurp-muted)]`}>{row.quote.label}</figcaption>
         <blockquote className={`${SLP_TYPE.body} mt-1 whitespace-pre-wrap break-words italic`}>
-          “{row.quote.text}”
+          {t("ui.slurp.deepDetails.story.quoted", { defaultValue: "“{{text}}”", text: row.quote.text })}
         </blockquote>
       </figure>,
     );
@@ -166,6 +169,7 @@ const STEP_DOT: Record<SlpDeepChainStep["state"], string> = {
 
 /** The purpose chain as a small vertical timeline: tease → drop, poll → answer, a pack's moment. */
 function Chain({ steps }: { steps: SlpDeepChainStep[] }) {
+  const { t } = useTranslation();
   return (
     <ol className="space-y-0">
       {steps.map((step, index) => (
@@ -176,8 +180,12 @@ function Chain({ steps }: { steps: SlpDeepChainStep[] }) {
           </span>
           <span className="min-w-0 flex-1 pb-3">
             <span className={`${SLP_TYPE.meta} block text-[var(--slurp-muted)]`}>
-              {step.label}
-              {step.state === "next" ? " · still to come" : ""}
+              {step.state === "next"
+                ? t("ui.slurp.deepDetails.summary.stillToCome", {
+                    defaultValue: "{{label}} · still to come",
+                    label: step.label,
+                  })
+                : step.label}
             </span>
             <span
               className={`${SLP_TYPE.body} block break-words ${step.state === "this" ? "font-semibold text-[var(--noodle-accent-foreground)]" : ""}`}
@@ -193,6 +201,7 @@ function Chain({ steps }: { steps: SlpDeepChainStep[] }) {
 
 /** What the enhance step changed in the picture prompt, as two chip lists. */
 function Changes({ added, dropped }: { added: string[]; dropped: string[] }) {
+  const { t } = useTranslation();
   const chips = (label: string, list: string[], sign: string) =>
     list.length > 0 && (
       <div>
@@ -214,8 +223,8 @@ function Changes({ added, dropped }: { added: string[]; dropped: string[] }) {
     );
   return (
     <div className="space-y-2">
-      {chips("The enhance step added", added, "+")}
-      {chips("and left out", dropped, "−")}
+      {chips(t("ui.slurp.deepDetails.summary.added", { defaultValue: "The enhance step added" }), added, "+")}
+      {chips(t("ui.slurp.deepDetails.summary.leftOut", { defaultValue: "and left out" }), dropped, "−")}
     </div>
   );
 }

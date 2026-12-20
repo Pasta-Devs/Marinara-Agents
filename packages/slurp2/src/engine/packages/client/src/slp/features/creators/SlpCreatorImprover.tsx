@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, Pause, Play, WandSparkles } from "lucide-react";
 import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { SlpCreatorManagedStageProfile } from "../../../../../shared/src/slp/slp-social.types.js";
 import {
   useApplySlurpImprovementProposals,
@@ -10,6 +11,7 @@ import {
   useSlurpImprovementJobs,
 } from "../maintenance/slp-maintenance-contract";
 import type { SlurpImprovementProposal } from "../maintenance/slp-maintenance-contract";
+import { slpProposalFieldName } from "./slp-improvement-text";
 import type { SlurpSettings } from "../settings/slp-settings-contract";
 import { toast } from "sonner";
 import { Avatar } from "../../base/chrome/SlpChrome";
@@ -18,30 +20,52 @@ import { Checkbox } from "../../../components/ui/Checkbox";
 import { Spinner } from "../../../components/ui/Spinner";
 
 // Lanes with a server generator. The server rejects the rest until they exist.
-const LANES = [
+type Label = readonly [key: string, english: string];
+
+const LANES: readonly { id: string; label: Label; detail: Label }[] = [
   {
     id: "profile",
-    label: "Profile polish",
-    detail: "Bio and stage personality. Name and handle only in rebrand mode.",
+    label: ["ui.slurp.creatorWorkshop.lane.profile", "Profile polish"],
+    detail: [
+      "ui.slurp.creatorWorkshop.lane.profileDetail",
+      "Bio and stage personality. Name and handle only in rebrand mode.",
+    ],
   },
-  { id: "tags", label: "Tag curator", detail: "Discovery tags. New tags are created when you apply." },
-  { id: "publishing", label: "Publishing setup", detail: "Turns on auto-posting. No model call." },
-] as const;
-const DEFERRED_LANES = ["Art direction", "Fan types and reactions", "Storyline starters", "Messaging", "Ads"];
+  {
+    id: "tags",
+    label: ["ui.slurp.creatorWorkshop.lane.tags", "Tag curator"],
+    detail: ["ui.slurp.creatorWorkshop.lane.tagsDetail", "Discovery tags. New tags are created when you apply."],
+  },
+  {
+    id: "publishing",
+    label: ["ui.slurp.creatorWorkshop.lane.publishing", "Publishing setup"],
+    detail: ["ui.slurp.creatorWorkshop.lane.publishingDetail", "Turns on auto-posting. No model call."],
+  },
+];
+const DEFERRED_LANES: readonly Label[] = [
+  ["ui.slurp.creatorWorkshop.deferred.art", "Art direction"],
+  ["ui.slurp.creatorWorkshop.deferred.fanTypes", "Fan types and reactions"],
+  ["ui.slurp.creatorWorkshop.deferred.storylines", "Storyline starters"],
+  ["ui.slurp.creatorWorkshop.deferred.messaging", "Messaging"],
+  ["ui.slurp.creatorWorkshop.deferred.ads", "Ads"],
+];
+const PROPOSAL_STATUS: Record<SlurpImprovementProposal["status"], Label> = {
+  pending: ["ui.slurp.creatorWorkshop.status.pending", "pending"],
+  applied: ["ui.slurp.creatorWorkshop.status.applied", "applied"],
+  dismissed: ["ui.slurp.creatorWorkshop.status.dismissed", "dismissed"],
+  stale: ["ui.slurp.creatorWorkshop.status.stale", "stale"],
+  error: ["ui.slurp.creatorWorkshop.status.error", "error"],
+};
 
 type Checkup = {
   creator: SlpCreatorManagedStageProfile;
-  needs: string[];
+  needs: Label[];
 };
 
-function proposalValue(value: unknown): string {
+function proposalValue(value: unknown, notSet: string): string {
   if (Array.isArray(value)) return value.join(" · ");
-  if (value === null || value === undefined || value === "") return "Not set";
+  if (value === null || value === undefined || value === "") return notSet;
   return String(value);
-}
-
-function proposalLabel(proposal: SlurpImprovementProposal): string {
-  return proposal.field.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (letter) => letter.toUpperCase());
 }
 
 export function SlurpCreatorImprover({
@@ -54,6 +78,8 @@ export function SlurpCreatorImprover({
   /** True inside one Creator's settings; the Creators page works on all of them. */
   scoped?: boolean;
 }) {
+  const { t } = useTranslation();
+  const label = ([key, defaultValue]: Label) => t(key, { defaultValue });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [mode, setMode] = useState<"missing" | "refresh" | "prefill">("missing");
   const [rebrand, setRebrand] = useState(false);
@@ -67,14 +93,17 @@ export function SlurpCreatorImprover({
   const checkups = useMemo<Checkup[]>(
     () =>
       creators.map((creator) => {
-        const needs: string[] = [];
-        if (!creator.bio?.trim() || creator.bio.trim().length < 40) needs.push("Stronger public bio");
+        const needs: Label[] = [];
+        if (!creator.bio?.trim() || creator.bio.trim().length < 40)
+          needs.push(["ui.slurp.creatorWorkshop.need.bio", "Stronger public bio"]);
         if (!creator.stagePersonality?.trim() || creator.stagePersonality.trim().length < 80)
-          needs.push("Clearer stage personality");
-        if (!creator.tags?.length || creator.tags.length < 3) needs.push("Discovery tags");
-        if (!creator.avatarUrl) needs.push("Visual direction");
-        if (!creator.autoPosting.enabled) needs.push("Publishing setup");
-        if (!settings.generationConnectionId) needs.push("Text model connection");
+          needs.push(["ui.slurp.creatorWorkshop.need.personality", "Clearer stage personality"]);
+        if (!creator.tags?.length || creator.tags.length < 3)
+          needs.push(["ui.slurp.creatorWorkshop.need.tags", "Discovery tags"]);
+        if (!creator.avatarUrl) needs.push(["ui.slurp.creatorWorkshop.need.visual", "Visual direction"]);
+        if (!creator.autoPosting.enabled) needs.push(["ui.slurp.creatorWorkshop.need.publishing", "Publishing setup"]);
+        if (!settings.generationConnectionId)
+          needs.push(["ui.slurp.creatorWorkshop.need.connection", "Text model connection"]);
         return { creator, needs };
       }),
     [creators, settings.generationConnectionId],
@@ -94,12 +123,16 @@ export function SlurpCreatorImprover({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-black tracking-tight text-balance">Creator workshop</h2>
+              <h2 className="text-xl font-black tracking-tight text-balance">
+                {t("ui.slurp.creatorWorkshop.title", { defaultValue: "Creator workshop" })}
+              </h2>
               {scoped && <SlpSettingScopeBadge scope="creator" />}
             </div>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--slurp-muted)] text-pretty">
-              Check what is missing for free, then ask AI for proposals only where you want help. Nothing is saved until
-              you review it field by field.
+              {t("ui.slurp.creatorWorkshop.lead", {
+                defaultValue:
+                  "Check what is missing for free, then ask AI for proposals only where you want help. Nothing is saved until you review it field by field.",
+              })}
             </p>
           </div>
         </div>
@@ -108,26 +141,33 @@ export function SlurpCreatorImprover({
       <section className="rounded-xl bg-[var(--slurp-surface-raised)] p-4 ring-1 ring-inset ring-[var(--slurp-outline)] sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold">1. Free checkup</h3>
+            <h3 className="text-base font-bold">
+              {t("ui.slurp.creatorWorkshop.checkupTitle", { defaultValue: "1. Free checkup" })}
+            </h3>
             <p className="mt-1 text-xs leading-5 text-[var(--slurp-muted)]">
-              This scan is local and never calls a model.
+              {t("ui.slurp.creatorWorkshop.checkupLead", {
+                defaultValue: "This scan is local and never calls a model.",
+              })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             {(
               [
-                ["Needs attention", () => checkups.filter((item) => item.needs.length).map((item) => item.creator.id)],
-                ["All", () => creators.map((creator) => creator.id)],
-                ["None", () => []],
+                [
+                  ["ui.slurp.creatorWorkshop.select.attention", "Needs attention"],
+                  () => checkups.filter((item) => item.needs.length).map((item) => item.creator.id),
+                ],
+                [["ui.slurp.creatorWorkshop.select.all", "All"], () => creators.map((creator) => creator.id)],
+                [["ui.slurp.creatorWorkshop.select.none", "None"], () => []],
               ] as const
-            ).map(([label, pick]) => (
+            ).map(([choice, pick]) => (
               <button
-                key={label}
+                key={choice[0]}
                 type="button"
                 onClick={() => setSelected(new Set(pick()))}
                 className="min-h-11 rounded-lg px-3 text-sm font-semibold text-[var(--noodle-accent-foreground)] ring-1 ring-inset ring-[var(--noodle-accent)]/35 hover:bg-[var(--noodle-accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)]"
               >
-                {label}
+                {label(choice)}
               </button>
             ))}
           </div>
@@ -159,11 +199,12 @@ export function SlurpCreatorImprover({
                     {needs.length ? (
                       <>
                         <AlertCircle size={14} className="mt-0.5 shrink-0 text-[var(--slurp-warning)]" />
-                        {needs.join(" · ")}
+                        {needs.map(label).join(" · ")}
                       </>
                     ) : (
                       <>
-                        <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[var(--slurp-success)]" /> Ready
+                        <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[var(--slurp-success)]" />{" "}
+                        {t("ui.slurp.creatorWorkshop.ready", { defaultValue: "Ready" })}
                       </>
                     )}
                   </span>
@@ -175,15 +216,29 @@ export function SlurpCreatorImprover({
       </section>
 
       <section className="rounded-xl bg-[var(--slurp-surface-raised)] p-4 ring-1 ring-inset ring-[var(--slurp-outline)] sm:p-5">
-        <h3 className="text-base font-bold">2. Choose the kind of help</h3>
+        <h3 className="text-base font-bold">
+          {t("ui.slurp.creatorWorkshop.helpTitle", { defaultValue: "2. Choose the kind of help" })}
+        </h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           {(
             [
-              ["missing", "Fill missing", "Only propose fields and setup that are absent."],
-              ["refresh", "Refresh stale", "Reconsider weak or outdated Slurp material."],
-              ["prefill", "Prefill new", "Prepare a safe starting profile and content reserve."],
+              [
+                "missing",
+                ["ui.slurp.creatorWorkshop.mode.missing", "Fill missing"],
+                ["ui.slurp.creatorWorkshop.mode.missingDetail", "Only propose fields and setup that are absent."],
+              ],
+              [
+                "refresh",
+                ["ui.slurp.creatorWorkshop.mode.refresh", "Refresh stale"],
+                ["ui.slurp.creatorWorkshop.mode.refreshDetail", "Reconsider weak or outdated Slurp material."],
+              ],
+              [
+                "prefill",
+                ["ui.slurp.creatorWorkshop.mode.prefill", "Prefill new"],
+                ["ui.slurp.creatorWorkshop.mode.prefillDetail", "Prepare a safe starting profile and content reserve."],
+              ],
             ] as const
-          ).map(([value, label, detail]) => (
+          ).map(([value, name, detail]) => (
             <button
               key={value}
               type="button"
@@ -191,13 +246,15 @@ export function SlurpCreatorImprover({
               onClick={() => setMode(value)}
               className={`min-h-24 rounded-xl p-3 text-start ring-1 ring-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] ${mode === value ? "bg-[var(--noodle-accent)]/10 ring-[var(--noodle-accent)]/45" : "bg-[var(--slurp-canvas)] ring-[var(--slurp-outline)]"}`}
             >
-              <span className="block text-sm font-bold">{label}</span>
-              <span className="mt-1 block text-xs leading-5 text-[var(--slurp-muted)]">{detail}</span>
+              <span className="block text-sm font-bold">{label(name)}</span>
+              <span className="mt-1 block text-xs leading-5 text-[var(--slurp-muted)]">{label(detail)}</span>
             </button>
           ))}
         </div>
         <fieldset className="mt-3">
-          <legend className="text-sm font-bold">Proposal lanes</legend>
+          <legend className="text-sm font-bold">
+            {t("ui.slurp.creatorWorkshop.lanes", { defaultValue: "Proposal lanes" })}
+          </legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {LANES.map((lane) => (
               <label
@@ -217,14 +274,17 @@ export function SlurpCreatorImprover({
                   className="mt-1 size-4 accent-[var(--noodle-accent)]"
                 />
                 <span>
-                  <span className="block text-sm font-bold">{lane.label}</span>
-                  <span className="mt-0.5 block text-xs leading-5 text-[var(--slurp-muted)]">{lane.detail}</span>
+                  <span className="block text-sm font-bold">{label(lane.label)}</span>
+                  <span className="mt-0.5 block text-xs leading-5 text-[var(--slurp-muted)]">{label(lane.detail)}</span>
                 </span>
               </label>
             ))}
           </div>
           <p className="mt-2 text-xs leading-5 text-[var(--slurp-muted)]">
-            Not available yet: {DEFERRED_LANES.join(", ")}.
+            {t("ui.slurp.creatorWorkshop.notAvailable", {
+              defaultValue: "Not available yet: {{lanes}}.",
+              lanes: DEFERRED_LANES.map(label).join(", "),
+            })}
           </p>
         </fieldset>
         <label className="mt-3 flex min-h-14 items-start gap-3 rounded-xl bg-[var(--slurp-canvas)] p-3 ring-1 ring-inset ring-[var(--slurp-outline)]">
@@ -234,10 +294,14 @@ export function SlurpCreatorImprover({
             className="mt-1 size-4 accent-[var(--noodle-accent)]"
           />
           <span>
-            <span className="block text-sm font-bold">Rebrand mode</span>
+            <span className="block text-sm font-bold">
+              {t("ui.slurp.creatorWorkshop.rebrand", { defaultValue: "Rebrand mode" })}
+            </span>
             <span className="mt-0.5 block text-xs leading-5 text-[var(--slurp-muted)]">
-              May also suggest a display name and handle. Disclosure, prices, ownership, and Engine source identity
-              remain protected.
+              {t("ui.slurp.creatorWorkshop.rebrandDetail", {
+                defaultValue:
+                  "May also suggest a display name and handle. Disclosure, prices, ownership, and Engine source identity remain protected.",
+              })}
             </span>
           </span>
         </label>
@@ -246,11 +310,13 @@ export function SlurpCreatorImprover({
       <section className="rounded-xl bg-[var(--slurp-surface-raised)] p-4 ring-1 ring-inset ring-[var(--slurp-outline)] sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
           <div className="me-auto">
-            <h3 className="text-base font-bold">3. Generate proposals</h3>
+            <h3 className="text-base font-bold">
+              {t("ui.slurp.creatorWorkshop.generateTitle", { defaultValue: "3. Generate proposals" })}
+            </h3>
             <p className="mt-1 text-xs leading-5 text-[var(--slurp-muted)]">
-              {selectedCheckups.length} {selectedCheckups.length === 1 ? "Creator" : "Creators"} selected.{" "}
-              {estimatedCalls} expected text {estimatedCalls === 1 ? "call" : "calls"}. Every result stays a reviewable
-              draft.
+              {t("ui.slurp.creatorWorkshop.selectedCreators", { count: selectedCheckups.length })}{" "}
+              {t("ui.slurp.creatorWorkshop.expectedCalls", { count: estimatedCalls })}{" "}
+              {t("ui.slurp.creatorWorkshop.draftNote", { defaultValue: "Every result stays a reviewable draft." })}
             </p>
           </div>
           <button
@@ -273,22 +339,33 @@ export function SlurpCreatorImprover({
                   onSuccess: () => {
                     setSelected(new Set());
                     setSelectedProposals(new Set());
-                    toast.success("Proposal job queued. Nothing will be applied automatically.");
+                    toast.success(
+                      t("ui.slurp.creatorWorkshop.queued", {
+                        defaultValue: "Proposal job queued. Nothing will be applied automatically.",
+                      }),
+                    );
                   },
                   onError: (error) =>
-                    toast.error(error instanceof Error ? error.message : "Could not queue proposals."),
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : t("ui.slurp.creatorWorkshop.queueError", { defaultValue: "Could not queue proposals." }),
+                    ),
                 },
               )
             }
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--noodle-accent)] px-4 text-sm font-black text-[var(--slurp-on-accent)] [&_svg]:!text-[var(--slurp-on-accent)] shadow-sm hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             {createJob.isPending ? <Spinner size="md" /> : <SlpSparkleGlyph size={16} aria-hidden="true" />}
-            Generate proposals
+            {t("ui.slurp.creatorWorkshop.generate", { defaultValue: "Generate proposals" })}
           </button>
         </div>
         {needsModel && !settings.generationConnectionId && (
           <p className="mt-3 flex items-center gap-2 rounded-lg bg-[var(--slurp-warning)]/10 p-3 text-xs text-[var(--slurp-warning)]">
-            <AlertCircle size={15} aria-hidden="true" /> Choose a text generation connection in Automation first.
+            <AlertCircle size={15} aria-hidden="true" />{" "}
+            {t("ui.slurp.creatorWorkshop.needsConnection", {
+              defaultValue: "Choose a text generation connection in Automation first.",
+            })}
           </p>
         )}
       </section>
@@ -301,16 +378,20 @@ export function SlurpCreatorImprover({
           <div className="flex flex-wrap items-start gap-3" aria-live="polite">
             <div className="me-auto">
               <p className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--noodle-accent-foreground)]">
-                Latest proposal job
+                {t("ui.slurp.creatorWorkshop.latestJob", { defaultValue: "Latest proposal job" })}
               </p>
               <h3 id="slurp-improvement-review-title" className="mt-1 text-base font-black text-balance">
                 {latestJob.status === "running" || latestJob.status === "queued"
-                  ? `Working on ${latestJob.completed} of ${latestJob.total} Creators`
+                  ? t("ui.slurp.creatorWorkshop.job.working", {
+                      defaultValue: "Working on {{completed}} of {{total}} Creators",
+                      completed: latestJob.completed,
+                      total: latestJob.total,
+                    })
                   : latestJob.status === "completed"
-                    ? "Ready for your review"
+                    ? t("ui.slurp.creatorWorkshop.job.ready", { defaultValue: "Ready for your review" })
                     : latestJob.status === "cancelled"
-                      ? "Proposal job paused"
-                      : "Proposal job needs attention"}
+                      ? t("ui.slurp.creatorWorkshop.job.paused", { defaultValue: "Proposal job paused" })
+                      : t("ui.slurp.creatorWorkshop.job.attention", { defaultValue: "Proposal job needs attention" })}
               </h3>
               {latestJob.error && <p className="mt-1 text-xs text-[var(--slurp-warning)]">{latestJob.error}</p>}
             </div>
@@ -321,7 +402,7 @@ export function SlurpCreatorImprover({
                 onClick={() => setJobState.mutate({ jobId: latestJob.id, action: "cancel" })}
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-bold ring-1 ring-inset ring-[var(--slurp-outline)] hover:bg-[var(--slurp-canvas)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)]"
               >
-                <Pause size={15} aria-hidden="true" /> Pause
+                <Pause size={15} aria-hidden="true" /> {t("ui.slurp.creatorWorkshop.pause", { defaultValue: "Pause" })}
               </button>
             )}
             {latestJob.status !== "running" &&
@@ -333,7 +414,8 @@ export function SlurpCreatorImprover({
                   onClick={() => setJobState.mutate({ jobId: latestJob.id, action: "retry" })}
                   className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-bold ring-1 ring-inset ring-[var(--slurp-outline)] hover:bg-[var(--slurp-canvas)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)]"
                 >
-                  <Play size={15} aria-hidden="true" /> Retry failed
+                  <Play size={15} aria-hidden="true" />{" "}
+                  {t("ui.slurp.creatorWorkshop.retry", { defaultValue: "Retry failed" })}
                 </button>
               )}
             {(latestJob.status === "failed" || latestJob.status === "cancelled") && (
@@ -343,7 +425,7 @@ export function SlurpCreatorImprover({
                 onClick={() => setJobState.mutate({ jobId: latestJob.id, action: "resume" })}
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-bold text-[var(--noodle-accent-foreground)] ring-1 ring-inset ring-[var(--noodle-accent)]/35 hover:bg-[var(--noodle-accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)]"
               >
-                <Play size={15} aria-hidden="true" /> Resume
+                <Play size={15} aria-hidden="true" /> {t("ui.slurp.creatorWorkshop.resume", { defaultValue: "Resume" })}
               </button>
             )}
           </div>
@@ -357,14 +439,16 @@ export function SlurpCreatorImprover({
           {latestJob.proposals.length > 0 && (
             <div className="mt-5">
               <div className="flex flex-wrap items-center gap-2">
-                <h4 className="me-auto text-sm font-bold">Before and after</h4>
+                <h4 className="me-auto text-sm font-bold">
+                  {t("ui.slurp.creatorWorkshop.beforeAfter", { defaultValue: "Before and after" })}
+                </h4>
                 <button
                   type="button"
                   disabled={!pendingProposals.length}
                   onClick={() => setSelectedProposals(new Set(pendingProposals.map((proposal) => proposal.id)))}
                   className="min-h-10 rounded-lg px-3 text-xs font-bold text-[var(--noodle-accent-foreground)] hover:bg-[var(--noodle-accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-40"
                 >
-                  Select all pending
+                  {t("ui.slurp.creatorWorkshop.selectPending", { defaultValue: "Select all pending" })}
                 </button>
               </div>
               <div className="mt-2 space-y-2">
@@ -392,10 +476,12 @@ export function SlurpCreatorImprover({
                           className="size-4 accent-[var(--noodle-accent)]"
                         />
                         <span className="min-w-0 flex-1 text-sm font-bold">
-                          {creator?.displayName ?? "Removed Creator"} · {proposalLabel(proposal)}
+                          {creator?.displayName ??
+                            t("ui.slurp.creatorWorkshop.removedCreator", { defaultValue: "Removed Creator" })}{" "}
+                          · {slpProposalFieldName(t, proposal.field)}
                         </span>
                         <span className="rounded-full bg-[var(--slurp-surface-raised)] px-2 py-1 text-[0.68rem] font-bold text-[var(--slurp-muted)]">
-                          {proposal.status}
+                          {PROPOSAL_STATUS[proposal.status] ? label(PROPOSAL_STATUS[proposal.status]) : proposal.status}
                         </span>
                       </span>
                       {proposal.error ? (
@@ -406,18 +492,24 @@ export function SlurpCreatorImprover({
                         <span className="mt-3 grid gap-2 sm:grid-cols-2">
                           <span className="rounded-lg bg-[var(--slurp-surface-raised)] p-3">
                             <span className="block text-[0.68rem] font-bold uppercase tracking-[0.1em] text-[var(--slurp-muted)]">
-                              Current
+                              {t("ui.slurp.creatorWorkshop.current", { defaultValue: "Current" })}
                             </span>
                             <span className="mt-1 block whitespace-pre-wrap text-xs leading-5 text-[var(--slurp-muted)]">
-                              {proposalValue(proposal.before)}
+                              {proposalValue(
+                                proposal.before,
+                                t("ui.slurp.creatorWorkshop.notSet", { defaultValue: "Not set" }),
+                              )}
                             </span>
                           </span>
                           <span className="rounded-lg bg-[color-mix(in_srgb,var(--noodle-accent)_8%,var(--slurp-surface-raised))] p-3">
                             <span className="block text-[0.68rem] font-bold uppercase tracking-[0.1em] text-[var(--noodle-accent-foreground)]">
-                              Proposed
+                              {t("ui.slurp.creatorWorkshop.proposed", { defaultValue: "Proposed" })}
                             </span>
                             <span className="mt-1 block whitespace-pre-wrap text-xs leading-5">
-                              {proposalValue(proposal.after)}
+                              {proposalValue(
+                                proposal.after,
+                                t("ui.slurp.creatorWorkshop.notSet", { defaultValue: "Not set" }),
+                              )}
                             </span>
                           </span>
                         </span>
@@ -427,7 +519,9 @@ export function SlurpCreatorImprover({
                 })}
               </div>
               <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-[var(--slurp-text)] p-3 text-[var(--slurp-canvas)] shadow-[var(--slurp-shadow-floating)] sm:bottom-3">
-                <p className="me-auto text-xs font-semibold">{selectedProposals.size} field changes selected</p>
+                <p className="me-auto text-xs font-semibold">
+                  {t("ui.slurp.creatorWorkshop.fieldChanges", { count: selectedProposals.size })}
+                </p>
                 <button
                   type="button"
                   disabled={!selectedProposals.size || dismissProposals.isPending}
@@ -439,7 +533,7 @@ export function SlurpCreatorImprover({
                   }
                   className="inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-bold ring-1 ring-inset ring-current/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-45"
                 >
-                  Dismiss selected
+                  {t("ui.slurp.creatorWorkshop.dismiss", { defaultValue: "Dismiss selected" })}
                 </button>
                 <button
                   type="button"
@@ -450,18 +544,31 @@ export function SlurpCreatorImprover({
                       {
                         onSuccess: (result) => {
                           setSelectedProposals(new Set());
-                          toast.success(`Applied ${result.applied} approved changes to ${result.creators} Creators.`);
-                          if (result.rejected) toast.warning(`${result.rejected} protected changes were skipped.`);
+                          toast.success(
+                            t("ui.slurp.creatorWorkshop.applied", {
+                              defaultValue: "Applied {{applied}} approved changes to {{creators}} Creators.",
+                              applied: result.applied,
+                              creators: result.creators,
+                            }),
+                          );
+                          if (result.rejected)
+                            toast.warning(t("ui.slurp.creatorWorkshop.skipped", { count: result.rejected }));
                         },
                         onError: (error) =>
-                          toast.error(error instanceof Error ? error.message : "Could not apply proposals."),
+                          toast.error(
+                            error instanceof Error
+                              ? error.message
+                              : t("ui.slurp.creatorWorkshop.applyError", {
+                                  defaultValue: "Could not apply proposals.",
+                                }),
+                          ),
                       },
                     )
                   }
                   className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--noodle-accent)] px-4 text-xs font-black text-[var(--slurp-on-accent)] [&_svg]:!text-[var(--slurp-on-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-45"
                 >
                   {applyProposals.isPending && <Spinner size="md" />}
-                  Apply selected
+                  {t("ui.slurp.creatorWorkshop.apply", { defaultValue: "Apply selected" })}
                 </button>
               </div>
             </div>

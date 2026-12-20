@@ -5,7 +5,7 @@ import { SlpButton } from "../../modules/chrome/SlpButton";
 import { useSlurpTiesMutations } from "../projects/slp-projects-contract";
 
 /**
- * An agreed collab stays until its host posts it, past its day too (0.3.17): post it now, or call it
+ * An agreed collab stays until its host posts it, past its day too: post it now, or call it
  * off without blocking the pair.
  */
 export function SlpStirCollabButtons({ collabId, personaId }: { collabId: string; personaId: string }) {

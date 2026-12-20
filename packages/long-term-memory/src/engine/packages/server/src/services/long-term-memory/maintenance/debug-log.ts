@@ -1,6 +1,3 @@
-import { randomUUID } from "node:crypto";
-import { appendFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
 import {
   ltmDebugEventSchema,
   type LtmDebugEvent,
@@ -11,6 +8,7 @@ import { isEnoent } from "../ltm-utils.js";
 import { getLongTermMemoryDirectories, getLongTermMemoryRoot } from "../persistence/paths.js";
 import { logger } from "../package-runtime.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
+import { appendText, readText, statPath, writeText } from "../persistence/package-files.js";
 
 export type LtmDebugEventInput = Omit<LtmDebugEvent, "id" | "ts" | "operationId" | "error"> & {
   operationId?: string;
@@ -144,26 +142,19 @@ function newestCompleteLines(content: string, byteBudget: number) {
 
 async function appendBounded(path: string, line: string) {
   const lineBytes = Buffer.byteLength(line);
-  const currentBytes = await stat(path).then(
-    (info) => info.size,
+  const currentBytes = await statPath(path).then(
+    (info) => info?.size ?? 0,
     () => 0,
   );
   if (currentBytes + lineBytes <= LTM_DEBUG_MAX_LOG_BYTES) {
-    await appendFile(path, line, "utf8");
+    await appendText(path, line);
     return;
   }
-  const content = await readFile(path, "utf8").catch((error) => {
+  const content = await readText(path).catch((error) => {
     if (isEnoent(error)) return "";
     throw error;
   });
-  const replacement = `${newestCompleteLines(content, LTM_DEBUG_TRIM_TARGET_BYTES - lineBytes)}${line}`;
-  const temporary = `${path}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporary, replacement, "utf8");
-    await rename(temporary, path);
-  } finally {
-    await rm(temporary, { force: true }).catch(() => undefined);
-  }
+  await writeText(path, `${newestCompleteLines(content, LTM_DEBUG_TRIM_TARGET_BYTES - lineBytes)}${line}`);
 }
 
 async function queueWrite(path: string, operation: () => Promise<void>) {
@@ -183,16 +174,15 @@ function queueAppend(path: string, line: string) {
 
 export async function recordLtmDebugEvent(input: LtmDebugEventInput): Promise<LtmDebugEvent | null> {
   try {
-    const { root = getLongTermMemoryRoot(), operationId = randomUUID(), error, ...fields } = input;
+    const { root = getLongTermMemoryRoot(), operationId = globalThis.crypto.randomUUID(), error, ...fields } = input;
     const event = ltmDebugEventSchema.parse({
-      id: randomUUID(),
+      id: globalThis.crypto.randomUUID(),
       ts: new Date().toISOString(),
       operationId,
       ...boundedFields(fields),
       error: error ? serialize(error) : undefined,
     });
     const path = getLongTermMemoryDirectories(root).debugLog;
-    await mkdir(dirname(path), { recursive: true });
     const line = compactEvent(event);
     await withLtmVaultLock(root, () => queueAppend(path, line));
     return ltmDebugEventSchema.parse(JSON.parse(line));
@@ -205,7 +195,7 @@ export async function withLtmDebugOperation<T>(
   base: Omit<LtmDebugEventInput, "status" | "durationMs">,
   operation: (operationId: string) => Promise<T>,
 ) {
-  const operationId = base.operationId ?? randomUUID();
+  const operationId = base.operationId ?? globalThis.crypto.randomUUID();
   const started = Date.now();
   await recordLtmDebugEvent({ ...base, operationId, status: "started" });
   try {
@@ -239,7 +229,7 @@ export async function readLtmDebugLog(
   } = {},
   root = getLongTermMemoryRoot(),
 ) {
-  const content = await readFile(getLongTermMemoryDirectories(root).debugLog, "utf8").catch((e) => {
+  const content = await readText(getLongTermMemoryDirectories(root).debugLog).catch((e) => {
     if (isEnoent(e)) return "";
     throw e;
   });
@@ -262,14 +252,13 @@ export async function readLtmDebugLog(
   return typeof filter.limit === "number" ? events.slice(-filter.limit) : events;
 }
 export async function exportLtmDebugLog(root = getLongTermMemoryRoot()) {
-  return readFile(getLongTermMemoryDirectories(root).debugLog, "utf8").catch((e) => {
+  return readText(getLongTermMemoryDirectories(root).debugLog).catch((e) => {
     if (isEnoent(e)) return "";
     throw e;
   });
 }
 export async function clearLtmDebugLog(root = getLongTermMemoryRoot()) {
   const path = getLongTermMemoryDirectories(root).debugLog;
-  await mkdir(dirname(path), { recursive: true });
-  await withLtmVaultLock(root, () => queueWrite(path, () => writeFile(path, "", "utf8")));
+  await withLtmVaultLock(root, () => queueWrite(path, () => writeText(path, "")));
   return { cleared: true };
 }

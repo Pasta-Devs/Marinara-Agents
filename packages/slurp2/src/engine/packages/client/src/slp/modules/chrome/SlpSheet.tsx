@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// SlpSheet / SlpMenu (design language §7): the one overlay for menus, pickers and small dialogs.
+// SlpSheet: the one overlay for menus, pickers and small dialogs.
 //
 // Phone: a frosted pink glass bottom sheet (20 px top radius, grab handle, soft pink top glow, scrim)
 // that closes on swipe down, Escape and a scrim tap, traps focus, and sits above
 // the bottom nav (it renders in the package portal, over the whole app). Wide screens: a menu is a
 // popover anchored to its trigger, a dialog is a centred modal. One Slurp overlay at a time: opening
 // one closes the other. Motion uses the shared tokens and is a plain fade under reduced motion.
-// ──────────────────────────────────────────────
 import {
   useContext,
   useEffect,
@@ -70,7 +68,7 @@ export function SlpSheet({
   /** Width of the centred modal on wide screens. */
   width?: string;
   /**
-   * "full": a full-screen task (composer, post edit; design language §8). On phones the glass
+   * "full": a full-screen task (composer, post edit). On phones the glass
    * sheet fills the screen below the status bar and gets a close button; wide screens keep the
    * centred modal at a fixed height, so the sticky footer stays put.
    */

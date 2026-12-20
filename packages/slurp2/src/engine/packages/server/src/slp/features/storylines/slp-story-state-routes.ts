@@ -1,5 +1,4 @@
-import { randomUUID } from "node:crypto";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slpStoryConditionInputSchema, slpStoryFactSchema } from "../../../../../shared/src/slp/slp-story-engine.js";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
@@ -7,7 +6,7 @@ import { loadSlurpStoryState } from "./slp-story-state-service.js";
 
 import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /** The Life panel (docs/STORYLINES.md, "State"): a Creator's conditions and what reaches the prompts. */
-export async function slpStoryStateRoutes(app: FastifyInstance, { noodle }: SlpRouteDeps) {
+export async function slpStoryStateRoutes(app: SlpRouter, { noodle }: SlpRouteDeps) {
   app.get("/story/state/:accountId", async (req, reply) => {
     const { accountId } = req.params as { accountId: string };
     if (!(await noodle.getNoodlerAccountById(accountId))) return reply.code(404).send({ error: "Creator not found." });
@@ -20,7 +19,7 @@ export async function slpStoryStateRoutes(app: FastifyInstance, { noodle }: SlpR
     );
     return { facts, state: (await loadSlurpStoryState(app.db, accountId, new Date(now))).state };
   });
-  // A double tap sends two adds at once; the second would store a second copy (0.4.25).
+  // A double tap sends two adds at once; the second would store a second copy.
   const adding = new Set<string>();
   app.post("/story/state/:accountId", async (req, reply) => {
     const { accountId } = req.params as { accountId: string };
@@ -37,7 +36,7 @@ export async function slpStoryStateRoutes(app: FastifyInstance, { noodle }: SlpR
       // Checked as stored: the store drops a fact it cannot read, and the put has already freed the track.
       const fact = slpStoryFactSchema.safeParse({
         ...condition,
-        id: `player:${randomUUID()}`,
+        id: `player:${globalThis.crypto.randomUUID()}`,
         scope: "creator",
         creatorId: accountId,
         tag:

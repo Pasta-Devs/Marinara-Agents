@@ -1,8 +1,8 @@
 /**
- * Drama phase 3 (`docs/DRAMA.md`, persona audit): the player's own page as a partner. A couple with
- * the player starts together, the clock never breaks it up, the player is never "the jealous one",
- * a persona's text is never read as a card (no orientation misfit, no card couple on its own), and a
- * couple with the player gets no shared page.
+ * Drama (`docs/DRAMA.md`, persona audit): the player's own page as a partner. A couple with the player
+ * starts together, the clock never breaks it up, the player is never "the jealous one", a persona's
+ * text is never read as a card (no orientation misfit, no card couple on its own), and a couple with
+ * the player gets no shared page.
  */
 import assert from "node:assert/strict";
 import { slurp2Source } from "./slurp2-source";
@@ -220,7 +220,7 @@ async function main() {
     assert.match(scheduler, /textSlurpPartners\(app\.db\)/u);
   }
 
-  // ── The chat moves the player's couple (0.3.11): a crush, dating, official, a fight, making up ──
+  // ── The chat moves the player's couple: a crush, dating, official, a fight, making up ──
   {
     const mira = creator("mira", "Romantic, loves the gym.");
     const you = creator("you", "", { automatic: false, gender: "male" });
@@ -397,7 +397,7 @@ async function main() {
     assert.equal(slpDramaText("lucky {you-man}", slpDramaPlayerWords(undefined)), "lucky one");
   }
 
-  // ── Stir 0.3.11: bonds are plays with Undo; Undo of "keep it secret" brings the secret back ──
+  // ── Stir: bonds are plays with Undo; Undo of "keep it secret" brings the secret back ──
   {
     const mira = creator("mira", "Romantic.");
     const lena = creator("lena", "Loves the gym.");

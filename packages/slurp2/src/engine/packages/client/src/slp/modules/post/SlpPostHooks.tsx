@@ -1,4 +1,5 @@
 import { useState, useRef, type ChangeEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { readSlpPollFromMetadata } from "../../../../../shared/src/slp/slp-polls.js";
 import { readSlpPostImageCrop } from "../../../../../shared/src/slp/slp-post-images.js";
 import { type SlpPollInput } from "../../../../../shared/src/slp/slp-social-generation.schema.js";
@@ -16,6 +17,7 @@ import type {
 } from "./SlpPostTypes";
 
 export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) => Promise<File | string>) {
+  const { t } = useTranslation();
   const [update, setUpdate] = useState<SlpPostImageUpdate | null>(null);
   const [cropSource, setCropSource] = useState<SlpPostImageCropSource | null>(null);
   const [loading, setLoading] = useState(false);
@@ -46,7 +48,7 @@ export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) =
       return;
     }
     if (!post.imageUrl) return;
-    // The chosen picture of a set, with its own crop (R1-039); the post picture otherwise.
+    // The chosen picture of a set, with its own crop; the post picture otherwise.
     const picture = position > 0 ? post.images.find((image) => image.position === position) : undefined;
     if (position > 0 && !picture) return;
     const revision = ++revisionRef.current;
@@ -69,7 +71,11 @@ export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) =
       })
       .catch((caught) => {
         if (revisionRef.current === revision) {
-          setError(caught instanceof Error ? caught.message : "Could not load this image.");
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : t("ui.slurp.post.imageLoadError", { defaultValue: "Could not load this image." }),
+          );
         }
       })
       .finally(() => {
@@ -81,7 +87,7 @@ export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) =
     event.target.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setError("Choose an image file.");
+      setError(t("ui.noodle.noodlehome.chooseAnImageFile", { defaultValue: "Choose an image file." }));
       return;
     }
     setCropSource({ source: file, crop: null, mode: "replace" });
@@ -122,7 +128,7 @@ export function useSlpPostImageEditor(loadPostImage?: (post: SlpPostCardModel) =
           applyCrop,
           cancelCrop: () => setCropSource(null),
           remove: () => {
-            // Undo brings back what was there, crop or replacement included (design step 7).
+            // Undo brings back what was there, crop or replacement included.
             beforeRemoveRef.current = update?.kind === "remove" ? beforeRemoveRef.current : update;
             setUpdate({ kind: "remove" });
             setCropSource(null);
@@ -148,7 +154,7 @@ export function useSlpPostCardController(options: SlpPostCardControllerOptions) 
   const [editingPostPoll, setEditingPostPoll] = useState<SlpPollInput | null>(null);
   const [replyPostId, setReplyPostId] = useState<string | null>(null);
   // Which card shows the post-level composer: the post dialog shows the same post as the card
-  // behind it, so the post id alone opened a composer in both (R1-029).
+  // behind it, so the post id alone opened a composer in both.
   const [replyKey, setReplyKey] = useState<string | null>(null);
   const [replyParentInteractionId, setReplyParentInteractionId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");

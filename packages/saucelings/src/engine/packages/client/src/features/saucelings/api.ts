@@ -1,17 +1,7 @@
-const API_ROOT = "/api/saucelings";
-const CSRF_HEADER = "x-marinara-csrf";
-const CSRF_HEADER_VALUE = "1";
-const ADMIN_SECRET_STORAGE_KEY = "marinara_admin_secret";
+import { host } from "marinara:host";
 
-function adminHeaders(): Record<string, string> {
-  if (typeof window === "undefined") return {};
-  try {
-    const secret = window.localStorage.getItem(ADMIN_SECRET_STORAGE_KEY)?.trim();
-    return secret ? { "X-Admin-Secret": secret } : {};
-  } catch {
-    return {};
-  }
-}
+/** The Engine's own API client, which adds the admin access and CSRF headers its privileged gate expects. */
+const { api } = host.api as { api: { raw: (path: string, init?: RequestInit) => Promise<Response> } };
 
 export function saucelingsRequest<TResponse, TBody = unknown>(
   path: string,
@@ -19,25 +9,19 @@ export function saucelingsRequest<TResponse, TBody = unknown>(
   body?: TBody,
   signal?: AbortSignal,
 ): Promise<TResponse> {
-  return marinaraRequest<TResponse, TBody>(`${API_ROOT}${path}`, method, body, signal);
+  return marinaraRequest<TResponse, TBody>(`/saucelings${path}`, method, body, signal);
 }
 
-/** A same-origin Engine request with the host's admin and CSRF headers. */
+/** A request to an Engine route under `/api`, given without that prefix. */
 export async function marinaraRequest<TResponse, TBody = unknown>(
-  url: string,
+  path: string,
   method = "GET",
   body?: TBody,
   signal?: AbortSignal,
 ): Promise<TResponse> {
-  const headers = new Headers(adminHeaders());
-  if (method !== "GET") headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
-  if (body !== undefined) headers.set("Content-Type", "application/json");
-  const response = await fetch(url, {
+  const response = await api.raw(path, {
     method,
-    headers,
     signal,
-    cache: "no-store",
-    credentials: "same-origin",
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!response.ok) {

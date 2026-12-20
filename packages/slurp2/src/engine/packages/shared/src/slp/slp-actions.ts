@@ -73,7 +73,7 @@ const accountId = z.string().trim().min(1).max(200);
 /** Bonds the player can set between two Creators (mirrors `SLURP_BOND_KINDS`). */
 export const SLP_BOND_KINDS = ["friend", "roommate", "coworker", "ex", "family"] as const;
 /**
- * What a player can do to a couple (7b-couples); the Stir sheet and the couples panel share it.
+ * What a player can do to a couple; the Stir sheet and the couples panel share it.
  * "official": sparks or dating become together. "secret"/"public": a couple with the player's own page only.
  */
 export const SLP_COUPLE_STEERS = [
@@ -266,7 +266,7 @@ export const SLP_ACTIONS = {
       .object({ accountId, idea: z.string().trim().min(1).max(160).optional(), story: z.boolean().default(false) })
       .strict(),
   },
-  // ─── Stir (W): the world levers. Each wraps the code its old button already ran. ─────────────────
+  // Stir: the world levers. Each wraps the code its old button already ran.
   "list-world": {
     summary:
       "List what is going on between Creators: couples, collabs, rivalries, events you can start, running storylines, with the ids the other actions take. Changes nothing.",
@@ -398,7 +398,7 @@ export const SLP_ACTIONS = {
     inputs: { accountId: "The Creator.", level: `One of: ${SLP_SPICE_LEVELS.join(", ")}, or null.` },
     schema: z.object({ accountId, level: z.enum(SLP_SPICE_LEVELS).nullable() }).strict(),
   },
-  // ─── Brands (R). `offer-brand-deal` is the Stir lever "give <Creator> a deal with <brand / product>". ──
+  // Brands. `offer-brand-deal` is the Stir lever "give <Creator> a deal with <brand / product>".
   "list-brands": {
     summary:
       "List the brands that can sponsor Creators and their products (ids, name, one-line pitch, spice fit). With accountId, each product also says whether it fits that Creator. Changes nothing.",
@@ -425,7 +425,7 @@ export const SLP_ACTIONS = {
       })
       .strict(),
   },
-  // ─── 0.3.1: new world levers over systems that already exist (storylines, goals, looks, events). ──
+  // New world levers over systems that already exist (storylines, goals, looks, events).
   "start-storyline": {
     summary:
       "Give a Creator a new storyline: what they go through over the next posts (training for a marathon, a move abroad). With withIds it is a crossover the others share.",
@@ -503,8 +503,8 @@ export const SLP_ACTIONS = {
     inputs: { coupleId: "The couple (from list-world).", accountId: "The Creator who joins." },
     schema: z.object({ coupleId: accountId, accountId }).strict(),
   },
-  // ─── 0.3.5: the Slurp Support desk (docs/SUPPORT-DESK.md). Offered in a Support thread, the Creator
-  // answers first; run from Stir or a helper, they just happen. ───────────────────────────────────
+  // The Slurp Support desk (docs/SUPPORT-DESK.md). Offered in a Support thread, the Creator
+  // answers first; run from Stir or a helper, they just happen.
   "grant-perk": {
     summary:
       "Slurp gives a Creator a perk: a Discover feature for some days, a badge (rising, verified, partner) or a coin bonus. They owe Slurp a favour for it.",
@@ -636,7 +636,7 @@ export type SlpStirWorld = {
     id: string;
     aId: string;
     bId: string;
-    /** Polyamory (0.3.5): more partners. */
+    /** Polyamory: more partners. */
     moreIds?: string[];
     stage: string;
     page: "open" | "closed" | null;
@@ -649,9 +649,9 @@ export type SlpStirWorld = {
   rivalries: { id: string; fromId: string; toId: string; stage: string }[];
   events: { id: string; name: string; running: boolean }[];
   storylines: { accountId: string; projectId: string; title: string; chapter: string; held: boolean }[];
-  /** Friends, roommates, coworkers and exes (0.3.11: Stir sets and ends them). */
+  /** Friends, roommates, coworkers and exes (Stir sets and ends them). */
   bonds?: { id: string; aId: string; bId: string; kind: string; level: number }[];
-  /** Drama packs switched on, and the ones running now with their cast (0.3.11). */
+  /** Drama packs switched on, and the ones running now with their cast. */
   dramas?: { id: string; name: string; description: string; leadRole: string }[];
   runs?: { id: string; dramaId: string; name: string; stage: string; cast: Record<string, string> }[];
 };
@@ -789,7 +789,7 @@ export function slpActionCatalog() {
  * The service keys the action layer registers under. `slurp2:actions` always; `mari-actions:slurp2`
  * for Professor Mari only when this package's manifest holds the `mari-actions` permission, which
  * only an Engine with Capability API 1.50 accepts (the builder adds it once slurp2 declares 1.50).
- * An older Engine never sees the key, so Slurp loads the same there (J2).
+ * An older Engine never sees the key, so Slurp loads the same there.
  */
 export function slpActionServiceKeys(permissions: readonly unknown[] | null | undefined): string[] {
   return ["slurp2:actions", ...(permissions?.includes("mari-actions") ? ["mari-actions:slurp2"] : [])];

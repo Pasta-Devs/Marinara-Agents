@@ -14,7 +14,9 @@ const artwork = (color) =>
 
 for (const browserType of [chromium, webkit]) {
   test(`${browserType.name()}: real story SVG fallbacks hide behind loaded portraits and return only without artwork`, async () => {
-    const browser = await browserType.launch({ headless: true });
+    // Chromium stays silent as in playwright.package.config.ts; WebKit has no switch for that.
+    const args = browserType === chromium ? ["--disable-audio-output", "--mute-audio"] : [];
+    const browser = await browserType.launch({ headless: true, args });
     try {
       const page = await browser.newPage();
       await page.route("https://portrait.test/**", () => {});

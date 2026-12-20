@@ -4,7 +4,7 @@
  * Pure. The callers read the Creator's level (post guidance), turn-ons and hard noes (steering),
  * the Slurp-wide limit and the player's taste (the spice store); this decides what the model hears.
  *
- * ## Rules (user, 2026-09-27)
+ * ## Rules
  *
  * - Each Creator is spicy in their own way: the kind of spicy post is drawn from their level and
  *   leans on their turn-ons; the flavour brief (7b0) decides how they do it.
@@ -42,7 +42,7 @@ export type SlurpSpiceCreator = {
   wear?: SlpWear;
 };
 
-// --- Words ---------------------------------------------------------------------------------------
+// Words
 
 const wordsOf = (value: string) =>
   (value.toLocaleLowerCase().match(/\p{L}{3,}/gu) ?? []).map((word) => word.replace(/(?<!s)s$/u, ""));
@@ -65,7 +65,7 @@ function blocked(value: string, creator: SlurpSpiceCreator, never: readonly stri
   return [...creator.hardNoes, ...never, ...cardNever(creator.text)].some((no) => shareWord(value, no));
 }
 
-// --- Spicy kinds ---------------------------------------------------------------------------------
+// Spicy kinds
 
 type SpiceKind = {
   id: string;
@@ -150,7 +150,7 @@ const KINDS: readonly SpiceKind[] = [
 ];
 
 /**
- * The lingerie kind for a Creator who does not wear lingerie (user, 2026-10-14: male Creators kept
+ * The lingerie kind for a Creator who does not wear lingerie (male Creators kept
  * getting bra-and-panties shoots). The id and label stay, so the player's learned taste still counts.
  */
 const WEAR_KINDS: Record<Exclude<SlpWear, "feminine">, Record<string, Partial<SpiceKind>>> = {
@@ -176,8 +176,6 @@ const WEAR_KINDS: Record<Exclude<SlpWear, "feminine">, Record<string, Partial<Sp
 const worn = (kind: SpiceKind, wear: SlpWear | undefined): SpiceKind =>
   wear && wear !== "feminine" ? { ...kind, ...WEAR_KINDS[wear][kind.id] } : kind;
 
-export const SLURP_SPICE_KIND_IDS = KINDS.map((kind) => kind.id);
-
 /** The learning label of a stored kind id ("toys" → "toys", "solo" → "solo play"). */
 export function slurpSpiceKindLabel(id: string): string | null {
   return KINDS.find((kind) => kind.id === id)?.label ?? null;
@@ -198,7 +196,7 @@ export function slurpSpicePartner(
   seed: string,
   sequence: number,
   /**
-   * In a couple with another Creator (7b-couples): their name, or null when they would not be in a
+   * In a couple with another Creator: their name, or null when they would not be in a
    * partner scene (level, hard noes). Then there is no collab partner either: they are taken.
    */
   slurpCouple?: string | null,
@@ -251,7 +249,7 @@ export type SlurpSpiceAngle = {
 };
 
 const PARTNER_LINE: Record<SlurpSpicePartner["kind"], (name: string | null) => string> = {
-  // U (user): a couple is private and intimate; a collab partner scene is a planned, negotiated shoot.
+  // A couple is private and intimate; a collab partner scene is a planned, negotiated shoot.
   couple: (name) =>
     `${name} is in it with you, like a couple is: private and intimate, just the two of you, not a shoot for anyone.`,
   collab: (name) =>
@@ -280,7 +278,7 @@ export function slurpSpiceAngle(input: {
    * nobody when they would not do one (null). Absent for the Creator's own posts.
    */
   madeWith?: string | null;
-  /** `madeWith` is their couple partner (a couple post): private and intimate, not a collab shoot (U). */
+  /** `madeWith` is their couple partner (a couple post): private and intimate, not a collab shoot. */
   intimate?: boolean;
   /** In a couple with another Creator: see `slurpSpicePartner`. Absent when single. */
   couple?: string | null;
@@ -289,7 +287,7 @@ export function slurpSpiceAngle(input: {
   /** Other Creators' spicy posts of the last day, posted or prepared (#104). */
   feed?: readonly { kind: string; taste?: string | null }[];
   sequence: number;
-  /** A drop delivers the kind its tease hinted at, when it is still allowed (3b). */
+  /** A drop delivers the kind its tease hinted at, when it is still allowed. */
   teasedKind?: string | null;
 }): SlurpSpiceAngle | null {
   if (input.level === "none") return null;
@@ -368,7 +366,7 @@ export function slurpSpiceAngle(input: {
 /** How much one other Creator's spicy post of the same kind in the last day lowers this kind's weight. */
 const SLURP_FEED_KIND_DAMPING = 0.75;
 
-// --- The player's taste --------------------------------------------------------------------------
+// The player's taste
 
 /** Base share of spicy posts or offers a taste shows up in, at an average fit. */
 const STRENGTH_SHARE: Record<SlpTasteStrength, number> = { hint: 0.2, often: 0.4, obsessed: 0.6 };
@@ -444,7 +442,7 @@ export function slurpTastePick(
   );
 }
 
-// --- Words for the flavour brief -----------------------------------------------------------------
+// Words for the flavour brief
 
 const DM_LEVEL: Record<Exclude<SlpExplicitLevelName, "none">, string> = {
   suggestive: "In private chats you flirt and tease, and it stays suggestive.",
@@ -454,7 +452,7 @@ const DM_LEVEL: Record<Exclude<SlpExplicitLevelName, "none">, string> = {
 };
 
 /**
- * Which words, once it gets naked (0.3.17). "dirty" is the word list the old steamy and explicit
+ * Which words, once it gets naked. "dirty" is the word list the old steamy and explicit
  * Writing presets carried, now only where the level allows nudity. How far a post goes is already
  * its own line (`slurpPostLevelInstruction`), a chat's is DM_LEVEL.
  */
@@ -502,7 +500,7 @@ export function slurpDmSpiceLevel(level: SlpExplicitLevelName, subscribed: boole
   return subscribed ? level : (SLP_EXPLICIT_LEVELS[Math.max(0, LEVEL_INDEX(level) - 1)] ?? "none");
 }
 
-// --- Learning ------------------------------------------------------------------------------------
+// Learning
 
 export const SLURP_TASTE_SIGNAL_WEIGHT = { like: 1, unlock: 2, tip: 3, request: 3 } as const;
 export type SlurpTasteSignal = keyof typeof SLURP_TASTE_SIGNAL_WEIGHT;
@@ -610,7 +608,7 @@ export function slurpAnswerNoticed(
 }
 
 /**
- * The Language an install starts with (0.3.17), from the Writing text it had: the mild preset was
+ * The Language an install starts with, from the Writing text it had: the mild preset was
  * soft words, the steamy and explicit presets (and the shipped default) the dirty word list. An
  * edited text keeps its own words: the word list means dirty, "no explicit detail" soft, else frank.
  */

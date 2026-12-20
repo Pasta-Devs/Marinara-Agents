@@ -1,3 +1,4 @@
+import { isRecord } from "@helper-kit/readers";
 import { z } from "zod";
 import {
   DEFAULT_LTM_EXTRACTION_PROMPTS_BY_MODE,
@@ -17,8 +18,8 @@ import {
 import { LTM_CHAT_READ_FROM } from "../runtime-settings.js";
 
 // ponytail: the host cannot list the installed Agents that use memories, so the migration from the two global
-// switches knows only these. Upgrade path: the Engine tells LTM which installed Agents can use it (Engine issue
-// draft scratch/issues/engine-ltm-installed-agents.md); then the migration and "Add Agent" use that list.
+// switches knows only these. Upgrade path: the Engine tells LTM which installed Agents can use it; then the migration
+// and "Add Agent" use that list.
 export const LTM_PACKAGE_AGENTS = ["slurp2", "noodle"] as const;
 // ponytail: the Engine does not tell a service who calls it, so `caller` is self-reported and any package
 // can name itself "slurp2". The list only keeps unknown names out; a package that lies still needs the user's
@@ -200,10 +201,6 @@ const LTM_EXTRACTION_MODE_LABELS = {
   conversation: "Conversation",
   game: "Game",
 } as const satisfies Record<(typeof LTM_EXTRACTION_MODES)[number], string>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
-}
 
 function isLtmExtractionMode(value: unknown): value is (typeof LTM_EXTRACTION_MODES)[number] {
   return value === "roleplay" || value === "conversation" || value === "game";
@@ -526,9 +523,7 @@ export const ltmRetentionConfigSchema = z
   });
 export type LtmGlobalSettings = z.infer<typeof ltmGlobalSettingsSchema>;
 export type LtmResolvedGlobalSettings = z.infer<typeof ltmResolvedGlobalSettingsSchema>;
-export type LtmExtractionSettings = z.infer<typeof ltmExtractionSettingsSchema>;
 export type LtmExtractionSettingsPatch = z.infer<typeof ltmExtractionSettingsPatchSchema>;
-export type LtmResolvedExtractionSettings = z.infer<typeof ltmResolvedExtractionSettingsSchema>;
 export type LtmRetentionConfig = z.infer<typeof ltmRetentionConfigSchema>;
 
 /**
@@ -563,5 +558,3 @@ export const ltmAgentSettingsSchema = z.preprocess((value) => {
   }
   return input;
 }, ltmAgentSettingsShape);
-
-export type LtmAgentSettings = z.infer<typeof ltmAgentSettingsSchema>;

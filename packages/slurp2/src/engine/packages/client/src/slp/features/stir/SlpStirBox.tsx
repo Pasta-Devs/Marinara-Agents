@@ -80,7 +80,7 @@ export function SlpStirBox({
   } | null>(null);
   const planner = useSlurpStirPlan();
   const [planning, setPlanning] = useState(false);
-  // Planning is a Pulse task (B): the player may leave; a plan that comes back to an empty screen
+  // Planning is a Pulse task: the player may leave; a plan that comes back to an empty screen
   // opens from its toast or from Pulse instead of being lost.
   const mounted = useRef(true);
   useEffect(() => {
@@ -222,7 +222,7 @@ export function SlpStirBox({
   );
 }
 
-/** A plan that came back after the player left its box (task B), opened from its toast or Pulse. */
+/** A plan that came back after the player left its box, opened from its toast or Pulse. */
 export function SlpStirReadyPlanHost() {
   const ready = useSlpStirReadyPlan((state) => state.ready);
   return (

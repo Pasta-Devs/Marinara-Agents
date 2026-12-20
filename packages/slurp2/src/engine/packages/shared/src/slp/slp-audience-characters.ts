@@ -43,7 +43,7 @@ export function isSlurpCharacterFanAccount(
 /**
  * Whether a raw `slp_accounts` row (database or backup) is a Creator. Ambient profiles and
  * characters in the audience are `random_user` rows, and a persona's viewer identity is an
- * invited persona row; none of them is a Creator (R1-117). `invited` is stored as text.
+ * invited persona row; none of them is a Creator. `invited` is stored as text.
  */
 export function slurpAccountRowIsCreator(row: unknown): boolean {
   if (!row || typeof row !== "object") return false;

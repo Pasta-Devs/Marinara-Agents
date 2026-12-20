@@ -1,7 +1,7 @@
 /**
  * A thread a Creator keeps posting about. The player sees these as Arcs.
  *
- * Pure, like `slurp-goal.ts` and `slurp-milestones.ts` beside it.
+ * Pure, like `slp-goal.ts` and `slp-milestones.ts` beside it.
  *
  * Slurp could vary a post and it could time a post, but nothing connected two posts to each other.
  * Every automatic feed was therefore a set of unrelated moments by the same person, which is the
@@ -18,7 +18,7 @@
  * Time is what stops a five-chapter move finishing in two days because the Creator posts often.
  *
  * A project never owns the feed. It claims some posts and leaves the rest alone; see
- * `slurp-post-variation.ts` for the rotation that decides which.
+ * `slp-post-variation.ts` for the rotation that decides which.
  */
 
 import { z } from "zod";
@@ -89,7 +89,6 @@ export const SLURP_ARC_CHOICE_OPTION_MAX_LENGTH = 120;
 export const SLURP_ARC_CHOICE_MAX_OPTIONS = 4;
 /** Chapters one option may insert. A branch is a detour, not a second arc. */
 export const SLURP_ARC_BRANCH_MAX_CHAPTERS = 4;
-export const SLURP_DEFAULT_ARC_POLL_HOURS = 24;
 
 export type SlurpArcTypeChapter = { label: string; minDays: number; maxDays: number };
 

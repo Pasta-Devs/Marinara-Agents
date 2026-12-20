@@ -1,7 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: REST routes under /api/story-writer (the table is in the client's lib/story-writer/model.ts)
-// ──────────────────────────────────────────────
-import { randomUUID } from "node:crypto";
 import {
   CLIENT_ID_PATTERN,
   GALLERY_REF_PREFIX,
@@ -61,6 +58,7 @@ function readIllustrationCreate(body: unknown) {
   const paragraph = field(body, "paragraph");
   const anchor = field(body, "anchor");
   const replace = field(body, "replace");
+  const passage = field(body, "passage");
   if (typeof connectionId !== "string" || !connectionId.trim() || connectionId.length > 200) {
     throw new StoryWriterError(400, "Choose an image connection first.");
   }
@@ -80,6 +78,7 @@ function readIllustrationCreate(body: unknown) {
     paragraph,
     anchor: typeof anchor === "string" ? anchor.slice(0, LIMITS.illustrationAnchor) : "",
     replace: replace as string | undefined,
+    passage: typeof passage === "string" ? passage.slice(0, LIMITS.illustrationPassage) : "",
     debugMode: field(body, "debugMode") === true,
   };
 }
@@ -105,13 +104,15 @@ export function storyWriterRoutes(store: StoryStore, logger: StoryWriterLogger, 
 
   // Paints, then stores: a picture the chapter cannot take any more (it was deleted or filled meanwhile, or the write
   // failed) is deleted again. The story's negative prefix goes before the picture's own negative prompt, and the
-  // pictures of the cast the prompt names go with it unless the story turned them off.
+  // pictures of the cast the prompt names (or else its passage names) go with it unless the story turned them off.
   const illustrate = async (request: StoryWriterRequest) => {
     const input = readIllustrationCreate(request.body);
     const settings = await store.checkIllustration(storyId(request), chapterId(request), input.replace);
     let picture;
     try {
-      const references = settings.pictureReferences ? await images.references(settings, input.prompt) : [];
+      const references = settings.pictureReferences
+        ? await images.references(settings, input.prompt, input.passage)
+        : [];
       picture = await images.paint({
         connectionId: input.connectionId,
         prompt: input.prompt,
@@ -127,7 +128,7 @@ export function storyWriterRoutes(store: StoryStore, logger: StoryWriterLogger, 
       throw new StoryWriterError(502, `The picture could not be painted.${reason}`);
     }
     const illustration: StoryIllustration = {
-      id: `picture-${randomUUID()}`,
+      id: `picture-${globalThis.crypto.randomUUID()}`,
       image: `${GALLERY_REF_PREFIX}${picture.id}`,
       url: picture.url,
       prompt: input.prompt,

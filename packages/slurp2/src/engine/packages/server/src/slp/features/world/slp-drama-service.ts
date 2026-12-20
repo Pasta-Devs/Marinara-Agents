@@ -8,7 +8,6 @@ import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { newId } from "../../../utils/id-generator.js";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
-import { randomUUID } from "node:crypto";
 import { slurpInEngineRoleplay } from "../../data/messages/slp-engine-roleplay-storage.js";
 import { createSlurpMessagesStorage, createSlurpStorage } from "../../data/slp-storage.js";
 import { createSlurpEventsStorage } from "../../data/notifications/slp-notification-storage.js";
@@ -228,7 +227,7 @@ async function sendDramaJob(
     if (!thread) return "drop";
     await messages.addScheduledFollowUps(thread.id, [
       {
-        id: `followup-${randomUUID()}`,
+        id: `followup-${globalThis.crypto.randomUUID()}`,
         scheduledAt: new Date(at.getTime() + 2 * 60_000).toISOString(),
         type: "opener",
         reason: text(job.seed ?? ""),

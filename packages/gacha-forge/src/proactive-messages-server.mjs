@@ -1,4 +1,4 @@
-import { createHash as forgeProactiveHash, randomUUID as forgeProactiveId } from "node:crypto";
+import { createHash as forgeProactiveHash } from "node:crypto";
 
 export function normalizeForgeDailyUnitMessages(value) {
   const number = typeof value === "string" && /^(0|[1-9]\d*)$/u.test(value) ? Number(value) : value;
@@ -101,7 +101,7 @@ export function createForgeProactiveMessages({
   random = Math.random,
 }) {
   const documents = persistence.documents;
-  const boot = forgeProactiveId();
+  const boot = globalThis.crypto.randomUUID();
   const running = new Map();
   let disposed = false;
   const chatId = (runId, unitId) => `${runId}:chat:${unitId.split(":unit:").pop()}`;
@@ -205,7 +205,7 @@ export function createForgeProactiveMessages({
         await save(store, snapshot.session, snapshot.session.id, "session", data);
         return { ok: true, status, nextAt: quota.nextAt };
       }
-      const id = forgeProactiveId();
+      const id = globalThis.crypto.randomUUID();
       quota.attempts++;
       quota.nextAt = Math.min(at + interval, at + Math.max(1, resetIn(at)));
       state.pending = { id, unitId, day, at, boot, status: "generating" };

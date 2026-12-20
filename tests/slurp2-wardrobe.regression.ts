@@ -1,3 +1,9 @@
+import { slpResponseFormat } from "../packages/slurp2/src/engine/packages/server/src/slp/base/prompting/slp-response-format";
+import {
+  slpEngineLook,
+  slpEngineLookId,
+  slpWardrobeChatMatches,
+} from "../packages/slurp2/src/engine/packages/server/src/slp/base/host/slp-wardrobe-host";
 import assert from "node:assert/strict";
 import {
   formatSlpWardrobeCloset,
@@ -19,7 +25,9 @@ import {
   parseSlpWardrobeJson,
 } from "../packages/slurp2/src/engine/packages/client/src/slp/features/creators/slp-wardrobe-json";
 import { slurpPictureOutfit } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-image-brief";
+import { SLP_WARDROBE_LOOK_LIMIT } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-wardrobe";
 import { slurp2Source } from "./slurp2-source";
+import { slurp2EnglishT as en } from "./slurp2-english-t";
 
 const look = (
   id: string,
@@ -266,13 +274,84 @@ const randomLook = {
   description: "wears {{random: red, blue}} boots",
 };
 const exported = buildSlpWardrobeJson([randomLook]);
-const roundTrip = parseSlpWardrobeJson(exported);
+const roundTrip = parseSlpWardrobeJson(en, exported);
 assert.deepEqual(roundTrip.errors, []);
 assert.equal(roundTrip.looks[0]?.description, randomLook.description);
 assert.equal(roundTrip.looks[0] && "id" in roundTrip.looks[0], false);
-assert.equal(parseSlpWardrobeJson(JSON.stringify(roundTrip.looks[0])).looks.length, 1);
-assert.equal(parseSlpWardrobeJson(JSON.stringify([roundTrip.looks[0], { name: "x" }])).errors.length, 1);
-assert.equal(parseSlpWardrobeJson("nope").looks.length, 0);
-assert.equal(parseSlpWardrobeJson("5").errors.length, 1);
+assert.equal(parseSlpWardrobeJson(en, JSON.stringify(roundTrip.looks[0])).looks.length, 1);
+assert.equal(parseSlpWardrobeJson(en, JSON.stringify([roundTrip.looks[0], { name: "x" }])).errors.length, 1);
+assert.equal(parseSlpWardrobeJson(en, "nope").looks.length, 0);
+assert.equal(parseSlpWardrobeJson(en, "5").errors.length, 1);
+
+// The import errors are Slurp's words, and read in English as they did. With a `t` that returns only its key, the
+// file's own field name and the schema's message are all that is left, passed in as values.
+const keyOnly = (key: string, options: Record<string, unknown> = {}) =>
+  [`⟦${key}⟧`, options.field, options.problem].filter((part) => part !== undefined).join(" ");
+const badLook = { name: "x" };
+const badIssue = slpWardrobeLookInputSchema.safeParse(badLook).error!.issues[0];
+const tooMany = JSON.stringify(Array.from({ length: SLP_WARDROBE_LOOK_LIMIT + 1 }, () => roundTrip.looks[0]));
+for (const [raw, english, keys] of [
+  ["nope", ["The file is not valid JSON."], ["⟦ui.slurp.wardrobe.json.invalid⟧"]],
+  ["5", ['Expected a "looks" list.'], ["⟦ui.slurp.wardrobe.json.noLooks⟧"]],
+  [tooMany, [`Only the first ${SLP_WARDROBE_LOOK_LIMIT} looks are read.`], ["⟦ui.slurp.wardrobe.json.limit⟧"]],
+  [
+    JSON.stringify([roundTrip.looks[0], badLook]),
+    [`Look 2: ${badIssue.path.join(".")} ${badIssue.message}`],
+    [`⟦ui.slurp.wardrobe.json.lookField⟧ ${badIssue.path.join(".")} ${badIssue.message}`],
+  ],
+] as const) {
+  assert.deepEqual(parseSlpWardrobeJson(en, raw).errors, english);
+  assert.deepEqual(parseSlpWardrobeJson(keyOnly, raw).errors, keys);
+}
 
 console.log("slurp2 wardrobe regression checks passed");
+
+// Engine entries join the selection pool without copying them into the stored Slurp closet.
+const owner = { kind: "character", entityId: "card-a", displayName: "Alex" };
+const jacket = {
+  id: "jacket",
+  name: "Rain jacket",
+  kind: "outfit" as const,
+  description: "Yellow rain jacket",
+  pictures: [],
+};
+const engineLook = slpEngineLook(owner, jacket);
+assert.notEqual(engineLook.id, slpEngineLookId("card-b", jacket.id));
+assert.equal(slpEngineLook(owner, { ...jacket, description: "Blue rain jacket" }).id, engineLook.id);
+assert.equal(slpEngineLook(owner, { ...jacket, description: "Blue rain jacket" }).description, "Blue rain jacket");
+const combined = [publicOld, engineLook];
+assert.equal(
+  resolveSlurpWardrobeSelection({ looks: combined, access: "public", creatorName: "Alex", recentIds: [publicOld.id] })
+    .look?.id,
+  engineLook.id,
+);
+assert.equal(
+  resolveSlurpWardrobeSelection({ looks: combined, access: "public", creatorName: "Alex", recentIds: [engineLook.id] })
+    .look?.id,
+  publicOld.id,
+);
+assert.equal(
+  resolveSlurpWardrobeSelection({
+    looks: combined,
+    access: "public",
+    creatorName: "Alex",
+    fixedLook: engineLook,
+    recentIds: [engineLook.id],
+  }).look?.id,
+  engineLook.id,
+);
+const chat = { id: "chat", name: "Roleplay", personaId: "persona-a", characterIds: ["card-a"] };
+assert.equal(slpWardrobeChatMatches(owner, chat), true);
+assert.equal(slpWardrobeChatMatches({ ...owner, entityId: "card-b" }, chat), false);
+assert.equal(slpWardrobeChatMatches({ ...owner, kind: "persona", entityId: "persona-a" }, chat), true);
+assert.equal(slpWardrobeChatMatches({ ...owner, kind: "persona" }, chat), false);
+
+const overrideFormat = slpResponseFormat("gpt-5.6", "noodler_post", {
+  allowImagePrompt: true,
+  wardrobeOverride: true,
+});
+assert.equal(overrideFormat.type, "json_schema");
+const overrideSchema = overrideFormat.schema as { required: string[]; properties: Record<string, unknown> };
+assert.ok(overrideSchema.required.includes("wardrobeOverride"));
+assert.deepEqual(overrideSchema.properties.wardrobeOverride, { anyOf: [{ type: "boolean" }, { type: "null" }] });
+assert.deepEqual(slpResponseFormat("local-model", "noodler_post", { wardrobeOverride: true }), { type: "json_object" });

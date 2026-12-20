@@ -76,7 +76,7 @@ assert.match(storageSource, /audienceCharacterLimit: 5/u);
 assert.match(messageSource, /resolveSlurpCharacterFanVoice/u);
 assert.match(pendingSource, /resolveSlurpCharacterFanVoice/u);
 
-// 0.3.0 report B: a character imported as a Creator and again from the audience panel.
+// A character imported as a Creator and again from the audience panel.
 {
   const fan = { id: "fan-row", kind: "random_user", entityId: slurpCharacterFanEntityId("mira") };
   const creator = { id: "creator-row", kind: "character", entityId: "mira" };

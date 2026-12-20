@@ -1,22 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Crop, Move, RotateCcw } from "lucide-react";
 import type { NoodlePostImageCrop } from "@marinara-engine/shared";
+import {
+  clamp,
+  CROP_BOUND_TOLERANCE,
+  type CropAspect,
+  type ImageSize,
+  type NormalizedCrop,
+} from "@social-kit/image-crop";
 import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
-
-type CropAspect = "original" | "square" | "portrait" | "landscape";
-
-interface NormalizedCrop {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-interface ImageSize {
-  width: number;
-  height: number;
-}
 
 const ASPECT_OPTIONS: Array<{ value: CropAspect; labelKey: string }> = [
   {
@@ -386,8 +379,6 @@ function isValidCrop(crop: NoodlePostImageCrop): boolean {
   );
 }
 
-const CROP_BOUND_TOLERANCE = 1e-6;
-
 function resolveCrop(
   size: ImageSize,
   aspect: CropAspect,
@@ -418,8 +409,4 @@ function closestAspect(size: ImageSize, crop: NoodlePostImageCrop): CropAspect {
   return candidates.reduce((closest, candidate) =>
     Math.abs(candidate.ratio - ratio) < Math.abs(closest.ratio - ratio) ? candidate : closest,
   ).aspect;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
 }

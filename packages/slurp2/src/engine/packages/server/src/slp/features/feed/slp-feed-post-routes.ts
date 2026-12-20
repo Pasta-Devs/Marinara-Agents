@@ -15,13 +15,13 @@ import { z } from "zod";
 import { canViewCreatorPost } from "../../base/identity/slp-access.js";
 import {
   readCreatorMediaPath,
-  resolveCreatorMediaAbsolutePath,
+  creatorMediaExists,
+  resolveCreatorMediaStorePath,
   readCreatorLockedTeaser,
   resolveCreatorMediaVariant,
   sendSlurpImageFile,
   unlinkCreatorMedia,
 } from "../../base/media/slp-media.js";
-import { existsSync } from "fs";
 import { extname, basename } from "path";
 import { slpInteractions, slpReports } from "../../../db/schema/slurp.js";
 import { and, eq } from "../../../db/file-query.js";
@@ -36,13 +36,14 @@ import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.j
 import { generateInvitedSlpPostDraft } from "./slp-invited-post-draft-service.js";
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
 import { listSlurpPostMedia } from "../../data/feed/slp-post-media-storage.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpPostTypeSchema } from "../../modules/requests/slp-request-schemas.js";
 import {
   type DecodedCreatorMediaRequest,
   decodeCreatorMediaRequest,
   sendCreatorMediaError,
   readCreatorMultipart,
+  SLP_MEDIA_UPLOAD_BODY_LIMIT,
 } from "../../base/host/slp-multipart.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
@@ -88,7 +89,7 @@ const slurpCreatorPostCreateSchema = slurpCreatorPostCreateWithMediaSchema.super
 function requestRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
-export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpFeedPostRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { connections, creatorBelongsToViewer, noodle, slpCreatorImages, resolveViewerIdentity, resolveViewerPersona } =
     deps;
   app.post("/slurp/posts/:id/report", async (req, reply) => {
@@ -246,7 +247,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
     return !readable || readable.locked ? null : readable;
   }
   // Access-checked serving for NoodleR-owned media. This entire router is installed
-  // through registerPrivilegedRoutes, so the host authenticates the Engine owner before
+  // through api.registerRoutes, so the host authenticates the Engine owner before
   // any handler runs. A persona query additionally gates that owner-scoped request as a fan
   // (subscriber/unlock/hidden all enforced), which is why audience-facing projections bind
   // the viewer's persona into every media URL they hand out. No persona is the owner path,
@@ -259,12 +260,12 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
     const post = personaId ? readable?.post : await noodle.getNoodlerPostById(id);
     if (!post) return reply.code(404).send({ error: "Not Found" });
     const mediaPath = readCreatorMediaPath(post);
-    const absolute = mediaPath ? resolveCreatorMediaAbsolutePath(mediaPath) : null;
-    if (!absolute || !existsSync(absolute)) return reply.code(404).send({ error: "Not Found" });
+    const path = mediaPath ? resolveCreatorMediaStorePath(mediaPath) : null;
+    if (!path || !(await creatorMediaExists(path))) return reply.code(404).send({ error: "Not Found" });
     // A locked viewer gets the blurred derivative, never the original bytes. If it cannot be
     // built the frame stays empty rather than falling back to the protected image.
     if (readable?.locked) {
-      const teaser = await readCreatorLockedTeaser(absolute);
+      const teaser = await readCreatorLockedTeaser(path);
       if (!teaser) return reply.code(404).send({ error: "Not Found" });
       return reply
         .header("Cache-Control", "private, max-age=300")
@@ -277,7 +278,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
       .int()
       .optional()
       .safeParse((req.query as { width?: string }).width);
-    const served = await resolveCreatorMediaVariant(absolute, width.success ? width.data : undefined);
+    const served = await resolveCreatorMediaVariant(path, width.success ? width.data : undefined);
     reply
       // The post-owned URL is stable across ordinary feed refreshes, but an owner can replace
       // its bytes in place. Audience URLs include distinct locked/original variants, so an
@@ -298,10 +299,10 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
     const post = personaId ? readable?.post : await noodle.getNoodlerPostById(id);
     if (!post) return reply.code(404).send({ error: "Not Found" });
     const media = (await listSlurpPostMedia(app.db, id)).find((item) => item.position === position);
-    const absolute = media ? resolveCreatorMediaAbsolutePath(media.mediaPath) : null;
-    if (!absolute || !existsSync(absolute)) return reply.code(404).send({ error: "Not Found" });
+    const path = media ? resolveCreatorMediaStorePath(media.mediaPath) : null;
+    if (!path || !(await creatorMediaExists(path))) return reply.code(404).send({ error: "Not Found" });
     if (readable?.locked) {
-      const teaser = await readCreatorLockedTeaser(absolute);
+      const teaser = await readCreatorLockedTeaser(path);
       if (!teaser) return reply.code(404).send({ error: "Not Found" });
       return reply.header("Cache-Control", "private, max-age=300").type("image/jpeg").send(teaser);
     }
@@ -310,7 +311,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
       .int()
       .optional()
       .safeParse((req.query as { width?: string }).width);
-    const served = await resolveCreatorMediaVariant(absolute, width.success ? width.data : undefined);
+    const served = await resolveCreatorMediaVariant(path, width.success ? width.data : undefined);
     return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=300"), served);
   });
   app.post("/slurp/posts/:id/interactions", async (req, reply) => {
@@ -583,11 +584,11 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
     if (!locked.value) return reply.code(404).send({ error: "Slurp post not found" });
     if (parsed.data.removeImage) {
       for (const mediaPath of [locked.value.staleMedia, ...locked.value.staleAttachments])
-        unlinkCreatorMedia(mediaPath);
+        await unlinkCreatorMedia(mediaPath);
     }
     return locked.value.updated;
   });
-  app.post("/slurp/posts", async (req, reply) => {
+  app.post("/slurp/posts", { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT }, async (req, reply) => {
     let decoded: DecodedCreatorMediaRequest<
       z.output<typeof slurpCreatorPostCreateWithMediaSchema> | z.output<typeof slurpCreatorPostCreateSchema>
     >;
@@ -625,7 +626,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
     if (result.status === "disabled") return reply.code(404).send({ error: "Not Found" });
     return reply.code(404).send({ error: "Slurp stage profile not found" });
   });
-  app.post("/slurp/posts/:id/media", async (req, reply) => {
+  app.post("/slurp/posts/:id/media", { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT }, async (req, reply) => {
     const { id } = req.params as { id: string };
     let multipart: Awaited<ReturnType<typeof readCreatorMultipart>>;
     try {
@@ -685,7 +686,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
         .join("\n")
         .trim() ||
       `A new social media image for ${account?.displayName || "the creator"}.`;
-    // A prompt sent from the redraw box goes out as written, also on Try again (R1-055). Only our own
+    // A prompt sent from the redraw box goes out as written, also on Try again. Only our own
     // stored draft is rebuilt through the template and the rewrite, as an automatic retry is.
     const wasAsWritten = post.metadata.imagePromptAsWritten === true;
     const asWritten = parsed.data.asWritten === true || (wasAsWritten && imagePrompt === post.imagePrompt);
@@ -704,16 +705,16 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
     const updated = await noodle.getNoodlerPostById(id);
     if (result.ok && updated?.imageUrl) {
       if (!previousImageUrl) return updated;
-      // The old crop and description (R1-057) and the old file with its teaser and widths (R1-049) go.
+      // The old crop and description and the old file with its teaser and widths go.
       await noodle.updatePostMedia(post.id, {
         metadata: { imageCrop: undefined, imageDescription: undefined, imageDescriptionSource: undefined },
       });
       if (previousMediaPath && previousMediaPath !== readCreatorMediaPath(updated))
-        unlinkCreatorMedia(previousMediaPath);
+        await unlinkCreatorMedia(previousMediaPath);
       return (await noodle.getNoodlerPostById(id)) ?? updated;
     }
     // The old picture was cleared only so the redraw could claim the post; a failed redraw gives it back
-    // with its prompt and no failure marks (R1-057). It never clears a claim another request owns.
+    // with its prompt and no failure marks. It never clears a claim another request owns.
     if (previousImageUrl && updated && !updated.imageUrl) {
       await noodle.restorePostImageIfUnclaimed(post.id, previousImageUrl, post.imagePrompt);
     }
@@ -750,7 +751,7 @@ export async function slpFeedPostRoutes(app: FastifyInstance, deps: SlpRouteDeps
       });
     }
     if (!locked.value) return reply.code(404).send({ error: "Slurp post not found" });
-    for (const mediaPath of locked.value.mediaPaths) unlinkCreatorMedia(mediaPath);
+    for (const mediaPath of locked.value.mediaPaths) await unlinkCreatorMedia(mediaPath);
     return locked.value.deleted;
   });
   /**

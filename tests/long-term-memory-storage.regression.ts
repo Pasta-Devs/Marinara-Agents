@@ -5,6 +5,18 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash, randomUUID } from "node:crypto";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
+
+// The package's folder keeps no empty folders: each appears with its first file. A fixture written straight to disk
+// makes the folder it goes in.
+async function writeFixture(path: string, data: string | Uint8Array) {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, data);
+}
+async function moveFixture(from: string, to: string) {
+  await mkdir(dirname(to), { recursive: true });
+  await rename(from, to);
+}
 
 async function main() {
   const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
@@ -96,7 +108,8 @@ async function main() {
     },
     error() {},
   };
-  const releaseHost = configurePackageRuntime({ dataDir, logger });
+  const testRuntime = ltmTestRuntime(dataDir);
+  const releaseHost = configurePackageRuntime({ ...testRuntime, logger });
   const root = join(dataDir, "long-term-memory");
   const freshRoot = join(dataDir, "fresh-long-term-memory");
   const timestamp = "2026-07-17T00:00:00.000Z";
@@ -135,7 +148,7 @@ async function main() {
       assert.equal(getLongTermMemoryRoot(), root, "default root must remain join(dataDir, 'long-term-memory')");
       const sourceDirectory = join(root, "vault", "sources");
       await mkdir(sourceDirectory, { recursive: true });
-      await writeFile(
+      await writeFixture(
         join(sourceDirectory, "source_turn_legacy.json"),
         `${JSON.stringify({
           id: "source_turn_legacy",
@@ -155,7 +168,7 @@ async function main() {
           version: 1,
         })}\n`,
       );
-      await writeFile(
+      await writeFixture(
         join(sourceDirectory, "source_valid_import.json"),
         `${JSON.stringify({
           id: "source_valid_import",
@@ -326,14 +339,14 @@ async function main() {
           ],
           events: [],
         });
-        await writeFile(notePathForId(interruptedNote.id, "world", root), `${JSON.stringify(interruptedNote)}\n`);
-        await writeFile(
+        await writeFixture(notePathForId(interruptedNote.id, "world", root), `${JSON.stringify(interruptedNote)}\n`);
+        await writeFixture(
           join(getLongTermMemoryDirectories(root).transactions, `${transaction.id}.json`),
           `${JSON.stringify(transaction)}\n`,
         );
       }
       const malformedJournal = join(getLongTermMemoryDirectories(root).transactions, "malformed.json");
-      await writeFile(malformedJournal, "{not-json\n");
+      await writeFixture(malformedJournal, "{not-json\n");
       const notesBeforeRecovery = await restarted.storage.listNotes();
       await writeLtmNoteSummary(root, notesBeforeRecovery);
       await recoverLtmMutations(root);
@@ -358,13 +371,16 @@ async function main() {
 
       // #1415: a settings field written by a newer version (for example before an update
       // rolled back) is ignored and logged by name, and saving keeps it in the file.
-      await writeFile(ltmSettingsPath(root), '{"version":1,"someNewSetting":"newer-value","extractionMode":"auto"}\n');
-      await writeFile(ltmExtractionConfigPath(root), '{"version":1,"someNewExtractionSetting":true}\n');
-      await writeFile(
+      await writeFixture(
+        ltmSettingsPath(root),
+        '{"version":1,"someNewSetting":"newer-value","extractionMode":"auto"}\n',
+      );
+      await writeFixture(ltmExtractionConfigPath(root), '{"version":1,"someNewExtractionSetting":true}\n');
+      await writeFixture(
         join(getLongTermMemoryDirectories(root).config, "agent-settings.json"),
         '{"someNewAgentSetting":1}\n',
       );
-      await writeFile(longTermMemoryRetentionConfigPath(root), '{"version":1,"someNewRetentionSetting":true}\n');
+      await writeFixture(longTermMemoryRetentionConfigPath(root), '{"version":1,"someNewRetentionSetting":true}\n');
       await restarted.cleanup();
       const warningsBeforeUnknownSettings = warnings.length;
       restarted = await activateLongTermMemoryStorage(root);
@@ -444,7 +460,10 @@ async function main() {
       assert.equal((await getLtmExtractionConfig(root)).chatImportDetail, "detailed", "chatImportDetail saves");
       assert.equal((await getLtmExtractionConfig(root)).autoAcceptSafeChanges, true, "autoAcceptSafeChanges saves");
       assert.equal((await getLtmExtractionConfig(root)).autoImportChatSources, true, "autoImportChatSources saves");
-      await writeFile(ltmSettingsPath(root), '{"version":1,"someNewSetting":true,"longTermMemoryBudgetTokens":"x"}\n');
+      await writeFixture(
+        ltmSettingsPath(root),
+        '{"version":1,"someNewSetting":true,"longTermMemoryBudgetTokens":"x"}\n',
+      );
       await assert.rejects(getLtmGlobalSettings(root), /expected number/i, "an invalid known field must still fail");
 
       // A newer version can also write keys inside nested objects, enum values this
@@ -466,7 +485,7 @@ async function main() {
         };
         await mkdir(config, { recursive: true });
         for (const [name, value] of Object.entries(files)) {
-          await writeFile(paths[name as keyof typeof paths], `${JSON.stringify(value)}\n`);
+          await writeFixture(paths[name as keyof typeof paths], `${JSON.stringify(value)}\n`);
         }
         return { root: target, paths };
       };
@@ -500,7 +519,7 @@ async function main() {
       const newer = await rollbackRoot(newerFiles);
       const oldReceipt = join(getLongTermMemoryDirectories(newer.root).receipts, "receipt_rollback_old.json");
       await mkdir(dirname(oldReceipt), { recursive: true });
-      await writeFile(oldReceipt, `${JSON.stringify({ dispatchedAt: new Date(Date.now() - 365 * 86_400_000) })}\n`);
+      await writeFixture(oldReceipt, `${JSON.stringify({ dispatchedAt: new Date(Date.now() - 365 * 86_400_000) })}\n`);
       const warningsBeforeNewer = warnings.length;
       await (await activateLongTermMemoryStorage(newer.root)).cleanup();
       await stat(oldReceipt).catch(() =>
@@ -813,7 +832,10 @@ async function main() {
             longTermMemoryShareWithPackages: share,
             longTermMemoryAcceptFromPackages: accept,
           };
-          await writeFile(ltmSettingsPath(root), `${JSON.stringify({ ...legacy, someNewSetting: "newer-value" })}\n`);
+          await writeFixture(
+            ltmSettingsPath(root),
+            `${JSON.stringify({ ...legacy, someNewSetting: "newer-value" })}\n`,
+          );
           const before = await getLtmGlobalSettings(root);
           const label = `share ${share}, accept ${accept}`;
           for (const agent of ["slurp2", "noodle", "tally", "", null]) {
@@ -875,7 +897,7 @@ async function main() {
         slurp2: { read: true, add: true },
         noodle: { read: true, add: false },
       };
-      await writeFile(
+      await writeFixture(
         ltmSettingsPath(root),
         `${JSON.stringify({ version: 1, longTermMemoryShareWithPackages: false, longTermMemoryAcceptFromPackages: true, longTermMemoryPackageAccess: mapAllOn })}\n`,
       );
@@ -895,7 +917,7 @@ async function main() {
         true,
         "a whole-form save with the summary switch still off can turn one Agent's reading on",
       );
-      await writeFile(
+      await writeFixture(
         ltmSettingsPath(root),
         `${JSON.stringify({ version: 1, longTermMemoryPackageAccess: { ...mapAllOn, slurp2: { read: true, add: true, someNewAccess: 1 } } })}\n`,
       );
@@ -905,7 +927,7 @@ async function main() {
         { read: false, add: true, someNewAccess: 1 },
         "a switch turned off is saved even when an Agent's row holds a newer field, which is kept",
       );
-      await writeFile(
+      await writeFixture(
         ltmSettingsPath(root),
         `${JSON.stringify({ version: 1, longTermMemoryBudgetTokens: "x", longTermMemoryPackageAccess: mapAllOn })}\n`,
       );
@@ -924,7 +946,7 @@ async function main() {
       assert.equal(await migrateLtmPackageAccess(root), false);
       // Recall is limited by its token budget alone: a stored legacy memory count only caps the budget it came with.
       const storedLegacySettings = async (stored: Record<string, unknown>) => {
-        await writeFile(ltmSettingsPath(root), `${JSON.stringify({ version: 1, ...stored })}\n`);
+        await writeFixture(ltmSettingsPath(root), `${JSON.stringify({ version: 1, ...stored })}\n`);
         return getLtmGlobalSettings(root);
       };
       for (const [stored, budget, label] of [
@@ -953,7 +975,7 @@ async function main() {
         "saving a budget removes the stored count",
       );
       assert.equal((await getLtmGlobalSettings(root)).longTermMemoryBudgetTokens, 2048);
-      await writeFile(ltmSettingsPath(root), '{"version":1,"someNewSetting":"newer-value"}\n');
+      await writeFixture(ltmSettingsPath(root), '{"version":1,"someNewSetting":"newer-value"}\n');
       const stopWordSettings = await updateLtmGlobalSettings({ longTermMemoryStopWords: ["Cobalt-Moon"] }, root);
       assert.deepEqual(
         stopWordSettings.longTermMemoryStopWords,
@@ -990,13 +1012,13 @@ async function main() {
 
       // #1246: an invalid persisted setting must load its default instead of
       // making every settings read (and recall) throw.
-      await writeFile(ltmSettingsPath(root), '{"version":1,"longTermMemorySemanticWeight":null}\n');
+      await writeFixture(ltmSettingsPath(root), '{"version":1,"longTermMemorySemanticWeight":null}\n');
       assert.equal(
         (await getLtmGlobalSettings(root)).longTermMemorySemanticWeight,
         DEFAULT_LTM_GLOBAL_SETTINGS.longTermMemorySemanticWeight,
         "a null persisted weight must load its default instead of throwing",
       );
-      await writeFile(ltmSettingsPath(root), '{"version":1,"longTermMemoryRecallStyle":"legacy-unknown"}\n');
+      await writeFixture(ltmSettingsPath(root), '{"version":1,"longTermMemoryRecallStyle":"legacy-unknown"}\n');
       assert.equal(
         (await getLtmGlobalSettings(root)).longTermMemoryRecallStyle,
         DEFAULT_LTM_GLOBAL_SETTINGS.longTermMemoryRecallStyle,
@@ -1021,7 +1043,7 @@ async function main() {
 
       const quarantine = join(root, "quarantine", "expired");
       await mkdir(quarantine, { recursive: true });
-      await writeFile(join(quarantine, "artifact.json"), "{}\n");
+      await writeFixture(join(quarantine, "artifact.json"), "{}\n");
       await utimes(quarantine, new Date(0), new Date(0));
       // retention.json still holds the newer field from the #1415 block above, so this run
       // also proves retention reads it leniently.
@@ -1038,12 +1060,12 @@ async function main() {
         "cleanup must preserve canonical notes",
       );
       const dirs = getLongTermMemoryDirectories(root);
-      await writeFile(join(dirs.receipts, "malformed.json"), "{bad\n");
-      await writeFile(
+      await writeFixture(join(dirs.receipts, "malformed.json"), "{bad\n");
+      await writeFixture(
         join(dirs.receipts, "expired.json"),
         JSON.stringify({ dispatchedAt: "2020-01-01T00:00:00.000Z" }),
       );
-      await writeFile(
+      await writeFixture(
         dirs.eventLog,
         [
           JSON.stringify({ ts: "2020-01-01T00:00:00.000Z", type: "old.event" }),
@@ -1079,7 +1101,7 @@ async function main() {
         "retention-null-updated-accepted": ["accepted", null],
       };
       for (const [id, [status, updatedAt]] of Object.entries(retentionDrafts))
-        await writeFile(join(dirs.drafts, `${id}.json`), JSON.stringify({ id, status, updatedAt }));
+        await writeFixture(join(dirs.drafts, `${id}.json`), JSON.stringify({ id, status, updatedAt }));
       const draftRetention = await runLongTermMemoryRetention({
         root,
         now: new Date("2026-07-18T00:00:00Z"),
@@ -1111,7 +1133,7 @@ async function main() {
         injectionCount: 1,
         totalInjectedTokens: 3,
       });
-      await writeFile(
+      await writeFixture(
         usagePath,
         JSON.stringify({
           version: 2,
@@ -1133,9 +1155,12 @@ async function main() {
       );
       await rm(usagePath, { force: true });
 
-      const activityBackup = `${dirs.activityIndex}.retention-proof`;
-      await rename(dirs.activityIndex, activityBackup);
-      await writeFile(dirs.activityIndex, "unavailable derived index");
+      // The activity index cannot be listed, as when its folder cannot be read.
+      const listFiles = testRuntime.files.list;
+      testRuntime.files.list = async (prefix?: string) => {
+        if (prefix?.includes("/indexes/activity/")) throw new Error("unavailable derived index");
+        return listFiles(prefix);
+      };
       try {
         const previousWarnings = warnings.length;
         const recoverable = await runLongTermMemoryRetention({
@@ -1152,8 +1177,7 @@ async function main() {
         );
         assert.equal((await new LongTermMemoryStorage(root).getNote(noteInput.id))?.id, noteInput.id);
       } finally {
-        await rm(dirs.activityIndex, { force: true });
-        await rename(activityBackup, dirs.activityIndex);
+        testRuntime.files.list = listFiles;
       }
 
       const exported = await exportLongTermMemoryData(root);
@@ -1379,7 +1403,7 @@ async function main() {
       const rejectionId = firstRejections[0]!.id;
       assert.deepEqual(await deleteRejectedSuggestion(rejectionId, root), { deleted: true, id: rejectionId });
       assert.deepEqual(await deleteRejectedSuggestion(rejectionId, root), { deleted: false, id: rejectionId });
-      await writeFile(ltmRejectedSuggestionsPath(root), JSON.stringify([{ malformed: true }]));
+      await writeFixture(ltmRejectedSuggestionsPath(root), JSON.stringify([{ malformed: true }]));
       await assert.rejects(() => listRejectedSuggestions({}, root), /invalid|expected|required|malformed/i);
       await rm(ltmRejectedSuggestionsPath(root), { force: true });
 
@@ -1420,7 +1444,7 @@ async function main() {
       for (const item of resolvedLedger)
         if (item.candidate.message === "Ovid owns the boat.")
           item.identityResolution = { choices: [{ name: "Ovid", action: "skip" }], resolvedAt: timestamp };
-      await writeFile(ltmRejectedSuggestionsPath(rereadRoot), JSON.stringify(resolvedLedger));
+      await writeFixture(ltmRejectedSuggestionsPath(rereadRoot), JSON.stringify(resolvedLedger));
       await reread("a".repeat(64), ["Ilsa keeps watch at the gate.", "The lantern is lit."]);
       assert.deepEqual(
         await rereadMessages(),
@@ -1713,7 +1737,10 @@ async function main() {
       );
       const defaultHyphenKeywords = extractNoteKeywords(hyphenStopWordNote);
       for (const word of ["indeed", "namely"]) {
-        assert.ok(defaultHyphenKeywords.includes(word), `discourse word ${word} must not be on the built-in stop list`);
+        assert.ok(
+          defaultHyphenKeywords.some((keyword) => keyword.split(" ").includes(word)),
+          `discourse word ${word} must not be on the built-in stop list`,
+        );
       }
       const singlePartStopWords = buildStopWordSet(["cobalt"]);
       assert.equal(
@@ -1726,18 +1753,40 @@ async function main() {
         punctuatedStopWords.has("cobalt") && punctuatedStopWords.has("harbor"),
         "a punctuated custom stop-word entry must contribute each token boundary",
       );
+      const proofText = Array.from({ length: 31 }, (_, index) => `proofword${index + 1}`).join(" ");
+      const storedKeywordNote = await storage.createNote({
+        ...noteInput,
+        id: "world_keyword_stored_only",
+        title: "Stored keyword proof",
+        keywords: ["amber gate", "tidewatch", "lantern oath"],
+        manualKeywords: ["manualkeep"],
+        sections: { facts: { text: proofText, updatedAt: timestamp } },
+      });
+      assert.deepEqual(
+        extractNoteKeywords(storedKeywordNote),
+        ["manualkeep", "amber gate", "tidewatch", "lantern oath"],
+        "a note with stored keywords must be indexed with those keywords only, not padded from its text",
+      );
+      const textOnlyNote = await storage.createNote({
+        ...noteInput,
+        id: "world_keyword_text_only",
+        title: "Text keyword proof",
+        keywords: [],
+        manualKeywords: [],
+        sections: { facts: { text: proofText, updatedAt: timestamp } },
+      });
+      const textOnlyKeywords = extractNoteKeywords(textOnlyNote);
+      assert.ok(
+        textOnlyKeywords.length > 0 && textOnlyKeywords.length <= 5,
+        "a note with no stored keywords must get at most 5 keywords from its text",
+      );
       const manyGeneratedNote = await storage.createNote({
         ...noteInput,
         id: "world_keyword_manual_retained",
         title: "Manual retention proof",
-        keywords: [],
+        keywords: Array.from({ length: 30 }, (_, index) => `proofword${index + 1}`),
         manualKeywords: ["manualkeep"],
-        sections: {
-          facts: {
-            text: Array.from({ length: 31 }, (_, index) => `proofword${index + 1}`).join(" "),
-            updatedAt: timestamp,
-          },
-        },
+        sections: { facts: { text: proofText, updatedAt: timestamp } },
       });
       const manyGeneratedKeywords = extractNoteKeywords(manyGeneratedNote);
       assert.ok(
@@ -4143,7 +4192,7 @@ async function main() {
           },
         },
       });
-      await writeFile(usagePath, deleteUsage);
+      await writeFixture(usagePath, deleteUsage);
       await storage.deleteNotesPermanently([permanentlyDeletedTarget.id]);
       assert.equal(await storage.getNote(permanentlyDeletedTarget.id), null);
       assert.equal(await readFile(usagePath, "utf8"), deleteUsage, "permanent delete must not rewrite usage.json");
@@ -4272,7 +4321,7 @@ async function main() {
       const isolationStorage = new LongTermMemoryStorage(isolationRoot);
       await isolationStorage.createNote({ ...noteInput, id: "world_isolation_ok", title: "Healthy world" });
       const isolationDirs = getLongTermMemoryDirectories(isolationRoot);
-      await writeFile(
+      await writeFixture(
         join(isolationDirs.vault, "sources", "source_isolation_ok.json"),
         `${JSON.stringify({
           id: "source_isolation_ok",
@@ -4291,7 +4340,7 @@ async function main() {
           version: 1,
         })}\n`,
       );
-      await writeFile(join(isolationDirs.vault, "world", "world_isolation_malformed.json"), "{not-json\n");
+      await writeFixture(join(isolationDirs.vault, "world", "world_isolation_malformed.json"), "{not-json\n");
       assert.deepEqual(
         (await isolationStorage.listNotes({ type: "source" })).map((note) => note.id),
         ["source_isolation_ok"],
@@ -4304,25 +4353,34 @@ async function main() {
         ["source_isolation_ok", "world_isolation_ok"],
         "a tolerated vault failure must not be memoized past its cause",
       );
-      await rename(join(isolationDirs.vault, "world"), join(isolationDirs.vault, "world-missing"));
+      // A folder with no notes is simply missing from the package's folder; a folder that cannot be listed fails.
+      const listIsolationFiles = testRuntime.files.list;
+      testRuntime.files.list = async (prefix?: string) => {
+        if (prefix?.endsWith("/vault/world/")) throw new Error("world folder unreadable");
+        return listIsolationFiles(prefix);
+      };
+      try {
+        invalidateLtmVaultSnapshot(isolationRoot);
+        assert.deepEqual(
+          (await isolationStorage.listNotes({ type: "source" })).map((note) => note.id),
+          ["source_isolation_ok"],
+          "typed reads must tolerate unrelated folder enumeration failures",
+        );
+        await assert.rejects(
+          isolationStorage.listNotes(),
+          /world folder unreadable/u,
+          "full reads must report folder enumeration failures",
+        );
+      } finally {
+        testRuntime.files.list = listIsolationFiles;
+      }
       invalidateLtmVaultSnapshot(isolationRoot);
-      assert.deepEqual(
-        (await isolationStorage.listNotes({ type: "source" })).map((note) => note.id),
-        ["source_isolation_ok"],
-        "typed reads must tolerate unrelated folder enumeration failures",
-      );
-      await assert.rejects(
-        isolationStorage.listNotes(),
-        /ENOENT/u,
-        "full reads must report folder enumeration failures",
-      );
-      await rename(join(isolationDirs.vault, "world-missing"), join(isolationDirs.vault, "world"));
       await isolationStorage.cleanup();
 
       const misplacedRoot = join(dataDir, "vault-misplaced-isolation");
       const misplacedStorage = new LongTermMemoryStorage(misplacedRoot);
       await misplacedStorage.createNote({ ...noteInput, id: "world_misplaced", title: "Misplaced world" });
-      await rename(
+      await moveFixture(
         notePathForId("world_misplaced", "world", misplacedRoot),
         join(getLongTermMemoryDirectories(misplacedRoot).vault, "threads", "world_misplaced.json"),
       );
@@ -4346,7 +4404,7 @@ async function main() {
       const summaryRoot = join(dataDir, "vault-summary-tolerance");
       const summaryDirs = getLongTermMemoryDirectories(summaryRoot);
       await mkdir(join(summaryDirs.vault, "sources"), { recursive: true });
-      await writeFile(
+      await writeFixture(
         join(summaryDirs.vault, "sources", "source_summary_ok.json"),
         `${JSON.stringify({
           id: "source_summary_ok",
@@ -4365,7 +4423,7 @@ async function main() {
           version: 1,
         })}\n`,
       );
-      await writeFile(
+      await writeFixture(
         join(summaryDirs.vault, "sources", "source_summary_legacy.json"),
         `${JSON.stringify({
           id: "source_summary_legacy",
@@ -4447,7 +4505,7 @@ async function main() {
         target: "world_activity_target",
         payload: { index },
       }));
-      await writeFile(
+      await writeFixture(
         activityDirectories.eventLog,
         activityEvents.map((event) => JSON.stringify(event)).join("\n") + "\n",
       );
@@ -4480,7 +4538,7 @@ async function main() {
       });
       await rebuildLongTermMemoryIndexes({ root: quarantineRoot, embeddingAdapter: null, stopWords: [] });
       await quarantineStorage.listNotes();
-      await writeFile(notePathForId("world_quarantine_bad", "world", quarantineRoot), "{");
+      await writeFixture(notePathForId("world_quarantine_bad", "world", quarantineRoot), "{");
       const quarantineRepair = await repairLongTermMemory(["quarantine_malformed_notes"], quarantineRoot);
       assert.equal(quarantineRepair.actions[0]?.count, 1, "official maintenance must quarantine the malformed note");
       await assert.rejects(stat(notePathForId("world_quarantine_bad", "world", quarantineRoot)), { code: "ENOENT" });
@@ -4522,7 +4580,7 @@ async function main() {
             : {}),
         }));
       const capDraft = { ...rejectionDraft, source: { sourceNoteId: "source_cap_new", chatId: "chat-a" } } as any;
-      await writeFile(ltmRejectedSuggestionsPath(capRoot), JSON.stringify(capSuggestions((index) => index === 0)));
+      await writeFixture(ltmRejectedSuggestionsPath(capRoot), JSON.stringify(capSuggestions((index) => index === 0)));
       assert.equal((await addRejectedSuggestions(capDraft, capRoot)).length, 1);
       const capped = JSON.parse(await readFile(ltmRejectedSuggestionsPath(capRoot), "utf8")) as Array<{
         fingerprint: string;
@@ -4544,7 +4602,7 @@ async function main() {
         false,
         "the least recently seen unresolved suggestion must make room",
       );
-      await writeFile(ltmRejectedSuggestionsPath(capRoot), JSON.stringify(capSuggestions(() => true)));
+      await writeFixture(ltmRejectedSuggestionsPath(capRoot), JSON.stringify(capSuggestions(() => true)));
       await assert.rejects(addRejectedSuggestions(capDraft, capRoot), /rejected-suggestion limit reached/u);
       // A full ledger re-reading the same text, with a new rejection listed before a repeat, stays within the cap.
       const rereadCapDraft = (messages: string[]) =>
@@ -4561,7 +4619,10 @@ async function main() {
             })),
           },
         }) as any;
-      await writeFile(ltmRejectedSuggestionsPath(capRoot), JSON.stringify(capSuggestions(() => false).slice(0, 9_999)));
+      await writeFixture(
+        ltmRejectedSuggestionsPath(capRoot),
+        JSON.stringify(capSuggestions(() => false).slice(0, 9_999)),
+      );
       await addRejectedSuggestions(rereadCapDraft(["The bell rang twice."]), capRoot);
       await addRejectedSuggestions(rereadCapDraft(["The ferry left early.", "The bell rang twice."]), capRoot);
       const rereadCapped = await listRejectedSuggestions({ includeResolved: true }, capRoot);
@@ -4580,8 +4641,8 @@ async function main() {
       await new LongTermMemoryStorage(lenientRoot).initializeLtmStore();
       const lenientDirs = getLongTermMemoryDirectories(lenientRoot);
       await mkdir(lenientDirs.receipts, { recursive: true });
-      await writeFile(join(lenientDirs.indexes, "usage.json"), "not json\n");
-      await writeFile(join(lenientDirs.receipts, "broken-receipt.json"), "{bad\n");
+      await writeFixture(join(lenientDirs.indexes, "usage.json"), "not json\n");
+      await writeFixture(join(lenientDirs.receipts, "broken-receipt.json"), "{bad\n");
       const lenientRuntime = await activateLongTermMemoryStorage(lenientRoot);
       await lenientRuntime.cleanup();
       assert.deepEqual(
@@ -4592,7 +4653,10 @@ async function main() {
       await assert.rejects(stat(join(lenientDirs.indexes, "usage.json")), { code: "ENOENT" });
       assert.equal((await readdir(join(lenientRoot, "quarantine", "indexes"))).length, 1);
       // Valid JSON of the wrong shape takes the same path as unparseable content.
-      await writeFile(join(lenientDirs.indexes, "usage.json"), JSON.stringify({ version: 2, chats: "not-a-record" }));
+      await writeFixture(
+        join(lenientDirs.indexes, "usage.json"),
+        JSON.stringify({ version: 2, chats: "not-a-record" }),
+      );
       assert.deepEqual(
         await readLongTermMemoryUsage(lenientRoot),
         { version: 2, chats: {} },
@@ -4606,9 +4670,9 @@ async function main() {
       const stuckRoot = join(dataDir, "usage-quarantine-failure");
       await new LongTermMemoryStorage(stuckRoot).initializeLtmStore();
       const stuckUsagePath = join(getLongTermMemoryDirectories(stuckRoot).indexes, "usage.json");
-      await writeFile(stuckUsagePath, "not json\n");
+      await writeFixture(stuckUsagePath, "not json\n");
       await rm(join(stuckRoot, "quarantine"), { recursive: true, force: true });
-      await writeFile(join(stuckRoot, "quarantine"), "not a folder");
+      await writeFixture(join(stuckRoot, "quarantine"), "not a folder");
       await assert.rejects(readLongTermMemoryUsage(stuckRoot), undefined, "a failed quarantine must surface");
       assert.equal(
         await readFile(stuckUsagePath, "utf8"),
@@ -4623,7 +4687,7 @@ async function main() {
       await skipStorage.initializeLtmStore();
       await skipStorage.createNote({ ...noteInput, id: "world_skip_valid", title: "Valid" });
       const skipWorldFolder = join(getLongTermMemoryDirectories(skipRoot).vault, "world");
-      await writeFile(join(skipWorldFolder, "world_skip_broken.json"), "{");
+      await writeFixture(join(skipWorldFolder, "world_skip_broken.json"), "{");
       invalidateLtmVaultSnapshot(skipRoot);
       assert.deepEqual(
         (await skipStorage.listNotes({ skipInvalid: true })).map((item: { id: string }) => item.id),
@@ -4631,14 +4695,22 @@ async function main() {
         "skipInvalid must serve the valid notes around an unparseable file",
       );
       await assert.rejects(skipStorage.listNotes(), undefined, "a full read must still surface the invalid file");
-      await rm(skipWorldFolder, { recursive: true, force: true });
-      await writeFile(skipWorldFolder, "not a folder");
-      invalidateLtmVaultSnapshot(skipRoot);
-      await assert.rejects(
-        skipStorage.listNotes({ skipInvalid: true }),
-        { code: "ENOTDIR" },
-        "skipInvalid must not hide a vault folder that cannot be listed",
-      );
+      await rm(join(skipWorldFolder, "world_skip_broken.json"));
+      const listSkipFiles = testRuntime.files.list;
+      testRuntime.files.list = async (prefix?: string) => {
+        if (prefix?.startsWith(`${skipWorldFolder}/`)) throw new Error("world folder unreadable");
+        return listSkipFiles(prefix);
+      };
+      try {
+        invalidateLtmVaultSnapshot(skipRoot);
+        await assert.rejects(
+          skipStorage.listNotes({ skipInvalid: true }),
+          /world folder unreadable/u,
+          "skipInvalid must not hide a vault folder that cannot be listed",
+        );
+      } finally {
+        testRuntime.files.list = listSkipFiles;
+      }
 
       // Issue #1328: a repair backup only serves its own rollback, so a fourth fork repair keeps the
       // newest three, and Delete all data removes every repair backup the package wrote.
@@ -4690,7 +4762,7 @@ async function main() {
       const tiedNames = ["t0", "t1", "t2", "t3", "t4"];
       for (const current of tiedNames) {
         for (const name of tiedNames) {
-          await mkdir(join(tiedBackups, name), { recursive: true });
+          await writeFixture(join(tiedBackups, name, "manifest.json"), "{}");
           await utimes(join(tiedBackups, name), tiedStamp, tiedStamp);
         }
         await pruneLtmRepairBackups(tiedBackups, { keepPath: join(tiedBackups, current) });

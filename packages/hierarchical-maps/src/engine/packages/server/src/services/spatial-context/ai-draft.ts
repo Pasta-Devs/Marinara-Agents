@@ -14,6 +14,7 @@ import {
   type SpatialMapGroundingMode,
   type SpatialOwnerMode,
 } from "@marinara-engine/shared";
+import { isRecord } from "@helper-kit/readers";
 import { newId } from "./package-runtime.js";
 import {
   defaultHierarchyProfile,
@@ -134,10 +135,6 @@ export function resolveSpatialDraftSizeSpec(size: SpatialMapDraftSize, targetLoc
 const LOCATION_KINDS = new Set<SpatialLocationKind>(["region", "settlement", "place", "building", "floor", "room"]);
 const CHILD_PRESENTATIONS = new Set<SpatialChildPresentation>(["map", "layers", "list"]);
 const LINK_STATES = new Set<SpatialLinkState>(["available", "hidden", "blocked"]);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function text(value: unknown, maxLength: number): string {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";

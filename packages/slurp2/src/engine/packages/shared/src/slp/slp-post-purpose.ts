@@ -1,5 +1,5 @@
 /**
- * Why a post or a Story went up (3b), stored on it as `metadata.slurpPurpose`.
+ * Why a post or a Story went up, stored on it as `metadata.slurpPurpose`.
  *
  * The planner decides it before a word is written, so it shapes the post and what follows it: a
  * tease is followed by its drop, a Story poll's answer comes back in a later post, a Story points
@@ -36,7 +36,7 @@ export type SlpPurpose = {
   campaignId?: string;
   /** When the drop is due (tease, countdown). */
   dropAt?: string;
-  /** tease: Slurp holds a slot at exactly `dropAt` (slice I), so the tease names that time. */
+  /** tease: Slurp holds a slot at exactly `dropAt`, so the tease names that time. */
   held?: boolean;
   /** poll_answer: the Story poll it answers and the option that won. */
   pollPostId?: string;
@@ -96,7 +96,7 @@ function hash(value: string): number {
 /**
  * How often each Story job comes up when it is available (`slurpStoryPurpose`). The player sets them
  * with one slider per job (Settings › Posting, `storyJobs`, 0-10, 0 = never); the balanced default
- * is 3b's 4 / 3 / 2 / 1.5 / 1.5 / 1.5 doubled.
+ * is the earlier 4 / 3 / 2 / 1.5 / 1.5 / 1.5, doubled.
  */
 export const SLURP_STORY_JOB_DEFAULTS = {
   countdown: 8,
@@ -111,7 +111,7 @@ export type SlurpStoryJobWeights = Record<keyof typeof SLURP_STORY_JOB_DEFAULTS,
 /**
  * Votes per option on a Story poll: the real votes plus a small seeded crowd that grows over the
  * first twelve hours, the same on the server (who won) and in the viewer (the results sticker).
- * The player's vote decides (slice I, user): once they voted, the crowd leans their way, so their
+ * The player's vote decides: once they voted, the crowd leans their way, so their
  * pick leads in the sticker and wins the follow-up post. Only the player's personas vote for real.
  */
 export function slpStoryPollTally(

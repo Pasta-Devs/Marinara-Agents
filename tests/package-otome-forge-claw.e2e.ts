@@ -1,12 +1,12 @@
-// Otome Forge's Dates and Claw Machine (M5) in the Engine's Home tab, with /api/otome-forge/** stubbed: the Dates hub
-// (who to spend time with, the four activities with their pay and cost, today's caps, the shelf), then a full Claw
-// round at phone width played by keyboard: his turn first, cheering until his cheat (a nudge) goes off with his own
-// line, her drops, the round paid once (a lost answer retried with the same round), the shelf with what is new, the
-// Starlight in the top bar, and sounds through the Engine's player; then a round in motion, steered by holding the
-// arrow and the buttons, with the claw swinging, dropping and carrying; then a Read Him set played by keyboard, where
-// nothing marks the true reading before it is answered, focus follows each moment, and a tell is learned. Across them,
-// the merge with M2b and M3: his claw lines and his Read Him lines are voiced in his card's voice (M2b's audio), each
-// moment shows the painted face it names, and his plush wears his Home cut-out (M3).
+// Otome Hearth's Dates and Claw Machine in the Engine's Home tab, with /api/otome-forge/** stubbed: the Dates hub (who
+// to spend time with, the four activities with their pay and cost, today's caps, the shelf), then a full Claw round at
+// phone width played by keyboard: his turn first, cheering until his cheat (a nudge) goes off with his own line, her
+// drops, the round paid once (a lost answer retried with the same round), the shelf with what is new, the Starlight in
+// the top bar, and sounds through the Engine's player; then a round in motion, steered by holding the arrow and the
+// buttons, with the claw swinging, dropping and carrying; then a Read Him set played by keyboard, where nothing marks
+// the true reading before it is answered, focus follows each moment, and a tell is learned. Across them, the merge
+// with audio and Home: his claw lines and his Read Him lines are voiced in his card's voice, each moment shows the
+// painted face it names, and his plush wears his Home cut-out.
 // His lines come with GET /play, so the machine never asks for GET .../lines (which may queue a pack's write); its
 // sounds play at the world's sound-effect volume and never while Mute everything is on; during a rupture his lines are
 // Home's cold ones, voiced under Home's own ref. #2303: Date Night is no longer an activity, and Dates has no card for
@@ -65,7 +65,7 @@ const READ_ROUNDS = [1, 0, 2, 1, 0].map((trueIndex, round) => ({
   tell: round === 0 ? "Winds a pocket watch" : round === 3 ? "Hums off-key" : null,
 }));
 
-/** The M5 routes this screen uses, answered in memory by the server's rules (S/routes/claw.ts). */
+/** The routes this screen uses, answered in memory by the server's rules (S/routes/claw.ts). */
 function createClawStub({ finishFailures = 0, rupture = false, audio = { tts: true, sfxVolume: 0.3 } as Json } = {}) {
   const calls: Call[] = [];
   const now = () => new Date().toISOString();
@@ -87,7 +87,7 @@ function createClawStub({ finishFailures = 0, rupture = false, audio = { tts: tr
       images: { connectionId: null, rating: "sfw", ask: false, expressions: true },
       connections: { narration: "conn-text" },
       forge: { phase: "ready", steps: [] },
-      // Voices on (Settings → Audio, M2b), so his lines are voiced through the Engine's voice service.
+      // Voices on (Settings → Audio), so his lines are voiced through the Engine's voice service.
       audio,
     },
     player: {
@@ -108,7 +108,7 @@ function createClawStub({ finishFailures = 0, rupture = false, audio = { tts: tr
         voiceGender: "",
         accent: "#9DB8F0",
         portrait: LOOK,
-        // His painted faces for the look he wears (M2b), the set ready.
+        // His painted faces for the look he wears, the set ready.
         expressions: Object.fromEntries(
           ["tender", "flustered", "cold", "hurt", "angry"].map((face) => [face, `${FILE}/kai-${face}.png`]),
         ),
@@ -175,7 +175,7 @@ function createClawStub({ finishFailures = 0, rupture = false, audio = { tts: tr
               cheat: "nudge",
               style: "Plays to an audience, all flourish and a wink.",
               rupture,
-              // His look's Home cut-out (M3), which his plush wears.
+              // His look's Home cut-out, which his plush wears.
               plush: CUTOUT,
               lines: { claw: KAI_CLAW, cold: COLD_LINES },
             },
@@ -482,10 +482,10 @@ test("Otome Forge Dates and a Claw round at phone width: the cheer meter, his ch
   const activities = root.getByRole("list", { name: "Things to do with Kai Ardent" });
   await expect(activities.getByRole("heading", { name: "Read Kai Ardent" })).toBeVisible();
   await expect(activities.getByRole("heading", { name: "Claw Machine with Kai Ardent" })).toBeVisible();
-  // #2303: no Date Night among them (five to play with Kitty Cards; the Photo Shoot needs an image connection), and
-  // nothing else about dates: they are won in Wish and planned from Album → Dates.
+  // #2303: no Date Night among them (six to play with Kitty Cards and Pinball; the Photo Shoot needs an image
+  // connection), and nothing else about dates: they are won in Wish and planned from Album → Dates.
   await expect(activities.getByRole("heading", { name: /Date Night/ })).toHaveCount(0);
-  await expect(activities.getByRole("button", { name: /^Play: / })).toHaveCount(5);
+  await expect(activities.getByRole("button", { name: /^Play: / })).toHaveCount(6);
   await expect(activities).toContainText("No model calls");
   await expect(root.getByRole("region", { name: "Your dates" })).toHaveCount(0);
   await expect(activities).toContainText("+20 Starlight a round, +30 for each plush · +30 affection");
@@ -494,7 +494,7 @@ test("Otome Forge Dates and a Claw round at phone width: the cheer meter, his ch
     "0",
   );
   await expect(root.getByRole("list", { name: "Your plush shelf" }).getByRole("listitem")).toHaveCount(8);
-  // His plush wears his look's Home cut-out (GET /play's `plush`, M3); Mireille, with no look, her initials.
+  // His plush wears his look's Home cut-out (GET /play's `plush`); Mireille, with no look, her initials.
   await expect(root.locator(".of-shelf image")).toHaveCount(1);
   await expect(root.locator(".of-shelf image")).toHaveAttribute("href", CUTOUT);
   // Nothing in the page is wider than the phone.
@@ -547,7 +547,7 @@ test("Otome Forge Dates and a Claw round at phone width: the cheer meter, his ch
   await expect.poll(shown(`Kai Ardent: ${CHEAT_LINE} Kai Ardent bumps the machine!`)).toBe(true);
   await expect.poll(() => clawSeen(page)).toContain("Cheat used: Kai Ardent already cheated");
   await expect.poll(() => clawSeen(page)).toContain("The claw machine, with 6 plushies left inside");
-  // His cheat line in his card's voice (M2b's audio), cached under the claw's own ref for its words.
+  // His cheat line in his card's voice, cached under the claw's own ref for its words.
   await expect
     .poll(async () => (await voiced(page)).find((line) => line.text === CHEAT_LINE))
     .toMatchObject({ voice: "Kai Voice", characterId: "card-kai" });
@@ -811,7 +811,7 @@ test("Otome Forge Read Kai Ardent at phone width: no answer before the pick, key
     await expect(readings).toHaveCount(3);
     await expect(root.locator('.of-rh-reading[data-state="true"]')).toHaveCount(0);
     await expect(root.getByText(truth.thought)).toHaveCount(0);
-    // The face the moment names, painted (M2b's ready set); a plain moment shows his look.
+    // The face the moment names, painted (the ready set); a plain moment shows his look.
     const face = root.locator('.of-rh-scene .of-face-img[data-front="true"]');
     await expect(face).toHaveAttribute("src", truth.face ? COLD : LOOK);
     await expect(root.locator(".of-rh-scene .of-face")).toHaveAccessibleName(

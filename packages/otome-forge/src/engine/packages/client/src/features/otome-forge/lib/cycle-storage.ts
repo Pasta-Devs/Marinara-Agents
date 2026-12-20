@@ -1,12 +1,13 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what the tracker, the caring message and Remind Me keep in this browser, and nowhere else (plan §1.9)
-// ──────────────────────────────────────────────
+// Otome Hearth: what the tracker, the caring message and Remind Me keep in this browser, and nowhere else
 // `otome-forge:cycle:v1`      the period tracker (C/lib/cycle.ts CycleData)
 // `otome-forge:care-note:v1`  today's caring messages, dropped when the day changes
 // `otome-forge:profile:v1`    the player's own birthday, if they add one
-// None of it is ever written to a package document, a memory, a ledger or a log. Browser storage may be missing or
-// throw (private windows, blocked site data, a full quota), so every access is guarded: a read falls back to the
-// defaults and a write reports whether it was kept. Each function takes the storage to use, so tests pass their own.
+// None of it is ever written to a package document, a memory, a ledger or a log; only the one line a Caring message
+// sends about today (C/lib/cycle.ts careLine) is in the Engine's server log, while that logs model requests in full.
+// Browser storage may be missing or throw (private windows, blocked site data, a full quota), so every access is
+// guarded: a read falls back to the defaults and a write reports whether it was kept. Each function takes the storage
+// to use, so tests pass their own.
+import { isRecord } from "@helper-kit/readers";
 import { realMonthDay } from "../shared/birthdays";
 import { cleanStarts, isDayKey, normalizeCycle, type CycleData } from "./cycle";
 
@@ -55,10 +56,7 @@ function remove(key: string, storage: StorageLike | null): boolean {
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
-
-// ── The tracker ──
+// The tracker
 
 export function readCycle(storage: StorageLike | null = browserStorage()): CycleData {
   return normalizeCycle(readJson(CYCLE_STORAGE_KEY, storage));
@@ -106,7 +104,7 @@ export function deleteAllCycleData(storage: StorageLike | null = browserStorage(
   return cycle && notes;
 }
 
-// ── Export and import (a JSON file the player moves between devices themselves) ──
+// Export and import (a JSON file the player moves between devices themselves)
 
 const EXPORT_FORMAT = "otome-forge-cycle";
 
@@ -161,14 +159,14 @@ export function importCycle(text: string, current: CycleData): ImportResult {
   return { ok: true, data: read };
 }
 
-// ── Today's caring messages ──
+// Today's caring messages
 
 export interface CareNoteEntry {
   text: string;
   /** "model": written for today from the one line; "pool": one of their comfort lines. */
   source: "model" | "pool";
   /** Why this browser sent nothing and picked a comfort line itself; absent when the server answered. */
-  reason?: "kept-off" | "debug";
+  reason?: "kept-off";
   /** The day it answers (C/lib/cycle.ts careStateKey): a start logged later the same day makes it stale. */
   state: string;
   at: string;
@@ -194,9 +192,11 @@ function readCareNotes(todayKey: string, storage: StorageLike | null): Record<st
   const notes: Record<string, CareNoteEntry> = {};
   for (const [key, entry] of Object.entries(stored.notes)) {
     if (!isRecord(entry) || typeof entry.text !== "string" || !entry.text.trim()) continue;
+    // A legacy value, written before #2586: the Engine's debug mode then held the care line back, and the comfort
+    // line that answered was kept with reason "debug". It is not today's note any more, so the next press asks.
+    if (entry.reason === "debug") continue;
     const source = entry.source === "model" ? "model" : "pool";
-    const reason: CareNoteEntry["reason"] =
-      entry.reason === "kept-off" || entry.reason === "debug" ? entry.reason : undefined;
+    const reason: CareNoteEntry["reason"] = entry.reason === "kept-off" ? entry.reason : undefined;
     notes[key] = {
       text: entry.text,
       source,
@@ -231,12 +231,12 @@ export function writeCareNote(
   return writeJson(CARE_NOTE_STORAGE_KEY, store, storage);
 }
 
-/** Drops caring messages kept for any day but `todayKey` (as Otome Forge opens, and as Home sees the day change). */
+/** Drops caring messages kept for any day but `todayKey` (as Otome Hearth opens, and as Home sees the day change). */
 export function dropStaleCareNotes(todayKey: string, storage: StorageLike | null = browserStorage()): void {
   readCareNotes(todayKey, storage);
 }
 
-// ── The player's own birthday (opt-in, this device only) ──
+// The player's own birthday (opt-in, this device only)
 
 /** "MM-DD" for a day some year has (02-29 included): the love interests' birthdays' own check (SH/birthdays.ts). */
 export const isMonthDay = realMonthDay;

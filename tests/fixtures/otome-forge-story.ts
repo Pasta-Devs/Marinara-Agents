@@ -1,6 +1,6 @@
-// A forged Otome Forge world for the story regressions (M2a, M2b): three love interests with bibles, a ready world, the
-// story and arc routes on a fake router, scripted model replies, and builders for a chapter plan, a beat reply, a
-// Confrontation reply and a Closer's (#1938).
+// A forged Otome Forge world for the story regressions: three love interests with bibles, a ready world, the story and
+// arc routes on a fake router, scripted model replies, and builders for a chapter plan, a beat reply, a Confrontation
+// reply and a Closer's (#1938).
 import assert from "node:assert/strict";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { createForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
@@ -109,7 +109,7 @@ export function friendBible(changes: Partial<FriendBible> = {}): FriendBible {
     fear: "Being ordinary.",
     flaws: ["stubborn"],
     virtues: ["loyal"],
-    voice: { register: "Precise and dry.", tics: ["Honestly."], samples: { warm: "W", teasing: "T", worried: "R" } },
+    voice: { register: "Precise and dry.", tics: ["Honestly."] },
     likes: ["blueprints"],
     dislikes: ["mess"],
     growth: { "1": "RANK-ONE", "2": "RANK-TWO", "3": "RANK-THREE", "4": "RANK-FOUR", "5": "RANK-FIVE" },
@@ -153,7 +153,9 @@ export async function storyWorld({
   personas = [],
   characters = [],
   arcReply,
+  growthReply,
   quizReply,
+  cgPromptReply,
   model = {},
 }: {
   runKey: string;
@@ -162,24 +164,30 @@ export async function storyWorld({
   content?: ReturnType<typeof defaultContent>;
   cancellation?: boolean;
   personas?: Array<{ id: string; data: unknown }>;
-  /** The player's Engine character cards (0.20.0: side characters are matched to them). */
+  /** The player's Engine character cards (side characters are matched to them). */
   characters?: FakeRuntimeOptions["characters"];
-  /** #1983 M4: the arc plan the fake writes, when a test needs one that differs from the default. */
-  arcReply?: (prompt: string) => string;
+  /** #1983: the arc plan the fake writes, when a test needs one that differs from the default. */
+  arcReply?: FakeRuntimeOptions["arcReply"];
+  /** #2689: the bible growth reply the fake writes at an arc's end; by default nobody changed. */
+  growthReply?: FakeRuntimeOptions["growthReply"];
   /** #2174: the personality quiz lines the fake writes, when a test needs other ones than fakeQuizReply's. */
   quizReply?: FakeRuntimeOptions["quizReply"];
-  /** The fake connection's context window, output cap and background admission (#2039), and the embedders (0.19.0). */
+  /** #2719: the key image prompt writer's reply, when a test needs one that differs from fakeCgPromptReply's. */
+  cgPromptReply?: FakeRuntimeOptions["cgPromptReply"];
+  /** The fake connection's context window, output cap and background admission (#2039), and the embedders. */
   model?: Pick<FakeRuntimeOptions, "maxContext" | "maxOutputTokens" | "admissionRun" | "embeddings" | "embeddingsFor">;
 }) {
   const fake = createFakeDocuments();
   const store = createOtomeStore(fake.documents);
-  const { runtime, logs, calls } = createFakeRuntime({
+  const { runtime, logs, calls, admissions } = createFakeRuntime({
     documents: fake.documents,
     replies,
     personas,
     characters,
     ...(arcReply ? { arcReply } : {}),
+    ...(growthReply ? { growthReply } : {}),
     ...(quizReply ? { quizReply } : {}),
+    ...(cgPromptReply ? { cgPromptReply } : {}),
     ...model,
   });
   const runId = runIdOf(runKey);
@@ -236,7 +244,7 @@ export async function storyWorld({
       await runForeground(runId, async () => undefined);
     }
   };
-  return { fake, store, runtime, logs, calls, deps, runId, call, state, settle };
+  return { fake, store, runtime, logs, calls, admissions, deps, runId, call, state, settle };
 }
 
 /** The story and arc routes on a fake router; `call` answers like Fastify ({status, body}). */
@@ -324,9 +332,9 @@ export function beatReply(changes: Record<string, unknown> = {}): Record<string,
 export const json = (value: unknown) => JSON.stringify(value);
 
 /**
- * Kai's rows as the shared story (main-1) and Mireille's own route and repair chapters left them (M3's ownView keeps
- * the second kind from every prompt for Kai alone): a grievance, a disclosure and the newest relationship and
- * off-screen lines of each, and a rupture whose grievance opened in Mireille's route. The markers name which is which.
+ * Kai's rows as the shared story (main-1) and Mireille's own route and repair chapters left them (ownView keeps the
+ * second kind from every prompt for Kai alone): a grievance, a disclosure and the newest relationship and off-screen
+ * lines of each, and a rupture whose grievance opened in Mireille's route. The markers name which is which.
  */
 export const KAI_SHARED = ["KAI-MAIN-GRIEVANCE", "KAI-MAIN-DISCLOSURE", "KAI-MAIN-RELATIONSHIP", "KAI-MAIN-OFFSCREEN"];
 export const MIREILLE_ONLY = [

@@ -16,6 +16,8 @@ const absentAtEngineMin = [
   "focus-visible:outline-2",
   "focus-visible:outline-[var(--ring)]",
   "border-[var(--marinara-editor-accent)]/30",
+  // Engine staging stopped generating this one after 2.5.3; the success chip sets the fill inline.
+  "bg-[var(--marinara-editor-accent)]/15",
 ];
 
 function classSelectors(css: string) {

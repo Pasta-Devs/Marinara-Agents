@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a list from the Engine (connections, personas, characters) that could not load, said plainly with Try
+// Otome Hearth: a list from the Engine (connections, personas, characters) that could not load, said plainly with Try
 // again; and Check again for a list that is empty until the player adds something in the Engine.
-// ──────────────────────────────────────────────
 // Both buttons stay mounted (aria-disabled) while their request runs, so keyboard focus never falls to the page, and a
 // status line says what is happening: the lists keep `isError` through a retry (use-engine-resources.ts).
 import { useState } from "react";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Album → Hangouts (#2458), the hangouts with her friends, and a new one
-// ──────────────────────────────────────────────
 // GET /runs/:run/hangouts lists them, newest first: each opens in the reader (to finish or read again), and a finished
 // one offers its memento (POST .../memento, one image, on the tap; the prompt review first when the Engine reviews
 // prompts). Plan a hangout asks, as Date Night did, where (one of Date Night's places, a place the story has painted,
@@ -8,8 +6,9 @@
 // (POST /runs/:run/hangouts: one text call) and opens it. A friend's invitation in Messages opens the same dialog with
 // them chosen and "they choose" picked; accepting it there is the plan (`invite`). #2502: the cards are Album → Dates'
 // (.of-album-date); the plan may say what she wants to talk about (`topic`), and Close stops a plan being written, as
-// Date Night's Cancel does.
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+// Date Night's Cancel does. #2933: the plan dialog's frame (PlanDialog) and its Who comes tiles (WhoTiles) also plan a
+// date she invites love interests on (Album → Dates).
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Check, Image as ImageIcon, PartyPopper } from "lucide-react";
@@ -21,7 +20,7 @@ import { PaintButton, usePaintOnTap } from "../../components/PaintOnTap";
 import { cancelStoryWork, runPath, storyQueryKey } from "../../hooks/use-reader";
 import { runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
-import type { ChapterView, LiId, Paint, RunView } from "../../shared/api-types";
+import type { ChapterView, LiId, Paint, RunFriendView, RunLiView, RunView } from "../../shared/api-types";
 import { BASE_LOOK, PARTNER_CHOICE } from "../../shared/dates";
 import { HANGOUT_TOPIC_MAX } from "../../shared/friends";
 import { LookPicker, wornDateLook } from "../dates/LookPicker";
@@ -246,9 +245,6 @@ function PlanHangout({
   const [place, setPlace] = useState<PlacePick | null>(invite ? { place: PARTNER_CHOICE } : null);
   const [herLook, setHerLook] = useState<string | null>(null);
   const [topic, setTopic] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const abortRef = useRef<AbortController | null>(null);
   const look = herLook ?? wornDateLook(wardrobe.data?.me);
   const firstName = (view.friends ?? []).find((friend) => friend.id === chosen[0])?.name ?? "";
   const ready = chosen.length > 0 && !!place;
@@ -256,49 +252,142 @@ function PlanHangout({
     if (invite && id === invite.friend) return;
     setChosen((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
   };
-  const plan = async () => {
+  const plan = async (signal: AbortSignal) => {
+    const where =
+      place!.place === "story" && place!.storyPlace ? `story:${place!.storyPlace.name}` : String(place!.place);
+    const { chapter } = await otome.post<{ chapter: ChapterView }>(
+      `${runPath(runKey)}/hangouts`,
+      {
+        friends: chosen,
+        place: where,
+        herLook: look || BASE_LOOK,
+        ...(invite ? { invite: { message: invite.message } } : {}),
+        ...(topic.trim() ? { topic: topic.trim() } : {}),
+      },
+      { signal },
+    );
+    if (signal.aborted) return chapter.key;
+    void queryClient.invalidateQueries({ queryKey: hangoutsKey(runKey) });
+    void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
+    void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+    return chapter.key;
+  };
+  return (
+    <PlanDialog
+      runKey={runKey}
+      title={t("ui.otomeForge.hangouts.planTitle")}
+      go={t("ui.otomeForge.hangouts.go")}
+      planning={t("ui.otomeForge.hangouts.planning")}
+      cost={t("ui.otomeForge.hangouts.planCost")}
+      ready={ready}
+      plan={plan}
+      onClose={onClose}
+      onPlanned={onPlanned}
+    >
+      <WhoTiles legend={t("ui.otomeForge.hangouts.who")} people={friends} chosen={chosen} onToggle={toggle} />
+      <PlacePicker
+        partnerName={firstName || t("ui.otomeForge.hangouts.them")}
+        storyPlaces={paintedPlaces(view.world)}
+        value={place}
+        onChange={setPlace}
+        legend={t("ui.otomeForge.hangouts.where")}
+      />
+      <LookPicker
+        partner={null}
+        player={view.player}
+        herLooks={wardrobe.data?.me}
+        hisLook={BASE_LOOK}
+        herLook={look}
+        onChange={(next) => setHerLook(next.herLook)}
+      />
+      <TextField
+        label={t("ui.otomeForge.hangouts.topic")}
+        value={topic}
+        onChange={setTopic}
+        max={HANGOUT_TOPIC_MAX}
+        rows={3}
+        hint={t("ui.otomeForge.hangouts.topicHint")}
+        counter
+      />
+      <p className="of-hint">
+        <ImageIcon size={14} strokeWidth={2} aria-hidden="true" /> {t("ui.otomeForge.hangouts.mementoNote")}
+      </p>
+    </PlanDialog>
+  );
+}
+
+interface PlanDialogProps {
+  runKey: string;
+  title: string;
+  /** The button that plans it, and what shows while the plan is written. */
+  go: string;
+  planning: string;
+  /** What planning costs and what it pays, above the choices. */
+  cost: string;
+  ready: boolean;
+  /** Writes the plan and returns the chapter key, or the accepted background plan's id. */
+  plan: (signal: AbortSignal) => Promise<string>;
+  /** The date planner keeps working after the dialog closes. Only the Dates screen can cancel it. */
+  background?: boolean;
+  /** After a failed plan, with its error (shown in the dialog). */
+  onFailed?: (error: unknown) => void;
+  onClose: () => void;
+  onPlanned: (key: string) => void;
+  /** The choices. */
+  children: ReactNode;
+}
+
+/**
+ * A plan's dialog: its cost, an error, the choices, and the button that plans it. Close while a plan is being written
+ * stops a hangout. A player invitation (#3034) closes as soon as the server accepts the plan.
+ */
+export function PlanDialog({
+  runKey,
+  title,
+  go,
+  planning,
+  cost,
+  ready,
+  plan,
+  background,
+  onFailed,
+  onClose,
+  onPlanned,
+  children,
+}: PlanDialogProps) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const submit = async () => {
     if (!ready || busy) return;
     setBusy(true);
     setError(null);
-    const where =
-      place!.place === "story" && place!.storyPlace ? `story:${place!.storyPlace.name}` : String(place!.place);
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const { chapter } = await otome.post<{ chapter: ChapterView }>(
-        `${runPath(runKey)}/hangouts`,
-        {
-          friends: chosen,
-          place: where,
-          herLook: look || BASE_LOOK,
-          ...(invite ? { invite: { message: invite.message } } : {}),
-          ...(topic.trim() ? { topic: topic.trim() } : {}),
-        },
-        { signal: controller.signal },
-      );
+      const key = await plan(controller.signal);
       if (controller.signal.aborted) return;
-      void queryClient.invalidateQueries({ queryKey: hangoutsKey(runKey) });
-      void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
-      void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
-      onPlanned(chapter.key);
+      onPlanned(key);
     } catch (failure) {
       if (controller.signal.aborted) return;
       setError(failure);
       setBusy(false);
+      onFailed?.(failure);
     }
   };
-  /** Close while a plan is being written stops it (as Date Night's Cancel does): nothing is planned or shown. */
   const close = () => {
     if (busy) {
       abortRef.current?.abort();
-      void cancelStoryWork(otome.post, runKey);
+      if (!background) void cancelStoryWork(otome.post, runKey);
     }
     onClose();
   };
   return (
     <Dialog
       wide
-      title={t("ui.otomeForge.hangouts.planTitle")}
+      title={title}
       onClose={close}
       actions={
         <>
@@ -309,82 +398,82 @@ function PlanHangout({
             type="button"
             className="of-button of-button--primary"
             disabled={!ready || busy}
-            onClick={() => void plan()}
+            onClick={() => void submit()}
           >
-            {t("ui.otomeForge.hangouts.go")}
+            {go}
           </button>
         </>
       }
     >
       {busy ? (
         <p className="of-hint of-planning" role="status">
-          {t("ui.otomeForge.hangouts.planning")}
+          {planning}
         </p>
       ) : (
         <>
-          <p className="of-hint">{t("ui.otomeForge.hangouts.planCost")}</p>
+          <p className="of-hint">{cost}</p>
           {error ? (
             <p className="of-error" role="alert">
               {otome.errorMessage(error)}
             </p>
           ) : null}
-          <fieldset className="of-field">
-            <legend>{t("ui.otomeForge.hangouts.who")}</legend>
-            <ul className="of-tiles" aria-label={t("ui.otomeForge.hangouts.who")}>
-              {friends.map((friend) => {
-                const picked = chosen.includes(friend.id);
-                return (
-                  <li key={friend.id}>
-                    <button
-                      type="button"
-                      className="of-tile of-glass"
-                      data-checked={picked}
-                      aria-pressed={picked}
-                      title={friend.name}
-                      onClick={() => toggle(friend.id)}
-                    >
-                      <Avatar name={friend.name} url={friend.portrait} accent={accentOf(friend)} />
-                      <span className="of-tile-name">{friend.name}</span>
-                      {picked ? (
-                        <span className="of-tile-check" aria-hidden="true">
-                          <Check size={12} strokeWidth={3} />
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </fieldset>
-          <PlacePicker
-            partnerName={firstName || t("ui.otomeForge.hangouts.them")}
-            storyPlaces={paintedPlaces(view.world)}
-            value={place}
-            onChange={setPlace}
-            legend={t("ui.otomeForge.hangouts.where")}
-          />
-          <LookPicker
-            partner={null}
-            player={view.player}
-            herLooks={wardrobe.data?.me}
-            hisLook={BASE_LOOK}
-            herLook={look}
-            onChange={(next) => setHerLook(next.herLook)}
-          />
-          <TextField
-            label={t("ui.otomeForge.hangouts.topic")}
-            value={topic}
-            onChange={setTopic}
-            max={HANGOUT_TOPIC_MAX}
-            rows={3}
-            hint={t("ui.otomeForge.hangouts.topicHint")}
-            counter
-          />
-          <p className="of-hint">
-            <ImageIcon size={14} strokeWidth={2} aria-hidden="true" /> {t("ui.otomeForge.hangouts.mementoNote")}
-          </p>
+          {children}
         </>
       )}
     </Dialog>
+  );
+}
+
+/**
+ * Who comes: a tile for each of them to pick or let go. One `away` gives a reason for (#2933: a love interest who
+ * needs space, or one taken this week) shows it under their name and can't be picked.
+ */
+export function WhoTiles({
+  legend,
+  people,
+  chosen,
+  onToggle,
+  away,
+}: {
+  legend: string;
+  people: ReadonlyArray<RunFriendView | RunLiView>;
+  chosen: readonly LiId[];
+  onToggle: (id: LiId) => void;
+  away?: (id: LiId) => string | null;
+}) {
+  return (
+    <fieldset className="of-field">
+      <legend>{legend}</legend>
+      <ul className="of-tiles" aria-label={legend}>
+        {people.map((person) => {
+          const picked = chosen.includes(person.id);
+          const why = away?.(person.id) ?? null;
+          return (
+            <li key={person.id}>
+              <button
+                type="button"
+                className="of-tile of-glass"
+                data-checked={picked}
+                aria-pressed={picked}
+                aria-disabled={why ? true : undefined}
+                title={person.name}
+                onClick={() => {
+                  if (!why) onToggle(person.id);
+                }}
+              >
+                <Avatar name={person.name} url={person.portrait} accent={accentOf(person)} />
+                <span className="of-tile-name">{person.name}</span>
+                {why ? <span className="of-tile-title">{why}</span> : null}
+                {picked ? (
+                  <span className="of-tile-check" aria-hidden="true">
+                    <Check size={12} strokeWidth={3} />
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
   );
 }

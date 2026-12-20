@@ -1,0 +1,367 @@
+[
+  {
+    "id": "beast-trainer",
+    "label": "Beast Trainer",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "options": [
+      {
+        "id": "pet",
+        "label": "Pet",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "beast_trainer_pet_nature",
+                "what": "skills",
+                "count": 1,
+                "from": ["nature"]
+              }
+            ]
+          },
+          "entries": {
+            "add": [
+              {
+                "catalog": "feats",
+                "ids": ["pet"]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "train-animal",
+        "label": "Train Animal",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "beast_trainer_train_animal_nature",
+                "what": "skills",
+                "count": 1,
+                "from": ["nature"]
+              }
+            ]
+          },
+          "entries": {
+            "add": [
+              {
+                "catalog": "feats",
+                "ids": ["train-animal"]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "text": "You become trained in Nature, and gain either the Pet general feat or the Train Animal skill feat."
+  },
+  {
+    "id": "hold-mark",
+    "label": "Hold Mark",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "options": [
+      {
+        "id": "sun",
+        "label": "Sun mark",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "hold_mark_sun_diplomacy",
+                "what": "skills",
+                "count": 1,
+                "from": ["diplomacy"]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "skull",
+        "label": "Skull mark",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "hold_mark_skull_survival",
+                "what": "skills",
+                "count": 1,
+                "from": ["survival"]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "corpse",
+        "label": "Corpse mark",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "hold_mark_corpse_religion",
+                "what": "skills",
+                "count": 1,
+                "from": ["religion"]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "hand",
+        "label": "Hand mark",
+        "grants": {
+          "trained": {
+            "tier": "trained",
+            "choose": [
+              {
+                "id": "hold_mark_hand_intimidation",
+                "what": "skills",
+                "count": 1,
+                "from": ["intimidation"]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "text": "Choose one emblem and wear it as a large brand or tattoo (or a similar symbol). It trains you in the skill below and gives a +1 status bonus to saves against spells of the tradition below. Sun: Diplomacy, arcane. Skull: Survival, primal. Corpse: Religion, divine. Hand: Intimidation, occult. The +1 is yours to apply by hand."
+  },
+  {
+    "id": "iron-fists",
+    "label": "Iron Fists",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "text": "Your fist attacks lose the nonlethal trait and gain the shove trait."
+  },
+  {
+    "id": "orc-ferocity",
+    "label": "Orc Ferocity",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "text": "Reaction, once per day. Trigger: you would drop to 0 Hit Points but not be killed outright. You stay conscious at 1 Hit Point, and your wounded condition goes up by 1."
+  },
+  {
+    "id": "orc-lore",
+    "label": "Orc Lore",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "orc_lore_athletics",
+            "what": "skills",
+            "count": 1,
+            "from": ["athletics"],
+            "onDuplicate": "replace"
+          },
+          {
+            "id": "orc_lore_survival",
+            "what": "skills",
+            "count": 1,
+            "from": ["survival"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Orc Lore",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ],
+    "text": "You become trained in Athletics and Survival, picking another skill in place of any you were already trained in. You also gain a Lore skill, Orc Lore, as the Additional Lore feat gives."
+  },
+  {
+    "id": "orc-superstition",
+    "label": "Orc Superstition",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["concentrate", "orc"],
+    "text": "Reaction. Trigger: you are about to roll a save against a spell or magical effect. You get a +1 circumstance bonus to that save."
+  },
+  {
+    "id": "orc-weapon-familiarity",
+    "label": "Orc Weapon Familiarity",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "rows": [
+      {
+        "list": "features",
+        "values": {
+          "name": "Orc weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the orc trait, plus the falchion and greataxe, count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+        }
+      }
+    ],
+    "text": "You can use uncommon weapons with the orc trait, and the falchion and greataxe count as familiar too. For proficiency each of them counts as one step simpler: martial as simple, advanced as martial. From 5th level a critical hit with one also applies its critical specialization effect."
+  },
+  {
+    "id": "tusks",
+    "label": "Tusks",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "text": "You have a tusk unarmed attack that deals 1d6 piercing damage, in the brawling group, with the finesse and unarmed traits. Take this feat only at 1st level; you can't retrain into it, and retraining out takes something drastic like breaking or filing the tusks."
+  },
+  {
+    "id": "athletic-might",
+    "label": "Athletic Might",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "text": "A success on an Athletics check to Climb or Swim becomes a critical success."
+  },
+  {
+    "id": "bloody-blows",
+    "label": "Bloody Blows",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "text": "A critical hit with an unarmed Strike that isn't nonlethal adds 1d4 persistent bleed damage. That covers a fist you use lethally at the usual penalty, and any unarmed attack that has lost the nonlethal trait, such as Tusks."
+  },
+  {
+    "id": "defy-death",
+    "label": "Defy Death",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "prerequisites": {
+      "text": "Orc Ferocity",
+      "feat": "orc-ferocity"
+    },
+    "text": "Your recovery check DC is 9 plus your dying value, or 8 plus it if you also have Toughness. Magic that would leave you debilitated for a week after raising you from death doesn't."
+  },
+  {
+    "id": "scar-thick-skin",
+    "label": "Scar-Thick Skin",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "text": "The flat check to end persistent bleed damage on you is DC 10 instead of 15, or DC 5 instead of 10 with the right help."
+  },
+  {
+    "id": "pervasive-superstition",
+    "label": "Pervasive Superstition",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "prerequisites": {
+      "text": "Orc Superstition",
+      "feat": "orc-superstition"
+    },
+    "text": "You get a +1 circumstance bonus to saves against spells and magical effects at all times."
+  },
+  {
+    "id": "undying-ferocity",
+    "label": "Undying Ferocity",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "prerequisites": {
+      "text": "Orc Ferocity",
+      "feat": "orc-ferocity"
+    },
+    "text": "When you use Orc Ferocity you gain temporary Hit Points equal to your level."
+  },
+  {
+    "id": "ferocious-beasts",
+    "label": "Ferocious Beasts",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "prerequisites": {
+      "text": "Bonded Animal, Pet or an animal companion; Orc Ferocity",
+      "feat": "orc-ferocity"
+    },
+    "text": "Your animal companions, pets, familiars and bonded animals all gain Orc Ferocity, along with one reaction per round usable only for it. If you have Undying Ferocity, they also get its temporary Hit Points when they use it."
+  },
+  {
+    "id": "incredible-ferocity",
+    "label": "Incredible Ferocity",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "prerequisites": {
+      "text": "Orc Ferocity",
+      "feat": "orc-ferocity"
+    },
+    "text": "Orc Ferocity can be used once per hour instead of once per day."
+  },
+  {
+    "id": "spell-devourer",
+    "label": "Spell Devourer",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "prerequisites": {
+      "text": "Pervasive Superstition",
+      "feat": "pervasive-superstition"
+    },
+    "text": "When you succeed at a save against a spell, you gain temporary Hit Points equal to double its rank, or your level for a magical effect that isn't a spell. They last until the end of your next turn."
+  },
+  {
+    "id": "rampaging-ferocity",
+    "label": "Rampaging Ferocity",
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "orc",
+    "traits": ["orc"],
+    "prerequisites": {
+      "text": "Orc Ferocity",
+      "feat": "orc-ferocity"
+    },
+    "text": "Free action. Trigger: you use Orc Ferocity. Make one melee Strike. If it drops a foe to 0 Hit Points, that use of Orc Ferocity doesn't count against its frequency."
+  }
+]

@@ -98,7 +98,7 @@ export async function loadSlurpTieCreators(db: DB, at = slurpWorldNow()): Promis
   return Promise.all(
     accounts.map(async (account: Account) => {
       const text = await readSlurpCreatorFitText(db, { account, source: await storage.resolveAccountSource(account) });
-      // Polyamory (0.3.5): the style the player picked, else poly words on their card.
+      // Polyamory: the style the player picked, else poly words on their card.
       const steering = await readSlurpCreatorSteering(db, account.id).catch(() => null);
       const style = steering?.relationshipStyle ?? null;
       const cardPeople = await readSlurpCardPeople(db, account.id).catch(() => []);
@@ -306,7 +306,7 @@ async function settleSlurpTiePosts(db: DB, at: Date): Promise<void> {
 }
 
 /**
- * A collab went up: some of each page's fans come across and follow the other one (U: collabs bring
+ * A collab went up: some of each page's fans come across and follow the other one (collabs bring
  * crossover subscribers; followers become subscribers through the usual funnel). Counted on the collab.
  */
 async function crossSlurpCollabFans(db: DB, collab: { id: string; hostId: string; partnerId: string }) {
@@ -353,7 +353,7 @@ export async function planSlurpTieBeat(
     sequence: number;
     intents: readonly SlurpContentIntent[];
     at: Date;
-    /** The slot's own time: a collab drop goes to the slot held at its hour (V). */
+    /** The slot's own time: a collab drop goes to the slot held at its hour. */
     dueAt?: Date | null;
     previewOnly?: boolean;
   },
@@ -384,7 +384,7 @@ export async function planSlurpTieBeat(
       if (account) names.set(id, account.displayName);
       if (account && !slurpRunsItself(account)) playerIds.add(id);
     }
-    // A collab to announce names its drop hour, and Slurp holds that hour like a teased drop (V).
+    // A collab to announce names its drop hour, and Slurp holds that hour like a teased drop.
     const announcing = ties.collabs.some(
       (collab) => collab.hostId === input.creatorId && collab.status === "agreed" && !collab.announcedAt,
     );
@@ -468,7 +468,7 @@ export async function planSlurpBondBeat(
   }
 }
 
-/** The slot at `slotAt` is held for a collab drop this Creator hosts (V): the reserve keeps ideas off it. */
+/** The slot at `slotAt` is held for a collab drop this Creator hosts: the reserve keeps ideas off it. */
 export async function slurpHeldCollabDrop(db: DB, creatorId: string, slotAt: Date): Promise<boolean> {
   return slurpHoldsCollabDrop((await readSlurpCreatorTiesDocument(db)).ties, creatorId, slotAt);
 }

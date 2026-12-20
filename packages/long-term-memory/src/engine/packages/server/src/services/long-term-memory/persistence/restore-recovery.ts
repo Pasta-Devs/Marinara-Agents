@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto";
-import { readFile, rm, stat, unlink } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { z } from "zod";
-import { fsyncPath, renameWithRetry, writeJsonAtomic } from "./atomic-json.js";
+import { writeJsonAtomic } from "./atomic-json.js";
 import { isEnoent, nowIso } from "../ltm-utils.js";
+import { missingFile, movePath, readText, removePath, statPath } from "./package-files.js";
 const schema = z
   .object({
     version: z.literal(1),
@@ -29,7 +28,13 @@ export const ltmBackupRestoreWorkspacePath = (root: string, label: string, id: s
 export const ltmBackupRestoreJournalPath = (root: string) => join(dirname(root), `.${basename(root)}-restore.json`);
 export type LtmBackupRestoreJournal = z.infer<typeof schema>;
 export function createLtmBackupRestoreJournal(hadPreviousRoot: boolean): LtmBackupRestoreJournal {
-  return schema.parse({ version: 1, id: randomUUID(), createdAt: nowIso(), phase: "staged", hadPreviousRoot });
+  return schema.parse({
+    version: 1,
+    id: globalThis.crypto.randomUUID(),
+    createdAt: nowIso(),
+    phase: "staged",
+    hadPreviousRoot,
+  });
 }
 export async function writeLtmBackupRestoreJournal(root: string, journal: LtmBackupRestoreJournal) {
   const parsed = schema.parse(journal);
@@ -37,23 +42,15 @@ export async function writeLtmBackupRestoreJournal(root: string, journal: LtmBac
   return parsed;
 }
 export async function removeLtmBackupRestoreJournal(root: string) {
-  await unlink(ltmBackupRestoreJournalPath(root)).catch((e) => {
-    if (!isEnoent(e)) throw e;
-  });
-  await fsyncPath(dirname(root));
+  await removePath(ltmBackupRestoreJournalPath(root));
 }
 async function exists(path: string) {
-  return stat(path)
-    .then(() => true)
-    .catch((error) => {
-      if (isEnoent(error)) return false;
-      throw error;
-    });
+  return (await statPath(path)) !== null;
 }
 export async function recoverInterruptedLtmBackupRestore(root: string, options: { rollbackPublished?: boolean } = {}) {
   let journal;
   try {
-    journal = schema.parse(JSON.parse(await readFile(ltmBackupRestoreJournalPath(root), "utf8")));
+    journal = schema.parse(JSON.parse(await readText(ltmBackupRestoreJournalPath(root))));
   } catch (error) {
     if (isEnoent(error)) return false;
     throw error;
@@ -63,18 +60,17 @@ export async function recoverInterruptedLtmBackupRestore(root: string, options: 
   const previousExists = await exists(previous);
   const preservePublished = !options.rollbackPublished && ["published", "rebuilt", "verified"].includes(journal.phase);
   if (preservePublished || journal.phase === "verified") {
-    if (await exists(root)) await rm(previous, { recursive: true, force: true });
-    else if (previousExists) await renameWithRetry(previous, root);
+    if (await exists(root)) await removePath(previous);
+    else if (previousExists) await movePath(previous, root);
     else throw new Error("Published long-term memory restore has no canonical or rollback root.");
   } else if (journal.hadPreviousRoot && previousExists) {
-    await rm(root, { recursive: true, force: true });
-    await renameWithRetry(previous, root);
+    await removePath(root);
+    await movePath(previous, root);
   } else if (journal.hadPreviousRoot && journal.phase !== "staged")
     throw new Error("Interrupted long-term memory restore is missing its rollback root.");
-  else if (!journal.hadPreviousRoot) await rm(root, { recursive: true, force: true });
-  await rm(staging, { recursive: true, force: true });
-  await rm(previous, { recursive: true, force: true });
-  await unlink(ltmBackupRestoreJournalPath(root));
-  await fsyncPath(dirname(root));
+  else if (!journal.hadPreviousRoot) await removePath(root);
+  await removePath(staging);
+  await removePath(previous);
+  if (!(await removePath(ltmBackupRestoreJournalPath(root)))) throw missingFile(ltmBackupRestoreJournalPath(root));
   return true;
 }

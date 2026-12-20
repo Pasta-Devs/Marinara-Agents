@@ -118,6 +118,25 @@ function packReply(name = "Kai") {
       win: lines(`${name} kitty win`, 3),
       lose: lines(`${name} kitty lose`, 3),
     },
+    pinball: {
+      start: lines(`${name} pinball start`, 2),
+      turn: lines(`${name} pinball turn`, 2),
+      cheer: lines(`${name} pinball cheer`, 2),
+      good: lines(`${name} pinball good`, 3),
+      proud: lines(`${name} pinball proud`, 2),
+      oops: lines(`${name} pinball oops`, 2),
+      win: lines(`${name} pinball win`, 3),
+      lose: lines(`${name} pinball lose`, 3),
+      draw: lines(`${name} pinball draw`, 2),
+    },
+    cook: {
+      start: lines(`${name} cook start`, 2),
+      hit: lines(`${name} cook hit`, 3),
+      miss: lines(`${name} cook miss`, 3),
+      burnt: lines(`${name} cook burnt`, 2),
+      fine: lines(`${name} cook fine`, 2),
+      delicious: lines(`${name} cook delicious`, 2),
+    },
   };
 }
 const packName = (messages: Messages) => /Home lines of ([^,]+),/.exec(system(messages))?.[1] ?? "Kai";

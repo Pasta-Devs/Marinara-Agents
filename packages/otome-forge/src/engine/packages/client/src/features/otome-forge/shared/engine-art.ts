@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Engine's own art (#2147), told apart from Otome's paints by where it is served
-// ──────────────────────────────────────────────
+// Otome Hearth: the Engine's own art (#2147), told apart from Otome's paints by where it is served
 // Pure TypeScript shared by both bundles. Otome's paints and cut-outs are always Global Gallery files
 // (/api/global-gallery/…, with a `global-gallery:` ref); the Engine's own art is a card or persona avatar, a card or
 // persona gallery file, a sprite, or a background (the player's or a Game Assets one). Otome reads it and never paints,

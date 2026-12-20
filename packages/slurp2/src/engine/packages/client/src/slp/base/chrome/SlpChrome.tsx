@@ -1,9 +1,6 @@
-// ──────────────────────────────────────────────
 // Noodle: domain-neutral chrome primitives — accent tokens, logo, avatar, scroll behaviour.
-// Split out of the former components/slurp/SlurpShell.tsx in Slice 10. These import no module and
-// no feature, so they stay in base/ while the shell itself (which renders a wallet balance) does
-// not.
-// ──────────────────────────────────────────────
+// These import no module and no feature, so they stay in base/ while the shell itself (which
+// renders a wallet balance) does not.
 import { UserRound } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import {
@@ -77,8 +74,6 @@ export const SLP_BALANCE_CHIP_CLASS =
 export const SLURP_TOGGLE_ACTIVE_CLASS =
   "bg-[color-mix(in_srgb,var(--noodle-accent)_28%,var(--slurp-surface-raised))] text-[var(--foreground)] ring-1 ring-inset ring-[var(--noodle-accent)]/50";
 
-export const SLP_CREATOR_MARK = "R";
-export const SLP_CREATOR_ADD_MARK = "+R";
 export const SLP_LOGO_SRC = SLURP_LOGO_SRC;
 export const NOODLER_LOGO_SRC = SLURP_LOGO_SRC;
 export const SLURP_NAME = "Slurp";
@@ -150,7 +145,7 @@ export function getSlpAccentStyle(accent: string, style: CSSProperties = {}): CS
 }
 
 /**
- * The compact type scale (design language §4). Six steps; nothing under 11 px. Numbers and money
+ * The compact type scale. Six steps; nothing under 11 px. Numbers and money
  * add `tabular-nums` themselves.
  */
 export const SLP_TYPE = {
@@ -165,7 +160,7 @@ export const SLP_TYPE = {
 export const SLP_EYEBROW_CLASS = "text-xs font-bold uppercase tracking-[0.14em] text-[var(--noodle-accent-foreground)]";
 
 /**
- * The settings-group recipe for fan pages (design language §7 Group / Row): one raised surface, no
+ * The settings-group recipe for fan pages: one raised surface, no
  * border, hairline rows. Headed by `SLP_EYEBROW_CLASS`, never boxed inside another box.
  */
 export const SLP_GROUP_CLASS =
@@ -174,10 +169,6 @@ export const SLP_GROUP_CLASS =
 /** A rail list (profile "More creators", hub rail): compact rows in one raised group, no hairlines. */
 export const SLP_RAIL_GROUP_CLASS =
   "rounded-2xl bg-[var(--slurp-surface-raised)] p-1 shadow-[var(--slurp-shadow-raised),var(--slurp-highlight)]";
-
-/** A search field on a fan page: a raised pill with room for a leading 16 px icon at `start-4`. */
-export const SLP_SEARCH_FIELD_CLASS =
-  "h-11 w-full rounded-full bg-[var(--slurp-surface-raised)] ps-11 pe-4 text-base shadow-[var(--slurp-shadow-raised),var(--slurp-highlight)] outline-none placeholder:text-[var(--slurp-muted)] focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] sm:text-sm";
 
 export const labelClass = `${SLP_TYPE.meta} text-[var(--marinara-chat-chrome-panel-muted)]`;
 
@@ -312,11 +303,10 @@ export const SLP_IMG_FRAME_CLASS = "slp-img-frame";
  * Cropped previews (CSS in slp-client-entry.tsx). A picture preview that fills its frame keeps the
  * top centre of the picture, where faces usually are. `SLP_CROP_CLASS` is a post picture preview: it
  * also gets the quiet "cropped" mark on its frame when the picture is really cut, and shows whole
- * with "Show whole pictures" on. `SLP_CROP_TOP_CLASS` only anchors (banners, covers, blurred teasers).
+ * with "Show whole pictures" on. `slp-crop-top` only anchors (banners, covers, blurred teasers).
  * The frame holding an `SLP_CROP_CLASS` picture must be positioned (`relative`), for the mark.
  */
 export const SLP_CROP_CLASS = "slp-crop";
-export const SLP_CROP_TOP_CLASS = "slp-crop-top";
 /** Whether a picture of this size loses more than a sliver when it fills a box of this size. */
 export function slpPreviewIsCut(naturalWidth: number, naturalHeight: number, boxWidth: number, boxHeight: number) {
   if (!naturalWidth || !naturalHeight || !boxWidth || !boxHeight) return false;
@@ -324,7 +314,7 @@ export function slpPreviewIsCut(naturalWidth: number, naturalHeight: number, box
 }
 // Pictures that loaded since the last frame. Their marks are written together in one frame, reads
 // first: marking each picture in its own load event forced a layout per picture while the feed
-// scrolled (0.3.6).
+// scrolled.
 let slpLoadedImages: HTMLImageElement[] = [];
 const flushSlpLoadedImages = () => {
   const images = slpLoadedImages;

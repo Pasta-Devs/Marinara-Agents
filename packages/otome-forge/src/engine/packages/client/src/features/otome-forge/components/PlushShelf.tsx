@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the plushies (drawn in SVG, never painted) and the shelf they line up on
-// ──────────────────────────────────────────────
+// Otome Hearth: the plushies (drawn in SVG, never painted) and the shelf they line up on
 // Six series plushes and each love interest's own. Theirs is the animal that fits them, drawn as SVG by the model in the
 // background (#1954, S/minigames/plush.ts; GET /play's `animal`, a data URL shown as an <image>, which runs nothing).
-// Until it is drawn: the look they wear at home (M4's Wardrobe, else their portrait; cut out of its background once
-// Home has made the cut-out, M3; GET /play names the picture), or their initials in their colour, in a round plush
+// Until it is drawn: the look they wear at home (the Wardrobe's, else their portrait; cut out of its background once
+// Home has made the cut-out; GET /play names the picture), or their initials in their colour, in a round plush
 // frame with ears and stitches. The shelf shows what the protagonist has won (with a count), a silhouette
 // for what is still in the machine, and a "New" ribbon on what a round just added.
-// ponytail: the shelf stands on Dates and after a round only; the upgrade path is a shelf page in M4's Album.
+// ponytail: the shelf stands on Dates and after a round only; the upgrade path is a shelf page in the Album.
 import { useId, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { accentOf, initialsOf } from "../lib/accent";

@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: "Who's home?": the cast, each with his portrait (or initials) and affection level; picking one makes
+// Otome Hearth: "Who's home?": the cast, each with his portrait (or initials) and affection level; picking one makes
 // him the love interest on Home. The cast and bibles, and the other stories, open from Settings → Stories.
-// ──────────────────────────────────────────────
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";

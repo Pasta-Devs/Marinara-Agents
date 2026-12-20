@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Kitty Cards' finish (0.35.0)
-// ──────────────────────────────────────────────
+// Otome Hearth: Kitty Cards' finish
 // POST /runs/:run/kitty/finish {li, round, first, result, me, partner, cheat} → KittyFinishResult {grants, capped,
 //                                                             replay, starlight}
 // A finish never calls a model or paints an image (S/minigames/kitty.ts), and is answered once per game id: the same
@@ -13,7 +11,7 @@ import {
   KITTY_ROUND_ID,
   type KittyFinishResult,
 } from "../../../../../client/src/features/otome-forge/shared/kitty.js";
-import { OtomeForgeError, parseBody, runParam, type OtomeRouter, type RouteDeps } from "../http.js";
+import { parseBody, runParam, type OtomeRouter, type RouteDeps, runNotFound, liNotFound } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId } from "../ids.js";
 import { assertFreeToDate } from "../minigames/date-night.js";
 import { finishKittyGame } from "../minigames/kitty.js";
@@ -30,9 +28,6 @@ const FinishBody = z.object({
   partner: Points,
   cheat: KittyCheatSchema.nullable(),
 });
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
 
 export function registerKittyRoutes(router: OtomeRouter, { store, handle }: Pick<RouteDeps, "store" | "handle">): void {
   router.post(

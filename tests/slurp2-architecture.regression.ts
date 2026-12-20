@@ -6,7 +6,8 @@ import { dirname, join, posix } from "node:path";
 import { SLURP2_SOURCE_MODULES, slurp2Source } from "./slurp2-source";
 
 // Executable half of packages/slurp2/docs/architecture/README.md. Rules apply to the three `slp`
-// roots; package-specific implementation outside them is an ownership violation.
+// roots; package-specific implementation outside them is an ownership violation. The social kit Slurp
+// imports by alias has its own import rule (kitViolations).
 
 const repoRoot = join(import.meta.dirname, "..");
 const engineRoot = join(repoRoot, "packages/slurp2/src/engine");
@@ -91,7 +92,9 @@ function architectureViolations(root: string, owned: readonly string[]): string[
       const targetPath = posix.join(posix.dirname(path), specifier);
       const target = place(targetPath);
       const edge = `${path} -> ${specifier}`;
-      if (at.side === "shared" && /^packages\/(client|server)\//u.test(targetPath)) {
+      if (targetPath.startsWith("../")) {
+        violations.push(`alias: ${edge} leaves the package tree; import a kit as @social-kit or @helper-kit`);
+      } else if (at.side === "shared" && /^packages\/(client|server)\//u.test(targetPath)) {
         violations.push(`shared: ${edge} imports client or server code`);
       } else if (target && target.side !== at.side && target.side !== "shared") {
         violations.push(`direction: ${edge} crosses between client and server`);
@@ -106,6 +109,34 @@ function architectureViolations(root: string, owned: readonly string[]): string[
           violations.push(`contract: ${edge} lets a workflow import feature internals`);
         }
       }
+    }
+  }
+  return violations;
+}
+
+// The social kit (sources/social-kit) is shared with Noodle: it may import only the helper kit, types from
+// @marinara-engine/shared and its own modules, so it never pulls in a package's internals or Node.
+const KIT_ALLOWED = /^@helper-kit\/[a-z0-9-]+(?:\.js)?$/u;
+const SHARED_TYPES = /\b(?:import|export)\s+type\s[^;]*?\bfrom\s*["']@marinara-engine\/shared["']/gu;
+
+function kitViolations(root: string): string[] {
+  const violations: string[] = [];
+  for (const path of walk(root)) {
+    if (!/\.[cm]?[jt]sx?$/u.test(path)) continue;
+    const source = readFileSync(join(root, path), "utf8");
+    const specifiers = imports(source);
+    for (const specifier of specifiers) {
+      const edge = `${path} -> ${specifier}`;
+      if (specifier.startsWith(".")) {
+        const target = posix.join(posix.dirname(path), specifier);
+        if (target.startsWith("../")) violations.push(`kit: ${edge} leaves the kit`);
+      } else if (!KIT_ALLOWED.test(specifier) && specifier !== "@marinara-engine/shared") {
+        violations.push(`kit: ${edge} is not the helper kit, shared types or a kit module`);
+      }
+    }
+    const shared = specifiers.filter((specifier) => specifier === "@marinara-engine/shared").length;
+    if (shared > (source.match(SHARED_TYPES)?.length ?? 0)) {
+      violations.push(`kit: ${path} imports values from @marinara-engine/shared; only its types may be imported`);
     }
   }
   return violations;
@@ -131,6 +162,12 @@ assert.match(
 
 // The real tree. New roots may still be absent; the fixtures below keep this from being vacuous.
 assert.deepEqual(architectureViolations(engineRoot, slurp2Owned), []);
+const socialKitRoot = join(repoRoot, "sources/social-kit");
+assert.ok(
+  walk(socialKitRoot).some((path) => path.endsWith(".ts")),
+  "the social kit must be found",
+);
+assert.deepEqual(kitViolations(socialKitRoot), []);
 
 // Garnish stays a separate module: inside Slurp2's server tree only the ads feature may import it.
 const serverSlp = join(engineRoot, "packages/server/src/slp");
@@ -145,6 +182,14 @@ assert.deepEqual(
   [],
   "only features/ads may import the Garnish module",
 );
+
+// Files go through the Engine: its pictures through api.media, Slurp's own through the package file store.
+const diskImporters = walk(serverSlp).filter((path) =>
+  imports(readFileSync(join(serverSlp, path), "utf8")).some((specifier) =>
+    /^node:fs(?:\/promises)?$|\/utils\/data-dir(?:\.js)?$/u.test(specifier),
+  ),
+);
+assert.deepEqual(diskImporters, [], "Slurp's server must not import node:fs or the Engine's data folder");
 
 // Logical source keys must keep reading exactly the files they name until a split remaps them.
 for (const [key, files] of Object.entries(SLURP2_SOURCE_MODULES)) {
@@ -178,7 +223,8 @@ const valid: Record<string, string> = {
     'import "../../base/host/slp-db";\nimport "../../modules/economy/slp-prices";\nimport "../../modules/audience/slp-scale";\n',
   "packages/server/src/slp/modules/economy/slp-prices.ts":
     'import "../../base/host/slp-db";\nimport "../audience/slp-scale";\nimport type { Row } from "../../../../db/schema/slurp.js";\n',
-  "packages/server/src/slp/modules/audience/slp-scale.ts": "export const scale = 1;\n",
+  "packages/server/src/slp/modules/audience/slp-scale.ts":
+    'import { isRecord } from "@helper-kit/readers";\nimport { normalizeHandle } from "@social-kit/handle";\n',
   "packages/server/src/slp/features/messages/commissions/slp-commission-storage.ts":
     'import "../../economy/slp-economy-contract";\n',
   "packages/server/src/slp/base/host/slp-db.ts": 'import { db } from "../../../db/connection.js";\n',
@@ -252,6 +298,15 @@ const cases: Array<[string, Record<string, string>, readonly string[], RegExp]> 
     /shared: .*slp-bad\.ts/u,
   ],
   [
+    "kit imported by relative path",
+    {
+      "packages/server/src/slp/base/host/slp-bad.ts":
+        'import "../../../../../../../../../sources/social-kit/handle";\n',
+    },
+    fixtureOwned,
+    /alias: .*slp-bad\.ts/u,
+  ],
+  [
     "unapproved layer",
     { "packages/server/src/slp/utils/slp-helpers.ts": "export {};\n" },
     fixtureOwned,
@@ -321,6 +376,41 @@ try {
     assert.ok(
       found.some((line) => expected.test(line)),
       `${name} must be rejected; got ${JSON.stringify(found)}`,
+    );
+  }
+
+  const validKit: Record<string, string> = {
+    "handle.ts":
+      'import { isRecord } from "@helper-kit/readers";\nimport type { NoodleSettings } from "@marinara-engine/shared";\nimport { x } from "./vision.js";\n',
+    "vision.ts": 'export type { NoodleSettings } from "@marinara-engine/shared";\nexport const x = 1;\n',
+  };
+  const buildKit = (name: string, files: Record<string, string>) => {
+    const root = join(scratch, `social-kit-${name.replaceAll(" ", "-")}`);
+    for (const [path, text] of Object.entries({ ...validKit, ...files })) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    return root;
+  };
+  assert.deepEqual(kitViolations(buildKit("valid", {})), [], "the valid kit fixture must pass");
+  const kitCases: Array<[string, string, RegExp]> = [
+    ["a Node built-in", 'import { readFileSync } from "node:fs";\n', /kit: bad\.ts -> node:fs/u],
+    ["an unprefixed Node built-in", 'import { join } from "path";\n', /kit: bad\.ts -> path/u],
+    ["a dependency", 'import { z } from "zod";\n', /kit: bad\.ts -> zod/u],
+    ["the Engine host", 'import "marinara:host";\n', /kit: bad\.ts -> marinara:host/u],
+    ["a kit module by alias", 'import "@social-kit/handle";\n', /kit: bad\.ts -> @social-kit/u],
+    [
+      "a package path by relative path",
+      'import "../../packages/slurp2/src/engine/packages/server/src/slp/base/host/slp-db.js";\n',
+      /kit: bad\.ts -> .* leaves the kit/u,
+    ],
+    ["a shared value", 'import { LIMITS } from "@marinara-engine/shared";\n', /kit: bad\.ts imports values/u],
+  ];
+  for (const [name, text, expected] of kitCases) {
+    const found = kitViolations(buildKit(name, { "bad.ts": text }));
+    assert.ok(
+      found.some((line) => expected.test(line)),
+      `a kit file importing ${name} must be rejected; got ${JSON.stringify(found)}`,
     );
   }
 } finally {

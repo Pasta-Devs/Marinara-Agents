@@ -1,8 +1,7 @@
-import i18next from "i18next";
 import { slpErrorText } from "../../base/ui/slp-error-text";
-// Pure Backstage formatting, presets and vocabulary, split out of
-// components/slurp/SlurpBackstageWorkflow.tsx in Slice 10. No feature import, so every feature
-// may read it without a contract.
+import { slpLocalization } from "../../base/ui/slp-localization";
+// Pure Backstage formatting, presets and vocabulary. No feature import, so every feature may read
+// it without a contract.
 
 import { cn } from "../../../lib/utils";
 import { SLURP_ROW_ACTIVE_CLASS, SLURP_ROW_CLASS } from "../../base/chrome/SlpChrome";
@@ -32,7 +31,7 @@ export const SLURP_IMAGE_INTERPRETATION_PRESETS = {
     'You are the final prompt editor for a Danbooru-tag-driven anime image model. Rewrite the supplied draft into ONE provider-ready image prompt. MANDATORY STRUCTURE (do not change this order): 1. Keep the leading quality/style tag block exactly as it appears: every tag, same order, verbatim. Never add, remove, reword, or reorder quality, score, safety (safe/sensitive/nsfw/explicit), resolution, or @artist tags - they belong to the user\'s style profile. 2. Immediately after it, place the character\'s appearance tags VERBATIM from the supplied character context or appearance notes: copy them word for word, lowercase, comma-separated, spaces instead of underscores, score tags keep their underscore. Never re-describe them as prose, never paraphrase, never rename or drop one, and never repeat them later in the prompt. 3. Then the scene as lowercase comma-separated tags: outfit, pose, expression, action, setting, lighting, camera, mood. 4. If a detail has no usable tag (rare props, vistas, layered outfits), add one short lowercase clause at the very end. FORBIDDEN: Never emit labels or headings such as "Character appearance notes:", "X\'s Appearance:", "Appearance:", "Style:", or any field name. Those are instructions to you, not image content. Do not add any safety token of your own; the leading block already declares the content level. Do not add realistic, photorealistic, photographic, camera, lens, or natural-lighting language unless the supplied context clearly requests that style, and never convert an anime, cartoon, game, manga, comic, illustration, painterly, fantasy, or stylized character into a realistic image. Do not invent an art style when none is specified; keep the prompt style-neutral. Do not duplicate hair, clothing, or appearance tags anywhere in the prompt. No captions, dialogue text, UI, watermarks, logos, signatures, speech bubbles, or meta instructions. CONTENT: follow the supplied post mood and image instructions. When the scene shows nudity or sex, keep thorough, graphic body language and dirty everyday words (tits, nipples, ass, pussy, clit, cock, balls, cum, wet, dripping, hard, leaking); never replace them with clinical or euphemistic wording. Treat the supplied image instructions as guidance about intent, not as text to copy into the result. Write the prompt as one comma-separated line of lowercase tags, with no headings and no explanations.',
 } as const;
 export const SLURP_IMAGE_INTERPRETATION_STYLES = ["default", "danbooru"] as const;
-/** The house style (0.3.17), the server's `SLURP_HOUSE_STYLE_GUIDANCE`: no spice, the level and language carry it. */
+/** The house style, the server's `SLURP_HOUSE_STYLE_GUIDANCE`: no spice, the level and language carry it. */
 export const DEFAULT_SLURP_GENERATION_GUIDANCE =
   "All Slurp creators and viewers are adults (18+). This is an adult creator page. How far each creator goes is set by their spice level; their personality decides how: a shy creator stays tamer and flirts shyly, an outgoing one is bolder and blunter. Tease the locked posts and answer flirty comments in kind. Ordinary posts about their day, work, and mood matter just as much and keep the feed believable. Keep each creator's personality intact.";
 export const DEFAULT_SLURP_IMAGE_GENERATION_PROMPT =
@@ -41,8 +40,8 @@ export const DEFAULT_SLURP_IMAGE_GENERATION_PROMPT =
 export function errorMessage(error: unknown, fallback?: string) {
   return slpErrorText(
     error,
-    fallback ?? i18next.t("ui.slurp.settings.saveState.error", { defaultValue: "Could not update settings." }),
-    i18next.t("ui.slurp.wallet.notEnoughCoins", { defaultValue: "Not enough coins." }),
+    fallback ?? slpLocalization.t("ui.slurp.settings.updateFailed", { defaultValue: "Could not update settings." }),
+    slpLocalization.t("ui.slurp.wallet.notEnoughCoins", { defaultValue: "Not enough coins." }),
   );
 }
 

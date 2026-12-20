@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the love interest on stage. His face changes line by line: with his five faces painted (M2b, a ready
+// Otome Hearth: the love interest on stage. His face changes line by line: with his five faces painted (a ready
 // set only, while expressions are on) the two image layers crossfade, every face decoded ahead the moment he comes on
 // stage; a face not painted shows his portrait with the face as a labelled chip; without art he is his initials on his
 // accent colour with the face as an aura and the chip, so the change never rests on colour or a picture alone.
-// ──────────────────────────────────────────────
 import { useEffect, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Flame, Heart, HeartCrack, Paintbrush, RotateCcw, Snowflake, Sparkles, type LucideIcon } from "lucide-react";
@@ -167,6 +165,8 @@ interface QuietCgProps {
   names: string[];
   /** The image's paint state; none, a story played without images. */
   state?: PaintState;
+  /** #2923: its failed paint went to the Explicit pictures connection, so the failure names that connection. */
+  explicitFailed?: boolean;
   /** Paints it now (it waited for consent) or tries it again (a failed or stopped one); only on the player's tap. */
   onPaint?: () => void;
   busy?: boolean;
@@ -176,9 +176,13 @@ interface QuietCgProps {
  * A key image in the story: until it is painted (or in a story without images), a quiet card in its place. One that
  * waited for "Ask before painting", failed or stopped offers its paint, with its cost.
  */
-export function QuietCg({ names, state, onPaint, busy = false }: QuietCgProps) {
+export function QuietCg({ names, state, explicitFailed = false, onPaint, busy = false }: QuietCgProps) {
   const { t } = useTranslation();
-  const statusKey = state ? QUIET_STATUS_KEYS[state] : undefined;
+  const statusKey = explicitFailed
+    ? "ui.otomeForge.reader.cgFailedExplicit"
+    : state
+      ? QUIET_STATUS_KEYS[state]
+      : undefined;
   const offer = onPaint && (!state || state === "waiting-consent" || state === "failed" || state === "stopped");
   const retry = state === "failed" || state === "stopped";
   return (

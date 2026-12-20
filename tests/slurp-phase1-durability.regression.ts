@@ -152,10 +152,10 @@ async function main() {
       }>("packages/server/src/slp/data/slp-storage.ts"),
       importOverlay<{ eq: (column: unknown, value: unknown) => unknown }>("packages/server/src/db/file-query.ts"),
       importOverlay<{
-        startSlurpPaymentRecoveryScheduler: (app: {
-          db: FileDb;
-          addHook: (name: string, hook: () => Promise<void>) => void;
-        }) => { pollNow: () => Promise<void>; stop: () => Promise<void> };
+        startSlurpPaymentRecoveryScheduler: (
+          app: { db: FileDb },
+          registerStop: (stop: () => Promise<void>) => void,
+        ) => { pollNow: () => Promise<void>; stop: () => Promise<void> };
       }>("packages/server/src/slp/features/economy/slp-payment-recovery-scheduler-service.ts"),
     ]);
     // The default core lives in the slp storage barrel; the messages file needs one passed in.
@@ -320,16 +320,13 @@ async function main() {
       .update(paymentTable)
       .set({ updatedAt: new Date(Date.now() - 6 * 60 * 1_000).toISOString() })
       .where(eq(paymentTable.id, debitOnly.creditOperationId));
-    let closeHook: (() => Promise<void>) | null = null;
-    const recoveryScheduler = schedulerModule.startSlurpPaymentRecoveryScheduler({
-      db,
-      addHook: (_name, hook) => {
-        closeHook = hook;
-      },
-    });
+    const teardowns: Array<() => Promise<void>> = [];
+    const recoveryScheduler = schedulerModule.startSlurpPaymentRecoveryScheduler({ db }, (stop) =>
+      teardowns.push(stop),
+    );
     await recoveryScheduler.pollNow();
-    await recoveryScheduler.stop();
-    assert.ok(closeHook, "payment recovery scheduler must register host shutdown cleanup");
+    assert.equal(teardowns.length, 1, "payment recovery scheduler must stop with Slurp's deactivation");
+    await teardowns[0]!();
     assert.equal((await slurp.getWallet("viewer")).coins, 1_000);
     assert.equal(
       (await slurp.getWallet("viewer")).ledger.filter((entry) => entry.id === `${debitOnly.creditOperationId}:refund`)
@@ -361,7 +358,7 @@ async function main() {
     await slurp.updateSettings({ walletCreatorRevenueSharePercent: 90 });
     await messagesModule.compensateSlurpPaymentForDatabase(db, exact, new Error("fixture"), exact.creditOperationId);
     assert.equal((await slurp.getEarnings("creator")).coins, 0);
-    // 0.3.7 made every non-sponsor credit stand for the crowd, less Slurp's fee: floor(99 * 37%) =
+    // Every non-sponsor credit stands for the crowd, less Slurp's fee: floor(99 * 37%) =
     // 36 revenue-share dollars, then floor(36 * crowdWeight(5) * (100 - 20%) / 100) = 144. The
     // reversal still exactly undoes the persisted 37% credit; it is just no longer a 1:1 dollar.
     assert.equal(

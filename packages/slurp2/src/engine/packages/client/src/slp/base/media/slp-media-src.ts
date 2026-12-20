@@ -14,7 +14,7 @@ const MEDIA_CACHE_RETENTION_MS = 2 * 60_000;
 const ENGINE_AVATAR_PREFIX = "/api/avatars/file/";
 
 function variantUrl(imageUrl: string, width?: number): string {
-  // Engine avatars are card PNGs of 1-2.5 MB; the package serves a small copy of them (0.3.41).
+  // Engine avatars are card PNGs of 1-2.5 MB; the package serves a small copy of them.
   if (width && imageUrl.startsWith(ENGINE_AVATAR_PREFIX)) {
     const fileName = imageUrl.slice(ENGINE_AVATAR_PREFIX.length).split(/[?#]/u)[0];
     return `/api/slurp2/engine-avatars/${fileName}?width=${width}`;
@@ -90,7 +90,7 @@ export function useSlurpMediaSrc(
 
 /**
  * The resolved source, and whether the fetch failed. A non-OK response resolves to no object URL;
- * without `failed` a post picture that could not load shimmered as "loading" forever (R1-060).
+ * without `failed` a post picture that could not load shimmered as "loading" forever.
  */
 function useSlurpMediaResolution(
   imageUrl: string | null | undefined,
@@ -129,7 +129,7 @@ export function useNearViewportSlurpMediaSrc(
   options: { eager?: boolean; width?: number; rootMargin?: string } = {},
 ) {
   const [nearViewport, setNearViewport] = useState(options.eager ?? false);
-  // About two phone screens ahead: at 600 px a fast flick outran the fetch and showed empty frames (0.3.6).
+  // About two phone screens ahead: at 600 px a fast flick outran the fetch and showed empty frames.
   const rootMargin = options.rootMargin ?? "1600px 0px";
   // React calls a ref callback with `null` when the node detaches. Returning early there left one
   // observer alive per card that unmounted before it ever entered the viewport.

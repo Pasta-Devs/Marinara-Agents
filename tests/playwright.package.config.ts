@@ -11,11 +11,16 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${clientPor
 const mobileBaseURL = process.env.PLAYWRIGHT_MOBILE_BASE_URL ?? `http://127.0.0.1:${mobileClientPort}`;
 const packageId = process.env.MARINARA_PACKAGE_ID ?? "noodle";
 
+// Chromium plays into an audio device nobody hears, and --mute-audio keeps the tab silent as well, so a local run
+// never plays a package's music aloud (the Engine's browser tests do the same).
+const chromiumLaunchOptions = { args: ["--disable-audio-output", "--mute-audio"] };
+
 export default defineConfig({
   testDir: ".",
-  // spatial-context.e2e.ts is the World Maps suite (node scripts/run-package-browser-tests.mjs hierarchical-maps ...).
-  testMatch: ["**/package-*.e2e.ts", "**/spatial-context.e2e.ts"],
+  testMatch: "**/package-*.e2e.ts",
   globalSetup: "./package-browser-warmup.ts",
+  // Test files import package sources, which use the build's @helper-kit, @social-kit and @forge-kit aliases.
+  tsconfig: "./tsconfig.regressions.json",
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
@@ -41,6 +46,7 @@ export default defineConfig({
       name: "desktop-chromium",
       use: {
         ...devices["Desktop Chrome"],
+        launchOptions: chromiumLaunchOptions,
         baseURL,
         viewport: { width: 1440, height: 900 },
       },
@@ -49,6 +55,7 @@ export default defineConfig({
       name: "mobile-chromium",
       use: {
         ...devices["Pixel 7"],
+        launchOptions: chromiumLaunchOptions,
         baseURL: mobileBaseURL,
         viewport: { width: 390, height: 844 },
       },

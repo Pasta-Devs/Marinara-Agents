@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Confrontation, a three-round argument at a chapter's climax (plan M2b). Each round she answers
+// Otome Hearth: the Confrontation, a three-round argument at a chapter's climax. Each round she answers
 // with a stance, Press, Hold, Yield or Reveal, each carrying the line she would say; his face swaps with his answer.
 // Composure decides the ending and is never shown: the round ends on his lines, and the ending on its own card.
 // The Closer (#1938), the warm climax, plays on the same pills and card with its own answers (Reassure, Tease, Mirror,
 // Ask) and endings (Opened up, Almost, Shut out); its guard is never shown either.
-// ──────────────────────────────────────────────
 // The reader plays it as a beat (lib/reader-state.ts confrontationBeat), so typing, Auto, the backlog, voices and Ease
 // off work as in any scene; this file draws the stance pills that stand in for the choice, and the ending's card.
 import { forwardRef, useId, type CSSProperties } from "react";

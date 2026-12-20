@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Custom Emoji Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 /** Custom emoji names are slugs used in `:name:` tokens — lowercase letters, digits, underscores. */
 export const CUSTOM_EMOJI_NAME_PATTERN = /^[a-z0-9_]{1,32}$/;
@@ -18,10 +15,8 @@ export const createCustomEmojiSchema = z.object({
 export const updateCustomEmojiSchema = z.object({
     name: customEmojiNameSchema,
 });
-// ──────────────────────────────────────────────
 // Selection preferences — how the model is told which custom emojis it may use.
 // Stored per-chat in chat metadata; resolved with normalizeCustomEmojiSelection.
-// ──────────────────────────────────────────────
 export const CUSTOM_EMOJI_SELECTION_MODES = ["random", "semantic", "tool-call"];
 export const CUSTOM_EMOJI_SELECTION_MIN_COUNT = 1;
 export const CUSTOM_EMOJI_SELECTION_MAX_COUNT = 100;

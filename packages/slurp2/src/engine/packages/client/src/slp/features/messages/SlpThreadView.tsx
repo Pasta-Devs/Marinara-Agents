@@ -52,7 +52,7 @@ import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js"
 import { Spinner } from "../../../components/ui/Spinner";
 
 /**
- * A conversation is a full-screen task on phones (design language §8): it leaves the page for a
+ * A conversation is a full-screen task on phones: it leaves the page for a
  * layer over the whole app, so the Slurp nav and the Engine bars are out of the way and the composer
  * owns the bottom edge. Wide screens keep it in place (split view).
  */
@@ -138,7 +138,7 @@ export function SlurpThreadView(props: SlurpThreadViewProps) {
   const openProfileRef = useRef(model.onOpenProfile);
   openProfileRef.current = model.onOpenProfile;
   const openProfile = useCallback((accountId: string) => openProfileRef.current(accountId), []);
-  // "Get reply now" and "Write it again" (R9) both wait for an answer the server writes at once.
+  // "Get reply now" and "Write it again" both wait for an answer the server writes at once.
   const regenerate = useRegenerateSlurpReply();
   const answerNow = async (
     run: (input: {
@@ -164,7 +164,12 @@ export function SlurpThreadView(props: SlurpThreadViewProps) {
     } catch (cause) {
       if (!stillHere()) return;
       setTyping(false);
-      setError(getApiErrorMessage(cause, "The reply could not be written."));
+      setError(
+        getApiErrorMessage(
+          cause,
+          localizeUi("ui.slurp.messages.replyWriteError", { defaultValue: "The reply could not be written." }),
+        ),
+      );
     }
   };
   const lastAnswer = useMemo(
@@ -225,7 +230,7 @@ export function SlurpThreadView(props: SlurpThreadViewProps) {
     ));
   return (
     <SlpThreadTaskLayer>
-      {/* `overflow: clip` (not hidden) on both boxes: focus must never scroll them (7c M-006). */}
+      {/* `overflow: clip` (not hidden) on both boxes: focus must never scroll them. */}
       <div data-slp-task="" className="flex min-h-0 min-w-0 max-w-full flex-1" style={{ overflow: "clip" }}>
         <SlurpBubbleStyles />
         <div
@@ -339,7 +344,7 @@ export function SlurpThreadView(props: SlurpThreadViewProps) {
                           {storylinesOn && readSlpDramaChoice(entry.message) && (
                             <SlpDramaChoiceCard message={entry.message} personaId={personaId} />
                           )}
-                          {/* W: a talk with Slurp Support proposes Stir cards under the Creator's reply. */}
+                          {/* A talk with Slurp Support proposes Stir cards under the Creator's reply. */}
                           {readSlpStirProposal(entry.message.metadata) && (
                             <SlpStirSupportCards
                               messageId={entry.message.id}
@@ -387,7 +392,7 @@ export function SlurpThreadView(props: SlurpThreadViewProps) {
                 >
                   {/* A status card, like a platform's own notice: the sleeping avatar for "not now",
                       a plain icon for problems the fan has to act on (busy, no connection, failed).
-                      The card of 649a7024 (user correction, fix phase 1), with one picture per away kind. */}
+                      The card of 649a7024 (user correction), with one picture per away kind. */}
                   {awayCard ? (
                     <>
                       <SlurpAwayAnimation account={headerAccount ?? null} kind={awayCard.kind} />

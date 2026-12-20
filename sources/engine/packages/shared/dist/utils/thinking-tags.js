@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Inline Thinking Tags
-// ──────────────────────────────────────────────
 export const BUILT_IN_THINKING_TAG_PAIRS = [
     { open: "<thinking>", close: "</thinking>" },
     { open: "<think>", close: "</think>" },

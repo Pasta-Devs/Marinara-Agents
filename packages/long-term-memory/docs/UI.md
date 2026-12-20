@@ -126,9 +126,9 @@ tour, Run setup again) that Esc or a click outside closes.
 | `>=72rem` with an inspector           | Navigator, workbench, and inspector are visible as three columns.             |
 | `>=48rem` without an inspector        | Navigator and workbench are visible; pane tabs are hidden.                    |
 
-Pane state belongs to each destination. Pane tabs use `ArrowLeft`, `ArrowRight`,
-`Home`, and `End`; changing panes moves focus to the selected pane control.
-Disabled panes are excluded from the tab sequence. The destination rail becomes
+Pane state belongs to each destination. Pane tabs are the Engine's `Tabs`, which
+use `ArrowLeft`, `ArrowRight`, `Home`, and `End` and move focus to the selected
+pane control. Disabled panes are excluded from the tab sequence. The destination rail becomes
 the mobile bottom navigation; reduced-motion behavior is defined in `DESIGN.md`.
 
 Layout inside a destination also follows container width, so a narrow panel on
@@ -138,7 +138,8 @@ while rows scroll; from `48rem` they sit in the flow. Sources measures its own
 column for this and has no pane switcher at any width. Review rows never use a menu: their
 commit control is the text button "Add to memory" with a visible Edit beside
 it at every width. Review also widens its fields and padding from `40rem`. Review draws one summary strip ("N sources · N pending · N ready", plus "· N blocked" only
-when something is blocked), in the navigator below `48rem` and in the workbench from it, and puts the run summary at the top of the
+when something is blocked; that count is a pressed filter that lists only the sources holding a blocked suggestion, and
+those source rows carry a "Blocked" chip), in the navigator below `48rem` and in the workbench from it, and puts the run summary at the top of the
 workbench while rows are listed (above the pane tabs once the queue is empty), as a warning while a
 change is ready to apply. The Sources scope row stacks until
 its destination container reaches `40rem`. Vault note title and status share a
@@ -166,10 +167,10 @@ Reindex now button and no (i). At phone width the tabs become a five-column bott
 above it. Setup's pictures are 128x192 frames of the archivist strips, drawn at
 1x so the pixel art stays sharp. The detail header's
 icon shrinks and the content padding drops to `1rem` below `48rem` of the detail
-container, not of the window. The destination tabs, the availability tabs and
-their rows keep `2.75rem` against the Engine's `2.25rem` tab height. Chat
-Settings keeps the host drawer's own control sizes as named exceptions: the
-recall-style select (`min-h-8`) and the number fields (`compactInputClass`,
+container, not of the window. The destination tabs, the Engine tab rows and the
+availability rows keep `2.75rem` against the Engine's `2.25rem` and `2.5rem` tab
+heights. Chat Settings keeps the host drawer's own control sizes as named
+exceptions: its three dropdowns and the number fields (`compactInputClass`,
 `min-h-9`) match the drawer's neighbouring fields, and the compact Retry
 (`min-h-7`) matches its action floor. The Vault and activity log lists cap at the window height minus `12rem`
 (`dvh`, with a `vh` fallback and a `10rem` floor), so a zoomed or short window
@@ -211,14 +212,23 @@ current and incoming counts, then Replace with this backup asks the host "Replac
 replaces the whole vault and the settings, so it drops the open draft and the selection and refetches everything
 (Memory Settings refills its forms when it opens). Their results are toasts; the Restore preview stays in the panel.
 The same menu holds Tidy with AI, Link memories, People and Find story dates (`onboarding/FindStoryDates.tsx`,
-`data-ltm-vault-story-dates`). Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use
+`data-ltm-vault-story-dates`). When the place picker shows one chat (a chat with branches counts as one), Tidy with
+AI, from this menu or from the Fix panel, checks only the memories whose availability matches that list's place. It
+leaves out memories available everywhere and those the list borrows from other branches, and no other filter applies
+except "Combine with place": with a second place, as the place or combined with one, Tidy checks only the memories
+both places hold, as the list does. Its count line names the chat ("Checks 40 memories in Rika's story.", or both
+places joined by AND), and Apply skips a memory outside that list.
+When the suggestions sit in more than one availability, each names its own beside the reason (`data-ltm-tidy-place`),
+worded as the Vault rows word it. Choose All memories to tidy the whole vault.
+Find story dates opens a dialog like Tidy with AI's. It shows the connection it will use
 and how many chat pieces are not checked yet (a chat summary counts and is listed as a piece). Start reads one batch. Each row names its piece, then
 `date · where from · "quote"`, and each time jump reads `"quote" → +3 weeks → Day 23 · Friday`, with "(implied)" for a
 new morning the text implies. Leave out drops a row from the save, and a folded list shows what the checks dropped, with
 the reason. Save writes the kept rows, a toast gives the counts, and Check the next batch reads the next batch.
 When the integrity check finds a problem, a warning bar above the memory list reads "N memories need fixing · Fix"
 (`vault/useVaultFix.tsx`; N counts the memories the issues name, and a problem with no memory, such as a stale index,
-reads "Recall data needs fixing"). Fix opens the Vault Maintenance panel under the header: the integrity state, each
+reads "Recall data needs fixing"). A bar raised only because the background reindex had not finished goes away by
+itself once it has. Fix opens the Vault Maintenance panel under the header: the integrity state, each
 issue (a memory's title opens that memory), and the three repair checkboxes (reindex recall data, quarantine malformed
 notes, backfill source titles), each with a hint. Run selected maintenance asks the host "Run maintenance?", locks the
 Vault while it runs, and then raises each action's result as a toast and keeps focus on the panel's Close button; a failed integrity check shows
@@ -233,7 +243,7 @@ its tooltip reads "Updated <date and time>". A Character or Relationship memory 
 dropped when the title already names every subject. The preview is plain text with list markers stripped, and carries
 a label ("Keyword", "Subject", "Linked to") only when it shows a search match. The row's Archive and Delete are icon
 buttons from the container's compact width up and sit behind the "…" menu below it.
-The header carries New memory beside the Graph/List switch (it opens the list view first; the empty Vault offers Set up memory
+The header carries New memory beside the List / Graph / Timeline switch (it opens the list view first; the empty Vault offers Set up memory
 in its place until setup is done). The Filters line's Select is a chip and "N selected" shows only in
 select mode; the Source notes chip names its count ("Source notes · N") and hides when there are none and the filter is off; each
 group heading shows its count as a chip. An empty list is one line with, when source notes exist, a
@@ -253,16 +263,30 @@ Record info has a Story date row (`vault/StoryDateLine.tsx`, `data-ltm-record-st
 came from (World State, Game clock, message date, found in the text with its quote, counted, typed by you, or not worked
 out yet). Edit takes free text and saves it at once as the user's own date, apart from the editor's Save; Clear shows
 only when the user typed the date.
+A character memory's sections heading has Tidy sections (`vault/TidySections.tsx`, `data-ltm-tidy-sections`) beside
+Create new memory detail; with unsaved edits it asks to save or discard first. Its dialog takes Tidy with AI's steps:
+Start sends the memory's text to the extraction model, Cancel drops the request, and the results show each section
+before and after (a new section reads "New section", a dropped one asks you to check the others) under the contradictions
+the model found. A contradiction is listed, not settled: both statements stay in the text. Nothing is written before
+Apply, which sends the preview's revision, so a memory changed since the preview is refused and Try again previews it
+again. Apply also refuses while suggestions in Review add to a section it would remove. Only sections whose text
+changed become hand-edited. Deleting the chat pieces it came from no longer removes its
+details, and a piece it absorbed is not added again unless that piece's text changes. Sections left as they were,
+including every kept section after a removal-only tidy, keep their chat pieces and keep updating from them. A
+removal-only tidy also keeps a removed section's piece behind the lines a kept section already shows, so a fact both
+pieces stated stays when the kept section's own piece changes; the removal and that record are one write. Items and
+progression hold only the current value, so they do not keep those lines: the removed piece is recorded as absorbed
+and the section follows its own piece. A cleanup that has no room left to record a removed piece refuses.
 The workbench distinguishes read-only
 source notes from editable memories and keeps validation, evidence, freshness,
 confidence, subjects, links, keywords, and availability visible as applicable.
 Archive supports undo through a toast action. Destructive actions and navigation away from edits use
 explicit confirmation.
 
-**Graph view.** One Vault header sits above both views: the "Memory Vault" title, the memory count, the List / Graph
-switch (two chip buttons with icons) and the search box, which keeps filtering both views. It wraps at phone width. The
-Graph replaces the List and its editor pane (the List stays mounted and hidden, so an open draft survives), so a phone
-has no second pane switcher.
+**Graph view.** One Vault header sits above all three views: the "Memory Vault" title, the memory count, the List / Graph / Timeline
+switch (three chip buttons with icons) and the search box, which filters the List and the Graph and only dims what the Timeline misses. It wraps at phone width. The
+Graph and the Timeline each replace the List and its editor pane (the List stays mounted and hidden, so an open draft survives), so a phone
+has no second pane switcher. The chosen view is not remembered: the Vault opens on the List.
 `vault/MemoryGraph.tsx` draws `vault/graph-layout.ts` on an SVG canvas with pan, zoom and Fit. It opens on Focus: the
 open memory and its links two hops out, with background links (involves, occurred in, affects) drawn only around the
 memory pointed at; Whole Vault, off by default, shows every memory. Switching the open memory in the List and coming
@@ -307,7 +331,49 @@ a focused memory with no links ("No links yet"); both offer Link memories, which
 Linked memories open. "Link to {subjects}" (for example "Link to Mira & Kael") appears in those empty states and in
 the editor's Linked memories for a relationship whose people live only in its subject fields: it adds an `involves`
 link to each person's character memory. In the Graph it saves at once through the note route; in the editor it fills
-the draft and Save stores it. Timeline, Rings and Cards views are not part of this view.
+the draft and Save stores it.
+
+**Timeline view.** The third view answers "what happened when". `vault/MemoryTimeline.tsx` draws `vault/timeline-layout.ts`
+(pure layout, no React) as a pan and zoom canvas shaped like the Graph's, and reuses the Graph's node parts
+(`vault/memory-node.tsx`: disc, kind icon, family colour and the family chips), so a memory looks the same in both. A
+horizontal centre line carries bands, and the memories sit above and below it in turn, each with a short title (three lines
+at most). It shows what the List would for the chosen place, with the Graph's filters (Sources and Archived start off), but a search
+dims the memories it misses instead of removing them. The toolbar wraps onto more lines and holds the Order select, a thin
+line, the four family chips (People, Story, Threads, World) with a count each, a thin line (both lines go at phone width),
+Sources and Archived, "Used in the last reply" (the Graph's ring chip, locked with a hint until it has a chat to read) and
+the search jumps. Two icon buttons (zoom in above zoom out) sit at the canvas's top right.
+
+- **Order.** "Added to vault" is the default; each band is a day and the memories in it are ordered by when they were added.
+  "Story date" lays them along the story's own dates: a band is a story date such as "Day 12" or "3rd of Frostfall". With
+  several chats in view, one chat follows another, each under its chat name, oldest chat first; days of different chats
+  are never merged. Memories with no story date sit at the end in a dashed "No story date" band, with the Vault's "Find
+  story dates" action by its heading. The Story date option is disabled while the dates load or fail, and, with a one-line hint, once they
+  have loaded and no memory in view has a story date.
+- **Moving.** Drag the canvas, use the arrow keys on the canvas or a sideways wheel; a plain up-and-down wheel still
+  scrolls the page. The canvas and every memory are Tab stops: Tab to an off-screen memory centres it, and on a memory
+  Left and Right step to the neighbour. Zoom is the two buttons, the + and - keys, Ctrl or Cmd with the wheel, or a
+  pinch; it never zooms out past the point where the band fills the canvas height, and panning stops at the first and
+  last band. Icons and text follow the zoom. Oldest and Newest (Start and Latest in story order) jump to the ends.
+- **Overview strip.** A strip under the canvas shows the whole timeline and the visible window; dragging it, or its arrow
+  keys, Home and End, moves the view.
+- **Search.** With a search typed, the matches are offered as "N matches" with Previous match and Next match, which centre
+  each in turn.
+- **Links.** Lines between memories are drawn only for the selected memory, as plain lines (the dock's rows name them). Clicking empty canvas
+  deselects.
+- **Details.** The selected memory's details are docked under the timeline, not floating over it, and the timeline and the
+  dock are sized to fit one page. The dock shows the title (focus moves to it when Previous, Next or a linked row picks the memory), the kind, status, importance and "Used in the
+  last reply" chips, the first section's text, "Added {date and time}", the Story date line (editable as in the editor), Previous
+  and Next (the neighbour in time), Open in editor, and the memory's links as the Graph's read-only rows. Escape closes it.
+
+At phone width (under `640px`, `matchMedia("(max-width: 639px)")`, about the Graph's `40rem` phone width) the Timeline is an upright
+list instead: the toolbar wraps and the page never scrolls sideways at 390 px; the list scrolls natively (no pinch zoom in
+this layout, no zoom buttons and no overview strip); each band heading sticks to the top while its rows pass; a row is a
+node disc beside a title of three lines at most, at least `44px` tall; tapping a row opens the details in a bottom sheet
+inside the Vault (grip, Close, the same details with Previous and Next) and scrolls that row into view above the sheet.
+The sheet closes by swiping the grip down, with Close (focus returns to the row), by tapping the list away from a memory, or with Escape; tapping another row switches it. A scrubber on the
+right edge (`role="slider"`, "Scroll through the timeline", a `48px` thumb) drags through the list (it is not drawn when the list does not scroll) and, while dragged, shows a bubble
+that names the band the list has reached; its Up and Down arrows scroll by about a page and Home and End jump to the ends.
+Every string, including the three phone ones, has a Korean translation in `locales/ko.json`.
 
 ### Review
 
@@ -397,6 +463,11 @@ A finished import puts its outcome first: "Done: {n} memories are waiting in Rev
 "Open Review" button, and "Retry failed" beside it when some sources failed. The scope line, the
 counts and each source's result sit under "Details", which is closed after a clean import and open
 when anything failed, was cancelled or went missing. "Back to preview" stays visible.
+"Open Review" and the "waiting in Review" line show only while this import made drafts and Review
+still has a pending one; after that the outcome is the plain saved-source line, which still counts the
+proposals as ready for review, and "Details" is open.
+Leaving the result with "Back to preview" or "Open Review" closes it for the rest of the session, and
+the Last import button reopens it.
 The Chat Messages tab imports a chat's own messages in pieces of up to 24,000
 characters, or 12,000 when the Sources Import detail is
 Detailed. Each chat keeps the piece size of its first import, and a branch
@@ -404,9 +475,24 @@ never imported uses its chat's size. When the selected chat also has summaries,
 it says that importing both can repeat memories in review. A chat with branches
 adds a Branch menu (this branch, each other branch, All branches); it filters
 the list to a branch's history, and the destination stays the whole chat.
-A branch's history includes a parent's imported piece whose copies are recorded as hidden in that branch, since the
-branch makes no piece of its own for them. The row keeps the parent's name and actions. Background import lists only
-the branch's own pieces. A piece that skips messages is titled by the runs it holds ("messages 1-4, 9-12"); its row
+Messages hidden from the AI are read like visible ones, so a chat that hides its summarised messages still lists them;
+only messages hidden from some characters and command-only messages are skipped. Messages you hid by hand are not
+listed in Sources at all: only the Hidden messages window below shows them, and to import them you unhide them first, which
+returns them to the list as ordinary message rows (a message with an empty body is the exception: the dialog lists it, but
+Sources skips empty messages, so it does not come back). While the viewed chat has messages you hid by hand, a Hidden messages (n) button
+sits above the list. It opens a dialog with one line for each whole run ("Messages 18-28", "Message 73"), each with a
+tick and its own Unhide from AI, a Select all and an Unhide selected (n). The lines come from the package's read-only
+`GET /hand-hidden-messages/:chatId`; the unhide is the Engine's own `PATCH /api/chats/:id/messages/bulk-hidden`, sent
+from the client with `hidden: false`, so the messages stay the choice you made. The dialog reports how many the Engine
+changed (messages already shown or gone are not counted), keeps its list current, and refreshes the Sources rows and
+the chat's messages. It also lists a message you hid by hand that is also hidden
+from some characters, or is blank, so you can show it. With Branch set to All branches the button is not offered, because the rows
+then span chats the dialog does not cover. Its buttons wait while a Sources task runs. A branch's piece with no note of its own shows as already saved when one
+other chat of its conversation holds active sources for every message of it inside the messages the two share (the
+rule for chat summaries above). A hidden copy the chat's record lists under another chat's source note makes no
+piece of its own in the branch. A branch's history also includes a parent's imported piece whose copies are recorded
+as hidden in that branch. The row keeps the parent's name and actions. Background import lists only the branch's own
+pieces. A piece that skips messages is titled by the runs it holds ("messages 1-4, 9-12"); its row
 still shows the first and last number.
 A branch recalls the memories saved from the messages it copied, and its parent
 recalls the branch's memories of those messages; a memory from a piece crossing
@@ -502,7 +588,13 @@ settings change. Memories from this chat is the first field. Under it, except fo
 Summaries; stored as `longTermMemoryChatReadFrom` and returned as `readFrom` by the same route) picks what background
 import reads in the chat. A chat with no stored choice follows the global Read from (`autoImportReadFrom`, Memory
 Settings → Extraction, under Memories from chats, hidden for I add them myself) and shows the Default chip; a chat with its own
-choice shows "Use the default for all chats", which clears it (`readFromOverride` in the route's response is that stored choice or `null`). Below these fields the drawer keeps one status line only for I add them myself
+choice shows "Use the default for all chats", which clears it (`readFromOverride` in the route's response is that stored choice or `null`). Save new memories to
+(`ChatDestinationField.tsx`, also hidden for I add them myself) picks where background import saves what it learns from
+the chat: "This chat" until the user picks places with the Sources places picker (`AvailabilityTabRail`, without its
+"All chats" row). The choice is stored as `longTermMemoryChatDestination` and returned as `destinationScope` by the same
+route; "Save in this chat only" clears it. A character or persona pick says the memory is shared with every chat that has
+it, and a pick that covers neither this chat, its group, a character in it nor its persona warns that this chat will not
+recall the new memories. It applies only to memories made afterwards. Below these fields the drawer keeps one status line only for I add them myself
 (`ChatMemoriesStatusLine` in `chat-memories.tsx`, shared with the "After a reply" sample): "Nothing is added on its own"
 with an Import button that opens Sources. For Save them for me and Collect them, I'll review the counts moved onto the
 Long-Term Memory card (part 3, below), so the drawer repeats nothing. Review and Import leave a short-lived open
@@ -556,7 +648,7 @@ opens with its heading, the subtitle and one reassurance line ("Most users can k
 in destructive tone; Delete all first offers "Export a backup first", then the host
 confirmation). Sources holds Import detail (Standard or Detailed) at the bottom of its card; it saves on its own. Unsaved edits show a dot on the tab that holds them
 (spoken as "unsaved changes"); the header row with Save, its status word and Discard sticks to the top of the
-scrolling form while anything is unsaved. Identity repair lives in Review (see "Review: same person and Skipped").
+scrolling form while anything is unsaved. Identity repair lives in Review (see "Review: same person and Rejected").
 Inline success messages (`StatusSurface` with the success tone) use the `--ltm-success` token (the accent mixed toward
 the editor text, measured at no less than 10.0:1 in the light and 9.1:1 in the dark default theme) and a check
 icon, never the bare accent color.
@@ -640,7 +732,7 @@ deferred discovery, feedback-clarity for static UI contracts, browser for
 interactive workflows, and lifecycle when the exact installed artifact is
 part of the claim.
 
-## Review: same person and Skipped
+## Review: same person and Rejected
 
 Above the source list, Review shows two blocks that hide when empty. "Same person? (N)" lists duplicate trusted
 identities, each with Merge and Keep both. Merge opens the real identity-repair preview for that pair (canonical
@@ -648,7 +740,9 @@ memory, duplicates to include, content to add, section conflicts) and applies it
 "Preview identity repairs" opens the same preview for every pair still offered. A merged repair says a backup was
 saved first, with no folder path. The server has no "dismiss" for a pair, so Keep both is stored on this device
 only (`localStorage` key `ltm-identity-keep-both`, newest 200 candidate ids) and a one-line hint says so; a pair that
-changes gets a new id and is offered again. "Skipped (N)" is a chip at the top right of the Review heading row (above the list when the queue is hidden) that opens and
-closes a list of every suggestion the extraction left out,
-with the reason the server stored for it (the same text as a source's "N rejected" list), the source note, Add anyway
-(the same recovery as Recover manually) and Open source.
+changes gets a new id and is offered again. "Rejected (N)" is a chip at the top right of the Review heading row (above the list when the queue is hidden) that opens and
+closes a list of every suggestion the extraction rejected. The list and a source's "N rejected" panel draw each one
+with the same card (`RejectedSuggestionCard`): the proposed content, why it was rejected, the suggested destination,
+the recommended fix, then Recover manually, Discard and Open source (the panel is already in the source, so it has no
+source line). A rejection with nothing to recover (its content is only the error text, or the over-limit
+`candidate_overflow` reason) offers Discard and Open source, with no Recover manually.

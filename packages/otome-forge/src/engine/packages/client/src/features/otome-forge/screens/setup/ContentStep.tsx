@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge setup, step 4: content. Heat, Darkness, Lines & Veils and the image rating. Raising Heat to NSFW,
+// Otome Hearth setup, step 2: content. Heat, Darkness, Lines & Veils and the image rating. Raising Heat to NSFW,
 // Darkness to Dark romance or the image rating above SFW asks for the 18+ confirmation first; lowering never asks.
 // The same controls serve Settings → Content and Settings → Images. The server enforces every rule again.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CloudMoon, Eclipse, Flame, HeartCrack, Lock, Moon, Plus, Sun, Trash } from "lucide-react";
@@ -13,6 +11,8 @@ import {
   contentWithHeat,
   CUSTOM_LIMIT_TEXT_MAX,
   CUSTOM_LIMITS_MAX,
+  customLimitLevel,
+  effectiveContent,
   imageRatingNeedsAgeGate,
   intimacyOpen,
   LIMIT_IDS,
@@ -28,7 +28,7 @@ import {
   type LimitLevel,
   type McRole,
 } from "../../shared/content";
-import type { SetupDraft } from "./draft";
+import { withContent, type SetupDraft } from "./draft";
 import { ChoiceCards, Pills, Section, type Choice } from "./parts";
 
 export type AgeGate = ReturnType<typeof useAgeGate>;
@@ -54,13 +54,6 @@ const LEVEL_LABEL_KEYS: Record<LimitLevel, string> = {
   line: "ui.otomeForge.setup.levelLine",
 };
 
-/** Limits the current Heat, Darkness and gate hold at Line become Lines (the server does the same). */
-function holdFixed(content: ContentSettings, ageGate: boolean): ContentSettings {
-  const limits = { ...content.limits };
-  for (const id of LIMIT_IDS) if (limitIsFixed(id, content, ageGate)) limits[id] = "line";
-  return { ...content, limits };
-}
-
 interface ContentControlsProps {
   content: ContentSettings;
   onChange: (content: ContentSettings) => void;
@@ -76,8 +69,11 @@ function withoutRole(content: ContentSettings): ContentSettings {
 export function ContentControls({ content, onChange, gate }: ContentControlsProps) {
   const { t } = useTranslation();
   const locked = !gate.confirmed;
+  // Show the actual built-in level while typing. Keep the draft input intact so “gore” can become “gore in flashbacks”.
+  const resolved = effectiveContent(content);
   // The levels the player chose, kept across Darkness changes (an arrow key through the Darkness radios included).
-  const [picks, setPicks] = useState(() => playerLimits(content, gate.confirmed));
+  const [priorPicks, setPicks] = useState<Partial<Record<LimitId, LimitLevel>>>({});
+  const picks = { ...priorPicks, ...playerLimits(content, gate.confirmed) };
 
   const heats: Choice<Heat>[] = [
     {
@@ -129,16 +125,23 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
    */
   const change = async (next: ContentSettings) => {
     if (contentNeedsAgeGate(next) && !gate.confirmed && !(await gate.request())) return;
-    onChange(holdFixed(next, true));
+    setPicks(picks);
+    onChange(effectiveContent(next));
   };
 
   // The built-in limits and the player's own take the same three levels.
   const levels = LIMIT_LEVELS.map((level) => ({ value: level, label: t(LEVEL_LABEL_KEYS[level]) }));
-  const setCustom = (index: number, patch: Partial<ContentSettings["custom"][number]>) =>
-    onChange({
-      ...content,
-      custom: content.custom.map((limit, at) => (at === index ? { ...limit, ...patch } : limit)),
-    });
+  const commitCustom = (custom: ContentSettings["custom"]) => {
+    const next = { ...content, custom };
+    setPicks({ ...picks, ...playerLimits(next, gate.confirmed) });
+    onChange(effectiveContent(next));
+  };
+  const setCustom = (index: number, patch: Partial<ContentSettings["custom"][number]>) => {
+    const custom = content.custom.map((limit, at) => (at === index ? { ...limit, ...patch } : limit));
+    // Keep the text draft in the form so Save and the setup autosave see every keystroke. Merge names on blur.
+    if (patch.text !== undefined) onChange({ ...content, custom });
+    else commitCustom(custom);
+  };
 
   return (
     <>
@@ -198,11 +201,20 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
                   hideLegend
                   small
                   disabled={fixed}
-                  value={fixed ? "line" : content.limits[limit]}
+                  value={fixed ? "line" : resolved.limits[limit]}
                   options={levels}
                   onChange={(level) => {
-                    setPicks((current) => ({ ...current, [limit]: level }));
-                    onChange({ ...content, limits: { ...content.limits, [limit]: level } });
+                    setPicks({ ...picks, [limit]: level });
+                    const chosen = new Set(resolved.chosenLines);
+                    if (level === "line") chosen.add(limit);
+                    else chosen.delete(limit);
+                    onChange(
+                      effectiveContent({
+                        ...resolved,
+                        chosenLines: [...chosen],
+                        limits: { ...resolved.limits, [limit]: level },
+                      }),
+                    );
                   }}
                 />
               </li>
@@ -220,13 +232,16 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
                 placeholder={t("ui.otomeForge.setup.customOwnPlaceholder")}
                 aria-label={t("ui.otomeForge.setup.customText", { number: index + 1 })}
                 onChange={(event) => setCustom(index, { text: event.target.value })}
+                onBlur={() => {
+                  if (resolved.custom.length !== content.custom.length) commitCustom(content.custom);
+                }}
               />
               <div className="of-custom-limit-level">
                 <Pills
                   legend={t("ui.otomeForge.setup.customLevel", { number: index + 1 })}
                   hideLegend
                   small
-                  value={limit.level}
+                  value={customLimitLevel(resolved, limit)}
                   options={levels}
                   onChange={(level) => setCustom(index, { level })}
                 />
@@ -235,7 +250,7 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
                   className="of-icon-button of-glass"
                   aria-label={t("ui.otomeForge.setup.customRemove", { number: index + 1 })}
                   title={t("ui.otomeForge.setup.customRemove", { number: index + 1 })}
-                  onClick={() => onChange({ ...content, custom: content.custom.filter((_, at) => at !== index) })}
+                  onClick={() => commitCustom(content.custom.filter((_, at) => at !== index))}
                 >
                   <Trash size={13} strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -246,7 +261,7 @@ export function ContentControls({ content, onChange, gate }: ContentControlsProp
             <button
               type="button"
               className="of-button of-button--quiet of-glass of-button--small"
-              onClick={() => onChange({ ...content, custom: [...content.custom, { text: "", level: "line" }] })}
+              onClick={() => commitCustom([...content.custom, { text: "", level: "line" }])}
             >
               <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
               {t("ui.otomeForge.setup.customAdd")}
@@ -313,7 +328,7 @@ export function ContentStep({ draft, update }: ContentStepProps) {
       <ContentControls
         content={draft.content}
         gate={gate}
-        onChange={(content) => update((current) => ({ ...current, content }))}
+        onChange={(content) => update((current) => withContent(current, content))}
       />
       <ImageRatingControl
         rating={draft.images.rating}

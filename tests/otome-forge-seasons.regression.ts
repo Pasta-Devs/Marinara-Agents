@@ -1,18 +1,18 @@
-// Otome Forge 0.6.5: seasonal banners (SH/wish.ts rotationSeason, S/wish/prompts.ts, S/wish/banners.ts). A month's
+// Otome Hearth: seasonal banners (SH/wish.ts rotationSeason, S/wish/prompts.ts, S/wish/banners.ts). A month's
 // first rotation, the one that starts on day 1–14, carries that month's theme on its three banners: P20 is told the
 // month and theme (a world without the holiday takes its own version of it), the banner keeps it as `season`, and its
 // view shows it, as an Echo too. The theme's earlier banners of the kind are named even once they are past the last
 // twelve, so next year's October is not this year's again. Any other rotation's P20 prompt is byte for byte the one it
-// was before: its digests were taken from the 0.6.3 builder before seasons were written, with 0.6.17's one change: the
+// was before: its digests were taken from the 0.6.3 builder before seasons were written, with one later change: the
 // story is headed "THE STORY SO FAR", no longer "(what everyone knows)", since its overview now tells every love
-// interest's own chapters too, titled private (#2039); and 0.6.22's (#2054): the shared writing rules say a love interest
+// interest's own chapters too, titled private (#2039); and #2054's: the shared writing rules say a love interest
 // may be genuinely evil, that taming them is the point, that they keep whatever red lines they have, and that love does
 // not make a monster good at once; Angst no longer sanitizes cruelty.
-// 0.6.25 (#2061): the maintainer's own edit of the shared writing rules.
-// 0.36.3: the shared writing rules no longer ask for what the protagonist feels in their body.
-// 0.36.4 (#2384): the shared writing rules drop the dialogue rule (fragments, dodged questions).
-// 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
-// 0.38.2: the writing rules and the pacing line are reworded for plainer speech, narration and plot, so every prompt
+// #2061: an edit of the shared writing rules.
+// The shared writing rules no longer ask for what the protagonist feels in their body.
+// #2384: the shared writing rules drop the dialogue rule (fragments, dodged questions).
+// The writing rules ask not to fall into patterns, so every prompt that carries them moved.
+// The writing rules and the pacing line are reworded for plainer speech, narration and plot, so every prompt
 // that carries them moved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -41,7 +41,7 @@ import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/serv
 import { readBanner } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import { bannerPlanMessages } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { CAST, HE, SHE, bible } from "./fixtures/otome-forge-story.ts";
-import { KAI, MIR, SOL, rotationReplies, wishWorld } from "./fixtures/otome-forge-wish.ts";
+import { KAI, MIR, SOL, bannerHistory, rotationReplies, wishWorld } from "./fixtures/otome-forge-wish.ts";
 
 /** Each month, its season and the cue P20 reads (Northern Hemisphere). */
 const MONTHS: Array<[month: number, season: wish.Season, cue: string]> = [
@@ -160,30 +160,70 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
     .digest("hex")
     .slice(0, 16);
 
-/** Taken from the 0.6.3 builder, before seasons; 0.18.1's canon writing rule ("characters") moved them. */
-// 2026-11-10: betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
-// 0.23.0: the affection line reads "of 20" (the bond ranks), so these moved again.
-// 0.26.0: the writing rules ask for plain prose and dialogue in each speaker's own register, so these moved again.
-// 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
-// 2026-11-14 (#2303): the wardrobe banners ask for three 3★ looks and three Snapshots, so theirs moved; Memories is
-// unchanged, and the Dates banner's is new.
-// 2026-11-23: the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
-// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
-// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
-// banned in narration only, so every prompt with them moved.
-// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
-// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
-// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
-// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
-const BEFORE_SEASONS: Record<wish.BannerKind, string> = {
-  memories: "f28ad501c1690086",
-  "his-wardrobe": "9ea281ce0897d625",
-  "my-wardrobe": "8de59df4309b34ac",
-  dates: "29e24ec1682d31ad",
+/** Taken from the 0.6.3 builder, before seasons; the canon writing rule ("characters") moved them. */
+// betweenYou's slow burn holds back love, not attraction, and carries the affection level, so these moved.
+// The affection line reads "of 20" (the bond ranks), so these moved again.
+// The writing rules ask for plain prose and dialogue in each speaker's own register, so these moved again.
+// The writing rules add lines on narration, spoken dialogue and echoing, so these moved.
+// #2303: the wardrobe banners ask for three 3★ looks and three Snapshots, so theirs moved; Memories is unchanged, and
+// the Dates banner's is new.
+// The affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
+// Spoken lines run like real conversation, narration goes in whole sentences in order, the protagonist may be silly
+// or wrong, faces contradict words only now and then, and the built-in sentence patterns are banned in narration
+// only, so every prompt with them moved.
+// #2513: whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned everywhere
+// and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// #2521: the writing rules' voice line is a paragraph on distinct, natural voices, and the spoken-line rule loses the
+// clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// The voice line is back to how people's lives make them speak, with a sentence on clever people, and the spoken-line
+// rule gets its clause back, so the same prompts moved again.
+// #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
+// Memories, a furniture piece on the others), so all four moved.
+// #2629: the writing rules say an open grievance shows in how its holder treats the other, so all four moved.
+// #2720: the writing rules gain a line on people's motives, so all four moved.
+// #2726: the affection line says it never caps a scene, so all four moved.
+// #2735: story prompts open with the writer's role and the content contract's school-role sentence allows a university
+// student, so all four moved.
+const BEFORE_SEASONS: Record<wish.RotationKind, string> = {
+  memories: "0f2e97609eabcd9c",
+  "his-wardrobe": "f3d8d82d44d7ffd4",
+  "my-wardrobe": "64c6bd900d217a31",
+  dates: "34ef6a5110e31628",
 };
 
+test("#2584: the welcome banner's P20 carries its own paragraph, shape and task, and none of a rotation's own lines", () => {
+  // As S/wish/banners.ts asks for it: no earlier titles, no partner look, no season.
+  const messages = (content?: ContentSettings) =>
+    bannerPlanMessages({ ...planInput("welcome", content), earlierTitles: [] });
+  const [system, user] = messages();
+  const has = (text: string) => assert.ok(system!.content.includes(text), text);
+  has(
+    "WELCOME: a small banner that celebrates Kai joining the story as a new love interest; everything on it is Kai's. The 5★s are a Memory of Kai (a key image, a 3–5 scene Character Story and one voiced line, all written later from your premise) and a complete new look for Kai; the 4★s are a one-scene Moment with Kai and another complete look for Kai; each of the 2 3★ looks is an everyday look for Kai.",
+  );
+  has(
+    '{"featured": {"title": "<title>", "premise": "<2–3 sentences>", "cgBrief": "<English, 1–4 sentences>", "cgCast": [',
+  );
+  has('"moment": {"title": "<title>", "premise": "<1–2 sentences>"}, "look4": {"title": "<title>", "look": ');
+  has('- Exactly 2 entries in "looks" and 2 in "snapshots". Use the love interest ids given below for "li".');
+  has(
+    "- Snapshots: 2–3 sentences each, a small everyday moment between one love interest and the protagonist, in the third person. Every one is with Kai. Each one stays within what that love interest has seen or been told.",
+  );
+  has("IMAGE TAGS every outfit line and key image brief must fit: ");
+  assert.match(user!.content, /\n\nPlan the welcome banner for Kai\. Keep to the CONTENT CONTRACT above, silently\.$/);
+  assert.doesNotMatch(user!.content, /EARLIER BANNERS|SEASON:|LOOK THIS PAIRS WITH/);
+  // No piece for her home, no 4★ list, no spread across the cast; and at any Heat, no Heat span and no 4★ brief.
+  for (const heat of ["sfw", "fade", "explicit"] as const) {
+    const [rules] = messages({ ...defaultContent(), heat });
+    assert.doesNotMatch(
+      rules!.content,
+      /- home:|"home"|"four"|Spread them across the cast|Premises span the Heat|Each 4★'s cgBrief|4★ brief/,
+      heat,
+    );
+  }
+});
+
 test("a rotation that is not seasonal sends the P20 prompt it sent before seasons", () => {
-  for (const kind of wish.BANNER_KINDS) {
+  for (const kind of wish.ROTATION_KINDS) {
     assert.equal(digest(bannerPlanMessages(planInput(kind))), BEFORE_SEASONS[kind], kind);
     assert.equal(digest(bannerPlanMessages({ ...planInput(kind), season: null })), BEFORE_SEASONS[kind], kind);
   }
@@ -192,7 +232,7 @@ test("a rotation that is not seasonal sends the P20 prompt it sent before season
 test("a seasonal rotation's P20 plans every item on the month's theme, in the world's own version of it", () => {
   const explicit: ContentSettings = { ...defaultContent(), heat: "explicit", limits: { ...LIMIT_DEFAULTS.angst } };
   for (const content of [defaultContent(), explicit]) {
-    for (const kind of wish.BANNER_KINDS) {
+    for (const kind of wish.ROTATION_KINDS) {
       const plain = bannerPlanMessages(planInput(kind, content));
       const seasonal = bannerPlanMessages({
         ...planInput(kind, content),
@@ -274,13 +314,8 @@ test("Wish open plans a month's first rotation on its theme and keeps it; the ne
         ["dates-0", "halloween"],
       ],
     );
-    assert.equal(t.calls.length, 4);
-    for (const call of [0, 1, 2, 3]) {
-      assert.ok(
-        user(call).includes("SEASON: this rotation is October's seasonal banner. Theme: Halloween."),
-        `${call}`,
-      );
-    }
+    assert.equal(t.calls.length, 1);
+    assert.ok(user(0).includes("SEASON: this rotation is October's seasonal banner. Theme: Halloween."));
     assert.equal((await readBanner(t.store, t.runId, "his-wardrobe-0"))?.season, "halloween", "the banner keeps it");
 
     // Rotation 1 starts on October 19th: the planner's own choice, and rotation 0 keeps its badge in Echoes.
@@ -304,8 +339,8 @@ test("Wish open plans a month's first rotation on its theme and keeps it; the ne
         ["memories-0", "halloween"],
       ],
     );
-    assert.equal(t.calls.length, 8);
-    for (const call of [4, 5, 6, 7]) assert.doesNotMatch(user(call), /SEASON:|EARLIER [A-Z]+ BANNERS/, `${call}`);
+    assert.equal(t.calls.length, 2);
+    assert.doesNotMatch(user(1), /SEASON:|EARLIER [A-Z]+ BANNERS/);
     assert.equal((await readBanner(t.store, t.runId, "memories-1"))?.season, undefined);
 
     // A year on (rotation 26 starts on October 4th, 2027), twelve later Memories banners have pushed last October's
@@ -322,12 +357,14 @@ test("Wish open plans a month's first rotation on its theme and keeps it; the ne
         ["dates-26", "halloween"],
       ],
     );
-    const memories = user(8);
-    const earlier = memories.split("\n").find((line) => line.startsWith("EARLIER BANNERS OF THIS KIND"))!;
-    assert.ok(!earlier.includes("Lantern Vigil"), "last October's title is past the last twelve");
-    assert.ok(memories.includes("EARLIER OCTOBER BANNERS OF THIS KIND (do not repeat): Lantern Vigil\n"), memories);
-    assert.ok(user(9).includes("EARLIER OCTOBER BANNERS OF THIS KIND (do not repeat): Harbour Night\n"));
-    assert.ok(user(11).includes("EARLIER OCTOBER BANNERS OF THIS KIND (do not repeat): Lantern Regatta\n"));
+    assert.equal(t.calls.length, 3);
+    const rotation = user(2);
+    const lastTwelve = Array.from({ length: 12 }, (_, i) => `Seeded ${i + 2}`);
+    assert.deepEqual(bannerHistory(rotation, "memories"), lastTwelve);
+    assert.deepEqual(bannerHistory(rotation, "memories", "OCTOBER"), ["Lantern Vigil"]);
+    assert.deepEqual(bannerHistory(rotation, "his-wardrobe", "OCTOBER"), ["Harbour Night"]);
+    assert.deepEqual(bannerHistory(rotation, "my-wardrobe", "OCTOBER"), ["Lantern Silk"]);
+    assert.deepEqual(bannerHistory(rotation, "dates", "OCTOBER"), ["Lantern Regatta"]);
   } finally {
     mock.restoreAll();
   }

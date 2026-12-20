@@ -1,12 +1,11 @@
-// ── The offline content pack (schema v1) ──────────────────────────────────────
+// The offline content pack (schema v1)
 // The SECOND sealed artifact a generated world owns, and the sibling of the brief
 // (18-brief): the brief says who lives here and where, the pack says what they SAY
 // and what they will ask the player to DO. One generation call at creation writes
 // it, seal-time validation is the only contract it has, and after that it never
 // changes — regenerating it on load would quietly rewrite dialogue and quest text
-// the player has already read, which is a worse loss than not having it at all
-// (docs/ROADMAP.md E1, P4, and open question 10's "authored once and persisted as
-// a sealed input, exactly as the brief already is").
+// the player has already read, which is a worse loss than not having it at all.
+// It is authored once and persisted as a sealed input, exactly as the brief is.
 //
 // WHY THIS FILE LOADS HERE, after the save layer that stores it and the economy
 // whose words it borrows. The boot assertion at the foot validates the DEFAULT
@@ -17,7 +16,7 @@
 // it is a skip with a question mark on it. Everything that reads this module
 // reaches it at RUNTIME through `PF.pack`, so nothing needs it any earlier.
 //
-// AND THE BOARD READS FROM HERE (0.13 §2.1). The fixture 20-world stands up in
+// AND THE BOARD READS FROM HERE. The fixture 20-world stands up in
 // every settlement is this artifact's surface: `boardOffers` says what today's
 // board is showing, `accept` takes a row and `turnIn` hands one in, and
 // `rowText` is the one function that turns a quest row into words anywhere in
@@ -29,7 +28,7 @@
 // describe first, re-read at the press, and put every effect through a shipped
 // mutator in an order that cannot half-pay anybody.
 //
-// THE CONTENT FENCE (plan §2.2c). The pack references cast by SEALED NAME only.
+// THE CONTENT FENCE. The pack references cast by SEALED NAME only.
 // Its fields are dialogue strings, template rows and index keys — there are no
 // per-NPC machine fields in it, ever. The brief is the sole authority on people;
 // a pack that could say who somebody IS would be a second brief, disagreeing with
@@ -46,27 +45,27 @@
 PF.pack = (() => {
   const VERSION = 1;
 
-  // ── The index axes (plan §2.2c) ─────────────────────────────────────────────
+  // The index axes
   // A dialogue line is keyed (location × daypart × weather × register) and the
   // pool it lands in is SHARED BY PLACE, not owned by a person: who is speaking
   // resolves at read from who is standing there (25-schedule answers that), which
   // is what keeps a matrix affordable for a cast of ten and a mint of a hundred
-  // and twenty (ROADMAP open question 11).
+  // and twenty.
   //
   // LOCATION HANDLES are the brief's own place-kind vocabulary plus the root, and
   // that choice is the one that makes this artifact portable. Zone ids (`z3`) mean
   // nothing outside the brief that minted them, and zone NAMES mean nothing after
   // a demotion — but "the gathering place" is a thing every compiled world and the
   // legacy layout both have. Resolving a handle to a zone is the READING surface's
-  // job (E1/E7's press site, not 0.13's), and it is a lookup, never a guess.
+  // job, and it is a lookup, never a guess.
   const LOCATIONS = ["settlement", "gathering", "workshop", "hall", "sanctuary", "dwelling", "wilds"];
   // The four daypart words are the sim's, and 59-economy already writes them down
   // for the same reason (the sim exports no list). Read from there rather than
   // copied: a fifth daypart must not be able to mean one thing to a catch table
   // and another to a line index.
   const DAYPARTS = PF.economy.DAYPARTS;
-  // TWO REGISTERS, stranger and friend — the ROADMAP's own words for E1 (iii),
-  // and what P2's disposition ladder will switch between.
+  // TWO REGISTERS, stranger and friend — what the disposition ladder switches
+  // between.
   const REGISTERS = ["stranger", "friend"];
   // THE WEATHER AXIS, and 17-weather is its authority — the DAYPARTS idiom one
   // line up, and legal here for the same reason: 17 loads before 61, so this is
@@ -75,7 +74,7 @@ PF.pack = (() => {
   //
   // AN ABSENT `w` READS AS ANY WEATHER, which is the generalization of the
   // "absent reads as fair" this line used to say while fair was the only value
-  // there was. The first reader defines read semantics, and §2.6's is: a line
+  // there was. The first reader defines read semantics, and they are: a line
   // with no `w` is served under every sky, a line tagged `rain` is served under
   // any rain — the axis is the five WORDS and an intensity never enters it.
   // Optional on purpose, and that is still a byte argument: a generation made to
@@ -88,20 +87,20 @@ PF.pack = (() => {
   // repaired — and the foot of this file pairs the two lists so dropping a second
   // word here is a throw at load and not a vocabulary quietly narrowing.
   const WEATHERS_ASKED = WEATHERS.filter((word) => word !== "fair");
-  // THE E7 TOPIC SEAM (plan §2.2c). Optional per line, defaulting to NONE, and it
+  // THE TOPIC SEAM. Optional per line, defaulting to NONE, and it
   // is the tree's four branches: rumor and work are the two the window is
-  // load-bearing for, place and smalltalk are the ones it opens with. 0.13's
-  // guidance asked for two of them and the schema sealed four; 0.14 is the
-  // release that ends that diet, because every release it waited was a cohort of
+  // load-bearing for, place and smalltalk are the ones it opens with. The
+  // guidance once asked for two of them while the schema sealed four; it asks
+  // for all four now, because every release that diet lasted was a cohort of
   // worlds sealed thin on exactly the tags the window renders.
   const TOPICS = ["rumor", "work", "place", "smalltalk"];
 
-  // ── The quest template vocabulary (plan §2.2c) ──────────────────────────────
+  // The quest template vocabulary
   // FOUR WORDS, THREE MECHANICS. `gather` is accepted and FOLDS to `catch` at seal
   // with a repair logged: a model asked for chores writes "gather" for the thing
   // this package does by fishing, and refusing the word would drop a good row over
   // a synonym. Combat-shaped verbs are refused BY THIS ENUM and not by a policy
-  // sentence somewhere (plan §Q5) — the enum and the hook list agree by
+  // sentence somewhere — the enum and the hook list agree by
   // construction, and a verb with no site to progress at can never be sealed.
   const VERBS = ["gather", "catch", "deliver", "visit"];
   const VERB_FOLD = { gather: "catch" };
@@ -111,24 +110,24 @@ PF.pack = (() => {
   //   { variant } — one catch VARIANT slug exactly ("carp")
   //   { npc }     — a sealed cast NAME, for deliver (an errand, no item moves)
   //   { place }   — a location handle, for visit
-  // The plan states the grain rule for the CATCH family ({role} XOR {variant});
+  // The CATCH family's grain rule is {role} XOR {variant};
   // deliver and visit need a slot of their own or the enum ships two verbs no row
   // can express, so the tag names the grain for all four and validate() binds each
   // grain to the verb that can use it.
   const TARGET_GRAINS = ["role", "variant", "npc", "place"];
   const GRAINS_FOR_VERB = { catch: ["role", "variant"], deliver: ["npc"], visit: ["place"] };
 
-  // ONE SETTLEMENT, ONE BOARD (multi-board is W1's). The constant is the board's
+  // ONE SETTLEMENT, ONE BOARD (multi-board is future work). The constant is the board's
   // identity in every hash and every instance id, so it is written once.
   const BOARD = "b1";
 
-  // ── Seal-time caps (plan §2.2g) ─────────────────────────────────────────────
-  // THERE IS NO STORAGE BUDGET — the maintainer abolished it, and the only real
-  // budget is the generation FIT (`TUNING.floorBasis` and the digest split, both
-  // below). These are hygiene caps applied at seal: a sealed blob never grows, so
-  // what they bound is what one call is allowed to hand us, not what a save is
-  // allowed to hold. `templates` is load-bearing in the floor arithmetic too — it
-  // is the cap a templates-first truncation may have filled before the cut.
+  // Seal-time caps
+  // THERE IS NO STORAGE BUDGET — the only real budget is the generation FIT
+  // (`TUNING.floorBasis` and the digest split, both below). These are hygiene caps
+  // applied at seal: a sealed blob never grows, so what they bound is what one call
+  // is allowed to hand us, not what a save is allowed to hold. `templates` is
+  // load-bearing in the floor arithmetic too — it is the cap a templates-first
+  // truncation may have filled before the cut.
   const CAPS = {
     templates: 24,
     lines: 320,
@@ -140,10 +139,10 @@ PF.pack = (() => {
     n: 20, // the biggest count a template may ask for
   };
 
-  // ── The quest layer's tuning table ──────────────────────────────────────────
+  // The quest layer's tuning table
   // The economy's TUNING idiom (59-economy): every number the layer spends is
-  // written HERE with its own reason, so a retune is one file. Slice 3 spends K;
-  // the reward rows below are what slice 3 copies into a row at accept.
+  // written HERE with its own reason, so a retune is one file. The board spends K;
+  // the reward rows below are what accept copies into a row.
   const TUNING = {
     // How many of the day's surviving templates the board offers. Four against the
     // ten-quest cap means a player who takes everything and finishes nothing is at
@@ -157,11 +156,11 @@ PF.pack = (() => {
     // Backfill covers small gaps in an otherwise-substantive pack; it may never
     // cover the load-bearing half.
     //
-    // WHERE THE TWO NUMBERS COME FROM (plan §2.2b). The binding case is the
+    // WHERE THE TWO NUMBERS COME FROM. The binding case is the
     // #5135 output floor: a connection that gives us the minimum cuts the
     // emission's TAIL at 2,048 tokens, `salvageText` closes what is open, and
     // whatever templates-first order the model actually honoured is what
-    // survives. Every line is costed TAGGED — and from 0.14 that means costed
+    // survives. Every line is costed TAGGED — and that means costed
     // with the SKY term too, which is where the extra ten characters a row went:
     //
     //   the truncation wall (#5135, connections may undercut) ....  2,048 tokens
@@ -181,7 +180,7 @@ PF.pack = (() => {
     // typical row costs, and not a ceiling. What the schema ALLOWS is far bigger: a
     // 32-char slug, a 24-char giver, a 32-char variant and a 48-char title make
     // a 217-char template, and a 200-char line carrying BOTH tags — the topic and
-    // the 0.14 sky term — is 294 serialized on the widest handle LOCATIONS names
+    // the sky term — is 294 serialized on the widest handle LOCATIONS names
     // ("settlement", ten characters), measured and pinned. So what the
     // sum shows is that the floors CLEAR A TYPICAL TEMPLATES-FIRST CUT, and it
     // is not a worst-case guarantee. It cannot be one and keep these floors:
@@ -193,7 +192,7 @@ PF.pack = (() => {
     // cap on every row — a full template block and 200-character dialogue —
     // comes back with an index this floor refuses, on every attempt, and the
     // retry screen is that player's honest state rather than a bug in the
-    // arithmetic. That is the degrade ladder's own posture (plan §2.2b): floor
+    // arithmetic. That is the degrade ladder's own posture: floor
     // connections get a thin pack BY DESIGN, an accepted limitation with the
     // ladder as their normal path, and the sizing TARGET is the typical ~4K
     // ceiling, where the same emission clears with room to spare. The max-shape
@@ -205,9 +204,9 @@ PF.pack = (() => {
     // quarter of an index still fails. `floorBasis` carries the inputs so the
     // lane that re-runs the sum cannot drift from the table.
     //
-    // ── WHY TEN AND NOT TWELVE (ruled, and irreversible in one direction) ─────
+    // WHY TEN AND NOT TWELVE (irreversible in one direction)
     // The floor was twelve, and the live measurement is the reason it moved: a
-    // real floor-connection emission landed ON twelve, and 0.14 makes every line
+    // real floor-connection emission landed ON twelve, and the richer line makes every line
     // about eight percent costlier — four topic values instead of two, the sky
     // term, a wider digest ahead of it. Held at twelve, that eight percent is the
     // difference between a thin pack and a retry screen the player cannot get
@@ -231,22 +230,22 @@ PF.pack = (() => {
     floorTemplates: 3,
     floorLines: 10,
     floorBasis: { truncTokens: 2_048, charsPerToken: 3, envelopeChars: 40, templateChars: 150, lineChars: 140 },
-    // ── The reward derivation (plan §2.6, RULED) ──────────────────────────────
+    // The reward derivation
     // MONEY IS DERIVED FROM (verb, n) AND THE PACK NEVER AUTHORS IT — the schema
     // excludes money and xp, the seal drops both, and `rewardFor` below is the
     // one place a number is minted. Single authority, the economy's own rule:
     // a retune moves future accepts and leaves accepted deals honored, because
-    // slice 3 copies `r` into the row at accept.
+    // accept copies `r` into the row.
     //
-    // Priced against the two things 0.11 sells, since quest income is the only
+    // Priced against the two things the keeper sells, since quest income is the only
     // income there is (59-economy PRICES: a 12-coin berth, a 6-coin fantasy entry
     // rod, a 40-coin decent rod, a 40-coin starting purse):
     //   visit   6 flat — one walk, no call, and exactly the entry rod: the first
     //                    errand a player runs pays for the thing that starts
     //                    fishing.
     //   deliver 10 flat — a walk plus the handover, and the handover is the one
-    //                    quest verb that spends a GM call (plan §2.3).
-    //   catch   5 + 4n — n is the only lever the ruling leaves (a rare fish and a
+    //                    quest verb that spends a GM call.
+    //   catch   5 + 4n — n is the only lever the rule leaves (a rare fish and a
     //                    common one pay the same per fish; the RARITY already
     //                    pays, in the skill the catching raises). n=3 is 17, which
     //                    covers a berth with change; n=20, the cap, is 85, which
@@ -263,7 +262,7 @@ PF.pack = (() => {
     },
   };
 
-  // ── Text hygiene ────────────────────────────────────────────────────────────
+  // Text hygiene
   // The brief's, not a second copy: `capText` sanitizes, strips markdown and tag
   // fragments and cuts on a grapheme boundary, and `foldEnum` is the same
   // Unicode-aware enum fold every axis below wants. Pack content comes off the
@@ -291,22 +290,21 @@ PF.pack = (() => {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
 
-  /** The counter class a template id declares, and the two classes are the whole
-   *  of §2.2e. `p:<pack>:<slug>` is WORLD-BOUND — generated content belongs to the
+  /** The counter class a template id declares, and there are exactly two
+   *  classes. `p:<pack>:<slug>` is WORLD-BOUND — generated content belongs to the
    *  world it was written for and is severed with it. `b:<slug>` is WORLD-FREE —
    *  the default pack's generic work means the same thing anywhere, which is true
    *  BY CONSTRUCTION because those rows target catch ROLES (shared by every theme)
    *  rather than variants, and their titles are worded per theme at render.
    *  58-player's quest() already routes on exactly this prefix. */
   const packTemplateId = (packId, slug) => `p:${packId}:${slug}`;
-  const boardTemplateId = (slug) => `b:${slug}`;
 
   /** The pack's own short identity, minted from the brief it sealed against — one
    *  pack per brief, so the brief's hash names it. It rides the template ids so a
    *  regenerated pack's counters cannot land on the old pack's rows. */
   const idOf = (briefHash) => (briefHash >>> 0).toString(36);
 
-  // ── The #5135 walls this call is composed against (FROZEN) ──────────────────
+  // The #5135 walls this call is composed against (FROZEN)
   // Not tuning and not ours: they are the route's, they are the same three the
   // brief call is written to, and they are written down here because the digest
   // split below is arithmetic ON them. `userContent` is capped at 8,000 chars and
@@ -324,7 +322,7 @@ PF.pack = (() => {
   const USER_CONTENT_MARGIN = 200;
 
   /** THE DIGEST — the world this pack is being written FOR, in the model's own
-   *  reading order (plan §2.2b). It goes FIRST in `userContent` and the player's
+   *  reading order. It goes FIRST in `userContent` and the player's
    *  preferences clip against what is left, and that order is the whole design:
    *  the pack's job is to sound like THIS settlement's people, so the facts it
    *  must not contradict are the ones that may never be the half that gets cut.
@@ -344,7 +342,7 @@ PF.pack = (() => {
    *                                                                       ------
    *                                                                        2,718
    *
-   *  …which is the plan's ~2.5K, and it leaves better than 5,000 chars of the cap
+   *  …which is about 2.5K, and it leaves better than 5,000 chars of the cap
    *  for the player's own words. 2,718 is MEASURED and not estimated: the harness
    *  searches for the biggest digest a legal brief can produce — every field at
    *  its cap, in tokens with no space near the cut so `capText` clips at the cap
@@ -376,7 +374,7 @@ PF.pack = (() => {
    *  guess which of seven handles a name belongs under, and a guessed handle is a
    *  line that never renders anywhere.
    *
-   *  ── THE CLIMATE, AND WHY IT IS A SECOND ARGUMENT ─────────────────────────
+   *  THE CLIMATE, AND WHY IT IS A SECOND ARGUMENT
    *  `axes` is `{latitude, precipitation}` and the two rows it renders exist so a
    *  generation does not solicit snow lines for a jungle. It is an ARGUMENT and
    *  not a field on the brief because this function receives only the brief, and
@@ -384,7 +382,7 @@ PF.pack = (() => {
    *  17-weather — computing a theme default here would be a second authority for
    *  the sky, disagreeing with the first on every world whose brief named nothing.
    *
-   *  ABSENT MEANS OMITTED, both rows, and that is a legal call: it is 0.13's own
+   *  ABSENT MEANS OMITTED, both rows, and that is a legal call: it is the original
    *  shape, and a caller with no climate to state should say nothing rather than
    *  make one up. The shipped compose site always resolves one.
    *
@@ -468,7 +466,7 @@ PF.pack = (() => {
     return `${head}\n\nWHAT THE PLAYER ASKED FOR:\n${clipped}`;
   }
 
-  // ── guidance(): the exact text that ships in the second call ────────────────
+  // guidance(): the exact text that ships in the second call
   /** 18-brief's `guidance` one call later, and written to the same three rules:
    *  the vocabularies are INTERPOLATED from the constants above so the enum and
    *  the teaching can never drift, every limit is stated as hard, and the reply is
@@ -495,11 +493,11 @@ PF.pack = (() => {
    *  The default pack already writes titles this way; this is the sentence that
    *  asks a generated one to.
    *
-   *  THE BYTE DIET IS OVER, AND THIS IS THE RELEASE THAT ENDED IT (plan §2.7).
-   *  0.13 confined the topic tags it asked for to rumor|work while the schema
-   *  sealed all four, on the argument that `place` and `smalltalk` bought nothing
-   *  a release could read yet — with the note that the schema seals forever and
-   *  the guidance can be rewritten next release. The window is here, it renders
+   *  THE BYTE DIET IS OVER.
+   *  The guidance once confined the topic tags it asked for to rumor|work while
+   *  the schema sealed all four, on the argument that `place` and `smalltalk`
+   *  bought nothing anything could read yet — with the note that the schema seals
+   *  forever and the guidance can be rewritten later. The window is here, it renders
    *  all four branches, and every release the diet ran was a cohort of worlds
    *  sealed thin on the two tags the tree opens with. So the guidance now asks for
    *  the whole vocabulary, and the four characters a tag costs are the cheapest
@@ -511,11 +509,11 @@ PF.pack = (() => {
    *  hand back a pack whose topic branches vanish on the first fair day. The
    *  guidance asks for a handful; the coverage the window depends on is untagged.
    *
-   *  AND THE REGISTER ASK IS LEVEL AGAIN (0.15). The ask has swung twice with
-   *  the read side — 0.13 asked friend-heavy for a register nothing served,
-   *  0.14 inverted to stranger-heavy because stranger was all it read — and
-   *  0.15 is where both finally serve: stranger to everyone, friend to anyone
-   *  the ladder has reached friendly with (58-player §13). So the ask leans
+   *  AND THE REGISTER ASK IS LEVEL AGAIN. The ask has swung twice with
+   *  the read side — first friend-heavy for a register nothing served, then
+   *  stranger-heavy because stranger was all the window read — and now
+   *  both serve: stranger to everyone, friend to anyone
+   *  the ladder has reached friendly with. So the ask leans
    *  stranger still — most of a town does not know the player, and the stranger
    *  register is every speaker's floor — but the friend lines are now bought
    *  for a reader that exists, and the guidance says who reads them instead of
@@ -609,8 +607,8 @@ PF.pack = (() => {
               r: { type: "string", enum: REGISTERS },
               text: text(CAPS.text),
               topic: { type: "string", enum: TOPICS },
-              // THE SKY TERM, SEALED FROM 0.14 ON. Legal for NEW packs only — a
-              // 0.13 pack carries none and reads as any-weather, which is the
+              // THE SKY TERM. Legal for NEW packs only — an
+              // older pack carries none and reads as any-weather, which is the
               // read door's own semantics and why nothing had to migrate. Beside
               // `topic` because property order is the emission order the guidance
               // asks for out loud, and these are the two optional tags a line
@@ -659,10 +657,10 @@ PF.pack = (() => {
     TUNING,
     idOf,
 
-    // ── The shared matcher predicate (plan §2.2d, round-3 dryness D4) ─────────
+    // The shared matcher predicate
     /** Does this yield answer that quest row's target? ONE implementation, three
      *  callers: the seal validator (through the grain check), the default-pack
-     *  boot lane, and — when the lifecycle slice lands it — fish()'s granted
+     *  boot lane, and — once the lifecycle work lands it — fish()'s granted
      *  region. Three copies of this is how a role-grain quest comes to count a
      *  variant-grain catch in one place and not another.
      *
@@ -697,14 +695,14 @@ PF.pack = (() => {
       return "";
     },
 
-    // ── The reward, derived (plan §2.6, RULED) ───────────────────────────────
+    // The reward, derived
     /** What a template's (verb, n) is worth, and the ONLY place in the package a
      *  quest reward number is minted. The pack never authors one — the schema
      *  excludes money and xp and the seal drops both — so a row's `r` is a
      *  function of two fields this build already trusts.
      *
      *  xp IS ZERO BY CONSTRUCTION AND NOT BY A ZERO IN A TABLE. Quests never
-     *  grant skill experience (the maintainer's reward ruling): a catch quest
+     *  grant skill experience (the reward rule): a catch quest
      *  levels fishing because the CATCHING does, through fish()'s own award, and
      *  the quest's reward is money and the giver's rapport. The wire field stays
      *  — the row is a closed eight-field literal and dropping `xp` would be a
@@ -723,7 +721,7 @@ PF.pack = (() => {
       return { money: row.base + row.per * count, xp: 0 };
     },
 
-    // ── Instance identity (plan §2.2c) ───────────────────────────────────────
+    // Instance identity
     /** `b1.d<day>.<templateId>` — deterministic per (board, day, template), so a
      *  rewind that replays the same day mints the same id and the same-day dup
      *  accept refuses by id inside the mutator. The template rides IN the id
@@ -743,7 +741,7 @@ PF.pack = (() => {
       return match ? match[1] : null;
     },
 
-    // ── validate(): the seal (the brief's repair-pass idiom) ─────────────────
+    // validate(): the seal (the brief's repair-pass idiom)
     /** Runs ONCE, on the way in from the generation call, and seals. Item-level
      *  repair: a row this build cannot make sense of is DROPPED with a line in
      *  `_repairs` rather than poisoning the artifact, exactly as an unknown
@@ -848,7 +846,7 @@ PF.pack = (() => {
         );
         return null;
       }
-      // ── BACKFILL, AFTER THE FLOOR AND NEVER BEFORE IT (plan §2.2b) ──────────
+      // BACKFILL, AFTER THE FLOOR AND NEVER BEFORE IT
       // The rule is that backfill may cover a small gap in a pack that is already
       // substantive and may never be the thing that got a pack over the line. A
       // pack that needed topping up to pass would be a hollow one sealed forever
@@ -872,7 +870,7 @@ PF.pack = (() => {
       // has never heard of. Overheard is the one pool with no speaker in it —
       // half a conversation, keyed to a place and attributed to nobody — so the
       // fallback's rows are as true in a generated settlement as in a default
-      // one, and a world with none of them has a real hole where E1's ambience
+      // one, and a world with none of them has a real hole where its ambience
       // goes.
       if (pack.overheard.length === 0) {
         pack.overheard = this.defaults(theme).overheard;
@@ -894,8 +892,8 @@ PF.pack = (() => {
     foldTemplate(item, { cast, theme, packId, usedSlugs, repairs, index }) {
       const say = (text) => repairs?.push(`templates[${index}]: ${text}`);
       const giver = capText(item?.giver, 24);
-      // GIVER ∈ THE SEALED CAST, for `p:` rows without exception (round-3 fresh
-      // M2a). A giver the brief never named is a row that can only ever be
+      // GIVER ∈ THE SEALED CAST, for `p:` rows without exception. A giver the
+      // brief never named is a row that can only ever be
       // mint-parked or repair-dropped the first time the world is rebuilt, which
       // is a quest that exists to be lost.
       if (!giver || !cast.has(giver)) {
@@ -980,7 +978,7 @@ PF.pack = (() => {
       return slugs;
     },
 
-    // ── fold(): the READ side (plan §2.2d) ───────────────────────────────────
+    // fold(): the READ side
     /** What THIS world can actually offer, derived once per install or rebuild and
      *  never saved. Three things happen here and nothing else does:
      *
@@ -1028,12 +1026,12 @@ PF.pack = (() => {
           : null;
       const demoted = !!stored && !sealed;
       // `sealed ?? defaults` IS AN INVERSION AND IT IS ACCEPTED, said here because
-      // this line is where it happens. The default packs carry the 0.14 coverage
+      // this line is where it happens. The default packs carry the coverage
       // floor — two stranger lines per (handle × topic), so all four talk-window
       // branches render — and a world that SUCCEEDED at generation reads none of
       // it: a thin sealed pack that only cleared the line floor renders one or two
       // branches, and no enrichment written here can reach it. So a legacy world
-      // and a declined generation are the RICHER conversation this release, and
+      // and a declined generation are the RICHER conversation, and
       // the world that paid for a pack is the poorer one. The fix is a wider
       // generation, not a merge — a fallback blended into sealed content would
       // put the stock cast's sentences in a stranger town's mouths.
@@ -1070,7 +1068,7 @@ PF.pack = (() => {
      *  18-brief `foldStored` (#566), and it exists for that seam's exact reason:
      *  validate()'s guarantees are SEAL-TIME and do not survive the round trip
      *  through chat metadata. THE STORED PACK IS UNTRUSTED HERE. It reaches this
-     *  door from a forward-build client (the schema widens — L2's weather word,
+     *  door from a forward-build client (the schema widens — a new weather word,
      *  pack-v2 — and an older client keeps carrying the key by design), from
      *  another device, and from a hand-edited or foreign chatMeta; and every field
      *  below is one this build then SPENDS: `verb` picks which progress site
@@ -1099,8 +1097,8 @@ PF.pack = (() => {
       if (!stored || typeof stored !== "object") return null;
       const id = str(stored.id);
       if (!id) return null;
-      // The giver fence, and it is the same one the seal applies one release
-      // earlier: work is offered by somebody standing in this world or by nobody.
+      // The giver fence, and it is the same one the seal applies earlier: work
+      // is offered by somebody standing in this world or by nobody.
       const giver = str(stored.giver);
       if (!known.has(giver)) return null;
       const asked = str(stored.verb);
@@ -1149,7 +1147,7 @@ PF.pack = (() => {
       };
     },
 
-    // ── The daily selection (plan §2.2d) ─────────────────────────────────────
+    // The daily selection
     /** The K templates today's board offers: `hash(seed, day, "b1")` over the
      *  SORTED surviving ids, memoised by day. Deterministic across processes and
      *  across a rewind — the board a player saw on day 12 is the board day 12
@@ -1174,11 +1172,11 @@ PF.pack = (() => {
       return folded._offers;
     },
 
-    // ── THE SHARED ROW RENDERER (plan §2.4) ──────────────────────────────────
+    // THE SHARED ROW RENDERER
     /** ONE quest row as one line of plain text, and the ONE function that turns a
      *  row into words anywhere in the package. The board's jobs section renders
-     *  through it and the quest tab renders through it VERBATIM — §2.4's own
-     *  sentence, and the reason there is no board-shaped branch anywhere below.
+     *  through it and the quest tab renders through it VERBATIM, which is the
+     *  reason there is no board-shaped branch anywhere below.
      *
      *  THE TITLE IS A LOOKUP AND THE FALLBACK IS A SYNTHESIS. A board instance id
      *  carries its template (`b1.d<day>.<id>`), so the pack that is folded right
@@ -1228,13 +1226,13 @@ PF.pack = (() => {
       return [titled || shape.lead, shape.middle, giver ? `for ${giver}` : ""].filter(Boolean).join(" — ");
     },
 
-    // ── defaults(): the pack a world with none reads instead ─────────────────
+    // defaults(): the pack a world with none reads instead
     /** A READ-TIME FALLBACK ONLY. It is never sealed, never stored, and never the
      *  answer to a failed generation — a failure holds the gate and offers a
      *  retry, exactly as 18-brief's ladder refuses to seal a themed default brief.
      *  What it serves is the two chats that legitimately have no pack of their
      *  own: one whose generation was declined ({skipped:true}) and one created
-     *  before this release, plus the demotion case above.
+     *  before the content pack existed, plus the demotion case above.
      *
      *  A DEEP COPY per call, because the fold hands `pack` to readers and a shared
      *  literal would let one world's reader mutate every other world's fallback. */
@@ -1243,7 +1241,7 @@ PF.pack = (() => {
       return JSON.parse(JSON.stringify(book));
     },
 
-    // ── THE BOARD (plan §2.1) ────────────────────────────────────────────────
+    // THE BOARD
     // The pack's own reading surface, and it lives HERE rather than beside the
     // economy's verbs for one reason: every number and every identity it spends
     // is in this file. K, the reward derivation, the instance id, the daily
@@ -1350,7 +1348,7 @@ PF.pack = (() => {
      *       button beside it);
      *    2. `quest("accept")` — the row. Its `r` is copied in HERE, off TUNING's
      *       derivation, so a later retune moves future accepts only and the deal
-     *       the player took is the deal they are paid (§2.6);
+     *       the player took is the deal they are paid;
      *    3. `log()` — the day-ledger line, event-side and at the event's day.
      *  No bump: taking work is not yet a favour done.
      *  Returns { ok, reason, id, title, reward }. */
@@ -1387,7 +1385,7 @@ PF.pack = (() => {
       return { ok: true, reason: null, id: offer.id, title: template.title, reward: offer.reward };
     },
 
-    // ── THE LINE DIET (plan §2.3), and this is where its writers live ────────
+    // THE LINE DIET, and this is where its writers live
     // ONE LINE PER ACCEPT (accept, above), ONE PER COMPLETION (settle, below),
     // ONE PER ABANDON (`abandon`, below — the quest tab presses it) and ZERO PER
     // PROGRESS. The last of those is the one worth stating: an increment is not an event the
@@ -1415,7 +1413,7 @@ PF.pack = (() => {
      *  this is how a completion comes to pay at one site and not bump at another,
      *  or to file its line under the wrong day at the third.
      *
-     *  The order is §2.1's press flow and cannot half-pay anybody:
+     *  The order is the board's press flow and cannot half-pay anybody:
      *    1. CAPTURE the reward, the giver and the template BEFORE the splice.
      *       The honest reason: `quest("complete")` splices the row out of
      *       `quests.active`, and `row` here is an OBJECT REFERENCE, so reading
@@ -1428,7 +1426,7 @@ PF.pack = (() => {
      *       back are the vanished row's fields, and a re-find would hand back
      *       neither;
      *    2. `quest("complete")` — the splice, the counter and the pay. NO VERB
-     *       reaches award() from here (§2.6, RULED): a quest pays money and
+     *       reaches award() from here: a quest pays money and
      *       rapport and nothing else;
      *    3. the DAY'S RECEIPT, so the same work cannot be filled twice today;
      *    4. `log()` at the sim's day — EVENT-SIDE and at the EVENT's day, which
@@ -1439,9 +1437,9 @@ PF.pack = (() => {
      *       read out as fact;
      *    5. `bump({t:3, s, meaningful})` — the giver remembers, on the same
      *       settlement-scoped key every other bump uses, and SKIPPED SILENTLY on
-     *       the same miss. THREE, not one (0.15, plan §13): a finished job
+     *       the same miss. THREE, not one: a finished job
      *       outweighs a greeting on the disposition ladder, which is the reward
-     *       ruling's "money and the giver's rapport" finally paying out as
+     *       rule's "money and the giver's rapport" finally paying out as
      *       MOVEMENT — one hand-in makes a stranger acquainted, and the harness
      *       pins exactly that. And it is MEANINGFUL, which is the half the weight
      *       cannot say: doing a job for somebody is what carries a row past
@@ -1518,7 +1516,7 @@ PF.pack = (() => {
       return { ok: true, reason: null, money: done.money, giver: done.giver, have, n, rose: done.rose ?? 0 };
     },
 
-    /** LET ONE JOB GO (plan §2.3). Free, player-initiated, and pressed from the
+    /** LET ONE JOB GO. Free, player-initiated, and pressed from the
      *  quest tab and nowhere else — the board can take work on and take it back
      *  finished, but giving up is not a thing you do by standing in front of a
      *  board, and an abandon offered there would be an abandon offered at the one
@@ -1535,12 +1533,12 @@ PF.pack = (() => {
      *  left the list between the tab's paint and the press — a severance parking
      *  it, the repair pass dropping it, a rebuild landing under an open panel — is
      *  refused by id and comes back as `abandon-unknown`, which is the sentence
-     *  the refusal map has been carrying since the slice before this one. A
+     *  the refusal map already carries. A
      *  generation fence refusal answers with the same value on purpose: from the
      *  player's side, a block that moved under them and a row that was never there
      *  are the same fact.
      *
-     *  ONE LEDGER LINE, event-side and at the event's day (§2.3's diet), and the
+     *  ONE LEDGER LINE, event-side and at the event's day, and the
      *  giver's name rides it only while this world still stands them up — the same
      *  known-cast guard every other line in this file is written through.
      *  Returns { ok, reason, giver }. */
@@ -1559,7 +1557,7 @@ PF.pack = (() => {
       return { ok: true, reason: null, giver: stands ? giver : null };
     },
 
-    // ── THE TWO VERB SITES THAT ARE NOT A PRESS (plan §2.3) ──────────────────
+    // THE TWO VERB SITES THAT ARE NOT A PRESS
     // `catch` advances at 59-economy's fish() and hands in at the board, because
     // counting is what it does. The other two mechanics have nothing to count:
     // they are done the moment they happen, and the moment they happen is not a
@@ -1625,12 +1623,12 @@ PF.pack = (() => {
      *  package can be sure a conversation actually started: 90-element's accepted
      *  `.then`, after the host has taken the turn.
      *
-     *  THE ONE NON-GM-FREE QUEST VERB, stated rather than discovered (Ruling 1 is
-     *  "lean", not "zero"): the handover costs exactly one GM call — and 0.14 says
+     *  THE ONE NON-GM-FREE QUEST VERB, stated rather than discovered (the rule is
+     *  "lean", not "zero"): the handover costs exactly one GM call — and the window says
      *  WHICH call rather than leaving it implicit in the greeting. The talk window
      *  draws one LABELLED branch per outstanding errand ("Hand over: <title>"), and
      *  that press settles that row; the free-talk door still settles every row to
-     *  the name, exactly as 0.13's bare greeting did. So the honest claim is narrow
+     *  the name, exactly as the original bare greeting did. So the honest claim is narrow
      *  and worth making narrowly: no press that is not handover-shaped can settle
      *  an errand, and every settling press says on its face what it settles. A bare
      *  `interact()` — which now only OPENS the window — settles nothing at all.
@@ -1664,7 +1662,7 @@ PF.pack = (() => {
       // reward against a live row. Named, the branch RE-FINDS the row here, at
       // settle time, in the live list; a miss filters to nothing and settles
       // nothing, which is the refusal. Unnamed, every row to the name settles —
-      // 0.13's implicit handover, preserved verbatim for the "Just talk" door.
+      // the original implicit handover, preserved verbatim for the "Just talk" door.
       const wanted = str(rowId);
       const due = rows.filter(
         (row) => str(row.verb) === "deliver" && str(row.target) === to && (!wanted || str(row.id) === wanted),
@@ -1676,13 +1674,13 @@ PF.pack = (() => {
         // one turn (once for the conversation in 90-element, once for the errand
         // here), which reads as two encounters on a turn that was two things.
         //
-        // 0.14 WIDENS THE COUNT AND NOT THE ARGUMENT. The talk window's paid set
+        // THE TALK WINDOW WIDENS THE COUNT AND NOT THE ARGUMENT. Its paid set
         // is four presses deep — free talk, say something, press them about it,
         // and one per errand — so one conversation can now bump the same person
         // up to four times, once per ACCEPTED turn. That is still what the count
         // says it is: `t` counts encounters, four accepted turns are four of
         // them — and the reader EXISTS now: the disposition ladder promotes on
-        // the crossings (58-player §13), whose lines sit far enough apart that
+        // the crossings, whose lines sit far enough apart that
         // a four-press conversation cannot vault a rung on its own. Restated
         // rather than left saying "twice", because a number in a comment that
         // has stopped being the number is how the next reader concludes a fifth
@@ -1695,23 +1693,22 @@ PF.pack = (() => {
       return filled;
     },
 
-    // ── The Ask ladder: what a person says when you ask (plan §2.6) ──────────
+    // The Ask ladder: what a person says when you ask
     // The talk window's free half reads lines out of the folded pack. Four
     // branches — rumor, work, place, and "Pass the time" — and NONE of them costs
     // a GM call: this is a lookup over an artifact that is already in memory.
     //
-    // BOTH REGISTERS SERVE, AND THE LADDER DECIDES WHICH LEADS (0.15). Ruling 4
-    // shipped 0.14 stranger-only because a stopgap that GUESSED at friendship
-    // would be a promotion the player never earned — its own words, and its own
-    // sunset clause: the promotion is earned now (58-player §13 — the crossing),
-    // so a speaker the ladder has reached FRIENDLY with serves the friend half
-    // that sat sealed through 0.13 and 0.14, friend-first at every relaxation.
-    // Everyone else still meets exactly 0.14's stranger-only window, byte for
-    // byte, seeded order and all.
+    // BOTH REGISTERS SERVE, AND THE LADDER DECIDES WHICH LEADS. The window was
+    // once stranger-only because a stopgap that GUESSED at friendship would be a
+    // promotion the player never earned. The promotion is earned now (58-player's
+    // ladder — the crossing), so a speaker the ladder has reached FRIENDLY with
+    // serves the friend half that used to sit sealed, friend-first at every
+    // relaxation. Everyone else still meets exactly the stranger-only window, byte
+    // for byte, seeded order and all.
     //
     // THE WEATHER TERM: a line with no `w` is served under any sky, and a line
     // tagged `rain` is served under any RAIN — the axis is the five words and an
-    // intensity never enters it (§2.2's consumer rule, spent here).
+    // intensity never enters it.
     /** The at-key for a zone: its stamped place handle, or the legacy reading —
      *  an interior is a dwelling, everything else is the settlement. Stamped
      *  handles win; legacy zones carry both stamps. */
@@ -1725,9 +1722,9 @@ PF.pack = (() => {
      *  index is the line's identity for the served set, stable for a session
      *  because the fold is rebuilt exactly when the world is.
      *
-     *  `befriended` is the 0.15 door: a speaker the ladder has reached FRIENDLY
-     *  with (rung 2 — 58-player §13) serves both registers, everybody else
-     *  serves stranger lines exactly as 0.14 did. The index space is the whole
+     *  `befriended` is the ladder's door: a speaker the ladder has reached FRIENDLY
+     *  with (rung 2 in 58-player) serves both registers, everybody else
+     *  serves stranger lines exactly as before. The index space is the whole
      *  pack either way, so a rung earned mid-day changes which lines are
      *  reachable and not what any already-served index meant. */
     askUniverse(folded, word, befriended) {
@@ -1775,7 +1772,7 @@ PF.pack = (() => {
               rung(has(branch), "r4"),
             ];
       if (!befriended) return base;
-      // THE FRIEND REGISTER LEADS AT EVERY RELAXATION (0.15). Each rung splits
+      // THE FRIEND REGISTER LEADS AT EVERY RELAXATION. Each rung splits
       // in two — the friend subset first, the stranger subset second — so a
       // friendly speaker answers in the register the pack wrote for exactly this
       // moment and falls back to the signpost voice only where the friend pool
@@ -1898,7 +1895,7 @@ PF.pack = (() => {
             [order[i], order[j]] = [order[j], order[i]];
           }
           const rank = new Map(order.map((row, position) => [row.index, position]));
-          // The pick: nearest the hour first (D-M9's ranking), a w-tagged line
+          // The pick: nearest the hour first, a w-tagged line
           // ahead of an untagged one at equal distance, then the seeded order.
           let best = null;
           for (const row of pool) {
@@ -1928,7 +1925,7 @@ PF.pack = (() => {
       return this.askPeek(core, npc, branch, true);
     },
 
-    /** THE COMPILED RECORD, ANSWERED MECHANICALLY (plan §2.5 item 2). Two of the
+    /** THE COMPILED RECORD, ANSWERED MECHANICALLY. Two of the
      *  window's branches read the WORLD rather than the pack, and what they hand
      *  back is PACKAGE TEXT built out of compiled facts — never invented prose and
      *  never the persona, which is the GM's to voice. Either half is null when the
@@ -1990,7 +1987,7 @@ PF.pack = (() => {
       folded._askBurns.add(name);
     },
 
-    // ── generate(): the second generation call ───────────────────────────────
+    // generate(): the second generation call
     /** THE SECOND #5135 CALL, and it is 18-brief `generate`'s TWIN rather than its
      *  cousin: same bounded wait, same one wait-out on the documented-transient
      *  409, same single same-base re-roll on truncation, same salvage of the
@@ -2032,10 +2029,10 @@ PF.pack = (() => {
       try {
         const base = {
           instructions: guidance(theme),
-          // THE DIGEST FIRST, the player's own words after (plan §2.2b).
+          // THE DIGEST FIRST, the player's own words after.
           //
           // THE CLIMATE COMES OFF THE SEALED BRIEF AND NEVER OFF THE STANDING
-          // WORLD, and that is the whole of the digest door (plan §2.1). On the
+          // WORLD, and that is the whole of the digest door. On the
           // creation path both calls happen before the real world compiles — the
           // world standing here is boot's placeholder — so reading `world.latitude`
           // would describe a climate this settlement is not going to have, on
@@ -2141,7 +2138,7 @@ PF.pack = (() => {
   };
 })();
 
-// ── The default pack, both themes (plan §2.2f) ────────────────────────────────
+// The default pack, both themes
 // A FIRST-CLASS DELIVERABLE and the largest hand-authored content artifact this
 // package ships. It is written to the same schema the generated one is, folds
 // through the same fold(), and is held to it by the boot assertion at the foot of
@@ -2149,7 +2146,7 @@ PF.pack = (() => {
 // nobody validates is a fallback that is broken on the day it is first needed,
 // which is by definition a day nothing else is working either.
 //
-// THE TEMPLATES ARE WORLD-FREE BY CONSTRUCTION (§2.2e): their ids are `b:` class,
+// THE TEMPLATES ARE WORLD-FREE BY CONSTRUCTION: their ids are `b:` class,
 // their catch targets are ROLES rather than variants (a role means the same thing
 // in every theme; a variant does not), their givers are the four stock residents
 // every default and legacy world stands up (Mira, Tam, Rook, Fen — 18-brief
@@ -2173,10 +2170,10 @@ const DEFAULT_PACKS = (() => {
     return row;
   };
   // THE WEATHER-TAGGED EXTRAS GET THEIR OWN WRITER, and the reason is a lane
-  // rather than readability. `w` is a 0.14 word: a synthetic 0.13 stack — which
+  // rather than readability. `w` is a newer word: a synthetic older stack — which
   // the byte-stability case builds by narrowing this file's enum to one word —
   // cannot boot on a built-in artifact tagged with a sky it does not have, and a
-  // real 0.13 client never sees these defaults at all (they are compiled in, not
+  // real older client never sees these defaults at all (they are compiled in, not
   // stored). One writer means that case narrows the pack the way it narrows the
   // enum, in one replace, instead of grepping a literal.
   const sky = (at, when, text, topic, w) => line(at, when, "stranger", text, topic, w);
@@ -2256,11 +2253,12 @@ const DEFAULT_PACKS = (() => {
         line("sanctuary", "day", "friend", "I come here to think and end up not thinking. It works."),
         line("dwelling", "day", "stranger", "This is somebody's house, you know."),
         line("dwelling", "day", "friend", "Door's open. Wipe your feet."),
-        // ── THE 0.14 ENRICHMENT (plan §2.7) ──────────────────────────────────
+        // THE ENRICHMENT
         // Every line below is STRANGER, and that is the whole design of it. The
-        // talk window serves the stranger register and only that one this
-        // release, so a pack whose topics live in friend lines has topic buttons
-        // that never render — and the default pack is the artifact a legacy world
+        // talk window serves the stranger register to everyone and the friend
+        // register only to a speaker the ladder has reached friendly with, so a
+        // pack whose topics live in friend lines has topic buttons that never
+        // render for most speakers — and the default pack is the artifact a legacy world
         // and a declined generation both read. The floor is TWO per (handle ×
         // topic) rather than one: a rung of size one leaves the ladder's first
         // rung holding a single line, which is why `askPeek` falls through to the
@@ -2275,7 +2273,7 @@ const DEFAULT_PACKS = (() => {
         // AND IT IS AN INVERSION, said here as well as at the read door: a world
         // that succeeded at generation gets its own sealed pack and reads none of
         // this (`fold`'s `sealed ?? defaults`), so the towns with no generation
-        // behind them are the ones that talk best this release.
+        // behind them are the ones that talk best.
         //
         // THE INTERIOR HANDLES GET NO FLOOR — workshop, hall, sanctuary and
         // dwelling. The ladder's third and fourth rungs relax the PLACE rather
@@ -2426,7 +2424,7 @@ const DEFAULT_PACKS = (() => {
         line("sanctuary", "day", "friend", "I come here to think and end up not thinking. It works."),
         line("dwelling", "day", "stranger", "These are somebody's quarters, you know."),
         line("dwelling", "day", "friend", "Hatch is open. Knock the dust off first."),
-        // ── THE 0.14 ENRICHMENT (plan §2.7) ──────────────────────────────────
+        // THE ENRICHMENT
         // The cozy pack's twin, line for line and floor for floor. See the note
         // over there: stranger register only, two per (handle × topic) across
         // settlement / gathering / wilds, no floor on the interior handles.
@@ -2546,7 +2544,7 @@ const DEFAULT_PACKS = (() => {
   };
 })();
 
-// ── The default pack's validation lane (plan §2.2f) ──────────────────────────
+// The default pack's validation lane
 // Boot-asserted, in the skins' idiom (59-economy) and for the skins' reason: this
 // artifact is only ever read on a day something else already went wrong — a
 // declined generation, a chat older than the feature, a pack whose world moved
@@ -2647,7 +2645,7 @@ const DEFAULT_PACKS = (() => {
         throw new Error(`pixelforge: a default ${theme} line is tagged "${row.topic}"`);
       if (!row.text) throw new Error(`pixelforge: a default ${theme} line has no text`);
     }
-    // ── THE COVERAGE FLOOR (plan §2.7, owned by slice 4) ────────────────────
+    // THE COVERAGE FLOOR
     // The talk window renders a topic branch only when it has a line to serve,
     // so this is the assertion that makes "a legacy world gets all four branches
     // on day one" a fact rather than a hope. Three handles because those are the

@@ -1,7 +1,7 @@
 /**
- * Pulse + E (user, 2026-09-28). E: automatic Creators answer about one in four AI fans; follow-ups
- * are promises that wait, retry and arrive late with a sorry instead of being dropped. The rules run
- * on real inputs; wiring checks keep them on the paths that use them (storage needs the Engine DB).
+ * Automatic Creators answer about one in four AI fans; follow-ups are promises that wait, retry
+ * and arrive late with a sorry instead of being dropped. The rules run on real inputs; wiring
+ * checks keep them on the paths that use them (storage needs the Engine DB).
  */
 import assert from "node:assert/strict";
 import {
@@ -63,11 +63,11 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
   const operation = server("features/messages/slp-message-operation.ts");
   assert.match(
     operation,
-    // Merge L: the viewer comes from L's shared helper; "no persona, not Support" = it found none (changed on purpose).
+    // The viewer comes from the shared helper; "no persona, not Support" = it found none (changed on purpose).
     /const aiFanTrigger =\s+!listedViewer && !input\.operatorDraft && input\.background && creator/u,
     "only the unattended scheduler answers an AI fan",
   );
-  // Decision 1 (Merge L + Pulse follow-ups): a fan the Creator answered keeps the conversation.
+  // A fan the Creator answered keeps the conversation.
   const unpicked = ids.find((id) => !slurpAnswersAiFan({ id, kind: "text" }))!;
   assert.equal(slurpAnswersAiFan({ id: unpicked, kind: "text" }, true), true, "an answered fan keeps it");
   assert.equal(slurpAnswersAiFan({ id: picked, kind: "tip" }, true), false, "still text only");
@@ -84,7 +84,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
   assert.match(operation, /if \(stored && aiFan\) await dropSlurpPendingText\(db, input\.triggerMessageId\)/u);
   // Inside the AI budget: an unattended answer is never a player send, so it claims the budget.
   assert.match(operation, /playerSend: input\.background !== true/u);
-  // The rest keep expiring after five days (7c M-009, unchanged).
+  // The rest keep expiring after five days (unchanged).
   assert.match(server("features/messages/slp-stuck-messages-service.ts"), /slurpExpiredRequestIds\(/u);
   // AI fans' commissions stay text-only.
   assert.match(
@@ -95,7 +95,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
 
 // E2. Follow-ups are promises: a wait never ends one; only an old opener nobody asked for ends.
 {
-  // Decision 2 (Merge L + Pulse follow-ups): the "writes first" switch drops openers only.
+  // The "writes first" switch drops openers only.
   assert.match(
     server("features/messages/slp-follow-up-scheduler-service.ts"),
     /if \(!messaging\.proactiveMessages && followUp\.type === "opener"\) \{\s+await messages\.cancelScheduledFollowUp/u,
@@ -144,7 +144,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
   const storage = server("data/messages/slp-messages-storage-follow-ups.ts");
   assert.match(storage, /firstDueAt: followUp\.scheduledAt,\s+status: "pending"/u, "the first due time is kept");
   assert.match(storage, /firstDueAt: row\.firstDueAt \?\? row\.scheduledAt/u, "old rows use their due time");
-  // 0.3.0 review: the failure update pins firstDueAt, so an old row (none stored) backs off too.
+  // From review: the failure update pins firstDueAt, so an old row (none stored) backs off too.
   assert.match(storage, /\.set\(\{\s+\.\.\.slurpFailedFollowUpPatch\(row, new Date\(timestamp\)\),/u);
   assert.match(storage, /firstDueAt: row\?\.firstDueAt \?\? row\?\.scheduledAt \?\? scheduledAt,/u, "postpone too");
   const opener = slurpFailedFollowUpPatch({ type: "opener", scheduledAt: due, firstDueAt: null }, now);
@@ -217,7 +217,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
   assert.ok(en["ui.slurp.settings.presets.growsDetail_other"]?.includes("{{count}}"));
 }
 
-// C. Pulse, server side: Stir plays are tasks; "Coming up" is one list by time.
+// Pulse, server side: Stir plays are tasks; "Coming up" is one list by time.
 {
   const now = new Date("2026-09-29T10:00:00.000Z");
   const plays = [
@@ -329,7 +329,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
   assert.match(server("features/settings/slp-settings-routes.ts"), /callsPerDayLimit: budget\.callsPerDay,/u);
 }
 
-// C. Pulse, client side: sections, tap-through, AI use in tokens, Coming up.
+// Pulse, client side: sections, tap-through, AI use in tokens, Coming up.
 {
   assert.equal(slpPulseServerSection("running", false), "running");
   assert.equal(slpPulseServerSection("queued", false), "queued");
@@ -407,7 +407,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
   assert.match(client("app/SlpHomeHost.tsx"), /onOpenPulseTarget: \(target: SlpPulseTarget\) =>/u);
 }
 
-// B. Long actions are Pulse tasks: they start, the caller goes on, Pulse keeps result or reason.
+// Long actions are Pulse tasks: they start, the caller goes on, Pulse keeps result or reason.
 // (The store itself needs zustand from the Engine; its list rule is pure and runs here.)
 {
   const now = Date.parse("2026-09-29T10:00:00.000Z");
@@ -427,7 +427,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
     ["new", "slow"],
     "a day of finished tasks; running ones stay",
   );
-  // Merge L + Pulse follow-ups (changed on purpose): 50 rows, the number Pulse keeps across reloads.
+  // Changed on purpose: 50 rows, the number Pulse keeps across reloads.
   assert.equal(SLP_TASKS_MAX, 50);
   const many = Array.from({ length: 60 }, (_, index) => row(`t${index}`, "done", now));
   assert.equal(
@@ -474,7 +474,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
 
 console.log("slurp2 pulse + E regression passed");
 
-// Decision 3 (Merge L + Pulse follow-ups): finished tasks survive a reload, the last 50 of the last day.
+// Finished tasks survive a reload, the last 50 of the last day.
 {
   const now = Date.parse("2026-09-29T10:00:00.000Z");
   const retry = () => undefined;

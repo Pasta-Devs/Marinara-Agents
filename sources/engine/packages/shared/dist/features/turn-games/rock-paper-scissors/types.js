@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
 // Rock-Paper-Scissors — State, Moves, Config
-// ──────────────────────────────────────────────
 // Hidden-information game: each round is two SEQUENTIAL moves (seatA throws,
 // then seatB throws) so it fits the single-`currentSeat()` turn contract, but
 // the engine never reveals a pending throw to the other seat's prompt/view
 // until both have thrown and the round resolves — from the outside it plays
 // like simultaneous rock-paper-scissors.
 import { z } from "zod";
-// ── Zod schemas (validate untrusted config + move payloads at the boundary) ──
+// Zod schemas (validate untrusted config + move payloads at the boundary)
 export const rockPaperScissorsConfigSchema = z.object({
     roundsToWin: z.union([z.literal(2), z.literal(3), z.literal(4)]),
 });

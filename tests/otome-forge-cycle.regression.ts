@@ -1,12 +1,13 @@
-// Otome Forge's period tracker (M6, C/lib/cycle.ts and C/lib/cycle-storage.ts): today's state at every boundary (day
-// n of a logged period, due in 3..1 days, due around today, nothing), never "late" (a passed prediction gives way to
+// Otome Hearth's period tracker (C/lib/cycle.ts and C/lib/cycle-storage.ts): today's state at every boundary (day n
+// of a logged period, due in 3..1 days, due around today, nothing), never "late" (a passed prediction gives way to
 // the next), irregular cycles predicting nothing, future and repeated starts ignored, the calendar's logged and
 // predicted hearts, the day changing in two zones and across midnight; the care line's three templates with the
 // protagonist's own pronoun ("their" by default) and nothing else accepted, its speak options without a cacheKey;
 // storage that may be blocked, the export and import round trip (which never loosens the mode), Delete all (the cycle
 // and care-note keys only, and a caring message still on its way is not kept), every change made to the tracker as
 // stored now (so another tab's mode or Delete all is never overwritten), today's caring messages dropped when the day
-// changes and tied to today's state, the opt-in birthday; and neither key ever appears in the server bundle.
+// changes and tied to today's state (and a comfort line kept under the legacy reason "debug" no longer read, #2586),
+// the opt-in birthday; and neither key ever appears in the server bundle.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -260,7 +261,7 @@ test("the care line: three templates in English with the protagonist's own prono
   ]) {
     assert.equal(isCareLine(line, mira), false, String(line));
   }
-  // Voiced through M2b's audio with caching off: no cacheKey, so the Engine's audio cache never holds it.
+  // Voiced through Otome's audio with caching off: no cacheKey, so the Engine's audio cache never holds it.
   assert.deepEqual(careSpeakOptions(), { cache: false });
 });
 
@@ -392,6 +393,21 @@ test("today's caring messages are kept per love interest for the day only, and g
     JSON.stringify({ version: 1, dayKey: "2026-10-28", notes: { [ilvar]: { text: 3 } } }),
   );
   assert.equal(readCareNote("2026-10-28", ilvar, storage), null);
+  // #2586: a comfort line kept before the fix, while the Engine's debug mode held the care line back (the legacy
+  // reason "debug"), is not today's note any more, so Caring message asks for a written one. The day's others stay.
+  items.set(
+    CARE_NOTE_STORAGE_KEY,
+    JSON.stringify({
+      version: 1,
+      dayKey: "2026-10-28",
+      notes: {
+        [ilvar]: { text: "Rest.", source: "pool", reason: "debug", state: "day:2", at: "c" },
+        [cassian]: { text: "Rest here.", source: "pool", state: "day:2", at: "b" },
+      },
+    }),
+  );
+  assert.equal(readCareNote("2026-10-28", ilvar, storage), null);
+  assert.equal(readCareNote("2026-10-28", cassian, storage)?.text, "Rest here.");
 });
 
 test("a caring message answers one state of the day: a start logged later makes the kept one stale", () => {

@@ -1,0 +1,244 @@
+[
+  {
+    "id": "burn-it",
+    "label": "Burn It!",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "text": "Your spells and alchemical items that deal fire damage get a status bonus to that damage: half the spell's rank, or a quarter of the item's level, at least +1. You also get a +1 status bonus to persistent fire damage you deal."
+  },
+  {
+    "id": "city-scavenger",
+    "label": "City Scavenger",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "text": "You get a +1 circumstance bonus to Subsist, and can use Society or Survival to Subsist in a settlement. When you Subsist in a city you also gather useful junk, so you can Earn Income with Society or Survival in the same time at a +1 circumstance bonus. Irongut goblins get +2 for both bonuses."
+  },
+  {
+    "id": "goblin-lore",
+    "label": "Goblin Lore",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "goblin_lore_nature",
+            "what": "skills",
+            "count": 1,
+            "from": ["nature"],
+            "onDuplicate": "replace"
+          },
+          {
+            "id": "goblin_lore_stealth",
+            "what": "skills",
+            "count": 1,
+            "from": ["stealth"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Goblin Lore",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ],
+    "text": "You become trained in Nature and Stealth, picking another skill in place of any you were already trained in. You also gain a Lore skill, Goblin Lore, as the Additional Lore feat gives."
+  },
+  {
+    "id": "goblin-scuttle",
+    "label": "Goblin Scuttle",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "text": "Reaction. Trigger: an ally ends a move action adjacent to you. You Step."
+  },
+  {
+    "id": "goblin-song",
+    "label": "Goblin Song",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "text": "1 action. Attempt a Performance check (singing rules apply) against the Will DC of one enemy within 30 feet. You can target 2 enemies at expert Performance, 4 at master and 8 at legendary. Critical success: the target takes a –1 status penalty to Perception checks and Will saves for 1 minute. Success: the same for 1 round. Critical failure: the target is immune to your Goblin Song for 1 hour."
+  },
+  {
+    "id": "goblin-weapon-familiarity",
+    "label": "Goblin Weapon Familiarity",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "rows": [
+      {
+        "list": "features",
+        "values": {
+          "name": "Goblin weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the goblin trait count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+        }
+      }
+    ],
+    "text": "You can use uncommon weapons with the goblin trait. For proficiency, goblin weapons count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with one also applies its critical specialization effect."
+  },
+  {
+    "id": "junk-tinker",
+    "label": "Junk Tinker",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "text": "When you Craft, you can make level 0 items, weapons and armor included, out of junk for a quarter of the Price. They are always shoddy, but you take no penalty from shoddy items you made. You can also work junk into any item you Craft for a discount equal to 1 extra day of work; it looks like junk, which the GM may weigh against resale value."
+  },
+  {
+    "id": "rough-rider",
+    "label": "Rough Rider",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "grants": {
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["ride"]
+          }
+        ]
+      }
+    },
+    "text": "You gain the Ride feat even if you don't meet its prerequisites, and a +1 circumstance bonus to Nature checks to Command an Animal that is a goblin dog or wolf mount. A wolf that becomes your animal companion gains the mount ability."
+  },
+  {
+    "id": "very-sneaky",
+    "label": "Very Sneaky",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "text": "You can move 5 feet farther when you Sneak, up to your Speed. While you keep Sneaking and succeed at Stealth, you aren't observed at the end of a Sneak without cover or concealment, provided you have cover, greater cover or concealment by the end of your turn."
+  },
+  {
+    "id": "kneecap",
+    "label": "Kneecap",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "text": "1 action. Make a melee Strike that deals no damage. On a hit the target takes a –10-foot status penalty to Speed for 1 round (–15 feet on a critical hit). It applies only to a target that has a land Speed and uses legs or other targetable limbs for it, and can't take Speed below 5 feet."
+  },
+  {
+    "id": "loud-singer",
+    "label": "Loud Singer",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "prerequisites": {
+      "text": "Goblin Song",
+      "feat": "goblin-song"
+    },
+    "text": "Goblin Song reaches 60 feet and can affect one more enemy."
+  },
+  {
+    "id": "vandal",
+    "label": "Vandal",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "vandal_thievery",
+            "what": "skills",
+            "count": 1,
+            "from": ["thievery"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "text": "You become trained in Thievery, or in a skill of your choice if you already were. When you hit a trap or an unattended object with a Strike, you ignore its first 5 points of Hardness."
+  },
+  {
+    "id": "cave-climber",
+    "label": "Cave Climber",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "text": "You gain a climb Speed of 10 feet."
+  },
+  {
+    "id": "cling",
+    "label": "Cling",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "text": "1 action. Requirement: your last action was a successful Strike and you have a free hand. You hang on to the target and can move with it when it moves. You let go by choice, at the start of your next turn, or when it Escapes (against your Acrobatics DC; the Escape ends only the Cling). If your Strike used jaws or a similar attack you could hang on with, you need no free hand; the GM decides which attacks qualify, and you can't use that attack while you hang on."
+  },
+  {
+    "id": "skittering-scuttle",
+    "label": "Skittering Scuttle",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "prerequisites": {
+      "text": "Goblin Scuttle",
+      "feat": "goblin-scuttle"
+    },
+    "text": "When you use Goblin Scuttle you can Stride up to half your Speed instead of Stepping."
+  },
+  {
+    "id": "very-very-sneaky",
+    "label": "Very, Very Sneaky",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["goblin"],
+    "prerequisites": {
+      "text": "Very Sneaky",
+      "feat": "very-sneaky"
+    },
+    "text": "When you Sneak you can move up to your full Speed, and you no longer need cover, greater cover or concealment to Hide or Sneak."
+  },
+  {
+    "id": "reckless-abandon-goblin",
+    "label": "Reckless Abandon",
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "goblin",
+    "traits": ["fortune", "goblin"],
+    "text": "Free action, once per day. Until your turn ends, you succeed instead of failing or critically failing any save against a harmful effect, and any damage an enemy or hazard would deal you is the lowest it can be. Only harm that begins and ends within that same turn counts, such as dashing through a wall of fire. Persistent damage and conditions you already had carry on as usual, and any danger still around you hits in full once the turn is over."
+  }
+]

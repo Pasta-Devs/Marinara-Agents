@@ -25,6 +25,8 @@ import type {
   StickerView,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { STICKERS_PER_LI } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/stickers.ts";
+import { STAGES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/arcs.ts";
+import { levelFloor } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
 import type { CutoutClient } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import { cutoutsSettled } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import {
@@ -69,7 +71,7 @@ import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/serv
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
 import { paintSlot } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import { artWorld, routesOf, setImages, until } from "./fixtures/otome-forge-art.ts";
-import { isQuizCall } from "./fixtures/otome-forge-fakes.ts";
+import { AGE_WORDS, isQuizCall } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, KAVEH, MIR, SOL, at, json, seedFriend, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const EMOTIONS = ["guarded", "smug", "pensive", "flustered", "sulking", "teasing", "proud", "tender", "devoted"];
@@ -87,9 +89,10 @@ async function giveSet(t: Awaited<ReturnType<typeof storyWorld>>, li = KAI) {
   }));
 }
 async function setLevel(t: Awaited<ReturnType<typeof storyWorld>>, li: string, level: number) {
+  const stage = STAGES.filter((row) => row.unlockLevel === null || row.unlockLevel < level).length;
   await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
     ...state,
-    lis: { ...state.lis, [li]: { ...state.lis[li]!, points: (level - 1) * 300 } },
+    lis: { ...state.lis, [li]: { ...state.lis[li]!, stage, points: levelFloor(level) } },
   }));
 }
 /** #2477: Kaveh's five, and his friendship points. */
@@ -234,7 +237,7 @@ test("P17 lists only stickers that exist, and threads render stickers by name, o
   assert.doesNotMatch(off, /"sticker"/, "the JSON shape no longer carries a face");
   const on = prompt([{ id: `${KAI}:smug`, name: "kai_smug", about: "smug" }]);
   assert.match(on, /Your stickers: \[kai_smug\] \(smug\)\./);
-  // 0.36.8 (#2394): stickers go out the way people send them in a chat, not only when words fall short.
+  // #2394: stickers go out the way people send them in a chat, not only when words fall short.
   assert.match(
     on,
     /Send stickers the way people do in a chat: to react, tease, sulk or answer without words\. At most one sticker in a reply, only from these lists; it may stand alone\./,
@@ -310,7 +313,8 @@ test("the sticker prompt is a chibi bust on the look's matte, with the look's ra
   assert.match(built.negativePrompt, /white outline, white border, sticker border, die-cut border/u);
   assert.match(built.prompt, /plain flat solid chroma magenta #FF00FF background/, "green and blue are named: magenta");
   assert.match(built.prompt, /safe for work, fully clothed, adult man/);
-  assert.match(built.negativePrompt, /child, childlike, minor/);
+  assert.match(built.negativePrompt, /nudity, nsfw, sexual content/);
+  assert.doesNotMatch(built.negativePrompt, AGE_WORDS);
   assert.match(built.negativePrompt, /full body/);
   assert.match(built.negativePrompt, /blurry/);
   const edited = stickerPrompt(
@@ -318,7 +322,7 @@ test("the sticker prompt is a chibi bust on the look's matte, with the look's ra
     { prompt: "a chibi Kai waving", negativePrompt: "text" },
   );
   assert.match(edited.prompt, /^a chibi Kai waving, .*adult man/);
-  assert.match(edited.negativePrompt, /^text, .*child/);
+  assert.match(edited.negativePrompt, /^text, .*nudity/);
 });
 
 test("his set is nine distinct emotions, never another love interest's nine", () => {
@@ -435,7 +439,7 @@ test("images off: nothing is designed or painted, and the book holds her built-i
 
 test("a love interest at level 2 or more gets his nine designed, then one painted sticker per level reached", async () => {
   const t = await stickerWorld("r-stlevels-aaaaaa");
-  // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10), never Planning.
+  // The standalone art calls run on the Messages connection, never Planning.
   await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
     connections: { narration: "conn-text", structured: "conn-plan", chat: "conn-chat" },

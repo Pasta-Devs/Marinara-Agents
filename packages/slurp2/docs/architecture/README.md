@@ -38,6 +38,41 @@ Slurp has no API client of its own. Its requests, and those of the Engine-generi
 `hooks/use-creator-personas.ts`, go through the Engine's client, which the feature build stacks over
 `packages/client/src/lib/api-client.ts` from `sources/host-client-overlay`.
 
+Engine wardrobe reads enter through the capability host. Slurp stores a Creator's optional chat
+link and the wardrobe choice attached to a shoot or post. The card supplies the live outfits and
+reference pictures. Local wardrobe storage continues to own Slurp looks.
+
+Slurp's own files (pictures, checkpoints and backup archives) live in the Engine's package file
+store, `api.files`, which `base/host/slp-package-files.ts` binds at activation. It first copies the
+old `slurp2-checkpoints` and `gallery/slurp2-media` folders in once and leaves them as they were.
+Backup archives, restore uploads and checkpoints are written as private files. Pictures in folders
+the Engine owns, such as avatars, chat galleries, Noodle's gallery and Professor Mari's sprites, are
+read through `api.media` by the URL the Engine serves them at; the same file binds it. No server file
+imports `node:fs` or the Engine's data folder, and the architecture regression checks that.
+
+Routes are web routes (`api.registerRoutes`). `base/host/slp-web-routes.ts` collects them and hands
+each handler a request and a reply shaped like the Fastify ones the route files were written for.
+
+## Kits
+
+Slurp may import two kits that live outside its roots, always by alias and never by relative path:
+
+- `@helper-kit/<module>` (`sources/helper-kit/`): typed readers such as `isRecord` and random
+  numbers from the Web Crypto API, shared by every package.
+- `@social-kit/<module>` (`sources/social-kit/`): code Slurp and Noodle both carry word for word.
+  On the server: the refresh schedule, refresh-run pruning, response-format parts, the shared
+  timeline prompt lines, image and vision limits, handles and sampling options. On the client: the
+  poll emoji split, the markdown syntax readers, the crop geometry and the Long-Term Memory status
+  check.
+
+Any layer may import them, `modules/` included, because neither kit does I/O. A social-kit file may
+import only `@helper-kit/*`, types from `@marinara-engine/shared`, and the kit's own modules by
+relative path. It uses no Node API, keeps no state at module level, and never imports Slurp, Noodle
+or any other package path. Code that needs Slurp's host, store, settings or logger, or that differs
+from Noodle's copy by a word, stays in Slurp, and so do React components, stores, Tailwind class
+strings and code that reads a browser-only global. The regression walks `sources/social-kit/` and
+fails on any other import.
+
 ## Client layers
 
 ```text
@@ -225,3 +260,5 @@ split into cohesive files as part of its move, never moved whole.
 - a workflow → a feature's non-contract file.
 - client `slp` ↔ server `slp`.
 - `shared/src/slp/` → anything under `packages/client/` or `packages/server/`.
+- a `sources/social-kit/` file → anything but `@helper-kit/*`, `@marinara-engine/shared` types, or
+  its own modules.

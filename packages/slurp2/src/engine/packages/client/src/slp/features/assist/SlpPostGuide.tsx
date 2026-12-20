@@ -1,5 +1,5 @@
 /**
- * The guided post (0.3.14, reworked in 0.3.31): a wish in, the page's normal post out. It is the
+ * The guided post: a wish in, the page's normal post out. It is the
  * "Guided" side of the composer's text switch: the wish, what rides along from Slurp as chips (a
  * storyline, a saved idea, a wardrobe look, an owed #ad, a collab), whether a picture is drawn, and
  * "Write it". The server writes it with the post generator for the audience the composer is set to,
@@ -74,7 +74,8 @@ export function SlpPostGuide({
   const settings = useSlurpSettings().data;
   const storylinesOn = !settings || slpExtensionOn(settings, "storylines");
   const ideas = useSlurpCreatorSteering(accountId).data?.steering.nudges ?? [];
-  const looks = (useSlurpWardrobe(accountId).data?.looks ?? []).filter((look) => look.enabled);
+  const wardrobe = useSlurpWardrobe(accountId).data;
+  const looks = [...(wardrobe?.looks ?? []), ...(wardrobe?.engineLooks ?? [])].filter((look) => look.enabled);
   const [idea, setIdea] = useState(initialIdea);
   const [picture, setPicture] = useState(true);
   const [dealId, setDealId] = useState<string | null>(null);

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { forgeCanonicalSegments, forgePendingChoice } from "../sources/forge-kit/player-choices-server.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const serverUrl = new URL("../packages/gacha-forge/server.mjs", import.meta.url);
 const packageId = "gacha-forge";
@@ -191,16 +192,8 @@ async function harness({ story, progress = {}, reading, chapters = [plan()], sto
     package: { id: packageId, version: "fixture" },
     api: {
       runtime,
-      async registerPrivilegedRoutes(register) {
-        await register({
-          get(path, handler) {
-            routes.set(`GET ${path}`, handler);
-          },
-          post(path, handler) {
-            routes.set(`POST ${path}`, handler);
-          },
-        });
-      },
+      ...emptyPackageFileApi,
+      registerRoutes: collectWebRoutes(routes),
     },
   });
   return {

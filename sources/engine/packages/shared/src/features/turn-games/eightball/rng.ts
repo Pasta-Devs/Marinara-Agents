@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Deterministic seeded RNG
-// ──────────────────────────────────────────────
 // Post-v2 physics rewrite, `deterministicRng` is used ONLY for bot aim
 // jitter (see engine.ts's `convertMenuToAim`) — shot outcomes come from the
 // physics simulation, not a roll. It's still keyed on (seed, shotCounter) so

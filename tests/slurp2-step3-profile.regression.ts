@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { formatUpcomingDay } from "../packages/slurp2/src/engine/packages/client/src/slp/base/ui/slp-date-time";
 import { slpProfileSubscriptionState } from "../packages/slurp2/src/engine/packages/client/src/slp/features/economy/slp-economy-subscription-state";
 
-// Redesign step 3: Creator profile (hero / compact header, action row variants, tip sheet, paywall
-// and subscription states, tabs, Creator tools card, storyline card, locked card), plus the step 2
+// The redesigned Creator profile (hero / compact header, action row variants, tip sheet, paywall
+// and subscription states, tabs, Creator tools card, storyline card, locked card), plus the hub
 // follow-ups (no "Latest Sauce" row, calmer seen Stories).
 const slp = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
 const src = (path: string) => readFileSync(join(slp, path), "utf8");
@@ -42,7 +42,7 @@ assert.equal(
     creatorId: "c1",
     subscribed: true,
     wallet: wallet({ cancelled: true }),
-    // Step 3.2: the state reads the clock (past `until` a cancelled one has ended), so pin "now".
+    // The state reads the clock (past `until` a cancelled one has ended), so pin "now".
     at: new Date("2026-09-28T10:00:00.000Z"),
   }).kind,
   "cancelled",
@@ -74,13 +74,13 @@ assert.equal(formatUpcomingDay("2027-01-05T12:00:00.000Z", "en-US", now), "Jan 5
 assert.equal(formatUpcomingDay("2026-09-20T12:00:00.000Z", "en-US", now), "Sep 20");
 assert.equal(formatUpcomingDay("not a date", "en-US", now), "");
 
-// Step 3.2: the user picked big hero + pills, so the switch and the losing variants are gone.
+// Big hero + pills won, so the switch and the losing variants are gone.
 assert.doesNotMatch(surface + actions, /SLP_PROFILE_LAYOUT|compact \?|icons \?/u);
 
-// B36: status is a dot on the avatar (word for screen readers), not a floating chip.
+// Status is a dot on the avatar (word for screen readers), not a floating chip.
 assert.match(surface, /STATUS_DOT\[status\]/u);
 assert.match(surface, /<span className="sr-only">\{statusLabel\}<\/span>/u);
-// B37: no "Bio" eyebrow at all; honest stats (dash while loading, zeros left out, "New on Slurp").
+// No "Bio" eyebrow at all; honest stats (dash while loading, zeros left out, "New on Slurp").
 assert.doesNotMatch(surface, /ui\.slurp\.profile\.bioLabel/u);
 assert.match(surface, /value === null \? "–"/u);
 assert.match(surface, /filter\(\(key\) => stats\[key\] !== 0\)/u);
@@ -91,18 +91,18 @@ assert.match(surface, /overflow-x-clip/u);
 assert.match(surface, /sticky top-0 z-20/u);
 assert.match(screen, /const tabCount = \(count: number\) => \(isLoading \? null : count\)/u);
 
-// B13: a paid request names its price and gets the room it needs; B26: closed messaging is disabled.
+// A paid request names its price and gets the room it needs; closed messaging is disabled.
 assert.match(actions, /messaging === "paid"\s+\? "grid-cols-\[auto_minmax\(0,1fr\)_auto\]"/u);
 assert.match(actions, /disabled=\{messaging === "closed"\}/u);
-// Viewer-scope price (B3) on every subscribe button.
+// Viewer-scope price on every subscribe button.
 assert.match(actions, /amount=\{slurpSubscriptionPriceOf\(viewerCreator\)\}/u);
 assert.match(cards, /amount=\{slurpSubscriptionPriceOf\(viewerCreator\)\}/u);
 // Tip: 5 / 10 / 25 / 50 bubbles, one tap sends, the sheet closes only when the tip landed.
 assert.match(actions, /const TIP_AMOUNTS = \[5, 10, 25, 50\]/u);
 assert.match(actions, /onSuccess: \(\) => \{\s+setTipOpen\(false\);\s+playSlpSpendMoment\(origin\);/u);
 assert.doesNotMatch(actions, /showConfirmDialog\(\{[^}]*tip/iu, "no confirmation before a tip");
-// Cancel names the date. Step 6.5 (orchestrator decision 1): one tap + an Undo toast replaces the
-// "Keep subscription" confirm, like the Wallet.
+// Cancel names the date. One tap + an Undo toast replaces the "Keep subscription" confirm, like
+// the Wallet.
 assert.match(actions, /showSlpSubscriptionCancelledToast\(\{\s+localizeUi,\s+endsDay: until \? day\(until\) : null,/u);
 
 // Paywall card for non-subscribers; Media shows locked teasers and no ⋯; Stories play in the viewer.
@@ -130,7 +130,7 @@ assert.match(locked, /<SlpLockedContentsChip count=\{photoCount\} \/>/u);
 assert.match(src("modules/post/SlpLockedMedia.tsx"), /ui\.slurp\.locked\.photos/u);
 assert.match(locked, /data-slurp-locked-subscribe[\s\S]*?runTransaction\("subscribe"/u);
 
-// Step 2 follow-ups.
+// Hub follow-ups.
 assert.doesNotMatch(hub, /ui\.slurp\.home\.latestDrops/u);
 assert.match(tile, /!isNew && "opacity-80 saturate-\[0\.8\]/u);
 

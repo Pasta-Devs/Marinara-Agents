@@ -9,7 +9,7 @@
  * A Creator's answer to Support may carry a "staff" object: what the talk changed for them. It is
  * read here into one memory (kept at once: it is what they remember of the talk) and a proposal of
  * Stir steps (steering, one post idea, and a wish for the wider world in plain words) that the player
- * confirms with "Do it" in the thread (W: Support proposes, you confirm). Nothing in it can name or
+ * confirms with "Do it" in the thread (Support proposes, you confirm). Nothing in it can name or
  * touch a fan.
  *
  * Pure, so the rules run in tests.
@@ -213,7 +213,7 @@ export type SlurpSupportTalkStore<Outcome> = {
  *
  * Support's thread keeps its own mood and memories, like any chat, and the Creator keeps one memory of
  * the talk. What the talk would change (mood lately, focus, topics, one post idea, a wish for the
- * wider world) becomes a proposal on the reply: nothing changes until the player says "Do it" (W).
+ * wider world) becomes a proposal on the reply: nothing changes until the player says "Do it".
  * Only ever for Support's thread; a fan's thread is refused.
  */
 export async function applySlurpSupportTalk<Outcome>(
@@ -279,7 +279,7 @@ export function slurpSupportUndoPatch(
 }
 
 /**
- * Support demands a photo taken right now (0.3.6): not a commission, not a paid picture. The Creator
+ * Support demands a photo taken right now: not a commission, not a paid picture. The Creator
  * answers the line with a free picture whatever their Images switch says, and a model that forgot
  * the picture still sends one drawn from Support's own words (`slurpSupportPhotoFallback`).
  */

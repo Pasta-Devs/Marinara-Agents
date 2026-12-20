@@ -1,4 +1,4 @@
-// Otome Forge's Story screen and reader (M2a) in the Engine's Home tab, with /api/otome-forge/** stubbed: the Lead
+// Otome Hearth's Story screen and reader in the Engine's Home tab, with /api/otome-forge/** stubbed: the Lead
 // dialog, a dark chapter's content tags, faces line by line, her thoughts and his, a choice and "{name} will remember
 // that.", the keys after a click on the dialogue box or the stage, the backlog star, an end of a beat that was not
 // saved (Next sends it again, nothing loops, Ease off comes back), → from the Next button, the declined panel and
@@ -10,10 +10,11 @@
 // written, on a phone and a desktop; and a side-with choice
 // (#2046), marked as one, each option naming whom it backs, with the affection it moved for each love interest; and
 // Write your own… (#2146) at a chapter's closing decision only, its draft kept until sent, on a phone and a desktop;
-// and a recurring side character (0.20.0) standing in their own sprite while they speak, painted on a tap under Ask;
+// and a recurring side character standing in their own sprite while they speak, painted on a tap under Ask;
 // and Before this chapter (#2503): the plan's questions about the protagonist before the first scene, on a phone and a
 // desktop, again when a chapter planned ahead has its first scene refused for them, and closed when they were answered
-// in another tab.
+// in another tab. #2591: the ways on at an arc's end and End the Story show beside a side story still open (a look's
+// first-wear scene).
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-reader.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -194,8 +195,8 @@ async function refuseRetry(page: Page, refuse: () => boolean = () => true) {
 }
 
 /**
- * The M2a story routes, answered in memory by the server's rules (S/story/beats.ts). `waits` answers the story so far
- * and Who said what?; without it they are 404s, as on a run with nothing to show, and the waits look as before.
+ * The story routes, answered in memory by the server's rules (S/story/beats.ts). `waits` answers the story so far and
+ * Who said what?; without it they are 404s, as on a run with nothing to show, and the waits look as before.
  * `memory` is the story memory's status (GET .../memory/status), which Retry turns pending until `setMemory` settles
  * it, and which a saved connection (POST .../settings) takes out of waiting for one; without it the status is a 404
  * and no banner shows.
@@ -350,7 +351,7 @@ function createStoryStub({
                   key: "main-1",
                   kind: "main",
                   title,
-                  lead: ILVAR,
+                  lead: chapter.lead,
                   state: progress.completed ? "done" : "in-progress",
                   beatsRead: progress.beatsRead,
                   nodes: 3,
@@ -375,7 +376,9 @@ function createStoryStub({
       chapter = {
         ...structuredClone(CHAPTER),
         title,
-        lead: call.body!.lead,
+        ...(call.body!.lead === null
+          ? { lead: "", foil: undefined, nodes: CHAPTER.nodes.map(({ i }) => ({ i, kind: "beat" })) }
+          : { lead: call.body!.lead }),
         ...(questions ? { questions: structuredClone(questions) } : {}),
       };
       return { status: 200, json: { chapter: questionsShown ? chapter : { ...chapter, questions: undefined } } };
@@ -1169,6 +1172,11 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
   const again = await openStory(page);
   await hold(page, "**/arcs");
   await again.getByRole("button", { name: /Go on with the story/ }).click();
+  // The survey of the arc just finished comes first; skipping it plans the arc.
+  await page
+    .getByRole("dialog", { name: "How was that arc?" })
+    .getByRole("button", { name: "Skip the survey" })
+    .click();
   const choice = again.getByRole("region", { name: "How does the story go on?" });
   await expect(choice).toContainText("Planning the next arc…");
   const soFar = choice.getByRole("region", { name: "What happened so far…" });
@@ -1188,8 +1196,8 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
   );
   await page.goto("about:blank");
   const third = await openStory(page);
-  // Someone from your cards (the maintainer, 2026-11-10): the cards lay out as setup's tiles, and a tap shows a check
-  // and readies Bring them in. The classes this used had no styles, so the list fell apart and a tap showed nothing.
+  // Someone from your cards: the cards lay out as setup's tiles, and a tap shows a check and readies Bring them in.
+  // The classes this used had no styles, so the list fell apart and a tap showed nothing.
   const cardNames = ["Albedo", "Alhaitham", "Arlecchino", "Bob", "Capitano", "Columbina"];
   await page.route("**/api/characters/catalog?**", (route) =>
     route.fulfill({
@@ -1203,6 +1211,8 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
     }),
   );
   await third.getByRole("button", { name: /Meet someone new/ }).click();
+  // The survey first, here answered with nothing filled in; then who arrives.
+  await page.getByRole("dialog", { name: "How was that arc?" }).getByRole("button", { name: "Plan the arc" }).click();
   const arrives = page.getByRole("dialog", { name: "Who arrives?" });
   const tiles = arrives.getByRole("list", { name: "Someone from your cards" }).getByRole("button");
   await expect(tiles).toHaveCount(cardNames.length);
@@ -1227,6 +1237,90 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
   await expect(third.getByRole("region", { name: "How does the story go on?" })).not.toContainText(
     "Planning the next arc…",
   );
+  // openStory's init scripts also run on about:blank, where localStorage is denied; the app itself throws nothing.
+  expect(pageErrors.filter((message) => !message.includes("'localStorage' property"))).toEqual([]);
+});
+
+test("Otome Hearth: No one keeps the player in the lead through retry and background planning", async ({
+  page,
+}, testInfo) => {
+  const stub = createStoryStub();
+  await stubRoutes(page, stub);
+  const root = await openStory(page);
+  const release = await hold(page, "**/chapters/next");
+  let firstBody: Json | undefined;
+  await page.route(
+    "**/chapters/next",
+    (route) => {
+      firstBody = route.request().postDataJSON();
+      return route.fulfill({ status: 422, json: { code: "declined", error: "Refused twice." } });
+    },
+    { times: 1 },
+  );
+  await root.getByRole("button", { name: "Choose who leads" }).click();
+  const dialog = page.getByRole("dialog", { name: "Who walks with you this chapter?" });
+  const solo = dialog.getByRole("button", { name: "No one", exact: true });
+  await expect(solo).toHaveAccessibleDescription(/50 Starlight per scene · No affection/u);
+  await page.screenshot({ path: testInfo.outputPath("no-one.png"), animations: "disabled" });
+  await solo.click();
+  const retry = dialog.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeFocused();
+  expect(firstBody).toMatchObject({ lead: null });
+  await retry.click();
+  const planning = "Planning chapter 1 with you in the lead…";
+  await expect(dialog.getByRole("status")).toContainText(planning);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(root.locator(".of-story-next").getByRole("status")).toContainText(planning);
+  release();
+  await expect(root.locator(".of-story-continue .of-chapter-eyebrow")).toHaveText("Chapter 1 · You lead");
+  expect(posts(stub, "/chapters/next")[0]!.body).toMatchObject({ lead: null });
+});
+
+test("Otome Hearth #2982: the Lead dialog closes while the chapter plans, and coming back shows it planning until it lands", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const stub = createStoryStub();
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await stubRoutes(page, stub);
+  // What the server says it plans (S/story/chapters.ts storyView), as a phone locked mid-plan finds it on unlock.
+  let plan: Json | null = null;
+  await page.route(
+    (url) => url.pathname.endsWith(`/runs/${RUN}/story`),
+    (route) => {
+      const reply = stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/story` });
+      return route.fulfill({ status: reply.status, json: { ...(reply.json as Json), plan } });
+    },
+  );
+  const root = await openStory(page);
+  await hold(page, "**/chapters/next");
+  await root.getByRole("button", { name: "Choose who leads" }).click();
+  const lead = page.getByRole("dialog", { name: "Who walks with you this chapter?" });
+  await lead.getByRole("button", { name: /Ilvar Thorne/ }).click();
+  await expect(lead.getByRole("status")).toContainText("Planning chapter 1 with Ilvar Thorne…");
+  // Close: the plan goes on, and the Story screen says so, with Cancel.
+  await lead.getByRole("button", { name: "Close" }).click();
+  await expect(lead).toHaveCount(0);
+  const next = root.locator(".of-story-next");
+  await expect(next.getByRole("status")).toContainText("Planning chapter 1 with Ilvar Thorne…");
+  await expect(next).toContainText("You can leave meanwhile");
+  await expect(next.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(root.getByRole("button", { name: "Choose who leads" })).toHaveCount(0);
+
+  // The app is closed mid-plan (the request is lost) and opened again while the server still plans.
+  plan = { kind: "chapter", target: ILVAR, number: 1, state: "planning" };
+  await page.goto("about:blank");
+  const again = await openStory(page);
+  const status = again.locator(".of-story-next").getByRole("status");
+  await expect(status).toContainText("Planning chapter 1 with Ilvar Thorne…");
+  await expect(again.getByRole("button", { name: "Choose who leads" })).toHaveCount(0);
+  expect(posts(stub, "/chapters/next"), "coming back asks for no second plan").toHaveLength(0);
+  // The plan lands: the story read every few seconds finds the chapter.
+  stub.answer({ method: "POST", path: `/api/otome-forge/runs/${RUN}/chapters/next`, body: { lead: ILVAR } });
+  plan = null;
+  await expect(again.getByText(CHAPTER.title).first()).toBeVisible({ timeout: 15_000 });
+  await expect(status).toHaveCount(0);
   // openStory's init scripts also run on about:blank, where localStorage is denied; the app itself throws nothing.
   expect(pageErrors.filter((message) => !message.includes("'localStorage' property"))).toEqual([]);
 });
@@ -1753,7 +1847,7 @@ test("Otome Hearth under reduced motion a story CG never holds the box while its
   await expect(root.locator('.of-dialogue .of-line > span[aria-hidden="true"]')).toHaveAttribute("data-done", "true");
 });
 
-// The maintainer's narration line, too long for the box.
+// A real narration line, too long for the box.
 const LONG_LINE =
   "Before you can move, he lifts the fox hood up over your left ear and presses the felt seam flat to the stone, the way you'd cap a pen. Then he draws the coat off your left shoulder and works the hoodie down after it. Air finds bare skin and raises gooseflesh to the elbow. Your bra strap sits right there in the lamplight, grey from two days' wear, and under it, across the collarbone, runs a raw red band where the rope sawed in, weeping at the edges. Heat climbs from your chest into your throat.";
 // Opens the long line's beat on a frozen clock, at Before you begin.
@@ -1828,8 +1922,8 @@ test("Otome Hearth a click held on a typing line still shows it whole", async ({
 });
 
 /**
- * The maintainer's iPhone: a box scrolled as its text changed shook and fell back short of the end. Here every scroll
- * of the box is undone once its text changes, which 0.7.1's box fails.
+ * On an iPhone, a box scrolled as its text changed shook and fell back short of the end. Here every scroll of the box
+ * is undone once its text changes, which the old box failed.
  */
 async function undoScrollsOnTextChange(root: Locator) {
   await line(root).evaluate((box) =>
@@ -2479,9 +2573,10 @@ for (const ended of [false, true]) {
     );
     const root = await openStory(page);
     if (ended) {
-      // Someone new is two calls: their bible, then the arc.
+      // Two calls: what the arc just ended changed in the cast (#2689), then the arc. Someone new is three: their
+      // bible first.
       await expect(root.getByRole("region", { name: "How does the story go on?" })).toContainText(
-        "1 model call to plan, 2 to meet someone new",
+        "2 model calls to plan, 3 to meet someone new",
       );
     } else {
       // The arc already covers chapter 1: planning it is the chapter's call alone.
@@ -2492,6 +2587,74 @@ for (const ended of [false, true]) {
     }
   });
 }
+
+test("Otome Hearth Story (#2591): an arc's ways on and End the Story show beside a side story still open", async ({
+  page,
+}) => {
+  const stub = createStoryStub();
+  await stubRoutes(page, {
+    ...stub,
+    // Every love interest at the last bond rank, as S/schemas/state.ts bondView sends him there: level 20 at the last
+    // stage, the ten bond stories played, a full meter and prestige not yet begun.
+    answer(call: Call) {
+      const reply = stub.answer(call);
+      if (call.path === `/api/otome-forge/runs/${RUN}`) {
+        for (const li of (reply.json as Json).view.lis as Json[]) {
+          Object.assign(li, {
+            level: 20,
+            stage: 6,
+            affectionProgress: { current: 600, required: 600 },
+            bond: { level: 20, name: "always", played: 10, next: null },
+            prestige: { unlocked: 0, points: 0, current: 0, required: 300 },
+          });
+        }
+      }
+      return reply;
+    },
+  });
+  // The arc's last main chapter is read (no main chapter is open), and a Wardrobe look's first-wear scene, opened from
+  // the Wardrobe and left unfinished, waits in Open stories: an item's own story, kind "story", keyed by its item, as
+  // S/story/chapters.ts storyView lists it in `chapters` and in `open` with the item's kind. Only a 5★ look has one, and
+  // it is a single scene (S/items/character-story.ts singleStoryChapter), not begun yet. Every love interest is at
+  // level 20 and no finale is planned, so the ending is offered (S/story/ending.ts endingView) beside the arc choice.
+  const side = {
+    key: "story-item-look-0001",
+    kind: "story",
+    title: "First wear: Lantern Coat",
+    li: ILVAR,
+    lead: ILVAR,
+    state: "in-progress",
+    beatsRead: 0,
+    nodes: 1,
+  };
+  await page.route(
+    (url) => url.pathname.endsWith(`/runs/${RUN}/story`),
+    (route) =>
+      route.fulfill({
+        json: {
+          chapters: [side],
+          open: [{ ...side, item: "his-look5" }],
+          routes: [],
+          repairs: [],
+          arc: { number: 1, kind: "story", label: "The drowned bell", from: 1, endsAt: 10, read: 10, done: true },
+          next: null,
+          arcChoice: { options: ["breathe", "continue", "newcomer"], castFull: false },
+          ending: { offered: true },
+        },
+      }),
+  );
+  const root = await openStory(page);
+  await expect(root.locator(".of-affection-level")).toHaveText(["Level 20", "Level 20"]);
+  await expect(root.getByRole("region", { name: "Open stories" })).toContainText("First wear: Lantern Coat");
+  const ways = root.getByRole("region", { name: "How does the story go on?" });
+  await expect(ways).toBeVisible();
+  await expect(ways.getByRole("button")).toHaveCount(3);
+  // The server plans the finale with a side story open (nextEndingStep waits only for a main chapter), so End the Story
+  // is there to press, not the hint to finish the chapter first.
+  const ending = root.getByRole("region", { name: "Your ending" });
+  await expect(ending.getByRole("button", { name: "End the Story" })).toBeVisible();
+  await expect(ending).not.toContainText("Finish the chapter you're reading first");
+});
 
 test("Otome Forge reader: a chapter with no title is named as untitled, never as loading or blank", async ({
   page,
@@ -2578,7 +2741,7 @@ test("Otome Hearth polls a free cut-out replacement while keeping its previous i
       (call) =>
         call.method === "POST" &&
         !call.path.endsWith("/index/opened") &&
-        // 0.22.7: the accent pick saves once (POST …/accent) and is not what this watches.
+        // The accent pick saves once (POST …/accent) and is not what this watches.
         !call.path.endsWith("/accent"),
     ),
   ).toHaveLength(0);
@@ -2649,7 +2812,7 @@ for (const outcome of ["ready", "uncut"] as const) {
         (call) =>
           call.method === "POST" &&
           !call.path.endsWith("/index/opened") &&
-          // 0.22.7: the accent pick saves once (POST …/accent) and is not what this watches.
+          // The accent pick saves once (POST …/accent) and is not what this watches.
           !call.path.endsWith("/accent"),
       );
     const opened = packagePosts();
@@ -2762,7 +2925,7 @@ test("Otome Hearth stands him in a first-wear scene's look, not the look he wear
       (call) =>
         call.method === "POST" &&
         !call.path.endsWith("/index/opened") &&
-        // 0.22.7: the accent pick saves once (POST …/accent) and is not what this watches.
+        // The accent pick saves once (POST …/accent) and is not what this watches.
         !call.path.endsWith("/accent"),
     ),
   ).toHaveLength(1);
@@ -2852,7 +3015,7 @@ test("Otome Hearth waits for a first-wear scene's look while it paints, with exp
   expect(sceneReads(), "the look in place, the scene's art is not read again").toBe(settled);
 });
 
-/** 0.20.0: a scene where a recurring side character speaks between Ilvar's lines, and the scene art that carries them. */
+/** A scene where a recurring side character speaks between Ilvar's lines, and the scene art that carries them. */
 function sideCharacterStub(side: () => Json, { sideSprites = true } = {}) {
   const stub = createStoryStub({
     done: true,
@@ -3567,8 +3730,8 @@ test("Otome Hearth a failed summary is never silent: every screen of the story s
   await page.screenshot({ path: testInfo.outputPath(`memory-banner-reader-${mobile ? "phone" : "desktop"}.png`) });
   await setReaderControlsExpanded(root, false);
 
-  // Retry: the banner goes at once and stays gone while the retry runs (the maintainer's, 2026-11-05), giving its
-  // focus to the screen's heading; only the status line says the summary is being tried again.
+  // Retry: the banner goes at once and stays gone while the retry runs, giving its focus to the screen's heading; only
+  // the status line says the summary is being tried again.
   await retry.click();
   await expect(banner).toHaveCount(0);
   await expect(root.locator(".of-reader-title")).toBeFocused();

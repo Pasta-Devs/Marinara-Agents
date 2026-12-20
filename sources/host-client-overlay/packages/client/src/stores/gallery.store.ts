@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's gallery store, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // Pinning an image from a package lightbox pins it in the Engine. The copy packages used to bundle kept its own pins
 // in "marinara-pinned-gallery-images" and wrote them over the Engine's; this file is stacked over that module, so
 // `useGalleryStore` is `__MARINARA_HOST__.stores.gallery`. On an Engine without it, pinning does nothing.

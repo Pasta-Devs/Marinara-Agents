@@ -8,9 +8,11 @@ on:
       - "artifacts/gacha-forge-*.zip"
       - "packages/gacha-forge/**"
       - "sources/forge-kit/**"
+      - "scripts/catalog-incomplete.mjs"
       - "scripts/install-package-browser-fixture.mjs"
       - "scripts/run-package-browser-tests.mjs"
       - "scripts/start-package-browser-servers.mjs"
+      - "tests/package-browser-warmup.ts"
       - "tests/package-gacha-forge-unit-art.e2e.ts"
       - "tests/package-gacha-forge-units.e2e.ts"
       - "tests/package-gacha-forge-signature-weapons.e2e.ts"
@@ -23,8 +25,8 @@ on:
       - "tests/package-gacha-forge-keep-playing.e2e.ts"
       - "tests/package-gacha-forge-audio.e2e.ts"
       - "tests/playwright.package.config.ts"
-      - "tests/playwright.gacha-forge.config.ts"
       - "tests/fixtures/gacha-forge-*.mjs"
+      - "tests/gacha-forge-story-portrait-dom.regression.mjs"
 
 concurrency:
   group: gacha-forge-browser-pr-${{ github.event.pull_request.number }}
@@ -47,7 +49,9 @@ jobs:
       - name: Checkout Marinara Agents
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Old commits hold every zip ever committed: fetch their history, and only the files this job reads.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Checkout Marinara Engine staging
@@ -65,7 +69,7 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -100,6 +104,13 @@ jobs:
           fi
           test "${#suites[@]}" -gt 0
           node scripts/run-package-browser-tests.mjs gacha-forge "${suites[@]}" --workers=2
+
+      # Pull Request Checks installs no browser, so the story portrait regression runs here, in one suite's job.
+      - name: Test story portraits in Chromium and WebKit
+        if: matrix.suite == 'core'
+        run: |
+          npx playwright install --with-deps webkit
+          node tests/gacha-forge-story-portrait-dom.regression.mjs
 
       - name: Upload Gacha Forge browser proof
         if: always()

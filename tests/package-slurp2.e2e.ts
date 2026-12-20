@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -106,6 +107,91 @@ test.describe("standalone Slurp package", () => {
         .getByRole("alert")
         .filter({ hasText: "Slurp could not be loaded." }),
     ).toContainText("Settings → Advanced → Admin Access");
+  });
+
+  test("background generation hours validate and persist", async ({ page }, testInfo) => {
+    const original = await (await getSlurpSettings(page)).json();
+    const settingsPath = "/api/slurp2/settings";
+    try {
+      expect(original.generationHours).toEqual({ enabled: false, ranges: [] });
+      const invalid = await page.request.patch(settingsPath, {
+        data: { generationHours: { enabled: true, ranges: [] } },
+      });
+      expect(invalid.status()).toBe(400);
+      expect(
+        (
+          await page.request.patch(settingsPath, {
+            data: { onboarding: "completed", generationHours: { enabled: false, ranges: [] } },
+          })
+        ).ok(),
+      ).toBe(true);
+      await page.addInitScript(() =>
+        localStorage.setItem(
+          "marinara:slurp2:package-ui",
+          JSON.stringify({
+            navigation: { mode: "creator-settings", section: "general" },
+            onboardingState: "completed",
+          }),
+        ),
+      );
+      await page.goto("/");
+      await openSlurp(page);
+      const errors = collectUnexpectedErrors(page);
+      const toggle = page.getByRole("switch", { name: "Background generation hours" });
+      const stage = page.getByRole("button", { name: "Use these hours" });
+      const add = page.getByRole("button", { name: "Add time range" });
+      await page.setViewportSize({ width: 390, height: 900 });
+      await page.getByText("Generation & prompts", { exact: true }).click();
+      await expect(page.getByRole("group", { name: "Range 1", exact: true })).toBeVisible();
+      await expect(page.getByRole("group", { name: "Range 2", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Remove range 1" })).toHaveCount(0);
+      await expect(stage).toBeDisabled();
+      await toggle.click();
+      await expect(stage).toBeEnabled();
+      await add.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath("slurp2-generation-hours-one-range-390.png") });
+      await add.click();
+      await expect(page.getByRole("group", { name: "Range 2", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Remove range 2" }).click();
+      await expect(page.getByRole("group", { name: "Range 2", exact: true })).toHaveCount(0);
+      for (let index = 0; index < 4; index++) await add.click();
+      for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(add).toHaveCount(0);
+        const first = page.getByRole("group", { name: "Range 1", exact: true });
+        await first.getByLabel("End").fill("22:00");
+        await expect(stage).toBeDisabled();
+        await first.getByLabel("End").fill("06:00");
+        await expect(stage).toBeEnabled();
+        await expect(page.getByText(/Engine time zone:/u)).toBeVisible();
+        await toggle.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: testInfo.outputPath(`slurp2-generation-hours-${width}.png`) });
+      }
+      await stage.click();
+      await page.getByRole("button", { name: "Apply changes", exact: true }).click();
+      await expect
+        .poll(async () => (await (await page.request.get(settingsPath)).json()).generationHours)
+        .toEqual({ enabled: true, ranges: Array.from({ length: 5 }, () => ({ start: "22:00", end: "06:00" })) });
+      await page.reload();
+      await openSlurp(page);
+      if (!(await toggle.isVisible())) await page.getByText("Generation & prompts", { exact: true }).click();
+      await expect(toggle).toBeChecked();
+      await expect(page.getByRole("group", { name: "Range 5", exact: true })).toBeVisible();
+      await page.getByRole("group", { name: "Range 1", exact: true }).getByLabel("End").fill("22:00");
+      await expect(stage).toBeDisabled();
+      await toggle.click();
+      await expect(stage).toBeEnabled();
+      await stage.click();
+      await page.getByRole("button", { name: "Apply changes", exact: true }).click();
+      await expect
+        .poll(async () => (await (await page.request.get(settingsPath)).json()).generationHours)
+        .toEqual({ enabled: false, ranges: Array.from({ length: 5 }, () => ({ start: "22:00", end: "06:00" })) });
+      expect(errors).toEqual([]);
+    } finally {
+      await page.request.patch(settingsPath, {
+        data: { onboarding: original.onboarding, generationHours: original.generationHours },
+      });
+    }
   });
 
   test("image context choices persist after Apply changes", async ({ page }, testInfo) => {
@@ -218,7 +304,7 @@ test.describe("standalone Slurp package", () => {
           .getByRole("button", { name: "Basic", exact: true })
           .click();
       }
-      // Posting is Basic's "How busy" page now (configurator slice 1).
+      // Posting is Basic's "How busy" page now.
       await page.getByRole("button", { name: "More for How busy", exact: true }).click();
       await page.getByRole("button", { name: "Generate posts", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Generate posts", exact: true });
@@ -535,7 +621,12 @@ test.describe("standalone Slurp package", () => {
     const suffix = Date.now();
     const personaName = `Slurp viewer ${suffix}`;
     const personaResponse = await page.request.post("/api/characters/personas", {
-      data: { name: personaName },
+      data: {
+        name: personaName,
+        wardrobe: {
+          items: [{ id: "red-coat", name: "Red coat", mode: "outfit", prose: "Wool coat", default: true }],
+        },
+      },
     });
     expect(personaResponse.ok()).toBe(true);
     const persona = (await personaResponse.json()) as { id: string };
@@ -586,9 +677,16 @@ test.describe("standalone Slurp package", () => {
           },
         },
       });
-      expect(personaStageProfileResponse.ok()).toBe(true);
+      expect(personaStageProfileResponse.ok(), await personaStageProfileResponse.text()).toBe(true);
       const personaStageProfile = (await personaStageProfileResponse.json()) as { id: string };
       personaStageProfileId = personaStageProfile.id;
+
+      const personaWardrobe = await page.request.get(`/api/slurp2/slurp/accounts/${personaStageProfileId}/wardrobe`);
+      expect(personaWardrobe.ok(), await personaWardrobe.text()).toBeTruthy();
+      expect(await personaWardrobe.json()).toMatchObject({
+        owner: { kind: "persona", entityId: persona.id },
+        engineLooks: [{ name: "Red coat" }],
+      });
 
       for (const [name, isDefault] of [
         [`Slurp image default ${suffix}`, true],
@@ -703,7 +801,14 @@ test.describe("standalone Slurp package", () => {
       await creatorSettings.getByRole("tab", { name: "Posting", exact: true }).click();
       const imageConnectionSelect = creatorSettings.getByRole("combobox", { name: /^Image connection/u });
       await expect(imageConnectionSelect).toBeEnabled({ timeout: 30_000 });
-      await imageConnectionSelect.selectOption(imageConnectionIds[1]);
+      // The Engine's Select: the field opens a picker window named after it, with one row per option.
+      await imageConnectionSelect.click();
+      const imageConnectionPicker = page.getByRole("dialog", { name: "Image connection", exact: true });
+      await imageConnectionPicker
+        .locator("[data-pick-row]")
+        .filter({ has: page.getByText(`Slurp image alternate ${suffix}`, { exact: true }) })
+        .click();
+      await expect(imageConnectionPicker).toHaveCount(0);
       await expect
         .poll(async () => {
           const response = await page.request.get("/api/slurp2/slurp/image-connections");
@@ -835,6 +940,7 @@ test("edits all messaging Details inline and persists overrides", async ({ page 
       threadState: { emotionalTrust: 60 },
       score: 25,
       spentCoins: 123,
+      imageMode: "friendly",
       availability: {
         online: true,
         minutesUntilOnline: 0,
@@ -880,7 +986,12 @@ test("edits all messaging Details inline and persists overrides", async ({ page 
   await expect(page.getByRole("combobox", { name: "Emotion", exact: true })).toHaveValue("playful");
   for (const title of ["Rapport breakdown", "Context", "Exact values"])
     await page.locator("summary").filter({ hasText: title }).click();
-  await page.getByRole("combobox", { name: "Pictures", exact: true }).selectOption("none");
+  const pictures = page.getByRole("combobox", { name: "Pictures", exact: true });
+  await expect(pictures).toHaveValue("friendly");
+  await pictures.selectOption("none");
+  // Saving any field disables the sliders. Wait for the saved choice before sending keys to Spent.
+  await expect(pictures).toHaveValue("none");
+  await expect(pictures).toBeEnabled();
   const spent = page.getByRole("slider", { name: "Spent", exact: true }).first();
   await spent.fill("999");
   await spent.press("ArrowRight");
@@ -992,4 +1103,188 @@ test("update sheet restores G and the alpha message", async ({ page }, testInfo)
   await sheet.getByRole("button", { name: "Got it", exact: true }).click();
   await expect(sheet).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test("uses a live Engine wardrobe alongside Slurp looks", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The server behavior is shared with mobile.");
+  const suffix = Date.now();
+  const outfit = { id: "raincoat", name: "Raincoat", mode: "outfit", prose: "Yellow raincoat", default: true };
+  const form = { id: "silver", name: "Silver form", mode: "transformation", prose: "Silver skin and white hair" };
+  const created = await page.request.post("/api/characters", {
+    data: { data: { name: `Wardrobe test ${suffix}`, extensions: { wardrobe: { items: [outfit] } } } },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id: cardId } = await created.json();
+  await getSlurpSettings(page);
+  const createdPage = await page.request.post(`/api/slurp2/accounts/${cardId}/noodler`, {
+    data: {
+      stageProfile: {
+        displayName: "Wardrobe test Creator",
+        handle: `wardrobe_test_${suffix}`,
+        disclosureMode: "open",
+        bio: "A photographer.",
+        appearance: "Short brown hair and warm brown eyes.",
+        stagePersonality: "Friendly.",
+        gender: "other",
+        tags: ["art", "gaming", "cosplay"],
+      },
+    },
+  });
+  expect(createdPage.ok(), await createdPage.text()).toBeTruthy();
+  const { id: creatorId } = await createdPage.json();
+  const url = `/api/slurp2/slurp/accounts/${creatorId}/wardrobe`;
+  const manual = await page.request.post(url, {
+    data: { name: "Jacket", summary: "Black jacket", description: "Black denim jacket" },
+  });
+  expect(manual.ok(), await manual.text()).toBeTruthy();
+  const wardrobe = await (await page.request.get(url)).json();
+  expect(wardrobe.looks).toMatchObject([{ name: "Jacket" }]);
+  expect(wardrobe.engineLooks).toMatchObject([
+    { id: expect.stringMatching(/^engine:/u), description: "Yellow raincoat" },
+  ]);
+
+  const updated = await page.request.patch(`/api/characters/${cardId}`, {
+    data: { data: { extensions: { wardrobe: { items: [{ ...outfit, prose: "Blue raincoat" }, form] } } } },
+  });
+  expect(updated.ok(), await updated.text()).toBeTruthy();
+  const fresh = await (await page.request.get(url)).json();
+  expect(fresh.engineLooks).toMatchObject([{ id: wardrobe.engineLooks[0].id, description: "Blue raincoat" }]);
+
+  const chat = await page.request.post("/api/chats", {
+    data: { name: "Wardrobe roleplay", mode: "roleplay", characterIds: [cardId] },
+  });
+  expect(chat.ok(), await chat.text()).toBeTruthy();
+  const { id: chatId } = await chat.json();
+  expect((await page.request.put(`${url}/chat`, { data: { chatId: "unrelated" } })).status()).toBe(400);
+  const saved = await page.request.put(`${url}/chat`, { data: { chatId } });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  expect(await (await page.request.get(url)).json()).toMatchObject({ chatId, chatAvailable: true });
+  const viewer = await page.request.post("/api/characters/personas", { data: { name: "Wardrobe test viewer" } });
+  expect(viewer.ok(), await viewer.text()).toBeTruthy();
+  await page.addInitScript(
+    (viewerPersonaId) => {
+      localStorage.setItem(
+        "marinara:slurp2:package-ui",
+        JSON.stringify({
+          navigation: { mode: "creator-settings", section: "creators" },
+          viewerPersonaId,
+          onboardingState: "completed",
+        }),
+      );
+    },
+    (await viewer.json()).id,
+  );
+  await page.goto("/");
+  await openSlurp(page);
+  await page
+    .getByRole("button", { name: /Wardrobe test Creator @/u })
+    .filter({ visible: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Wardrobe test Creator's settings" });
+  await dialog.getByRole("tab", { name: "Profile", exact: true }).click();
+  const chatPicker = dialog.getByRole("combobox", { name: "Follow a chat’s wardrobe" });
+  // The Engine's Select keeps the picked value on its field.
+  await expect(chatPicker).toHaveAttribute("data-value", chatId);
+  await expect(dialog.getByText("Raincoat", { exact: true })).toBeVisible();
+  await chatPicker.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("slurp2-engine-wardrobe.png") });
+
+  const captions: string[] = [];
+  const pictures: string[] = [];
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2n0AAAAASUVORK5CYII=";
+  const provider = createServer(async (req, res) => {
+    res.setHeader("content-type", "application/json");
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    if (req.url === "/v1/chat/completions") {
+      captions.push(raw);
+      const content = JSON.stringify({
+        title: "Rainy day",
+        content: "A walk in the rain.",
+        imagePrompt: "A photographer walking down a rainy street.",
+      });
+      res.end(
+        JSON.stringify({
+          id: "wardrobe-proof",
+          object: "chat.completion",
+          choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+        }),
+      );
+    } else if (req.url === "/sdapi/v1/txt2img") {
+      pictures.push(JSON.parse(raw).prompt);
+      res.end(JSON.stringify({ images: [png] }));
+    } else {
+      res.writeHead(404).end("{}");
+    }
+  });
+  await new Promise<void>((listen) => provider.listen(0, "127.0.0.1", listen));
+  const address = provider.address();
+  if (!address || typeof address === "string") throw new Error("Missing test provider address");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+  try {
+    const text = await page.request.post("/api/connections", {
+      data: {
+        name: "Wardrobe test writer",
+        provider: "custom",
+        baseUrl: `${baseUrl}/v1`,
+        model: "fixture",
+        apiKey: "fixture",
+      },
+    });
+    expect(text.ok(), await text.text()).toBeTruthy();
+    const image = await page.request.post("/api/connections", {
+      data: {
+        name: "Wardrobe test painter",
+        provider: "image_generation",
+        defaultForAgents: true,
+        baseUrl,
+        model: "automatic1111",
+        imageGenerationSource: "automatic1111",
+      },
+    });
+    expect(image.ok(), await image.text()).toBeTruthy();
+    const settings = await page.request.patch("/api/slurp2/settings", {
+      data: { generationConnectionId: (await text.json()).id, enableImageInterpretation: false },
+    });
+    expect(settings.ok(), await settings.text()).toBeTruthy();
+    const draftUrl = "/api/slurp2/slurp/actions/draft-post";
+    const draft = await page.request.post(draftUrl, { data: { accountId: creatorId, idea: "A walk in the rain." } });
+    expect(draft.ok(), await draft.text()).toBeTruthy();
+    const generated = await draft.json();
+    expect(generated.imageError).toBeNull();
+    expect(generated.image).toBeTruthy();
+    expect(captions.at(-1)).toContain("Blue raincoat");
+    expect(pictures.at(-1)).toContain("Blue raincoat");
+
+    const guided = await page.request.post(draftUrl, {
+      data: { accountId: creatorId, idea: "A walk in the city.", lookId: wardrobe.looks[0].id },
+    });
+    expect(guided.ok(), await guided.text()).toBeTruthy();
+    expect((await guided.json()).imageError).toBeNull();
+    expect(pictures.at(-1)).toContain("Black denim jacket");
+
+    const chatPick = await page.request.patch(`/api/chats/${chatId}/metadata`, {
+      data: { wardrobe: { [`character:${cardId}`]: { outfitOff: true, formId: form.id } } },
+    });
+    expect(chatPick.ok(), await chatPick.text()).toBeTruthy();
+    const transformed = await page.request.post(draftUrl, { data: { accountId: creatorId, idea: "A walk at night." } });
+    expect(transformed.ok(), await transformed.text()).toBeTruthy();
+    expect((await transformed.json()).imageError).toBeNull();
+    expect(pictures.at(-1)).toContain("Silver skin and white hair");
+    expect(pictures.at(-1)).not.toContain("Blue raincoat");
+    expect(pictures.at(-1)).not.toContain("Black denim jacket");
+
+    const missingLook = await page.request.post(draftUrl, {
+      data: { accountId: creatorId, idea: "A walk at night.", lookId: "engine:deleted" },
+    });
+    expect(missingLook.status()).toBe(400);
+    expect(await missingLook.text()).toContain("Choose another look");
+  } finally {
+    provider.closeAllConnections();
+    await new Promise<void>((resolve) => provider.close(() => resolve()));
+  }
+
+  const removed = await page.request.delete(`/api/chats/${chatId}`);
+  expect(removed.ok(), await removed.text()).toBeTruthy();
+  expect(await (await page.request.get(url)).json()).toMatchObject({ chatId, chatAvailable: false });
 });

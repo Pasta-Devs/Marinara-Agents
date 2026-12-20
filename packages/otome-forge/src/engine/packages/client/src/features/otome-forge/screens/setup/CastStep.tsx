@@ -1,7 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge setup, step 3: the cast. Two to five love interests of any gender, from the player's Engine cards (the
-// card stays canon) or from six original archetypes, each with the pronouns the player chooses.
-// ──────────────────────────────────────────────
+// Otome Hearth setup, step 4: the cast. Two to five love interests of any gender, from the player's Engine cards (the
+// card stays canon) or from six original archetypes, each with the pronouns the player chooses. #2925: with a Bibles
+// file imported, its love interests come first, with their bibles and portraits, and any taken out can be put back.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -22,7 +21,17 @@ import { RetryNotice } from "../../components/RetryNotice";
 import { pickerMatches, useCharacterOptions, type PickerItem } from "../../hooks/use-engine-resources";
 import { nameAccent } from "../../lib/accent";
 import { ARCHETYPE_IDS, type ArchetypeId } from "../../shared/archetypes";
-import { LI_NAME_MAX, LIS_MAX, LIS_MIN, NOTES_MAX, newLiKey, type DraftLi, type SetupDraft } from "./draft";
+import {
+  LI_NAME_MAX,
+  LIS_MAX,
+  LIS_MIN,
+  NOTES_MAX,
+  importedLi,
+  newLiKey,
+  pronounChoiceOf,
+  type DraftLi,
+  type SetupDraft,
+} from "./draft";
 import { PronounPicker, Section, TextField } from "./parts";
 
 interface CastStepProps {
@@ -68,10 +77,13 @@ const SEARCH_FROM = 10;
 
 function CastMember({
   li,
+  portrait,
   onChange,
   onRemove,
 }: {
   li: DraftLi;
+  /** #2925: the portrait an imported love interest brings. */
+  portrait?: string;
   onChange: (li: DraftLi) => void;
   onRemove: () => void;
 }) {
@@ -83,16 +95,18 @@ function CastMember({
       <div className="of-member-head">
         <Avatar
           name={shownName}
-          url={li.source === "card" ? li.avatarUrl : null}
+          url={li.source === "card" ? li.avatarUrl : (portrait ?? null)}
           accent={nameAccent(shownName)}
           size={46}
         />
         <div className="of-member-title">
           <span className="of-member-name">{shownName}</span>
           <span className="of-member-source">
-            {li.source === "card"
-              ? t("ui.otomeForge.setup.fromCard")
-              : t("ui.otomeForge.setup.fromArchetype", { archetype: archetype ? t(archetype.nameKey) : "" })}
+            {li.source === "bible"
+              ? t("ui.otomeForge.setup.fromBibles")
+              : li.source === "card"
+                ? t("ui.otomeForge.setup.fromCard")
+                : t("ui.otomeForge.setup.fromArchetype", { archetype: archetype ? t(archetype.nameKey) : "" })}
           </span>
         </div>
         <button
@@ -131,6 +145,51 @@ function CastMember({
         onChange={(pronouns) => onChange({ ...li, pronouns })}
       />
     </li>
+  );
+}
+
+/** #2925: the imported Bibles file's love interests, each put into the cast or taken out by a tap, as cards are. */
+function BiblesPicker({
+  file,
+  chosen,
+  full,
+  onToggle,
+}: {
+  file: NonNullable<SetupDraft["imported"]>;
+  chosen: ReadonlySet<number>;
+  full: boolean;
+  onToggle: (index: number) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <ul className="of-tiles" aria-label={t("ui.otomeForge.setup.biblesLegend")}>
+      {file.lis.map((li, index) => {
+        const picked = chosen.has(index);
+        return (
+          <li key={index}>
+            <button
+              type="button"
+              className="of-tile of-glass"
+              data-checked={picked}
+              aria-pressed={picked}
+              aria-disabled={!picked && full}
+              title={li.name}
+              onClick={() => {
+                if (picked || !full) onToggle(index);
+              }}
+            >
+              <Avatar name={li.name} url={li.portrait ?? null} accent={nameAccent(li.name)} />
+              <span className="of-tile-name">{li.name}</span>
+              {picked ? (
+                <span className="of-tile-check" aria-hidden="true">
+                  <Check size={12} strokeWidth={3} />
+                </span>
+              ) : null}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -241,6 +300,30 @@ export function CastStep({ draft, update }: CastStepProps) {
             ],
     );
 
+  const imported = draft.imported;
+  const chosenFiled = new Set(lis.flatMap((li) => (li.source === "bible" && li.index !== undefined ? [li.index] : [])));
+  const toggleFiled = (index: number) =>
+    setLis((current) =>
+      current.some((li) => li.source === "bible" && li.index === index)
+        ? current.filter((li) => !(li.source === "bible" && li.index === index))
+        : current.length >= LIS_MAX || !imported?.lis[index]
+          ? current
+          : [
+              ...current,
+              {
+                key: newLiKey(),
+                source: "bible",
+                index,
+                cardId: "",
+                archetype: "",
+                name: imported.lis[index].name,
+                avatarUrl: null,
+                notes: "",
+                pronouns: pronounChoiceOf(imported.lis[index].pronouns),
+              },
+            ],
+    );
+
   const addArchetype = (archetype: ArchetypeId) =>
     setLis((current) =>
       current.length >= LIS_MAX
@@ -273,6 +356,7 @@ export function CastStep({ draft, update }: CastStepProps) {
               <CastMember
                 key={li.key}
                 li={li}
+                portrait={importedLi(draft, li)?.portrait}
                 onChange={(next) => setLis((current) => current.map((other) => (other.key === li.key ? next : other)))}
                 onRemove={() => setLis((current) => current.filter((other) => other.key !== li.key))}
               />
@@ -286,6 +370,12 @@ export function CastStep({ draft, update }: CastStepProps) {
         )}
         {full ? <p className="of-hint">{t("ui.otomeForge.setup.castFull", { max: LIS_MAX })}</p> : null}
       </Section>
+      {imported ? (
+        <Section title={t("ui.otomeForge.setup.biblesLegend")} hint={t("ui.otomeForge.setup.biblesHint")}>
+          <BiblesPicker file={imported} chosen={chosenFiled} full={full} onToggle={toggleFiled} />
+          <p className="of-hint">{t("ui.otomeForge.setup.biblesProgressHint")}</p>
+        </Section>
+      ) : null}
       <Section title={t("ui.otomeForge.setup.cardsLegend")} hint={t("ui.otomeForge.setup.cardsHint")}>
         <CardPicker chosen={chosenCards} full={full} onToggle={toggleCard} />
       </Section>

@@ -1,6 +1,6 @@
 import { SlpEmptyState, SlpErrorState, SlpSkeleton } from "../../modules/chrome/SlpStateKit";
 import { SlpBalanceChip } from "../../modules/chrome/SlpShell";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { ChevronLeft, Search } from "lucide-react";
 import { useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useReducedMotion } from "framer-motion";
 import { LoadMoreFeedButton, SLP_CREATOR_FEED_WINDOW_SIZE } from "./SlpHomeHelpers";
@@ -8,13 +8,13 @@ import {
   HIDE_ON_SCROLL_CLASS,
   SLP_BAR_GLASS_CLASS,
   SLP_PAGE_SCROLL_CLASS,
-  SLP_SEARCH_FIELD_CLASS,
   SLP_TYPE,
 } from "../../base/chrome/SlpChrome";
 import { SlpCreatorAvatar, SlurpCreatorProfileCard } from "../../modules/creator/SlpCreatorProfileCard";
 import { SlpTrendingRow } from "../../features/discovery/SlpTrendingRow";
 import { SlurpDiscoverToolbar } from "../../features/discovery/SlpDiscoverToolbar";
 import { cn } from "../../../lib/utils";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { SLP_CARD_STACK_CLASS } from "../../modules/post/SlpPostHelpers";
 import type { useTranslation } from "react-i18next";
 import type { SlurpWallet } from "../../features/economy/slp-economy-contract";
@@ -77,7 +77,11 @@ function FeaturedCarousel({
   };
   const title = localizeUi("ui.slurp.discover.featured", { defaultValue: "Featured" });
   return (
-    <section aria-roledescription="carousel" aria-labelledby="slurp-discover-featured" className="pb-2 pt-3">
+    <section
+      aria-roledescription={localizeUi("ui.slurp.discover.carousel", { defaultValue: "carousel" })}
+      aria-labelledby="slurp-discover-featured"
+      className="pb-2 pt-3"
+    >
       <SectionHeading id="slurp-discover-featured" title={title} />
       <div
         ref={trackRef}
@@ -88,7 +92,7 @@ function FeaturedCarousel({
           <div
             key={creator.profile.id}
             role="group"
-            aria-roledescription="slide"
+            aria-roledescription={localizeUi("ui.slurp.discover.slide", { defaultValue: "slide" })}
             aria-label={localizeUi("ui.slurp.discover.slideOf", {
               index: index + 1,
               total: creators.length,
@@ -364,36 +368,14 @@ export function SlpHubDiscover({
           >
             <ChevronLeft size={22} />
           </button>
-          <label className="relative min-w-0 flex-1">
-            <Search
-              size={16}
-              aria-hidden="true"
-              className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[var(--slurp-muted)]"
-            />
-            <span className="sr-only">{searchLabel}</span>
-            <input
-              ref={discoveryInputRef}
-              type="search"
-              value={search}
-              onChange={(event) => onSearchChange(event.target.value)}
-              placeholder={searchLabel}
-              // B11: one clear button. The browser's own search cancel glyph is hidden; ours is 44 px.
-              className={cn(SLP_SEARCH_FIELD_CLASS, search && "pe-11", "[&::-webkit-search-cancel-button]:hidden")}
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => {
-                  onSearchChange("");
-                  discoveryInputRef.current?.focus();
-                }}
-                className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center rounded-full text-[var(--slurp-muted)] hover:text-[var(--slurp-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)]"
-                aria-label={localizeUi("ui.noodle.noodlehome.clearSearch")}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            )}
-          </label>
+          <SearchInput
+            inputRef={discoveryInputRef}
+            value={search}
+            onChange={onSearchChange}
+            label={searchLabel}
+            placeholder={searchLabel}
+            className="flex-1"
+          />
           <SlpBalanceChip />
         </div>
         {!searchTerm && !isLoading && !isError && (

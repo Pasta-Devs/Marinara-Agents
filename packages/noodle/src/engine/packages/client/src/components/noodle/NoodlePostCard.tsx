@@ -45,6 +45,11 @@ import {
   type NoodlePostImageCrop,
   type NoodleTextMention,
 } from "@marinara-engine/shared";
+import {
+  isMarkdownBlockStart as isNoodleMarkdownBlockStart,
+  isMarkdownWordChar,
+  readMarkdownLabel as readNoodleMarkdownLabel,
+} from "@social-kit/markdown-syntax";
 import { cn } from "../../lib/utils";
 import { renderInlineWithCustomEmojis } from "../../lib/custom-emoji-render";
 import {
@@ -62,8 +67,6 @@ import { PostImageCropEditor, PostImageFrame } from "./PostImageCropEditor";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 
-export const fieldClass =
-  "mari-chrome-field h-9 w-full min-w-0 rounded-md border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--noodle-accent)]";
 export const textareaClass =
   "mari-chrome-field min-h-24 w-full min-w-0 resize-y rounded-md border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] p-3 text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--noodle-accent)]";
 export const labelClass =
@@ -346,10 +349,6 @@ function renderNoodleMarkdown(content: string, context: NoodleMarkdownContext): 
   return parts;
 }
 
-function isNoodleMarkdownBlockStart(line: string) {
-  return /^(?: {0,3}(?:#{1,6}\s+|>|`{3,}|~{3,}|(?:(?:\d+)[.)]|[-+*])\s+))/.test(line);
-}
-
 function renderNoodleInlineMarkdown(
   text: string,
   context: NoodleMarkdownContext,
@@ -459,29 +458,6 @@ function renderNoodleInlineMarkdown(
 
   flushPlain();
   return parts;
-}
-
-function isMarkdownWordChar(ch: string): boolean {
-  return /[\p{L}\p{N}]/u.test(ch);
-}
-
-function readNoodleMarkdownLabel(text: string, start: number, image: boolean): { label: string; end: number } | null {
-  const labelStart = start + (image ? 2 : 1);
-  if (image ? !text.startsWith("![", start) : text[start] !== "[") return null;
-  let labelEnd = labelStart;
-  while (labelEnd < text.length && text[labelEnd] !== "]") labelEnd += 1;
-  if (labelEnd >= text.length || text[labelEnd + 1] !== "(") return null;
-
-  let destinationEnd = labelEnd + 2;
-  let depth = 1;
-  while (destinationEnd < text.length && depth > 0) {
-    if (text[destinationEnd] === "\\") destinationEnd += 1;
-    else if (text[destinationEnd] === "(") depth += 1;
-    else if (text[destinationEnd] === ")") depth -= 1;
-    destinationEnd += 1;
-  }
-  if (depth !== 0) return null;
-  return { label: text.slice(labelStart, labelEnd), end: destinationEnd };
 }
 
 function renderNoodleMentionText(text: string, context: NoodleMarkdownContext, keyPrefix: string): React.ReactNode[] {
@@ -831,44 +807,6 @@ export function NoodleAnchoredPopover({
   );
 }
 
-export function NoodleToolPopover({
-  title,
-  onClose,
-  children,
-  wide,
-  anchorRef,
-  modalOwned,
-}: {
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-  wide?: boolean;
-  anchorRef: React.RefObject<HTMLElement | null>;
-  modalOwned?: boolean;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  return (
-    <NoodleAnchoredPopover anchorRef={anchorRef} wide={wide} modalOwned={modalOwned}>
-      <div className="marinara-chat-popover flex h-[22rem] max-h-[60vh] flex-col overflow-hidden rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] text-[var(--foreground)] shadow-2xl shadow-black/35">
-        <div className="flex shrink-0 items-center gap-1 border-b border-foreground/10 px-2 py-1.5">
-          <span className="flex-1 rounded-md bg-foreground/10 px-2 py-1 text-center text-xs font-medium text-foreground/80 ring-1 ring-foreground/15">
-            {title}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--noodle-accent)] transition-colors hover:bg-foreground/10"
-            title={localizeUi("capabilities.actions.close")}
-          >
-            <X size={14} />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
-      </div>
-    </NoodleAnchoredPopover>
-  );
-}
-
 /**
  * Reply image attach/upload/lightbox. Hosts that persist reply images pass this; hosts that
  * do not persist reply media, omit it. The card then hides the attach-image tool, upload, GIF tab, and
@@ -1188,44 +1126,6 @@ export interface NoodlePostCardCtx {
   autoTranslate?: boolean;
 }
 
-interface NoodlePostCardControllerOptions {
-  postManagement: boolean;
-  personaAccount: NoodleAccount | null;
-  savePost: (
-    post: NoodlePostCardModel,
-    input: {
-      title: string | null;
-      content: string;
-      image: NoodlePostImageUpdate | null;
-      poll?: NoodlePollInput | null;
-    },
-  ) => Promise<void>;
-  deletePost: (post: NoodlePostCardModel) => void;
-  reactToPost: (post: NoodlePostCardModel, type: "like" | "repost", active?: boolean) => void;
-  reactToReply: (post: NoodlePostCardModel, target: NoodleInteraction, active: boolean) => void;
-  submitReply: (
-    post: NoodlePostCardModel,
-    input: {
-      content: string;
-      parentInteractionId: string | null;
-    },
-  ) => Promise<void>;
-  reactionPendingFor: (postId: string, type: "like" | "repost", parentInteractionId?: string | null) => boolean;
-  createInteractionPendingFor: (
-    postId: string,
-    type: NoodleInteractionType,
-    parentInteractionId?: string | null,
-  ) => boolean;
-  updatePostPending: boolean;
-  allowPollOnlyEdits?: boolean;
-  voteInPoll?: (post: NoodlePostCardModel, optionId: string, selectedOptionId: string | null) => void;
-  deduplicatePollBody?: boolean;
-  imageFit?: "cover" | "contain";
-  imageEditing?: {
-    loadPostImage: (post: NoodlePostCardModel) => Promise<File | string>;
-  };
-}
-
 export function useNoodlePostImageEditor(loadPostImage?: (post: NoodlePostCardModel) => Promise<File | string>) {
   const [update, setUpdate] = useState<NoodlePostImageUpdate | null>(null);
   const [cropSource, setCropSource] = useState<NoodlePostImageCropSource | null>(null);
@@ -1322,155 +1222,6 @@ export function useNoodlePostImageEditor(loadPostImage?: (post: NoodlePostCardMo
         }
       : undefined,
   };
-}
-
-export function useNoodlePostCardController(options: NoodlePostCardControllerOptions) {
-  const [postMenuId, setPostMenuId] = useState<string | null>(null);
-  const [imageLightbox, setImageLightbox] = useState<ChatImage | null>(null);
-  const [editingPostId, setEditingPostId] = useState<string | null>(null);
-  const [editingPostContent, setEditingPostContent] = useState("");
-  const [editingPostPoll, setEditingPostPoll] = useState<NoodlePollInput | null>(null);
-  const [replyPostId, setReplyPostId] = useState<string | null>(null);
-  const [replyParentInteractionId, setReplyParentInteractionId] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState("");
-  const [replyHasText, setReplyHasText] = useState(false);
-  // Defaults on: an unanswered comment is the dull case, so opting out is the deliberate act.
-  const [activeReplyComposerTool, setActiveReplyComposerTool] = useState<ReplyComposerTool | null>(null);
-  const [mediaPickerTab, setMediaPickerTab] = useState<ConversationMediaPickerTabId>("emoji");
-  const replyComposerRef = useRef<HTMLTextAreaElement | null>(null);
-  const replyValueRef = useRef("");
-  const replyMediaToolRef = useRef<HTMLDivElement | null>(null);
-  const imageEditor = useNoodlePostImageEditor(options.imageEditing?.loadPostImage);
-
-  const clearReplyComposer = () => {
-    setReplyPostId(null);
-    setReplyParentInteractionId(null);
-    setReplyText("");
-    replyValueRef.current = "";
-    setReplyHasText(false);
-    setActiveReplyComposerTool(null);
-    if (replyComposerRef.current) replyComposerRef.current.value = "";
-  };
-  const cancelEditingPost = () => {
-    setEditingPostId(null);
-    setEditingPostContent("");
-    setEditingPostPoll(null);
-    imageEditor.reset();
-  };
-  const reset = () => {
-    clearReplyComposer();
-    setPostMenuId(null);
-    cancelEditingPost();
-  };
-  const openReplyComposer = (postId: string, parentInteractionId: string | null = null) => {
-    clearReplyComposer();
-    setReplyPostId(postId);
-    setReplyParentInteractionId(parentInteractionId);
-  };
-  const handleReplyChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
-    replyValueRef.current = event.target.value;
-    setReplyHasText(event.target.value.trim().length > 0);
-  };
-  const appendToReply = (text: string) => {
-    const next = replyValueRef.current + text;
-    replyValueRef.current = next;
-    setReplyText(next);
-    setReplyHasText(next.trim().length > 0);
-    if (replyComposerRef.current) replyComposerRef.current.value = next;
-  };
-  const startEditingPost = (post: NoodlePostCardModel) => {
-    setPostMenuId(null);
-    setEditingPostId(post.id);
-    setEditingPostContent(post.content);
-    const poll = readNoodlePollFromMetadata(post.metadata);
-    setEditingPostPoll(
-      poll
-        ? {
-            question: poll.question,
-            options: poll.options.map((option) => option.label),
-          }
-        : null,
-    );
-    imageEditor.reset();
-  };
-  const saveEditedPost = (post: NoodlePostCardModel) => {
-    const content = editingPostContent.trim();
-    const existingPoll = readNoodlePollFromMetadata(post.metadata);
-    const validPoll = existingPoll ? noodlePollInputSchema.safeParse(editingPostPoll).success : false;
-    if (!content && !(options.allowPollOnlyEdits && validPoll)) return;
-    void options
-      .savePost(post, {
-        title: null,
-        content,
-        image: imageEditor.update,
-        ...(existingPoll && { poll: editingPostPoll }),
-      })
-      .then(cancelEditingPost)
-      .catch(() => {});
-  };
-  const submitReply = (post: NoodlePostCardModel) => {
-    const content = replyValueRef.current.trim();
-    if (!content) return;
-    void options
-      .submitReply(post, {
-        content,
-        parentInteractionId: replyParentInteractionId,
-      })
-      .then(clearReplyComposer)
-      .catch(() => {});
-  };
-  const deletePost = (post: NoodlePostCardModel) => {
-    setPostMenuId(null);
-    options.deletePost(post);
-  };
-
-  const ctx: NoodlePostCardCtx = {
-    setImageLightbox,
-    personaAccount: options.personaAccount,
-    postManagement: options.postManagement,
-    postMenuId,
-    setPostMenuId,
-    editingPostId,
-    editingPostContent,
-    setEditingPostContent,
-    replyPostId,
-    replyParentInteractionId,
-    replyText,
-    replyHasText,
-    setReplyText,
-    activeReplyComposerTool,
-    setActiveReplyComposerTool,
-    highlightedInteractionId: null,
-    mediaPickerTab,
-    setMediaPickerTab,
-    replyComposerRef,
-    replyValueRef,
-    replyMediaToolRef,
-    startEditingPost,
-    deleteNoodlePost: deletePost,
-    cancelEditingPost,
-    saveEditedPost,
-    reactToPost: options.reactToPost,
-    reactToReply: options.reactToReply,
-    openReplyComposer,
-    handleReplyChange,
-    clearReplyComposer,
-    submitReply,
-    appendToReply,
-    reactionPendingFor: options.reactionPendingFor,
-    createInteractionPendingFor: options.createInteractionPendingFor,
-    updatePostPending: options.updatePostPending,
-    voteInPoll: options.voteInPoll,
-    deduplicatePollBody: options.deduplicatePollBody ?? true,
-    imageFit: options.imageFit ?? "cover",
-    imageEditing: imageEditor.cap,
-    pollEditing: {
-      value: editingPostPoll,
-      setValue: setEditingPostPoll,
-    },
-    allowPollOnlyEdits: options.allowPollOnlyEdits,
-  };
-  return { ctx, reset, imageLightbox, setImageLightbox };
 }
 
 export function NoodlePostCard({ post, ctx }: { post: NoodlePostCardModel; ctx: NoodlePostCardCtx }) {

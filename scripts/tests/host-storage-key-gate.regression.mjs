@@ -5,21 +5,39 @@
 // The prebuilt packages, which the de-dup rebuild does not touch, must pass as published.
 // Run: node scripts/tests/host-storage-key-gate.regression.mjs
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertClientLeavesEngineStorageAlone, readZip } from "../package-manifest-integrity.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
+// The controls left artifacts/ once no catalog named them (#2753), so they are read from a staging commit that
+// still has them. The Catalog validation job checks out full history.
+const CONTROLS_COMMIT = "000bc873401263ea322f5b454ad6e7f124667695";
 
 function publishedClient(packageId, version) {
-  const artifactPath = join(repoRoot, `artifacts/${packageId}-${version}.zip`);
-  return readZip(["-p", artifactPath, "client.js"], {
-    packageId,
-    artifactPath,
-    member: "client.js",
-    purpose: "read",
-  }).stdout.toString("utf8");
+  const name = `${packageId}-${version}.zip`;
+  const directory = mkdtempSync(join(tmpdir(), "host-storage-key-gate-"));
+  try {
+    const artifactPath = join(directory, name);
+    writeFileSync(
+      artifactPath,
+      execFileSync("git", ["-C", repoRoot, "show", `${CONTROLS_COMMIT}:artifacts/${name}`], {
+        maxBuffer: 256 * 1024 * 1024,
+      }),
+    );
+    return readZip(["-p", artifactPath, "client.js"], {
+      packageId,
+      artifactPath,
+      member: "client.js",
+      purpose: "read",
+    }).stdout.toString("utf8");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 for (const [packageId, version, control, refusal] of [

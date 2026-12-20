@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Read Me's numbers and wire shapes, and the notebook it fills, shared by both bundles (#1945)
-// ──────────────────────────────────────────────
 // Pure TypeScript. Read Me is Read Him in reverse: a love interest studies the protagonist and makes READ_ME_GUESSES
 // guesses about them, each in a notebook category. The player answers each with a verdict (Spot on, Close, Not at
 // all), and may add the truth in their own words. A guess's reactions stay on the server (`${R}:readme:${setId}`) until
@@ -44,6 +42,8 @@ export interface NotebookEntry {
   verdict: ReadMeVerdict;
   /** The truth in the player's own words, when they gave it (or wrote it later). */
   words?: string;
+  /** A private correction or pin in Memories. An empty correction hides the entry. */
+  journal?: { text: string; pinned: boolean };
   at: string;
 }
 /** The newest entries each love interest keeps. */

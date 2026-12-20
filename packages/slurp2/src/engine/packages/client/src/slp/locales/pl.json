@@ -1,4 +1,8 @@
 {
+  "ui.slurp.wardrobe.openEngineCard": "Otwórz garderobę w Marinara",
+  "ui.slurp.wardrobe.followChat": "Używaj garderoby z czatu",
+  "ui.slurp.wardrobe.noChat": "Wybieraj stroje w Slurp",
+  "ui.slurp.wardrobe.chatUnavailable": "Powiązany czat jest niedostępny",
   "capabilities.actions.backToAgents": "Wróć do Agentów",
   "capabilities.actions.close": "Zamknij",
   "capabilities.actions.tryAgain": "Spróbuj ponownie",
@@ -3334,5 +3338,16 @@
   "ui.slurp.settings.looks.run_one": "Odśwież wygląd: {{count}}",
   "ui.slurp.settings.looks.run_few": "Odśwież wygląd: {{count}}",
   "ui.slurp.settings.looks.run_many": "Odśwież wygląd: {{count}}",
-  "ui.slurp.settings.looks.run_other": "Odśwież wygląd: {{count}}"
+  "ui.slurp.settings.looks.run_other": "Odśwież wygląd: {{count}}",
+  "ui.slurp.settings.generationHours.title": "Godziny generowania w tle",
+  "ui.slurp.settings.generationHours.detail": "Automatyczne generowanie tekstu i obrazów odbywa się w tych godzinach. Ręcznie uruchamiane działania są dostępne o każdej porze.",
+  "ui.slurp.settings.generationHours.ranges": "Codzienne przedziały czasowe",
+  "ui.slurp.settings.generationHours.zone": "Strefa czasowa silnika: {{timeZone}}",
+  "ui.slurp.settings.generationHours.range": "Przedział {{number}}",
+  "ui.slurp.settings.generationHours.start": "Początek",
+  "ui.slurp.settings.generationHours.end": "Koniec",
+  "ui.slurp.settings.generationHours.removeRange": "Usuń przedział {{number}}",
+  "ui.slurp.settings.generationHours.invalid": "Wpisz różne godziny rozpoczęcia i zakończenia.",
+  "ui.slurp.settings.generationHours.add": "Dodaj przedział",
+  "ui.slurp.settings.generationHours.apply": "Użyj tych godzin"
 }

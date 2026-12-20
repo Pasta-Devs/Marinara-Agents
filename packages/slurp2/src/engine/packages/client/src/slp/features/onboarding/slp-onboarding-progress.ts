@@ -1,4 +1,4 @@
-// One progress model for the Creator step of the wizard (design language, step 8): "Step 2 of 2" plus a
+// One progress model for the Creator step of the wizard: "Step 2 of 2" plus a
 // short label that fits 390 px. The setup counts the steps of the lane the player picked, and the lane
 // cards say that count before the choice. The Basic screen counts its own questions (SlpBasicSetup).
 import type { SetupLane, Step } from "./SlpOnboardingPanel";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // 8-Ball Pool — Pure Table Geometry
-// ──────────────────────────────────────────────
 // Everything here is a PURE function of ball positions: no state mutation, no
 // randomness. `generateCandidates` is the heart of the hybrid model — it turns
 // real ball positions into the finite, difficulty-scored shot menu the LLM
@@ -33,7 +31,7 @@ import {
   type ShotTier,
 } from "./types.js";
 
-// ── vector helpers ───────────────────────────────────────────────────────────
+// vector helpers
 
 export function sub(a: Point, b: Point): Point {
   return { x: a.x - b.x, y: a.y - b.y };
@@ -68,7 +66,7 @@ export function angleBetweenDeg(v1: Point, v2: Point): number {
   return (Math.acos(cos) * 180) / Math.PI;
 }
 
-// ── bounds / obstruction ─────────────────────────────────────────────────────
+// bounds / obstruction
 
 export function inBounds(p: Point, margin = BALL_R): boolean {
   return p.x >= margin && p.x <= TABLE_WIDTH - margin && p.y >= margin && p.y <= TABLE_HEIGHT - margin;
@@ -129,7 +127,7 @@ function tooCloseToAny(p: Point, balls: readonly BallPos[]): boolean {
   return balls.some((b) => distance(p, b.pos) < minDist);
 }
 
-// ── overlap resolution ───────────────────────────────────────────────────────
+// overlap resolution
 
 /**
  * Deterministically nudge apart any balls closer than 2*BALL_R (touching is
@@ -169,7 +167,7 @@ export function resolveOverlaps(balls: readonly BallPos[], passes = 40): BallPos
   return arr.map((b) => ({ id: b.id, pos: b.pos }));
 }
 
-// ── ghost ball / cut angle ───────────────────────────────────────────────────
+// ghost ball / cut angle
 
 /** The point the cue ball's CENTER must reach to send `ballPos` toward `pocketPos`. */
 export function ghostBallPoint(ballPos: Point, pocketPos: Point): Point {
@@ -183,7 +181,7 @@ export function cutAngleDeg(cuePos: Point, ghost: Point, ballPos: Point, pocketP
   return angleBetweenDeg(sub(ghost, cuePos), sub(pocketPos, ballPos));
 }
 
-// ── difficulty scoring ───────────────────────────────────────────────────────
+// difficulty scoring
 
 const TABLE_DIAGONAL = Math.hypot(TABLE_WIDTH, TABLE_HEIGHT);
 
@@ -213,7 +211,7 @@ export function classifyDifficulty(thetaDeg: number, d1: number, d2: number): Di
   return { tier, successPct: BASE_SUCCESS_PCT[tier] };
 }
 
-// ── ball-in-hand virtual cue placement ───────────────────────────────────────
+// ball-in-hand virtual cue placement
 
 /** Candidate cue-ball distances (inches) behind the object ball to try, in
  * preference order — a fixed, deterministic search, not an optimization. */
@@ -240,7 +238,7 @@ export function pickCuePlacementForBallInHand(ballPos: Point, pocketPos: Point, 
   return null;
 }
 
-// ── bank (one-cushion mirror) math ───────────────────────────────────────────
+// bank (one-cushion mirror) math
 
 export type Rail = "top" | "bottom" | "left" | "right";
 const RAILS: readonly Rail[] = ["top", "bottom", "left", "right"];
@@ -279,7 +277,7 @@ export function railContactPoint(ballPos: Point, virtualPocket: Point, rail: Rai
   return point;
 }
 
-// ── zone naming (for describeForModel board summaries) ──────────────────────
+// zone naming (for describeForModel board summaries)
 
 /** Coarse 3x3 zone label for a position — used to describe ball clusters in
  * plain English without leaking exact coordinates into the prompt. */
@@ -294,7 +292,7 @@ export function zoneName(pos: Point): string {
   return `${rowNames[row]}-${colNames[col]} corner`;
 }
 
-// ── deterministic phrase table (candidate `desc`) ────────────────────────────
+// deterministic phrase table (candidate `desc`)
 
 /** Exported for reuse by engine.ts's board summaries / narration text. */
 export function ballLabel(ballId: number): string {
@@ -345,7 +343,7 @@ function describeSafety(ballId: number): string {
   return `tuck the cue behind ${ballLabel(ballId)} and leave them nothing`;
 }
 
-// ── rack layout ───────────────────────────────────────────────────────────────
+// rack layout
 
 /** Row spacing for a triangle rack: sqrt(3)*r between row apexes so every ball
  * touches its two below-row neighbors exactly (standard billiards geometry). */
@@ -375,7 +373,7 @@ export function standardRackPositions(footSpot: Point): BallPos[] {
   return balls.sort((a, b) => a.id - b.id);
 }
 
-// ── candidate generation ─────────────────────────────────────────────────────
+// candidate generation
 
 /** Internal scoring companion to a candidate, stripped before returning. */
 type Scored = ShotCandidate & { distSum: number };

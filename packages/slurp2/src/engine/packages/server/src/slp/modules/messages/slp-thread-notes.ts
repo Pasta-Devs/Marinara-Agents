@@ -2,7 +2,7 @@ import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js"
 /**
  * What one creator has learned about one fan, as two short lists.
  *
- * Pure, like `slurp-mood.ts`: the rule can be tested without an Engine checkout, and a later
+ * Pure, like `slp-mood.ts`: the rule can be tested without an Engine checkout, and a later
  * prompt can be built from the exact same facts the last reply wrote.
  *
  * Working memory is recent and allowed to change. Long-term memory is the stable residue — a
@@ -253,15 +253,6 @@ export function findPromiseNotes(notes: SlurpThreadNote[]): SlurpThreadNote[] {
 
 /** A note written by a reply carries no tags, so the words themselves have to say "promise". */
 const PROMISE_TEXT = /\b(promise[ds]?|will send|will show|owe[sd]? (?:you|them)|going to send)\b/i;
-
-/**
- * Check if a note has reached its maximum follow-ups.
- */
-export function hasReachedMaxFollowUps(note: SlurpThreadNote): boolean {
-  if (!note.metadata?.maxFollowUps) return false;
-  const count = note.metadata.followUpCount ?? 0;
-  return count >= note.metadata.maxFollowUps;
-}
 
 /**
  * Increment the follow-up count for a promise note.

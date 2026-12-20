@@ -51,6 +51,8 @@ export type LtmSourceTask = {
   startedAt: string;
   finishedAt?: string;
   viewedAt?: string;
+  /** The user closed this task's result panel. */
+  dismissedAt?: string;
   status: "running" | "completed" | "failed" | "cancelled";
   result?: unknown;
   safeResult?: SafeTaskResult;
@@ -248,16 +250,26 @@ export function cancelLtmSourceTask() {
   if (task?.status === "running") controllerByTask.get(task.id)?.abort();
 }
 
-export function markLtmSourceTaskViewed(id: string) {
+function patchLatestTask(id: string, patch: Partial<LtmSourceTask>) {
   const latest = snapshot.latest;
-  if (!latest || latest.id !== id || latest.viewedAt) return;
-  const viewed = { ...latest, viewedAt: new Date().toISOString() };
+  if (!latest || latest.id !== id) return;
+  const patched = { ...latest, ...patch };
   snapshot = {
-    active: snapshot.active?.id === id ? viewed : snapshot.active,
-    latest: viewed,
+    active: snapshot.active?.id === id ? patched : snapshot.active,
+    latest: patched,
   };
-  persist(viewed);
+  persist(patched);
   notify();
+}
+
+export function markLtmSourceTaskViewed(id: string) {
+  if (!snapshot.latest?.viewedAt) patchLatestTask(id, { viewedAt: new Date().toISOString() });
+}
+
+// Kept on the task, not in the Sources page, so a closed result stays closed after the page unmounts.
+// `false` reopens it.
+export function dismissLtmSourceTaskResult(id: string, dismissed = true) {
+  patchLatestTask(id, { dismissedAt: dismissed ? new Date().toISOString() : undefined });
 }
 
 type RetryableSourceRow = { sourceId: string; retryable?: boolean };
@@ -294,11 +306,14 @@ export function startLtmSourceTask<T>(options: {
   };
   controllerByTask.set(id, controller);
   update(task);
+  // The finished task replaces the running one, so carry over a result that was closed while it ran.
+  const dismissedAt = () => (snapshot.active?.id === id ? snapshot.active.dismissedAt : undefined);
   return (async () => {
     try {
       const result = await options.run(controller.signal);
       const completed: LtmSourceTask = {
         ...task,
+        dismissedAt: dismissedAt(),
         finishedAt: new Date().toISOString(),
         status: "completed",
         result,
@@ -310,6 +325,7 @@ export function startLtmSourceTask<T>(options: {
       const cancelled = controller.signal.aborted || (error instanceof Error && error.name === "AbortError");
       const failed: LtmSourceTask = {
         ...task,
+        dismissedAt: dismissedAt(),
         finishedAt: new Date().toISOString(),
         status: cancelled ? "cancelled" : "failed",
         error: {

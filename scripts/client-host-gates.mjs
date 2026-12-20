@@ -12,6 +12,23 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+/**
+ * The host's public API client and UI controls, relative to packages/client/src. A package's own source may import
+ * these adapters; the package boundary check (scripts/package-engine-boundary.mjs) counts every other overlay file as a
+ * private Engine import.
+ */
+export const PUBLIC_HOST_CLIENT_PATHS = [
+  "lib/api-client.ts",
+  "components/ui/Modal.tsx",
+  "components/ui/Switch.tsx",
+  "components/ui/Checkbox.tsx",
+  "components/ui/Spinner.tsx",
+  "components/ui/Tabs.tsx",
+  "components/ui/SearchInput.tsx",
+  "components/ui/Select.tsx",
+  "components/ui/Popover.tsx",
+];
+
 /** Engine client paths the host provides, relative to packages/client/src. */
 export const HOST_CLIENT_PATHS = [
   "stores/ui.store.ts",
@@ -25,14 +42,8 @@ export const HOST_CLIENT_PATHS = [
   "stores/backfill.store.ts",
   "lib/tts-service.ts",
   "lib/app-dialogs.ts",
-  "lib/api-client.ts",
   "lib/emoji-catalog.generated.ts",
-  "components/ui/Modal.tsx",
-  "components/ui/Switch.tsx",
-  "components/ui/Checkbox.tsx",
-  "components/ui/Spinner.tsx",
-  "components/ui/Tabs.tsx",
-  "components/ui/SearchInput.tsx",
+  ...PUBLIC_HOST_CLIENT_PATHS,
 ];
 
 const CLIENT_SOURCE = "packages/client/src/";

@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what a scene changed in the story state, so a Rewrite can take it back (0.38.0)
-// ──────────────────────────────────────────────
-// The maintainer asked that Rewrite always show, in dates and Character Stories as in the main story, and chose that it
+// Otome Hearth: what a scene changed in the story state, so a Rewrite can take it back
+// Rewrite always shows, in dates and Character Stories as in the main story, and it
 // takes back the scene's picks. A pick's effects (trust, tension, affection points, grievances, disclosures, a rupture)
 // and a plain read to the end (the scene counted, its Starlight) are recorded on the beat as they land (StateUndo), as
 // the parts of RunState they changed, before and after. A Rewrite reverts them, newest first, with a three-way merge:
@@ -9,14 +7,12 @@
 // the scene's own change is taken out); a list loses what the scene added and gets back what it changed; anything else
 // changed since is left alone. A read that moved more than the scene (a stage, a repair, his side, the chapter's end)
 // starts work a revert cannot undo (memory upkeep, his side's scene, the gate's secrets), so it blocks the Rewrite.
+import { isRecord } from "@helper-kit/readers";
 import type { Beat, RunState, StateUndo } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 
 /** Why a scene cannot be rewritten: its Ease off, a Confrontation's stance, a pick or read from before 0.38.0, or a
  *  read that moved more than the scene. */
 export type RewriteBlock = "eased-off" | "stance" | "unrecorded" | NonNullable<StateUndo["blocked"]>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 

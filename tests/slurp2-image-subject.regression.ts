@@ -1,5 +1,5 @@
 /**
- * 0.3.5 (player report): the character's name never reached a picture prompt, so a known character
+ * Player report: the character's name never reached a picture prompt, so a known character
  * came out as a stranger with the same hair. The card name now leads the prompt when the Creator's
  * "The image model knows this character" switch is on and the identity is open, and the enhancer
  * learns who the character is. See packages/slurp2/docs/IMAGE-PROMPTS.md.
@@ -17,7 +17,7 @@ import {
   slurpWithoutImageSubject,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-image-prompt.ts";
 
-// 0.3.47 (player report): identity tags the writer put behind the body tags move to the front.
+// Player report: identity tags the writer put behind the body tags move to the front.
 const umi = "ryuuzaki umi, magic knight rayearth";
 const leadSubject = (body: string, name: string) =>
   slurpApplyImageSubject(...slurpWithoutImageSubject(body, name, "tags"), "tags");
@@ -44,7 +44,7 @@ assert.equal(
 );
 assert.equal(slurpApplyImageSubject("ryuuzaki umi", "Umi Ryuuzaki", "tags"), "ryuuzaki umi");
 assert.equal(slurpApplyImageSubject("Ryuuzaki Umi fences.", "Umi Ryuuzaki"), "Ryuuzaki Umi fences.");
-// A tag inside a weight group stays, so the brackets stay balanced (review of 0.3.47).
+// A tag inside a weight group stays, so the brackets stay balanced (review).
 assert.deepEqual(slurpWithoutImageSubject("(1girl, ryuuzaki umi), park", "ryuuzaki umi", "tags"), [
   "(1girl, ryuuzaki umi), park",
   "ryuuzaki umi",
@@ -59,7 +59,7 @@ assert.deepEqual(slurpWithoutImageSubject("Umi, smiling, in a park.", "Umi", "na
   "Umi",
 ]);
 
-// D1: a companion is found by their card name too, in tag spelling and family-name order.
+// A companion is found by their card name too, in tag spelling and family-name order.
 assert.equal(slurpImageNamesPerson("2girls, ryuuzaki_umi, park", ["Umi Ryuuzaki"]), true);
 assert.equal(slurpImageNamesPerson("2girls, fubuki_\\(one_punch_man\\)", ["Mika", "Fubuki"]), true);
 assert.equal(slurpImageNamesPerson("a humid day, umbrella", ["Umi"]), false);
@@ -95,7 +95,7 @@ assert.equal(
   "asuka langley soryu, 1girl, red hair",
 );
 assert.equal(
-  // 0.3.47: once, and in front, in the prompt's own spelling.
+  // Once, and in front, in the prompt's own spelling.
   slurpApplyImageSubject("1girl, asuka_langley_soryu, red_hair", "Asuka Langley Soryu", "tags"),
   "asuka_langley_soryu, 1girl, red_hair",
 );
@@ -105,7 +105,7 @@ assert.equal(
 );
 
 // The post writer may tag the name with its series (NovelAI style); only for the same character.
-// 0.3.23 (player report): the name follows the style profile's tags instead of leading them.
+// Player report: the name follows the style profile's tags instead of leading them.
 const [lead, scene] = slurpSplitStyleLead("masterpiece, best quality, 1girl, red hair", "masterpiece, best quality");
 assert.equal(
   lead + slurpApplyImageSubject(scene, "Asuka Langley Soryu", "tags"),
@@ -125,7 +125,7 @@ assert.equal(
 assert.equal(slurpImageSubjectName(null, ["Fubuki"]), "Fubuki");
 assert.equal(slurpImageSubjectName("", ["Fubuki"]), "Fubuki");
 
-// 0.3.24 (player report): a second person the scene names gets their own labelled look, so a collab
+// Player report: a second person the scene names gets their own labelled look, so a collab
 // picture without the enhancer no longer leaves them to the Creator's features.
 const mika = { name: "Mika", known: "", look: "Short black hair. Green eyes." };
 const collab = "Two people: the Creator and Mika, a fellow Creator.";
@@ -174,7 +174,7 @@ assert.match(
   service,
   /input\.disclosureMode === "open" &&\s+input\.settings\.creatorImageNames\?\.\[input\.account\.id\] !== false/u,
 );
-// The prefix wins over the card name; the writer's copy of it moves to the front (0.3.47).
+// The prefix wins over the card name; the writer's copy of it moves to the front.
 assert.match(service, /slurpWithoutImageSubject\(writtenBody, imagePrefix \|\| subjectName, promptFamily\)/u);
 assert.match(service, /slurpApplyImageSubject\(finalPromptLook, subject, promptFamily\)/u);
 // A companion counts as in the picture from the scene only, not from the Creator's own block.

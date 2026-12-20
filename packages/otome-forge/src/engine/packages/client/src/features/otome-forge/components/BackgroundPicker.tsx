@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a background from the Engine's library for a story place (#2147). Choosing one paints nothing: the place
-// shows it from then on, in the reader, on Home, on dates and in photos. A search by name or tag, a grid of thumbnails
-// (two across on a phone, four on a desktop) and the library's loading, empty and failed states.
-// ──────────────────────────────────────────────
+// Otome Hearth: a background from the Engine's library for a story place (#2147). Choosing one paints nothing: the
+// place shows it from then on, in the reader, on Home, on dates and in photos. A search by name or tag, a grid of
+// thumbnails (two across on a phone, four on a desktop) and the library's loading, empty and failed states.
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOtomeApi } from "../api";

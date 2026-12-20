@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the group chat (#2154), one thread with every love interest the protagonist has met
-// ──────────────────────────────────────────────
+// Otome Hearth: the group chat (#2154), one thread with every love interest the protagonist has met
 // `${R}:chat:group` is a phone thread of the usual shape (S/phone/chat.ts) whose messages name their speaker (`li`) and
 // whose closed sessions name their members. It sends, answers, pages and closes through the DM thread's helpers, with
 // its own checks, its own prompt (P17g, S/prompts.ts groupChatMessages) and P18's group wording.
@@ -10,7 +8,7 @@
 //   arrives again after a failed arrival, or whose arc is still being planned, is not in it yet. Nobody else is ever
 //   named in its prompt, its contract or its sessions. It opens with two members: until then the list's `group` is
 //   null and its routes are a 409 `conflict`. A love interest in a rupture stays in it; their card says how they are.
-// - The player's message is always answered (the maintainer's, 2026-11-07): whoever it is addressed to answers, anyone
+// - The player's message is always answered: whoever it is addressed to answers, anyone
 //   named answers, the others join when it is in character, and at least one answers (a reply with nothing in it, or
 //   with nothing from a member the newest message names, gets the repair turn). No quota counts it. A failed reply
 //   keeps the message, and the page offers Ask again. #2477: she may send every sticker she has there
@@ -22,13 +20,13 @@
 //   (POST /runs/:run/phone/due) answers for it too (groupDue), by daily messages' own rule (dailyDecision: armed a
 //   minute after a visit starts, spread 24 h / limit apart, reset at local midnight, an attempt spent before any
 //   provider work and never retried), on world.groupDaily, with heartbeats of its own. None is armed or written while
-//   the group is open, a reply or a close is being written there (0.47.1: or its conversation is being remembered in
+//   the group is open, a reply or a close is being written there (or its conversation is being remembered in
 //   the background), the open conversation ends on the player's message,
 //   or it has fewer than two members; the job checks all of that again once it is admitted, and drops (the slot stays
 //   spent). The job is a background job on the Messages connection, inside the thread's lock (so the thread shows
 //   someone typing), and lands unread, only while the thread still ends where it was read. Two members picked at random
 //   start it; the others may join.
-// - Close and remember: one P18 call with the group wording, one session with its members, and no affection. 0.47.1:
+// - Close and remember: one P18 call with the group wording, one session with its members, and no affection. It runs
 //   in the background, as a love interest's (S/phone/memory.ts), with the members it had when the close was accepted
 //   (kept on its mark, so one who joins before its job runs, or a restart, is not in it).
 //   ponytail: the group remembers only through Close and remember, so squabbles pile up in the open conversation and
@@ -39,7 +37,8 @@
 //   phoneMemorySources): each member's own readers (their DMs, daily messages, Home notes, games with them) and scenes
 //   with a member in them recall it, as private between its members and the protagonist; never a later member, anyone
 //   else's reader, or the overview. P17g recalls as reader "group": the shared story and the group's own sessions,
-//   never a DM, a date, a Read Him or Claw round, a Snapshot, a notebook or a love interest's own chapter. What stands
+//   never a DM, a date, a Read Him or Claw round, a Snapshot, a notebook or a love interest's own chapter (#2615: so the
+//   earlier chapters its newest messages bring back by meaning are shared canon alone). What stands
 //   between each member and the protagonist is what the whole cast may know (S/prompts.ts sharedState): no grievance
 //   or disclosure from a love interest's own chapter, since one call writes every member and all of them read it. The
 //   open conversation reaches only P17g.
@@ -62,18 +61,19 @@ import type {
 import { GROUP_THREAD } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { groupSendable, sendableStickers, stickerBook, stickerLookup } from "../art/stickers.js";
 import { generateJson, resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, conflict, runNotFound } from "../http.js";
 import { PROLOGUE_KEY, mainChapterKey, runDocTarget, worldId } from "../ids.js";
+import { pinballStandings } from "../minigames/pinball.js";
 import { groupChatMessages, nameList, renderThread, chatMemoryMessages, sharedState } from "../prompts.js";
 import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { defaultLiState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { listArcs } from "../story/arc.js";
-import { recallText } from "../story/canon.js";
+import { fitConversation, retainedHistory } from "./history.js";
+import { recallText, tagAt } from "../story/canon.js";
 import {
   answerIn,
   closeView,
-  conflict,
   emptyThread,
   historyPage,
   inThreadLock,
@@ -140,7 +140,7 @@ export async function groupMembers(deps: Pick<PhoneDeps, "store">, runId: string
 /** The run and the group's members, or a 404; a 409 while the world is forged or until two are met. */
 async function loadGroup(deps: Pick<PhoneDeps, "store">, runId: string) {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const members = await groupMembers(deps, runId, run);
   if (members.length < GROUP_MIN_MEMBERS) throw conflict("The group chat opens once you have met two love interests.");
@@ -150,7 +150,7 @@ async function loadGroup(deps: Pick<PhoneDeps, "store">, runId: string) {
 const unitsOf = (run: RunDocuments, members: readonly LiId[]) =>
   members.flatMap((li) => run.units.filter((unit) => unit.id === li));
 
-// ── Reading ──
+// Reading
 
 /** GET /runs/:run/phone: the threads (S/phone/chat.ts phoneList's), and the group chat's row once it is open. */
 export async function groupList(
@@ -191,7 +191,7 @@ export async function groupSeen(deps: Pick<PhoneDeps, "store">, runId: string, l
   await saveSeen(deps, runId, GROUP_THREAD, last);
 }
 
-// ── Writing (P17g) ──
+// Writing (P17g)
 
 /** The stickers P17g offers each member (their own sendable ones) and everyone (the protagonist's). */
 function groupStickers(runId: string, run: RunDocuments, members: readonly LiId[]) {
@@ -219,16 +219,20 @@ async function writeGroup(
   const units = unitsOf(run, members);
   const player = run.player.name || "the protagonist";
   const tail = openMessages(thread).slice(-GROUP_TAIL_MESSAGES);
-  const memories = thread.sessions.slice(-LISTED_SESSIONS);
-  const story = await recallText(deps, runId, {
+  const sessions = thread.sessions
+    .slice(-LISTED_SESSIONS)
+    .map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) }));
+  const recalled = await recallText(deps, runId, {
     job: "chat",
     reader: GROUP_THREAD,
-    // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation.
+    // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation;
+    // #2615: so do the earlier chapters chosen by meaning, the shared ones alone.
     apart: true,
     query: forgeChatRecallQuery(tail, { speakers: [...units.map((unit) => unit.name), run.player.name] }),
-    listed: memories.map((session) => sessionSourceId(GROUP_THREAD, session)),
+    listedAt: (size) => retainedHistory(sessions, size, true).map((session) => sessionSourceId(GROUP_THREAD, session)),
     debugMode,
   });
+  const { story, memories } = fitConversation(recalled, sessions, true);
   const stickers = groupStickers(runId, run, members);
   const speakers: GroupSpeaker[] = units.map((unit) => ({
     id: unit.id,
@@ -253,14 +257,16 @@ async function writeGroup(
       yours: stickers.yours,
       stickerName: stickers.name,
       tail,
+      // #2571: each says where it falls among the main chapters, as every other memory in the prompt does.
       memories,
       story: story.text,
       recalls: story.recalls?.text ?? "",
       ...(squabble ? { squabble: squabble.map(name) } : {}),
+      pinball: pinballStandings(run.state, run.units, run.player.name),
     }),
     memory: story,
     // Everyone's answer comes minutes after the last, as a thread's replies do, so the cheaper five-minute write
-    // carries it (0.24.1: the default moved with it, and this is said where the reply is asked for).
+    // carries it (the default moved with it, and this is said where the reply is asked for).
     cacheTtl: "5m",
     schema: GroupReplySchema,
     normalize: (raw) =>
@@ -359,7 +365,7 @@ export function closeGroup(
   });
 }
 
-// ── Squabbles ──
+// Squabbles
 
 /** Each run's last heartbeat for the group (epoch ms), and the runs whose heartbeat is being answered. */
 const heartbeats = new Map<string, number>();
@@ -390,7 +396,7 @@ export async function groupDue(
 ): Promise<NonNullable<PhoneDueResult["group"]>> {
   if (open !== undefined) noteOpenThread(runId, open);
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const latest = run.world.groupDaily?.last ?? null;
   const result = (status: PhoneDueResult["status"]) => ({ status, latest });
   const limit = run.world.groupSquabbles ?? 0;
@@ -413,7 +419,7 @@ export async function groupDue(
       decided = dailyDecision(current.groupDaily, { now, seen, limit: current.groupSquabbles ?? 0 });
       return "next" in decided ? { ...current, groupDaily: decided.next } : current;
     });
-    if (!saved) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!saved) throw runNotFound();
     if (decided.status !== "queued") return result(decided.status);
     background.ensure({
       key,

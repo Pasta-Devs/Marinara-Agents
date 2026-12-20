@@ -1,5 +1,5 @@
-// Otome Forge's Home and phone (M3) in the Engine's Home tab, with /api/otome-forge/** stubbed: the layered Home with
-// his figure and face before a painted place, the message of the day written once (and never asked for again by itself
+// Otome Hearth's Home and phone in the Engine's Home tab, with /api/otome-forge/** stubbed: the layered Home with his
+// figure and face before a painted place, the message of the day written once (and never asked for again by itself
 // after a failure), his mood, tap lines that need no Otome request (and annoy him after too many, his face showing it),
 // each voiced with his card's Engine voice under a cache key and cut short by Me, Play (cached), Him / Me, Home read
 // again on each visit under the Engine's 30 s cache (a rupture that opens brings a curt note, its repair a new warm one
@@ -8,8 +8,8 @@
 // remembers it and the line he keeps (#2044: her five and his chibi stickers
 // in the picker, his bracketed sticker in a bubble, an old face sticker as before, and "You unlocked a new sticker");
 // Home without images at reduced motion,
-// during a rupture, with Rough day? voiced with no cache key; and his faces' cut-outs arriving while Home is open.
-// M4: what the Wardrobe's Wear at home put on stands on Home (his look's cut-out, her look on Me), with the line he
+// during a rupture, with Rough day voiced with no cache key; and his faces' cut-outs arriving while Home is open.
+// What the Wardrobe's Wear at home put on stands on Home (his look's cut-out, her look on Me), with the line he
 // noticed about hers arriving while Home is open; on a small phone the longest line stands beside the rail without
 // pushing it up, clear of the note, and at every phone size and on desktop it covers no rail button, the note (its Play
 // and Reply), her name, the top bar or the dock.
@@ -21,6 +21,9 @@
 // #2504: his selfie in his message shows as a picture once painted, or Paint until then, never his bracketed command;
 // painted, it keeps the thread at its newest line, and one on an earlier page shows painted, on a tap or painted
 // elsewhere.
+// #2592: Home's guide, from the question mark between Starlight and fullscreen: each control lit in turn (a missing one
+// passed over), Next, Back, a tap anywhere and the arrows, Escape and focus back, inside the stage down to 320x568, and
+// still there after the Engine hides Otome Hearth and shows it again.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-home.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -115,7 +118,7 @@ const PLACE = png(16, 9, [60, 70, 110]);
 const PHOTO = png(16, 16, [240, 200, 160]);
 const FLUSTERED = png(13, 19, [240, 140, 170]);
 const AVATAR = png(8, 8, [231, 166, 184]);
-/** M4: the looks the Wardrobe's Wear at home put on, his cut out. */
+/** The looks the Wardrobe's Wear at home put on, his cut out. */
 const HIS_WORN = png(13, 19, [90, 110, 170]);
 const HIS_WORN_CUT = png(13, 19, [80, 100, 160]);
 const HER_WORN = png(13, 19, [200, 150, 90]);
@@ -134,7 +137,7 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$
 const anyOf = (lines: string[]) => new RegExp("^(?:" + lines.map(escapeRegExp).join("|") + ")$", "u");
 
 /**
- * The M3 routes, answered in memory by the server's rules (S/routes/home.ts, S/routes/phone.ts). `state.rupture` is
+ * The Home and phone routes, answered in memory by the server's rules (S/routes/home.ts, S/routes/phone.ts). `state.rupture` is
  * the story's (the reader opens and repairs one), and a note written on the other side of it is stale, as noteFits
  * says; `faceCutouts` has his tender face's cut-out land on the second read of Home. On the phone, `state.hold` keeps
  * his reply back until it resolves (the thread and the list say `busy` meanwhile), and `sendFailures` and
@@ -165,7 +168,7 @@ function createHomeStub({
     replying: false,
     sendFailures: 0,
     closeFailures: 0,
-    // 0.47.1: a close accepted and remembered in the background (its session's start), held until `closeHold` resolves.
+    // A close accepted and remembered in the background (its session's start), held until `closeHold` resolves.
     remembering: null as number | null,
     closeHold: null as Promise<void> | null,
     // How many of those fail as they land (the mark keeps "declined", Try again closes again), and Ilvar's level once
@@ -177,7 +180,7 @@ function createHomeStub({
     thoughtsFailures: 0,
   };
   let homeReads = 0;
-  // M4: the reads of Me before the line he noticed about her look lands (it is written in the background).
+  // The reads of Me before the line he noticed about her look lands (it is written in the background).
   let meReads = 0;
   const now = () => new Date().toISOString();
   const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
@@ -208,7 +211,7 @@ function createHomeStub({
       traits: [],
       goal: "",
       look: { identityLine: "", outfitLine: "" },
-      // M4: the look she wears at home (her base look is her persona's avatar).
+      // The look she wears at home (her base look is her persona's avatar).
       ...(worn
         ? {
             outfits: [
@@ -229,7 +232,7 @@ function createHomeStub({
         level: 2,
         stage: 2,
         ...(images ? { portrait: PORTRAIT, expressions: { tender: TENDER, flustered: FLUSTERED } } : {}),
-        // M4: the look he wears, whose faces are not painted yet (the run view's faces are the worn look's).
+        // The look he wears, whose faces are not painted yet (the run view's faces are the worn look's).
         ...(worn ? { worn: { id: "his-wardrobe-0-f", url: HIS_WORN }, expressions: undefined } : {}),
       },
       { id: CASSIAN, name: "Cassian", pronouns, source: "archetype", accent: "#E7A6B8", level: 1, stage: 1 },
@@ -300,7 +303,7 @@ function createHomeStub({
   let held = false;
   let closeError: string | null = null;
   /**
-   * 0.47.1: what the list and the page say of a close: remembering while held, then landed with its affection, or
+   * What the list and the page say of a close: remembering while held, then landed with its affection, or
    * failed (`backgroundFailures`).
    */
   const closeView = () => {
@@ -665,7 +668,7 @@ const posts = (stub: Stub, suffix: string) =>
   stub.calls.filter((call) => call.method === "POST" && call.path.endsWith(suffix));
 
 /**
- * Every request Otome Forge makes to its own routes from now on. The voice service's (a voiced line) and the Engine
+ * Every request Otome Hearth makes to its own routes from now on. The voice service's (a voiced line) and the Engine
  * shell's own traffic (its polls and late first loads) are left out.
  */
 /**
@@ -1202,7 +1205,7 @@ test("Otome Forge phone: a thread with typing, his sticker, her sticker and Clos
   await root.getByRole("button", { name: "Close and remember" }).click();
   await expect(dialog).toContainText("Ilvar Thorne");
   await expect(dialog.getByRole("alert")).toHaveCount(0);
-  // 0.47.1: accepted, the player is back in Messages at once while the memory is written in the background.
+  // Accepted, the player is back in Messages at once while the memory is written in the background.
   let remember = () => {};
   stub.state.closeHold = new Promise<void>((done) => (remember = done));
   await dialog.getByRole("button", { name: "Close and remember" }).click();
@@ -1627,7 +1630,7 @@ test("Otome Forge phone: his thread's header keeps Close beside his name on one 
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  // "You unlocked a new sticker" landing once the close is remembered (0.47.1: back in Messages, which reads the run
+  // "You unlocked a new sticker" landing once the close is remembered (back in Messages, which reads the run
   // again then) sits below the top bar, so its controls stay in view.
   await page.setViewportSize({ width: 320, height: 640 });
   stub.stickerState.unlock = true;
@@ -1642,7 +1645,7 @@ test("Otome Forge phone: his thread's header keeps Close beside his name on one 
   expect(pageErrors).toEqual([]);
 });
 
-test("Otome Forge Home without images, at reduced motion, during a rupture: initials, cold lines, Rough day?", async ({
+test("Otome Forge Home without images, at reduced motion, during a rupture: initials, cold lines, Rough day", async ({
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -1687,8 +1690,8 @@ test("Otome Forge Home without images, at reduced motion, during a rupture: init
   await expect(bubble).toHaveAttribute("data-mode", "cold");
   expect(fallback("cold")).toContain(await bubble.textContent());
 
-  // Rough day?: one of the catalog's comfort lines, with no model call.
-  await root.getByRole("button", { name: "Rough day?" }).click();
+  // Rough day: one of the catalog's comfort lines, with no model call.
+  await root.getByRole("button", { name: "Rough day", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "For a rough day" });
   const comfort = fallback("comfort").map((line) => `“${line}”`);
   expect(comfort).toContain(await sheet.locator(".of-comfort-line").textContent());
@@ -1704,7 +1707,7 @@ test("Otome Forge Home without images, at reduced motion, during a rupture: init
   expect(comfort).toContain(await sheet.locator(".of-comfort-line").textContent());
   await page.screenshot({ path: testInfo.outputPath("06-rough-day.png") });
   await sheet.getByRole("button", { name: "Close" }).click();
-  await expect(root.getByRole("button", { name: "Rough day?" })).toBeFocused();
+  await expect(root.getByRole("button", { name: "Rough day", exact: true })).toBeFocused();
   expect(requests).toEqual([]);
 
   // Who's home: Cassian, saved; his own note is asked for.
@@ -1862,8 +1865,8 @@ function homeLayout(root: Locator) {
           boxRight: box.right,
         };
       })(),
-      // M6's round Remind Me and Caring message share a row at the rail's foot with Your thoughts… (#2127): each counts
-      // as a button of its own.
+      // The rail's round buttons share a row at its foot (Remind Me, Your thoughts… of #2127, #2587's Goodnight and the
+      // Hearth's door of #2542): each counts as a button of its own.
       rail: named(".of-home-rail > :not(.of-home-rail-row), .of-home-rail-row > *", (node) => `rail: ${label(node)}`),
       covers: [
         ...named(".of-note", () => "note"),
@@ -1871,7 +1874,7 @@ function homeLayout(root: Locator) {
         ...named(".of-topbar", () => "top bar"),
         ...named(".of-dock, .of-dock-item", (node) => `dock: ${label(node)}`),
       ],
-      /** M4: the line he noticed about her look, on Me. */
+      /** The line he noticed about her look, on Me. */
       noticed: named(".of-home-noticed .of-noticed", () => "noticed line"),
       /** The figure itself: his art, or the medallion without it. */
       figure: named(".of-figure-img, .of-figure-medallion", () => "figure"),
@@ -1884,19 +1887,10 @@ function homeLayout(root: Locator) {
 const SIZES = [...PHONE_SIZES, { width: 1280, height: 800 }];
 
 /**
- * M6's rail ends with Remind Me, always, and Caring message beside it on a day the period tracker marks: this logs a
- * period that began the day before (UTC, so day 1 to 3 in any zone) as another tab would, through a `storage` event.
+ * #2587: the rail's last four, the round buttons in one row at its foot, on every day alike (the caring message is in
+ * the Rough day window, so nothing on the rail comes or goes with the period tracker).
  */
-async function showCaringMessage(page: Page, root: Locator) {
-  await page.evaluate(() => {
-    const key = "otome-forge:cycle:v1";
-    const starts = [new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)];
-    const cycle = { version: 1, enabled: true, mode: "send-today", cycleLength: 28, periodLength: 5, irregular: false };
-    localStorage.setItem(key, JSON.stringify({ ...cycle, starts }));
-    window.dispatchEvent(new StorageEvent("storage", { key }));
-  });
-  await expect(root.getByRole("button", { name: "Caring message" })).toBeVisible();
-}
+const RAIL_ROW = ["rail: Remind Me", "rail: Your thoughts…", "rail: Goodnight", "rail: Hearth"];
 
 // #2087: the same sweep again with a Photo Shoot photo taped into the note. #2152: and under NSFW Heat, with his
 // fifth zone (the crotch), over his art, under his initials and under an Engine card's avatar cameo.
@@ -1936,66 +1930,59 @@ for (const [images, photo, nsfw, cameo] of [
 
       await expect(root.getByRole("button", { name: "Remind Me" })).toBeVisible();
       await expect(root.getByRole("button", { name: "Caring message" })).toHaveCount(0);
-      for (const caring of [false, true]) {
-        if (caring) await showCaringMessage(page, root);
-        for (const size of SIZES) {
-          await page.setViewportSize(size);
-          await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-          const layout = await homeLayout(root);
-          const at = `${size.width}x${size.height}${caring ? " with Caring message" : ""}`;
-          expect(layout.targets, at).toHaveLength(count);
-          // Four or five pills wrap to two rows at most (the medallion keeps room for two), never more.
-          if (pills) {
-            const rows = new Set(layout.targets.map((target) => Math.round(target.box.y))).size;
-            expect(rows, `pill rows at ${at}`).toBeLessThanOrEqual(2);
-          }
-          expect(layout.rail, at).toHaveLength(caring ? 7 : 6);
-          expect(layout.rail.map((button) => button.name).slice(4), at).toEqual(
-            caring
-              ? ["rail: Remind Me", "rail: Your thoughts…", "rail: Caring message"]
-              : ["rail: Remind Me", "rail: Your thoughts…"],
+      for (const size of SIZES) {
+        await page.setViewportSize(size);
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const layout = await homeLayout(root);
+        const at = `${size.width}x${size.height}`;
+        expect(layout.targets, at).toHaveLength(count);
+        // Four or five pills wrap to two rows at most (the medallion keeps room for two), never more.
+        if (pills) {
+          const rows = new Set(layout.targets.map((target) => Math.round(target.box.y))).size;
+          expect(rows, `pill rows at ${at}`).toBeLessThanOrEqual(2);
+        }
+        // #2587: Goodnight stands third in the row, and the Hearth's door (#2542) last.
+        expect(layout.rail, at).toHaveLength(8);
+        expect(layout.rail.map((button) => button.name).slice(4), at).toEqual(RAIL_ROW);
+        // He shows, art or medallion: on the real Engine's 360 x 600 stage his cell once kept 128 px while its
+        // cqh read 0, and he shrank to nothing.
+        expect(layout.figure, at).toHaveLength(1);
+        expect(layout.figure[0].box.width >= 24 && layout.figure[0].box.height >= 24, `his figure shows at ${at}`).toBe(
+          true,
+        );
+        // The note keeps at least a line of its words in view.
+        expect(layout.noteText, `the note's words at ${at}`).toBeGreaterThanOrEqual(24);
+        if (photo) {
+          // The print is inside the note's text, at its end, and its first line of words stops before it.
+          expect(layout.photo, `the photo in the note at ${at}`).not.toBeNull();
+          expect(layout.photo!.lineRight, `the first line wraps around the photo at ${at}`).toBeLessThanOrEqual(
+            layout.photo!.left + 1,
           );
-          // He shows, art or medallion: on the real Engine's 360 x 600 stage his cell once kept 128 px while its
-          // cqh read 0, and he shrank to nothing.
-          expect(layout.figure, at).toHaveLength(1);
-          expect(
-            layout.figure[0].box.width >= 24 && layout.figure[0].box.height >= 24,
-            `his figure shows at ${at}`,
-          ).toBe(true);
-          // The note keeps at least a line of its words in view.
-          expect(layout.noteText, `the note's words at ${at}`).toBeGreaterThanOrEqual(24);
-          if (photo) {
-            // The print is inside the note's text, at its end, and its first line of words stops before it.
-            expect(layout.photo, `the photo in the note at ${at}`).not.toBeNull();
-            expect(layout.photo!.lineRight, `the first line wraps around the photo at ${at}`).toBeLessThanOrEqual(
-              layout.photo!.left + 1,
-            );
-            expect(layout.photo!.right, `the photo stays in the note at ${at}`).toBeLessThanOrEqual(
-              layout.photo!.boxRight + 1,
-            );
-          } else {
-            expect(layout.photo, at).toBeNull();
+          expect(layout.photo!.right, `the photo stays in the note at ${at}`).toBeLessThanOrEqual(
+            layout.photo!.boxRight + 1,
+          );
+        } else {
+          expect(layout.photo, at).toBeNull();
+        }
+        for (const target of layout.targets) {
+          const big = target.box.width >= 24 && target.box.height >= 24;
+          expect(big, `${target.name} is at least 24 px square at ${at}`).toBe(true);
+          expect(target.hit, `${target.name} takes a tap at ${at}`).toBe(true);
+          const inside =
+            target.box.x >= layout.body.x - 0.5 &&
+            target.box.y >= layout.body.y - 0.5 &&
+            target.box.x + target.box.width <= layout.body.x + layout.body.width + 0.5 &&
+            target.box.y + target.box.height <= layout.body.y + layout.body.height + 0.5;
+          expect(inside, `${target.name} on the stage at ${at}`).toBe(true);
+          for (const cover of [...layout.covers, ...layout.rail]) {
+            expect(overlaps(target.box, cover.box), `${cover.name} over ${target.name} at ${at}`).toBe(false);
           }
-          for (const target of layout.targets) {
-            const big = target.box.width >= 24 && target.box.height >= 24;
-            expect(big, `${target.name} is at least 24 px square at ${at}`).toBe(true);
-            expect(target.hit, `${target.name} takes a tap at ${at}`).toBe(true);
-            const inside =
-              target.box.x >= layout.body.x - 0.5 &&
-              target.box.y >= layout.body.y - 0.5 &&
-              target.box.x + target.box.width <= layout.body.x + layout.body.width + 0.5 &&
-              target.box.y + target.box.height <= layout.body.y + layout.body.height + 0.5;
-            expect(inside, `${target.name} on the stage at ${at}`).toBe(true);
-            for (const cover of [...layout.covers, ...layout.rail]) {
-              expect(overlaps(target.box, cover.box), `${cover.name} over ${target.name} at ${at}`).toBe(false);
-            }
-          }
-          // Every rail button, M6's two included: clear of the note (its Play and Reply inside it), the nameplate, the
-          // top bar and the dock.
-          for (const button of layout.rail) {
-            for (const cover of layout.covers) {
-              expect(overlaps(button.box, cover.box), `${cover.name} and ${button.name} at ${at}`).toBe(false);
-            }
+        }
+        // Every rail button, the round ones included: clear of the note (its Play and Reply inside it), the nameplate,
+        // the top bar and the dock.
+        for (const button of layout.rail) {
+          for (const cover of layout.covers) {
+            expect(overlaps(button.box, cover.box), `${cover.name} and ${button.name} at ${at}`).toBe(false);
           }
         }
       }
@@ -2301,7 +2288,7 @@ for (const outcome of ["ready", "uncut", "load-error"] as const) {
         (call) =>
           call.method === "POST" &&
           !call.path.endsWith("/index/opened") &&
-          // 0.22.7: the accent pick saves once (POST …/accent) and is not what this watches.
+          // The accent pick saves once (POST …/accent) and is not what this watches.
           !call.path.endsWith("/accent"),
       ),
     ).toHaveLength(0);
@@ -2405,42 +2392,230 @@ for (const images of [true, false]) {
     await page.keyboard.press("ArrowRight");
     await expect(root.locator(".of-home-noticed .of-noticed")).toContainText(LONG_NOTICED, { timeout: 15_000 });
 
-    // M6's rail: Remind Me and Your thoughts… (#2127) always, and Caring message beside them on a day the period tracker
-    // marks.
+    // The rail's row: Remind Me, Your thoughts… (#2127), Goodnight (#2587) and the Hearth's door (#2542), always.
     await expect(root.getByRole("button", { name: "Remind Me" })).toBeVisible();
-    for (const caring of [false, true]) {
-      if (caring) await showCaringMessage(page, root);
-      for (const size of [...PHONE_SIZES, ...DESKTOP_SIZES]) {
-        await page.setViewportSize(size);
-        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-        const layout = await homeLayout(root);
-        const at = `${size.width}x${size.height}${caring ? " with Caring message" : ""}`;
-        expect(layout.noticed, at).toHaveLength(1);
-        expect(layout.rail, at).toHaveLength(caring ? 7 : 6);
-        expect(layout.rail.map((button) => button.name).slice(4), at).toEqual(
-          caring
-            ? ["rail: Remind Me", "rail: Your thoughts…", "rail: Caring message"]
-            : ["rail: Remind Me", "rail: Your thoughts…"],
-        );
-        expect(layout.noteText, `the note's words at ${at}`).toBeGreaterThanOrEqual(24);
-        const [line] = layout.noticed;
-        const inside =
-          line.box.x >= layout.body.x - 0.5 &&
-          line.box.y >= layout.body.y - 0.5 &&
-          line.box.x + line.box.width <= layout.body.x + layout.body.width + 0.5 &&
-          line.box.y + line.box.height <= layout.body.y + layout.body.height + 0.5;
-        expect(inside, `the noticed line on the stage at ${at}`).toBe(true);
-        // The note holds its Play and Reply, so clear of the note is clear of them.
-        for (const cover of [...layout.covers, ...layout.rail]) {
-          expect(overlaps(line.box, cover.box), `${cover.name} and the noticed line at ${at}`).toBe(false);
-        }
-        // The rail stays clear of the note, the top bar and the dock with the line beside it.
-        for (const button of layout.rail) {
-          for (const cover of layout.covers.filter((item) => item.name !== "nameplate")) {
-            expect(overlaps(button.box, cover.box), `${cover.name} and ${button.name} at ${at}`).toBe(false);
-          }
+    for (const size of [...PHONE_SIZES, ...DESKTOP_SIZES]) {
+      await page.setViewportSize(size);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const layout = await homeLayout(root);
+      const at = `${size.width}x${size.height}`;
+      expect(layout.noticed, at).toHaveLength(1);
+      expect(layout.rail, at).toHaveLength(8);
+      expect(layout.rail.map((button) => button.name).slice(4), at).toEqual(RAIL_ROW);
+      expect(layout.noteText, `the note's words at ${at}`).toBeGreaterThanOrEqual(24);
+      const [line] = layout.noticed;
+      const inside =
+        line.box.x >= layout.body.x - 0.5 &&
+        line.box.y >= layout.body.y - 0.5 &&
+        line.box.x + line.box.width <= layout.body.x + layout.body.width + 0.5 &&
+        line.box.y + line.box.height <= layout.body.y + layout.body.height + 0.5;
+      expect(inside, `the noticed line on the stage at ${at}`).toBe(true);
+      // The note holds its Play and Reply, so clear of the note is clear of them.
+      for (const cover of [...layout.covers, ...layout.rail]) {
+        expect(overlaps(line.box, cover.box), `${cover.name} and the noticed line at ${at}`).toBe(false);
+      }
+      // The rail stays clear of the note, the top bar and the dock with the line beside it.
+      for (const button of layout.rail) {
+        for (const cover of layout.covers.filter((item) => item.name !== "nameplate")) {
+          expect(overlaps(button.box, cover.box), `${cover.name} and ${button.name} at ${at}`).toBe(false);
         }
       }
     }
   });
 }
+
+/** #2592: the guide's steps on Him, in reading order: every control on Home but her look, which only Me shows. */
+const GUIDE_STEPS = [
+  "home",
+  "starlight",
+  "guide",
+  "fullscreen",
+  "settings",
+  "note",
+  "figure-him",
+  "nameplate",
+  "him-me",
+  "messages",
+  "rough-day",
+  "who-is-home",
+  "remind",
+  "thoughts",
+  "goodnight",
+  "hearth",
+  "dock-story",
+  "dock-dates",
+  "dock-wish",
+  "dock-wardrobe",
+  "dock-album",
+];
+/** The steps photographed on the way (the figure, a locked Goodnight, the locked Hearth door, Wish in the dock…). */
+const GUIDE_SHOTS = new Set(["starlight", "guide", "figure-him", "messages", "goodnight", "hearth", "dock-wish"]);
+
+test("Otome Hearth Home guide (#2592): the question mark between Starlight and fullscreen walks through Home a step at a time", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  // Pearl on a phone, Midnight in a desktop window; no motion, so each step is in its place at once.
+  await page.emulateMedia({ colorScheme: mobile ? "light" : "dark", reducedMotion: "reduce" });
+  if (!mobile) await page.setViewportSize({ width: 1280, height: 800 });
+  const stub = createHomeStub();
+  await stubRoutes(page, stub, []);
+  const root = await openHome(page);
+  await expect(root.getByRole("article", { name: "A note from Ilvar Thorne" })).toContainText(NOTE);
+
+  // In the top bar, between Starlight and fullscreen, named for screen readers and in its tooltip.
+  const bar = root.locator(".of-topbar");
+  expect(
+    await bar.evaluate((header) => [...header.children].map((child) => child.getAttribute("data-of-guide"))),
+  ).toEqual(["home", null, "starlight", "guide", "fullscreen", "settings"]);
+  const open = bar.getByRole("button", { name: "Home guide" });
+  await expect(open).toHaveAttribute("title", "Home guide");
+
+  const bubble = root.locator(".of-guide-bubble");
+  const spot = root.locator(".of-guide-spot");
+  const next = bubble.getByRole("button", { name: "Next" });
+  const press = (target: Locator) => (mobile ? target.tap() : target.click());
+  const tapAt = (x: number, y: number) => (mobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  const centre = async (target: Locator) => {
+    const box = (await target.boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  /**
+   * Step `step` shows `target`: the spotlight stands 6 px around that control, the count says where the guide is, and
+   * the bubble stays 12 px inside the stage, clear of the light (but over a figure taller than the room left).
+   */
+  const showing = async (target: string, step: number, at: string) => {
+    await expect(spot).toHaveAttribute("data-target", target);
+    await expect(bubble.locator(".of-guide-count")).toHaveText(`${step} of ${GUIDE_STEPS.length}`);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const [lit, control, box, stage] = await Promise.all([
+      spot.boundingBox(),
+      root.locator(`[data-of-guide="${target}"]`).boundingBox(),
+      bubble.boundingBox(),
+      root.locator(".of-stage").boundingBox(),
+    ]);
+    const where = `${target} at ${at}`;
+    expect(Math.abs(lit!.x + 6 - control!.x), `the light around ${where}`).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(lit!.y + 6 - control!.y), `the light around ${where}`).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(lit!.width - 12 - control!.width), `the light around ${where}`).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(lit!.height - 12 - control!.height), `the light around ${where}`).toBeLessThanOrEqual(1.5);
+    expect(box!.x, `the bubble's start for ${where}`).toBeGreaterThanOrEqual(stage!.x + 11);
+    expect(box!.y, `the bubble's top for ${where}`).toBeGreaterThanOrEqual(stage!.y + 11);
+    expect(box!.x + box!.width, `the bubble's end for ${where}`).toBeLessThanOrEqual(stage!.x + stage!.width - 11);
+    expect(box!.y + box!.height, `the bubble's foot for ${where}`).toBeLessThanOrEqual(stage!.y + stage!.height - 11);
+    if (target !== "figure-him") expect(overlaps(box!, lit!), `the bubble over ${where}`).toBe(false);
+  };
+  const size = mobile ? "390x844" : "1280x800";
+
+  // It opens on the Home button, as a modal dialog named by its step, with focus on Next and no Back yet.
+  await press(open);
+  await showing("home", 1, size);
+  await expect(bubble).toHaveAttribute("role", "dialog");
+  await expect(bubble).toHaveAttribute("aria-modal", "true");
+  await expect(bubble).toHaveAccessibleName("Home");
+  await expect(bubble).toHaveAccessibleDescription(
+    "Its colour shows who is home. Tap it on any other screen to come back here.",
+  );
+  await expect(next).toBeFocused();
+  await expect(bubble.getByRole("button", { name: "Back" })).toHaveCount(0);
+  // While the Engine hides Otome Hearth (display: none behind its Bot Browser), the guide waits on its step and comes
+  // back with the stage, rather than vanish and leave Home inert.
+  const hide = (hidden: boolean) =>
+    root.evaluate((element, none) => {
+      const home = element.getRootNode();
+      ((home instanceof ShadowRoot ? home.host : element) as HTMLElement).style.display = none ? "none" : "";
+    }, hidden);
+  await hide(true);
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))),
+  );
+  await hide(false);
+  await showing("home", 1, size);
+  // Next, then Back, each one step, with focus on Next; the next step is said once, politely.
+  await press(next);
+  await showing("starlight", 2, size);
+  await expect(bubble).toHaveAccessibleName("Starlight");
+  await expect(bubble.locator('[aria-live="polite"]')).toHaveText(
+    "2 of 21. Starlight: You earn it by reading the story and playing Games. Spend it in Wish, on wishes and in the Shop.",
+  );
+  await expect(next).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath(`guide-${size}-${mobile ? "pearl" : "midnight"}-starlight.png`) });
+  await press(bubble.getByRole("button", { name: "Back" }));
+  await showing("home", 1, size);
+  await expect(next).toBeFocused();
+  // A tap on Rough day under the dim is Next, and never opens Rough day.
+  await tapAt(...(await centre(root.locator('[data-of-guide="rough-day"]'))));
+  await showing("starlight", 2, size);
+  await expect(page.getByRole("dialog", { name: "For a rough day" })).toHaveCount(0);
+  // On a desktop window, a click on the backdrop beside the stage is Next too.
+  if (!mobile) {
+    const [frame, stage] = [(await root.boundingBox())!, (await root.locator(".of-stage").boundingBox())!];
+    expect(stage.x - frame.x).toBeGreaterThan(40);
+    await page.mouse.click(frame.x + 20, frame.y + frame.height / 2);
+    await showing("guide", 3, size);
+    await page.keyboard.press("ArrowLeft");
+    await showing("starlight", 2, size);
+  }
+  // The arrow keys step, and walk to the end: each control in turn, the locked ones saying what opens them.
+  await expect(next).toBeFocused();
+  for (let step = 3; step <= GUIDE_STEPS.length; step++) {
+    await page.keyboard.press("ArrowRight");
+    const target = GUIDE_STEPS[step - 1]!;
+    await showing(target, step, size);
+    // Fullscreen is titled by its own name, which the Engine gives it.
+    if (target === "fullscreen") await expect(bubble).toHaveAccessibleName("Enter fullscreen");
+    if (target === "goodnight") {
+      await expect(bubble.locator(".of-guide-lock")).toHaveText(
+        "Reach affection rank 5 with Ilvar Thorne to hear a goodnight.",
+      );
+      await expect(bubble).toHaveAccessibleDescription(/talks you to sleep.*Reach affection rank 5/u);
+    } else if (target === "hearth") {
+      await expect(bubble.locator(".of-guide-lock")).toHaveText(
+        "Reach affection rank 10 with someone to unlock your Hearth.",
+      );
+    } else {
+      await expect(bubble.locator(".of-guide-lock")).toHaveCount(0);
+    }
+    if (GUIDE_SHOTS.has(target)) {
+      await page.screenshot({
+        path: testInfo.outputPath(`guide-${size}-${mobile ? "pearl" : "midnight"}-${target}.png`),
+      });
+    }
+  }
+  // The last step's Next is Done, and the arrows never close the guide.
+  await expect(bubble.getByRole("button", { name: "Done" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await showing("dock-album", GUIDE_STEPS.length, size);
+  // Tab and Shift+Tab stay in the bubble.
+  for (const key of ["Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab"]) {
+    await page.keyboard.press(key);
+    await expect(bubble.locator(":focus")).toHaveCount(1);
+  }
+  // Escape closes, and focus goes back to the question mark; no tap reached Home's controls.
+  await page.keyboard.press("Escape");
+  await expect(bubble).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await expect(root.getByRole("heading", { level: 1, name: "Ilvar Thorne" })).toBeVisible();
+
+  // On the smallest phone, every step still fits inside the stage; a tap after the last step closes it.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await press(open);
+  await showing("home", 1, "320x568");
+  for (let step = 2; step <= GUIDE_STEPS.length; step++) {
+    await page.keyboard.press("ArrowRight");
+    await showing(GUIDE_STEPS[step - 1]!, step, "320x568");
+    if (GUIDE_STEPS[step - 1] === "figure-him") {
+      await page.screenshot({ path: testInfo.outputPath("guide-320x568-figure-him.png") });
+    }
+  }
+  const head = (await root.locator(".of-stage").boundingBox())!;
+  await tapAt(head.x + head.width / 2, head.y + 30);
+  await expect(bubble).toHaveCount(0);
+  await expect(open).toBeFocused();
+
+  // Only Home has the guide.
+  await press(root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Story" }));
+  await expect(root.getByRole("heading", { name: "Story", exact: true })).toBeVisible();
+  await expect(root.getByRole("button", { name: "Home guide" })).toHaveCount(0);
+});

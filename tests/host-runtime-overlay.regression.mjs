@@ -94,42 +94,6 @@ try {
     feature: missing.feature,
   });
 
-  // Privileged routes answer it as HTTP 501; other errors reach the Engine's handler unchanged.
-  const routes = [];
-  const collector = { get: (path, handler) => routes.push([path, handler]), db: "kept" };
-  const wrapped = host.withHostFeatureErrors(collector);
-  wrapped.get("/missing", async () => {
-    throw new host.HostFeatureUnavailableError("Local Whisper in calls");
-  });
-  wrapped.get("/broken", async () => {
-    throw new Error("broken");
-  });
-  wrapped.get("/fine", async () => ({ ok: true }));
-  assert.equal(wrapped.db, "kept", "the router is otherwise unchanged");
-  const reply = () => {
-    const sent = {};
-    return {
-      sent,
-      status(code) {
-        sent.status = code;
-        return { send: (body) => Object.assign(sent, { body }) };
-      },
-    };
-  };
-  const missingReply = reply();
-  await routes[0][1]({}, missingReply);
-  assert.deepEqual(missingReply.sent, {
-    status: 501,
-    body: {
-      error: "Local Whisper in calls needs a newer Marinara Engine.",
-      code: "host_feature_unavailable",
-      feature: "Local Whisper in calls",
-    },
-  });
-  await assert.rejects(routes[1][1]({}, reply()), /broken/u);
-  assert.deepEqual(await routes[2][1]({}, reply()), { ok: true });
-  assert.throws(() => host.hostFeatureErrorHandler(new Error("other"), {}, reply()), /other/u);
-
   // --- Delegation to the Engine's members ----------------------------------------------------------------------
   const calls = [];
   const facade = { chatComplete: async () => ({ content: "ok" }) };
@@ -383,6 +347,53 @@ try {
     );
   }
   unbindCharacters();
+
+  // From Pasta-Devs/Marinara-Engine#10015 on, a persona's `data` is a character card with the record fields beside it
+  // (Pasta-Devs/Marinara-Agents#2554). The overlay turns it back into the flat row. The expected rows come from the
+  // Engine's own personaRowFromStored (tests/fixtures/persona-card-rows.json), so this checks the Engine's mapping,
+  // not a copy of the overlay's.
+  const { cases: cardCases } = JSON.parse(await readFile(join(root, "tests/fixtures/persona-card-rows.json"), "utf8"));
+  // Two columns differ on purpose (see characters.storage.ts): the Engine writes "undefined" and "" for a missing value,
+  // and String(value) for a non-boolean imageAppearanceEnabled ("yes" in oddTypes), which the overlay reads as "false".
+  const deliberate = { imageAppearanceEnabled: ["undefined", "false"], cardFieldAlternatives: ["", "[]"] };
+  const fromEngine = (row) =>
+    Object.fromEntries(
+      Object.entries(row).map(([key, value]) =>
+        deliberate[key]?.[0] === value ? [key, deliberate[key][1]] : [key, value],
+      ),
+    );
+  assert.deepEqual(
+    cardCases.map((entry) => entry.name),
+    ["rich", "minimal", "oddTypes"],
+  );
+  for (const { name, record, row } of cardCases) {
+    const expected = name === "oddTypes" ? { ...fromEngine(row), imageAppearanceEnabled: "false" } : fromEngine(row);
+    for (const data of [record.data, JSON.stringify(record.data)]) {
+      const unbindCard = host.bindHostRuntime({
+        logger: runtimeLogger,
+        persistence: {},
+        resources: { listPersonas: async (ids) => (!ids || ids.includes(record.id) ? [{ ...record, data }] : []) },
+      });
+      assert.deepEqual(
+        await characters.getPersona(record.id),
+        expected,
+        `${name}: a card reads as the Engine's flat row`,
+      );
+      assert.deepEqual(await characters.listPersonas(), [expected], `${name}: listPersonas too`);
+      unbindCard();
+    }
+  }
+  // A flat row passes through untouched, as an object or as JSON text; a card without record fields still reads.
+  const { personaRowFromRecord } = await load("services/storage/characters.storage.ts");
+  const flatRow = cardCases[0].row;
+  assert.equal(personaRowFromRecord({ id: flatRow.id, data: flatRow }), flatRow, "a flat row is the same object");
+  assert.deepEqual(personaRowFromRecord({ id: flatRow.id, data: JSON.stringify(flatRow) }), flatRow);
+  const bare = personaRowFromRecord({ id: "p9", data: { name: "Bare", extensions: {} } });
+  assert.deepEqual(
+    [bare.id, bare.name, bare.comment, bare.avatarPath, bare.isActive, bare.tags],
+    ["p9", "Bare", "", null, "false", "[]"],
+  );
+  assert.equal(personaRowFromRecord({ id: "p9", data: null }), null);
 
   // An Engine before 1.819 has resources but none of the character members: "needs a newer Marinara Engine".
   const unbindOld = host.bindHostRuntime({

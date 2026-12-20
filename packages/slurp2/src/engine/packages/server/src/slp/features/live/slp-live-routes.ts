@@ -1,9 +1,8 @@
-import { existsSync } from "node:fs";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 import { slpLiveView, slpLiveViewers } from "../../../../../shared/src/slp/slp-live.js";
-import { resolveCreatorMediaAbsolutePath, sendSlurpImageFile } from "../../base/media/slp-media.js";
+import { creatorMediaExists, resolveCreatorMediaStorePath, sendSlurpImageFile } from "../../base/media/slp-media.js";
 import { createSlurpLiveStorage } from "../../data/live/slp-live-storage.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { endSlurpLiveShow, hostSlurpLiveShow, simulateSlurpLiveShow } from "./slp-live-service.js";
@@ -21,8 +20,8 @@ const TIP_ERRORS = {
   hosting: [409, "You host this show"],
 } as const;
 
-/** Live shows (LIVE-V3-PLAN.md): who is live now, one show for the screen, and the player's tips. */
-export async function slpLiveRoutes(app: FastifyInstance, { noodle, resolveViewerPersona }: SlpRouteDeps) {
+/** Live shows: who is live now, one show for the screen, and the player's tips. */
+export async function slpLiveRoutes(app: SlpRouter, { noodle, resolveViewerPersona }: SlpRouteDeps) {
   const storage = createSlurpLiveStorage(app.db);
   const liveOn = async () => slpExtensionOn(await noodle.getSettings(), "live");
 
@@ -62,9 +61,9 @@ export async function slpLiveRoutes(app: FastifyInstance, { noodle, resolveViewe
     if (!(await liveOn())) return reply.code(409).send({ error: LIVE_OFF });
     const { id, n } = req.params as { id: string; n: string };
     const picture = (await storage.get(id))?.state.pictures?.[Number(n)];
-    const absolute = picture ? resolveCreatorMediaAbsolutePath(picture.path) : null;
-    if (!absolute || !existsSync(absolute)) return reply.code(404).send({ error: "No such picture" });
-    return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=3600"), absolute);
+    const path = picture ? resolveCreatorMediaStorePath(picture.path) : null;
+    if (!path || !(await creatorMediaExists(path))) return reply.code(404).send({ error: "No such picture" });
+    return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=3600"), path);
   });
 
   // The screen asks for the next beat when the current one runs low, when the player joins, or with a

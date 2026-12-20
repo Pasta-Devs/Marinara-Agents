@@ -1,14 +1,14 @@
-// Otome Forge's Read Him (M5): P25's reply holds exactly one true reading per round (three or four different readings,
-// a true index that names one, five rounds), the readings are shuffled with the truth, and the truth, the thought and
-// the tell never reach the client before that round is answered; the first pick is the answer, also through a race;
+// Otome Hearth's Read Him: P25's reply holds exactly one true reading per round (three or four different readings, a
+// true index that names one, five rounds), the readings are shuffled with the truth, and the truth, the thought and the
+// tell never reach the client before that round is answered; the first pick is the answer, also through a race;
 // one set per start (a double tap, a reload, a hard set kept) and a new one at a new stage; finishing needs every
 // round, pays once whatever the score (failure still pays) within the day's caps, and a capped day still plays; a
 // finish whose write failed lands its pay, tells and timeline entry exactly once when it is sent again; the
 // tells read right reach the next scene card and the next prompts (never one a bible edit moved); the first Read Him
 // is on his Love Timeline once; a finished set is a `chat` source recalled only by him, titled private; P25 carries
 // the knowledge boundary and the `home` contract, his tells by index and never an unrevealed truth, and is logged in
-// debug mode; P25 sees him as his own reader may (M3's ownView): nothing another love interest's own chapter left on
-// his rows; a run deleted while P25 writes keeps no set.
+// debug mode; P25 sees him as his own reader may (ownView): nothing another love interest's own chapter left on his
+// rows; a run deleted while P25 writes keeps no set.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";

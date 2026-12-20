@@ -1,6 +1,4 @@
-import { randomUUID } from "node:crypto";
-
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 
 import {
@@ -28,7 +26,7 @@ import { slurpContentPackSummaries, slurpPackGate } from "../../modules/world/ev
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 
-import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 const PREVIEW_TTL_MS = 15 * 60_000;
 /** `pack` is kept for an uploaded pack only: it becomes the pack's record in the Packs list on apply. */
 type StagedPreview = { expiresAt: number; preview: SlpStoryPackPreview; pack?: SlpStoryPackInput };
@@ -56,7 +54,7 @@ const RESERVED_PACK_IDS = () =>
   new Set([...slpBundledStoryPacks(), ...SLURP_CONTENT_PACK_LIBRARY].map((pack) => pack.id));
 
 /** Story-pack review and the World occurrence ledger share this deliberately small route module. */
-export async function slpStoryRoutes(app: FastifyInstance, { noodle }: SlpRouteDeps) {
+export async function slpStoryRoutes(app: SlpRouter, { noodle }: SlpRouteDeps) {
   const previews = new Map<string, StagedPreview>();
   const prune = () => {
     const now = Date.now(); // preview TTL: infrastructure, real clock
@@ -96,7 +94,7 @@ export async function slpStoryRoutes(app: FastifyInstance, { noodle }: SlpRouteD
       events: settings.platformEvents,
       drama: await readSlurpDramaLibrary(app.db),
     });
-    const previewId = randomUUID();
+    const previewId = globalThis.crypto.randomUUID();
     const expiresAt = Date.now() + PREVIEW_TTL_MS;
     previews.set(previewId, { preview, expiresAt, pack: parsed.pack });
     return { previewId, expiresAt: new Date(expiresAt).toISOString(), ...preview };
@@ -112,7 +110,7 @@ export async function slpStoryRoutes(app: FastifyInstance, { noodle }: SlpRouteD
       events: settings.platformEvents,
       drama: await readSlurpDramaLibrary(app.db),
     });
-    const previewId = randomUUID();
+    const previewId = globalThis.crypto.randomUUID();
     const expiresAt = Date.now() + PREVIEW_TTL_MS;
     previews.set(previewId, { preview, expiresAt });
     return { previewId, expiresAt: new Date(expiresAt).toISOString(), ...preview };

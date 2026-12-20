@@ -1,11 +1,11 @@
 /**
- * V (user + orchestrator decisions, 2026-09-28): the P+Q, S and U follow-ups. Adaptive post frames, the
- * AI budget "Off" for image prompt enhancing (in `slurp2-perspective`), old ads redrawn once in the wide
- * banner, the card clothing filter keeping body traits, collab drops holding their exact hour, and the
- * first 1,000 subscribers moving to Seasons of life (in `slurp2-content-packs`).
+ * Follow-ups on pictures, ads, spice and couples. Adaptive post frames, the AI budget "Off" for image
+ * prompt enhancing (in `slurp2-perspective`), old ads redrawn once in the wide banner, the card clothing
+ * filter keeping body traits, collab drops holding their exact hour, and the first 1,000 subscribers
+ * moving to Seasons of life (in `slurp2-content-packs`).
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -154,7 +154,7 @@ const names = new Map([
     "booked after the announcement is stored",
   );
   const reserve = server("features/feed/reserve/slp-reserve-operation.ts");
-  assert.match(reserve, /slurpHeldCollabDrop\(db, selectedAccount\.id, new Date\(selectedPublishAt\)\)/u);
+  assert.match(reserve, /slurpHeldCollabDrop\(db, selectedAccount\.id, publicationTime\)/u);
   assert.match(reserve, /\.\.\.\(heldCollab \? \{ allowStory: false, heldDrop: true \} : \{\}\)/u);
   assert.match(reserve, /access: heldDrop \? "locked"/u, "only a teased drop is locked");
   assert.match(server("features/feed/slp-post-plan-service.ts"), /at,\s*dueAt,\s*previewOnly,/u);
@@ -252,7 +252,7 @@ const names = new Map([
     server("features/ads/slp-garnish-image.ts"),
     /const NOODLER_AD_IMAGE_URL_PREFIX = "\/api\/slurp2\/noodler\/ads\/";/u,
   );
-  assert.match(images, /if \(outcome !== "unavailable"\)\s*await store\.set\(/u);
+  assert.match(images, /if \(outcome !== "unavailable" && outcome !== "deferred"\)\s*await store\.set\(/u);
   assert.match(images, /if \(!slpInlineAdsOn\(settings\) \|\| !settings\.inlineAdsImagesEnabled\) return "off";/u);
   const scheduler = server("features/feed/slp-refresh-scheduler-service.ts");
   assert.match(
@@ -320,18 +320,28 @@ const names = new Map([
   assert.deepEqual(readSlpImageSize(gif), { width: 320, height: 240 });
   assert.equal(readSlpImageSize(Buffer.from("not a picture at all, just text")), null);
   assert.equal(readSlpImageSize(jpeg.subarray(0, 2_000)), null, "a cut-off JPEG is unknown, not a guess");
+  // The first bytes come from Slurp's own folder (api.files); here that folder is a temporary one.
   const dir = mkdtempSync(join(tmpdir(), "slp-v-size-"));
-  try {
+  const readHead = async (path: string, length: number) =>
+    existsSync(join(dir, path)) ? new Uint8Array(readFileSync(join(dir, path)).subarray(0, length)) : null;
+  void (async () => {
     writeFileSync(join(dir, "a.png"), png(1024, 1280));
     writeFileSync(join(dir, "b.jpg"), jpeg);
-    assert.deepEqual(slpImageSizeOfFile(join(dir, "a.png")), { width: 1024, height: 1280 });
-    assert.deepEqual(slpImageSizeOfFile(join(dir, "b.jpg")), { width: 1024, height: 1280 });
-    assert.equal(slpImageSizeOfFile(join(dir, "missing.png")), null);
+    assert.deepEqual(await slpImageSizeOfFile("a.png", readHead), { width: 1024, height: 1280 });
+    assert.deepEqual(await slpImageSizeOfFile("b.jpg", readHead), { width: 1024, height: 1280 });
+    assert.equal(await slpImageSizeOfFile("missing.png", readHead), null);
     writeFileSync(join(dir, "missing.png"), png(640, 640));
-    assert.deepEqual(slpImageSizeOfFile(join(dir, "missing.png")), { width: 640, height: 640 }, "read once it lands");
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+    assert.deepEqual(
+      await slpImageSizeOfFile("missing.png", readHead),
+      { width: 640, height: 640 },
+      "read once it lands",
+    );
+  })()
+    .finally(() => rmSync(dir, { recursive: true, force: true }))
+    .catch((error) => {
+      console.error(error);
+      process.exit(1);
+    });
 
   // The client clamps the ratio between 4:5 and 1.91:1; no size is Slurp's 4:5.
   assert.equal(slpPostMediaRatio({ width: 1024, height: 1280 }), 0.8);
@@ -355,7 +365,10 @@ const names = new Map([
   const viewer = server("features/viewer/slp-viewer-context.ts");
   assert.match(viewer, /slpStoredMediaSize\(post\.metadata\.noodlerMediaPath\)/u);
   assert.match(viewer, /\.\.\.image,\s*\.\.\.size,/u);
-  assert.match(server("data/feed/slp-post-media-storage.ts"), /\.\.\.slpStoredMediaSize\(mediaPath\)/u);
+  assert.match(
+    server("data/feed/slp-post-media-storage.ts"),
+    /rows\.map\(\(row\) => slpStoredMediaSize\(row\.mediaPath\)\)[\s\S]*\.\.\.sizes\[index\]/u,
+  );
   assert.match(server("features/messages/slp-message-operation.ts"), /imageWidth: sharedSize\.width/u);
   assert.match(server("features/messages/slp-messages-send-routes.ts"), /imageWidth: size\.width/u);
   const client = (path: string) => slurp2Source(`packages/slurp2/src/engine/packages/client/src/slp/${path}`);

@@ -1,4 +1,4 @@
-// Stir's planner, the pure half (W): the one prompt that turns the player's words into a plan over the
+// Stir's planner, the pure half: the one prompt that turns the player's words into a plan over the
 // action layer, and the reader for the model's answer. No I/O; `features/assist/slp-stir-service.ts`
 // makes the call, validates every step against the action schemas and previews it.
 import { z } from "zod";
@@ -18,7 +18,7 @@ export type SlpStirPlanContext = {
   world: SlpStirWorld;
   /** The extension switches: actions of a switched-off extension are not offered. */
   extensions?: SlpExtensionSettings;
-  /** Switched-on brands and their live products, for offer-brand-deal (R). */
+  /** Switched-on brands and their live products, for offer-brand-deal. */
   brands?: { id: string; name: string; products: { id: string; name: string }[] }[];
   /** The ✦ sheet's Creator: "she", "her" and a plan with no name mean them. */
   about?: { id: string; name: string } | null;
@@ -98,7 +98,7 @@ export function buildSlpStirPlanMessages(context: SlpStirPlanContext) {
     world.bonds?.length
       ? `# Bonds\n${world.bonds.map((bond) => `- ${bond.id}: ${who(bond.aId)} + ${who(bond.bId)}, ${bond.kind}${bond.kind === "friend" ? ` level ${bond.level}` : ""}`).join("\n")}`
       : "",
-    // 0.3.11: drama packs are plays; only the ones switched on can start.
+    // Drama packs are plays; only the ones switched on can start.
     world.dramas?.length
       ? `# Drama packs (start-drama)\n${world.dramas.map((drama) => `- ${drama.id}: ${line(drama.name)}: ${line(drama.description)}`).join("\n")}`
       : "",

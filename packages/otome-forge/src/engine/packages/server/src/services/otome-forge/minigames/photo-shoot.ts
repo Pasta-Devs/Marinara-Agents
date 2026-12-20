@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: the Photo Shoot (#2087; design: Dates). The two of them pose for one photo, picked by the player.
-// ──────────────────────────────────────────────
+// Otome Hearth: the Photo Shoot (#2087). The two of them pose for one photo, picked by the player.
 // With a love interest picked in Dates, the player chooses a place the story painted (world.places with ready art),
 // what each of them wears (their everyday look or a look they own and painted, never worn by this), and an expression
 // and a pose for each of them: a preset id (SH/photos.ts) or their own words. A shared pose is one pick for both
 // (posesAgree), so a photo never has one kissing and the other waving. Take picture paints exactly one image and
-// nothing else: no model call anywhere (the player picks his expression and pose too), no Starlight, no affection, no
-// grant, no recall, memory or Love Timeline entry.
+// nothing else: no Starlight, no affection, no grant, no recall, memory or Love Timeline entry. #2719: its prompt is
+// written from the picks and the place as a date's keepsake's is (S/art/cg.ts writeTapPrompt, 1 call on the Image
+// prompts connection, which a review and the paint after it share); the player still picks his expression and pose.
 // - A photo is `${R}:photo:<id>`, kind "photo" (one of RUN_DOC_KINDS, so deleting the run sweeps it and its image). The
 //   id is the client's (SH/photos.ts PHOTO_ID): a double tap, or a resend after a lost answer, waits for the same
 //   paint and pays once (tapPaint), and a ready photo is answered as it is. Try again on a failed or stopped photo
@@ -20,7 +19,7 @@
 //   result saved only onto the record still waiting for it.
 // - The references are exactly the three the issue names, people first (a provider that keeps fewer still gets both
 //   likenesses): his chosen look, hers, then the place's picture, each fetched as a data URL, the looks cut out of
-//   their backdrops (0.36.7); a base look with no portrait falls back to his card's or her persona's avatar, labelled
+//   their backdrops; a base look with no portrait falls back to his card's or her persona's avatar, labelled
 //   as their face (it may wear something else).
 //   When one of them has a picture that does not load, the paint fails before the paid call (Try again), rather than
 //   paying for a stranger. Only the label `photo <id>` is ever logged.
@@ -42,7 +41,7 @@ import {
   type PhotoView,
 } from "../../../../../client/src/features/otome-forge/shared/photos.js";
 import { BASE_LOOK, type AlbumImage } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
-import { loadedCutouts, type CutoutOwner } from "../art/cg.js";
+import { loadedCutouts, writeTapPrompt, type CutoutOwner } from "../art/cg.js";
 import {
   galleryRefIds,
   hasLikenessSource,
@@ -60,9 +59,19 @@ import {
   type PaintCheck,
   type PaintOwner,
 } from "../art/paint.js";
-import { OtomeForgeError, type RouteDeps } from "../http.js";
+import { type RouteDeps, runNotFound, liNotFound, badRequest, noConnection, notFound, busy } from "../http.js";
 import { isLiId, runDocTarget, worldId } from "../ids.js";
-import { STICKER_SIZE, photoPrompt, type CgPerson, type ImagePrompt, type PhotoInput } from "../prompts.js";
+import {
+  STICKER_SIZE,
+  photoMoment,
+  photoPlaceTags,
+  photoPrompt,
+  withCaptionLines,
+  type CaptionedPrompt,
+  type CgPerson,
+  type ImagePrompt,
+  type PhotoInput,
+} from "../prompts.js";
 import { wearableLook } from "../routes/wardrobe.js";
 import { PaintSchema } from "../schemas/common.js";
 import { readRun } from "../schemas/state.js";
@@ -164,12 +173,6 @@ export function albumPhotos(photos: readonly Photo[]): AlbumImage[] {
     .sort((a, b) => b.at.localeCompare(a.at));
 }
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
-const photoNotFound = () => new OtomeForgeError(404, "No such photo.", "not-found");
-const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
-const noConnection = () => new OtomeForgeError(503, "This world has no image connection.", "no-connection");
-
 /**
  * A pick as the record keeps it: the player's own words (required) for "custom", as typed with only the spaces tidied
  * (the client checks the same), preset text dropped.
@@ -264,7 +267,8 @@ async function buildPhoto(
   runId: string,
   setup: PhotoSetup,
   edited: Partial<ImagePrompt> = {},
-): Promise<ImagePrompt & { name: string; references: string[]; characters: number; missing?: string }> {
+  debugMode = false,
+): Promise<CaptionedPrompt & { name: string; references: string[]; characters: number; missing?: string }> {
   const {
     run,
     unit,
@@ -276,7 +280,7 @@ async function buildPhoto(
   } = await resolveSetup(deps, runId, setup);
   const player = await withPersonaImageAppearance(deps.runtime, run.player);
   const images = imagesOf(deps);
-  // 0.36.7: each look goes cut out of its backdrop, as a scene's people do (art/cg.ts loadedCutouts, for the paint and
+  // Each look goes cut out of its backdrop, as a scene's people do (art/cg.ts loadedCutouts, for the paint and
   // its prompt review alike), so only the place's picture brings a background. An avatar standing in for a look is
   // sent as it is, and a look that cannot be cut is sent as painted: the look is what the photo shows.
   const painted = (owner: CutoutOwner, look: PhotoLook) =>
@@ -323,19 +327,20 @@ async function buildPhoto(
     presentation: player.look.presentation,
   };
   const style = await worldStyle(images, run.world.images, "scene");
-  const prompt = photoPrompt(
-    {
-      li,
-      her: protagonist,
-      his,
-      herPick: her,
-      placeTags: place.tags,
-      references: resolved.map((entry) => entry.who),
-      world: run.world,
-      style,
-    },
-    edited,
-  );
+  const input: PhotoInput = {
+    li,
+    her: protagonist,
+    his,
+    herPick: her,
+    placeTags: place.tags,
+    references: resolved.map((entry) => entry.who),
+    world: run.world,
+    style,
+  };
+  // #2719: the place, then the moment the picks make, as a keepsake's brief is written from.
+  const lines = [photoPlaceTags(place.tags), photoMoment(input)].filter(Boolean);
+  const written = await writeTapPrompt(deps, runId, run.world, lines, [li, protagonist], style, debugMode);
+  const prompt = photoPrompt({ ...input, written }, edited);
   const first = unit.name.trim().split(/\s+/)[0] || "Couple";
   return {
     ...prompt,
@@ -349,11 +354,16 @@ async function buildPhoto(
 
 /**
  * POST /runs/:run/photos/prompt: the prompt Take picture would send (the review dialog shows it); 503 too. It paints
- * nothing, but cuts out each look with no cut-out yet (free, art/cg.ts loadedCutouts) and waits for it (0.36.7).
+ * nothing, but writes the prompt (#2719, the one Take picture then sends) and cuts out each look with no cut-out yet
+ * (free, art/cg.ts loadedCutouts) and waits for it.
  */
-export async function photoPromptFor(deps: PhotoDeps, runId: string, setup: PhotoSetup): Promise<ImagePrompt> {
-  const { prompt, negativePrompt } = await buildPhoto(deps, runId, setup);
-  return { prompt, negativePrompt };
+export async function photoPromptFor(
+  deps: PhotoDeps,
+  runId: string,
+  setup: PhotoSetup,
+  debugMode = false,
+): Promise<ImagePrompt> {
+  return withCaptionLines(await buildPhoto(deps, runId, setup, {}, debugMode));
 }
 
 /** Paints the photo its caller has just marked pending at `at`; resolves its art as left. */
@@ -384,7 +394,7 @@ function paintPhoto(
     },
     async paint() {
       const photo = latest!;
-      const built = await buildPhoto(deps, runId, { ...photo, place: photo.place.key }, edited);
+      const built = await buildPhoto(deps, runId, { ...photo, place: photo.place.key }, edited, debugMode);
       if (built.missing) throw new MissingLikenessError(built.missing);
       sent = { prompt: built.prompt, negativePrompt: built.negativePrompt };
       const image = await images.generateImage({
@@ -396,6 +406,7 @@ function paintPhoto(
         debugMode,
         referenceImages: built.references,
         characters: built.characters,
+        characterPrompts: built.characterPrompts,
       });
       return images.uploadToGallery({ image, name: built.name, prompt: built.prompt });
     },
@@ -464,7 +475,7 @@ export async function takePhoto(
       return read();
     },
   );
-  if (!photo) throw photoNotFound();
+  if (!photo) throw notFound("photo");
   return toPhotoView(runId, photo);
 }
 
@@ -474,10 +485,10 @@ export async function takePhoto(
  */
 export async function deletePhoto(deps: PhotoDeps, runId: string, id: string): Promise<{ deleted: true }> {
   if (paintIsLive(runId, photoOwner(id))) {
-    throw new OtomeForgeError(409, "This photo is still being taken.", "busy");
+    throw busy("This photo is still being taken.");
   }
   const removed = await deps.store.takeDoc(photoId(runId, id), (data) => data);
-  if (!removed) throw photoNotFound();
+  if (!removed) throw notFound("photo");
   const images = imagesOf(deps);
   let kept = 0;
   for (const ref of galleryRefIds(removed)) {

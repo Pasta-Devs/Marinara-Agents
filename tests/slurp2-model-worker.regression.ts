@@ -24,7 +24,7 @@ assert.match(
   /Math\.min\(boosted, settings\.modelBudget\.jobs\.thread\.maxPerDay\)/u,
   "fan activity uses the lower configured and thread model limits",
 );
-// Fix phase 1b (R1-112): the limit also reads the story engine's occurrences; both callers pass them the same way.
+// The limit also reads the story engine's occurrences; both callers pass them the same way.
 assert.match(
   fanActivityOperation,
   /slpCreatorFanActivityRunLimit\(settings, at, await noodle\.platformInfluenceStory\(\)\),/gu,
@@ -84,14 +84,14 @@ assert.match(messages, /workerContext: "present"/u);
 assert.match(followUps, /postponeScheduledFollowUp/u);
 // Replies to the player's own send are chat, not upkeep; only the scheduler's answers spend caps.
 assert.match(messages, /playerSend: input\.background !== true/u);
-// 0.3.6: the player's own chat is off the budget entirely (mode, job switch and caps).
+// The player's own chat is off the budget entirely (mode, job switch and caps).
 assert.match(generation, /const world = !input\.skipBudgetCap && !input\.playerSend;/u);
 assert.match(generation, /if \(world && !slurpModelWorkerAllows\(budget, context\)\)/u);
 assert.match(generation, /if \(world && !\(await claimSlurpModelBudget\(input\.db, budget, "dm_reply"\)\)\)/u);
 
 const read = (path: string) =>
   slurp2Source(join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages", path));
-// 0.3.6: run-now, refresh and "Create posts now" keep their pictures off the budget with `playerAsked`,
+// Run-now, refresh and "Create posts now" keep their pictures off the budget with `playerAsked`,
 // never with a foreground admission: that also opened the persona gate (the AI posting as the player).
 const operation = read("server/src/slp/features/feed/slp-post-operation.ts");
 assert.match(operation, /admissionMode: options\.playerAsked \? \{ kind: "foreground" \} : admissionMode,/u);

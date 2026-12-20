@@ -1,3 +1,34 @@
+## 1.29.1 — 2026-12-20
+
+- A conversation stays on the newest message when its text wraps during a Vigor refill or a message notice. If you scroll up to read older messages, you keep your place.
+
+## 1.29.0 — 2026-12-18 [quiet]
+
+- Maintenance release: Gacha Forge's server now answers the game through Marinara's standard web routes instead of the older route system. Nothing changes in play, and your worlds, units, saved clips and voice lines stay as they are.
+- Needs a Marinara release after 2.5.3 (Capability API 1.868). Older versions of Marinara keep Gacha Forge 1.28.0.
+
+## 1.28.0 — 2026-12-17
+
+- Banner animations and combat voice lines move to Gacha Forge's own folder in Marinara's data folder, `data/package-data/gacha-forge`. The first start after the update copies them there from `data/capability-package-data/gacha-forge`, checks every copy, and leaves the old folder as it was. Saved clips keep their links, so nothing is generated or paid for again.
+- If that copy fails, 1.28.0 doesn't start and the old folder stays as it was. Marinara then goes back to the Gacha Forge you had, or shows the reason in **Agent Organizer**.
+- Needs a Marinara release after 2.5.3 (Capability API 1.866). Older versions of Marinara keep Gacha Forge 1.27.11.
+
+## 1.27.11 — 2026-12-16
+
+- Maintenance rebuild: story memory makes its ids with the standard web function instead of a Node.js one. Gacha Forge plays exactly as before.
+
+## 1.27.10 — 2026-12-15
+
+- Maintenance rebuild: Gacha Forge's server makes its ids with the standard web function instead of a Node.js one. Gacha Forge plays exactly as before.
+
+## 1.27.9 — 2026-12-15
+
+- Maintenance rebuild: code comments were tidied and a helper nothing called was removed. Gacha Forge plays exactly as before.
+
+## 1.27.8 — 2026-12-10
+
+- An open conversation keeps your place when Home updates around it, for example when a Vigor point comes in. Before, it jumped to the newest message and moved your typing focus to the text box, so you lost your place in older messages and a phone's keyboard could open. It also stays on the newest message when the screen changes size.
+
 ## 1.27.7 — 2026-11-17
 
 - Pictures paint, and the Engine's connections, characters and lorebooks load, when Marinara was installed with its Android app. The Engine there refused Gacha Forge's own requests with "401: Android local authentication required". They now carry the app's local secret, as the `mari` command's do, and only to the Engine on the same device.

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's chat store, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // Package clients read which chat is open and whether a reply is streaming. The copy they used to bundle started
 // from the Engine's saved active chat and drafts, never heard the Engine change them, and wrote its own version back,
 // so game boards stayed unlocked while a character replied and a page load could open the wrong chat.

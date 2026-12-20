@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Plus, Search, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { SlurpDiscoveryGender } from "../../base/state/slp-state-types";
 import { useSlurpSettings } from "../settings/slp-settings-contract";
@@ -12,6 +12,8 @@ import {
   SLURP_DISCOVERY_TAG_MAX_LENGTH,
 } from "./slp-discovery";
 import { cn } from "../../../lib/utils";
+import { SearchInput } from "../../../components/ui/SearchInput";
+import { Select } from "../../../components/ui/Select";
 
 export function SlurpDiscoveryProfileEditor({
   gender,
@@ -70,21 +72,20 @@ export function SlurpDiscoveryProfileEditor({
       </div>
       <label className="block space-y-1.5 text-xs font-bold">
         <span>{localizeUi("ui.slurp.discover.genderLabel", { defaultValue: "Gender" })}</span>
-        <select
+        <Select
+          label={localizeUi("ui.slurp.discover.genderLabel", { defaultValue: "Gender" })}
           value={gender ?? ""}
           disabled={disabled}
-          onChange={(event) => onChange({ gender: (event.target.value || null) as SlurpDiscoveryGender | null })}
+          onChange={(value) => onChange({ gender: (value || null) as SlurpDiscoveryGender | null })}
           className="mari-chrome-field h-11 w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-sm outline-none focus:border-[var(--noodle-accent)]"
-        >
-          <option value="">
-            {localizeUi("ui.slurp.discover.gender.unspecified", { defaultValue: "Not specified" })}
-          </option>
-          {(["male", "female", "other"] as const).map((value) => (
-            <option key={value} value={value}>
-              {localizeUi(`ui.slurp.discover.gender.${value}`, { defaultValue: value })}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: localizeUi("ui.slurp.discover.gender.unspecified", { defaultValue: "Not specified" }) },
+            ...(["male", "female", "other"] as const).map((value) => ({
+              value,
+              label: localizeUi(`ui.slurp.discover.gender.${value}`, { defaultValue: value }),
+            })),
+          ]}
+        />
       </label>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
@@ -113,17 +114,13 @@ export function SlurpDiscoveryProfileEditor({
             ))}
           </div>
         )}
-        <label className="flex h-10 items-center gap-2 rounded-lg border border-[var(--noodle-divider)] bg-[var(--background)] px-3 focus-within:border-[var(--noodle-accent)]">
-          <Search size={15} className="text-[var(--muted-foreground)]" aria-hidden="true" />
-          <span className="sr-only">{localizeUi("ui.slurp.discover.searchTags", { defaultValue: "Search tags" })}</span>
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            disabled={disabled}
-            placeholder={localizeUi("ui.slurp.discover.searchTags", { defaultValue: "Search tags" })}
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-          />
-        </label>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          disabled={disabled}
+          label={localizeUi("ui.slurp.discover.searchTags", { defaultValue: "Search tags" })}
+          placeholder={localizeUi("ui.slurp.discover.searchTags", { defaultValue: "Search tags" })}
+        />
         <div className="max-h-52 space-y-3 overflow-y-auto pr-1">
           {groups.map((group) => (
             <fieldset key={group.id}>

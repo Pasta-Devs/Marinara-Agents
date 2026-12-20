@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Story Writer: stories, chapters and preferences in the package's document store
-// ──────────────────────────────────────────────
 // Chapters are separate documents, so listing stories never loads their text. Writes to one story run one at a time
 // in this process, and every revisioned update re-reads and re-applies its change when another writer got there first.
-import { randomUUID } from "node:crypto";
+import { isRecord } from "@helper-kit/readers";
 import {
   CLIENT_ID_PATTERN,
   LIMITS,
@@ -12,6 +10,7 @@ import {
   chapterDocumentId,
   countWords,
   defaultPreferences,
+  newStorySettings,
   normalizeChapterPatch,
   normalizeIllustrations,
   normalizePreferences,
@@ -82,10 +81,6 @@ const STORY_NOT_FOUND = "Story not found.";
 const CHAPTER_NOT_FOUND = "Chapter not found.";
 const ILLUSTRATION_NOT_FOUND = "Picture not found.";
 const TOO_MANY = `A chapter can have at most ${LIMITS.illustrationsPerChapter} pictures.`;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function stringOr(value: unknown, fallback: string): string {
   return typeof value === "string" && value ? value : fallback;
@@ -331,11 +326,13 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
     );
   }
 
+  async function readPreferences(): Promise<StoryWriterPreferences> {
+    const document = await persistence.documents.getById(PACKAGE_ID, PREFERENCES_DOCUMENT_ID);
+    return document ? PREFERENCES.parse(document) : defaultPreferences();
+  }
+
   return {
-    async getPreferences(): Promise<StoryWriterPreferences> {
-      const document = await persistence.documents.getById(PACKAGE_ID, PREFERENCES_DOCUMENT_ID);
-      return document ? PREFERENCES.parse(document) : defaultPreferences();
-    },
+    getPreferences: readPreferences,
 
     async patchPreferences(patch: unknown): Promise<StoryWriterPreferences> {
       const input = requireObject(patch, "Preferences must be an object.");
@@ -380,12 +377,14 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
         .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     },
 
+    /** A new story starts from the default profile, if there is one; `settings` go over it. */
     async createStory(settings?: unknown): Promise<StoryWithChapters> {
       if (settings !== undefined && settings !== null) requireObject(settings, "Story settings must be an object.");
+      const start = newStorySettings(await readPreferences());
       const at = now();
       const story: StoryRecord = {
-        id: randomUUID(),
-        settings: normalizeStorySettings(settings),
+        id: globalThis.crypto.randomUUID(),
+        settings: normalizeStorySettings(settings, start),
         chapterIds: [],
         wordCount: 0,
         chapterCount: 0,
@@ -423,10 +422,10 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
       return serialized(storyDocumentId(id), async () => {
         const source = await loadStory(id);
         const at = now();
-        const copyId = randomUUID();
+        const copyId = globalThis.crypto.randomUUID();
         const chapters = source.chapters.map((chapter) => ({
           ...chapter,
-          id: randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           storyId: copyId,
           createdAt: at,
           updatedAt: at,
@@ -469,7 +468,8 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
     async createChapter(storyId: unknown, input: unknown): Promise<StoryWithChapters> {
       const id = requireId(storyId, "Story");
       const body = input === undefined || input === null ? {} : requireObject(input, "Chapter must be an object.");
-      const chapterId = body.id === undefined || body.id === null ? randomUUID() : requireId(body.id, "Chapter");
+      const chapterId =
+        body.id === undefined || body.id === null ? globalThis.crypto.randomUUID() : requireId(body.id, "Chapter");
       const fields = normalizeChapterPatch(body);
       return serialized(storyDocumentId(id), async () => {
         const at = now();

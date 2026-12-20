@@ -1,15 +1,15 @@
-// ──────────────────────────────────────────────
-// Otome Forge: story arcs (#1980): the arc planner and the arc a chapter belongs to.
-// ──────────────────────────────────────────────
+// Otome Hearth: story arcs (#1980): the arc planner and the arc a chapter belongs to.
 // An arc is a run of main chapters with a goal, a big event near its end and a reveal schedule; it lives in its own
 // document (S/schemas/story-arc.ts) and is planned when no arc covers the chapter about to be played: lazily for the
-// first, and from the end-of-arc choice for later ones (M2). The arc planner is the ONE writer that always sees the
+// first, and from the end-of-arc choice for later ones. The arc planner is the ONE writer that always sees the
 // mystery's truth; every chapter planner sees it only in the chapter scheduled to reveal it (S/prompts.ts
 // chapterPlanMessages).
 // Planning happens inside the caller's queued task, never through a second readOrGenerate: that would queue behind
 // itself on the run's serial lane and hang.
 // The prompt asks for brevity on purpose: one short sentence per chapter purpose, and the normalizer refuses a longer
 // one. An arc is a direction, not twelve chapters written in advance.
+// An arc asked for at the end of another may come with the player's survey of that one (SH/survey.ts), which
+// its prompt alone is given as the basis to steer by; it is never saved, here or anywhere.
 import type { ForgeMemoryContext } from "@forge-kit/story-memory-fit.mjs";
 import type {
   ArcChoice,
@@ -20,6 +20,7 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type { ArcSurvey } from "../../../../../client/src/features/otome-forge/shared/survey.js";
 import { generateJson, type GenerationDeps } from "../generation.js";
 import { arcId, runDocTarget } from "../ids.js";
 import { ArcPlanSchema, normalizeArc, normalizeArcPlan, type ArcPlanContext } from "../schemas/story-arc.js";
@@ -28,6 +29,8 @@ import { arcPlanMessages } from "../prompts.js";
 
 /** The reply itself needs room for twelve short purposes and a small schedule; reasoning models need far more. */
 export const ARC_PLAN_TOKENS = 16000;
+/** #2689: the growth call (S/story/growth.ts) may return several bible fields whole for each of the cast. */
+export const BIBLE_GROWTH_TOKENS = 16000;
 
 export interface ArcDeps extends GenerationDeps {
   store: OtomeStore;
@@ -92,10 +95,12 @@ export interface ArcPlanInput {
   chapters: ReadonlyArray<{ number?: number; key: string }>;
   number: number;
   from: number;
-  /** How the player asked for this arc (#1983 M2): the story goes on, a breathing room, or someone new arrives. */
+  /** How the player asked for this arc (#1983): the story goes on, a breathing room, or someone new arrives. */
   choice?: ArcChoice;
-  /** The newcomer this arc brings in (#1983 M3), when the choice is "newcomer" and they are written already. */
+  /** The newcomer this arc brings in (#1983), when the choice is "newcomer" and they are written already. */
   newcomer?: { id: LiId; name: string } | null;
+  /** The player's survey of the arc before this one, as the route took it; the prompt keeps what the story asks. */
+  survey?: ArcSurvey;
 }
 
 /**
@@ -114,6 +119,7 @@ export async function planArc(
   const existing = await deps.store.readDoc(target.id, normalizeArc);
   if (existing) return existing;
   const { pieces, truth } = revealedSoFar(input.previous, input.chapters, input.state, input.from);
+  const noMystery = input.world.centralMystery === false;
   const context: ArcPlanContext = {
     number: input.number,
     from: input.from,
@@ -127,6 +133,7 @@ export async function planArc(
     },
     revealed: pieces,
     truthTold: truth,
+    ...(noMystery ? { noReveals: true } : {}),
     choice: input.choice ?? "continue",
     ...(input.newcomer ? { newcomer: { id: input.newcomer.id } } : {}),
   };

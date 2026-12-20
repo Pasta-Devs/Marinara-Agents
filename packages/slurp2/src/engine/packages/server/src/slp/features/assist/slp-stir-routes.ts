@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 import { logger } from "../../../lib/logger.js";
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
@@ -27,10 +27,10 @@ import { dismissSlurpStirSuggestion } from "../../data/assist/slp-stir-plays-sto
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /**
- * Stir (W) over HTTP: preview one action or a list of steps, turn words into a plan, do a play,
+ * Stir over HTTP: preview one action or a list of steps, turn words into a plan, do a play,
  * undo it, and the Stir tab's view. Every play runs through the action layer's one runner.
  */
-export async function slpStirRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpStirRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { resolveViewerPersona, creatorBelongsToViewer } = deps;
   const markSupportPlayed = async (messageId: string, playId: string) => {
     const storage = createSlurpMessagesStorage(app.db);
@@ -45,7 +45,7 @@ export async function slpStirRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
   };
   const supportOnce = slpSupportPlayOnce();
   /**
-   * The persona playing (0.3.11), when the request names one: null when it names none, "missing" when
+   * The persona playing, when the request names one: null when it names none, "missing" when
    * it names one that is gone. Its own pages mark the rest of the player's pages as out of reach.
    */
   const personaScope = async (personaId: string | undefined) => {

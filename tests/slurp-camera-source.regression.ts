@@ -129,7 +129,7 @@ const share = (source: string) => draws.filter((value) => value === source).leng
 const handHeld = share("selfie") + share("mirror");
 assert.ok(handHeld > 0.2, `hand-held self-shots must stay a common case, got ${handHeld.toFixed(2)}`);
 assert.ok(handHeld < 0.4, `hand-held self-shots must not dominate the feed, got ${handHeld.toFixed(2)}`);
-// The case that went wrong on prod (0.2.74): a "homemade" Creator's ordinary low-effort post, alone.
+// The case that went wrong on prod: a "homemade" Creator's ordinary low-effort post, alone.
 const homemade = Array.from({ length: 4000 }, (_, index) =>
   slurpPostCameraSource(`creator-${index % 40}`, Math.floor(index / 40), {
     companyCanHoldCamera: false,

@@ -1,5 +1,5 @@
 /**
- * M — Deep details overhaul: the record keeps what shaped a post (flavour brief as parts, viewpoint
+ * Deep details overhaul: the record keeps what shaped a post (flavour brief as parts, viewpoint
  * phrase per model family, tie partners, the posts a purpose points at), and the phone summary and
  * the tablet/desktop chart tell it in plain in-world words.
  */
@@ -25,6 +25,7 @@ import {
   routeSlpFlowGraph,
 } from "../packages/slurp2/src/engine/packages/client/src/slp/modules/post/slp-deep-details-canvas-layout.ts";
 import { FLAVOUR_FIXTURES, type FlavourFixture } from "./slurp2-flavour-fixtures.ts";
+import { slurp2EnglishT as en } from "./slurp2-english-t.ts";
 import { join } from "node:path";
 import { slurp2Source as readSource } from "./slurp2-source.ts";
 
@@ -76,7 +77,7 @@ for (let sequence = 0; sequence < 24; sequence += 1) {
     );
   } else assert.equal(shaped.steering, null);
 }
-// The day texture still happens sometimes (same seeded draw as before M).
+// The day texture still happens sometimes (same seeded draw as before).
 const days = new Set(
   Array.from(
     { length: 80 },
@@ -221,6 +222,7 @@ const words = (row: SlpDeepRow | undefined) =>
 // Tease → drop, with the drop up and named by its text.
 {
   const rows = buildSlpDeepDetailsStory(
+    en,
     response({
       metadata: { slurpPurpose: { kind: "tease", postId: "p2", dropAt: "2026-09-28T19:00:00Z" } },
       related: { p2: { text: "the full set from tonight", createdAt: "2026-09-28T19:00:00Z", access: "locked" } },
@@ -241,6 +243,7 @@ const words = (row: SlpDeepRow | undefined) =>
 {
   const why = rowOf(
     buildSlpDeepDetailsStory(
+      en,
       response({ metadata: { slurpPurpose: { kind: "tease", dropAt: "2026-09-28T19:00:00Z", held: true } } }),
     ),
     "why",
@@ -252,6 +255,7 @@ const words = (row: SlpDeepRow | undefined) =>
 {
   const why = rowOf(
     buildSlpDeepDetailsStory(
+      en,
       response({
         metadata: { slurpPurpose: { kind: "poll_answer", pollPostId: "s1", answer: "Ridge loop at sunrise" } },
         details: {
@@ -271,6 +275,7 @@ const words = (row: SlpDeepRow | undefined) =>
 assert.equal(
   rowOf(
     buildSlpDeepDetailsStory(
+      en,
       response({
         details: {
           flavour: undefined,
@@ -282,9 +287,10 @@ assert.equal(
   ),
   undefined,
 );
-// A pack's moment (S) leads the chain and names the occasion.
+// A pack's moment leads the chain and names the occasion.
 {
   const rows = buildSlpDeepDetailsStory(
+    en,
     response({
       details: {
         planner: {
@@ -301,6 +307,7 @@ assert.equal(
 // Flavour, steering, spice, a collab with its split, the picture, cost.
 {
   const rows = buildSlpDeepDetailsStory(
+    en,
     response({
       access: "locked",
       metadata: { slurpSpice: { kind: "lingerie", taste: "feet" } },
@@ -356,7 +363,7 @@ assert.equal(
 // Brand deals, rivalries and couples say who and what in plain words.
 {
   const tie = (value: Record<string, unknown>, people = {}) =>
-    rowOf(buildSlpDeepDetailsStory(response({ metadata: { slurpTie: value }, people, details: {} })), "together");
+    rowOf(buildSlpDeepDetailsStory(en, response({ metadata: { slurpTie: value }, people, details: {} })), "together");
   assert.equal(tie({ kind: "sponsor", id: "d", brand: "PeakFuel" })?.line, "Paid partnership with PeakFuel");
   assert.equal(tie({ kind: "sponsor", id: "d", brand: "PeakFuel", declined: true })?.line, "Turned down PeakFuel");
   assert.equal(
@@ -377,13 +384,14 @@ assert.equal(
 // Rows that do not apply stay out; an old record and a hand-made post still read.
 {
   const old = buildSlpDeepDetailsStory(
+    en,
     response({ details: { flavour: undefined, planner: undefined, imageRuns: undefined } }),
   );
   assert.deepEqual(
     old.map((row) => row.id),
     ["why", "happens", "picture", "writing", "cost", "since"],
   );
-  const manual = buildSlpDeepDetailsStory(response({ details: null }));
+  const manual = buildSlpDeepDetailsStory(en, response({ details: null }));
   assert.deepEqual(
     manual.map((row) => [row.id, row.line]),
     [
@@ -415,7 +423,7 @@ assert.equal(
       },
     },
   });
-  const graph = buildSlpDeepDetailsFlow(data, run())!;
+  const graph = buildSlpDeepDetailsFlow(en, data, run())!;
   const ids = graph.nodes.map((node) => node.id);
   for (const id of ["story-why", "story-voice", "story-steering", "story-spice"]) assert.ok(ids.includes(id), id);
   const edge = (from: string, to: string) => graph.edges.some((entry) => entry.from === from && entry.to === to);
@@ -455,7 +463,7 @@ const route = slurp2Source("packages/server/src/slp/features/feed/slp-deep-detai
 assert.match(route, /people: Object\.fromEntries/u);
 assert.match(route, /related: Object\.fromEntries/u);
 const summary = slurp2Source("packages/client/src/slp/modules/post/SlpDeepDetailsSummary.tsx");
-assert.match(summary, /buildSlpDeepDetailsStory\(data, i18next\.language\)/u);
+assert.match(summary, /buildSlpDeepDetailsStory\(t, data, i18n\.language\)/u);
 assert.match(summary, /<details className="group">/u, "rows still open and close");
 assert.doesNotMatch(summary, /\buppercase\b/u);
 

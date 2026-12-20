@@ -1,4 +1,5 @@
-import { and, eq, inArray, lt, or } from "../../../../db/file-query.js";
+import { slpAutomaticGenerationAllowed } from "../../../base/model/slp-generation-hours.js";
+import { eq, inArray, lt } from "../../../../db/file-query.js";
 import { unlinkCreatorMedia } from "../../../base/media/slp-media.js";
 import {
   slpAccounts,
@@ -15,7 +16,7 @@ import {
 } from "../../../modules/feed/slp-posting-interval.js";
 import { readSlurpCreatorPaceFactor } from "../../creators/slp-steering-storage.js";
 import { SLP_CREATOR_RESERVE_STATE_ID, ROLLING_DAY_MS } from "../../host/slp-storage-constants.js";
-import { parseRecord } from "../../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { slpCreatorReserveFingerprintFor } from "../../creators/slp-source-resolve.js";
 import type {
   SlpCreatorPreparedPostPayload,
@@ -27,33 +28,7 @@ import type { SlurpStorageContext } from "../../host/slp-storage-context.js";
 
 import { slurpWorldNow } from "../../../../../../shared/src/slp/slp-world-clock.js";
 export function createReserveStorage1(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db } = context;
   const storage = {
     async ensureNoodlerReserveState(at = slurpWorldNow()): Promise<{
       lastObservedBudgetTime: string;
@@ -149,6 +124,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
           // failures locks out image posting for the rest of the day while text keeps going.
           (row) => row.kind === kind && row.outcome !== "failed" && Date.parse(row.claimedAt) > cutoff,
         );
+        if (!slpAutomaticGenerationAllowed()) return { status: "holding" };
         if (attempts.length >= limit) return { status: "exhausted" };
         const claimId = newId();
         await tx.insert(slpCreatorAutomaticAttempts).values({
@@ -200,7 +176,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
     }): Promise<string | null> {
       const id = newId();
       return db.transaction(async (tx) => {
-        // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+        // Posting settings: "feed.posting-rate" events scale posts per day here.
         const settings = await this.getPostingSettings();
         const publishMs = Date.parse(input.publishAt);
         const posts = await tx.select().from(slpPosts).where(eq(slpPosts.authorAccountId, input.creatorAccountId));
@@ -242,6 +218,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
       input: {
         generatedAt: string;
         expectedPublishAt: string;
+        publishAt?: string;
         payload: SlpCreatorPreparedPostPayload;
         policyFingerprint: string;
       },
@@ -253,6 +230,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
           .update(slpCreatorPreparedPosts)
           .set({
             generatedAt: input.generatedAt,
+            publishAt: input.publishAt ?? current.publishAt,
             payload: JSON.stringify(input.payload),
             policyFingerprint: input.policyFingerprint,
             state: "prepared",
@@ -290,7 +268,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
     ): Promise<"updated" | "not_found" | "not_future" | "not_editable" | "conflict"> {
       const publishMs = Date.parse(publishAt);
       if (Number.isNaN(publishMs) || publishMs <= at.getTime()) return "not_future";
-      // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+      // Posting settings: "feed.posting-rate" events scale posts per day here.
       const settings = await this.getPostingSettings();
       let mediaPath: string | null = null;
       const result = await db.transaction(async (tx) => {
@@ -342,7 +320,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
           .where(eq(slpCreatorPreparedPosts.id, id));
         return "updated" as const;
       });
-      if (result === "updated") unlinkCreatorMedia(mediaPath);
+      if (result === "updated") await unlinkCreatorMedia(mediaPath);
       return result;
     },
     async listNoodlerPreparedPosts(): Promise<
@@ -396,11 +374,13 @@ export function createReserveStorage1(context: SlurpStorageContext) {
           .where(eq(slpCreatorPreparedPosts.id, id)),
       );
       if (current)
-        unlinkCreatorMedia(String(parseRecord(parseRecord(current.payload).metadata).noodlerMediaPath ?? "") || null);
+        await unlinkCreatorMedia(
+          String(parseRecord(parseRecord(current.payload).metadata).noodlerMediaPath ?? "") || null,
+        );
     },
     async discardPreparedPostsAfterManualPost(creatorAccountId: string, manualCreatedAt: string): Promise<number> {
       const start = Date.parse(manualCreatedAt);
-      // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+      // Posting settings: "feed.posting-rate" events scale posts per day here.
       const settings = await this.getPostingSettings();
       const end = start + slurpCreatorPostingIntervalMs(settings.postsPerDay);
       const rows = await db
@@ -420,7 +400,9 @@ export function createReserveStorage1(context: SlurpStorageContext) {
             .where(inArray(slpCreatorPreparedPosts.id, ids)),
         );
         for (const row of rows.filter((candidate) => ids.includes(candidate.id))) {
-          unlinkCreatorMedia(String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null);
+          await unlinkCreatorMedia(
+            String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null,
+          );
         }
       }
       return ids.length;

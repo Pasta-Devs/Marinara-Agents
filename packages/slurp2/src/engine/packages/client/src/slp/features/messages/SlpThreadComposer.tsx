@@ -99,7 +99,7 @@ export function SlpThreadComposer({ model }: { model: SlurpThreadViewModel }) {
     setToolsOpen(false);
     setToolTab(null);
   };
-  // A photo is answered like a text: typing first, then the reply, and the sheet closes (R1-019).
+  // A photo is answered like a text: typing first, then the reply, and the sheet closes.
   const answerPhoto = (result: SlurpPhotoSendResult) => {
     setReplyStatus(result.replyStatus);
     holdTyping(result.reply ? (result.typingMs ?? 0) : 0, result.reply?.id);
@@ -145,7 +145,7 @@ export function SlpThreadComposer({ model }: { model: SlurpThreadViewModel }) {
       >
         {awayFromBottom && (
           // Its own row just above the composer, at the end edge: the chat ends above it, so the
-          // button never sits on a bubble or a tip line (B32).
+          // button never sits on a bubble or a tip line.
           <div className={cn(SLP_THREAD_COLUMN_CLASS, "flex justify-end pb-2")}>
             <button
               type="button"
@@ -312,7 +312,7 @@ export function SlpThreadComposer({ model }: { model: SlurpThreadViewModel }) {
                 {localizeUi("ui.slurp.messages.helpWriteYours", { defaultValue: "Your message" })}
               </p>
               <SlpTextAssist
-                // The chat and the seat (7c M-004): Support writes as Slurp's staff, never as a fan.
+                // The chat and the seat: Support writes as Slurp's staff, never as a fan.
                 field={ownsCreator ? "reply" : asSupport ? "support" : "dm"}
                 value={draft}
                 accountId={targetCreatorAccountId ?? undefined}

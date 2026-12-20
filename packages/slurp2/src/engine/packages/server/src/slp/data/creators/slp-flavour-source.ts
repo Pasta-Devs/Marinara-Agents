@@ -12,7 +12,7 @@ import { createCharactersStorage } from "../../../lib/host-characters-storage.js
 import { logger } from "../../../lib/logger.js";
 import type { SlpAccount, SlpIdentityDisclosure } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { SlpCreatorSteering } from "../../../../../shared/src/slp/slp-creator-steering.js";
-import { parseRecord } from "../../modules/creators/slp-public-support.js";
+import { parseNestedRecord } from "../../modules/creators/slp-public-support.js";
 import {
   compileSlurpFlavourBrief,
   type SlurpFlavourCard,
@@ -51,8 +51,8 @@ async function readFlavourCard(
   if (source.kind === "character") {
     const row = await characters.getById(source.entityId);
     if (!row) return null;
-    const data = parseRecord(row.data);
-    const extensions = parseRecord(data.extensions);
+    const data = parseNestedRecord(row.data);
+    const extensions = parseNestedRecord(data.extensions);
     return {
       name: text(data.name),
       card: {
@@ -83,8 +83,8 @@ async function readFlavourCard(
 async function readAnchors(db: DB, accountId: string): Promise<SlurpCanonAnchors | null> {
   try {
     const raw = await createAppSettingsStorage(db).get(SLURP_CANON_ANCHORS_KEY);
-    const cache = parseRecord(typeof raw === "string" ? JSON.parse(raw) : raw);
-    const entry = parseRecord(cache[accountId]);
+    const cache = parseNestedRecord(typeof raw === "string" ? JSON.parse(raw) : raw);
+    const entry = parseNestedRecord(cache[accountId]);
     return (entry.anchors as SlurpCanonAnchors | undefined) ?? null;
   } catch {
     return null;
@@ -119,7 +119,7 @@ export async function resolveSlurpCreatorFlavour(
       player: boolean;
       seed: string;
       with?: "fan" | "peer" | "staff";
-      /** A peer who is their partner now (7b-couples): the chat goes as far as both their levels. */
+      /** A peer who is their partner now: the chat goes as far as both their levels. */
       partnerId?: string;
     };
     /** Receives the brief as parts, for the post's Deep details record. */
@@ -308,8 +308,8 @@ export async function readSlurpCardPeople(db: DB, accountId: string): Promise<{ 
 }
 
 /**
- * What a Creator knows about their own love life (7b-couples), one plain sentence or "": a crush, the
- * partner, or a recent ex (U). With `withId` (a chat with the partner or the ex) it says who they are to each other.
+ * What a Creator knows about their own love life, one plain sentence or "": a crush, the
+ * partner, or a recent ex. With `withId` (a chat with the partner or the ex) it says who they are to each other.
  */
 export async function readSlurpRelationshipLine(
   db: DB,

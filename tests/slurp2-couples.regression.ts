@@ -1,5 +1,5 @@
 /**
- * 7b-couples: two Creators with their own pages who get together. Fit (never against either card),
+ * Couples: two Creators with their own pages who get together. Fit (never against either card),
  * the lifecycle on the world clock, the story beats (one post per moment each, joint posts on both
  * pages), the opt-in shared page (its own posts, the split, closing on a breakup), the partner
  * scene hook, the DM role header and the fans' reactions.
@@ -28,12 +28,12 @@ import {
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-creator-couples.ts";
 import { readSlurpCouples } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-read.ts";
 import { slurpCoupleFit } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-fit.ts";
-// Moved with polyamory (0.3.5): the couple-page helpers live with the group rules.
+// Moved with polyamory: the couple-page helpers live with the group rules.
 import {
   slurpCoupleBuzz,
   slurpCouplePageSplit,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-group.ts";
-// U: the relationship line moved out of the couples module (import path only).
+// The relationship line moved out of the couples module (import path only).
 import { slurpRelationshipLine } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/projects/slp-couple-lines.ts";
 import {
   slurpPairKey,
@@ -121,7 +121,7 @@ const input = (at: number, over: Partial<SlurpCouplesInput> = {}): SlurpCouplesI
   assert.equal(slurpCoupleFit(creator("x", "Asexual and proud, loves climbing.", ["fitness"]), mira).misfit, "notInto");
   assert.equal(slurpCoupleFit(tess, kai).misfit, "orientation", "a lesbian card is not paired with a man");
   assert.ok(slurpCoupleFit(tess, rue).fits, "a lesbian card with a woman fits");
-  // 0.3.17: the player's romance setting, per Creator: off, or only with some Creators.
+  // The player's romance setting, per Creator: off, or only with some Creators.
   assert.ok(slurpCoupleFit(mira, kai).fits, "no setting changes nothing");
   assert.deepEqual(
     slurpCoupleFit({ ...mira, romance: { off: true, only: [] } }, kai),
@@ -256,7 +256,7 @@ function run(days: number, over: Partial<SlurpCouplesInput> = {}, start: SlurpCo
 // --- 4. The player's steering ---------------------------------------------------------------------
 {
   const at = new Date(T0);
-  // Slice I (user, 2026-09-28): the player can force a couple against a card; the card colors it.
+  // The player can force a couple against a card; the card colors it.
   const forcedType = slurpSetUpCouple([], tess, kai, { at, id: "x" });
   assert.ok(Array.isArray(forcedType), "the player can set them up against a card");
   assert.deepEqual(forcedType[0]!.forced, { misfit: "orientation", byId: "tess" }, "and the card that says no is kept");
@@ -299,7 +299,7 @@ function run(days: number, over: Partial<SlurpCouplesInput> = {}, start: SlurpCo
   const beat = slurpCoupleBeat({ creatorId: "mira", sequence: 1, couples: [couple], names, at })!;
   assert.ok(beat, "a launch always takes the next ordinary slot");
   assert.match(beat.line, /official now/u);
-  // U (user: couple = life, collab = work): each posts their own launch; no joint post, no tag, no split.
+  // Couple = life, collab = work: each posts their own launch; no joint post, no tag, no split.
   assert.doesNotMatch(beat.line, /both your pages/u, "a launch is their own post");
   assert.match(beat.line, /not a collab/u);
   assert.equal(beat.tie.kind, "couple");
@@ -332,7 +332,7 @@ function run(days: number, over: Partial<SlurpCouplesInput> = {}, start: SlurpCo
     ...couple,
     moments: [{ id: "jealous:1", kind: "jealous", at: new Date(T0).toISOString(), detail: "x", fromId: "kai" }],
   };
-  // U: an everyday cameo of the partner can take other slots; only the jealous moment is counted here.
+  // An everyday cameo of the partner can take other slots; only the jealous moment is counted here.
   let kaiPosts = 0;
   for (let sequence = 0; sequence < 40; sequence += 1) {
     assert.notEqual(
@@ -343,7 +343,7 @@ function run(days: number, over: Partial<SlurpCouplesInput> = {}, start: SlurpCo
       kaiPosts += 1;
   }
   assert.ok(kaiPosts > 8 && kaiPosts < 32, `a small moment now and then (${kaiPosts}/40)`);
-  // Old news is let go (U: a cameo may still take the slot, never the old launch).
+  // Old news is let go (a cameo may still take the slot, never the old launch).
   assert.notEqual(
     slurpCoupleBeat({ creatorId: "mira", sequence: 1, couples: [couple], names, at: new Date(T0 + 6 * DAY) })?.tie
       .moment,
@@ -364,7 +364,7 @@ function run(days: number, over: Partial<SlurpCouplesInput> = {}, start: SlurpCo
   let pageTurns = 0;
   for (let sequence = 0; sequence < 200; sequence += 1) {
     const turn = slurpCoupleBeat({ creatorId: "kai", sequence, couples: [quiet], names, at });
-    // U: the other beats here are everyday cameos on their own page.
+    // The other beats here are everyday cameos on their own page.
     if (turn && turn.tie.moment !== "cameo") {
       assert.equal(turn.tie.pageId, "page-1");
       pageTurns += 1;
@@ -510,7 +510,7 @@ function run(days: number, over: Partial<SlurpCouplesInput> = {}, start: SlurpCo
     slurpRelationshipLine([ex], "mira", names, { withId: "kai", at: new Date(T0 + 5 * DAY) }),
     /your ex\. You broke up 2 days ago/u,
   );
-  // U (user: exes show up in posts and DMs): the ex stays in the briefs for a month, then goes.
+  // Exes show up in posts and DMs: the ex stays in the briefs for a month, then goes.
   assert.match(slurpRelationshipLine([ex], "mira", names, { at: new Date(T0 + 10 * DAY) }), /Kai Vale is your ex/u);
   assert.equal(
     slurpRelationshipLine([ex], "mira", names, { at: new Date(T0 + 40 * DAY) }),

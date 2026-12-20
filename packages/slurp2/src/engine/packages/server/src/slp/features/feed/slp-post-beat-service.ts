@@ -161,9 +161,8 @@ export function slurpBeatAnchorsFor(
   db: DB,
   accountId: string,
   context: SlurpBeatContext,
-  at: Date,
 ): Promise<SlurpCanonAnchors | null> {
-  return slurpCanonAnchorsFor(db, accountId, readingText(context), at, async () =>
+  return slurpCanonAnchorsFor(db, accountId, readingText(context), async () =>
     normalizeSlurpCanonAnchors(
       await completeSlurpBeatJson(context, slurpCanonAnchorsPrompt(readingText(context)), "canon anchors"),
     ),
@@ -182,7 +181,7 @@ export async function planSlurpBeat(
     context: SlurpBeatContext;
     intents: readonly SlurpContentIntent[];
     at: Date;
-    /** The slot's own time (a held collab drop goes to its hour, V). */
+    /** The slot's own time (a held collab drop goes to its hour). */
     dueAt?: Date | null;
     /** Level 1 ideas before the daily cap. See `slurpSharedIdeasFor`. */
     shared?: { world: SlurpSharedIdea[]; niche: Record<string, SlurpSharedIdea[]>; topics: string[] } | null;
@@ -191,11 +190,11 @@ export async function planSlurpBeat(
   },
 ): Promise<SlurpBeat | null> {
   try {
-    const stored = await slurpBeatAnchorsFor(db, input.accountId, input.context, input.at);
+    const stored = await slurpBeatAnchorsFor(db, input.accountId, input.context);
     // Essentials alone are for the brief; a beat needs a person, place, or thing to be about.
     const read = stored && SLURP_ANCHOR_KINDS.some((kind) => stored[kind].length > 0) ? stored : null;
     if (input.context.nudge) return slurpNudgeBeat(input.context.nudge, read, input.intents);
-    // A collab they host or a brand deal they took is a commitment; a rivalry post now and then (7b-c).
+    // A collab they host or a brand deal they took is a commitment; a rivalry post now and then.
     const tie = await planSlurpTieBeat(db, {
       creatorId: input.accountId,
       creatorText: input.context.canonText,
@@ -448,12 +447,9 @@ export async function prepareSlurpBeatRun(
   // Started here for every post, not only where a beat is planned: a directed post, an arc chapter
   // or a "Model's choice" post plans no beat, and the brief still needs what must always hold.
   if (!input.preview)
-    void slurpBeatAnchorsFor(
-      db,
-      input.account.id,
-      { canonText: planText, readingText, ...input.model },
-      input.at,
-    ).catch(() => null);
+    void slurpBeatAnchorsFor(db, input.account.id, { canonText: planText, readingText, ...input.model }).catch(
+      () => null,
+    );
   if (!input.beats) return { readingText, planText, day: null };
   // Beats mode keeps the last posts as facts, not quotes, so they are written before planning.
   if (!input.preview) await recordSlurpBeatFacts(db, input.account, input.recentPosts, input.at);

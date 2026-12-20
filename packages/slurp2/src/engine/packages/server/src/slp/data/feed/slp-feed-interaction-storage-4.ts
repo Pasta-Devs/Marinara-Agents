@@ -1,4 +1,4 @@
-import { and, eq, isNull, like } from "../../../db/file-query.js";
+import { and, eq, isNull } from "../../../db/file-query.js";
 import { SlpInteraction } from "../../../../../shared/src/slp/slp-social.types.js";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
 import { canViewCreatorPost } from "../../base/identity/slp-access.js";
@@ -19,33 +19,7 @@ import { mapAccount, snapshotForAccount, mapPost, mapInteraction } from "../host
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 export function createFeedInteractionStorage4(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, normalizeLegacyNoodlerToggleInteraction, deleteInteractionChildren } = context;
   const storage = {
     async createNoodlerWorldInteraction(
       postId: string,

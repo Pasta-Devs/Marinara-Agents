@@ -1,3 +1,4 @@
+import { assertSlpGenerationHours } from "./slp-generation-hours.js";
 import { assertSlurpWorldEpoch, slurpWorldEpoch } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { assertSlurpNotPaused } from "./slp-pause.js";
 import { lookup as dnsLookup } from "node:dns/promises";
@@ -75,7 +76,7 @@ export function slpUnreachableCode(error: unknown): string | null {
  * such wrapper, so a busy free tier, a proxy or a flaky resolver failed Slurp's calls while every
  * other mode worked.
  *
- * Every Slurp call site builds its provider through `slpWithProviderRetry` (G8), so this covers
+ * Every Slurp call site builds its provider through `slpWithProviderRetry`, so this covers
  * all of Slurp's model calls, not only the bulk draft.
  *
  * ponytail: fixed backoff, no Retry-After and no per-connection pacing. Upgrade path: once the
@@ -184,7 +185,10 @@ export function slpWithProviderRetry<P extends { chatComplete: (...args: never[]
       assertSlurpNotPaused();
       // A timeline restore during the call makes its answer stale: refuse it so no caller writes it.
       const epoch = slurpWorldEpoch();
-      const answer = await slpRetryProviderCall(() => provider.chatComplete(...args), options);
+      const answer = await slpRetryProviderCall(() => {
+        assertSlpGenerationHours();
+        return provider.chatComplete(...args);
+      }, options);
       assertSlurpWorldEpoch(epoch);
       return answer;
     },

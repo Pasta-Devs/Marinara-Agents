@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   labelKeys,
   localizedLabel,
+  rejectionReasonKey,
   scopeTargetLabel,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/display-labels.js";
 
@@ -67,4 +68,27 @@ assert.equal(localizedLabel("future_value", testLocalize, labelKeys.mode), "Futu
 
 process.stdout.write(
   "Long-Term Memory scope fallback regression: localized defaults, per-kind overrides, and display labels ok\n",
+);
+
+// A rejection says why in one plain sentence: by validator code, then by reason, then one generic sentence.
+const rq = "ui.longTermMemory.reviewqueue.";
+assert.equal(
+  rejectionReasonKey({ reason: "invalid_format", validatorCode: "scene_only_tone_or_anchor" }),
+  `${rq}rejectionCodeSceneOnlyToneOrAnchor`,
+  "a known validator code has its own sentence",
+);
+assert.equal(
+  rejectionReasonKey({ reason: "placeholder_output", validatorCode: "placeholder_section_key" }),
+  `${rq}rejectionReasonPlaceholderOutput`,
+  "an unmapped code falls back to its reason's sentence",
+);
+assert.equal(
+  rejectionReasonKey({ reason: "invalid_format" }),
+  `${rq}rejectionReasonInvalidFormat`,
+  "no code uses the reason's sentence",
+);
+assert.equal(
+  rejectionReasonKey({ reason: "from_a_newer_server" as never, validatorCode: "also_new" }),
+  `${rq}rejectionReasonOther`,
+  "an unknown reason and code use the generic sentence",
 );

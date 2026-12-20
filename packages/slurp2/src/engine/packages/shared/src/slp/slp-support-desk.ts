@@ -32,7 +32,7 @@ export type SlpDeskTicketStatus = (typeof SLP_DESK_TICKET_STATUSES)[number];
 export const SLP_DESK_TICKET_TOPICS = ["views", "fan", "badge", "collab", "money", "burnout"] as const;
 export type SlpDeskTicketTopic = (typeof SLP_DESK_TICKET_TOPICS)[number];
 /**
- * R1 (docs/FEEDBACK-2026-10.md): a Creator writes in only about what Support can act on, each with a
+ * A Creator writes in only about what Support can act on, each with a
  * lever: views (a Discover feature), collab (a suggested collab), money (coins). Badges show nowhere
  * outside the case file, and a pushy fan or being tired has no lever, so those never open a ticket.
  */
@@ -146,7 +146,7 @@ export type SlpSupportDesk = {
   /** Notices already sent ("milestone:1000", "trending:<post id>"), so each goes out once. */
   noticed: string[];
   log: SlpDeskLogEntry[];
-  /** The topics this Creator wrote in about, newest last (R1: each rests a while). */
+  /** The topics this Creator wrote in about, newest last (each rests a while). */
   ticketTopics: { topic: SlpDeskTicketTopic; at: string }[];
 };
 
@@ -173,7 +173,6 @@ export const SLP_DEFAULT_SUPPORT_DESK: SlpSupportDesk = {
   ticketTopics: [],
 };
 
-// ---------------------------------------------------------------------------------------------
 // Settings (Settings › Stir)
 
 export const SLP_DESK_TICKET_PACES = ["off", "rare", "sometimes", "often"] as const;
@@ -182,7 +181,7 @@ export type SlpDeskRate = (typeof SLP_DESK_RATES)[number];
 
 export const SLP_DESK_QUICK_REPLY_MAX = 500;
 export const SLP_DESK_QUICK_REPLY_LIMIT = 20;
-/** Locale keys of the quick replies shown until the player saves their own; each matches a lever Support has (R1). */
+/** Locale keys of the quick replies shown until the player saves their own; each matches a lever Support has. */
 export const SLP_DESK_QUICK_REPLY_KEYS: readonly string[] = [1, 2, 3, 4, 5].map(
   (number) => `ui.slurp.desk.quickReplyBuiltin${number}`,
 );
@@ -208,7 +207,7 @@ export const slpSupportDeskSettingsSchema = z.object({
   trustRate: z.enum(SLP_DESK_RATES).default("normal"),
   suspicionRate: z.enum(SLP_DESK_RATES).default("normal"),
   winBackDays: z.number().int().min(1).max(14).default(3),
-  /** R2: the player's saved answers, one tap into the composer. Empty = the built-in ones. */
+  /** The player's saved answers, one tap into the composer. Empty = the built-in ones. */
   quickReplies: z
     .array(z.string().trim().min(1).max(SLP_DESK_QUICK_REPLY_MAX))
     .max(SLP_DESK_QUICK_REPLY_LIMIT)
@@ -229,7 +228,6 @@ export function normalizeSlpSupportDeskSettings(raw: unknown): SlpSupportDeskSet
 
 const RATE: Record<SlpDeskRate, number> = { low: 0.5, normal: 1, high: 1.6 };
 
-// ---------------------------------------------------------------------------------------------
 // Reading a stored record
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -385,7 +383,6 @@ export function normalizeSlpSupportDesk(raw: unknown): SlpSupportDesk {
   };
 }
 
-// ---------------------------------------------------------------------------------------------
 // Rules
 
 export function slpDeskTier(trust: number): SlpDeskTier {

@@ -1,5 +1,5 @@
 /**
- * 7b-q cropped previews: every cropped picture keeps its top centre, a post picture preview gets a
+ * Cropped previews: every cropped picture keeps its top centre, a post picture preview gets a
  * quiet "cropped" mark only when it is really cut, "Show whole pictures" fits instead of cropping,
  * and "Tap a preview to open the full post" decides what a tap on a post picture opens.
  */
@@ -41,9 +41,8 @@ const PREVIEWS: Record<string, number> = {
   "app/screens/SlpScreenProfile.tsx": 1, // media grid tiles
   "modules/story/SlpStoryTile.tsx": 1, // Story tiles
   "features/messages/SlpMessageBubble.tsx": 2, // bought PPV, picture message
-  "features/messages/SlpSharedPostCard.tsx": 1, // shared post (moved out of the bubble in G6)
+  "features/messages/SlpSharedPostCard.tsx": 1, // shared post (moved out of the bubble)
   "modules/post/SlpReplyRow.tsx": 1,
-  "modules/post/SlpPostReplyRow.tsx": 1,
 };
 for (const [path, count] of Object.entries(PREVIEWS))
   assert.equal(client(path).match(/"slp-crop [^"]*object-cover/gu)?.length ?? 0, count, `${path}: post previews`);
@@ -53,8 +52,11 @@ assert.match(
   "media tile frame",
 );
 assert.match(client("modules/story/SlpStoryTile.tsx"), /"relative block h-full w-full", SLP_IMG_FRAME_CLASS/u);
-for (const path of ["modules/post/SlpReplyRow.tsx", "modules/post/SlpPostReplyRow.tsx"])
-  assert.match(client(path), /className="relative mt-2 block w-full overflow-hidden/u, `${path}: frame`);
+assert.match(
+  client("modules/post/SlpReplyRow.tsx"),
+  /className="relative mt-2 block w-full overflow-hidden/u,
+  "modules/post/SlpReplyRow.tsx: frame",
+);
 // Banners, covers and blurred teasers only anchor: no mark, and they keep filling their frame.
 for (const path of [
   "modules/creator/SlpCreatorProfileCard.tsx",
@@ -75,7 +77,7 @@ assert.doesNotMatch(entry, /\[data-slp-whole\] \.slp-crop-top/u, "banners keep f
 const chrome = client("base/chrome/SlpChrome.tsx");
 assert.match(
   chrome,
-  // 0.3.6: measured in the once-per-frame flush (reads first, then the marks), still from real sizes.
+  // Measured in the once-per-frame flush (reads first, then the marks), still from real sizes.
   /classList\.contains\(SLP_CROP_CLASS\)\s*\?\s*slpPreviewIsCut\(image\.naturalWidth, image\.naturalHeight, image\.clientWidth, image\.clientHeight\)/u,
   "the mark follows the real picture and frame sizes",
 );
@@ -94,7 +96,7 @@ assert.match(
   /document\.documentElement\.toggleAttribute\("data-slp-whole", wholePictures\)/u,
 );
 
-// --- "Blur pictures until tapped" (0.3.7): off by default, CSS blurs, the first tap shows ------------
+// --- "Blur pictures until tapped": off by default, CSS blurs, the first tap shows ------------
 assert.match(serverSettings, /blurPictures: false,/u);
 assert.match(images, /settingKey="blurPictures"/u);
 const hostSource = client("app/SlpHomeHost.tsx");

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Tarot night (#2151), a Dates activity. Three cards of the Major Arcana, laid out with one love
 // interest as Past, Present and Future: they read the protagonist's cards ("reads-you", answering a question asked by
 // chip or in the player's own words), or the protagonist reads theirs ("you-read", picking one of three readings for
 // each card, voiced in the persona's voice, to which they react). Every reading pays within the day's caps.
-// ──────────────────────────────────────────────
 // Routes (S/routes/tarot.ts): GET /runs/:run/lis/:li/tarot → TarotView {open, deck}; POST /runs/:run/tarot {li, mode,
 // question?, picks} → TarotReadingView; POST .../tarot/:reading/answer {card, pick} → TarotAnswer (the first answer is
 // final); POST .../tarot/:reading/finish → {grants, starlight}; the deck's paint taps POST /runs/:run/art/tarot {li,
@@ -18,7 +16,7 @@
 // - The deck: each card shows its painting once it is ready (crossfading in), our SVG card until then with a small
 //   "Painting…" badge while it paints (this screen reads the deck again every few seconds meanwhile, the Done screen
 //   too); turned cards held for consent offer one Paint these cards bar, a failed or stopped one Try painting it again,
-//   and (0.24.0) a painted one Repaint this card (a face-down card is never named, by its prompt review either). Without
+//   and a painted one Repaint this card (a face-down card is never named, by its prompt review either). Without
 //   an image connection the cards are ours, with no paint controls.
 import {
   useEffect,
@@ -468,7 +466,7 @@ export function TarotNight({ runKey, view, li: picked, onExit }: ActivityScreenP
   );
 }
 
-/** The picture a card shows: its own once ready, and (0.24.0) the one a repaint kept on screen while it paints. */
+/** The picture a card shows: its own once ready, and the one a repaint kept on screen while it paints. */
 const readyArt = (entry: TarotDeckCard | undefined) => entry?.art.url || null;
 
 /** "Past: The Tower, reversed". */
@@ -758,7 +756,7 @@ function Spread({ runKey, view, li, reading, deck, turned, next, actions, onTurn
           const art = entry?.art;
           const painting = actions.busy.has(target.id) || art?.state === "pending";
           const retry = images && up && !painting && (art?.state === "failed" || art?.state === "stopped");
-          // 0.24.0: a painted card can be painted again, its picture staying until the new one is saved.
+          // A painted card can be painted again, its picture staying until the new one is saved.
           const repaint = images && up && !painting && art?.state === "ready";
           const error = actions.errors[target.id];
           return (
@@ -805,7 +803,7 @@ function Spread({ runKey, view, li, reading, deck, turned, next, actions, onTurn
                   {repaint ? t("ui.otomeForge.tarot.repaintCard") : t("ui.otomeForge.wish.paintRetry")}
                 </button>
               ) : null}
-              {/* 0.24.0: a retry and a repaint both spend one image, so the price stands beside whichever button does. */}
+              {/* A retry and a repaint both spend one image, so the price stands beside whichever button does. */}
               {retry || repaint ? <CostHint images={1} /> : null}
               {error ? (
                 <p className="of-notice of-notice--error" role="alert">
@@ -834,8 +832,11 @@ function Spread({ runKey, view, li, reading, deck, turned, next, actions, onTurn
   );
 }
 
-/** The love interest's line and the player's reading (if any), voiced once each, the player's in the persona's voice. */
-function useVoiced(lines: Array<{ segment: Segment; ref: string }>, key: string) {
+/**
+ * The love interest's line and the player's reading (if any), voiced once each, the player's in the persona's voice.
+ * `ahead`, the lines still to come, is made ahead after them.
+ */
+function useVoiced(lines: VoicedLine[], key: string, ahead: VoicedLine[] = []) {
   const audio = useOtomeAudio();
   useAudioSnapshot();
   const voiced = audio ? lines.filter((line) => audio.wouldSpeak(line.segment)) : [];
@@ -849,13 +850,32 @@ function useVoiced(lines: Array<{ segment: Segment; ref: string }>, key: string)
         await audio.speak(line.segment, line.ref);
       }
     })();
+    // His reaction is made while her reading plays, so it follows at once, and then the cards still to turn and the
+    // closing line. As in the reader, the first line's own speak asks for it first, so leaving the card stops that
+    // request.
+    audio.prepare([...voiced, ...ahead]);
     return () => {
       stopped = true;
+      audio.prepare([]);
       audio.stopVoice();
     };
     // Once per line: the lines belong to their key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audio, voicedKey]);
+}
+
+interface VoicedLine {
+  segment: Segment;
+  ref: string;
+}
+
+/** The closing line as Done voices it, so Play can make it ahead under the same ref. */
+function closingLine(reading: TarotReadingView, name: string): VoicedLine {
+  const { closing } = reading;
+  return {
+    segment: { speaker: name, text: closing.line, ...(closing.face ? { expression: closing.face } : {}) },
+    ref: `tarot:${reading.id}:closing`,
+  };
 }
 
 interface PlayProps {
@@ -907,7 +927,7 @@ function Play({
 
   // Opened lines only: a card answered before (a reading picked up again) is never voiced twice. Remembered per step
   // rather than by remounting Play on each turn, so the spread stays mounted and a turned card's flip animates
-  // (Dottore on #2162).
+  // (#2162).
   const openedRef = useRef(new Map<number, boolean>());
   if (!openedRef.current.has(step)) openedRef.current.set(step, !answer);
   const opened = openedRef.current.get(step)!;
@@ -926,6 +946,14 @@ function Play({
           ]
         : [{ segment: said(line), ref: `tarot:${reading.id}:${step}` }],
     `${reading.id}:${step}:${answer ? "answer" : "line"}`,
+    [
+      ...reading.cards.flatMap((next, at) =>
+        at >= step && !next.answer
+          ? [{ segment: said(next.line, next.face), ref: `tarot:${reading.id}:${at + 1}` }]
+          : [],
+      ),
+      closingLine(reading, name),
+    ],
   );
 
   return (
@@ -1035,15 +1063,7 @@ function Done({ li, reading, result, levelBefore, doneRef, number, spread, onAga
   const affection = result.grants.reduce((sum, grant) => sum + (grant.li === li.id ? (grant.affection ?? 0) : 0), 0);
   const rose = li.level > levelBefore;
   const { closing } = reading;
-  useVoiced(
-    [
-      {
-        segment: { speaker: name, text: closing.line, ...(closing.face ? { expression: closing.face } : {}) },
-        ref: `tarot:${reading.id}:closing`,
-      },
-    ],
-    `${reading.id}:closing`,
-  );
+  useVoiced([closingLine(reading, name)], `${reading.id}:closing`);
   return (
     <div className="of-page of-tarot-done">
       <section className="of-reader-panel of-chapter-end of-glass of-glass--strong" aria-labelledby="of-tarot-done">
@@ -1137,7 +1157,7 @@ function CardDialog({
   );
 }
 
-// ── Styles: theme/styles.ts otomeForgeStyles() adds TAROT_RULES after READ_ME_RULES, whose classes this reuses. ──
+// Styles: theme/styles.ts otomeForgeStyles() adds TAROT_RULES after READ_ME_RULES, whose classes this reuses.
 
 const R = ".of-root";
 

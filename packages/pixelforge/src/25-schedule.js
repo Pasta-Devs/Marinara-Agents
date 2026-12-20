@@ -1,4 +1,4 @@
-// ── NPC daypart schedules ────────────────────────────────────────────────────
+// NPC daypart schedules
 // Who is where, when. The compiler (20-world) bakes a `_sched` onto every NPC
 // holding pre-computed location HANDLES — geometry can only be built while the
 // buildings/stalls/zones are still in scope. This module owns the POLICY: a
@@ -114,8 +114,8 @@ PF.schedule = (() => {
    *     outdoor-posted scholar is exempt exactly like the shepherd — and `post`
    *     is also the compiler's fallback anchor for somebody with no job at all,
    *     who therefore stands out in the plaza the bias is emptying. Which side of
-   *     the line a fallback post belongs on is a felt-behaviour question the
-   *     maintainer meets in play, not one this table can answer.
+   *     the line a fallback post belongs on is a felt-behaviour question for
+   *     play, not one this table can answer.
    *  2. ALREADY INDOORS -> there is nothing to do.
    *  3. ELSE SUBSTITUTE THE ROW'S OWN DUSK ANCHOR, and only then its night one.
    *     Dusk first because a resident's DAYLIGHT indoors is their fireside and
@@ -177,8 +177,8 @@ PF.schedule = (() => {
     const handle = sched[name] ?? sched.post ?? null;
     if (!bias || name === "post" || !handle || bias.indoor(handle.zoneId)) return handle;
     for (const key of [template.dusk ?? "post", template.night ?? "post"]) {
-      // Named for what it is and never `shelter`: one release ago `world.shelter`
-      // was a different thing entirely, and it was deleted.
+      // Named for what it is and never `shelter`: `world.shelter` was once a
+      // different thing entirely, and it was deleted.
       const indoorAnchor = sched[key];
       if (indoorAnchor && bias.indoor(indoorAnchor.zoneId)) return indoorAnchor;
     }

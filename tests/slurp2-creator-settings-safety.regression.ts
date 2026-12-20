@@ -29,14 +29,22 @@ assert.match(modal, /hidden=\{section\.id !== activeSection\?\.id\}/u, "inactive
 assert.match(modal, /dirtyRef\.current &&[\s\S]*showConfirmDialog/u, "modal exit confirms dirty profile edits");
 assert.match(modal, /onSaveStateChange=\{section\.id === "profile" \? reportProfileSaveState : undefined\}/u);
 assert.match(modal, /dirtyRef\.current = state\.dirty/u, "Identity reports dirty and save state to the modal");
-assert.match(modal, /aria-haspopup="dialog"/u, "mobile section picker has an announced trigger");
-assert.match(modal, /role="dialog"[\s\S]*aria-modal="true"/u, "mobile section picker is a modal dialog");
-assert.match(modal, /setSectionPickerOpen\(false\)[\s\S]*sectionPickerTriggerRef\.current\?\.focus\(\)/u);
-assert.match(modal, /className="hidden gap-1 sm:flex sm:flex-col"/u, "desktop keeps the vertical section list");
+// The phone section picker is the Engine's Select: its trigger is announced and labelled, its list
+// opens in a dialog, and focus returns to the trigger when it closes.
+assert.match(
+  modal,
+  /<Select\s+label=\{t\("ui\.slurp\.settings\.creators\.sectionsTitle"[\s\S]*?onChange=\{setTab\}/u,
+  "mobile section picker is a labelled field that opens the section list",
+);
+assert.match(
+  modal,
+  /<div className="hidden sm:block">\s*<Tabs\s[\s\S]*?onChange=\{setTab\}[\s\S]*?columns=\{1\}/u,
+  "desktop keeps the vertical section list, as the Engine's tab bar in one column",
+);
 assert.match(modal, /panelClassName="noodle-icon-scope sm:h-\[min\(90dvh,52rem\)\]"/u);
 assert.match(modal, /contentClassName="flex min-h-0 flex-col !overflow-hidden"/u);
 assert.match(modal, /sm:min-h-0 sm:w-52 sm:overflow-y-auto/u, "desktop sidebar scrolls independently");
-assert.match(modal, /className=\{`inline-flex min-h-11 w-full items-center justify-between[\s\S]*sm:hidden/u);
+assert.match(modal, /className=\{`min-h-11 w-full [^`]*sm:hidden/u, "the section field shows on phones only");
 assert.match(modal, /className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain/u);
 assert.match(modal, /profileSaveState &&[\s\S]*profileSaveState\.save/u, "modal owns the profile save footer");
 assert.match(modal, /profileSaveState\.discard/u, "modal footer can discard the profile draft");

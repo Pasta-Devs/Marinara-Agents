@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: the haptics routes (0.34.0), over S/haptics.ts
-// ──────────────────────────────────────────────
+// Otome Hearth: the haptics routes, over S/haptics.ts
 // GET  /runs/:run/haptics               → {haptics}: the Engine's Intiface connection, the connected toys, the loop
 // POST /runs/:run/haptics/connect {url?} → {haptics}: connect (the story's address, or the Engine's); a failure says why
 // POST /runs/:run/haptics/test           → {results}: every connected toy pulses at full strength for two seconds
@@ -14,7 +12,15 @@ import {
   isHapticsUrl,
   normalizeHapticCues,
 } from "../../../../../client/src/features/otome-forge/shared/haptics.js";
-import { OtomeForgeError, parseBody, runParam, type RegisterRoutes } from "../http.js";
+import {
+  OtomeForgeError,
+  parseBody,
+  runParam,
+  type RegisterRoutes,
+  runNotFound,
+  badRequest,
+  conflict,
+} from "../http.js";
 import { worldId } from "../ids.js";
 import { normalizeWorld } from "../schemas/world.js";
 
@@ -42,7 +48,7 @@ export const registerHapticsRoutes: RegisterRoutes = (router, { store, handle, h
       const { url } = parseBody(ConnectBody, request.body);
       runParam(request);
       if (url && !isHapticsUrl(url)) {
-        throw new OtomeForgeError(400, "Invalid request: url: a ws:// or wss:// address", "bad-request");
+        throw badRequest("Invalid request: url: a ws:// or wss:// address");
       }
       return { haptics: await toys().connect(url) };
     }),
@@ -63,8 +69,8 @@ export const registerHapticsRoutes: RegisterRoutes = (router, { store, handle, h
       const { cues } = parseBody(PlayBody, request.body);
       const { runId } = runParam(request);
       const world = await store.readDoc(worldId(runId), normalizeWorld);
-      if (!world) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-      if (!hapticsOn(world)) throw new OtomeForgeError(409, "Haptics are off in this story.", "conflict");
+      if (!world) throw runNotFound();
+      if (!hapticsOn(world)) throw conflict("Haptics are off in this story.");
       await toys().play(runId, normalizeHapticCues(cues));
       return {};
     }),

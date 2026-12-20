@@ -2,7 +2,7 @@ import type { DB } from "../../../db/connection.js";
 import { eq } from "../../../db/file-query.js";
 import { slpPostMedia, slpPosts } from "../../../db/schema/slurp.js";
 import { newId, now } from "../../../utils/id-generator.js";
-import { parseRecord } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { slpCreatorPostAttachmentUrl, slpStoredMediaSize } from "../../base/media/slp-media.js";
 
 export type StoredSlpPostMedia = {
@@ -53,6 +53,7 @@ export async function addSlurpPostMedia(
     shootId: item.shootId ?? null,
     createdAt,
   }));
+  const sizes = await Promise.all(rows.map((row) => slpStoredMediaSize(row.mediaPath)));
   await db.transaction(async (tx) => {
     for (const row of rows) await tx.insert(slpPostMedia).values(row);
     const metadata = parseRecord(post.metadata);
@@ -61,12 +62,12 @@ export async function addSlurpPostMedia(
       .set({
         metadata: JSON.stringify({
           ...metadata,
-          postMedia: rows.map(({ id, position, imageUrl, imagePrompt, mediaPath }) => ({
+          postMedia: rows.map(({ id, position, imageUrl, imagePrompt }, index) => ({
             id,
             position,
             imageUrl,
             imagePrompt,
-            ...slpStoredMediaSize(mediaPath),
+            ...sizes[index],
           })),
         }),
         updatedAt: createdAt,
@@ -75,10 +76,4 @@ export async function addSlurpPostMedia(
     await tx._fileStore.flush();
   });
   return rows.map((row) => map(row));
-}
-
-export async function deleteSlurpPostMediaRows(db: DB, postId: string): Promise<StoredSlpPostMedia[]> {
-  const rows = await listSlurpPostMedia(db, postId);
-  await db.delete(slpPostMedia).where(eq(slpPostMedia.postId, postId));
-  return rows;
 }

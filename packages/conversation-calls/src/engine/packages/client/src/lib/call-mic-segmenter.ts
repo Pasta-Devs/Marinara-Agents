@@ -15,13 +15,13 @@ export const CALL_MIC_MIN_PEAK_RMS = 0.022;
  * - start: no clip is open and speech began, so open one.
  * - speech: the open clip heard speech.
  * - split: the open clip reached its maximum length during speech, so close it and open the next.
- * - end: the open clip heard CALL_MIC_SILENCE_MS of quiet, or reached its maximum length in quiet.
+ * - end: the open clip heard the selected length of quiet, or reached its maximum length in quiet.
  * - wait: nothing changes.
  */
 export type CallMicStep = "start" | "speech" | "split" | "end" | "wait";
 
 /** Decides when a mic recording clip starts and ends. Create one per recording. */
-export function createCallMicSegmenter() {
+export function createCallMicSegmenter(silenceMs = CALL_MIC_SILENCE_MS) {
   let lastCheckAt: number | null = null;
   let quietMs = 0;
   let speechFrames = 0;
@@ -52,7 +52,7 @@ export function createCallMicSegmenter() {
         return result(speaking ? "split" : "end");
       }
       if (speaking) return result(open ? "speech" : "start");
-      if (open && quietMs >= CALL_MIC_SILENCE_MS) {
+      if (open && quietMs >= silenceMs) {
         speechFrames = 0;
         return result("end");
       }

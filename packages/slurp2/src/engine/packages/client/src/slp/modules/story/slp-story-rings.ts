@@ -1,5 +1,5 @@
 /**
- * The Story ring, as data (T). A ring means "has a live Story" and nothing else: `new` while one of
+ * The Story ring, as data. A ring means "has a live Story" and nothing else: `new` while one of
  * the Creator's live Stories is unwatched by this persona, `seen` once all are, no entry without one.
  * Pure, so a test can run it without a render.
  */

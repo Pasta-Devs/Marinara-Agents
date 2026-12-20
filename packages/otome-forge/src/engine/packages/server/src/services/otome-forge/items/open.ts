@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: an owned item's first open (plan M4 "First open"), the item as the client sees it, and couple sets
-// ──────────────────────────────────────────────
+// Otome Hearth: an owned item's first open, the item as the client sees it, and couple sets
 // POST /runs/:run/items/:item/open is the one place an item's paid work starts, and it does each part once however many
 // times or tabs ask:
 // 1. Art (S/art/outfits.ts queueItemArt): a Memory's CG or a look, claimed in one revision-checked write of the item and
@@ -11,7 +9,13 @@
 //    Moment or a first-wear beat (no call), written against the canon of the day, in the run's Cancel scope.
 // The art comes first: a declined or failed story never holds back the image, and the next open only retries what is
 // missing. Pulls never call a model; only this open and the taps after it (S/routes/items.ts) do.
+// #2583: a costume (SH/costumes.ts) with no look yet gets it before all of that (S/items/costume.ts ensureCostumeLook:
+// one structured call, in the run's Cancel scope): Underwear's is written here, and so is a bought costume's whose
+// call failed at its purchase. A look cannot be painted or worn without it, so its failure is the open's (503
+// `no-connection`, 422 `declined`, 502 `bad-format`; 409 `locked` for a kink suit under SFW Heat or without tastes),
+// and the next open tries again.
 import type { RunState, TimelineEntry } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { parseCostumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import type { ItemOpenResult } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import {
   ITEM_RARITY,
@@ -21,15 +25,14 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { addOutfit, itemArtView, queueItemArt, type ItemPaintOptions } from "../art/outfits.js";
 import { updateIfChanged } from "../art/paint.js";
-import { OtomeForgeError, type RouteDeps } from "../http.js";
+import { type RouteDeps, notFound, conflict, locked } from "../http.js";
 import { itemId, runDocTarget, stateId } from "../ids.js";
 import { keepTimeline, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeItem } from "../schemas/wish.js";
 import type { OtomeStore } from "../store.js";
 import { cancellable } from "../story/beats.js";
 import { ensureItemStory } from "./character-story.js";
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
+import { ensureCostumeLook } from "./costume.js";
 
 /** The stored item, or null when there is none. */
 export async function readItem(store: Pick<OtomeStore, "readDoc">, runId: string, id: string): Promise<Item | null> {
@@ -48,7 +51,7 @@ export async function readOwnedItem(deps: Pick<RouteDeps, "store">, runId: strin
   if (!run) throw notFound("Otome Hearth story");
   if (!item) throw notFound("item");
   if (!run.state.owned.items.includes(item.id)) {
-    throw new OtomeForgeError(409, "This item has not been won yet.", "locked");
+    throw locked("This item has not been won yet.");
   }
   return { run, item };
 }
@@ -75,7 +78,7 @@ export function itemView(runId: string, item: Item, owned: boolean): ItemView {
   };
 }
 
-// ── Couple sets ──
+// Couple sets
 
 export interface CoupleRow {
   his: Item;
@@ -124,12 +127,13 @@ export async function dateCouples(deps: Pick<RouteDeps, "store">, runId: string)
   });
 }
 
-// ── The first open ──
+// The first open
 
 /**
  * POST /runs/:run/items/:item/open: an owned item's art and story, each started once (see the header). Resolves the
  * item as it stands, its story to read (or null) and its art; the story's model call may fail as any plan does (503
- * `no-connection`, 422 `declined`, 502 `bad-format`; a Cancel is a 409), after the art has been claimed.
+ * `no-connection`, 422 `declined`, 502 `bad-format`; a Cancel is a 409), after the art has been claimed. A costume's
+ * missing look is written first, and fails the same way before anything is claimed.
  */
 export async function openItem(
   deps: RouteDeps,
@@ -137,10 +141,15 @@ export async function openItem(
   id: string,
   { debugMode, review }: ItemPaintOptions,
 ): Promise<ItemOpenResult> {
-  const { run, item } = await readOwnedItem(deps, runId, id);
+  const { run, item: owned } = await readOwnedItem(deps, runId, id);
   if (run.world.forge.phase !== "ready") {
-    throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+    throw conflict("The world is still being forged.");
   }
+  // #2583: a costume's look is written now when it has none; the open goes on with the item as saved.
+  const item =
+    !owned.look && parseCostumeItemId(owned.id)
+      ? await cancellable(deps, runId, (signal) => ensureCostumeLook(deps, runId, owned.id, { debugMode, signal }))
+      : owned;
   const art = await queueItemArt(deps, runId, item, { debugMode, review });
   if (art?.state === "ready") await addOutfit(deps, runId, { ...item, art });
   if (isLookKind(item.kind)) await dateCouples(deps, runId);

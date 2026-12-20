@@ -1,5 +1,5 @@
-// The Projects navigation destination, split out of components/slurp/SlurpProjectsPanel.tsx in
-// Slice 10. Named Board to avoid colliding with the Backstage SlpProjectsPanel from Slice 9.
+// The Projects navigation destination. Named Board to avoid colliding with the Backstage
+// SlpProjectsPanel.
 
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 import { useSlurpSettings } from "../settings/slp-settings-contract";
@@ -310,7 +310,7 @@ export function SlurpProjectsPanel({
                     </span>
                   </span>
                 )}
-                {/* W: moving a chapter is a story lever, so it lives in Stir; the rules stay here. */}
+                {/* Moving a chapter is a story lever, so it lives in Stir; the rules stay here. */}
                 {project.chapters.length > 0 && (project.status === "active" || project.status === "paused") && (
                   <span className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--slurp-muted)]">
                     {project.held

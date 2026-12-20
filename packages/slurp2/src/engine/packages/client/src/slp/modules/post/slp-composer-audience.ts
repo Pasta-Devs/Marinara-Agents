@@ -1,4 +1,4 @@
-/** Who can see a post, as the composer offers it (design step 7). */
+/** Who can see a post, as the composer offers it. */
 export type SlpComposerAudience = "public" | "subscribers" | "locked";
 
 /**

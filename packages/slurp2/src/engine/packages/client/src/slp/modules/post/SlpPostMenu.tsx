@@ -44,7 +44,7 @@ export function SlpPostMenu({
 }: {
   post: SlpPostCardModel;
   ctx: SlpPostCardCtx;
-  /** Which card the ⋯ menu belongs to; the post dialog uses its own (R1-029). */
+  /** Which card the ⋯ menu belongs to; the post dialog uses its own. */
   menuKey?: string;
   postMenuOpen: boolean;
   editablePost: SlpPostCardModel;
@@ -65,7 +65,7 @@ export function SlpPostMenu({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const downloadShareCard = (filename: string) => {
-    // Its own words, not the share sheet's (R1-044), and never a raw canvas error.
+    // Its own words, not the share sheet's, and never a raw canvas error.
     void downloadSlpShareCard(toSlpShareCardInput(post), filename).catch(() =>
       toast.error(
         localizeUi("ui.slurp.post.saveImageFailed", { defaultValue: "Could not save the post as an image." }),
@@ -125,7 +125,7 @@ export function SlpPostMenu({
         title={localizeUi("ui.noodle.noodlepostcard.postActions")}
       >
         <SlpSheetGroup>
-          {/* Two rows with one outcome each: sending needs a persona, saving never does (04 §8). */}
+          {/* Two rows with one outcome each: sending needs a persona, saving never does. */}
           <SlpSheetItem
             disabled={!onShare}
             hint={
@@ -156,7 +156,7 @@ export function SlpPostMenu({
               {localizeUi("ui.slurp.post.openCreator", { defaultValue: "Open creator" })}
             </SlpSheetItem>
           )}
-          {/* Your own Creator's post cannot be reported (the server refuses with 403, R1-033). */}
+          {/* Your own Creator's post cannot be reported (the server refuses with 403). */}
           {onReport || (ctx.personaAccount && !slpIsOwnActor(ctx.personaAccount, post.authorAccountId)) ? (
             <SlpSheetItem onSelect={run(() => (onReport ? onReport() : setReportOpen(true)))}>
               <Flag size={14} />
@@ -165,10 +165,10 @@ export function SlpPostMenu({
           ) : null}
         </SlpSheetGroup>
         {(ctx.postManagement || hasImageContext || ctx.stir) && (
-          // Operator actions stay inline but come last and quieter than fan actions (design language §8).
+          // Operator actions stay inline but come last and quieter than fan actions.
           <SlpSheetGroup label={localizeUi("ui.slurp.post.creatorTools", { defaultValue: "Creator tools" })}>
             {ctx.stir && !slpIsOwnActor(ctx.personaAccount, post.authorAccountId) && (
-              // W: make something happen from this post (a follow-up, a reply from someone, drama).
+              // Make something happen from this post (a follow-up, a reply from someone, drama).
               <SlpSheetItem onSelect={run(() => ctx.stir?.({ id: post.id, authorAccountId: post.authorAccountId }))}>
                 <SlpStirGlyph size={14} />
                 {localizeUi("ui.slurp.stir.fromPost")}

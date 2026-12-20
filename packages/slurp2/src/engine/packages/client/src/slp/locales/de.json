@@ -1,4 +1,8 @@
 {
+  "ui.slurp.wardrobe.openEngineCard": "Garderobe in Marinara öffnen",
+  "ui.slurp.wardrobe.followChat": "Garderobe eines Chats übernehmen",
+  "ui.slurp.wardrobe.noChat": "Outfits in Slurp auswählen",
+  "ui.slurp.wardrobe.chatUnavailable": "Verknüpfter Chat nicht verfügbar",
   "capabilities.actions.backToAgents": "Zurück zu den Agenten",
   "capabilities.actions.close": "Schließen",
   "capabilities.actions.tryAgain": "Erneut versuchen",
@@ -3290,5 +3294,16 @@
   "ui.slurp.settings.looks.detail": "Slurp entwirft den Look jedes angehakten Creators neu aus seiner Karte. Ein Stage-Look wird wieder als Stage-Look gespeichert. Nicht angehakte Creator behalten ihren Look.",
   "ui.slurp.settings.looks.cost": "Ein KI-Aufruf pro Creator.",
   "ui.slurp.settings.looks.run_one": "{{count}} Look erneuern",
-  "ui.slurp.settings.looks.run_other": "{{count}} Looks erneuern"
+  "ui.slurp.settings.looks.run_other": "{{count}} Looks erneuern",
+  "ui.slurp.settings.generationHours.title": "Zeiten für die Hintergrundgenerierung",
+  "ui.slurp.settings.generationHours.detail": "Begrenzt die automatische Text- und Bildgenerierung auf diese Zeiten. Manuell gestartete Aktionen sind jederzeit möglich.",
+  "ui.slurp.settings.generationHours.ranges": "Tägliche Zeitfenster",
+  "ui.slurp.settings.generationHours.zone": "Zeitzone der Engine: {{timeZone}}",
+  "ui.slurp.settings.generationHours.range": "Zeitfenster {{number}}",
+  "ui.slurp.settings.generationHours.start": "Beginn",
+  "ui.slurp.settings.generationHours.end": "Ende",
+  "ui.slurp.settings.generationHours.removeRange": "Zeitfenster {{number}} entfernen",
+  "ui.slurp.settings.generationHours.invalid": "Gib unterschiedliche Start- und Endzeiten ein.",
+  "ui.slurp.settings.generationHours.add": "Zeitfenster hinzufügen",
+  "ui.slurp.settings.generationHours.apply": "Diese Zeiten übernehmen"
 }

@@ -1,11 +1,11 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "persona-stats",
   "name": "Persona Stats",
-  "version": "1.0.3",
-  "description": "Tracks your persona's needs, like hunger, energy, and hygiene, as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
+  "version": "1.2.0",
+  "description": "Tracks your persona's status bars and current condition, and optionally RPG pools, outfit and custom fields, as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
   "engine": {
-    "min": "2.3.0",
+    "min": "2.5.3",
     "maxExclusive": "4.0.0"
   },
   "kind": [
@@ -17,8 +17,8 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "d2714d08842e01cb52316d1e22691c2d878afaf0b06872829dffa94c5cf94e63",
-      "bytes": 1757
+      "sha256": "e0ed1e18bdd9f1f229f827711e198a4be20ad3baba7200b79fc7e34427fed737",
+      "bytes": 2855
     }
   ],
   "permissions": [
@@ -28,5 +28,13 @@
     "storage",
     "ui"
   ],
-  "restartRequired": false
+  "restartRequired": false,
+  "capabilityApi": {
+    "major": 1,
+    "minor": 854
+  },
+  "builtAgainst": {
+    "engineVersion": "2.5.3",
+    "engineCommit": "5a3cd85b218b88ab8bffd2bb2d0c2fbdc10ebc31"
+  }
 }

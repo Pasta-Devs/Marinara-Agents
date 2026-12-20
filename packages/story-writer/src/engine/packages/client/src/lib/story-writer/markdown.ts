@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: the small Markdown dialect the book renders and edits
-// ──────────────────────────────────────────────
 // No Markdown library may be bundled, and chapter text is model output: every piece of text is escaped before any tag
 // is added, so the only HTML that reaches the page is the handful of tags written here.
 
@@ -51,6 +49,11 @@ export interface MarkdownBlock {
   html: string;
   /** The Markdown lines it was rendered from. */
   source: string;
+  /**
+   * Its text as the book shows it (the text of `html`, which a picture's anchor is taken from), with a line break
+   * where the book breaks a line. Unlike markdownToPlainText, no level of a nested quote keeps its markers.
+   */
+  text: string;
 }
 
 /** Splits chapter Markdown into the blocks markdownToHtml renders, in order: the chapter body's children. */
@@ -61,15 +64,21 @@ export function markdownBlocks(markdown: string, depth = 0): MarkdownBlock[] {
   let quoted: string[] = [];
   const flushParagraph = () => {
     if (paragraph.length) {
-      blocks.push({ html: `<p>${paragraph.map(inlineHtml).join("<br>")}</p>`, source: paragraph.join("\n") });
+      blocks.push({
+        html: `<p>${paragraph.map(inlineHtml).join("<br>")}</p>`,
+        source: paragraph.join("\n"),
+        text: paragraph.map(inlinePlain).join("\n"),
+      });
     }
     paragraph = [];
   };
   const flushQuote = () => {
     if (quoted.length) {
+      const inner = markdownBlocks(quote.join("\n"), depth + 1);
       blocks.push({
-        html: `<blockquote>${markdownToHtml(quote.join("\n"), depth + 1)}</blockquote>`,
+        html: `<blockquote>${inner.map((block) => block.html).join("")}</blockquote>`,
         source: quoted.join("\n"),
+        text: inner.map((block) => block.text).join("\n"),
       });
     }
     quote = [];
@@ -91,14 +100,18 @@ export function markdownBlocks(markdown: string, depth = 0): MarkdownBlock[] {
     }
     if (HR.test(line)) {
       flushParagraph();
-      blocks.push({ html: "<hr>", source: line });
+      blocks.push({ html: "<hr>", source: line, text: "" });
       continue;
     }
     const heading = HEADING.exec(line);
     if (heading?.[1] && heading[2]) {
       flushParagraph();
       const level = heading[1].length;
-      blocks.push({ html: `<h${level}>${inlineHtml(heading[2])}</h${level}>`, source: line });
+      blocks.push({
+        html: `<h${level}>${inlineHtml(heading[2])}</h${level}>`,
+        source: line,
+        text: inlinePlain(heading[2]),
+      });
       continue;
     }
     paragraph.push(line);
@@ -131,7 +144,7 @@ export function markdownToPlainText(markdown: string): string {
     .trim();
 }
 
-// ── Where a picture sits ──
+// Where a picture sits
 
 /** A block's text as a key: whitespace (and so a line break inside a paragraph) never matters. */
 const textKey = (text: string) => text.replace(/\s+/g, "");
@@ -159,12 +172,7 @@ export function anchorIndex(blockTexts: string[], paragraph: number, anchor: str
   return found >= 0 ? found : fallback;
 }
 
-/** The plain text of each block of chapter Markdown, as anchorIndex reads them. */
-export function markdownBlockTexts(markdown: string): string[] {
-  return markdownBlocks(markdown).map((block) => markdownToPlainText(block.source));
-}
-
-// ── Editable DOM → Markdown ──
+// Editable DOM → Markdown
 
 const BLOCK_ELEMENTS = new Set([
   "p",

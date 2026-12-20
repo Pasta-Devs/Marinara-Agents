@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Read Me (#1945), Read {{name}} in reverse. One love interest makes four guesses about the protagonist,
 // each about what they like, dislike, do, fear or dream of; the player says whether each is spot on, close or not at
 // all, may add the truth in their own words, and hears the reaction. What the player says goes into that love
 // interest's notebook, which the player can read, correct and delete from here. Finishing pays within the day's caps,
 // more for each guess spot on or close, and a set left half-played picks up where it stopped.
-// ──────────────────────────────────────────────
 // Routes (S/routes/read-me.ts): POST /runs/:run/read-me {li} → ReadMeSetView (never a reaction before its guess is
 // answered); POST .../read-me/:set/answer {guess, verdict, words?} → ReadMeAnswer (the first answer is final; words that
 // sound like health or the body are refused, 400, and nothing is saved); POST .../read-me/:set/finish → {grants,
@@ -470,6 +468,7 @@ function Guess({
 
   // The guess is voiced once, as it opens, and the reaction once it comes (never for a guess answered before, when a
   // set is picked up again); leaving the guess stops it. The snapshot re-renders this when the voice settings change.
+  // The guesses still to come are made ahead after it, so each starts as it opens.
   const audio = useOtomeAudio();
   useAudioSnapshot();
   const [opened] = useState(() => !guess.answer);
@@ -478,7 +477,23 @@ function Guess({
   useEffect(() => {
     if (!audio || !voicedRef) return;
     void audio.speak(said, voicedRef);
-    return () => audio.stopVoice();
+    audio.prepare([
+      { segment: said, ref: voicedRef },
+      ...set.guesses.flatMap((next, at) =>
+        at > index && !next.answer
+          ? [
+              {
+                segment: { speaker: name, text: next.line, ...(next.face ? { expression: next.face } : {}) },
+                ref: `readme:${set.setId}:${at}`,
+              },
+            ]
+          : [],
+      ),
+    ]);
+    return () => {
+      audio.prepare([]);
+      audio.stopVoice();
+    };
     // Once per line: the line belongs to its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audio, voicedRef]);
@@ -682,7 +697,7 @@ function Done({ runKey, li, set, result, levelBefore, doneRef, number, onAgain, 
   );
 }
 
-// ── Styles: theme/styles.ts otomeForgeStyles() adds READ_ME_RULES after READ_HIM_RULES, whose classes this reuses. ──
+// Styles: theme/styles.ts otomeForgeStyles() adds READ_ME_RULES after READ_HIM_RULES, whose classes this reuses.
 
 const R = ".of-root";
 

@@ -177,10 +177,19 @@ export const OFFICIAL_PACKAGE_GUIDANCE = Object.freeze({
     modes: ["game"],
     activation: "After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
   },
+  "ruleset-2e-remaster-orc": {
+    modes: ["game"],
+    activation: "After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+  },
   spotify: {
     modes: ["conversation", "roleplay", "game"],
     activation:
       "Enable the music player in Settings → General. Add both as a Command and an Agent in Chat Settings → Agents → Commands/Misc Agents/Music DJ for Conversation, Roleplay, and Game modes.",
+  },
+  "procedural-music": {
+    modes: ["conversation", "roleplay", "game"],
+    activation:
+      "Enable the music player in Settings → General and choose Procedural as the music source. Add Music DJ as a Command and an Agent in Chat Settings → Agents → Commands/Misc Agents/Music DJ to let it pick the mood for Conversation, Roleplay, and Game modes.",
   },
   // Package games get a Chat Settings command switch from Capability API 1.827 (Marinara-Engine#9266); an older Engine
   // shows none, so the text names the switch rather than a version. Typing "let's play blackjack" opens the setup on

@@ -3,6 +3,7 @@ import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
 import { ShapeSetting } from "../../modules/settings/SlpShapeSetting";
 
 import { AdvancedGroup, Field, NumberSetting, SettingsGroup, Toggle } from "../../modules/settings/SlpSettingsControls";
+import { Select } from "../../../components/ui/Select";
 import { ChoiceSetting, StatusStrip } from "../../modules/settings/SlpSettingsInputs";
 import { BackstagePageHeader, BackstageWizard, SettingAnchor } from "../../modules/settings/SlpSettingsKit";
 
@@ -28,6 +29,9 @@ export function SlpImagesPanel(page: SlpBackstagePageProps) {
     imageConnectionLabel,
   } = page;
   const styleProfilesQuery = useSlurpImageStyleProfiles();
+  const textConnectionOptions = (connectionsQuery.data ?? [])
+    .filter((connection) => connection.provider !== "image_generation")
+    .map((connection) => ({ value: connection.id, label: connection.name ?? connection.model ?? connection.id }));
 
   const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
   return (
@@ -96,20 +100,17 @@ export function SlpImagesPanel(page: SlpBackstagePageProps) {
                   label={t("ui.slurp.settings.images.contextMode")}
                   detail={t("ui.slurp.settings.images.contextModeDetail")}
                 >
-                  <select
+                  <Select
+                    label={t("ui.slurp.settings.images.contextMode")}
                     value={imageDraft.imageContextMode}
-                    onChange={(event) =>
-                      setImageDraft({
-                        ...imageDraft,
-                        imageContextMode: event.target.value as SlurpSettings["imageContextMode"],
-                      })
-                    }
+                    onChange={(imageContextMode) => setImageDraft({ ...imageDraft, imageContextMode })}
                     className="min-h-11 w-full rounded-lg bg-[var(--slurp-canvas)] px-3 text-base ring-1 ring-inset ring-[var(--slurp-outline)] sm:text-sm"
-                  >
-                    <option value="auto">{t("ui.slurp.settings.images.contextAuto")}</option>
-                    <option value="imagePrompt">{t("ui.slurp.settings.images.contextPrompt")}</option>
-                    <option value="vision">{t("ui.slurp.settings.images.contextVision")}</option>
-                  </select>
+                    options={[
+                      { value: "auto", label: t("ui.slurp.settings.images.contextAuto") },
+                      { value: "imagePrompt", label: t("ui.slurp.settings.images.contextPrompt") },
+                      { value: "vision", label: t("ui.slurp.settings.images.contextVision") },
+                    ]}
+                  />
                 </Field>
               ),
             },
@@ -217,19 +218,17 @@ export function SlpImagesPanel(page: SlpBackstagePageProps) {
           label={t("ui.slurp.settings.images.styleProfile")}
           detail={t("ui.slurp.settings.images.styleProfileDetail")}
         >
-          <select
+          <Select
+            label={t("ui.slurp.settings.images.styleProfile")}
             value={settings.imageStyleProfileId ?? ""}
             disabled={styleProfilesQuery.isLoading || styleProfilesQuery.isError || updateSettings.isPending}
-            onChange={(event) => void update("imageStyleProfileId", event.target.value || null)}
+            onChange={(id) => void update("imageStyleProfileId", id || null)}
             className="min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-50 sm:text-sm"
-          >
-            <option value="">{t("ui.slurp.settings.images.styleProfileDefault")}</option>
-            {(styleProfilesQuery.data ?? []).map((profile) => (
-              <option key={profile.id} value={profile.id}>
-                {profile.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: t("ui.slurp.settings.images.styleProfileDefault") },
+              ...(styleProfilesQuery.data ?? []).map((profile) => ({ value: profile.id, label: profile.name })),
+            ]}
+          />
         </Field>
         {/* Same control as the Engine's "Prompt Model": which LLM rewrites a picture prompt first. */}
         <Toggle
@@ -245,21 +244,17 @@ export function SlpImagesPanel(page: SlpBackstagePageProps) {
             label={t("ui.slurp.settings.images.promptModel")}
             detail={t("ui.slurp.settings.images.promptModelDetail")}
           >
-            <select
+            <Select
+              label={t("ui.slurp.settings.images.promptModel")}
               value={settings.imagePromptConnectionId ?? ""}
               disabled={connectionsQuery.isLoading || connectionsQuery.isError || updateSettings.isPending}
-              onChange={(event) => void update("imagePromptConnectionId", event.target.value || null)}
+              onChange={(id) => void update("imagePromptConnectionId", id || null)}
               className="min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-50 sm:text-sm"
-            >
-              <option value="">{t("ui.slurp.settings.images.promptModelDefault")}</option>
-              {(connectionsQuery.data ?? [])
-                .filter((connection) => connection.provider !== "image_generation")
-                .map((connection) => (
-                  <option key={connection.id} value={connection.id}>
-                    {connection.name ?? connection.model ?? connection.id}
-                  </option>
-                ))}
-            </select>
+              options={[
+                { value: "", label: t("ui.slurp.settings.images.promptModelDefault") },
+                ...textConnectionOptions,
+              ]}
+            />
           </Field>
         )}
         <SettingAnchor settingKey="imageWidth">
@@ -331,21 +326,17 @@ export function SlpImagesPanel(page: SlpBackstagePageProps) {
             label={t("ui.slurp.settings.images.contextConnection")}
             detail={t("ui.slurp.settings.images.contextConnectionDetail")}
           >
-            <select
+            <Select
+              label={t("ui.slurp.settings.images.contextConnection")}
               value={settings.imageContextConnectionId ?? ""}
               disabled={connectionsQuery.isLoading || connectionsQuery.isError || updateSettings.isPending}
-              onChange={(event) => void update("imageContextConnectionId", event.target.value || null)}
+              onChange={(id) => void update("imageContextConnectionId", id || null)}
               className="min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-50 sm:text-sm"
-            >
-              <option value="">{t("ui.slurp.settings.images.contextConnectionText")}</option>
-              {(connectionsQuery.data ?? [])
-                .filter((connection) => connection.provider !== "image_generation")
-                .map((connection) => (
-                  <option key={connection.id} value={connection.id}>
-                    {connection.name ?? connection.model ?? connection.id}
-                  </option>
-                ))}
-            </select>
+              options={[
+                { value: "", label: t("ui.slurp.settings.images.contextConnectionText") },
+                ...textConnectionOptions,
+              ]}
+            />
           </Field>
         )}
         {settings.imageContextMode !== "imagePrompt" && (

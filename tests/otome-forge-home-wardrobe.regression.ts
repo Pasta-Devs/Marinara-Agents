@@ -1,12 +1,12 @@
-// Otome Forge M4 on M3's Home: Wear at home puts the look on Home (his cut out once, queued by the Wardrobe that wears it
-// or by Home's next read, his faces read on the look he wears, the uncut look when the cut-out fails, initials with no
-// art; hers on Me, cut out the same way); the line a love
+// Otome Hearth's Wardrobe on Home: Wear at home puts the look on Home (his cut out once, queued by the Wardrobe that wears
+// it or by Home's next read, his faces read on the look he wears, the uncut look when the cut-out fails, initials with
+// no art; hers on Me, cut out the same way); the line a love
 // interest says on noticing her new look (P19) is Home's love interest's by default, shows on Me while she wears that
 // look, and Home is told while it is being written (also when it lands during a read: Home and the Wardrobe never
 // answer "none, and not noticing" then); Home's back layer takes his newest Album CG, an owned Memory's included, dated
-// when it was won (its art may be its banner's, painted before); and M4's Snapshots and Character Stories stay with
-// their love interest in M3's own-reader prompts (P15, P16, P17), as in M4's own P19 and P24, a Character Story but for
-// the overview of the whole timeline (0.6.17).
+// when it was won (its art may be its banner's, painted before); and Snapshots and Character Stories stay with
+// their love interest in the own-reader prompts (P15, P16, P17), as in P19 and P24, a Character Story but for the
+// overview of the whole timeline.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -603,7 +603,7 @@ test("A Memory won after a story CG of his stands behind him and ends the Album,
   );
 });
 
-// ── The knowledge boundary: M4's private canon in M3's own-reader prompts ──
+// ── The knowledge boundary: private canon won from Wish in the own-reader prompts ──
 
 // #2066: a story prompt opens with the shared story context, then its own instructions: both are system messages.
 const system = (messages: Messages) =>
@@ -652,6 +652,25 @@ function reply(messages: Messages): string {
           caught: many("Caught", 2),
           win: many("Yours", 3),
           lose: many("Mine", 3),
+        },
+        pinball: {
+          start: many("Pin start", 2),
+          turn: many("Pin turn", 2),
+          cheer: many("Pin cheer", 2),
+          good: many("Pin good", 3),
+          proud: many("Pin proud", 2),
+          oops: many("Pin oops", 2),
+          win: many("Pin win", 3),
+          lose: many("Pin lose", 3),
+          draw: many("Pin draw", 2),
+        },
+        cook: {
+          start: many("Cook start", 2),
+          hit: many("Cook hit", 3),
+          miss: many("Cook miss", 3),
+          burnt: many("Cook burnt", 2),
+          fine: many("Cook fine", 2),
+          delicious: many("Cook delicious", 2),
         },
       });
     case "chat":
@@ -823,7 +842,7 @@ test("an owned Snapshot and a Character Story reach only their love interest's p
     assert.deepEqual(leaked(pack, [...KAI_ONLY, "MIR-SNAPSHOT"]), [], "a pack reads no canon at all");
 
     // P17: Mireille's reply knows the shared story and her own Snapshot's world. Kai's Character Story reaches her only
-    // in the timeline, titled private to him, as his route chapters do (0.7.3: love interests must know what happened
+    // in the timeline, titled private to him, as his route chapters do (love interests must know what happened
     // in their Character Stories); its rows and his Snapshot not at all. Kai's knows his story.
     await sendMessage(t.deps, t.runId, MIR, { text: "Still up?" }, { debugMode: false });
     const [mirChat] = t.prompts("chat");

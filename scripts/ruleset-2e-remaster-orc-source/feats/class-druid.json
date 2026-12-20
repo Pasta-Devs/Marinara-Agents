@@ -1,0 +1,771 @@
+[
+  {
+    "id": "animal-companion",
+    "label": "Animal Companion",
+    "level": 1,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "animal order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "animal"
+      }
+    },
+    "text": "You gain a young animal companion that travels with you and obeys any simple command as well as it is able. A ranger's companion also shares the benefit of Hunt Prey, together with your hunter's edge if you have one."
+  },
+  {
+    "id": "animal-empathy-druid",
+    "label": "Animal Empathy (Druid)",
+    "level": 1,
+    "type": "class",
+    "class": "druid",
+    "text": "You can sense and speak with animals at a basic level: you can ask them questions, hear their answers and use Diplomacy on them. A wild animal will usually give you time to make your case."
+  },
+  {
+    "id": "leshy-familiar",
+    "label": "Leshy Familiar",
+    "level": 1,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "leaf order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "leaf"
+      }
+    },
+    "text": "You gain a familiar, a small nature spirit living in a plant body. It has the plant or fungus familiar ability, your choice, and that one is free: it doesn't use up any of your familiar abilities (usually 2). The spirit is less firmly tied to its body than a true leshy, so it is Tiny, as familiars are."
+  },
+  {
+    "id": "plant-empathy",
+    "label": "Plant Empathy",
+    "level": 1,
+    "type": "class",
+    "class": "druid",
+    "text": "You can sense and speak with plants and fungi at a basic level: you can ask them questions, hear their answers and use Diplomacy on them. Everyday plants know little beyond their own surroundings."
+  },
+  {
+    "id": "reach-spell-druid",
+    "label": "Reach Spell",
+    "level": 1,
+    "type": "class",
+    "class": "druid",
+    "traits": ["spellshape"],
+    "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
+  },
+  {
+    "id": "storm-born",
+    "label": "Storm Born",
+    "level": 1,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "storm order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "storm"
+      }
+    },
+    "text": "Weather does not hamper you. You take no circumstance penalty to ranged spell attacks or Perception checks from the weather, and a spell you aim at a creature concealed only by weather, such as fog, needs no flat check."
+  },
+  {
+    "id": "untamed-form",
+    "label": "Untamed Form",
+    "spells": ["untamed-form"],
+    "level": 1,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "untamed order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "untamed"
+      }
+    },
+    "focusPoints": 1,
+    "text": "You learn the untamed form order spell, a focus spell that turns you into a range of beasts and other shapes. Further druid feats add shapes to its list."
+  },
+  {
+    "id": "verdant-weapon",
+    "label": "Verdant Weapon",
+    "level": 1,
+    "type": "class",
+    "class": "druid",
+    "traits": ["exploration"],
+    "text": "10 minutes. Press primal energy into a seed so that it can become one weapon: level 0, one you are trained with, with no metal or moving parts. Holding the seed, you Interact to make the weapon grow, and Interact again to return it to a seed. You can add runes and talismans as usual; they are suppressed while it is a seed. Keep only one verdant seed. Preparing a new one turns the old seed ordinary and moves its runes to the new seed for free, except any rune that can't apply, which is suppressed."
+  },
+  {
+    "id": "widen-spell",
+    "label": "Widen Spell",
+    "level": 1,
+    "type": "class",
+    "class": "druid",
+    "traits": ["spellshape"],
+    "text": "1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged. A cone or line of 15 feet or less gains 5 feet of length, and a longer one gains 10 feet."
+  },
+  {
+    "id": "call-of-the-wild",
+    "label": "Call of the Wild",
+    "level": 2,
+    "type": "class",
+    "class": "druid",
+    "text": "Spend 10 minutes in tune with nature to turn one prepared druid-slot spell into summon animal or summon plant or fungus, keeping the same rank."
+  },
+  {
+    "id": "enhanced-familiar",
+    "label": "Enhanced Familiar",
+    "level": 2,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "a familiar"
+    },
+    "text": "You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number. A wizard whose arcane thesis is improved familiar attunement counts four as the base, before that thesis adds its extras."
+  },
+  {
+    "id": "order-explorer",
+    "label": "Order Explorer",
+    "level": 2,
+    "type": "class",
+    "class": "druid",
+    "repeatable": 3,
+    "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand. A feat added that way applies none of its sheet effects and opens none of the feats that need it, so add those by hand as well. A focus feat is the exception: its row adds its Focus Point to the pool on its own."
+  },
+  {
+    "id": "poison-resistance",
+    "label": "Poison Resistance",
+    "level": 2,
+    "type": "class",
+    "class": "druid",
+    "text": "Your affinity with the natural world shields you from some of its dangers. You have poison resistance equal to half your level and a +1 status bonus to saves against poison."
+  },
+  {
+    "id": "anthropomorphic-shape",
+    "label": "Anthropomorphic Shape",
+    "level": 4,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Untamed Form",
+      "feat": "untamed-form"
+    },
+    "text": "Taking a humanoid shape just takes practice. You add the shapes listed under humanoid form to your untamed form list."
+  },
+  {
+    "id": "elemental-summons",
+    "label": "Elemental Summons",
+    "level": 4,
+    "type": "class",
+    "class": "druid",
+    "text": "Spend 10 minutes in tune with nature to swap a spell you prepared in one of your druid slots for a summon elemental spell of the same rank."
+  },
+  {
+    "id": "forest-passage",
+    "label": "Forest Passage",
+    "level": 4,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "leaf order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "leaf"
+      }
+    },
+    "text": "Foliage seems to part for you. You ignore difficult terrain made by plants and fungi, such as brush, vines and undergrowth."
+  },
+  {
+    "id": "form-control",
+    "label": "Form Control",
+    "level": 4,
+    "type": "class",
+    "class": "druid",
+    "traits": ["spellshape"],
+    "prerequisites": {
+      "text": "Untamed Form",
+      "feat": "untamed-form"
+    },
+    "text": "1 action. Your next action, if it casts untamed form, lowers that spell's rank by 2 (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
+  },
+  {
+    "id": "leshy-familiar-secrets",
+    "label": "Leshy Familiar Secrets",
+    "level": 4,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "leaf order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "leaf"
+      }
+    },
+    "text": "The leaf order's secrets let your familiar use its leshy shape. Each day you choose one more familiar ability from this list, and you can have only one of them at a time. Grasping Tendrils: its reach becomes 15 feet. Purify Air: it recycles air, enough for one Medium creature in stale or sealed air, and creatures within 15 feet of it get a +2 circumstance bonus to saves against inhaled poison, scent-based and other breath-dependent effects, as the GM decides. Verdant Burst: when it dies, it casts the 3-action heal one rank below your highest spell slot, and the heal gives plants a status bonus to the Hit Points restored, equal to twice the spell's rank. You need 2nd-rank spell slots for this one."
+  },
+  {
+    "id": "mature-animal-companion-druid",
+    "label": "Mature Animal Companion (Druid)",
+    "level": 4,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Animal Companion",
+      "feat": "animal-companion"
+    },
+    "text": "Your companion grows into a mature animal companion with new abilities, and acts more independently. In an encounter you don't need to Command an Animal for it to act: at any moment of your turn when you are not mid-action, it can use 1 action to Strike or Stride, or instead to Burrow, Climb, Fly or Swim when it has the matching Speed. Doing so is its whole round, and you can't Command it afterward."
+  },
+  {
+    "id": "order-magic",
+    "label": "Order Magic",
+    "level": 4,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Order Explorer",
+      "feat": "order-explorer",
+      "sameCopy": true
+    },
+    "repeatable": 3,
+    "focusPoints": 1,
+    "text": "You delve deeper into the teaching of an order you joined and win one of its order spells. Choose an order you took with Order Explorer and learn that order's initial order spell. Take this feat again for a different Order Explorer order each time. Each order spell you learn adds a point to your focus pool, up to 3."
+  },
+  {
+    "id": "snowdrift-spell",
+    "label": "Snowdrift Spell",
+    "level": 4,
+    "type": "class",
+    "class": "druid",
+    "traits": ["cold", "spellshape"],
+    "prerequisites": {
+      "text": "storm order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "storm"
+      }
+    },
+    "text": "1 action. If your next action Casts a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground. Each square under or next to that creature fills with ankle-deep snow, which is difficult terrain until your next turn begins. A creature can clear a square of snow by Interacting, and fire melts it in any square it reaches."
+  },
+  {
+    "id": "current-spell",
+    "label": "Current Spell",
+    "level": 6,
+    "type": "class",
+    "class": "druid",
+    "traits": ["spellshape"],
+    "text": "1 action. If your next action Casts a Spell that has the air or water trait, a current wraps around you until the start of your next turn: +1 circumstance bonus to AC (+2 against ranged attacks), and +1 circumstance bonus to saves against effects with the air or water trait. The barrier has the air trait, the water trait or both, matching the spell, and your save bonus applies to effects with whichever of those traits the spell has."
+  },
+  {
+    "id": "grown-of-oak",
+    "label": "Grown of Oak",
+    "spells": ["oaken-resilience"],
+    "level": 6,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "leaf order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "leaf"
+      }
+    },
+    "text": "Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. Oaken resilience becomes an at-will innate primal spell for you, cast one rank below the highest rank of spell you can cast. It affects you and also your leshy familiar if it is within 30 feet."
+  },
+  {
+    "id": "insect-shape",
+    "label": "Insect Shape",
+    "level": 6,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Untamed Form",
+      "feat": "untamed-form"
+    },
+    "text": "You add the shapes listed under insect form to your untamed form list. When you take one of the non-flying insect shapes from pest form, it lasts 24 hours instead of 10 minutes."
+  },
+  {
+    "id": "instinctive-support",
+    "label": "Instinctive Support",
+    "level": 6,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Animal Companion",
+      "feat": "animal-companion"
+    },
+    "text": "Free action. Trigger: you Cast a spell, not a cantrip, whose only target is your animal companion. Once the spell takes effect, your companion gets its actions for the turn as if you had Commanded it, and one of them must be Support. If it has already used other actions this turn, it can't Support, as normal."
+  },
+  {
+    "id": "steady-spellcasting-druid",
+    "label": "Steady Spellcasting",
+    "level": 6,
+    "type": "class",
+    "class": "druid",
+    "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+  },
+  {
+    "id": "storm-retribution",
+    "label": "Storm Retribution",
+    "level": 6,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "storm order; the tempest surge order spell",
+      "subclass": {
+        "field": "druid_order",
+        "is": "storm"
+      }
+    },
+    "text": "Reaction. Trigger: you take a critical hit from an adjacent opponent's melee weapon Strike or melee unarmed attack. You need at least 1 Focus Point. You cast tempest surge on that opponent, and it is pushed 5 feet away from you on a failed Reflex save or 10 feet on a critical failure. The push is forced movement."
+  },
+  {
+    "id": "deimatic-display",
+    "label": "Deimatic Display",
+    "level": 8,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "trained in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "trained"
+      }
+    },
+    "text": "1 action. Puff yourself up like an animal warning off a rival. Roll one Intimidation check to Demoralize every enemy within 30 feet, and compare the result to each one's Will DC. Treat it as a visual effect rather than an auditory one, so a shared language is not needed. Against animals, fungi and plants you get a +2 circumstance bonus, and against all other creatures a -2 circumstance penalty. Everyone affected is then temporarily immune for 1 minute."
+  },
+  {
+    "id": "ferocious-shape",
+    "label": "Ferocious Shape",
+    "level": 8,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Untamed Form",
+      "feat": "untamed-form"
+    },
+    "text": "You have mastered the shapes of dinosaurs. You add the shapes listed under dinosaur form to your untamed form list. When an untamed form shape gives you a set Athletics modifier, you also get a +1 status bonus to Athletics checks."
+  },
+  {
+    "id": "fey-caller",
+    "label": "Fey Caller",
+    "level": 8,
+    "type": "class",
+    "class": "druid",
+    "text": "You borrow fey methods for turning primal magic to deception. Your spell list gains illusory disguise, illusory object and illusory scene, which you cast as primal spells."
+  },
+  {
+    "id": "floral-restoration",
+    "label": "Floral Restoration",
+    "level": 8,
+    "type": "class",
+    "class": "druid",
+    "traits": ["healing", "vitality"],
+    "prerequisites": {
+      "text": "leaf order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "leaf"
+      }
+    },
+    "text": "1 action, once per day. Nearby plants lend you their vitality: you recover 1 Focus Point along with 4d8 Hit Points, and the healing adds 1d8 at 9th level and every 2 levels after. You need a patch of healthy plants (grass, lichen or seaweed count) at least 15 feet by 15 feet. It isn't damaged, but it can't be used again this way for 24 hours."
+  },
+  {
+    "id": "incredible-companion-druid",
+    "label": "Incredible Companion (Druid)",
+    "level": 8,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Mature Animal Companion (Druid)",
+      "feat": "mature-animal-companion-druid"
+    },
+    "text": "Your companion keeps growing and becomes either a nimble or a savage animal companion, with extra capabilities that depend on which."
+  },
+  {
+    "id": "raise-menhir",
+    "label": "Raise Menhir",
+    "level": 8,
+    "type": "class",
+    "class": "druid",
+    "text": "2 actions, once per hour. A standing stone, warding tree or similar druidic monument rises from the ground in an unoccupied square within 30 feet, and that square becomes difficult terrain. Pick arcane, divine or occult. Each creature within 15 feet of the monument gets a +2 status bonus to saves against effects of that trait. The monument is gone after 1 round unless you Sustain it, which you can do for up to 1 minute."
+  },
+  {
+    "id": "soaring-shape",
+    "label": "Soaring Shape",
+    "level": 8,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Untamed Form",
+      "feat": "untamed-form"
+    },
+    "text": "Wings free you from the ground. You add the bat and bird shapes listed under aerial form to your untamed form list, plus the wasp if you have Insect Shape and the pterosaur if you have Ferocious Shape. When an untamed form shape gives you a set Acrobatics modifier, you also get a +1 status bonus to Acrobatics checks."
+  },
+  {
+    "id": "wind-caller",
+    "label": "Wind Caller",
+    "spells": ["stormwind-flight"],
+    "level": 8,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "storm order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "storm"
+      }
+    },
+    "focusPoints": 1,
+    "text": "The winds answer you, lifting you aloft and letting you push through the strongest headwinds. You learn the stormwind flight order spell."
+  },
+  {
+    "id": "elemental-shape",
+    "label": "Elemental Shape",
+    "level": 10,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Untamed Form",
+      "feat": "untamed-form"
+    },
+    "text": "You know the basic elements well enough to take on a living embodiment of one. You add the shapes listed under elemental form to your untamed form list. While you are polymorphed by untamed form, you have fire resistance 5."
+  },
+  {
+    "id": "healing-transformation",
+    "label": "Healing Transformation",
+    "level": 10,
+    "type": "class",
+    "class": "druid",
+    "traits": ["spellshape"],
+    "text": "1 action. Shapechanging magic can close wounds: if your next action casts a non-cantrip polymorph spell with a single target, that creature also regains 1d6 Hit Points per rank of the spell. This counts as a healing effect."
+  },
+  {
+    "id": "overwhelming-energy",
+    "label": "Overwhelming Energy",
+    "level": 10,
+    "type": "class",
+    "class": "druid",
+    "traits": ["spellshape"],
+    "text": "1 action. Your next action must Cast a Spell. A target's energy resistance counts as lower against that spell by your level. That covers all of the spell's damage, persistent damage and damage from an ongoing effect of the spell included, such as the wall made by wall of fire. Immunities are not affected."
+  },
+  {
+    "id": "plant-shape",
+    "label": "Plant Shape",
+    "level": 10,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "leaf order or Untamed Form",
+      "anyOf": {
+        "feat": "untamed-form",
+        "subclass": {
+          "field": "druid_order",
+          "is": "leaf"
+        }
+      }
+    },
+    "text": "You gain the ability to turn into a plant creature. Without untamed form, plant form becomes a once-per-day spell for you, heightened to the rank of your highest druid spell slot. With untamed form, the shapes listed under plant form join your untamed form list instead, and while untamed form has you polymorphed you have resistance 5 to poison."
+  },
+  {
+    "id": "primal-howl",
+    "label": "Primal Howl",
+    "level": 10,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Incredible Companion (Druid)",
+      "feat": "incredible-companion-druid"
+    },
+    "text": "Your companion gains a new advanced maneuver, Primal Howl (2 actions; primal, sonic; once per hour). It howls with natural magic in a 30-foot cone: each creature in it takes 1d6 sonic damage per 2 levels of the companion (basic Fortitude save, using your spell DC). A creature that fails the save is also frightened 1, or frightened 2 if it critically fails. The fear is an emotion, fear and mental effect."
+  },
+  {
+    "id": "pristine-weapon",
+    "label": "Pristine Weapon",
+    "level": 10,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Verdant Weapon",
+      "feat": "verdant-weapon"
+    },
+    "text": "Your verdant weapon counts as both cold iron and silver, so it bypasses the resistances of magical creatures. A critical hit on a creature that is weak to either metal also inflicts 1d6 persistent bleed damage, because the primal energy in the weapon stops it healing quickly."
+  },
+  {
+    "id": "side-by-side-druid",
+    "label": "Side by Side (Druid)",
+    "level": 10,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Animal Companion",
+      "feat": "animal-companion"
+    },
+    "text": "You and your companion fight in tandem and keep foes off balance. When you are both adjacent to the same foe, each of you counts as flanking it with the other, wherever you actually stand."
+  },
+  {
+    "id": "thunderclap-spell",
+    "label": "Thunderclap Spell",
+    "level": 10,
+    "type": "class",
+    "class": "druid",
+    "traits": ["sonic", "spellshape"],
+    "prerequisites": {
+      "text": "storm order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "storm"
+      }
+    },
+    "text": "1 action. This adds a thunderclap to a lightning spell. It applies to the spell cast by your next action if that spell has no duration, makes creatures roll a saving throw, and either has the electricity trait or deals electricity damage. Creatures that fail their Reflex save against it are deafened for 1 round, and those that critically fail are knocked prone as well."
+  },
+  {
+    "id": "dragon-shape",
+    "label": "Dragon Shape",
+    "level": 12,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Soaring Shape",
+      "feat": "soaring-shape"
+    },
+    "text": "You can take the form of some of the most fearsome creatures there are. You add the shapes listed under dragon form to your untamed form list. While you are polymorphed by untamed form, you have resistance 5 to bludgeoning or poison, your choice."
+  },
+  {
+    "id": "garland-spell",
+    "label": "Garland Spell",
+    "level": 12,
+    "type": "class",
+    "class": "druid",
+    "traits": ["spellshape"],
+    "prerequisites": {
+      "text": "leaf order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "leaf"
+      }
+    },
+    "text": "1 action. Make a thorny or poisonous-vine garland: when your next action is to Cast a Spell that carries the fungus or plant trait, it springs up in a 10-foot burst anywhere within the spell's range. You pick the kind. Every square of it is both difficult and hazardous terrain, and a creature that enters one, or finishes its turn inside one, takes 2d6 damage (piercing from thorns, poison from vines), no more than once per turn. You and your familiar take none. The garland stays for 1 minute or until you cast a new Garland Spell, and its damage rises to 3d6 from 16th level and 4d6 from 20th."
+  },
+  {
+    "id": "primal-focus",
+    "label": "Primal Focus",
+    "level": 12,
+    "type": "class",
+    "class": "druid",
+    "text": "Your tie to nature is so strong that its spirits gather to restore your focus. Whenever you Refocus, your focus pool refills completely. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
+  },
+  {
+    "id": "primal-summons",
+    "label": "Primal Summons",
+    "spells": ["primal-summons"],
+    "level": 12,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Call of the Wild",
+      "feat": "call-of-the-wild"
+    },
+    "focusPoints": 1,
+    "text": "Any ally you summon can be empowered with the power of air, earth, fire or water. You also learn the primal summons order spell."
+  },
+  {
+    "id": "wandering-oasis",
+    "label": "Wandering Oasis",
+    "level": 12,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "master in Survival",
+      "skill": {
+        "id": "survival",
+        "rank": "master"
+      }
+    },
+    "text": "You and your allies within 60 feet are shielded from severe heat and cold in the environment. At legendary Survival, you and those allies are shielded from extreme heat and cold too."
+  },
+  {
+    "id": "reactive-transformation",
+    "label": "Reactive Transformation",
+    "level": 14,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Untamed Form; Dragon Shape, Elemental Shape, Plant Shape or Soaring Shape",
+      "feat": "untamed-form",
+      "anyOf": {
+        "feats": ["dragon-shape", "elemental-shape", "plant-shape", "soaring-shape"]
+      }
+    },
+    "text": "Reaction. Trigger: varies, as below. You change shape on reflex when in danger, casting untamed form into one shape from a prerequisite feat you have, according to the trigger. The shape's resistances and weaknesses apply to the damage that triggered it. You fall 10 feet or more: pick a shape from aerial form. You take bludgeoning or poison damage: pick, from dragon form, a primal dragon shape that resists that damage. You take fire damage: pick a fire elemental shape from elemental form. You take poison damage: pick a shape from plant form."
+  },
+  {
+    "id": "sow-spell",
+    "label": "Sow Spell",
+    "level": 14,
+    "type": "class",
+    "class": "druid",
+    "traits": ["spellshape"],
+    "text": "1 action. Your next action must be to Cast a Spell that takes 1 or 2 actions; instead of taking effect, it is planted as a seed in an adjacent square, and you settle all its choices at that moment. For 10 minutes afterward you can have it sprout as a reaction when a creature enters that square or one next to it, and the spell then happens. Only one sown spell can exist at a time, and one left untriggered for 10 minutes is lost. Spotting it takes a Perception check against your spell DC."
+  },
+  {
+    "id": "specialized-companion-druid",
+    "label": "Specialized Companion (Druid)",
+    "level": 14,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Incredible Companion (Druid)",
+      "feat": "incredible-companion-druid"
+    },
+    "repeatable": 3,
+    "text": "Your companion grows further in power and gains one specialization of your choice. You can take this feat up to three times, adding a different specialization each time."
+  },
+  {
+    "id": "timeless-nature",
+    "label": "Timeless Nature",
+    "level": 14,
+    "type": "class",
+    "class": "druid",
+    "text": "Primal magic holds you at your current age. You also get a +2 status bonus to saves against primal magic and against diseases."
+  },
+  {
+    "id": "verdant-metamorphosis",
+    "label": "Verdant Metamorphosis",
+    "level": 14,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "leaf order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "leaf"
+      }
+    },
+    "text": "You become partly plant: you gain the plant trait, and shed traits that no longer fit, usually humanoid. You also gain Verdant Rest, a 1-action concentrate action that turns you into a tree or other non-creature plant (like one with plants, but AC 30) until you Dismiss it. Ten minutes of rest in this form in natural sunlight heal half your maximum Hit Points. A full daily rest in it heals you to maximum, removes non-permanent drained, enfeebled, clumsy and stupefied conditions, and cures every poison and disease of 19th level or lower."
+  },
+  {
+    "id": "effortless-concentration-druid",
+    "label": "Effortless Concentration",
+    "level": 16,
+    "type": "class",
+    "class": "druid",
+    "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+  },
+  {
+    "id": "impaling-briars",
+    "label": "Impaling Briars",
+    "spells": ["impaling-briars"],
+    "level": 16,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "leaf order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "leaf"
+      }
+    },
+    "focusPoints": 1,
+    "text": "You can fill an area with lethal briars. You learn the impaling briars order spell."
+  },
+  {
+    "id": "monstrosity-shape",
+    "label": "Monstrosity Shape",
+    "level": 16,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Untamed Form",
+      "feat": "untamed-form"
+    },
+    "text": "You can become a powerful magical creature. The cave worm and sea serpent shapes from monstrosity form join your untamed form list, and so does the phoenix if you have Soaring Shape."
+  },
+  {
+    "id": "uplifting-winds",
+    "label": "Uplifting Winds",
+    "level": 16,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "storm order",
+      "subclass": {
+        "field": "druid_order",
+        "is": "storm"
+      }
+    },
+    "text": "While you are flying, casting a spell with the air or electricity trait gives you a +10 status bonus to your fly Speed. You can also Fly at once, for up to half your Speed."
+  },
+  {
+    "id": "invoke-disaster",
+    "label": "Invoke Disaster",
+    "spells": ["storm-lord"],
+    "level": 18,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Wind Caller",
+      "feat": "wind-caller"
+    },
+    "focusPoints": 1,
+    "text": "You can call down nature's fury on your foes. You learn the storm lord order spell."
+  },
+  {
+    "id": "perfect-form-control",
+    "label": "Perfect Form Control",
+    "level": 18,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Form Control; Strength +4",
+      "feat": "form-control",
+      "attribute": {
+        "id": "str",
+        "min": 4
+      }
+    },
+    "text": "Magic and muscle memory let you keep alternate shapes forever. Whenever you use Form Control, untamed form's duration becomes unlimited rather than 1 hour. You can still Dismiss it."
+  },
+  {
+    "id": "primal-aegis",
+    "label": "Primal Aegis",
+    "level": 18,
+    "type": "class",
+    "class": "druid",
+    "text": "Primal energy wraps around you and your allies. Allies within 30 feet of you, and you yourself, have resistance equal to your Wisdom modifier to void, vitality, fire, electricity, cold and acid damage."
+  },
+  {
+    "id": "hierophants-power",
+    "label": "Hierophant's Power",
+    "level": 20,
+    "type": "class",
+    "class": "druid",
+    "grants": {
+      "sets": {
+        "slots_10_max": 2
+      }
+    },
+    "text": "The natural world and you are one, and its whole strength is yours to channel. That gives you one more 10th-rank spell slot, which the sheet adds."
+  },
+  {
+    "id": "ley-line-conduit",
+    "label": "Ley Line Conduit",
+    "level": 20,
+    "type": "class",
+    "class": "druid",
+    "traits": ["spellshape"],
+    "text": "1 action, once per minute. You draw magic from the world's ley lines. Your next action, if it casts a spell of 5th rank or lower with no duration, doesn't use up the prepared spell."
+  },
+  {
+    "id": "true-shapeshifter",
+    "label": "True Shapeshifter",
+    "spells": ["nature-incarnate"],
+    "level": 20,
+    "type": "class",
+    "class": "druid",
+    "prerequisites": {
+      "text": "Dragon Shape; Untamed Form",
+      "feat": ["dragon-shape", "untamed-form"]
+    },
+    "text": "You rise above the limits of form. Nature incarnate is yours once per day, even unprepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead. You also gain True Shapeshift (2 actions, concentrate). Requirements: untamed form is active on you. Effect: swap into a different shape from your untamed form list. Should the new shape's duration differ from the previous one's, your time remaining is the shorter of the two."
+  }
+]

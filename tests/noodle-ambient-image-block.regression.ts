@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// The Engine's shared package is not installed here, so these guards are asserted against the
-// source the way tests/noodle-public-boundary.regression.ts does it.
+// The Engine's shared package is not installed here, so these guards are asserted against the source.
 const media = readFileSync(
   "packages/noodle/src/engine/packages/server/src/services/noodle/noodle-generated-activity.service.ts",
   "utf8",

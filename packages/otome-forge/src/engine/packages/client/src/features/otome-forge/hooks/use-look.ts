@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the look (Midnight, Pearl, or Follow system), kept on this device in `otome-forge:look:v1`
-// ──────────────────────────────────────────────
+// Otome Hearth: the look (Midnight, Pearl, or Follow system), kept on this device in `otome-forge:look:v1`
 // Browser storage may be missing or throw (private windows, blocked site data), so every access is guarded and the
 // game falls back to following the system.
 import { useCallback, useEffect, useState } from "react";

@@ -11,35 +11,37 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.65.1",
-    "eslint": "10.15.0",
+    "@playwright/test": "1.66.0",
+    "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.14.0",
-    "prettier": "3.10.1",
-    "tsx": "4.23.15",
-    "typescript-eslint": "8.73.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.16",
+    "typescript-eslint": "8.75.0",
     "zod": "^4.6.7"
   },
   "scripts": {
     "build:5e-srd-catalogs": "node scripts/build-5e-srd-catalogs.mjs",
+    "build:2e-remaster-orc-catalogs": "node scripts/build-2e-remaster-orc-catalogs.mjs",
     "build:rulesets": "node scripts/build-ruleset-packages.mjs",
-    "check": "node scripts/run-parallel.mjs \"npm run format:check\" \"npm run lint\"",
-    "format": "prettier --experimental-cli --write \"packages/**/src/**/*.{js,mjs,ts,tsx}\" \"sources/*-overlay/**/*.{mjs,ts,tsx}\" \"sources/forge-kit/**/*.mjs\" \"scripts/**/*.{js,mjs}\" \"tests/**/*.{js,mjs,ts,tsx}\" eslint.config.mjs",
-    "format:check": "prettier --experimental-cli --check \"packages/**/src/**/*.{js,mjs,ts,tsx}\" \"sources/*-overlay/**/*.{mjs,ts,tsx}\" \"sources/forge-kit/**/*.mjs\" \"scripts/**/*.{js,mjs}\" \"tests/**/*.{js,mjs,ts,tsx}\" eslint.config.mjs",
-    "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ --concurrency auto \"packages/**/src/**/*.{js,mjs,ts,tsx}\" \"sources/*-overlay/**/*.{mjs,ts,tsx}\" \"sources/forge-kit/**/*.mjs\" \"scripts/**/*.{js,mjs}\" \"tests/**/*.{js,mjs,ts,tsx}\" eslint.config.mjs",
+    "check": "node scripts/run-parallel.mjs \"npm run format:check\" \"npm run lint\" \"node scripts/check-node-imports.mjs\"",
+    "format": "prettier --experimental-cli --write \"packages/**/src/**/*.{js,mjs,ts,tsx}\" \"sources/*-overlay/**/*.{mjs,ts,tsx}\" \"sources/forge-kit/**/*.mjs\" \"sources/helper-kit/**/*.{js,ts}\" \"sources/social-kit/**/*.ts\" \"scripts/**/*.{js,mjs}\" \"tests/**/*.{js,mjs,ts,tsx}\" eslint.config.mjs",
+    "format:check": "prettier --experimental-cli --check \"packages/**/src/**/*.{js,mjs,ts,tsx}\" \"sources/*-overlay/**/*.{mjs,ts,tsx}\" \"sources/forge-kit/**/*.mjs\" \"sources/helper-kit/**/*.{js,ts}\" \"sources/social-kit/**/*.ts\" \"scripts/**/*.{js,mjs}\" \"tests/**/*.{js,mjs,ts,tsx}\" eslint.config.mjs",
+    "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ --concurrency auto \"packages/**/src/**/*.{js,mjs,ts,tsx}\" \"sources/*-overlay/**/*.{mjs,ts,tsx}\" \"sources/forge-kit/**/*.mjs\" \"sources/helper-kit/**/*.{js,ts}\" \"sources/social-kit/**/*.ts\" \"scripts/**/*.{js,mjs}\" \"tests/**/*.{js,mjs,ts,tsx}\" eslint.config.mjs",
     "test:browser:noodle": "node scripts/run-package-browser-tests.mjs noodle tests/package-noodle.e2e.ts tests/package-noodle-picker-scope.e2e.ts tests/package-noodle-keyboard.e2e.ts",
     "test:browser:slurp2": "node scripts/run-package-browser-tests.mjs slurp2 tests/package-slurp2.e2e.ts",
     "test:browser:story-writer": "node scripts/run-package-browser-tests.mjs story-writer tests/package-story-writer.e2e.ts",
     "test:browser:otome-forge": "node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge*.e2e.ts",
-    "test:noodle:regressions": "sh -c 'for test in tests/noodle*.regression.ts tests/noodler-*.regression.ts tests/slurp-*.regression.ts tests/slurp2-*.regression.ts; do if [ \"$test\" = tests/slurp-phase1-durability.regression.ts ] || [ \"$test\" = tests/slurp2-reset-activity.regression.ts ] || [ \"$test\" = tests/slurp2-anchor-edits.regression.ts ] || [ \"$test\" = tests/slurp2-message-deep-details.regression.ts ] || [ \"$test\" = tests/slurp2-dm-write-again.regression.ts ] || [ \"$test\" = tests/slurp2-engine-avatar-variant.regression.ts ] || [ \"$test\" = tests/slurp2-restore-media.regression.ts ]; then tsx \"$test\"; else tsx --tsconfig tests/tsconfig.regressions.json \"$test\"; fi || exit 1; done'",
+    "test:noodle:regressions": "sh -c 'for test in tests/noodle*.regression.ts tests/slurp-*.regression.ts tests/slurp2-*.regression.ts; do if [ \"$test\" = tests/slurp-phase1-durability.regression.ts ] || [ \"$test\" = tests/slurp2-reset-activity.regression.ts ] || [ \"$test\" = tests/slurp2-anchor-edits.regression.ts ] || [ \"$test\" = tests/slurp2-message-deep-details.regression.ts ] || [ \"$test\" = tests/slurp2-dm-write-again.regression.ts ] || [ \"$test\" = tests/slurp2-engine-avatar-variant.regression.ts ] || [ \"$test\" = tests/slurp2-restore-media.regression.ts ]; then tsx --tsconfig tests/tsconfig.kits.json \"$test\"; else tsx --tsconfig tests/tsconfig.regressions.json \"$test\"; fi || exit 1; done'",
     "test:slurp:regressions": "node scripts/run-slurp-regressions.mjs",
     "test:noodle:quality": "node scripts/evaluate-noodle-generation.mjs tests/fixtures/noodle-generation-quality.samples.json",
     "test:otome-forge": "tsx --tsconfig tests/tsconfig.regressions.json --test \"tests/otome-forge-*.regression.ts\" && node --test \"tests/otome-forge-*.regression.mjs\"",
     "test:saucelings": "tsx --tsconfig tests/tsconfig.regressions.json tests/saucelings-simulation.regression.ts && tsx --tsconfig tests/tsconfig.regressions.json tests/saucelings-friendly-error.regression.ts",
-    "test:security": "node scripts/tests/catalog-path-safety.regression.mjs && tsx tests/long-term-memory-index-keys.regression.ts",
+    "test:security": "node scripts/tests/catalog-path-safety.regression.mjs && tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-index-keys.regression.ts",
     "typecheck:packages": "node scripts/typecheck-packages.mjs noodle slurp2 long-term-memory memory-nag conversation-calls hierarchical-maps blackjack wordle story-writer games saucelings otome-forge"
   },
   "overrides": {
-    "minimatch": "11.0.4"
+    "cross-spawn": "7.1.2",
+    "minimatch": "11.0.10"
   }
 }

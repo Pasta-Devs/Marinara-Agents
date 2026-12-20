@@ -73,7 +73,7 @@ const RULES: Record<SlurpCameraSource, CameraSourceRule> = {
     instruction:
       "Camera: none today. This is an older picture of theirs, so it does not match today's place, light, or clothes, and they know that.",
   },
-  // Slice I (user: more camera variety, fewer timer shots): a second way to shoot alone with the
+  // More camera variety, fewer timer shots: a second way to shoot alone with the
   // hands free, from where they already sit, the way a live stream or a video call looks.
   desk: {
     instruction:
@@ -94,7 +94,7 @@ export const SLURP_CAMERA_SOURCE_RULE =
   "The camera is a camera, never a person's eyes: no first-person or point-of-view framing. Show only the people the company names. Describe what the picture shows and how it is framed, not the device that took it.";
 
 /**
- * Viewpoint words come in the image model's own vocabulary (PERSPECTIVE-RESEARCH.md, 2026-09-28).
+ * Viewpoint words come in the image model's own vocabulary.
  * Tag models (Pony, Illustrious, NoobAI, NovelAI, SD1.5 anime) were trained on Danbooru tags,
  * furry tag models on e621 tags; Flux, SD3, realistic checkpoints and the API models read short
  * natural phrases. `natural` is the default: plain words are harmless to a tag model, tags read
@@ -126,7 +126,7 @@ const PHOTO: Record<SlurpCameraSource, Phrase> = {
   screenshot: { tags: "motion blur, blurry background", natural: "caught mid-motion, slight motion blur, soft focus" },
   // Tag models ignore "old photo"; the archive framing alone is enough for them.
   archive: { tags: "", natural: "faded older snapshot, slightly dated colours" },
-  // Slice I: the hands-free desk shot, the look of a live stream or a video call.
+  // The hands-free desk shot, the look of a live stream or a video call.
   desk: {
     tags: "sitting, facing viewer, screen light",
     natural: "seated facing the viewer at desk height, soft screen glow on the face, stream-style framing",
@@ -331,13 +331,13 @@ export function slurpPermittedCameraSources(options: {
  * the permitted-sources filter already removes it when she is alone, so its weight should reflect
  * how often it happens *given* company.
  */
-// 0.2.75: on prod, 27 of 40 pictures were selfie or mirror (68 %) once "homemade" preferences,
+// On prod, 27 of 40 pictures were selfie or mirror (68 %) once "homemade" preferences,
 // casual intent and low effort stacked on 28 + 17. Mirror shots also drew the Creator twice
 // (image models paint the reflection as a second person), so mirror is now occasional.
-// 0.2.79: the 7-day simulation drew a timer shot for 45 % of posts once the intent and effort
+// The 7-day simulation drew a timer shot for 45 % of posts once the intent and effort
 // biases stacked on 25 (the new sameness after the selfies). Timer and hand-held now start even,
 // and the biases below bend less, so no camera takes more than about a quarter of a Creator's feed.
-// Slice I (user): timer shots at about 15-20 % with more camera variety. A planned shoot is no
+// Timer shots at about 15-20 % with more camera variety. A planned shoot is no
 // longer mostly a timer: the desk camera is a second hands-free way to shoot alone.
 const WEIGHTS: Record<SlurpCameraSource, number> = {
   selfie: 22,

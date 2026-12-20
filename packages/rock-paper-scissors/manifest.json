@@ -10,7 +10,7 @@
   },
   "id": "rock-paper-scissors",
   "name": "Rock-Paper-Scissors",
-  "version": "1.0.7",
+  "version": "1.0.9",
   "description": "Play Rock-Paper-Scissors with a Conversation character. Install to use /rps manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
@@ -47,13 +47,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "c8eb653dc25a58e925b819e28c650a4f5abc8b611d061084dc9085451e7ceacc",
-      "bytes": 7104
+      "sha256": "dadb333854f7c886092f6e9719c8973ac78c948adf40b58fecd60cc1e8c39da5",
+      "bytes": 6990
     },
     {
       "path": "client.js",
-      "sha256": "2948ac44bcdef943295273c1bc3b034b4d087d6bf1401c7da8c6e7b4f1fee9bf",
-      "bytes": 159704
+      "sha256": "b37344cf8b536e3b1c822ee855a8991bfe8abe8f1779c5a3acc81cbf9024333e",
+      "bytes": 31208
     }
   ],
   "permissions": [

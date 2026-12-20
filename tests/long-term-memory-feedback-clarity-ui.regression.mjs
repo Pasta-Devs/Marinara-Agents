@@ -97,7 +97,7 @@ assert.match(workspace, /restoredImportResult\.writeFailures\?\.map\(\(failure\)
 // #1588: the destination panel follows the page, with no window-height cap; its place list caps itself.
 assert.match(
   workspaceScreen,
-  /<div\s+id="ltm-destination-scope-control"\s+role="group"\s+aria-labelledby=\{labelId\}\s+data-ltm-import-bar\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] bg-\[var\(--card\)\] p-3"\s*>/u,
+  /<div\s+id="ltm-destination-scope-control"\s+role="group"\s+aria-labelledby=\{labelId\}\s+data-ltm-import-bar\s+className="z-10 flex min-h-0 flex-col gap-2 border-t border-\[var\(--border\)\] p-3"\s*>/u,
 );
 // #1420: the destination place list is the shared availability rail.
 assert.match(workspaceScreen, /<AvailabilityTabRail[\s\S]*disabled=\{disabled\}[\s\S]*onToggle=\{toggleRail\}/u);
@@ -118,7 +118,15 @@ assert.equal(
 // soup/sources-navigator: both source lists use the one navigator bar; its controls and "Load more" exist once.
 assert.equal((workspace.match(/<SourceNavigatorBar\b/gu) ?? []).length, 2, "the lorebook and flat lists share one bar");
 assert.equal((workspaceScreen.match(/data-ltm-source-search/gu) ?? []).length, 1, "one search input, in the bar");
-assert.equal((workspaceScreen.match(/data-ltm-source-status-filter=/gu) ?? []).length, 1, "one status tab set");
+// #2532: a conversation with one chat has no branch picker, so the "Hidden messages" dialog takes that chat. With All
+// branches picked among several, it stays hidden.
+assert.match(
+  workspace,
+  /branchChatId \?\?\s+\(branchChats\.length === 1 \? branchChats\[0\]!?\.id : undefined\) \?\?/u,
+  "a picked one-chat group offers its hand-hidden messages",
+);
+assert.match(workspace, /allBranchesPicked = branchChats\.length > 1 && branchPick === ""/u);
+assert.equal((workspaceScreen.match(/<Tabs<SourceStatusFilter>/gu) ?? []).length, 1, "one status tab set");
 assert.equal((workspaceScreen.match(/data-ltm-source-action="load-more"/gu) ?? []).length, 1, "one Load more");
 assert.equal((workspace.match(/<SourceLoadMore\b/gu) ?? []).length, 2, "Load more sits under each list");
 assert.doesNotMatch(workspace, /data-ltm-source-action="cancel-import"|data-ltm-lorebook-action="cancel-import"/u);
@@ -126,7 +134,7 @@ assert.doesNotMatch(workspace, /data-ltm-source-action="cancel-import"|data-ltm-
 assert.match(workspace, /data-ltm-import-result-outcome/u);
 assert.match(
   workspace,
-  /primary=\{!retryableIds\.length\}\s+onClick=\{\(\) => onOpenReview\?\.\(\)\}\s+data-ltm-source-action="review-imported-drafts"/u,
+  /primary=\{!retryableIds\.length\}\s+onClick=\{\(\) => \{\s+closeTaskResult\(\);\s+onOpenReview\?\.\(\);\s+\}\}\s+data-ltm-source-action="review-imported-drafts"/u,
 );
 assert.match(
   workspace,
@@ -171,8 +179,8 @@ assert.ok(
 );
 assert.match(globalSave, /setting === "flavourFromAgents" \? slurpAfter\?\.read : slurpAfter\?\.add/u);
 assert.equal(settings.match(/askSlurpMemories\(/gu)?.length, 1);
-assert.match(settings, /if \(event\.target\.checked\) void askSlurp\("flavourFromAgents"\)/u);
-assert.match(settings, /if \(event\.target\.checked\) void askSlurp\("shareWithMemory"\)/u);
+assert.match(settings, /if \(read\) void askSlurp\("flavourFromAgents"\)/u);
+assert.match(settings, /if \(add\) void askSlurp\("shareWithMemory"\)/u);
 const discardBody = settings.slice(settings.indexOf("const discard"), settings.indexOf("const resetSettings"));
 assert.match(discardBody, /forgetSlurp\(\)/u, "Discard drops a remembered Slurp yes");
 assert.match(
@@ -207,8 +215,8 @@ assert.equal(
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.syncSelected_8c57bdb"], undefined);
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.refreshSelectedSources"], "Refresh selected sources");
 assert.equal(locale["ui.longTermMemory.activityview.totalTokens"], "Total: {{count}} tokens");
-// #1210 / item 9: the switch gates recall explanations only (extraction/apply logging is separate), lives on the
-// Activity page, saves on its own, and says it applies from the next reply.
+// #1210: the switch gates recall explanations only (extraction/apply logging is separate), lives on the Activity
+// page, saves on its own, and says it applies from the next reply.
 assert.equal(locale["ui.longTermMemory.activityview.recordRecallExplanations"], "Record recall explanations");
 assert.match(locale["ui.longTermMemory.activityview.recordRecallExplanationsHint"], /from the next reply/u);
 assert.equal(locale["ui.longTermMemory.memorysettings.recordDebugActivity"], undefined);
@@ -341,8 +349,11 @@ assert.match(sourceScopeCombobox, /role="option"/u);
 assert.doesNotMatch(vaultScreen, /role="checkbox"/u);
 assert.doesNotMatch(vault, /data-ltm-vault-selected-scope/u);
 assert.doesNotMatch(vault, /mari-editor-panel min-w-0 max-w-full space-y-3 p-3/u);
-assert.match(sourceScopeCombobox, /data-ltm-scope-tablist/u);
-assert.match(sourceScopeCombobox, /@container \(min-width: 16rem\)[\s\S]*repeat\(4, minmax\(0, 1fr\)\)/u);
+// #2740: the place kinds are the Engine's tab row, four to a line from 16rem and two below.
+assert.match(
+  sourceScopeCombobox,
+  /useTabColumns\(tabRow, 16, 15\)[\s\S]*<Tabs<ScopeTargetKind>[\s\S]*columns=\{tabColumns\}/u,
+);
 assert.match(
   sourceScopeCombobox,
   /data-ltm-scope-presence="with-memories"[\s\S]*data-ltm-scope-presence="no-memories"/u,
@@ -370,26 +381,21 @@ assert.doesNotMatch(picker, /AvailabilityTabRail/u);
 assert.match(availabilityTabRail, /\["all", \[\.\.\.chatRows, \.\.\.characterRows, \.\.\.personaRows\]\]/u);
 assert.match(availabilityTabRail, /useState<SectionKind>\("all"\)/u);
 assert.doesNotMatch(availabilityTabRail, /branch/iu);
-assert.match(availabilityTabRail, /role="tablist"/u);
-assert.match(availabilityTabRail, /role="tab"/u);
-assert.match(availabilityTabRail, /aria-selected=\{active\}/u);
-assert.match(availabilityTabRail, /data-ltm-availability-count/u);
+// #2740: the place kinds are the Engine's tab row, four to a line from 22rem and two below, each with its count of
+// picked places.
+assert.match(
+  availabilityTabRail,
+  /useTabColumns\(tabRow, 22\)[\s\S]*<Tabs<SectionKind>[\s\S]*columns=\{tabColumns\}[\s\S]*count,/u,
+);
 assert.match(availabilityTabRail, /data-ltm-availability-search=\{activeKind\}/u);
-assert.match(availabilityTabRail, /border-bottom: 1px solid var\(--marinara-editor-divider\)/u);
-assert.match(availabilityTabRail, /data-ltm-availability-count\][\s\S]*flex: 0 0 auto/u);
 assert.match(availabilityTabRail, /className="overflow-hidden border-y border-\[var\(--marinara-editor-divider\)\]/u);
 assert.match(availabilityTabRail, /containerType: "inline-size"/u);
-assert.match(availabilityTabRail, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u);
-assert.match(availabilityTabRail, /@container \(min-width: 22rem\)[\s\S]*repeat\(4, minmax\(0, 1fr\)\)/u);
-assert.doesNotMatch(availabilityTabRail, /grid-template-columns: minmax\(0, 1fr\)/u);
-assert.match(availabilityTabRail, /border-radius: 0/u);
 assert.match(availabilityTabRail, /data-ltm-availability-panel=\{activeKind\}[\s\S]*className="space-y-3 p-3"/u);
 assert.match(
   availabilityTabRail,
   /<div ref=\{listRef\} data-ltm-availability-list className="max-h-52 overflow-y-auto">/u,
 );
 assert.doesNotMatch(availabilityTabRail, /border-t border-\[var\(--marinara-editor-divider\)\]/u);
-assert.match(availabilityTabRail, /nextTabIndex\(event\.key/u);
 assert.doesNotMatch(availabilityTabRail, /aria-expanded/u);
 assert.doesNotMatch(availabilityTabRail, /group-open:rotate-90/u);
 assert.doesNotMatch([vault, workspaceScreen].join("\n"), /currentIds=/u);
@@ -397,20 +403,76 @@ assert.match(vault, /useQuery\(scopeTargetsQueryOptions\(props\.chatId\)\)/u);
 assert.doesNotMatch(workspace, /id: `branch:\$\{chat\.id\}`/u);
 assert.match(workspace, /destinationScopeLimitReached/u);
 assert.match(workspace, /hasDestinationScopeCapacity\(target\.destinationScope\)/u);
+// A pending import count from before the import must not arrive as current, and Open Review counts drafts only.
+assert.match(workspace, /cancelQueries\(\{ queryKey: queryKeys\.pendingDrafts \}\)/u);
+assert.match(detail, /pendingDraftCount=\{pendingDrafts\.data\?\.drafts \?\? pendingDrafts\.data\?\.count\}/u);
+// An unfiltered Tidy run still names each suggestion's availability.
+assert.match(vault, /placeLabel=\{tidyPlaceLabel\}/u);
+// A save is blocked when the open memory could not be reloaded after Tidy sections.
+assert.match(vault, /staleSectionsSession\.current === editorSession\.current/u);
+// Unsaved edits keep the old sections, so only a clean editor taking a full copy lifts that block: after a reload
+// (Tidy, archive, restore), an Availability save, a story-date save, and a section rename.
+assert.match(
+  vault,
+  /function releaseStaleSections\(startedUnderRuns = tidyRuns\.current\) \{\s*if \(staleSectionsSession\.current !== editorSession\.current \|\| startedUnderRuns !== tidyRuns\.current\) return;\s*staleSectionsSession\.current = null;[^}]*const reloadFailed = reloadFailedMessage\.current;\s*setError\(\(current\) => \(current === reloadFailed \? "" : current\)\);/u,
+);
+// The block's text is kept when it is shown, so a language change cannot hide it from the release.
+assert.match(
+  vault,
+  /function showReloadFailed\(\) \{\s*reloadFailedMessage\.current = localizeUi\("ui\.longTermMemory\.tidySections\.reloadFailed"\);\s*setError\(reloadFailedMessage\.current\);/u,
+);
+assert.equal(vault.match(/showReloadFailed\(\);/gu)?.length, 2);
+assert.doesNotMatch(vault, /setError\(localizeUi\("ui\.longTermMemory\.tidySections\.reloadFailed"\)\)/u);
+// A save that began before the latest Tidy run cannot release the block: Availability, story date and rename remember
+// the run count they began under.
+assert.match(
+  vault,
+  /tidyRuns\.current \+= 1;\s*const session = editorSession\.current;\s*if \(!\(await refreshAfterBatch/u,
+);
+assert.equal(vault.match(/const startedUnderRuns = tidyRuns\.current;/gu)?.length, 3);
+// The count is read before the request is sent, so a response that lands after a Tidy run sees a changed count.
+assert.match(
+  vault,
+  /const startedUnderRuns = tidyRuns\.current;\s*const response = await request<NoteResponse, Pick<LtmNote, "scope" \| "modes">>/u,
+);
+assert.match(
+  vault,
+  /const startedUnderRuns = tidyRuns\.current;\s*const noteId = draft\.id;[^]*?await request<EditorMutationResponse>\(\s*`\/notes\/\$\{encodeURIComponent\(noteId\)\}\/sections\/rename`/u,
+);
+assert.equal(vault.match(/releaseStaleSections\(startedUnderRuns\)/gu)?.length, 3);
+assert.match(vault, /async function applyStoryDate\(changed: LtmNote, startedUnderRuns: number\)/u);
+assert.match(vault, /return \(changed: LtmNote\) => applyStoryDate\(changed, startedUnderRuns\);/u);
+assert.match(vaultScreen, /const onSaved = startSave\(\);\s*try \{/u);
+// Each release site keeps its dirty-draft guard, so unsaved edits never lift the block.
+assert.equal(vault.match(/releaseStaleSections\(\);/gu)?.length, 1);
+assert.equal(vault.match(/if \(!editorWasDirty\) releaseStaleSections\(\);/gu)?.length, 1);
+assert.match(vault, /if \(!editorWasDirty\) releaseStaleSections\(startedUnderRuns\);/u);
+assert.match(
+  vault,
+  /if \(!editorWasDirty && session === editorSession\.current\) releaseStaleSections\(startedUnderRuns\);/u,
+);
+assert.match(
+  vault,
+  /fingerprint\(draftRef\.current\) === submittedFingerprint\)\s*releaseStaleSections\(startedUnderRuns\);/u,
+);
+assert.doesNotMatch(
+  vault,
+  /\n\s*if \(staleSectionsSession\.current === session\) staleSectionsSession\.current = null;/u,
+);
 assert.match(availabilityTabRail, /data-ltm-availability-target/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-picker-popup/u);
-assert.match(sourceScopeCombobox, /data-ltm-scope-tab=\{kind\}/u);
+assert.match(sourceScopeCombobox, /"data-ltm-scope-tab": kind/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-tabpanel=\{activeKind\}/u);
 assert.match(workspace, /role="tabpanel"/u);
-assert.match(sourceScopeCombobox, /aria-controls=\{panelId\}/u);
-assert.match(sourceScopeCombobox, /selectKind\(kind, true\)/u);
+assert.match(sourceScopeCombobox, /idPrefix=\{tablistId\}[\s\S]*id=\{`\$\{tablistId\}-panel-\$\{activeKind\}`\}/u);
+assert.match(sourceScopeCombobox, /onChange=\{selectKind\}/u);
 // #1420: a chat with branches is one Chats entry that keeps the whole-chat scope.
 assert.match(
   workspace,
   /label: group\.label,\s*comment: localizeUi\("ui\.longTermMemory\.sourcesworkspace\.allBranches"\),\s*kind: "chat" as const,\s*sourceScope: \{ groupId: group\.id, groupIds: \[group\.id\], chatIds: group\.chatIds \}/u,
 );
 assert.doesNotMatch(workspace, /kind: "branch"/u);
-assert.match(workspaceScreen, /nextTabIndex\(event\.key/u);
+assert.match(workspace, /<Tabs<Source>/u);
 assert.doesNotMatch(vault, /matchesFilters/u);
 assert.match(vault, /characterScopeTargets/u);
 assert.match(vault, /conversationScopeTargets/u);
@@ -533,16 +595,14 @@ assert.match(
   detail,
   /\[data-ltm-tab-focus\]:focus-visible \{\s*outline: 2px solid var\(--marinara-editor-focus-ring\);/u,
 );
-for (const rail of [navigation, settings, availabilityTabRail]) assert.match(rail, /data-ltm-tab-focus/u);
-// The Vault and Sources place-picker rails were cut into their own files; read each one alone so
-// the shared picker or another sibling cannot satisfy the match.
-assert.match(sourceScopeCombobox, /function SourceScopeCombobox[\s\S]*data-ltm-tab-focus/u);
+assert.match(navigation, /data-ltm-tab-focus/u);
+// #2740: the settings, place-kind and source tab rows are the Engine's Tabs, which draw their own focus ring.
+for (const rail of [settings, availabilityTabRail, sourceScopeCombobox]) assert.match(rail, /<Tabs</u);
 assert.match(detail, /paddingBottom: "var\(--mari-safe-area-inset-bottom, env\(safe-area-inset-bottom\)\)"/u);
 // The prompt-template editor lost its separate select, so it no longer needs a 12rem label column.
 assert.doesNotMatch(settings, /\[data-ltm-prompt-template-grid\] \{\s*grid-template-columns: 12rem/u);
 // #1673: the panel's width decides these, so a narrow panel on a wide window keeps the compact layout.
 assert.doesNotMatch(settings, /sm:grid-cols-4/u);
-assert.match(settings, /\[data-ltm-settings-tab-rail\] \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u);
 assert.equal((settings.match(/<div data-ltm-recall-grid>/gu) ?? []).length, 4);
 assert.match(settings, /\[data-ltm-recall-grid\] \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u);
 assert.doesNotMatch(detail, /sm:min-h-9|sm:min-w-0|hidden sm:inline|md:flex/u);
@@ -700,7 +760,7 @@ assert.match(
   /\[data-ltm-accent-border\],\s*\[data-ltm-status="success"\]:not\(\.mari-editor-panel\),\s*\[data-ltm-freshness="fresh"\] \{\s*border-color: color-mix\(in srgb, var\(--marinara-editor-accent\) 30%, transparent\);/u,
 );
 assert.match(vault, /<Chip data-ltm-accent-border>/u);
-// One Chip, RemovableChip and DefaultChip serve every chip; no screen keeps its own copy of their classes (Whole UI PR 13).
+// One Chip, RemovableChip and DefaultChip serve every chip; no screen keeps its own copy of their classes.
 assert.match(sharedControls, /export function Chip\(/u);
 assert.match(sharedControls, /export function RemovableChip\(/u);
 assert.match(sharedControls, /export function DefaultChip\(/u);
@@ -718,7 +778,6 @@ assert.doesNotMatch(
   /rounded border[^"`]*px-1\.5 py-0\.5/u,
 );
 assert.match(reviewQueue, /<Chip data-ltm-review-type=/u);
-assert.match(sharedControls, /inline-flex min-h-11 max-w-full[\s\S]*h-11 w-11/u);
 assert.match(vault, /clearMemorySearch[\s\S]*h-11 w-11/u);
 assert.match(sharedControls, /function ModeCheckboxes[\s\S]*min-h-11/u);
 assert.match(vaultScreen, /memoryvault\.chatModes[\s\S]*min-h-11/u);
@@ -772,7 +831,11 @@ assert.doesNotMatch(detail, /data-ltm-control="activation"/u, "the Engine header
 assert.doesNotMatch(detail, /(?<!aria-)disabled=\{activationPending/u);
 assert.doesNotMatch(detail, /(?<!aria-)disabled=\{repairPending/u);
 assert.match(chatSettings, /pendingRef\.current\) return;/u);
-assert.match(chatSettings, /disabled=\{readOnly\}\s+aria-disabled=\{pending \|\| undefined\}/u);
+// The Engine's dropdowns take no aria-disabled, so a pending save dims them and the ref guard drops the pick.
+assert.equal(
+  chatSettings.match(/className=\{`\$\{compactSelectClass\}\$\{pending \? " opacity-50" : ""\}`\}/gu)?.length,
+  3,
+);
 assert.equal(chatSettings.match(/busy=\{pending\}/gu)?.length, 1);
 assert.doesNotMatch(chatSettings, /(?<!aria-)disabled=\{pending/u);
 assert.match(sharedControls, /aria-disabled=\{busy \|\| undefined\}\s+readOnly=\{busy\}/u);
@@ -795,8 +858,8 @@ assert.deepEqual(
 assert.match(chatSettings, /recallStyles\.map\(\(style\)/u);
 assert.equal("ui.longTermMemory.chatsettings.openLongTermMemory" in locale, false);
 assert.doesNotMatch(chatSettings, /chatsettings\.openLongTermMemory"/u);
-// Item 2 of the activity card: it is the first thing in the drawer's section, and Open reaches the Vault.
-assert.match(chatSettings, /className="space-y-1\.5">\s*\{\/\* D27[\s\S]*?<ActivityCardView/u);
+// The activity card is the first thing in the drawer's section, and Open reaches the Vault.
+assert.match(chatSettings, /className="space-y-1\.5">\s*\{\/\*[\s\S]*?\*\/\}\s*<ActivityCardView/u);
 // The card and its Open button are one component shared with the Agent activity panel.
 assert.match(activityCard, /onOpenVault=/u);
 // The inherited budget is unknown until the global defaults arrive, then falls back to the schema default.
@@ -831,14 +894,14 @@ assert.deepEqual([...usedKeys].filter((key) => !(key in locale)).sort(), []);
 const whatModel = readFileSync(join(ltmClientRoot, "settings/WhatModelDialog.tsx"), "utf8");
 assert.match(
   settings,
-  /<Field[^>]*data-ltm-connection-field[\s\S]*?label=\{localizeUi\("ui\.longTermMemory\.memorysettings\.extractionConnection"\)\}[\s\S]*?<\/select>\s*<div className="flex flex-wrap items-center gap-2">\s*<WhatModelButton \/>/u,
+  /<Field[^>]*data-ltm-connection-field[\s\S]*?label=\{localizeUi\("ui\.longTermMemory\.memorysettings\.extractionConnection"\)\}[\s\S]*?<Select[\s\S]*?\/>\s*<div className="flex flex-wrap items-center gap-2">\s*<WhatModelButton \/>/u,
 );
 assert.match(whatModel, /<ModalDialog[\s\S]*initialFocus="\[data-ltm-what-model-close\]"/u);
 assert.match(whatModel, /<span aria-hidden="true"[^>]*>\s*\{scoreStars\(score\)\}/u);
 // Hosted and self-hosted models sit on two tabs (arrow keys move between them); self-hosted cards score quality only,
 // because their speed and cost depend on the person's setup.
-for (const role of ["tablist", "tab", "tabpanel"]) assert.match(whatModel, new RegExp(`role="${role}"`, "u"));
-assert.match(whatModel, /nextTabIndex\(event\.key, index, TABS\.length\)/u);
+assert.match(whatModel, /<Tabs<Tab>[\s\S]*idPrefix=\{tablistId\}/u);
+assert.match(whatModel, /role="tabpanel"/u);
 assert.doesNotMatch(
   whatModel.slice(whatModel.indexOf("const SELF_HOST:"), whatModel.indexOf("const SELF_HOST_OTHERS")),
   /speed:|price:/u,
@@ -901,7 +964,7 @@ assert.match(
 );
 assert.match(workspaceScreen, /\{result \? \(\s*<div data-ltm-source-operation-result=\{operation\}/u);
 assert.doesNotMatch(workspaceScreen, /<LiveResult/u);
-assert.match(workspaceScreen, /data-ltm-source-mode/u);
+assert.match(workspaceScreen, /<Select<LtmMode \| "all">/u);
 assert.match(workspaceScreen, /const sourceCheckboxClass = "h-4 w-4 shrink-0 accent-/u);
 assert.match(workspaceScreen, /linked\.isError[\s\S]*linkedMemoriesCouldNotLoad/u);
 assert.match(workspaceScreen, /!linked\.data \|\| linked\.isError \|\| !previewed/u);
@@ -1160,7 +1223,7 @@ for (const key of [
   assert.equal(locale[`ui.longTermMemory.chatsettings.${key}`], undefined, `${key} is retired`);
 for (const key of ["autoImportNeedsConnection", "autoImportChooseConnection", "autoImportFailed"])
   assert.equal(locale[`ui.longTermMemory.chatsettings.${key}`], undefined, `${key} is retired`);
-// PR 2 (#1259): the separate latest-recall panel, its correlation, and its
+// #1259: the separate latest-recall panel, its correlation, and its
 // injection-confirmation line were replaced by the selected recall operation's
 // details pane; those ActivityView keys and the `data-ltm-recall-confirmation`
 // contract no longer exist.
@@ -1325,7 +1388,7 @@ assert.match(reviewQueue, /const acceptReason = !valid[\s\S]*?acceptRowNotEligib
 assert.doesNotMatch(availabilityWorkbench, /(?<!aria-)disabled=\{busy\}/u);
 assert.match(availabilityWorkbench, /\{\.\.\.lockedActionProps\(busy\)\}/u);
 assert.doesNotMatch(subjectIdentityReview, /(?<!aria-)disabled=\{busy/u);
-assert.match(subjectIdentityReview, /aria-disabled=\{busy \|\| undefined\}/u);
+assert.match(subjectIdentityReview, /<Select\s+id=\{fieldId\}[\s\S]*?\$\{busy \? " opacity-50" : ""\}/u);
 assert.doesNotMatch(vault, /(?<!aria-)disabled=\{Boolean\(busy\)/u);
 assert.ok(locale["ui.longTermMemory.reviewqueue.identityLockReason"]);
 assert.ok(locale["ui.longTermMemory.reviewqueue.acceptRowNotEligible"]);
@@ -1372,10 +1435,10 @@ assert.equal(
 );
 assert.doesNotMatch(locale["ui.longTermMemory.memoryvault.savedButRecallIsStaleNoError"], /\{\{|:\s*$/u);
 assert.doesNotMatch(vault, /error: (?:response|result)\.rebuild\.error \?\? ""/u);
-// One helper picks the key, so both call sites (save and detail edit) share the no-bare-colon rule.
+// One helper picks the key, so every call site (save, detail edit, Tidy sections) shares the no-bare-colon rule.
 assert.equal(vault.match(/"ui\.longTermMemory\.memoryvault\.savedButRecallIsStale", \{ error \}/gu)?.length, 1);
 assert.equal(vault.match(/"ui\.longTermMemory\.memoryvault\.savedButRecallIsStaleNoError"/gu)?.length, 1);
-assert.equal(vault.match(/warnRecallStale\(localizeUi, (?:response|result)\.rebuild\.error\)/gu)?.length, 2);
+assert.equal(vault.match(/warnRecallStale\(localizeUi, (?:response|result)\.rebuild\.error\)/gu)?.length, 3);
 // #1636: the open row uses the documented primary wash plus a start-edge bar and aria-current, not an accent tint.
 assert.match(vaultRow, /selected \? "bg-\[var\(--primary\)\]\/10" : ""/u);
 assert.doesNotMatch(vaultRow, /bg-\[var\(--accent\)\]\/50/u);

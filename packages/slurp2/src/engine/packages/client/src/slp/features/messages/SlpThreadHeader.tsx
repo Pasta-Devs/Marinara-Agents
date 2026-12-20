@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSlurpUIStore } from "../../base/state/slp-package-store";
 import { cn } from "../../../lib/utils";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { SlpStoryRingAvatar } from "../../modules/story/SlpStoryRing";
 import {
   ArrowLeft,
@@ -85,7 +86,7 @@ export function SlpThreadHeader({ model }: { model: SlurpThreadViewModel }) {
   // Support desk off: Support's thread shows no trust, ticket or case file (the desk game is off).
   const deskOn = !model.settingsQuery.data || slpExtensionOn(model.settingsQuery.data, "supportDesk");
   // A chat opened from a profile is addressed by its Creator; once it loads it has a thread like any
-  // other, so Search, Memories, Commissions and Clear show there too (R1-008).
+  // other, so Search, Memories, Commissions and Clear show there too.
   const threadId = thread?.id ?? threadIdProp;
   // Roleplay scenes (docs/SCENES.md): this Engine runs them, this thread may, and it is not in one.
   const sceneHost = useSlurpUIStore((state) => state.sceneHost);
@@ -343,7 +344,7 @@ export function SlpThreadHeader({ model }: { model: SlurpThreadViewModel }) {
               {localizeUi("ui.slurp.rpScene.menuStart")}
             </SlpSheetItem>
           )}
-          {/* Slurp's staff do not commission pictures: Support has its own photo tools (0.3.6). */}
+          {/* Slurp's staff do not commission pictures: Support has its own photo tools. */}
           {threadId && !asSupport && (
             <SlpSheetItem onSelect={menuAction(() => setDrawerMode("commissions"))}>
               <BriefcaseBusiness aria-hidden="true" />
@@ -395,22 +396,18 @@ export function SlpThreadHeader({ model }: { model: SlurpThreadViewModel }) {
             SLP_BAR_GLASS_CLASS,
           )}
         >
-          <label className="sr-only" htmlFor="slurp-conversation-search">
-            {localizeUi("ui.slurp.messages.searchConversation", { defaultValue: "Search conversation" })}
-          </label>
-          <input
-            ref={messageSearchInputRef}
-            id="slurp-conversation-search"
-            type="search"
+          <SearchInput
+            inputRef={messageSearchInputRef}
             value={messageSearch}
-            onChange={(event) => setMessageSearch(event.target.value)}
+            onChange={setMessageSearch}
             onKeyDown={(event) => {
               if (event.key === "Escape") closeSearch();
             }}
+            label={localizeUi("ui.slurp.messages.searchConversation", { defaultValue: "Search conversation" })}
             placeholder={localizeUi("ui.slurp.messages.searchConversationPlaceholder", {
               defaultValue: "Search this conversation…",
             })}
-            className="h-10 min-w-0 flex-1 rounded-full bg-[var(--slurp-surface)] px-4 text-base outline-none placeholder:text-[var(--slurp-muted)] focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] sm:text-sm"
+            className="flex-1"
           />
           <span role="status" className="shrink-0 px-1 text-xs tabular-nums text-[var(--slurp-muted)]">
             {messageSearch.trim()

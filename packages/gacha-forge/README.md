@@ -1,3 +1,19 @@
+## Reading a conversation while Home updates (1.29.1)
+
+A conversation stays on the newest message when its text wraps during a Vigor refill or a message notice. If you scroll up to read older messages, you keep your place.
+
+## The game's server on standard web routes (1.29.0)
+
+Gacha Forge's server answers the game through Marinara's standard web routes instead of the older route system. Every route keeps its address and answers as before, so nothing changes in play and your worlds, units, saved clips and voice lines stay as they are.
+
+This release requires Engine Capability API 1.868, so it installs on the first Engine release after v2.5.3. Older Engines keep Gacha Forge 1.28.0.
+
+## Saved clips and voice lines in Gacha Forge's own folder (1.28.0)
+
+Banner animations and combat voice lines are kept in `data/package-data/gacha-forge`, Gacha Forge's own folder in Marinara's data folder. The first start after updating from an earlier version copies them there from `data/capability-package-data/gacha-forge`, checks every copy, and leaves the old folder as it was. Saved clips keep their links, so nothing is generated or paid for again. If the copy fails, 1.28.0 doesn't start: Marinara goes back to the Gacha Forge you had, or shows the reason in **Agent Organizer**.
+
+This release requires Engine Capability API 1.866, so it installs on the first Engine release after v2.5.3. Older Engines keep Gacha Forge 1.27.11.
+
 ## Faces and worn outfits as image references (1.27.1)
 
 Scene, banner and Bond art now sends two references for each character in the picture: who they are, then what they wear. Who they are is their Engine character card's avatar, your persona's avatar for the protagonist, or, without either, the unit's saved portrait. What they wear is the image of the outfit they have on, sent only when the picture paints them in it, so the image never contradicts the prompt. Gacha banners and Bond backgrounds now paint a unit in the outfit it has on while **Outfits** is on, as chat photos already did unless the message says what they wear; a unit with nothing on keeps its whole look. Story scenes, key images and story event art paint the outfit, and send it, only when **The story uses worn outfits** is on (it is off by default) and the scene does not dress them itself; otherwise they paint the default clothes and send the face alone. Before, a character card's unit sent only its card avatar, so its outfit never reached the painter, and a unit without a card sent its outfit in place of its face, even in a picture that painted its default clothes.
@@ -245,7 +261,7 @@ A chapter or Character Story may end with one optional big choice. It is always 
 
 Turning choices off affects newly written scenes. Existing choice points and saved decisions remain intact. Previously written linear scenes stay playable.
 
-Requires Engine capability API 1.376. Earlier releases described below retain their historical behavior.
+Requires Engine Capability API 1.868 since 1.29.0 (1.866 in 1.28.0, 1.376 before it). Earlier releases described below retain their historical behavior.
 
 Gacha Forge is a standalone gacha game mode: describe a world and it builds the rest — banners to pull on, a cast the model writes and paints for you, and the story, battles and events that grow around them. Lorebooks feed the forge when you have them; a hand-written scenario is enough.
 

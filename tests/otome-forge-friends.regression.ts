@@ -5,11 +5,18 @@
 // (S/story/ending.ts) and an ended story's lock (S/routes/ended.ts). #2475: a met friend's card, a friend in Your cast
 // (their bible, card link and appearance), no newcomer on a cast member's card, and their portrait cut out on opening
 // the story. #2502: what she wants to talk about on a hangout reaches its plan, and a plan stopped keeps nothing.
+// #2608: a hangout's friendship keeps the day's cap that a date's affection no longer has.
+// #2939: a hangout cancelled before the write that saves it keeps nothing and its invitation waits; one cancelled while
+// that write lands is returned and accepts the invitation.
 // Run: npx tsx --tsconfig tests/tsconfig.regressions.json --test tests/otome-forge-friends.regression.ts
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import type { RunState } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import {
+  ACTIVITY_STARLIGHT_DAILY_CAP,
+  OUTSIDE_AFFECTION_DAILY_CAP,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
 import {
   FRIEND_CHAPTER_AFFECTION,
   defaultFriendState,
@@ -18,6 +25,7 @@ import {
   friendLevelOf,
   friendProgressOf,
   friendRankOf,
+  hangoutKey,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/friends.ts";
 import {
   chapterId,
@@ -288,6 +296,25 @@ test("a friend's own stories pay as their kind does; the epilogue's end ends the
     { source: "friend", li: KAVEH, affection: 50 },
     { source: "friend", li: MEI, affection: 50 },
   ]);
+  // #2608: unlike a date's affection, a hangout's friendship keeps the day's cap, as its Starlight does.
+  const full = {
+    dayKey: day,
+    starlight: ACTIVITY_STARLIGHT_DAILY_CAP,
+    affection: { [KAVEH]: OUTSIDE_AFFECTION_DAILY_CAP, [MEI]: OUTSIDE_AFFECTION_DAILY_CAP - 20 },
+  };
+  const late = readBeatToEnd({ ...two, daily: full }, story({ kind: "hangout", friends: [KAVEH, MEI] }), 0, {
+    at: "b",
+    dayKey: day,
+  });
+  assert.deepEqual(late.grants, [{ source: "friend", li: MEI, affection: 20 }]);
+  assert.deepEqual(late.state.daily.affection, {
+    [KAVEH]: OUTSIDE_AFFECTION_DAILY_CAP,
+    [MEI]: OUTSIDE_AFFECTION_DAILY_CAP,
+  });
+  // A friend whose grievance with her stands earns nothing from it.
+  const held = friendsState({ grievance: { text: "Hurt.", severity: "major", opened: "x", space: 0 } });
+  const cold = readBeatToEnd(held, story({ kind: "hangout", friends: [KAVEH] }), 0, { at: "e", dayKey: day });
+  assert.deepEqual(cold.grants, [{ source: "chapter", starlight: 120 }]);
   const air = readBeatToEnd(friendsState({ asked: "x" }), story({ kind: "clear-air", friends: [KAVEH] }), 0, {
     at: "c",
   });
@@ -683,10 +710,14 @@ function hangoutPlanPrompt(topic?: string) {
 }
 
 /**
- * The hangout plan without a topic, as it was before #2502 (2026-11-27). Retaken the same day for #2513, which rewords
- * the writing rules it carries, and on 2026-11-28 for #2521, which replaces their voice line.
+ * The hangout plan without a topic, as it was before #2502. Retaken for #2513, which rewords the writing rules it
+ * carries, for #2521, which replaces their voice line, and once more when that line was reworded again.
+ * Retaken for #2629, which rewords the writing rules' grievance line.
+ * Retaken for #2720, which adds a line on people's motives to the writing rules.
+ * Retaken for #2735, in which story prompts open with the writer's role and the content contract's
+ * school-role sentence allows a university student.
  */
-const BEFORE_TOPIC = "764d18c323f3a354";
+const BEFORE_TOPIC = "5b7e5a9aa033f13e";
 
 test("#2502: a hangout's topic goes in its plan's task in the player's words; without one the prompt is as it was", () => {
   const digest = (messages: unknown) =>
@@ -769,4 +800,63 @@ test("#2502: Plan a hangout takes a topic of 300 characters at most, and Cancel 
   // #2509: her everyday pick is kept on the hangout, so it starts her in it, never in what the last chapter left.
   const hangout = await t.store.readDoc(chapterId(t.runId, planned.body.chapter.key), normalizeChapter);
   assert.equal(hangout?.friendStory?.herLook, "base");
+});
+
+test("#2939: a hangout cancelled before its save keeps nothing and its invitation waits; one cancelled as it saves is accepted", async () => {
+  const t = await storyWorld({
+    runKey: "r-hangout-aaaaab",
+    cancellation: true,
+    replies: [json(hangoutPlan()), json(hangoutPlan())],
+  });
+  await seedFriend(t);
+  const invite = "m-hangout-0002abcd";
+  await t.store.mutateDoc(chatTarget(t.runId, KAVEH), normalizeThread, (thread) => ({
+    ...thread,
+    li: KAVEH,
+    messages: [
+      {
+        id: invite,
+        who: "li",
+        text: "Walk with me?",
+        at: "2026-11-27T10:00:00.000Z",
+        invite: { status: "pending", kind: "hangout" },
+      },
+    ],
+  }));
+  const body = { friends: [KAVEH], place: "partner-choice", herLook: "base", invite: { message: invite } };
+  const saved = chapterId(t.runId, hangoutKey(1));
+  const cancel = () => t.deps.cancellation!.cancel(t.runId);
+  const { getById, create } = t.fake.documents;
+  try {
+    // Cancel once its plan is written, as the write that saves it reads the hangout's key.
+    t.fake.documents.getById = async (packageId, id) => {
+      if (id === saved && t.calls.length) cancel();
+      return getById(packageId, id);
+    };
+    const cancelled = await t.call("POST", "/runs/:run/hangouts", body);
+    await t.settle();
+    t.fake.documents.getById = getById;
+    assert.deepEqual([cancelled.status, cancelled.body.code], [409, "conflict"], JSON.stringify(cancelled.body));
+    assert.equal(t.calls.length, 1, "its plan was written");
+    assert.deepEqual((await t.call("GET", "/runs/:run/hangouts")).body.hangouts, [], "no hangout is kept");
+    const asked = (await readThread(t.store, t.runId, KAVEH))!.messages[0]!.invite;
+    assert.deepEqual(asked, { status: "pending", kind: "hangout" }, "and the invitation still waits");
+
+    // The write that saves it was landing: the hangout is kept, so she gets it, not a refusal.
+    t.fake.documents.create = async (input) => {
+      if (input.id === saved) cancel();
+      return create(input);
+    };
+    const kept = await t.call("POST", "/runs/:run/hangouts", body);
+    await t.settle();
+    assert.equal(kept.status, 200, JSON.stringify(kept.body));
+    assert.equal(kept.body.chapter.key, hangoutKey(1));
+    assert.deepEqual((await readThread(t.store, t.runId, KAVEH))!.messages[0]!.invite, {
+      status: "accepted",
+      kind: "hangout",
+      scene: hangoutKey(1),
+    });
+  } finally {
+    Object.assign(t.fake.documents, { getById, create });
+  }
 });

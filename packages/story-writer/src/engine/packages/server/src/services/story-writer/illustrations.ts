@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: painting a picture with the Engine's image connection, over loopback
-// ──────────────────────────────────────────────
 // The Engine has no package image API that takes a connection id (api.runtime.integrations.images needs the
 // connection's credentials), so the server calls the Engine's own routes on 127.0.0.1, as Otome Hearth does:
 // POST /api/characters/avatar-generation paints the prompt exactly as given (a prompt override, with debugMode, so the
@@ -37,10 +35,15 @@ export interface IllustrationImages {
   paint(request: PaintRequest): Promise<PaintedPicture>;
   /**
    * The avatars of the story's characters and personas that the prompt names (castInPrompt), in the order it names
-   * them, as data URLs: at most REFERENCES_MAX. Someone without an avatar, or whose card or picture cannot be read, is
-   * left out; it never throws.
+   * them, as data URLs: at most REFERENCES_MAX. A prompt that names none of them (a tag-only one, say) takes those the
+   * passage it shows names instead. Someone without an avatar, or whose card or picture cannot be read, is left out;
+   * it never throws.
    */
-  references(cast: { characterIds: string[]; personaIds: string[] }, prompt: string): Promise<string[]>;
+  references(
+    cast: { characterIds: string[]; personaIds: string[] },
+    prompt: string,
+    passage?: string,
+  ): Promise<string[]>;
   /** Deletes a gallery picture. False when the Engine keeps it (something else uses it) or it is already gone. */
   remove(imageId: string): Promise<boolean>;
 }
@@ -288,7 +291,7 @@ export function createIllustrationImages({
       return { id, url, ...size };
     },
 
-    async references({ characterIds, personaIds }, prompt) {
+    async references({ characterIds, personaIds }, prompt, passage = "") {
       const cast = await Promise.all([
         ...characterIds.map((id) => castMember(`/api/characters/${encodeURIComponent(id)}`, characterName)),
         ...personaIds.map((id) =>
@@ -296,8 +299,9 @@ export function createIllustrationImages({
         ),
       ]);
       const known = cast.filter((member) => member !== null);
+      const named = castInPrompt(prompt, known);
       const images: string[] = [];
-      for (const member of castInPrompt(prompt, known)) {
+      for (const member of named.length ? named : castInPrompt(passage, known)) {
         if (images.length >= REFERENCES_MAX) break;
         const image = member.avatarPath ? await avatarImage(member.avatarPath) : null;
         if (image && !images.includes(image)) images.push(image);

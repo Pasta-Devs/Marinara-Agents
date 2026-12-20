@@ -1,17 +1,16 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the form pieces the setup wizard, Settings and the bible editor share (text fields, choice cards,
-// pronouns, switches, connection pickers)
-// ──────────────────────────────────────────────
+// Otome Hearth: the form pieces the setup wizard, Settings and the bible editor share (text fields, choice cards,
+// pronouns, switches, connection pickers, lorebooks)
 // Every control is a native input with its own label, so keyboard and screen readers work as they do anywhere:
 // radio groups move with the arrow keys, switches toggle with Space.
 import { useId, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, PencilLine, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CheckAgain, RetryNotice } from "../../components/RetryNotice";
 import { useOtomeProps } from "../../props";
-import type { ConnectionOption } from "../../hooks/use-engine-resources";
+import { useLorebookOptions, type ConnectionOption } from "../../hooks/use-engine-resources";
 import { PRONOUN_MAX, type PronounChoice } from "./draft";
 
-// ── Text ──
+// Text
 
 interface TextFieldProps {
   label: string;
@@ -93,7 +92,7 @@ export function TextField({
   );
 }
 
-// ── Choice cards (a radio group of large cards) ──
+// Choice cards (a radio group of large cards)
 
 export interface Choice<T extends string> {
   value: T;
@@ -156,7 +155,7 @@ export function ChoiceCards<T extends string>({
   );
 }
 
-// ── Pills (a compact radio group) ──
+// Pills (a compact radio group)
 
 interface PillsProps<T extends string> {
   legend: string;
@@ -201,7 +200,7 @@ export function Pills<T extends string>({
   );
 }
 
-// ── Pronouns ──
+// Pronouns
 
 const PRONOUN_LABEL_KEYS = {
   she: "ui.otomeForge.setup.pronounsShe",
@@ -262,7 +261,7 @@ export function PronounPicker({ legend, value, onChange }: PronounPickerProps) {
   );
 }
 
-// ── Switch ──
+// Switch
 
 interface SwitchProps {
   label: string;
@@ -300,7 +299,7 @@ export function Switch({ label, hint, checked, onChange, disabled }: SwitchProps
   );
 }
 
-// ── Connection picker ──
+// Connection picker
 
 interface ConnectionSelectProps {
   label: string;
@@ -386,6 +385,72 @@ export function ConnectionSelect({
         </p>
       ) : null}
     </div>
+  );
+}
+
+// Lorebooks (#2637)
+
+interface LorebookPickerProps {
+  /** The lorebooks' ids, in the order ticked. */
+  value: readonly string[];
+  onChange: (lorebookIds: string[]) => void;
+}
+
+/**
+ * The Engine lorebooks a story uses, each a pill to tick. One the Engine no longer lists stays ticked, as missing, until
+ * it is unticked, so what is shown is what is saved.
+ */
+export function LorebookPicker({ value, onChange }: LorebookPickerProps) {
+  const { t } = useTranslation();
+  const lorebooks = useLorebookOptions();
+  const listed = new Set(lorebooks.items.map((book) => book.id));
+  const options = [
+    ...lorebooks.items.map((book) => ({
+      id: book.id,
+      label: book.enabled ? book.name : t("ui.otomeForge.setup.lorebookOff", { name: book.name }),
+    })),
+    ...value.filter((id) => !listed.has(id)).map((id) => ({ id, label: t("ui.otomeForge.setup.lorebookMissing") })),
+  ];
+  return (
+    <fieldset className="of-fieldset">
+      <legend className="of-legend">{t("ui.otomeForge.setup.lorebooksLabel")}</legend>
+      <p className="of-hint">{t("ui.otomeForge.setup.lorebooksHint")}</p>
+      {lorebooks.isLoading ? (
+        <p className="of-hint" role="status">
+          {t("ui.otomeForge.setup.loadingLorebooks")}
+        </p>
+      ) : lorebooks.isError ? (
+        <RetryNotice
+          message={t("ui.otomeForge.setup.lorebooksFailed")}
+          onRetry={() => void lorebooks.refetch()}
+          retrying={lorebooks.retrying}
+        />
+      ) : options.length ? (
+        <div className="of-pills">
+          {options.map(({ id, label }) => {
+            const checked = value.includes(id);
+            return (
+              <label key={id} className="of-pill" data-checked={checked}>
+                <input
+                  className="of-visually-hidden"
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(event) =>
+                    onChange(event.target.checked ? [...value, id] : value.filter((picked) => picked !== id))
+                  }
+                />
+                <span>{label}</span>
+              </label>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          <p className="of-hint">{t("ui.otomeForge.setup.noLorebooks")}</p>
+          <CheckAgain onCheck={lorebooks.refetch} />
+        </>
+      )}
+    </fieldset>
   );
 }
 

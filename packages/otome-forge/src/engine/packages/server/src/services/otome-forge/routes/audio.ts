@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the audio routes (plan M2b "Music"): music briefs, generated tracks and the audio settings
-// ──────────────────────────────────────────────
+// Otome Hearth: the audio routes: music briefs, generated tracks and the audio settings
 // POST /runs/:run/audio/brief {cue}                          → {prompt}; P14, once per cue (409 while music is off)
 // POST /runs/:run/audio/track {cue, connectionId, tag, path} → {tracks}; a track the Engine generated for this run
 // POST /runs/:run/audio/settings {audio}                     → {audio}; the settings with the tracks, never the briefs
@@ -18,7 +16,7 @@ import {
   recordChapterTrack,
   recordTrack,
 } from "../audio/music.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes } from "../http.js";
+import { debugModeOf, parseBody, runParam, type RegisterRoutes, runNotFound, badRequest } from "../http.js";
 import { isChapterKey, runDocTarget, worldId } from "../ids.js";
 import { normalizeWorld } from "../schemas/world.js";
 
@@ -33,8 +31,6 @@ const TrackBody = z.object({
 });
 /** Every field optional: the kit bounds and defaults each one (no credentials are ever kept). */
 const SettingsBody = z.object({ audio: z.record(z.string(), z.unknown()) });
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 export const registerAudioRoutes: RegisterRoutes = (router, deps) => {
   const { store, handle } = deps;
@@ -60,10 +56,9 @@ export const registerAudioRoutes: RegisterRoutes = (router, deps) => {
       const { chapterKey, ...track } = parseBody(TrackBody, request.body);
       const { runId } = runParam(request);
       if (chapterKey) return { track: await recordChapterTrack(deps, runId, chapterKey, track) };
-      const refused = () => new OtomeForgeError(400, "That track was not generated for this story.", "bad-request");
       const world = await store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
         const audio = recordTrack(current.audio, runId, track);
-        if (!audio) throw refused();
+        if (!audio) throw badRequest("That track was not generated for this story.");
         return { ...current, audio };
       });
       if (!world) throw runNotFound();

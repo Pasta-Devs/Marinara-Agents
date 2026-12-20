@@ -56,6 +56,7 @@ export function slurpPostPictureBriefs(input: {
   stageFacts?: { wardrobe?: string; locations?: string };
   scene?: SlpWardrobeScene | null;
   selectedWardrobe?: SlpWardrobeLook | null;
+  keepWardrobeAcrossShots?: boolean;
   disclosureMode: SlpIdentityDisclosure;
   publicIdentity: Parameters<typeof protectCreatorGeneratedIdentity>[2];
   /** A set's extra pictures, as the post model planned them. */
@@ -164,7 +165,7 @@ export function slurpPostPictureBriefs(input: {
         shots: undefined,
         modelImagePrompt: null,
         scene: shot,
-        selectedWardrobe: shot.outfit?.trim() ? null : input.selectedWardrobe,
+        selectedWardrobe: shot.outfit?.trim() && !input.keepWardrobeAcrossShots ? null : input.selectedWardrobe,
       });
       return brief.draftImagePrompt ? [{ draftPrompt: brief.draftImagePrompt, visualBrief: brief.visualBrief }] : [];
     }),

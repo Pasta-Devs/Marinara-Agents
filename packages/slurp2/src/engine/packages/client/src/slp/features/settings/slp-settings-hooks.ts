@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client.js";
 import { slpKeys } from "../../base/state/slp-query-keys.js";
 import type { SlurpReusablePromptInstruction } from "../../base/state/slp-state-types.js";
-import { currentMemoryStatus, type SlurpMemoryStatus } from "./slp-ltm-sharing-offer.js";
+import { currentMemoryStatus, type MemoryStatus as SlurpMemoryStatus } from "@social-kit/ltm-sharing";
 import type {
   SlurpPromptBlocksResponse,
   SlurpPromptPreviewResponse,
@@ -11,6 +11,14 @@ import type {
   SlurpSettings,
   SlurpSettingsUpdate,
 } from "./slp-settings-contract.js";
+
+export function useSlurpGenerationTimeZone() {
+  return useQuery({
+    queryKey: [...slpKeys.settings(), "generation-time-zone"] as const,
+    queryFn: () => api.get<{ timeZone: string }>("/slurp2/settings/generation-time-zone"),
+    staleTime: 30_000,
+  });
+}
 
 export function useSlurpSettings() {
   return useQuery({

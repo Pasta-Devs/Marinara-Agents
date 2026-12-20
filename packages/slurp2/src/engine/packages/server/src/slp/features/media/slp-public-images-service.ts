@@ -1,15 +1,12 @@
-import { existsSync, readFileSync } from "fs";
-import { dirname, resolve } from "path";
-import { fileURLToPath } from "url";
 import { PROFESSOR_MARI_ID } from "@marinara-engine/shared";
-import { type SlpAccount, type SlpBootstrap } from "../../../../../shared/src/slp/slp-social.types.js";
+import { type SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { DB } from "../../../db/connection.js";
 import type { SlurpSettings } from "../../modules/settings/slp-settings.js";
 import { logger, logDebugOverride } from "../../../lib/logger.js";
+import { slpEngineMedia } from "../../base/host/slp-package-files.js";
 import { slpResolveCardMacros } from "../../base/prompting/slp-prompt-safety.js";
-import { newId } from "../../../utils/id-generator.js";
 import { resolveImageConnectionFallback } from "../../../services/generation/media-connection-fallback.js";
-import { loadImageGenerationUserSettings } from "../../../services/image/image-generation-settings.js";
+import { loadSlurpImageSettings } from "../../base/media/slp-image-settings.js";
 import { generateImage, stageImageToDisk, type StagedGalleryImage } from "../../../services/image/image-generation.js";
 import { resolveConnectionImageDefaults } from "../../../services/image/image-generation-defaults.js";
 import { compileImagePrompt, resolveImageStyleGuidanceText } from "../../../services/image/image-prompt-compiler.js";
@@ -23,10 +20,9 @@ import {
 import { createCharacterGalleryStorage } from "../../../services/storage/character-gallery.storage.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
-import { createSlurpStorage } from "../../data/slp-storage.js";
 import { createPromptOverridesStorage } from "../../../services/storage/prompt-overrides.storage.js";
 import { loadPrompt, NOODLE_IMAGE_POST } from "../../../services/prompt-overrides/index.js";
-import { generateSlpImageWithRetry, slpImageRetryable } from "../../base/media/slp-image-retry.js";
+import { generateSlpImageWithRetry } from "../../base/media/slp-image-retry.js";
 import { rewriteSlpImagePrompt } from "../../base/media/slp-image-prompt-rewrite.js";
 import { slpImageReferencesSupported } from "../../base/media/slp-image-references.js";
 import { resolveSlurpLoreImageReferences } from "../../data/host/slp-lore-context.js";
@@ -39,19 +35,14 @@ import {
   slurpWithoutCameraDevice,
   stripAppearanceLabel,
 } from "../../base/media/slp-image-prompt.js";
-import {
-  resolveCreatorImageConnectionId,
-  resolveCreatorImageStyleProfileId,
-} from "../../base/media/slp-image-connections.js";
+import { resolveCreatorImageStyleProfileId } from "../../base/media/slp-image-connections.js";
 import type { ConnectionAdmissionMode } from "../../../services/generation/connection-admission.js";
 import {
   characterGalleryImageUrl,
   characterNameFromRow,
   galleryImageUrl,
-  getErrorMessage,
-  parseRecord,
+  parseNestedRecord,
 } from "../../modules/creators/slp-public-support.js";
-import { bootstrapVisibleSlp } from "../../data/creators/slp-creator-accounts.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { withSlurpConditionLook } from "../storylines/slp-storylines-contract.js";
 
@@ -82,31 +73,24 @@ export type StagedSlpPostMedia = {
   };
 };
 
-const SLP_SERVICE_DIR = dirname(fileURLToPath(import.meta.url));
-const CLIENT_PUBLIC_DIR = resolve(SLP_SERVICE_DIR, "../../../../client/public");
+// Professor Mari's sprites ship with the Engine's client; the Engine reads them for Slurp (api.media).
 const PROFESSOR_MARI_REFERENCE_ASSETS = [
-  "sprites/mari/Mari_profile.png",
-  "sprites/mari/chibi-professor-mari.png",
+  "/sprites/mari/Mari_profile.png",
+  "/sprites/mari/chibi-professor-mari.png",
   // Newer Engines ship the chibi as WebP only.
-  "sprites/mari/chibi-professor-mari.webp",
+  "/sprites/mari/chibi-professor-mari.webp",
 ] as const;
-const REVIEWED_IMAGE_CLAIM_LEASE_MS = 2 * 60 * 1000;
-const REVIEWED_IMAGE_CLAIM_RENEW_MS = 30 * 1000;
 
-function imageClaimLeaseUntil() {
-  return new Date(Date.now() + REVIEWED_IMAGE_CLAIM_LEASE_MS).toISOString();
-}
-
-function readProfessorMariReferenceImages(): string[] {
-  return PROFESSOR_MARI_REFERENCE_ASSETS.flatMap((relativePath) => {
-    const filePath = resolve(CLIENT_PUBLIC_DIR, relativePath);
-    if (!existsSync(filePath)) return [];
-    try {
-      return [readFileSync(filePath).toString("base64")];
-    } catch {
-      return [];
-    }
-  });
+async function readProfessorMariReferenceImages(): Promise<string[]> {
+  const pictures = await Promise.all(
+    // Inside the promise, so a missing media host skips the references instead of failing the picture.
+    PROFESSOR_MARI_REFERENCE_ASSETS.map((url) =>
+      Promise.resolve()
+        .then(() => slpEngineMedia().read(url))
+        .catch(() => null),
+    ),
+  );
+  return pictures.flatMap((picture) => (picture ? [Buffer.from(picture.bytes).toString("base64")] : []));
 }
 
 /**
@@ -117,7 +101,7 @@ function readProfessorMariReferenceImages(): string[] {
  * was appended to every image prompt. A Creator's Stage appearance is the place to set a look.
  */
 export function characterAppearanceFromRow(row: { data: unknown }) {
-  const data = parseRecord(row.data);
+  const data = parseNestedRecord(row.data);
   // Picture prompts get the card's appearance as written; `{{char}}` there reached the image model.
   return slpResolveCardMacros(readIllustratorAppearance(data) ?? "", typeof data.name === "string" ? data.name : "");
 }
@@ -127,8 +111,8 @@ export function characterAppearanceFromRow(row: { data: unknown }) {
  * Noodle-named checkbox still decides, so an upgrade changes nothing for anybody.
  */
 export function characterSlpImageContextFromRow(row: { data: unknown }, applyInstructions?: boolean) {
-  const data = parseRecord(row.data);
-  const extensions = parseRecord(data.extensions);
+  const data = parseNestedRecord(row.data);
+  const extensions = parseNestedRecord(data.extensions);
   return {
     personality: typeof data.personality === "string" ? data.personality.trim() : "",
     imageInstructions:
@@ -157,7 +141,7 @@ export async function generateSlpPostImage(input: {
   promptOverride?: { prompt: string; negativePrompt?: string };
   admissionMode?: ConnectionAdmissionMode;
 }) {
-  const imageSettings = await loadImageGenerationUserSettings(input.db);
+  const imageSettings = await loadSlurpImageSettings(input.db);
   const creatorStyleProfileId = await resolveCreatorImageStyleProfileId(input.db, input.account.id);
   const imageDefaults = resolveConnectionImageDefaults(input.imageConnection);
   const selectedStyleProfileId = creatorStyleProfileId ?? input.settings.imageStyleProfileId;
@@ -250,7 +234,7 @@ export async function generateSlpPostImage(input: {
         }
         if (input.settings.imageGenerationUseAvatarReferences && allowReferences) {
           const builtInMariReferences =
-            input.account.entityId === PROFESSOR_MARI_ID ? readProfessorMariReferenceImages() : [];
+            input.account.entityId === PROFESSOR_MARI_ID ? await readProfessorMariReferenceImages() : [];
           const combinedReferences = [...builtInMariReferences, ...referenceResolution.referenceImages];
           if (combinedReferences.length > 0) referenceImages = Array.from(new Set(combinedReferences)).slice(0, 6);
         }
@@ -516,135 +500,5 @@ export async function generateSlpPostImage(input: {
     },
     preview: null,
     stagedMedia: { file } satisfies StagedSlpPostMedia,
-  };
-}
-
-export function createPublicSlpImagesService(db: DB) {
-  const noodle = createSlurpStorage(db);
-  const characters = createCharactersStorage(db);
-  const connections = createConnectionsStorage(db);
-  const characterGallery = createCharacterGalleryStorage(db);
-  const promptOverrides = createPromptOverridesStorage(db);
-
-  return {
-    async generateReviewedImages(input: {
-      prompts: ReviewedSlpImagePrompt[];
-      debugMode: boolean;
-    }): Promise<{ ok: true; bootstrap: SlpBootstrap } | { ok: false; error: "missing_connection"; message: string }> {
-      const settings = await noodle.getSettings();
-
-      for (const promptOverride of input.prompts) {
-        const claimToken = newId();
-        const post = await noodle.claimPostImage(promptOverride.id, claimToken, imageClaimLeaseUntil());
-        if (!post) continue;
-        const account = await noodle.getAccountById(post.authorAccountId);
-        if (!account) {
-          await noodle.releasePostImageClaim(post.id, claimToken);
-          continue;
-        }
-        const selectedConnectionId = await resolveCreatorImageConnectionId(db, account.id);
-        const imageConnection =
-          (selectedConnectionId ? await connections.getWithKey(selectedConnectionId) : null) ??
-          (await connections.getDefaultForImageGeneration());
-        if (!imageConnection) {
-          await noodle.releasePostImageClaim(post.id, claimToken);
-          return {
-            ok: false,
-            error: "missing_connection",
-            message: "Select a Slurp image generation connection first.",
-          };
-        }
-        if (!post.imagePrompt) {
-          await noodle.releasePostImageClaim(post.id, claimToken);
-          continue;
-        }
-        let claimOwned = true;
-        const renewClaim = async () => {
-          if (!claimOwned) return;
-          try {
-            claimOwned = await noodle.renewPostImageClaim(post.id, claimToken, imageClaimLeaseUntil());
-          } catch (error) {
-            claimOwned = false;
-            logger.warn(error, "[slurp] Failed to renew reviewed image claim for post %s", post.id);
-          }
-        };
-        const renewalTimer = setInterval(() => void renewClaim(), REVIEWED_IMAGE_CLAIM_RENEW_MS);
-        renewalTimer.unref?.();
-        let generatedImage: Awaited<ReturnType<typeof generateSlpPostImage>>;
-        try {
-          generatedImage = await generateSlpPostImage({
-            account,
-            referenceAccounts: [account],
-            postContent: post.content,
-            draftPrompt: post.imagePrompt,
-            settings,
-            characters,
-            characterGallery,
-            promptOverrides,
-            imageConnection,
-            db,
-            debugMode: input.debugMode,
-            promptOverride,
-          });
-        } catch (error) {
-          logger.warn(error, "[slurp] Failed to generate reviewed image for %s", account.displayName);
-          clearInterval(renewalTimer);
-          await renewClaim();
-          if (claimOwned) {
-            await noodle.finalizePostImageClaim(post.id, claimToken, {
-              imageUrl: null,
-              // Kept: the background retry only picks failed posts that still have a prompt, so a
-              // null here meant a failed picture was never drawn again.
-              imagePrompt: post.imagePrompt,
-              metadata: {
-                imageGenerationFailed: true,
-                imageGenerationRetryable: slpImageRetryable(error),
-                imageGenerationError: getErrorMessage(error).slice(0, 500),
-              },
-            });
-          }
-          continue;
-        }
-
-        clearInterval(renewalTimer);
-        await renewClaim();
-        if (!claimOwned) {
-          generatedImage.stagedMedia?.file.compensate();
-          continue;
-        }
-        try {
-          generatedImage.stagedMedia?.file.promote();
-          await db.transaction(async (tx) => {
-            const txSlp = createSlurpStorage(tx);
-            const txCharacterGallery = createCharacterGalleryStorage(tx);
-            const galleryImage = generatedImage.stagedMedia?.characterGalleryInput
-              ? await txCharacterGallery.create(generatedImage.stagedMedia.characterGalleryInput)
-              : null;
-            const finalized = await txSlp.finalizePostImageClaim(post.id, claimToken, {
-              imageUrl: generatedImage.imageUrl,
-              metadata: {
-                ...generatedImage.metadata,
-                ...(galleryImage ? { characterGalleryImageId: galleryImage.id } : {}),
-              },
-            });
-            if (!finalized) throw new Error("Reviewed Noodle image claim was lost during finalization.");
-          });
-        } catch (error) {
-          generatedImage.stagedMedia?.file.compensate();
-          try {
-            await noodle.releasePostImageClaim(post.id, claimToken);
-          } catch (releaseError) {
-            logger.warn(releaseError, "[slurp] Failed to release reviewed image claim for post %s", post.id);
-          }
-          throw error;
-        } finally {
-          clearInterval(renewalTimer);
-        }
-      }
-      return {
-        ok: true,
-        bootstrap: await bootstrapVisibleSlp(noodle, characters),
-      };
-    },
   };
 }

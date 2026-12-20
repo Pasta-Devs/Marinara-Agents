@@ -283,7 +283,7 @@ for (const theme of ["dark", "light"]) {
       await expect.poll(() => requests.filter((row) => row.path === "/story-event/beat").length).toBeGreaterThan(0);
       await expect(forge.getByText("We keep the promise together.", { exact: true })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath(`seasonal-story-${theme}.png`) });
-      // 1.27.0: a finished, live event opens its fights on Hard. It is seeded as a played world holds it: every node
+      // A finished, live event opens its fights on Hard. It is seeded as a played world holds it: every node
       // played, each fight designed on Normal, a team and the protagonist's signature weapon, so a Hard fight makes
       // no provider request.
       const skill = {
@@ -397,7 +397,7 @@ for (const theme of ["dark", "light"]) {
         game._renderKey = null;
         game._renderBrowser();
       });
-      // Since 1.26.3 a played event sits in the chapter timeline after the chapter it followed, not below it.
+      // A played event sits in the chapter timeline after the chapter it followed, not below it.
       const played = forge.locator('[data-chapters-list] > [data-story-event-open="event-1"]');
       await expect(played.getByRole("heading", { name: "The Lantern Crossing", exact: true })).toBeVisible();
       await expect(played).toContainText("Story event · Ended");

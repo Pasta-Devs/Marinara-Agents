@@ -10,7 +10,6 @@ on:
       - "artwork/agent-covers/noodle.png"
       - "artwork/agent-covers/slurp2.png"
       - "artwork/sources/noodle-*"
-      - "artwork/sources/slurp-*"
       # NOTE: intentionally NOT triggering on catalog/*.json, package.json,
       # package-lock.json, or scripts/build-feature-packages.mjs. Those are shared
       # across every package — each release regenerates the catalog, can touch the
@@ -23,15 +22,16 @@ on:
       - "tests/slurp-*.regression.ts"
       - "tests/slurp2-*.regression.ts"
       - "tests/slurp2-source.ts"
+      - "tests/tsconfig.kits.json"
       - "tests/tsconfig.regressions.json"
+      - "scripts/catalog-incomplete.mjs"
       - "scripts/run-slurp-regressions.mjs"
       - "scripts/install-package-browser-fixture.mjs"
       - "scripts/run-package-browser-tests.mjs"
       - "scripts/start-package-browser-servers.mjs"
       - "sources/engine/**"
-      - "scripts/validate-vendored-engine.mjs"
-      - "scripts/vendored-engine-baseline.json"
-      - "scripts/tests/vendored-engine.regression.mjs"
+      - "sources/social-kit/**"
+      - "tests/package-browser-warmup.ts"
       - "tests/package-noodle.e2e.ts"
       - "tests/package-noodle-picker-scope.e2e.ts"
       - "tests/package-slurp2.e2e.ts"
@@ -56,7 +56,9 @@ jobs:
       - name: Checkout Marinara Agents
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Old commits hold every zip ever committed: fetch their history, and only the files this job reads.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Checkout Marinara Engine staging
@@ -74,23 +76,12 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
       - name: Install package runner dependencies
         run: npm ci
-
-      - name: Check vendored Engine drift against the shrinking baseline
-        env:
-          MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- packages/noodle sources/engine scripts/vendored-engine-baseline.json scripts/validate-vendored-engine.mjs; then
-            echo "Vendored Engine check skipped: no Noodle or snapshot changes."
-          else
-            node scripts/validate-vendored-engine.mjs --baseline-ref "origin/$BASE_REF"
-          fi
 
       - name: Install Engine dependencies
         env:
@@ -123,7 +114,9 @@ jobs:
       - name: Checkout Marinara Agents
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Old commits hold every zip ever committed: fetch their history, and only the files this job reads.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Checkout Marinara Engine staging
@@ -141,7 +134,7 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 

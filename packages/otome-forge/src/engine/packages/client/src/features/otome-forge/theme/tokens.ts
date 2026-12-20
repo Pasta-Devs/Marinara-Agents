@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: colour tokens for the two looks (Midnight, Pearl) and the rarity colours
-// ──────────────────────────────────────────────
+// Otome Hearth: colour tokens for the two looks (Midnight, Pearl) and the rarity colours
 // The design's palette. styles.ts turns each look into `--of-*` custom properties under `.of-root[data-look=...]`, so
 // every screen reads the same names and a look change is one attribute.
 

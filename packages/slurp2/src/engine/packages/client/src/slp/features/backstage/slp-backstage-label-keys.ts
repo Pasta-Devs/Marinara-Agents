@@ -1,7 +1,7 @@
 import type { SlurpSettings } from "../settings/slp-settings-contract";
 
 /**
- * The label a setting shows on its page, for Settings search (R1-132: search showed code names such
+ * The label a setting shows on its page, for Settings search (search showed code names such
  * as "Wallet Unlock Cost" and missed 58 visible labels). Generated once from the pages' own
  * `settingKey` / `label` pairs; the regression test checks every visible setting has one that exists.
  */
@@ -68,6 +68,7 @@ export const SLP_BACKSTAGE_LABEL_KEYS: Partial<Record<keyof SlurpSettings, strin
   postsPerDay: "ui.slurp.settings.postsPerDay",
   autoPostingScheduleEnabled: "ui.slurp.settings.searchLabel.autoPostingScheduleEnabled",
   autoPostGenerationMode: "ui.slurp.settings.generationMode",
+  generationHours: "ui.slurp.settings.generationHours.title",
   fanActivityEnabled: "ui.slurp.settings.strip.scale",
   generationConnectionId: "ui.slurp.settings.connections.textGeneration",
   imageContextMode: "ui.slurp.settings.strip.appearance",

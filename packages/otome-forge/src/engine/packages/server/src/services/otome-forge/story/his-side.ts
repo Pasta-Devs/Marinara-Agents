@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: his side (#2155). A scene beside one big moment that the protagonist never saw (just before it, or
 // right after they left), from the love interest's point of view, in Routes, at most once per story arc for each love
 // interest, once he has reached Wound (HIS_SIDE_MIN_STAGE)
-// ──────────────────────────────────────────────
-// - The moments (the maintainer's "big moments only"): a route gate that moves his stage, a climax that ends in the
+// - The moments ("big moments only"): a route gate that moves his stage, a climax that ends in the
 //   truth, a walkout, Opened up or Shut out, and a rift a repair chapter mends. Each is noted at its first play, in the
 //   read's own revision-checked write (S/story/beats.ts finishBeat), only when that read counted the beat now and no
 //   Ease off cut it (a climax eased off after its ending keeps its canon, so it counts). A Standoff, Almost, a side-with,
@@ -19,7 +17,7 @@
 //   thinks, no choice is offered, his card and what stands between them are as they were then (stateAtMoment, from what
 //   the note kept), and the scene as the protagonist lived it goes in the uncached last turn. It pays as any story beat
 //   (30 Starlight) and moves nothing else.
-// - It is part of the chapter it follows (the maintainer's): once read, the next chapter built after that one is given
+// - It is part of the chapter it follows: once read, the next chapter built after that one is given
 //   it in full right after it, and afterwards it is summarized as that chapter's other side (S/story/canon.ts). The
 //   read that finishes that chapter says it waits (S/story/beats.ts finishBeat).
 import type {
@@ -37,7 +35,7 @@ import {
   HIS_SIDE_MIN_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoryLevel } from "../../../../../client/src/features/otome-forge/shared/bond.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, conflict, locked } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -125,8 +123,8 @@ export function stateAtMoment(state: RunState, li: LiId, note: HisSideNote): Run
   const disclosures = current.disclosures.filter(then);
   // #2504: and only the notes he had written by then.
   const notes = current.notes?.filter(then);
-  // 0.23.0: a bond story played after the moment goes too, so his card counts only the ranks he had reached then
-  // (Dottore, #2254). No bond story can have been played before it: they open past his finale.
+  // A bond story played after the moment goes too, so his card counts only the ranks he had reached then
+  // (#2254). No bond story can have been played before it: they open past his finale.
   const chapters = Object.fromEntries(
     Object.entries(state.chapters).filter(
       ([key, progress]) => bondStoryLevel(key, li) === null || !progress?.completed || progress.completed <= note.at,
@@ -179,7 +177,6 @@ export async function hisSideSource(
   return { text, ...(place ? { place } : {}) };
 }
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const NOT_YET = "This side is not ready to read yet.";
 
 /**
@@ -201,15 +198,15 @@ export async function ensureHisSide(
   const unit = run.units.find((candidate) => candidate.id === li && candidate.bible);
   const his = run.state.lis[li];
   if (!unit || !his) throw notFound("love interest");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const note = his.hisSide.find((entry) => entry.arc === arc);
-  if (note && note.stage < HIS_SIDE_MIN_STAGE) throw new OtomeForgeError(409, NOT_YET, "locked");
+  if (note && note.stage < HIS_SIDE_MIN_STAGE) throw locked(NOT_YET);
   const source = note ? await readChapter(deps.store, runId, momentChapterKey(note.ref)) : null;
   const scene =
     note && source && run.state.chapters[source.key]?.completed
       ? await hisSideSource(deps.store, runId, note, run.player.name)
       : null;
-  if (!note || !source || !scene) throw new OtomeForgeError(409, NOT_YET, "locked");
+  if (!note || !source || !scene) throw locked(NOT_YET);
   const name = unit.name;
   const others = (source.nodes[momentBeat(note.ref)]?.cast ?? []).filter((id) => id !== li && !!run.state.lis[id]);
   const chapter: Chapter = {

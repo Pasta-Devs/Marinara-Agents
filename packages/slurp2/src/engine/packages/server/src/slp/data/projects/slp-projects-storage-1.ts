@@ -1,4 +1,3 @@
-import { and, like, or } from "../../../db/file-query.js";
 import { openSlurpGoal, readSlurpGoal, slurpGoalKey, SlurpGoal } from "../../modules/projects/slp-goal.js";
 import {
   makeSlurpProject,
@@ -58,33 +57,8 @@ import { slpArcsLive, slpExtensionOn } from "../../../../../shared/src/slp/slp-e
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createProjectsStorage1(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, readProjectEntries, isProjectEntry, loadProjects, writeProjects, mutateCreatorStateNow } =
+    context;
   const storage = {
     async getGoal(creatorAccountId: string): Promise<SlurpGoal | null> {
       return readSlurpGoal(await settingsStore.get(slurpGoalKey(creatorAccountId)));
@@ -102,7 +76,7 @@ export function createProjectsStorage1(context: SlurpStorageContext) {
       return goal;
     },
     /**
-     * Put a goal back exactly as it was (a Stir Undo, 0.3.1), progress included: `setGoal` would
+     * Put a goal back exactly as it was (a Stir Undo), progress included: `setGoal` would
      * start its count again from today's earnings.
      */
     async restoreGoal(creatorAccountId: string, goal: SlurpGoal | null): Promise<void> {
@@ -126,7 +100,7 @@ export function createProjectsStorage1(context: SlurpStorageContext) {
     /** Every project this Creator has, newest first. Paused and complete ones are included. */
     async listProjects(creatorAccountId: string): Promise<SlurpProject[]> {
       const loaded = await loadProjects(creatorAccountId);
-      // Records from before PR 3 take their outcomes from the library type once more.
+      // Records from before arcs ran on storylines take their outcomes from the library type once more.
       const library = loaded.some((project) => project.typeId && project.storyline?.id.startsWith("project:"))
         ? (await this.getSettings()).arcLibrary
         : [];
@@ -395,7 +369,7 @@ export function createProjectsStorage1(context: SlurpStorageContext) {
     },
     /**
      * The running arcs' multiplier for one stat, under `arcStatEffects`, times the platform events
-     * aimed at this Creator on the same stat (R1-112: growth, loyalty and earnings were never read).
+     * aimed at this Creator on the same stat (growth, loyalty and earnings were never read).
      */
     async arcEffectMultiplier(creatorAccountId: string, stat: SlurpArcEffectStat): Promise<number> {
       const settings = await this.getSettings();
@@ -446,7 +420,7 @@ export function createProjectsStorage1(context: SlurpStorageContext) {
       const label = `${after.chapters.length ? `${after.title} (${slurpProjectChapter(after)})` : after.title}${pollNote}`;
       // A chapter's mood arrives through the ordinary modifier list, so it expires like any other feeling.
       // A new chapter, or a storyline that just started (created active or accepted): the first
-      // chapter's mood applied to nobody before (R1-071).
+      // chapter's mood applied to nobody before.
       const started = after.status === "active" && before.status !== "active";
       const entered = (after.chapter !== before.chapter || started) && after.status !== "complete";
       const finished = after.status === "complete" && before.status !== "complete";

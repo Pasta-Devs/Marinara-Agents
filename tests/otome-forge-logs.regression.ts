@@ -1,7 +1,7 @@
-// Otome Forge's log audit (M7 playtest, plan §1.9): with every debug condition off (no debugMode, no DEBUG_AGENTS, the
-// logger below the debug level), a session that plans a chapter, writes a scene through a bad reply, a provider failure
-// and a refusal, texts a love interest and asks for a Caring message leaves no prompt, request body, care line or care
-// note in any line written at info, warn or error, and no prompt is logged at all.
+// Otome Hearth's log audit: with every debug condition off (no debugMode, no DEBUG_AGENTS, the logger below the debug
+// level), a session that plans a chapter, writes a scene through a bad reply, a provider failure and a refusal, texts a
+// love interest and asks for a Caring message leaves no prompt, request body, care line or care note in any line
+// written at info, warn or error, and no prompt is logged at all.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
@@ -110,7 +110,7 @@ test("with debug off, no line above debug carries a prompt, a request body, a ca
 
   assert.equal(await post("/runs/:run/chapters/next", { lead: KAI }), 200);
   const beat = { key: "main-1", i: "0" };
-  assert.equal(await post("/runs/:run/chapters/:key/beats/:i", {}, beat), 500, "the provider failure");
+  assert.equal(await post("/runs/:run/chapters/:key/beats/:i", {}, beat), 502, "the provider failure (#2594)");
   assert.equal(await post("/runs/:run/chapters/:key/beats/:i", {}, beat), 422, "the refusal");
   assert.equal(await post("/runs/:run/chapters/:key/beats/:i", {}, beat), 200);
   await t.settle();

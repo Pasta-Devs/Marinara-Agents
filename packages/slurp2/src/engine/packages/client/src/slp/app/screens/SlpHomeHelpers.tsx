@@ -1,5 +1,5 @@
-import i18next from "i18next";
 import { slpErrorText } from "../../base/ui/slp-error-text";
+import { slpLocalization } from "../../base/ui/slp-localization";
 import type { SlpCreatorContentFormat } from "../../features/feed/slp-feed-contract";
 import type { SlurpContentDelivery, SlurpContentIntent } from "../../../../../shared/src/slp/slp-content-axes.js";
 import { AnimatePresence } from "framer-motion";
@@ -21,9 +21,7 @@ import type { SlpCreatorPostDraftImage } from "../../features/feed/slp-feed-cont
 import type { SlurpStageProfileInput } from "../../base/state/slp-state-types";
 import type { SlpPostCardModel } from "../../modules/post/SlpPostTypes";
 
-// ---------------------------------------------------------------------------
 // Types
-// ---------------------------------------------------------------------------
 
 export interface SlpCreatorPostSubmission {
   profileId: string;
@@ -65,12 +63,9 @@ export interface PendingCreatorImage {
 export type { SlpCreatorContentFormat, SlpCreatorPostDraftImage } from "../../features/feed/slp-feed-contract";
 export type SlurpViewerCreator = NonNullable<ReturnType<typeof useCreatorViewer>["data"]>["creators"][number];
 
-// ---------------------------------------------------------------------------
 // Constants
-// ---------------------------------------------------------------------------
 
 export const SLP_CREATOR_FEED_WINDOW_SIZE = 20;
-export const STAGE_PERSONALITY_MAX_LENGTH = 1000;
 
 export const EMPTY_SLP_CREATOR_POST_DRAFT: SlpCreatorPostDraft = {
   title: "",
@@ -100,14 +95,7 @@ export const EMPTY_STAGE_PROFILE: SlurpStageProfileInput = {
   tags: [],
 };
 
-export const fieldClass =
-  "mari-chrome-field h-11 w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--noodle-accent)]";
-export const textareaClass =
-  "mari-chrome-field min-h-24 w-full resize-y rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] p-3 text-sm leading-6 text-[var(--foreground)] outline-none transition-colors focus:border-[var(--noodle-accent)]";
-
-// ---------------------------------------------------------------------------
 // Utility functions
-// ---------------------------------------------------------------------------
 
 export function isEmptyCreatorPostDraft(draft: SlpCreatorPostDraft): boolean {
   return (
@@ -207,7 +195,7 @@ export function errorMessage(error: unknown, fallback: string): string {
   return slpErrorText(
     error,
     fallback,
-    i18next.t("ui.slurp.wallet.notEnoughCoins", { defaultValue: "Not enough coins." }),
+    slpLocalization.t("ui.slurp.wallet.notEnoughCoins", { defaultValue: "Not enough coins." }),
   );
 }
 
@@ -229,9 +217,7 @@ export function slpCreatorGoalOf(
   };
 }
 
-// ---------------------------------------------------------------------------
 // Shared small components
-// ---------------------------------------------------------------------------
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -272,7 +258,7 @@ export function SlurpAccessTransition({
   const previousLocked = useRef(locked);
   const [celebrating, setCelebrating] = useState(false);
   // Only a card that starts locked can grow on a reveal. A layout node on every card made framer
-  // measure the whole feed on each mount: most of a Hub tab switch on a phone (0.3.6).
+  // measure the whole feed on each mount: most of a Hub tab switch on a phone.
   const [mayReveal] = useState(locked);
 
   useEffect(() => {
@@ -290,7 +276,7 @@ export function SlurpAccessTransition({
       layout={reduceMotion || !mayReveal ? false : "size"}
       transition={{ type: "spring", duration: 0.58, bounce: 0 }}
       // `content-visibility` is desktop-only (slp-client-entry.tsx): on a phone a fast flick outran it
-      // and showed half-black pages; on desktop it spares off-screen cards every restyle (0.3.6).
+      // and showed half-black pages; on desktop it spares off-screen cards every restyle.
       style={menuOpen ? { position: "relative", zIndex: 40 } : undefined}
       data-slurp-access-transition={postId}
       data-slp-menu-open={menuOpen ? "" : undefined}
@@ -435,9 +421,7 @@ export function SlurpFeedSkeleton() {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Shared screen components
-// ---------------------------------------------------------------------------
 
 export function SourceAccountAvatar({
   account,

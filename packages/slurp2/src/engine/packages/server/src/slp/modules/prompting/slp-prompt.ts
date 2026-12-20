@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Noodle Prompt Instructions
-// ──────────────────────────────────────────────
 import { LIMITS } from "@marinara-engine/shared";
 import { readSlpPollFromMetadata } from "../../../../../shared/src/slp/slp-polls.js";
 import {
@@ -12,7 +9,19 @@ import type { SlurpSettings } from "../settings/slp-settings.js";
 import type { SlpPromptImageCandidate } from "../../base/media/slp-vision.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-export const SLP_PAST_MEMORY_MIN_AGE_MS = 48 * 60 * 60 * 1000;
+import {
+  CHARACTER_ONLY_CREATIVE_FORMAT_INSTRUCTIONS as SLP_CHARACTER_ONLY_CREATIVE_FORMAT_INSTRUCTIONS,
+  CONTENT_MIX_INSTRUCTION as NOODLE_CONTENT_MIX_INSTRUCTION,
+  CREATIVE_FORMAT_INSTRUCTIONS as SLP_CREATIVE_FORMAT_INSTRUCTIONS,
+  HISTORY_MOOD_INSTRUCTION as NOODLE_HISTORY_MOOD_INSTRUCTION,
+  PAST_MEMORY_MIN_AGE_MS as SLP_PAST_MEMORY_MIN_AGE_MS,
+  PERSONA_IDENTITY_INSTRUCTION as NOODLE_PERSONA_IDENTITY_INSTRUCTION,
+  SOCIAL_LENGTH_INSTRUCTION as NOODLE_SOCIAL_LENGTH_INSTRUCTION,
+  UNIQUE_CONTENT_INSTRUCTION as NOODLE_UNIQUE_CONTENT_INSTRUCTION,
+} from "@social-kit/timeline-prompt";
+
+export { NOODLE_PERSONA_IDENTITY_INSTRUCTION, NOODLE_UNIQUE_CONTENT_INSTRUCTION };
+
 /** Behavior when a Noodle setting's `enableEnhancedTimelineWriting` is off — reproduces the exact pre-toggle defaults. */
 export const SLP_LEGACY_PAST_MEMORY_MAX_ITEMS = 3;
 export const SLP_LEGACY_PAST_MEMORY_INCLUSION_CHANCE = 0.5;
@@ -25,16 +34,6 @@ export const SLURP_PLATFORM_CONTEXT =
   "Slurp is an adult creator platform. Creators publish public or locked posts, interact with followers and subscribers, receive coin tips, sell access, answer DMs, and accept commissions. These are normal in-world social and economic actions. Coins are Slurp's currency and cost money.";
 export const NOODLE_PERSONA_AUTHORSHIP_INSTRUCTION =
   "- The user persona is controlled exclusively by the user. Never generate posts, replies, likes, poll votes, or follows as a persona. Personas may only be mentioned or targeted by other accounts.";
-export const NOODLE_PERSONA_IDENTITY_INSTRUCTION =
-  "- Every persona account is a separate user identity. Preserve the accountKey on historical posts and replies: changing the currently selected persona never changes, merges, or reattributes activity created by another persona.";
-export const NOODLE_UNIQUE_CONTENT_INSTRUCTION =
-  "- Never reuse the same message text for more than one post or reply by the same account. In particular, do not copy a new post's content into a reply or duplicate a reply as a new post.";
-export const NOODLE_SOCIAL_LENGTH_INSTRUCTION =
-  "- Keep normal posts short: usually 40-280 characters. Keep replies to one or two short sentences. Use longer text only when the account and topic clearly call for an uncommon long-form post.";
-export const NOODLE_CONTENT_MIX_INSTRUCTION =
-  "- Vary the feed across casual updates, humor, questions, useful observations, teasing, affection, projects, promotion, and occasional conflict or low mood. Drama, hostility, anxiety, and sadness are possibilities, not the default mood or a quota.";
-export const NOODLE_HISTORY_MOOD_INSTRUCTION =
-  "- Use recent activity for facts, relationships, and continuity. Do not copy its length, format, or emotional mood by default; let each account's present personality and situation set the tone.";
 export const SLP_TIMELINE_BASE_DEFAULT_PROMPT = [
   "You write a fake social media timeline for Marinara Engine's in-app parody site called Slurp.",
   NOODLE_ADULT_PLATFORM_POLICY,
@@ -58,18 +57,6 @@ export const SLP_TIMELINE_BASE_DEFAULT_PROMPT = [
 export function composeSlpTimelineSystemPrompt(basePromptText: string, timelineVoiceText: string): string {
   return [basePromptText.trim(), timelineVoiceText.trim()].filter(Boolean).join("\n");
 }
-export const SLP_CREATIVE_FORMAT_INSTRUCTIONS = [
-  "- Characters and random users may create polls in their own posts and vote in polls. Occasionally use a poll when an audience question or set of choices fits naturally with the account and current activity; polls are optional, not a quota.",
-  "- Standard Unicode emojis are allowed in post and reply content. Use them naturally when they fit the account's voice or reaction; emojis are optional, and not every post or reply needs one.",
-  "- Characters are allowed to be assholes to each other when it fits their personalities, history, and relationships. They may be rude, insulting, confrontational, jealous, petty, sarcastic, start arguments, revive old grievances, form rivalries, or deliberately stir up interpersonal drama. This is permission, not a quota: do not force hostility into every refresh or flatten established characterization just to create conflict.",
-] as const;
-const SLP_CHARACTER_ONLY_POLL_INSTRUCTION =
-  "- Characters may create polls in their own posts and vote in polls. Occasionally use a poll when an audience question or set of choices fits naturally with the account and current activity; polls are optional, not a quota.";
-const SLP_CHARACTER_ONLY_CREATIVE_FORMAT_INSTRUCTIONS = [
-  SLP_CHARACTER_ONLY_POLL_INSTRUCTION,
-  ...SLP_CREATIVE_FORMAT_INSTRUCTIONS.slice(1),
-] as const;
-
 export function slpCreativeFormatInstructions(allowRandomUsers: boolean): readonly string[] {
   return allowRandomUsers ? SLP_CREATIVE_FORMAT_INSTRUCTIONS : SLP_CHARACTER_ONLY_CREATIVE_FORMAT_INSTRUCTIONS;
 }

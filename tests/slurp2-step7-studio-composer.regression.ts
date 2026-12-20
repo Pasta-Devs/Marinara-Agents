@@ -9,7 +9,7 @@ import {
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-messaging.js";
 import { slurpLikesByWeek } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/economy/slp-studio-stats.js";
 
-// Redesign step 7 (Studio, composer, Pulse, post edit, broadcast) + the step 6.5 follow-ups:
+// The redesigned Studio, composer, Pulse, post edit and broadcast, and the cooldown follow-ups:
 // "Draw again at 4:30 PM" in chat, "ends Thu" on Discover after a cancel.
 const engine = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages");
 const client = (path: string) => readFileSync(join(engine, "client/src/slp", path), "utf8");
@@ -81,7 +81,7 @@ assert.match(
   composer,
   /footer=\{[\s\S]*?<SlpPrimaryButton onClick=\{\(\) => void publish\(\)\} disabled=\{!canPost\}/u,
 );
-// 0.3.31: the picture, who sees it, then one switch for the text: typed by hand or Guided.
+// The picture, who sees it, then one switch for the text: typed by hand or Guided.
 const body = composer.slice(composer.indexOf('data-component="SlurpHome.NoodlerPostComposer"'));
 assert.ok(body.indexOf("{media}") < body.indexOf("<SlpComposerAudience"), "the picture on top");
 assert.ok(body.indexOf("<SlpComposerAudience") < body.indexOf("<SlpSegment"), "audience before the text switch");
@@ -154,7 +154,7 @@ assert.match(client("slp-client-entry.tsx"), /zIndex: "10000",/u, "the sheets' p
 assert.doesNotMatch(client("slp-client-entry.tsx"), /<Toaster\b/u, "Slurp renders no toaster of its own");
 
 // ── 3. Studio: money, then fans, then goal, posts, and the storyline closed at the end ──
-// W: Studio's own-page half is the Dashboard sheet; the storyline moved to Stir (chapter moves) and
+// Studio's own-page half is the Dashboard sheet; the storyline moved to Stir (chapter moves) and
 // Creator settings (the rules), so the Dashboard ends on the recent posts.
 const studio = client("app/screens/SlpDashboard.tsx");
 const order = [
@@ -202,7 +202,7 @@ assert.match(
   /<SlpSheet open=\{open\} onClose=\{onClose\}/u,
   "Pulse is a SlpSheet, so it closes the More sheet (B8)",
 );
-// W: "Run audience" left Pulse for the Stir card "Wake the fans", which keeps the ✦ AI mark and the
+// "Run audience" left Pulse for the Stir card "Wake the fans", which keeps the ✦ AI mark and the
 // once-only cost note (the deck marks every card that calls the AI; Do it notes it once).
 assert.match(client("features/stir/SlpStirScreen.tsx"), /\{card\.ai && <SlpUsesAiMark \/>\}/u);
 assert.match(

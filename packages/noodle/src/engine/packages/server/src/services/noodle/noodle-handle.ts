@@ -1,6 +1,6 @@
-export function normalizeNoodleHandle(value: string): string {
-  return value.trim().replace(/^@/u, "").toLowerCase();
-}
+import { normalizeHandle as normalizeNoodleHandle } from "@social-kit/handle";
+
+export { normalizeNoodleHandle };
 
 /**
  * Lookup keys for one generated handle. Local models answer with the display

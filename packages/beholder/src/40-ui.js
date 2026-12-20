@@ -1,4 +1,4 @@
-// ── Shared interface bits ────────────────────────────────────────────────────
+// Shared interface bits
 // Toast, escaping, and the form controls the slot editor is built from. Markup and
 // class names are the extension's, so style.css dresses them without changes.
 
@@ -45,7 +45,25 @@ BH.toast = function toast(message, ms = 2600) {
   bhToastTimer = setTimeout(() => el.classList.remove("bh-toast-in"), ms);
 };
 
-BH.selectHtml = function selectHtml(cls, values, current) {
+// The Engine's pickers and dialogs (a Select's picker window or phone sheet, the confirm dialog) open on the page body,
+// outside the panel. A press or Escape there belongs to them, not to the editor, sheet or view under them. Beholder's
+// own floating panels carry data-chat-floating-panel too, but never aria-modal.
+BH.inHostLayer = function inHostLayer(node) {
+  return !!node?.closest?.('[data-component="Modal"], [data-chat-floating-panel][aria-modal="true"]');
+};
+
+/**
+ * Show the Engine's Select and Checkbox in place of the selects and checkboxes in `scope` (hostControlFor). The native
+ * controls stay in the form, hidden, and keep their values, so the code that reads them is unchanged. A select's
+ * aria-label names its picker. An Engine without those controls keeps the native ones.
+ */
+BH.hostControls = function hostControls(scope) {
+  for (const native of scope.querySelectorAll('select, input[type="checkbox"]')) {
+    hostControlFor(native, native.getAttribute("aria-label") ?? "", "bh-select");
+  }
+};
+
+BH.selectHtml = function selectHtml(cls, values, current, label) {
   const options = values
     .map(
       (value) =>
@@ -53,14 +71,14 @@ BH.selectHtml = function selectHtml(cls, values, current) {
         `${BH.escapeHtml(value || "— color —")}</option>`,
     )
     .join("");
-  return `<select class="bh-select ${cls}">${options}</select>`;
+  return `<select class="bh-select ${cls}" aria-label="${BH.escapeHtml(label)}">${options}</select>`;
 };
 
 BH.wornRowHtml = function wornRowHtml(worn = {}) {
   return `<div class="bh-editor-row bh-editor-row-worn">
         <input class="bh-input bhe-item" type="text" placeholder="item" value="${BH.escapeHtml(worn.item || "")}">
-        ${BH.selectHtml("bhe-damage", BH_DAMAGE_VALUES, worn.damage || "pristine")}
-        ${BH.selectHtml("bhe-color", BH_COLOR_VALUES, (worn.color || "").toLowerCase())}
+        ${BH.selectHtml("bhe-damage", BH_DAMAGE_VALUES, worn.damage || "pristine", "Damage")}
+        ${BH.selectHtml("bhe-color", BH_COLOR_VALUES, (worn.color || "").toLowerCase(), "Color")}
         <button class="bh-editor-remove fa-solid fa-xmark" title="Remove"></button>
     </div>`;
 };
@@ -71,7 +89,7 @@ BH.woundRowHtml = function woundRowHtml(wound = {}) {
   const bleeding = typeof wound === "object" && wound.bleeding === true;
   return `<div class="bh-editor-row bh-editor-row-wound">
         <input class="bh-input bhe-wtext" type="text" placeholder="wound" value="${BH.escapeHtml(text)}">
-        ${BH.selectHtml("bhe-wsev", BH_SEVERITY_VALUES, severity)}
+        ${BH.selectHtml("bhe-wsev", BH_SEVERITY_VALUES, severity, "Severity")}
         <label class="bh-bleed-check" title="bleeding"><input type="checkbox" class="bhe-wbleed" ${bleeding ? "checked" : ""}>🩸</label>
         <button class="bh-editor-remove fa-solid fa-xmark" title="Remove"></button>
     </div>`;
@@ -94,8 +112,8 @@ BH.editorFormHtml = function editorFormHtml(slotState, isHand) {
         <div class="bh-editor-group-label">holding</div>
         <div class="bh-editor-row bhe-holding-row">
             <input class="bh-input bhe-hitem" type="text" placeholder="nothing held" value="${BH.escapeHtml(holding?.item || "")}">
-            ${BH.selectHtml("bhe-hdamage", BH_DAMAGE_VALUES, holding?.damage || "pristine")}
-            ${BH.selectHtml("bhe-hcolor", BH_COLOR_VALUES, (holding?.color || "").toLowerCase())}
+            ${BH.selectHtml("bhe-hdamage", BH_DAMAGE_VALUES, holding?.damage || "pristine", "Held item damage")}
+            ${BH.selectHtml("bhe-hcolor", BH_COLOR_VALUES, (holding?.color || "").toLowerCase(), "Held item color")}
             <button class="bh-editor-remove bhe-drop fa-solid fa-hand-holding" title="Drop item"></button>
         </div>`
             : ""
@@ -115,10 +133,14 @@ BH.editorFormHtml = function editorFormHtml(slotState, isHand) {
 /** Wire the form's own controls. Adding and removing rows only stages an edit; Apply commits. */
 BH.wireEditorForm = function wireEditorForm(scope) {
   scope.querySelector(".bhe-add-worn")?.addEventListener("click", () => {
-    scope.querySelector(".bhe-worn-list")?.insertAdjacentHTML("beforeend", BH.wornRowHtml());
+    const rows = scope.querySelector(".bhe-worn-list");
+    rows?.insertAdjacentHTML("beforeend", BH.wornRowHtml());
+    if (rows) BH.hostControls(rows.lastElementChild);
   });
   scope.querySelector(".bhe-add-wound")?.addEventListener("click", () => {
-    scope.querySelector(".bhe-wound-list")?.insertAdjacentHTML("beforeend", BH.woundRowHtml());
+    const rows = scope.querySelector(".bhe-wound-list");
+    rows?.insertAdjacentHTML("beforeend", BH.woundRowHtml());
+    if (rows) BH.hostControls(rows.lastElementChild);
   });
   scope.addEventListener("click", (event) => {
     const remove = event.target.closest(".bh-editor-remove:not(.bhe-drop)");

@@ -44,7 +44,7 @@ const service = slurp2Source(
   "packages/slurp2/src/engine/packages/server/src/slp/features/messages/slp-request-action-service.ts",
 );
 assert.match(service, /row\.fingerprint === `request-action:\$\{input\.requestId\}`/u);
-assert.match(service, /parseRecord\(row\.payload\)\.requestId === input\.requestId/u);
+assert.match(service, /parseNestedRecord\(row\.payload\)\.requestId === input\.requestId/u);
 assert.match(service, /if \(input\.action === "aggregate" && !input\.topic\?\.trim\(\)\) return "topic_required";/u);
 // Every event this writes is thread-private.
 for (const call of service.match(/eventType: "[a-z_]+",[\s\S]{0,200}?audienceScope: "[a-z_]+"/gu) ?? []) {
@@ -101,8 +101,8 @@ assert.match(
   /row\.intent !== "teaser" \|\| input\.access === "public"/u,
   "a teaser promise needs a public slot",
 );
-// Both completion paths record a kept promise. Pin changed on purpose in L (R1-034): the reserve
-// path records it when the scheduled post publishes (reserve storage), not when its slot is prepared.
+// Both completion paths record a kept promise. Pin changed on purpose: the reserve path records
+// it when the scheduled post publishes (reserve storage), not when its slot is prepared.
 for (const file of [
   "packages/slurp2/src/engine/packages/server/src/slp/features/feed/slp-post-plan-service.ts",
   "packages/slurp2/src/engine/packages/server/src/slp/data/feed/reserve/slp-reserve-storage-2.ts",

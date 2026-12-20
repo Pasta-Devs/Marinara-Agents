@@ -14,7 +14,7 @@ import { slurp2Source } from "./slurp2-source.ts";
 
 const server = (path: string) => slurp2Source(`packages/slurp2/src/engine/packages/server/src/slp/${path}`);
 
-// Slurp 0.3.43 bug sweep.
+// Slurp bug sweep.
 
 // ── Long DMs are not cut mid-word (#101) ──
 assert.match(
@@ -132,7 +132,7 @@ assert.match(
   /sourceStatus: slurpIsCouplePage\(account\)\s*\? \{ state: "current" as const \}/u,
 );
 
-// ── Professor Mari's Engine-updated card never asks for attention (0.4.16, player report) ──
+// ── Professor Mari's Engine-updated card never asks for attention (player report) ──
 {
   const storage = server("data/creators/slp-creators-storage-3.ts");
   assert.match(

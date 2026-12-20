@@ -1,7 +1,7 @@
 import type { SlpPulseTarget, SlpTask } from "../../base/state/slp-task-store";
 
 /**
- * Pulse (task C), the pure part: which section a task sits in, where a tap goes, today's AI use,
+ * Pulse, the pure part: which section a task sits in, where a tap goes, today's AI use,
  * and one "Coming up" list. The sheet in `SlpPulse.tsx` only draws this.
  */
 
@@ -77,7 +77,7 @@ export function slpPulseNextTarget(next: PulseNext, ownViewerIds: ReadonlySet<st
   return { accountId };
 }
 
-/** Today's AI use against the day's limit, in tokens (F: tokens only, no money). */
+/** Today's AI use against the day's limit, in tokens (tokens only, no money). */
 export function slpPulseAiToday(usage: PulseUsage | undefined) {
   if (!usage) return null;
   const perCall = usage.tokensPerCall ?? 3000;
@@ -118,7 +118,7 @@ export function slpPulseSummaryCounts(counts: Record<PulseSection | "next", numb
   return (["running", "queued", "failed", "next"] as const).filter((key) => counts[key] > 0);
 }
 
-/** Server tasks still running: Pulse polls fast only while there are any (0.3.6). */
+/** Server tasks still running: Pulse polls fast only while there are any. */
 export const slpPulseRunningCount = (tasks: readonly PulseServerTask[] = []) =>
   tasks.filter((task) => slpPulseServerSection(task.status, slpPulseTaskDone(task.status)) === "running").length;
 
@@ -135,11 +135,11 @@ export function slpPulseTaskDone(status: string) {
     "discarded",
     "sent",
     "cancelled",
-    // A Stir play taken back with Undo (task C).
+    // A Stir play taken back with Undo.
     "undone",
     // A first post that was made: the server reports "generated"; Pulse kept it "running" for a day.
     "generated",
-    // A fan run that found nothing to do ends as "skipped"; Pulse showed it "Working" forever (R1-103).
+    // A fan run that found nothing to do ends as "skipped"; Pulse showed it "Working" forever.
     "skipped",
   ]).has(status);
 }

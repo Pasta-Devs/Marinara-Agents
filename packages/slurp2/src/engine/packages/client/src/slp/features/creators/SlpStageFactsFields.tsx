@@ -40,7 +40,7 @@ export function SlpAssistedField({
 
 /**
  * Lingerie or briefs. `auto` follows gender and names what that gives, so a male Creator who wears
- * lingerie is one tap away (user, 2026-10-14).
+ * lingerie is one tap away.
  */
 function SlpClothingStylePicker({
   value,

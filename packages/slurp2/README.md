@@ -12,9 +12,30 @@ Slurp uses direct Engine source references. It does not import Noodle account id
 
 All profiles, posts, subscriptions, unlocks, and audience actions are local roleplay state. Prices are fictional. They do not represent real payments, identity, or access control.
 
+## Wardrobe
+
+Linked Marinara card outfits appear alongside Slurp looks in Guided and in the automatic photo rotation. Edit those outfits on the card. Slurp still supports its own looks, imports, and exports. Under **Creator settings → Profile → Wardrobe**, choose a chat to use its current outfit for new shoots by default.
+
+Slurp 0.7.0 needs Capability API 1.868, which comes with the first Marinara Engine release after 2.5.3. An Engine without it keeps the Slurp it has: 0.6.0 needs Capability API 1.866, 0.5.0 needs 1.865. For Engine 2.5.2, use the [Slurp 0.4.32 package](https://github.com/Pasta-Devs/Marinara-Agents/raw/main/artifacts/slurp2-0.4.32.zip).
+
+## Image styles
+
+Choose the style for Slurp's pictures under **Backstage → Basic → Pictures → Image style**, or a different one for a single Creator under **Creator settings → Images → Image style**. The list holds Marinara Engine's style profiles from **Settings → Generation**, plus two of Slurp's own for Pony-family SDXL models:
+
+- **Pony** starts the prompt with `score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres`. Its negative prompt holds `score_5` to `score_1` and the usual quality tags, such as `worst quality`, `lowres` and `bad composition`.
+- **Pony (AutismMix)** starts with the same score tags. Its negative prompt holds only `text, watermark, logo, signature`, because AutismMix's author says generic quality negatives make its pictures worse.
+
+A chosen style replaces the image connection's own prompt prefixes. For a tag model, the style's tags stay at the front of the prompt, ahead of a drawn Creator's art style.
+
 ## Lorebook pictures
 
 Turn on **Lorebook context** under **Backstage → Engine link** to use lorebook reference images in Slurp pictures. When an entry matches the caption or image prompt, Slurp can send its **Reference images** to an image service that accepts them. Existing avatar and companion references get the first slots, with up to six images in total.
+
+## Background generation hours
+
+In **Backstage → Publishing**, open **Generation & prompts** and turn on **Background generation hours**. Edit the first range. Use **Add time range** to add more, up to five total. Select **Use these hours**, then review and apply the change. The times use the Engine time zone shown next to the editor. A range such as 22:00 to 06:00 continues past midnight.
+
+**Prepare ahead of time** fills the reserve during these hours. Prepared posts still publish at their scheduled times. **Generate on demand** can generate a due post during the next allowed range. Actions you start yourself can run anytime. Turn the setting off to return to the usual schedule and keep your saved ranges.
 
 ## Autopurge
 

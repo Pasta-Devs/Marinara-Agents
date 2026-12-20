@@ -1,4 +1,4 @@
-// ── The wilderness lattice ────────────────────────────────────────────────────
+// The wilderness lattice
 // What is past the settlement's edge, as a TOTAL FUNCTION over cells rather than
 // a set of places somebody built. The settlement stands at cell (0,0); every
 // other cell has a definition whether or not a zone for it has ever existed, and
@@ -30,18 +30,17 @@
 // cell and gets no wilderness: nobody should be playing on the fallback map, and
 // a way out of it is the retry surface's business, not geometry's.
 PF.lattice = (() => {
-  /** PROVISIONAL — maintainer ruling 2026-09-05: playtest values, expected to
-   *  change; one edit here changes code and lanes together.
+  /** PROVISIONAL — playtest values, expected to change; one edit here changes
+   *  code and lanes together.
    *
    *  Every number the wilderness invents lives in this one block, including the
-   *  terrain table, because the ruling that approved the smaller calls approved
-   *  them FOR PLAYTEST: "don't hardcode any of that as most if not all of that is
-   *  likely to be changed later on". A literal chunk width, keep count or
-   *  landmark rate anywhere else in this file is a defect by that ruling. The
+   *  terrain table, because these are playtest values and most if not all of
+   *  them are likely to change later on. A literal chunk width, keep count or
+   *  landmark rate anywhere else in this file is a defect for that reason. The
    *  lanes read these values rather than restating them, so a retune is one edit
    *  and a green suite instead of a hunt. */
   const LATTICE_TUNE = {
-    // ── Shape ────────────────────────────────────────────────────────────────
+    // Shape
     CHUNK_W: 36, // the shipped wilds literal (20-world's wilds builder)
     CHUNK_H: 24,
     GATE_SPAN: 2, // gate tiles per edge — the shipped wilds portal pair's width
@@ -50,14 +49,14 @@ PF.lattice = (() => {
     // seeded hub inside this band of the zone, so the clearing is not the same
     // plus-sign in every cell. Fractions of the zone's own width/height.
     HUB_BAND: { lo: 0.34, hi: 0.66 },
-    // ── Ids ──────────────────────────────────────────────────────────────────
+    // Ids
     // Underscores, never dots: World Maps composes `pf.<hash>.<zoneId>` and the
     // harness splits those rows on ".". No chunk ever gets a row (CHUNK_MAP_EXPORT
     // below), but the separator costs nothing and removes the landmine.
     CHUNK_ID_PREFIX: "w",
     CHUNK_MAP_KIND: "wild", // deliberately not "settlement": the pocket sweep skips those
-    /** THE ONE ENTRY IN THIS BLOCK THAT IS NOT A PLAYTEST KNOB. C10 is anti-scope
-     *  and it is crash-safety rather than taste: the World Maps route is ADDITIVE
+    /** THE ONE ENTRY IN THIS BLOCK THAT IS NOT A PLAYTEST KNOB. It is
+     *  crash-safety rather than taste: the World Maps route is ADDITIVE
      *  WITH NO DELETE, and the export planner dereferences `world.zones[zoneId]`
      *  across its awaits while its staleness check never asks whether a zone
      *  survived — so a cell that exported and was then evicted is a crash, and a
@@ -66,22 +65,22 @@ PF.lattice = (() => {
      *  edge. Lane 9 pins the LITERAL and then drives the shipped export, because
      *  reading this constant back is true for every value it could hold. */
     CHUNK_MAP_EXPORT: false,
-    // ── Arrival bookkeeping ──────────────────────────────────────────────────
+    // Arrival bookkeeping
     // How many recent arrivals the recency order remembers. Deliberately
     // generous against any residency keep, so the ORDER is never what loses a
     // cell that is still standing — the policy that reads it is what decides.
     SEEN_MAX: 64,
-    // ── Residency ────────────────────────────────────────────────────────────
-    // HOW MANY CELLS STAND AT ONCE (C5): the one the player is in plus the eight
+    // Residency
+    // HOW MANY CELLS STAND AT ONCE: the one the player is in plus the eight
     // around it. Everything past that is dropped least-recently-entered first
     // and recompiled byte-identically the moment it is walked back into, so this
     // is a MEMORY knob and never a world one — no number in this block can
     // change what the country IS, only how much of it is holding canvases.
     RESIDENCY_KEEP: 9,
-    // ── Streams ──────────────────────────────────────────────────────────────
+    // Streams
     STREAM_LABEL: "wild",
     NAME_STREAM_LABEL: "wild-name",
-    // ── Terrain mix ──────────────────────────────────────────────────────────
+    // Terrain mix
     // How much a far ring runs wilder than a near one, and the ceiling on it.
     RING_WILDNESS: 0.16,
     RING_WILDNESS_CAP: 0.9,
@@ -93,7 +92,7 @@ PF.lattice = (() => {
     LANDMARK_ODDS: 0.12,
     // What the weights add up to BEFORE the ring and the surround pull on them,
     // stated so the lane can check the design and not just the arithmetic: ~1
-    // landmark in 7 cells (C12). The two pulls move it, and the band is how far
+    // landmark in 7 cells. The two pulls move it, and the band is how far
     // either is allowed to — a surround that doubled the ruins would be a knob
     // that had stopped being a bias.
     LANDMARK_RATE_TARGET: 1 / 7,
@@ -111,7 +110,7 @@ PF.lattice = (() => {
       "water-feature": { w: 8, h: 5 },
     },
     /** THE SIX TERRAIN CLASSES, composed from the shipped tile vocabulary — one
-     *  table, not six scatterings (C7).
+     *  table, not six scatterings.
      *
      *  `ground`/`mottle` are the class's two ground ids; `dress` is the optional
      *  band or pool pass that gives a class its shape; `scatter` is the object
@@ -181,7 +180,7 @@ PF.lattice = (() => {
     // `outfield`. Both are drawn on the cell's own stream.
     POOLS: { count: 3, w: 5, h: 3 },
     FURROWS: { rows: 4, gap: 3, inset: 4 },
-    // ── Climate and surround pull ────────────────────────────────────────────
+    // Climate and surround pull
     // Multipliers on a class's base weight. A band a table does not name pulls
     // nothing (×1), which is what a legacy or degraded world gets for free.
     LATITUDE_BIAS: {
@@ -203,7 +202,7 @@ PF.lattice = (() => {
     },
     /** THE WORD BOOK. `<article> <adjective> <noun>` per theme per class, plus
      *  the one line of prose a LANDMARK cell carries and an ordinary one does
-     *  not — flavor is bounded by RARITY, not banned (C12), so the injection
+     *  not — flavor is bounded by RARITY, not banned, so the injection
      *  budget is a function of how many landmarks exist to find and not of how
      *  far anybody walks. */
     WORDS: {
@@ -306,12 +305,12 @@ PF.lattice = (() => {
     // recorded rather than discovered: the bottom surface is the one the host's
     // narration panel sits under, which is why arrivals were moved off it. A
     // discovery fires on arrival too, so whether this line reads as a find or as
-    // a smudge across the GM's sentence is a browser question (plan §5.9), and
+    // a smudge across the GM's sentence is a browser question, and
     // the answer if it lands badly is a surface, not a different word.
     found: (place) => `Found: ${place}`,
   };
 
-  // ── Directions ──────────────────────────────────────────────────────────────
+  // Directions
   // Cell arithmetic and nothing else: north is -y in tiles AND -1 in cells, so
   // east-then-north and north-then-east name the same cell, which is the whole
   // reason the lattice can be a graph with no geometry to reconcile.
@@ -321,7 +320,7 @@ PF.lattice = (() => {
   const opposite = (dir) => PF.own(OPPOSITE, dir) ?? null;
   const delta = (dir) => PF.own(DELTA, dir) ?? null;
 
-  // ── Ids ─────────────────────────────────────────────────────────────────────
+  // Ids
   const CHUNK_ID_RE = new RegExp(`^${LATTICE_TUNE.CHUNK_ID_PREFIX}_(-?\\d+)_(-?\\d+)$`);
   const idFor = (cx, cy) => `${LATTICE_TUNE.CHUNK_ID_PREFIX}_${cx}_${cy}`;
 
@@ -362,8 +361,8 @@ PF.lattice = (() => {
    *  walk home — and leave every inward gate inert.
    *
    *  Null on a world with no compiled brief behind it. The fallback map gets no
-   *  wilderness at all (maintainer ruling: "no one should play in the fallback
-   *  map"), and this is where that refusal lives. */
+   *  wilderness at all (nobody should play in the fallback map), and this is
+   *  where that refusal lives. */
   function cellZoneId(world, cx, cy) {
     if (!world || world.brieved !== true) return null;
     if (!Number.isSafeInteger(cx) || !Number.isSafeInteger(cy)) return null;
@@ -373,14 +372,14 @@ PF.lattice = (() => {
     return idFor(cx, cy);
   }
 
-  // ── Gate geometry ───────────────────────────────────────────────────────────
+  // Gate geometry
   // A gate is a border TILE with a direction. The span is centred on the SPINE
   // the caller names, and on the zone's own middle when it names none — which
   // puts a wilds' east/west gates on its approach-road band and a chunk's on its
   // own hub corridor. The N/S columns are two clear of a `water-crossing` wilds'
   // stream (laid at x = 20-21), so no apron ever lands in guaranteed water.
   //
-  // A SETTLEMENT NAMES ITS SPINE from 0.16 slice 4, and this is the whole of what
+  // A SETTLEMENT NAMES ITS SPINE, and this is the whole of what
   // "the terminals move with the junction" costs: the crossroad is seeded now, so
   // the road reaches the border two columns and two rows of the compiler's
   // choosing rather than the map's middle, and a terminal that stayed centred
@@ -509,7 +508,7 @@ PF.lattice = (() => {
     return inset;
   }
 
-  // ── Terrain ─────────────────────────────────────────────────────────────────
+  // Terrain
   const ring = (cx, cy) => Math.max(Math.abs(cx), Math.abs(cy));
   const biasOf = (table, band, cls) => {
     const row = PF.own(table, band);
@@ -631,7 +630,7 @@ PF.lattice = (() => {
     return place ? COPY.gate(bearing, place) : "";
   }
 
-  // ── Building a chunk ────────────────────────────────────────────────────────
+  // Building a chunk
   const key = (zone, x, y) => y * zone.w + x;
 
   /** Strew one object across a cell, honouring the reservation.
@@ -831,7 +830,7 @@ PF.lattice = (() => {
     return zone;
   }
 
-  // ── Materialization ─────────────────────────────────────────────────────────
+  // Materialization
   const warned = new Set();
 
   /** THE ZONE FOR AN ID, MATERIALIZING IT IF IT HAS TO — and the first arm is the
@@ -873,7 +872,7 @@ PF.lattice = (() => {
     }
   }
 
-  // ── Arriving somewhere ──────────────────────────────────────────────────────
+  // Arriving somewhere
   /** Whether a cell is worth writing down: it carries a landmark. */
   const isLandmark = (zone) => !!zone && Array.isArray(zone.features) && zone.features.length > 0;
 
@@ -933,7 +932,7 @@ PF.lattice = (() => {
     return true;
   }
 
-  // ── Residency ───────────────────────────────────────────────────────────────
+  // Residency
   /** WHICH CELLS SHOULD STOP STANDING. Pure: it reads a world and answers with
    *  ids, it changes nothing, and asking twice gives the same list.
    *
@@ -953,7 +952,7 @@ PF.lattice = (() => {
    *   - anything the brief named, every interior, every floor, every dwelling —
    *     a place with a name, a `rel` row, a quest handle or a portal record
    *     pointing at it is not a cache entry, and none of those ids are cell ids;
-   *   - a cell holding an NPC. Vacuous today (C6: no cell has residents) and
+   *   - a cell holding an NPC. Vacuous today (no cell has residents) and
    *     load-bearing the day one does — a schedule handle whose zone was dropped
    *     is a person who stops existing mid-errand.
    *
@@ -1053,7 +1052,7 @@ PF.lattice = (() => {
     return entry;
   }
 
-  // ── What the compiler asks for ──────────────────────────────────────────────
+  // What the compiler asks for
   /** The settlement's own gates: every spine terminal the brief's wilds did not
    *  already take. Where a wilds hangs, its shipped portal pair is the seam and
    *  no gate is written at all — so a record and a gate can never both answer for

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Sidecar Local Model Types
 //
 // Types for the built-in Gemma E2B sidecar that
 // handles tracker agents, scene analysis, and
 // game mechanics locally.
-// ──────────────────────────────────────────────
 /** llama.cpp embedding pooling modes accepted by llama-server. */
 export const SIDECAR_EMBEDDING_POOLING_TYPES = ["none", "mean", "cls", "last", "rank"];
 /** Which runtime target Marinara should prepare for llama.cpp-based local inference. */

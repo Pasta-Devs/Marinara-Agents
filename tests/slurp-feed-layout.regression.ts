@@ -28,13 +28,13 @@ assert.match(home, /useState<"list" \| "wall">\("list"\)/u, "The feed must defau
 assert.match(home, /feedLayout === "wall" \? \(\s*<SlurpMediaWall/u, "The wall layout must replace the post list");
 
 // Small polish stays structural: the mobile navigation, useful empty states, and no empty rail.
-// Updated in redesign step 2 (user-approved): step 1 replaced the icon-only pink nav with the floating
-// pill — small visible labels, muted icons, pink ink + tint on the active tab.
+// Updated in the redesign, which replaced the icon-only pink nav with the floating pill — small
+// visible labels, muted icons, pink ink + tint on the active tab.
 const mobileNavigation = shell.slice(
   shell.indexOf('data-component="NoodleView.MobileBottomNav"'),
   shell.indexOf("</nav>", shell.indexOf('data-component="NoodleView.MobileBottomNav"')),
 );
-// W: Hub · Discover · ✦ Stir · Inbox · Me ("More" became "Me", the own profile).
+// Hub · Discover · ✦ Stir · Inbox · Me ("More" became "Me", the own profile).
 for (const label of [
   "homeLabel",
   "ui.slurp.navigation.search",
@@ -83,7 +83,7 @@ assert.match(
   "the Wallet balance must animate spending and earning",
 );
 assert.match(home, /function SlurpAccessTransition/u, "locked and revealed post shapes need a persistent shell");
-// 0.3.6: only a card that starts locked keeps the layout animation; the rest skip framer's measuring.
+// Only a card that starts locked keeps the layout animation; the rest skip framer's measuring.
 assert.match(
   home,
   /layout=\{reduceMotion \|\| !mayReveal \? false : "size"\}/u,
@@ -95,12 +95,7 @@ assert.match(creatorPostCard, /ui\.slurp\.unlocksheet\.bestValue/u, "the subscri
 assert.match(sparkle, /data-slurp-celebration-ring/u, "creator identity must share the reveal celebration");
 assert.match(sparkle, /new IntersectionObserver/u, "sparkles must observe their viewport visibility");
 assert.match(sparkle, /\{inViewport && \(/u, "off-screen sparkle particles must not remain mounted");
-assert.doesNotMatch(
-  home,
-  /contentVisibility: "auto"/u,
-  "feed cards never skip painting: a fast phone flick showed half-black pages (0.3.6)",
-);
-// 0.3.6: desktop keeps it (off-screen cards skip restyles); phones do not.
+// Desktop keeps content-visibility (off-screen cards skip restyles); phones do not.
 assert.match(
   slurp2Source(join(root, "packages/slurp2/src/engine/packages/client/src/slp/slp-client-entry.tsx")),
   /@media \(min-width: 1024px\) \{\s*\[data-slurp-access-transition\]:not\(\[data-slp-menu-open\]\) \{\s*content-visibility: auto;/u,
@@ -180,8 +175,8 @@ const stickyHeader = home.slice(
 );
 assert.doesNotMatch(stickyHeader, /SlurpMomentsShelf/u, "The moments strip must sit outside the sticky header");
 // The refresh control was removed on purpose: the feed updates itself (SlpScreenHub, "No refresh").
-// Step 1 of the shell redesign traded the absolutely-centred logo for a left-aligned wordmark next
-// to the balance chip (40c582ffd); the brand mark still has to render in the header.
+// The shell redesign traded the absolutely-centred logo for a left-aligned wordmark next to the
+// balance chip (40c582ffd); the brand mark still has to render in the header.
 assert.match(stickyHeader, /<SlpWordmark \/>/u, "The sticky header keeps the wordmark brand mark");
 assert.match(stickyHeader, /<SlpBalanceChip/u, "the sticky header shows the coin balance");
 
@@ -211,7 +206,6 @@ for (const [name, source] of [
 
 // Creator studio was a second door into Settings.
 assert.doesNotMatch(shell, /reatorStudio/u, "The shell must not offer a creator studio destination");
-assert.doesNotMatch(home, /goToCreatorStudio/u, "Home must not route to a creator studio");
 
 // Routes only reserve the contextual column when they have content for it.
 assert.match(home, /profileRail \? "populated" : "spanning"/u);

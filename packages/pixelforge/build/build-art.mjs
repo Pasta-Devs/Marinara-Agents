@@ -133,7 +133,7 @@ const THEME_ART = {
         g.rect(0, 6, T, 1, PAL.trunk); g.rect(0, 9, T, 1, PAL.trunk);
         g.px(0, 6, PAL.trunkHi);
       },
-      // ── THE SNOW TWINS OF THE TWO IDS THIS THEME ALREADY OVERRIDES ─────────
+      // THE SNOW TWINS OF THE TWO IDS THIS THEME ALREADY OVERRIDES
       // `crop` and `canopy` are a hydroponics tray and a comms-mast head here,
       // so their snow twins need overrides too — or a colony snow day falls
       // through to the BASE snow painters and swaps tile SHAPES: masts become
@@ -174,7 +174,7 @@ const hash = (s) => {
 
 const dither = (g, rnd, hex, n) => { for (let i = 0; i < n; i++) g.px((rnd() * T) | 0, (rnd() * T) | 0, hex); };
 
-// ── Tile painters (id order defines atlas layout) ────────────────────────────
+// Tile painters (id order defines atlas layout)
 const PAINTERS = {
   grass(g, rnd) {
     g.rect(0, 0, T, T, PAL.grass1);
@@ -382,7 +382,7 @@ const PAINTERS = {
     for (let plank = 4; plank < T - 3; plank += 4) { g.rect(2, plank, T - 4, 1, PAL.pathEdge); g.rect(2, plank + 1, T - 4, 1, PAL.path2); }
     g.rect(2, T - 3, T - 4, 1, PAL.pathEdge);
   },
-  // ── SNOW GROUND (0.14) ──────────────────────────────────────────────────────
+  // SNOW GROUND
   // The four ids 17-weather's SUBS table swaps in on a snow day, twinned with
   // the Tier-0 painters in src/10-art.js. APPENDED, NEVER INSERTED — the rule
   // above, and the reason the sheet grows a fifth row (33 ids over 8 columns)
@@ -419,7 +419,7 @@ const PAINTERS = {
   },
 };
 
-// ── The painters, addressable from outside ───────────────────────────────────
+// The painters, addressable from outside
 // Tier-1 art was testable only as SOURCE TEXT — a regex for a painter's name —
 // which can say a painter EXISTS and nothing about what it draws. A tile added
 // to this table and left as a plain square, or a themed override that quietly
@@ -453,7 +453,7 @@ export const TIER1 = {
   },
 };
 
-// ── Actors: 4 rows (down, up, left, right) × 4 walk frames, 12×16 ────────────
+// Actors: 4 rows (down, up, left, right) × 4 walk frames, 12×16
 const hsl = (h, s, l) => {
   const S = s / 100;
   const L = l / 100;

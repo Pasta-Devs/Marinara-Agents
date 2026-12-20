@@ -1,4 +1,4 @@
-// Otome Forge 0.1.1: what the story's prompts carry of the player's own words, and how a love interest stands on stage.
+// Otome Hearth: what the story's prompts carry of the player's own words, and how a love interest stands on stage.
 // - The persona's description reaches every protagonist block whole (a story made before 0.1.1 reads it on its first
 //   open), and the player's own writing style reaches the writing rules of every prompt that writes.
 // - A love interest's look is painted on the chroma matte its colours name least (the Engine's sprite rule), the
@@ -91,7 +91,7 @@ test("the persona's whole description and the player's writing style reach the s
 });
 
 test("a look's clothes choose its matte, so a plum cardigan is never keyed on magenta (2026-11-17)", () => {
-  // The maintainer's pinafore look: a plum cardigan and green tights border the backdrop, the blue is her eyes.
+  // A pinafore look: a plum cardigan and green tights border the backdrop, the blue is her eyes.
   const outfit = "ochre corduroy pinafore dress, plum knit cardigan, dark green wool tights";
   assert.equal(lookMatte(outfit, "pale skin, blue eyes, shoulder-length blonde hair"), "chroma cyan #00FFFF");
   assert.equal(lookMatte("burgundy wool knee socks, sage linen shirt"), "chroma cyan #00FFFF");

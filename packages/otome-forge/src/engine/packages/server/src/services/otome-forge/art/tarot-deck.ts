@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Tarot deck (#2151), each card painted once, the first time it is drawn, and kept
-// ──────────────────────────────────────────────
 // `${R}:deck` (kind "deck", one per story) maps a card's deckKey (SH/tarot.ts) to who it shows, for whom, and its paint
 // record. The protagonist's cards and the cards of nobody are one set for the story; a card of the love interest, or of
 // the two of them, is cast for each love interest (`<card>@<li>`), so Ren's Lovers never shows Kai. An entry is made
@@ -14,13 +12,14 @@
 // - Right before the paid call the entry is checked again (the same pending entry, the same connection, consent still
 //   given), and the image is saved only onto that entry. A failure is kept with its error and painted again only by a
 //   tap (POST /runs/:run/art/tarot: consent, a reviewed prompt or Retry, which never pays twice); a pending entry with
-//   no live paint in this process reads as stopped. An automatic pass never repaints a ready card; only a tap does
-//   (0.24.0), which replaces the picture and deletes the gallery image it painted over.
+//   no live paint in this process reads as stopped. An automatic pass never repaints a ready card; only a tap does,
+//   which replaces the picture and deletes the gallery image it painted over.
 // - The picture (S/prompts.ts tarotCardPrompt) is the illustration only, at a story CG's size: its people as a picture
 //   kept outside the story (at most Suggestive), with each person's likeness as a keepsake sends it (cgSubjects by id
 //   and role, so a likeness whose pictures fail to load stops before the paid call), or a card of nobody as a place.
 // - Tarot night shows a love interest the shared set and their own cards (deckView), the Album every card (albumCards).
 // Opening Tarot night or the Album, or reading the deck, never paints.
+import { isRecord } from "@helper-kit/readers";
 import type { LiId, Paint, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   ARCANA,
@@ -31,10 +30,10 @@ import {
   type TarotDeckCard,
 } from "../../../../../client/src/features/otome-forge/shared/tarot.js";
 import type { AlbumCard } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, locked, noConnection } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
-import { type ImagePrompt, SCENE_SIZE, tarotCardPrompt } from "../prompts.js";
-import { PaintSchema, isRecord } from "../schemas/common.js";
+import { type ImagePrompt, SCENE_SIZE, tarotCardPrompt, withCaptionLines } from "../prompts.js";
+import { PaintSchema } from "../schemas/common.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
@@ -137,8 +136,7 @@ export function albumCards(runId: string, deck: TarotDeck, cast: readonly LiId[]
     .sort((a, b) => ARCANA.indexOf(a.card) - ARCANA.indexOf(b.card) || rank(a.li) - rank(b.li));
 }
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const locked = () => new OtomeForgeError(409, "This card has not been drawn yet.", "locked");
+const notDrawn = () => locked("This card has not been drawn yet.");
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
 
 /** The prompt and the paid call for a deck card, from the documents as they are now. */
@@ -146,7 +144,7 @@ async function buildCard(deps: ItemArtDeps, runId: string, key: string, edited: 
   const [run, deck] = await Promise.all([readRun(deps.store, runId), readDeck(deps.store, runId)]);
   if (!run) throw notFound("Otome Hearth story");
   const entry = deck.cards[key];
-  if (!entry) throw locked();
+  if (!entry) throw notDrawn();
   // #2458: a friend's own card shows them.
   const unit: Unit | undefined = entry.li
     ? (entry.friend ? (run.friends ?? []) : run.units).find((item) => item.id === entry.li)
@@ -161,7 +159,7 @@ async function buildCard(deps: ItemArtDeps, runId: string, key: string, edited: 
     entry.figure
   ];
   const player = cast.includes("protagonist") ? await withPersonaImageAppearance(deps.runtime, run.player) : run.player;
-  // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
+  // Each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
   const subjects = cast.length ? await outfitCutouts(deps, runId, cgSubjects(cast, unit ? [unit] : [], player)) : [];
   const { units, labels } = cgReferences(subjects);
   const images = imagesOf(deps);
@@ -231,7 +229,7 @@ function paintDeckCard(
         return { ...current, cards: { ...current.cards, [key]: { ...entry, art: withKeptPicture(art, replaced) } } };
       });
       if (!saved?.changed) return false;
-      // 0.24.0: a repaint replaces the picture it painted over; only a gallery image of ours is deleted.
+      // A repaint replaces the picture it painted over; only a gallery image of ours is deleted.
       if (saved.value.cards[key]?.art.state === "ready")
         await releaseReplacedImage(deps, replaced, saved.value.cards[key]?.art);
       return true;
@@ -360,7 +358,7 @@ async function readEntry(deps: Pick<ItemArtDeps, "store">, runId: string, li: Li
   if (!friend && (!run.state.lis[li] || !run.units.some((unit) => unit.id === li))) throw notFound("love interest");
   const key = friend ? friendCardKey(card, li) : deckKey(card, li);
   const entry = (await readDeck(deps.store, runId)).cards[key];
-  if (!entry) throw locked();
+  if (!entry) throw notDrawn();
   return { run, key, entry };
 }
 
@@ -372,13 +370,12 @@ export async function tarotCardArtPrompt(
   card: Arcana,
 ): Promise<ImagePrompt> {
   const { key } = await readEntry(deps, runId, li, card);
-  const { prompt, negativePrompt } = await buildCard(deps, runId, key, {});
-  return { prompt, negativePrompt };
+  return withCaptionLines(await buildCard(deps, runId, key, {}));
 }
 
 /**
  * POST /runs/:run/art/tarot {li, card, prompt?, negativePrompt?}: the tap that paints a drawn card now (Ask's consent,
- * a reviewed prompt, Retry, or 0.24.0 a repaint of a ready one). Waits for the paint and resolves its record as left;
+ * a reviewed prompt, Retry, or a repaint of a ready one). Waits for the paint and resolves its record as left;
  * a tap while it paints waits for that paint, so no tap pays twice. 409 `locked` for a card never drawn with them, 503
  * `no-connection` without an image connection.
  */
@@ -404,7 +401,7 @@ export async function paintTarotCardNow(
     async () => {
       const { run, key } = await readEntry(deps, runId, li, card);
       const connectionId = run.world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claimed = await updateIfChanged(deps.store, deckTarget(runId), normalizeDeck, (current) => {
         const latest = current.cards[key];

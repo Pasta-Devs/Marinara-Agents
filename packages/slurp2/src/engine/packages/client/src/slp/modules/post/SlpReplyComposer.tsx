@@ -5,8 +5,6 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   textareaClass,
   fieldClass,
-  SLP_MEDIA_PICKER_TABS,
-  SLP_TEXT_MEDIA_PICKER_TABS,
   SlpMentionSuggestions,
   SlpToolButton,
   SlurpToolPopover,
@@ -19,7 +17,7 @@ import { ImageIcon, Smile, X } from "lucide-react";
 import { Checkbox } from "../../../components/ui/Checkbox";
 
 export interface SlpReplyComposerProps {
-  /** "Ask for a reply" from the Creator; absent on the Creator's own posts (R1-027). */
+  /** "Ask for a reply" from the Creator; absent on the Creator's own posts. */
   askForReply?: { asked: boolean; setAsked: (asked: boolean) => void };
   nested: boolean;
   post: SlpPostCardModel;
@@ -261,7 +259,13 @@ export function SlpReplyComposer({
       {activeReplyComposerTool === "media" && (
         <SlpAnchoredPopover anchorRef={replyMediaToolRef} wide>
           <ConversationMediaPickerPanel
-            tabs={disableReplyImage ? SLP_TEXT_MEDIA_PICKER_TABS : SLP_MEDIA_PICKER_TABS}
+            tabs={[
+              { id: "emoji", label: localizeUi("ui.noodle.media.tabs.emoji", { defaultValue: "Emoji" }) },
+              ...(disableReplyImage
+                ? []
+                : [{ id: "gifs" as const, label: localizeUi("ui.noodle.media.tabs.gifs", { defaultValue: "GIFs" }) }]),
+              { id: "stickers", label: localizeUi("ui.noodle.media.tabs.stickers", { defaultValue: "Stickers" }) },
+            ]}
             activeTab={mediaPickerTab}
             onActiveTabChange={setMediaPickerTab}
             onClose={() => setActiveReplyComposerTool(null)}

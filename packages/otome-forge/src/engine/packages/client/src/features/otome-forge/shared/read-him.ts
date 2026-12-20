@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Read Him's numbers and wire shapes, shared by both bundles (plan M5 "Read Him", P25)
-// ──────────────────────────────────────────────
+// Otome Hearth: Read Him's numbers and wire shapes, shared by both bundles (P25)
 // Pure TypeScript. A set is five rounds: a moment, what the love interest says, the face worn saying it, and three or
 // four readings of what is really felt. The true reading, the thought and the tell stay on the server
 // (`${R}:readhim:${setId}`) until that round is answered; a round's answer is fixed by the first pick. Finishing pays

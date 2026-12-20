@@ -7,7 +7,7 @@ import { PostImageEditControls } from "./SlpPostImageEditControls";
 import type { SlpPostCardCtx, SlpPostCardModel } from "./SlpPostTypes";
 
 /**
- * Post edit (design step 7): the same full-screen sheet as the composer on phones, a centred modal
+ * Post edit: the same full-screen sheet as the composer on phones, a centred modal
  * on wide screens. The picture with labelled Crop / Replace / Remove, the title, a text field that
  * grows with the post, and a sticky Save. The card underneath keeps showing the post as it is.
  */

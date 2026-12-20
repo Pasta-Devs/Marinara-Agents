@@ -1,12 +1,12 @@
-// ──────────────────────────────────────────────
-// Otome Forge: reading stored documents field by field, and the small shapes several documents share
-// ──────────────────────────────────────────────
+// Otome Hearth: reading stored documents field by field, and the small shapes several documents share
 // Schemas use only the zod API v3 and v4 share (the server bundle gets the Engine's zod 4, the tests run zod 3), so
 // there is no .default() or .catch(): readFields gives each field that is missing or fails its schema the default,
 // and a document from an older test build or a hand edit keeps every other field.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   Cutout,
+  OtomeProviderFailure,
   Outfit,
   Paint,
   Pronouns,
@@ -17,10 +17,6 @@ export type Reader<V> = ZodType<V> | ((value: unknown) => V);
 
 export function field(data: unknown, key: string): unknown {
   return data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>)[key] : undefined;
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 /** Each field of `data` read through its reader; a schema that fails, or a missing value, keeps `defaults()`'s. */
@@ -66,12 +62,24 @@ export const PronounsSchema: ZodType<Pronouns> = z.object({
 /** Nothing assumes a gender: a missing set of pronouns reads as they/them. */
 export const defaultPronouns = (): Pronouns => ({ subject: "they", object: "them", possessive: "their" });
 
+/**
+ * #2594: a provider failure's connection and reason, as S/generation.ts providerFailure (a text job's) and S/art/paint.ts
+ * paintClaimed (`image`, a look's) write them.
+ */
+export const ProviderFailureSchema: ZodType<OtomeProviderFailure> = z.object({
+  job: z.enum(["narration", "structured", "chat", "compress", "imagePrompts", "image"]),
+  connectionId: z.string(),
+  reason: z.string(),
+});
+
 export const PaintSchema: ZodType<Paint> = z.object({
   state: z.enum(["waiting-consent", "pending", "ready", "failed", "stopped"]),
   at: z.string(),
   url: z.string().optional(),
   ref: z.string().optional(),
   error: z.string().optional(),
+  provider: ProviderFailureSchema.optional(),
+  connection: z.enum(["scene", "explicit"]).optional(),
 });
 
 const CutoutSchema = PaintSchema.and(
@@ -103,7 +111,7 @@ export function normalizeCutouts(value: unknown): Record<string, Cutout> {
   return cutouts;
 }
 
-/** A look won on Wish (M4), in the kit's outfit shape. */
+/** A look won on Wish, in the kit's outfit shape. */
 export const OutfitSchema: ZodType<Outfit> = z.object({
   id: z.string().min(1).max(80),
   name: z.string().max(200),
@@ -111,6 +119,7 @@ export const OutfitSchema: ZodType<Outfit> = z.object({
   url: z.string().min(1).max(2000),
   ref: z.string().max(200).optional(),
   at: z.string(),
+  keepLikeness: z.boolean().optional(),
 });
 
 /** At most this many looks per person: every look of every banner fits many times over. */

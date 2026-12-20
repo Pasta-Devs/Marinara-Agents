@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Conversation: Schedule Service
-// ──────────────────────────────────────────────
 // Generates and manages weekly schedules for characters in Conversation mode.
 // Schedules are stored in chat metadata and drive the status system.
 
@@ -27,7 +25,7 @@ import {
 export { getActiveStatusOverride, getCurrentStatus, getEffectiveCurrentStatus };
 export type { CharacterSchedules, ConversationMessageIntent, CurrentConversationStatus, DaySchedule, ScheduleBlock, WeekSchedule };
 
-// ── Constants ──
+// Constants
 
 const DAYS = CONVERSATION_SCHEDULE_DAYS;
 
@@ -124,7 +122,7 @@ function getWeekScheduleTemperature(draftMode: WeekScheduleDraftMode): number {
   return 0.8;
 }
 
-// ── Schedule Generation ──
+// Schedule Generation
 
 /**
  * Generate a weekly schedule for a character using the LLM.
@@ -417,7 +415,7 @@ function inferStatusFromActivity(activity: string): ConversationPresenceStatus {
   return "online";
 }
 
-// ── Status Derivation ──
+// Status Derivation
 // getCurrentStatus / getActiveStatusOverride / getEffectiveCurrentStatus moved to
 // @marinara-engine/shared (utils/conversation-presence) — imported + re-exported above.
 

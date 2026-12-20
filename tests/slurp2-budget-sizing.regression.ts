@@ -1,4 +1,4 @@
-/** Task F: the AI budget is sized per active Creator, old custom limits stay, and Settings says what it means. */
+/** The AI budget is sized per active Creator, old custom limits stay, and Settings says what it means. */
 import assert from "node:assert/strict";
 import {
   resolveSlurpModelBudget,
@@ -82,7 +82,7 @@ assert.equal(fresh.raisedNotice, false);
   );
 }
 
-// Migration: a budget saved before task F keeps only the limits that differ from the old fixed defaults.
+// Migration: an older saved budget keeps only the limits that differ from the old fixed defaults.
 {
   const untouched = slurpModelBudgetSchema.parse({
     mode: "present",
@@ -165,7 +165,7 @@ assert.equal(fresh.raisedNotice, false);
   assert.match(source("client", "app/SlpHomeHost.tsx"), /raisedNotice: false/u);
 }
 
-// 0.3.6: every `getSettings()` counts active Creators; the count is cached per accounts write generation.
+// Every `getSettings()` counts active Creators; the count is cached per accounts write generation.
 {
   const worker = source("server", "base/model/slp-model-worker.ts");
   assert.match(worker, /getTableWriteGeneration\?\.\("slurp2_accounts"\)/u);

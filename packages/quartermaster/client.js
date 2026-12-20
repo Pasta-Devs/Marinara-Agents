@@ -1,7 +1,164 @@
-// Quartermaster 0.1.34 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.3.8 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (11 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
+// ===== sources/helper-kit/host-controls.js =====
+// The Engine's controls for plain-DOM package clients. A builder that joins a package's source files into one client.js
+// with no bundler puts this file first, so the package renders the Engine's own components with the Engine's own React
+// from `globalThis.__MARINARA_HOST__`, which the Engine sets before it loads any package client (Engine 2.5.1 and
+// later, with the Modal component; the Select, Checkbox, Switch, Spinner and Popover components since 2.5.3). Each
+// function says when the Engine lacks a member, so the package keeps its own control there and needs no newer Engine.
+/* exported mountHostControl, hostControlFor, openHostModal, hostConfirm */
+
+const hostControlRoots = new WeakMap();
+
+function marinaraHostNamespace() {
+  const host = globalThis.__MARINARA_HOST__;
+  return host?.version === 1 ? host : null;
+}
+
+/**
+ * Renders the Engine's component `name` (`__MARINARA_HOST__.components[name]`, such as "Select") with `props` into
+ * `element`, as a React root of its own. Calling it again for the same element renders the new props there. Returns a
+ * function that unmounts it, or null when the Engine has no such component (or no React), so the caller keeps its own.
+ */
+function mountHostControl(element, name, props) {
+  const host = marinaraHostNamespace();
+  const react = host?.modules?.react;
+  const reactDom = host?.modules?.["react-dom/client"];
+  const component = host?.components?.[name];
+  if (!react?.createElement || !reactDom?.createRoot || !component) return null;
+  let root = hostControlRoots.get(element);
+  if (!root) {
+    root = reactDom.createRoot(element);
+    hostControlRoots.set(element, root);
+  }
+  root.render(react.createElement(component, props));
+  return () => {
+    if (hostControlRoots.get(element) !== root) return;
+    hostControlRoots.delete(element);
+    root.unmount();
+  };
+}
+
+// Every package that ships this file defines the tag with the class of whichever loads first, so the hostRender and
+// hostUnmount properties it calls must not change.
+const HOST_CONTROL_TAG = "marinara-host-control";
+
+/**
+ * Shows the Engine's Select or Checkbox (mountHostControl) in place of `native`, a <select> or a checkbox. The native
+ * control stays in the page, hidden, and keeps the value: code goes on reading and setting its value, checked state,
+ * options and disabled state and hearing its change event, and the Engine's control follows it. A pick sets the native
+ * value and dispatches change on it. `label` names a select and titles its picker; `className` is a select's field
+ * look. Returns the element that holds both, which takes the native control's place if that is in the page, or
+ * `native` itself when the Engine has no such control (before 2.5.3).
+ */
+function hostControlFor(native, label, className) {
+  if (!customElements.get(HOST_CONTROL_TAG)) {
+    // Unmounts the control when its form is rebuilt or removed, and renders it again if the element comes back.
+    customElements.define(
+      HOST_CONTROL_TAG,
+      class extends HTMLElement {
+        connectedCallback() {
+          this.hostUnmount ??= this.hostRender?.() ?? null;
+        }
+
+        disconnectedCallback() {
+          this.hostUnmount?.();
+          this.hostUnmount = null;
+        }
+      },
+    );
+  }
+  const checkbox = native.type === "checkbox";
+  const key = checkbox ? "checked" : "value";
+  const holder = document.createElement(HOST_CONTROL_TAG);
+  // React owns everything inside its root, so the native control sits beside it.
+  const island = document.createElement("span");
+  island.style.display = "contents";
+  const pick = (next) => {
+    native[key] = next;
+    native.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  holder.hostRender = () =>
+    mountHostControl(
+      island,
+      checkbox ? "Checkbox" : "Select",
+      checkbox
+        ? { checked: native.checked, disabled: native.disabled, onChange: (event) => pick(event.target.checked) }
+        : {
+            label,
+            className,
+            value: native.value,
+            disabled: native.disabled,
+            options: Array.from(native.options, (option) => ({ value: option.value, label: option.textContent })),
+            onChange: pick,
+          },
+    );
+  holder.hostUnmount = holder.hostRender();
+  if (!holder.hostUnmount) return native;
+
+  // Code setting the value, options arriving or the field turning disabled render the Engine's control again.
+  const refresh = () => holder.hostUnmount && holder.hostRender();
+  const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(native), key);
+  Object.defineProperty(native, key, {
+    configurable: true,
+    get: () => property.get.call(native),
+    set: (next) => {
+      property.set.call(native, next);
+      refresh();
+    },
+  });
+  native.hidden = true;
+  new MutationObserver(refresh).observe(native, { attributes: true, childList: true, subtree: true });
+  if (checkbox) {
+    holder.style.display = "contents";
+  } else {
+    // The field takes the room the native select had.
+    holder.style.display = "block";
+    for (const name of ["flex", "minWidth", "marginTop"]) holder.style[name] = native.style[name];
+  }
+  native.replaceWith(holder);
+  holder.append(island, native);
+  return holder;
+}
+
+/**
+ * Opens the Engine's Modal with `props` (its `title`, `onClose`, `width` and so on) around `content`, a DOM node that
+ * stays the caller's: React renders an empty box in the Modal's body and `content` moves into it. The Modal's close
+ * button, Escape and a press outside it call `props.onClose`. Returns a function that closes it, or null when the Engine
+ * has no Modal (or no React), so the caller draws its own dialog.
+ */
+function openHostModal(props, content) {
+  const react = marinaraHostNamespace()?.modules?.react;
+  if (!react?.createElement) return null;
+  const body = react.createElement("div", {
+    ref(box) {
+      // Moving a node out and back in would drop its focus.
+      if (box && box.firstChild !== content) box.replaceChildren(content);
+    },
+  });
+  // The Modal portals itself to the page body, so its root needs no place in the page.
+  const unmount = mountHostControl(document.createElement("div"), "Modal", { ...props, open: true, children: body });
+  if (!unmount) return null;
+  return () => {
+    // Out of the page first: host controls inside `content` unmount as it leaves, not while React removes the Modal.
+    content.remove();
+    unmount();
+  };
+}
+
+/**
+ * Asks `options.message` in the Engine's confirm dialog (`services.dialogs.showConfirmDialog`, with its `title`,
+ * `confirmLabel`, `cancelLabel` and `tone` options), or in the browser's on an Engine without it. Resolves true when
+ * the user confirms.
+ */
+async function hostConfirm(options) {
+  const showConfirmDialog = marinaraHostNamespace()?.services?.dialogs?.showConfirmDialog;
+  if (typeof showConfirmDialog !== "function") return window.confirm(options.message);
+  return (await showConfirmDialog(options)) === true;
+}
+
 // ===== 00-api.js =====
 // Quartermaster — client-side fetch helpers for the package's own privileged
 // routes (server.mjs). QM is the shared namespace concatenated files use to
@@ -113,8 +270,8 @@ QM.deleteOutfit = (chatId, ownerId, outfitId) =>
 // mobileCompact/trackerRetryBusy/lockMode/toolbarButtonClass/localization --
 // no debugMode field at all, unlike whatever slot type noodle/slurp use).
 // The host does persist it to localStorage under its own Zustand store key
-// (sources/engine/packages/client/src/stores/ui.store.ts's `name:
-// "marinara-engine-ui"`), which a same-origin package script can read
+// ("marinara-engine-ui", `UI_PERSISTENCE.name` in the Engine's
+// packages/client/src/lib/ui-persistence.ts), which a same-origin package script can read
 // directly -- confirmed live to reflect the real toggle state. Read fresh at
 // request time (not cached) since the user can flip the toggle while a
 // builder modal is already open. Not a documented package API, just the
@@ -236,12 +393,12 @@ QM.generateOutfitPortrait = (chatId, ownerId, outfitId, prompt) =>
     { method: "POST", body: JSON.stringify({ prompt }) },
   );
 
-// Same-origin plain fetch straight at the Engine's own top-level route, NOT
-// qmRequest (that's scoped to /api/quartermaster/...) -- mirrors pixelforge's
-// PF.api.getJson (packages/pixelforge/src/00-prelude.js): permissions gate
-// what server.mjs itself can call, not what browser JS can fetch same-origin,
-// so this needs no package permission. Filtered client-side the same way
-// server.mjs's own resolveImageConnection filters server-side.
+// Same-origin plain fetch straight at the Engine's own top-level route
+// (/api/connections, with qmAuthHeaders), NOT qmRequest (that's scoped to
+// /api/quartermaster/...): permissions gate what server.mjs itself can call,
+// not what browser JS can fetch same-origin, so this needs no package
+// permission. Filtered client-side the same way server.mjs's own
+// resolveImageConnection filters server-side.
 QM.listImageConnections = async () => {
   const response = await fetch("/api/connections", {
     headers: { ...qmAuthHeaders("GET"), Accept: "application/json" },
@@ -829,7 +986,8 @@ function qmEnsureToastStack() {
   return qmToastStack;
 }
 
-function qmShowToast(text, color) {
+const qmPendingToasts = [];
+function qmShowToast(text, color, { avatarWarning = false } = {}) {
   if (typeof document === "undefined") return;
   const stack = qmEnsureToastStack();
   const toast = document.createElement("div");
@@ -837,24 +995,32 @@ function qmShowToast(text, color) {
   toast.style.color = color || "inherit";
   toast.textContent = text;
   stack.appendChild(toast);
-  // Next frame, so the initial (opacity:0) state actually paints before
-  // adding the visible class -- applying both on the same frame would just
-  // skip straight to the end state with no fade-in.
-  requestAnimationFrame(() => toast.classList.add("qm-toast-visible"));
-  setTimeout(() => {
-    toast.classList.remove("qm-toast-visible");
-    toast.classList.add("qm-toast-leaving");
-    setTimeout(() => toast.remove(), 220);
-  }, QM_TOAST_DURATION_MS);
+
+  // A hidden tab can suspend the frame for many turns. Keep one turn's worth
+  // (including its summary), evicting routine changes before avatar warnings.
+  qmPendingToasts.push({ toast, avatarWarning });
+  if (qmPendingToasts.length > QM_TOAST_MAX_INDIVIDUAL + 1) {
+    const oldestChange = qmPendingToasts.findIndex((entry) => !entry.avatarWarning);
+    const [expired] = qmPendingToasts.splice(Math.max(0, oldestChange), 1);
+    expired.toast.remove();
+  }
+  if (qmPendingToasts.length > 1) return;
+  requestAnimationFrame(() => {
+    for (const { toast } of qmPendingToasts.splice(0)) {
+      toast.classList.add("qm-toast-visible");
+      setTimeout(() => {
+        toast.classList.remove("qm-toast-visible");
+        toast.classList.add("qm-toast-leaving");
+        setTimeout(() => toast.remove(), 220);
+      }, QM_TOAST_DURATION_MS);
+    }
+  });
 }
 
 // Narrated, plain-sentence phrasing for a toast -- deliberately separate from
 // _buildRecentChangesList's "+ Added  Blue Hat" row style (10-dock.js), which
 // stays untouched (already shipped and tested). Reuses qmLocationLabel
-// (10-dock.js) for slot/stash names -- safe even though it's defined in a
-// later-concatenated file, since this only runs later, in response to a
-// network event, by which point every concatenated file's top-level
-// declarations already exist.
+// (above) for slot/stash names.
 function qmDescribeTrackerChangeForToast(change) {
   const lines = [];
   for (const entry of change.addedItems) {
@@ -920,9 +1086,19 @@ function qmIsLiveEditableElement(el) {
   return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
 }
 
+// The Engine's pickers and dialogs (a host Select's window or phone sheet, a
+// confirm) open on the page body, outside both views. A press, key or focus
+// inside one belongs to it, not to whatever is behind it.
+function qmInEngineLayer(node) {
+  return Boolean(node?.closest?.('[data-chat-floating-panel], [data-component="Modal"]'));
+}
+
 function qmFocusIsInsideLiveView() {
   if (typeof document === "undefined") return false;
   const active = document.activeElement;
+  // A host Select's window opened from the dock holds the focus outside it,
+  // like a native <select>'s open popup.
+  if (QM.dock?.isOpenFlag && qmInEngineLayer(active)) return true;
   if (!qmIsLiveEditableElement(active)) return false;
   const dockRoot = QM.dock && QM.dock.root;
   const panelRoot = QM.panel && QM.panel.container;
@@ -952,6 +1128,7 @@ function qmStateSnapshotForChangeDetection() {
     showArmor: QM.state.showArmor,
     showWeapons: QM.state.showWeapons,
     personaAvatarUrl: QM.state.personaAvatarUrl,
+    playerIsCharacter: QM.state.playerIsCharacter,
     replaceRealAvatarOnEquip: QM.state.replaceRealAvatarOnEquip,
     previousSnapshot: QM.state.previousSnapshot,
     lastTrackerChange: QM.state.lastTrackerChange,
@@ -1024,6 +1201,8 @@ QM.state = {
   showArmor: true,
   showWeapons: true,
   personaAvatarUrl: null,
+  // The chat plays a Characters card, whose avatar Quartermaster can't replace.
+  playerIsCharacter: false,
   replaceRealAvatarOnEquip: false,
   // Set (server-side, via reconcileTrackerOutput) right before each
   // tracker-agent turn applies its changes — non-null means "Restore
@@ -1074,6 +1253,7 @@ QM.state = {
     this.showArmor = true;
     this.showWeapons = true;
     this.personaAvatarUrl = null;
+    this.playerIsCharacter = false;
     this.replaceRealAvatarOnEquip = false;
     this.previousSnapshot = null;
     this.lastTrackerChange = null;
@@ -1138,6 +1318,7 @@ QM.state = {
         showArmor: result.showArmor !== false,
         showWeapons: result.showWeapons !== false,
         personaAvatarUrl: result.personaAvatarUrl || null,
+        playerIsCharacter: result.playerIsCharacter === true,
         replaceRealAvatarOnEquip: result.replaceRealAvatarOnEquip === true,
         previousSnapshot: result.previousSnapshot ?? null,
         lastTrackerChange: result.lastTrackerChange ?? null,
@@ -1166,6 +1347,7 @@ QM.state = {
         showArmor: this.showArmor,
         showWeapons: this.showWeapons,
         personaAvatarUrl: this.personaAvatarUrl,
+        playerIsCharacter: this.playerIsCharacter,
         replaceRealAvatarOnEquip: this.replaceRealAvatarOnEquip,
         previousSnapshot: this.previousSnapshot,
         lastTrackerChange: this.lastTrackerChange,
@@ -1244,8 +1426,20 @@ QM.state = {
       this.error = null;
       outcome = { ok: true, result };
     } catch (error) {
-      if (this.chatId !== chatId || chatToken !== this._chatToken) return;
-      this.error = error && error.message ? error.message : String(error);
+      const changedChat = this.chatId !== chatId || chatToken !== this._chatToken;
+      const message = error && error.message ? error.message : String(error);
+      // The persona update survives a chat switch or a background refresh.
+      if (error?.status === 409 && error.body?.avatarUpdated === true) {
+        qmShowToast(
+          changedChat
+            ? "An outfit edit in your previous chat changed the avatar but didn't save. Check that persona."
+            : message,
+          "inherit",
+          { avatarWarning: true },
+        );
+      }
+      if (changedChat) return;
+      this.error = message;
       outcome = { ok: false, error: this.error };
     }
     // A read already in flight must not undo this completed edit or its error.
@@ -1435,8 +1629,8 @@ QM.state = {
     return true;
   },
 
-  // ── Derived, sorted views. Every list-producing getter sorts A-Z here so
-  // no render path can accidentally show raw insertion order again. ──
+  // Derived, sorted views. Every list-producing getter sorts A-Z here so
+  // no render path can accidentally show raw insertion order again.
   // Favorited items sort first (then A-Z within each group) -- itemsByLocationCategory below
   // just buckets whatever order this produces, so the favorite-first sort flows through to the
   // tracker panel's per-stash grouping too without that consumer doing anything differently.
@@ -1484,10 +1678,6 @@ QM.state = {
     return (this.items ?? []).find((item) => item.location === `equipped:${slot}`) ?? null;
   },
 
-  itemById(itemId) {
-    return (this.items ?? []).find((item) => item.id === itemId) ?? null;
-  },
-
   sortedOutfits() {
     return qmSortByName(this.outfits ?? []);
   },
@@ -1523,15 +1713,33 @@ QM.state = {
     });
   },
 
-  // The outfit (if any) whose slots exactly match what's currently equipped
-  // AND has a portrait set — used by the portrait ring to decide whether to
-  // show that portrait instead of the persona's own avatar. Ambiguous when
-  // two saved outfits happen to have identical slots (picks the first, same
-  // tie-break outfitMatchesCurrent's server-side counterpart already accepts
-  // for the appearance-macro's "outfitDescription" mode).
+  // The one outfit shown as equipped. Several can match at once (one saved
+  // with a coat and one without, or two saved from the same items); the pick
+  // is the match covering the most slots, then the one equipped or saved by
+  // name most recently (`chosen`), then the first. Mirrors server.mjs's activeOutfit.
+  activeOutfit() {
+    let best = null;
+    let bestSize = 0;
+    for (const outfit of this.outfits ?? []) {
+      if (!this.outfitMatchesCurrent(outfit)) continue;
+      const size = Object.keys(outfit.slots ?? {}).length;
+      if (
+        !best ||
+        size > bestSize ||
+        (size === bestSize && (Number(outfit.chosen) || 0) > (Number(best.chosen) || 0))
+      ) {
+        best = outfit;
+        bestSize = size;
+      }
+    }
+    return best;
+  },
+
+  // The equipped outfit's portrait, if it has one — the portrait ring shows it
+  // in place of the persona's own avatar.
   activeOutfitPortraitUrl() {
-    const active = (this.outfits ?? []).find((outfit) => outfit.portraitFile && this.outfitMatchesCurrent(outfit));
-    return active ? QM.outfitPortraitUrl(this.chatId, QM_OWNER_ID, active.id) : null;
+    const active = this.activeOutfit();
+    return active?.portraitFile ? QM.outfitPortraitUrl(this.chatId, QM_OWNER_ID, active.id) : null;
   },
 };
 
@@ -1570,27 +1778,6 @@ QM.textNode = function textNode(text) {
   return node;
 };
 
-// Centered — the Outfits/Equipped/Bag column headings sat flush left before
-// (the default for a block element), which read as misaligned against the
-// centered portrait ring between them. In the Equipped column the heading
-// sits in a grid alongside the Unequip All button (10-dock.js), which
-// centers it via a spacer column regardless of this text-align; here it
-// matters for Outfits/Bag, where the heading is the column's sole full-width
-// child.
-QM.sectionHeading = function sectionHeading(text) {
-  const heading = document.createElement("h3");
-  heading.textContent = text;
-  Object.assign(heading.style, {
-    margin: "0 0 6px",
-    fontSize: "12px",
-    textTransform: "uppercase",
-    letterSpacing: "0.04em",
-    color: "var(--muted-foreground, currentcolor)",
-    textAlign: "center",
-  });
-  return heading;
-};
-
 QM.smallInput = function smallInput(tag) {
   const el = document.createElement(tag);
   Object.assign(el.style, {
@@ -1611,7 +1798,8 @@ QM.smallInput = function smallInput(tag) {
   // the popup at least looks native-dark or native-light instead of always
   // light. Still an approximation (real per-variable popup theming isn't
   // reliably achievable across browsers), but a matching native scheme reads
-  // far less jarring than a fixed white box in a dark app.
+  // far less jarring than a fixed white box in a dark app. A select shows
+  // natively only on an Engine without host controls (QM.hostControl).
   if (tag === "select") {
     const isDark = document.documentElement.dataset.theme !== "light";
     el.style.colorScheme = isDark ? "dark" : "light";
@@ -1688,6 +1876,85 @@ QM.defaultSlotSelect = function defaultSlotSelect(item) {
   select.value = item.defaultSlot || "";
   select.addEventListener("change", () => QM.state.updateItem(item.id, { defaultSlot: select.value || null }));
   return select;
+};
+
+// A host control renders in this element. It unmounts the control when a
+// repaint drops the element from the page (the equipped section and the
+// dialogs are rebuilt or removed wholesale), and renders it again if the
+// element comes back.
+class QmHostControlElement extends HTMLElement {
+  connectedCallback() {
+    this.qmUnmount ??= this.qmRender?.() ?? null;
+  }
+
+  disconnectedCallback() {
+    this.qmUnmount?.();
+    this.qmUnmount = null;
+  }
+}
+const QM_HOST_CONTROL_TAG = "qm-host-control";
+
+// Shows the Engine's Select or Checkbox (mountHostControl) in place of a
+// native <select> or checkbox. The native control stays in the page, hidden,
+// and keeps the value: code goes on reading and setting its value, checked
+// state, options and disabled state and hearing its change event, and the
+// host control follows it. Returns the element to insert, which is the native
+// control itself on an Engine without host controls (before 2.5.3). `label`
+// names a select and titles its picker; `className` is a select's field look
+// (QM_DOCK_STYLE in 10-dock.js).
+QM.hostControl = function hostControl(native, label, className = "qm-host-select") {
+  if (!customElements.get(QM_HOST_CONTROL_TAG)) customElements.define(QM_HOST_CONTROL_TAG, QmHostControlElement);
+  const checkbox = native.type === "checkbox";
+  const key = checkbox ? "checked" : "value";
+  const holder = document.createElement(QM_HOST_CONTROL_TAG);
+  // React owns everything inside its root, so the native control sits beside it.
+  const island = document.createElement("span");
+  island.style.display = "contents";
+  const pick = (next) => {
+    native[key] = next;
+    native.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  holder.qmRender = () =>
+    mountHostControl(
+      island,
+      checkbox ? "Checkbox" : "Select",
+      checkbox
+        ? { checked: native.checked, disabled: native.disabled, onChange: (event) => pick(event.target.checked) }
+        : {
+            label,
+            className,
+            value: native.value,
+            disabled: native.disabled,
+            options: Array.from(native.options, (option) => ({ value: option.value, label: option.textContent })),
+            onChange: pick,
+          },
+    );
+  holder.qmUnmount = holder.qmRender();
+  if (!holder.qmUnmount) return native;
+
+  // A repaint setting the value, connections loading in, or a field turning
+  // disabled render the host control again.
+  const refresh = () => holder.qmUnmount && holder.qmRender();
+  const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(native), key);
+  Object.defineProperty(native, key, {
+    configurable: true,
+    get: () => property.get.call(native),
+    set: (next) => {
+      property.set.call(native, next);
+      refresh();
+    },
+  });
+  native.hidden = true;
+  new MutationObserver(refresh).observe(native, { attributes: true, childList: true, subtree: true });
+  if (checkbox) {
+    holder.style.display = "contents";
+  } else {
+    // The field takes the room the native select had.
+    holder.style.display = "block";
+    for (const name of ["flex", "minWidth", "marginTop"]) holder.style[name] = native.style[name];
+  }
+  holder.append(island, native);
+  return holder;
 };
 
 // ===== 10-dock.js =====
@@ -1776,6 +2043,18 @@ const QM_DOCK_STYLE = `
 .qm-overflow-wrap{ position:relative; display:inline-flex; }
 .qm-overflow-menu{ display:none; }
 .qm-overflow-wrap.qm-overflow-open .qm-overflow-menu{ display:flex; }
+.qm-host-select{
+  width:100%; min-width:0; box-sizing:border-box; padding:2px 4px; font:inherit; font-size:12px; cursor:pointer;
+  background:var(--input, transparent); color:inherit;
+  border:1px solid var(--border, rgba(0,0,0,0.2)); border-radius:var(--radius, 4px);
+}
+.qm-host-select:disabled{ cursor:default; opacity:.6; }
+.qm-host-select:focus-visible{ outline:2px solid var(--ring, var(--border, currentcolor)); outline-offset:1px; }
+.qm-host-select--slot{
+  font-size:9px; border-radius:3px; background:rgba(255,255,255,0.1); color:#f2f2f2;
+  border-color:rgba(255,255,255,0.3);
+}
+.qm-host-select--slot svg{ width:9px; height:9px; }
 @media (max-width:767px){
   #qm-dock-root{
     top:var(--qm-mobile-top,0px) !important; left:0 !important; right:0 !important; bottom:0 !important;
@@ -1874,12 +2153,11 @@ function qmPortraitFrameClipPath(cut) {
 }
 
 // Hand-drawn scrollwork corner ornament, designed and iterated visually
-// (see _planning/scratch/frame-ornament-lab.html) rather than guessed blind —
-// a flat SVG line drawing at ~32px doesn't survive freehand coordinate math
-// the way the equip-slot icons didn't either. Drawn once in a canonical
-// "top-left-ish" orientation: the dense curl detail sits near local (8,8),
-// diagonally inward from local (0,0), with two tendrils sweeping out toward
-// (34,2)/(2,34). Every corner reuses this exact same path, oriented by CSS
+// rather than guessed blind — a flat SVG line drawing at ~32px doesn't
+// survive freehand coordinate math the way the equip-slot icons didn't
+// either. Drawn once in a canonical "top-left-ish" orientation: the dense
+// curl detail sits near local (8,8), diagonally inward from local (0,0),
+// with two tendrils sweeping out toward (34,2)/(2,34). Every corner reuses this exact same path, oriented by CSS
 // transform — see qmBuildPortraitCornerAccent's own comment for why it's
 // scale flips, not rotations, and why the specific corner→transform mapping
 // below isn't the "obvious" one.
@@ -1893,8 +2171,7 @@ const QM_PORTRAIT_CORNER_PATH =
 // is what keeps that dense detail pointing in toward the portrait at every
 // corner rather than rotating it around to face out toward the corner tip
 // at 2 of the 4 positions. The exact mapping (which axis for which corner)
-// was arrived at visually, not derived — see the lab file's iteration
-// history if this ever needs revisiting.
+// was arrived at visually, not derived.
 const QM_PORTRAIT_CORNER_TRANSFORMS = {
   "top left": "scale(-1, -1)",
   "top right": "scaleY(-1)",
@@ -1933,11 +2210,11 @@ function qmBuildPortraitCornerAccent(corner, sizePx) {
   return svg;
 }
 
-// Same clamp the lab settled on (20-30px), driven off the portrait's own max
-// width at the current Thumbnail Size — there's no single fixed "frame
-// width" to size off of the way the lab's test harness had, since the real
-// portrait's rendered width varies with its own aspect ratio; the max-width
-// QM_PORTRAIT_SCALE already computes is the closest stand-in.
+// Clamped to 20-30px, driven off the portrait's own max width at the current
+// Thumbnail Size — there's no single fixed "frame width" to size off of,
+// since the real portrait's rendered width varies with its own aspect
+// ratio; the max-width QM_PORTRAIT_SCALE already computes is the closest
+// stand-in.
 function qmPortraitCornerSize(portraitScale) {
   return qmClampWindowValue(Math.round(160 * portraitScale) * 0.16, 20, 30);
 }
@@ -1960,23 +2237,11 @@ const QM_ITEM_CARD_FRAME_STYLE = {
   boxSizing: "border-box",
 };
 
-// Same technique as QM_ITEM_CARD_FRAME_STYLE, but outlined in the Add
-// button's own success color instead of the theme accent — a visually
-// distinct "this is the create-new form, not one more item" cue, without
-// needing a different shape or extra ornamentation to say it.
 // A hidden item/outfit's card: a dimmed dashed border with no glow, so it
 // reads as set aside even when shown outside the Hidden tab.
 const QM_HIDDEN_CARD_FRAME_STYLE = {
   border: "1px dashed color-mix(in srgb, var(--muted-foreground, #888) 70%, transparent)",
   boxShadow: "none",
-};
-
-const QM_ADD_ITEM_FRAME_STYLE = {
-  border: `1px solid ${QM_COLOR_SUCCESS}`,
-  borderRadius: "var(--radius, 4px)",
-  padding: "5px 7px",
-  boxShadow: `0 0 6px color-mix(in srgb, ${QM_COLOR_SUCCESS} 25%, transparent)`,
-  boxSizing: "border-box",
 };
 
 // An item/outfit card's description preview scrolls within a fixed cap
@@ -2030,6 +2295,33 @@ function qmBuildCardBadge(text, color) {
     whiteSpace: "nowrap",
   });
   return badge;
+}
+
+// A card's name on a row of its own, under the buttons: up to two lines, the
+// full name on hover, and a click or tap shows all of it (and again folds it).
+function qmBuildCardName(text) {
+  const name = document.createElement("div");
+  name.textContent = text;
+  name.title = text;
+  const folded = { display: "-webkit-box", webkitLineClamp: "2", webkitBoxOrient: "vertical", overflow: "hidden" };
+  Object.assign(name.style, { fontWeight: "600", wordBreak: "break-word", cursor: "pointer", ...folded });
+  // A toggle for the keyboard too: focusable, says whether it's unfolded, Enter or Space unfolds it.
+  name.setAttribute("role", "button");
+  name.tabIndex = 0;
+  name.setAttribute("aria-expanded", "false");
+  let open = false;
+  const toggle = () => {
+    open = !open;
+    name.setAttribute("aria-expanded", String(open));
+    Object.assign(name.style, open ? { display: "block", overflow: "visible" } : folded);
+  };
+  name.addEventListener("click", toggle);
+  name.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    toggle();
+  });
+  return name;
 }
 
 function qmBuildCardCornerDot(corner) {
@@ -2318,7 +2610,6 @@ QM.dock = {
   pendingSection: null,
   pendingList: null,
   _pendingLabel: null,
-  recentUpdateContainer: null,
   recentUpdateChevron: null,
   recentUpdateCountBadge: null,
   equippedContainer: null,
@@ -2358,13 +2649,7 @@ QM.dock = {
   wardrobeBuilderBackdrop: null,
   imageGenBackdrop: null,
   addItemBackdrop: null,
-  _itemEditorEscapeHandler: null,
   _itemEditorUnsubscribe: null,
-  _outfitEditorEscapeHandler: null,
-  _saveOutfitEscapeHandler: null,
-  _wardrobeEscapeHandler: null,
-  _imageGenEscapeHandler: null,
-  _addItemEscapeHandler: null,
   bagSearchQuery: "",
   bagSearchMode: "name",
   bagSearchInput: null,
@@ -2437,7 +2722,6 @@ QM.dock = {
     this.outfitSearchInput = null;
     this.sectionHeaders = null;
     this.sectionBodies = null;
-    this.recentUpdateContainer = null;
     this.recentUpdateChevron = null;
     this.recentUpdateCountBadge = null;
   },
@@ -2467,6 +2751,7 @@ QM.dock = {
     }
     QM.state.ensureLoaded();
     this._paint();
+    this._resumeWardrobe();
   },
 
   close() {
@@ -2818,13 +3103,15 @@ QM.dock = {
       // inside, but this also covers a resize handle drag that ends outside
       // the dock's own bounds), and the toolbar launch button itself — its
       // own click handler already toggles, so also closing here would
-      // close-then-immediately-reopen instead of just toggling once.
+      // close-then-immediately-reopen instead of just toggling once. A press
+      // in an Engine picker or confirm opened from the dock doesn't close it
+      // either (qmInEngineLayer).
       document.addEventListener(
         "pointerdown",
         (event) => {
           if (!this.isOpenFlag || this._interaction || !this.root) return;
           const target = event.target instanceof Element ? event.target : null;
-          if (!target || this.root.contains(target) || target.closest(".qm-launch")) return;
+          if (!target || this.root.contains(target) || target.closest(".qm-launch") || qmInEngineLayer(target)) return;
           this.close();
         },
         true,
@@ -2972,6 +3259,13 @@ QM.dock = {
     this.armorToggle.checked = QM.state.showArmor;
     this.weaponsToggle.checked = QM.state.showWeapons;
     this.replaceRealAvatarToggle.checked = QM.state.replaceRealAvatarOnEquip;
+    // A played Characters card's avatar can't be replaced, so the setting can't be
+    // turned on there; one already on can still be turned off.
+    const avatarLocked = QM.state.playerIsCharacter && !QM.state.replaceRealAvatarOnEquip;
+    this.replaceRealAvatarToggle.disabled = avatarLocked;
+    this.replaceRealAvatarToggle.title = QM.state.playerIsCharacter
+      ? "This chat plays a character card. Only a persona's avatar can be replaced."
+      : "";
     for (const [key, control] of Object.entries(this.hiddenSettingControls)) {
       if (control.type === "checkbox") control.checked = QM.state[key];
       else control.value = QM.state[key];
@@ -3071,7 +3365,7 @@ QM.dock = {
         "Hidden items only count while worn.",
     );
 
-    row.append(label, select, tooltip);
+    row.append(label, QM.hostControl(select, "Feed appearance"), tooltip);
 
     wrapper.append(row);
     return wrapper;
@@ -3081,9 +3375,9 @@ QM.dock = {
   // itself uses (a purely local, per-chat preference -- never an Engine-wide
   // default, see server.mjs's own comment), and the two editable prompt
   // templates. The connection list is fetched client-side straight from the
-  // Engine's own /api/connections (QM.listImageConnections, mirrors
-  // pixelforge's PF.api.getJson) since no package permission gates what
-  // browser JS can fetch same-origin.
+  // Engine's own /api/connections (QM.listImageConnections, a plain fetch
+  // with qmAuthHeaders) since no package permission gates what browser JS
+  // can fetch same-origin.
   _buildImageGenerationSettingsRow() {
     const wrapper = document.createElement("div");
     Object.assign(wrapper.style, { fontSize: "12px", display: "flex", flexDirection: "column", gap: "8px" });
@@ -3102,7 +3396,7 @@ QM.dock = {
     connectionSelect.appendChild(defaultOption);
     connectionSelect.addEventListener("change", () => QM.state.updateImageConnectionId(connectionSelect.value));
     this.imageConnectionSelect = connectionSelect;
-    connectionRow.append(connectionLabel, connectionSelect);
+    connectionRow.append(connectionLabel, QM.hostControl(connectionSelect, "Image connection"));
 
     const connectionNote = document.createElement("p");
     Object.assign(connectionNote.style, {
@@ -3402,7 +3696,7 @@ QM.dock = {
   // reveal, unlike the info tooltip) since this holds real actions,
   // including a destructive one -- hovering shouldn't be enough to expose
   // them. Each action's own onClick is responsible for any confirmation it
-  // needs (Delete already confirms via window.confirm).
+  // needs (Delete already confirms through _confirmDelete).
   _buildCardOverflowMenu(actions) {
     const wrapper = document.createElement("span");
     wrapper.className = "qm-overflow-wrap";
@@ -3562,9 +3856,8 @@ QM.dock = {
       fileInput.value = "";
       if (!file) return;
       const hasExistingData = (QM.state.items ?? []).length > 0 || (QM.state.outfits ?? []).length > 0;
-      if (hasExistingData && !window.confirm("Importing replaces this chat's current items and outfits. Continue?")) {
-        return;
-      }
+      const message = "Importing replaces this chat's current items and outfits. Continue?";
+      if (hasExistingData && !(await hostConfirm({ message }))) return;
       let payload;
       try {
         payload = JSON.parse(await file.text());
@@ -3639,9 +3932,8 @@ QM.dock = {
     });
     restoreButton.disabled = !QM.state.previousSnapshot;
     restoreButton.addEventListener("click", async () => {
-      if (!window.confirm("Replace the current items and outfits with the state from before the last agent update?")) {
-        return;
-      }
+      const message = "Replace the current items and outfits with the state from before the last agent update?";
+      if (!(await hostConfirm({ message }))) return;
       restoreButton.disabled = true;
       await QM.state.restoreInventory();
     });
@@ -3920,7 +4212,7 @@ QM.dock = {
       checkbox.addEventListener("change", () => onChange(checkbox.checked));
       const text = document.createElement("span");
       text.textContent = labelText;
-      checkboxLabel.append(checkbox, text);
+      checkboxLabel.append(QM.hostControl(checkbox), text);
       return { label: checkboxLabel, checkbox };
     };
 
@@ -3976,7 +4268,7 @@ QM.dock = {
     checkbox.addEventListener("change", () => onChange(checkbox.checked));
     const text = document.createElement("span");
     text.textContent = labelText;
-    checkboxLabel.append(checkbox, text);
+    checkboxLabel.append(QM.hostControl(checkbox), text);
 
     row.append(checkboxLabel, this._buildInfoTooltip(help));
     return { row, checkbox };
@@ -4012,7 +4304,7 @@ QM.dock = {
     controls.hiddenItemAccess = accessSelect;
     accessRow.append(
       accessLabel,
-      accessSelect,
+      QM.hostControl(accessSelect, "Hidden item access"),
       this._buildInfoTooltip(
         "What the agent may do to a hidden item while Ask before is off (while it's on, every change " +
           "waits for you and this only presets its Show box):\n\n" +
@@ -4210,8 +4502,8 @@ QM.dock = {
     // position:absolute falls back to its intrinsic size (an SVG's default
     // is literally 300x150, the same classic default <canvas> has) rather
     // than actually stretching to the containing block the way an ordinary
-    // div would. Confirmed live in _planning/scratch/connector-lines-lab.html
-    // — inset: 0 alone silently clipped every line past the first ~150px.
+    // div would. Confirmed live: inset: 0 alone silently clipped every line
+    // past the first ~150px.
     Object.assign(connectorSvg.style, {
       position: "absolute",
       inset: "0",
@@ -4477,13 +4769,12 @@ QM.dock = {
     svg.setAttribute("width", String(containerRect.width));
     svg.setAttribute("height", String(containerRect.height));
     // Load-bearing, not redundant with the width/height attributes above —
-    // confirmed live in _planning/scratch/connector-lines-zoom-test.html:
-    // without an explicit viewBox, this svg's internal coordinate mapping
-    // becomes unreliable specifically under the dock's own UI Size zoom
-    // (S/L, not M) — the width/height attributes alone aren't enough to pin
-    // "1 user unit = 1 real pixel" once an ancestor's CSS zoom is anything
-    // other than 1. A viewBox matching the same dimensions forces that
-    // mapping explicitly, which fixed it at both zoom factors tested.
+    // confirmed live: without an explicit viewBox, this svg's internal
+    // coordinate mapping becomes unreliable specifically under the dock's own
+    // UI Size zoom (S/L, not M) — the width/height attributes alone aren't
+    // enough to pin "1 user unit = 1 real pixel" once an ancestor's CSS zoom
+    // is anything other than 1. A viewBox matching the same dimensions forces
+    // that mapping explicitly, which fixed it at both zoom factors tested.
     svg.setAttribute("viewBox", `0 0 ${containerRect.width} ${containerRect.height}`);
     svg.replaceChildren();
 
@@ -4661,8 +4952,8 @@ QM.dock = {
       background: "rgba(15, 15, 18, 0.72)",
     });
 
-    // Fills imageArea the same way a real equipped-item photo does (both
-    // qmDrawConnector's img and this share the same box), not a small
+    // Fills imageArea the same way a real equipped-item photo does (the
+    // equipped item's <img> below and this share the same box), not a small
     // centered icon with margin around it — the bundled slot artwork is a
     // real illustrated image now, not a plain glyph, so it should read the
     // same way a real item photo would rather than looking noticeably
@@ -4810,7 +5101,6 @@ QM.dock = {
       const bagItems = QM.state.bagItems();
       const select = document.createElement("select");
       select.disabled = bagItems.length === 0;
-      select.addEventListener("click", (event) => event.stopPropagation()); // don't toggle selection off under the open dropdown
       Object.assign(select.style, {
         width: "100%",
         marginTop: "2px",
@@ -4839,7 +5129,14 @@ QM.dock = {
           this.selectedSlot = null;
         }
       });
-      box.appendChild(select);
+      const field = QM.hostControl(
+        select,
+        `Equip ${QM_OVERLAY_SLOT_LABELS[slot]}`,
+        "qm-host-select qm-host-select--slot",
+      );
+      // Don't toggle selection off under the open dropdown.
+      field.addEventListener("click", (event) => event.stopPropagation());
+      box.appendChild(field);
     }
 
     return box;
@@ -5013,10 +5310,9 @@ QM.dock = {
         color: QM_COLOR_DANGER_FG,
         border: "none",
       });
-      removeButton.addEventListener("click", () => {
-        if (window.confirm("Remove this outfit's portrait? This can't be undone.")) {
-          QM.state.deleteOutfitPortrait(outfit.id);
-        }
+      removeButton.addEventListener("click", async () => {
+        const message = "Remove this outfit's portrait? This can't be undone.";
+        if (await hostConfirm({ message, tone: "destructive" })) QM.state.deleteOutfitPortrait(outfit.id);
       });
       wrapper.appendChild(removeButton);
     }
@@ -5345,12 +5641,12 @@ QM.dock = {
   // Edit and Equip instead, since it acts on live equip state rather than
   // editing a stored field. Delete stays directly on the card like it does
   // on an item card. The currently-equipped outfit
-  // (QM.state.outfitMatchesCurrent) gets a success-colored border/glow
+  // (QM.state.activeOutfit) gets a success-colored border/glow
   // instead of the theme accent, echoing the Add Item form's own "borrow a
   // semantic color instead of a new shape" approach to standing out from
   // its neighbors.
   _buildOutfitRow(outfit) {
-    const equipped = QM.state.outfitMatchesCurrent(outfit);
+    const equipped = QM.state.activeOutfit() === outfit;
     const hidden = outfit.hidden === true;
     const thumbnailPx = QM_THUMBNAIL_SIZES[this.thumbnailSize];
     const row = document.createElement("li");
@@ -5386,27 +5682,19 @@ QM.dock = {
 
     const nameLine = document.createElement("div");
     Object.assign(nameLine.style, { display: "flex", alignItems: "center", gap: "6px" });
-    const nameLabel = document.createElement("span");
-    nameLabel.textContent = outfit.name;
-    Object.assign(nameLabel.style, {
-      flex: "1",
-      minWidth: "0",
-      fontWeight: "600",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    });
-    nameLine.appendChild(nameLabel);
+    const nameLabel = qmBuildCardName(outfit.name);
+    const nameSpacer = document.createElement("span");
+    nameSpacer.style.flex = "1";
+    nameLine.appendChild(nameSpacer);
     if (hidden) {
       nameLabel.style.color = "var(--muted-foreground, currentcolor)";
       nameLine.appendChild(qmBuildCardBadge("Hidden", "var(--muted-foreground, currentcolor)"));
     }
     if (equipped) nameLine.appendChild(qmBuildCardBadge("Equipped", QM_COLOR_SUCCESS));
 
-    // [Name] [Hidden?] [Equipped?] [⋯] [Equip] -- Hide/Edit/Update/Delete
-    // collapsed into the overflow menu, Equip promoted up here so the
-    // description below (no more actionColumn beside it) gets the full card
-    // width.
+    // [Hidden?] [Equipped?] [⋯] [Equip], then the name on its own row so a
+    // long one isn't cut short by the buttons. Hide/Edit/Update/Delete are in
+    // the overflow menu.
     const deleteOutfit = () => this._confirmDelete(outfit.name, () => QM.state.deleteOutfit(outfit.id));
     const overflowMenu = this._buildCardOverflowMenu([
       {
@@ -5446,7 +5734,7 @@ QM.dock = {
     });
     descriptionRow.appendChild(descriptionPreview);
 
-    detailsColumn.append(nameLine, descriptionRow);
+    detailsColumn.append(nameLine, nameLabel, descriptionRow);
     row.append(portraitControl, detailsColumn);
     return row;
   },
@@ -5454,10 +5742,10 @@ QM.dock = {
   // Lives inside the Add Item modal (_openAddItemModal) now, not inline in
   // the Bag column — the modal's own panel already carries the success-
   // colored frame (matching _openSaveOutfitModal's), so this form doesn't
-  // need QM_ADD_ITEM_FRAME_STYLE of its own any more. No image control —
-  // there's no item id yet to attach an uploaded image to until after
-  // creation. `onAdded` fires after a successful add, once fields are
-  // reset — the modal uses it to close itself.
+  // need a frame of its own. No image control — there's no item id yet to
+  // attach an uploaded image to until after creation. `onAdded` fires after
+  // a successful add, once fields are reset — the modal uses it to close
+  // itself.
   _buildAddItemForm(onAdded) {
     const form = document.createElement("form");
     Object.assign(form.style, {
@@ -5516,7 +5804,7 @@ QM.dock = {
     storedInput.placeholder = "bag";
     storedInput.style.flex = "1";
 
-    slotLine.append(slotSelect, storedLabel, storedInput);
+    slotLine.append(QM.hostControl(slotSelect, "Default slot"), storedLabel, storedInput);
 
     const descriptionInput = QM.smallInput("input");
     descriptionInput.type = "text";
@@ -5661,14 +5949,14 @@ QM.dock = {
     }
   },
 
-  // A bordered, clickable header (replacing the old plain QM.sectionHeading
-  // for these three columns specifically) that both shows a live count and
-  // toggles that column's body collapsed/expanded — the two things the
-  // request asked for landed on the same element rather than two separate
-  // ones, since a header that already has to repaint its count every frame
-  // is the natural place to also reflect collapsed state. `bodyEl` is
-  // whatever sits below the header for that column; hiding/showing it is
-  // the entire collapse mechanism, no separate wrapper needed.
+  // A bordered, clickable header for these three columns that both shows a
+  // live count and toggles that column's body collapsed/expanded — the two
+  // things the request asked for landed on the same element rather than two
+  // separate ones, since a header that already has to repaint its count
+  // every frame is the natural place to also reflect collapsed state.
+  // `bodyEl` is whatever sits below the header for that column;
+  // hiding/showing it is the entire collapse mechanism, no separate wrapper
+  // needed.
   _buildSectionHeader(columnKey, baseLabel, bodyEl, columnEl) {
     this.sectionBodies = this.sectionBodies || {};
     this.sectionBodies[columnKey] = bodyEl;
@@ -5882,7 +6170,7 @@ QM.dock = {
   // moved). Only quantity stays directly on the card, per the request: it's
   // the one field someone adjusts constantly during play (used a charge,
   // picked up another), while the rest are set-once-and-rarely-touched.
-  // Layout: [name ... qty] [⋯] [Equip] / slot+stored (only when either
+  // Layout: [★ ... qty] [⋯] [Equip] / name / slot+stored (only when either
   // carries real info, see below) / description, full width.
   _buildItemRow(item) {
     const thumbnailPx = QM_THUMBNAIL_SIZES[this.thumbnailSize];
@@ -5914,16 +6202,9 @@ QM.dock = {
 
     const nameLine = document.createElement("div");
     Object.assign(nameLine.style, { display: "flex", alignItems: "center", gap: "6px" });
-    const nameLabel = document.createElement("span");
-    nameLabel.textContent = item.name;
-    Object.assign(nameLabel.style, {
-      flex: "1",
-      minWidth: "0",
-      fontWeight: "600",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    });
+    const nameLabel = qmBuildCardName(item.name);
+    const nameSpacer = document.createElement("span");
+    nameSpacer.style.flex = "1";
 
     // Same up/down adjustment as before (a plain number input's native
     // spinner) — the one field that stays directly editable on the card.
@@ -5950,7 +6231,7 @@ QM.dock = {
     favoriteButton.title = item.favorite ? "Remove from favorites" : "Add to favorites";
     favoriteButton.addEventListener("click", () => QM.state.updateItem(item.id, { favorite: !item.favorite }));
 
-    nameLine.append(favoriteButton, nameLabel);
+    nameLine.append(favoriteButton, nameSpacer);
     if (hidden) {
       nameLabel.style.color = "var(--muted-foreground, currentcolor)";
       nameLine.appendChild(qmBuildCardBadge("Hidden", "var(--muted-foreground, currentcolor)"));
@@ -5987,7 +6268,7 @@ QM.dock = {
     // noise, so that row is entirely omitted for them; detailsColumn's
     // justify-content:space-between then hands the reclaimed height to the
     // description below instead.
-    const detailRows = [nameLine];
+    const detailRows = [nameLine, nameLabel];
     const storedText = item.location.startsWith("stored:") ? item.location.slice("stored:".length) : null;
     if (item.defaultSlot || storedText) {
       const slotLine = document.createElement("div");
@@ -6050,8 +6331,8 @@ QM.dock = {
     return row;
   },
 
-  _confirmDelete(name, run) {
-    if (window.confirm(`Delete "${name}"? This can't be undone.`)) run();
+  async _confirmDelete(name, run) {
+    if (await hostConfirm({ message: `Delete "${name}"? This can't be undone.`, tone: "destructive" })) run();
   },
 
   // The card's own Delete shortcut when Settings → Display → Quick delete is
@@ -6073,41 +6354,31 @@ QM.dock = {
     return button;
   },
 
-  // Shared by all three modals below (item editor, outfit editor,
-  // save-outfit) so Escape closes whichever one is open, matching the
-  // backdrop-click-to-close affordance they already had. Listens on
-  // `document` rather than the backdrop itself since the backdrop is never
-  // focused (only its children are interactive) — a `keydown` on the
-  // backdrop element would never fire. Each open function stores the
-  // returned handler under its own property and the matching close function
-  // removes that exact listener, so closing one modal never accidentally
-  // strips Escape handling from a different one that might still be open.
-  _bindEscapeClose(closeFn) {
-    const handler = (event) => {
-      if (event.key === "Escape") closeFn();
-    };
-    document.addEventListener("keydown", handler);
-    return handler;
-  },
+  // The shell of every dialog over the dock: the two editors, Save Current
+  // Outfit and Add Item below, Build Wardrobe (11-wardrobe.js) and the image
+  // dialog (12-image-gen.js). On an Engine with a Modal (2.5.1 and later) it
+  // is that Modal, `width` being its width class (openHostModal). Otherwise
+  // it is the dock's own: a dimmed backdrop over the dock, mounted in
+  // `this.root` so it goes when the dock does, around a panel `panelWidth`
+  // wide with a `border` frame. Either way its close button, Escape and a
+  // press outside it call `onClose`, and that press never closes the dock
+  // (the dock's own backdrop is inside the dock; qmInEngineLayer covers the
+  // Modal). The dock's own listens for Escape on `document`, since its
+  // backdrop is never focused, and Escape in an Engine picker or confirm on
+  // top closes only that. Returns what to remove() it with.
+  _openDialog({ title, children, onClose, width, panelWidth, border = "var(--border, rgba(128,128,128,0.3))" }) {
+    const content = document.createElement("div");
+    Object.assign(content.style, {
+      display: "flex",
+      flexDirection: "column",
+      gap: "8px",
+      fontFamily: "system-ui, sans-serif",
+      fontSize: "13px",
+    });
+    content.append(...children);
+    const closeModal = openHostModal({ title, onClose, width }, content);
+    if (closeModal) return { remove: closeModal };
 
-  _unbindEscapeClose(handler) {
-    if (handler) document.removeEventListener("keydown", handler);
-  },
-
-  // Every field that used to be inline-editable directly on the card
-  // (name, description, stored-at, default slot) except quantity now lives
-  // here instead — opened via the card's own [Edit] button. Each field
-  // still auto-applies on change/blur exactly like it did on the card
-  // (QM.defaultSlotSelect and QM.descriptionTextarea already wire their own
-  // onChange straight to QM.state.updateItem), so this is a relocation of
-  // existing controls into a focused view, not a new save/cancel flow — no
-  // "Save" button, just a close affordance once you're done. First modal
-  // this package has needed; mounted as a child of `this.root` (not
-  // document.body) so it's naturally removed if the dock itself closes, and
-  // a backdrop click only closes the editor, never the whole dock, since it
-  // never reaches the dock's own document-level outside-click listener.
-  _openItemEditor(item) {
-    this._closeItemEditor();
     const backdrop = document.createElement("div");
     Object.assign(backdrop.style, {
       position: "absolute",
@@ -6121,16 +6392,16 @@ QM.dock = {
       zIndex: "30",
     });
     backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeItemEditor();
+      if (event.target === backdrop) onClose();
     });
 
     const panel = document.createElement("div");
     Object.assign(panel.style, {
       background: "var(--card, #1c1c1c)",
-      border: "1px solid var(--border, rgba(128,128,128,0.3))",
+      border: `1px solid ${border}`,
       borderRadius: "var(--radius, 6px)",
       padding: "12px",
-      width: "min(280px, 100%)",
+      width: `min(${panelWidth}, 100%)`,
       maxHeight: "100%",
       overflowY: "auto",
       boxSizing: "border-box",
@@ -6143,14 +6414,39 @@ QM.dock = {
 
     const header = document.createElement("div");
     Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Edit Item";
-    title.style.fontSize = "13px";
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    heading.style.fontSize = "13px";
     const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
     closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeItemEditor());
-    header.append(title, closeButton);
+    closeButton.addEventListener("click", onClose);
+    header.append(heading, closeButton);
 
+    panel.append(header, ...children);
+    backdrop.appendChild(panel);
+    (this.root || this.body).appendChild(backdrop);
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && !qmInEngineLayer(event.target)) onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return {
+      remove() {
+        backdrop.remove();
+        document.removeEventListener("keydown", onKeyDown);
+      },
+    };
+  },
+
+  // Every field that used to be inline-editable directly on the card
+  // (name, description, stored-at, default slot) except quantity now lives
+  // here instead — opened via the card's own [Edit] button. Each field
+  // still auto-applies on change/blur exactly like it did on the card
+  // (QM.defaultSlotSelect and QM.descriptionTextarea already wire their own
+  // onChange straight to QM.state.updateItem), so this is a relocation of
+  // existing controls into a focused view, not a new save/cancel flow — no
+  // "Save" button, just a close affordance once you're done (_openDialog).
+  _openItemEditor(item) {
+    this._closeItemEditor();
     // `item` is the snapshot this editor opened with; the image parts follow
     // the live item, so an upload, Unlink, delete or rename shows straight away.
     const liveItem = () => QM.state.items?.find((candidate) => candidate.id === item.id) ?? item;
@@ -6278,21 +6574,22 @@ QM.dock = {
     paintLock();
     lockLine.append(lockButton, lockHint);
 
-    panel.append(
-      header,
-      imageRow,
-      removeChoice,
-      nameInput,
-      imageFileLine,
-      slotSelect,
-      storedLine,
-      lockLine,
-      description,
-    );
-    backdrop.appendChild(panel);
-    this.itemEditorBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._itemEditorEscapeHandler = this._bindEscapeClose(() => this._closeItemEditor());
+    this.itemEditorBackdrop = this._openDialog({
+      title: "Edit Item",
+      width: "max-w-xs",
+      panelWidth: "280px",
+      onClose: () => this._closeItemEditor(),
+      children: [
+        imageRow,
+        removeChoice,
+        nameInput,
+        imageFileLine,
+        QM.hostControl(slotSelect, "Default slot"),
+        storedLine,
+        lockLine,
+        description,
+      ],
+    });
   },
 
   _closeItemEditor() {
@@ -6300,64 +6597,19 @@ QM.dock = {
     this._itemEditorUnsubscribe = null;
     this.itemEditorBackdrop?.remove();
     this.itemEditorBackdrop = null;
-    this._unbindEscapeClose(this._itemEditorEscapeHandler);
-    this._itemEditorEscapeHandler = null;
   },
 
-  // Backdrop/panel structure identical to _openItemEditor (see that method's
-  // own comment) — this one holds what used to be the outfit card's own
-  // inline fields (name, description, portrait); the "Update" resnapshot
-  // action lives directly on the card instead (between Edit and Equip),
-  // since it acts on the currently-equipped state rather than editing a
-  // field, so it doesn't belong behind this modal like the others. Every
+  // The same shell as _openItemEditor (_openDialog) — this one holds what
+  // used to be the outfit card's own inline fields (name, description,
+  // portrait); the "Update" resnapshot action lives directly on the card
+  // instead (between Edit and Equip), since it acts on the currently-equipped
+  // state rather than editing a field, so it doesn't belong behind this
+  // modal like the others. Every
   // field still auto-applies on change/blur; no Save button here either,
   // since nothing in this modal is a pending edit the way a brand-new
   // outfit's fields are in _openSaveOutfitModal.
   _openOutfitEditor(outfit) {
     this._closeOutfitEditor();
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
-    });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeOutfitEditor();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: "1px solid var(--border, rgba(128,128,128,0.3))",
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(280px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Edit Outfit";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeOutfitEditor());
-    header.append(title, closeButton);
-
     const imageRow = document.createElement("div");
     Object.assign(imageRow.style, { display: "flex", justifyContent: "center" });
     imageRow.appendChild(this._buildOutfitPortraitControl(outfit, 96));
@@ -6379,18 +6631,18 @@ QM.dock = {
     );
     description.rows = 4;
 
-    panel.append(header, imageRow, nameInput, description);
-    backdrop.appendChild(panel);
-    this.outfitEditorBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._outfitEditorEscapeHandler = this._bindEscapeClose(() => this._closeOutfitEditor());
+    this.outfitEditorBackdrop = this._openDialog({
+      title: "Edit Outfit",
+      width: "max-w-xs",
+      panelWidth: "280px",
+      onClose: () => this._closeOutfitEditor(),
+      children: [imageRow, nameInput, description],
+    });
   },
 
   _closeOutfitEditor() {
     this.outfitEditorBackdrop?.remove();
     this.outfitEditorBackdrop = null;
-    this._unbindEscapeClose(this._outfitEditorEscapeHandler);
-    this._outfitEditorEscapeHandler = null;
   },
 
   // Unlike the editors above, this one really is a pending-edit form with a
@@ -6405,49 +6657,6 @@ QM.dock = {
   // existing outfit's portrait.
   _openSaveOutfitModal() {
     this._closeSaveOutfitModal();
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
-    });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeSaveOutfitModal();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: `1px solid ${QM_COLOR_SUCCESS}`,
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(280px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Save Current Outfit";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeSaveOutfitModal());
-    header.append(title, closeButton);
-
     let stagedImageDataUrl = null;
     const imageRow = document.createElement("div");
     Object.assign(imageRow.style, { display: "flex", justifyContent: "center" });
@@ -6522,7 +6731,7 @@ QM.dock = {
       const chatId = QM.state.chatId;
       const existingIds = new Set((QM.state.outfits ?? []).map((outfit) => outfit.id));
       const outcome = await QM.state.createOutfit({ name, description: descriptionInput.value });
-      if (!outcome?.ok || chatId !== QM.state.chatId || this.saveOutfitBackdrop !== backdrop) {
+      if (!outcome?.ok || chatId !== QM.state.chatId || this.saveOutfitBackdrop !== dialog) {
         saveButton.disabled = false;
         return;
       }
@@ -6531,89 +6740,47 @@ QM.dock = {
         await QM.state.uploadOutfitPortrait(created.id, stagedImageDataUrl);
       }
       saveButton.disabled = false;
-      if (chatId !== QM.state.chatId || this.saveOutfitBackdrop !== backdrop) return;
+      if (chatId !== QM.state.chatId || this.saveOutfitBackdrop !== dialog) return;
       this._closeSaveOutfitModal();
     });
 
-    panel.append(header, imageRow, nameInput, descriptionInput, saveButton);
-    backdrop.appendChild(panel);
-    this.saveOutfitBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._saveOutfitEscapeHandler = this._bindEscapeClose(() => this._closeSaveOutfitModal());
+    const dialog = this._openDialog({
+      title: "Save Current Outfit",
+      width: "max-w-xs",
+      panelWidth: "280px",
+      border: QM_COLOR_SUCCESS,
+      onClose: () => this._closeSaveOutfitModal(),
+      children: [imageRow, nameInput, descriptionInput, saveButton],
+    });
+    this.saveOutfitBackdrop = dialog;
   },
 
   _closeSaveOutfitModal() {
     this.saveOutfitBackdrop?.remove();
     this.saveOutfitBackdrop = null;
-    this._unbindEscapeClose(this._saveOutfitEscapeHandler);
-    this._saveOutfitEscapeHandler = null;
   },
 
   // A modal rather than the old inline collapse/expand toggle: a toggle
   // button has the awkward property that a second click could mean either
   // "collapse this" or "submit," which is exactly the ambiguity a modal
-  // avoids. Same shell as _openSaveOutfitModal (backdrop/panel/Escape
-  // pattern); the form itself is _buildAddItemForm's, unchanged internally,
-  // just rebuilt fresh each open so it always starts blank.
+  // avoids. Same shell as _openSaveOutfitModal (_openDialog); the form
+  // itself is _buildAddItemForm's, unchanged internally, just rebuilt fresh
+  // each open so it always starts blank.
   _openAddItemModal() {
     this._closeAddItemModal();
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
+    this.addItemBackdrop = this._openDialog({
+      title: "Add Item",
+      width: "max-w-sm",
+      panelWidth: "320px",
+      border: QM_COLOR_SUCCESS,
+      onClose: () => this._closeAddItemModal(),
+      children: [this._buildAddItemForm(() => this._closeAddItemModal())],
     });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeAddItemModal();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: `1px solid ${QM_COLOR_SUCCESS}`,
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(320px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Add Item";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeAddItemModal());
-    header.append(title, closeButton);
-
-    const form = this._buildAddItemForm(() => this._closeAddItemModal());
-
-    panel.append(header, form);
-    backdrop.appendChild(panel);
-    this.addItemBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._addItemEscapeHandler = this._bindEscapeClose(() => this._closeAddItemModal());
   },
 
   _closeAddItemModal() {
     this.addItemBackdrop?.remove();
     this.addItemBackdrop = null;
-    this._unbindEscapeClose(this._addItemEscapeHandler);
-    this._addItemEscapeHandler = null;
   },
 };
 
@@ -6645,83 +6812,73 @@ const QM_WARDROBE_ERROR_MESSAGES = {
 Object.assign(QM.dock, {
   _wardrobeDirection: "",
   _wardrobeIncludePersonaContext: true,
-  _wardrobeViewState: "form", // "form" | "loading" | "preview" | "hidden" | "error"
-  _wardrobeProposal: null,
-  // Hidden items the proposal would use (server.mjs's wardrobeHiddenMatches)
-  // and what the user picked for each: { [itemId]: { action, show } }.
-  _wardrobeHiddenMatches: [],
-  _wardrobeHiddenChoices: {},
-  _wardrobeError: null,
-  _wardrobeSummary: null,
+  // The run the window shows, or null for the form. A run is one request and
+  // its reply: { sheet, viewState ("loading" | "preview" | "hidden" |
+  // "error"), proposal, hiddenMatches (server.mjs's wardrobeHiddenMatches),
+  // hiddenChoices ({ [itemId]: { action, show } }), show (the asking chat's
+  // starting Show), error, summary, confirming }.
+  _wardrobeRun: null,
+  // A generation outlives the modal, the dock and a change of chat: closing
+  // either while the model is working must not lose the reply (it is slow and
+  // costs a call). Each sheet keeps its newest run here until it is added or
+  // discarded, and the review opens by itself, at once if the dock is open on
+  // that sheet, else the next time it is.
+  _wardrobeRuns: new Map(),
   _wardrobeContentContainer: null,
   // Bumped every time the modal closes (including the close-then-reopen
-  // _openWardrobeBuilder already does) -- lets _submitWardrobeGeneration tell
-  // a still-in-flight generation from a previous session apart from the
-  // current one, so a stale response can't overwrite what the user's looking
-  // at now.
+  // _openWardrobeBuilder already does) -- lets _submitWardrobeConfirm tell a
+  // still-in-flight confirm from a previous session apart from the current
+  // one, so a stale response can't overwrite what the user's looking at now.
   _wardrobeSessionToken: 0,
+
+  _wardrobeCurrentSheet() {
+    return `${QM.state.chatId}|${QM_OWNER_ID}`;
+  },
+
+  // This sheet's request in flight, or its reply not yet answered.
+  _wardrobeWaitingRun() {
+    const run = this._wardrobeRuns.get(this._wardrobeCurrentSheet());
+    if (!run || run.confirming) return null;
+    const view = run.viewState;
+    const waiting = view === "loading" || view === "hidden" || view === "error" || (view === "preview" && !run.summary);
+    return waiting ? run : null;
+  },
+
+  // Cancel, Try Again, and Close after adding: this sheet's run is done with.
+  _forgetWardrobeRun() {
+    const run = this._wardrobeRun;
+    if (run && this._wardrobeRuns.get(run.sheet) === run) this._wardrobeRuns.delete(run.sheet);
+    this._wardrobeRun = null;
+  },
+
+  _discardWardrobe() {
+    this._forgetWardrobeRun();
+    this._closeWardrobeBuilder();
+  },
+
+  // Called when the dock opens: shows a reply that came back while it was shut.
+  _resumeWardrobe() {
+    const run = this._wardrobeWaitingRun();
+    if (!this.wardrobeBuilderBackdrop && run && run.viewState !== "loading") this._openWardrobeBuilder();
+  },
 
   _openWardrobeBuilder() {
     this._closeWardrobeBuilder();
-    this._wardrobeViewState = "form";
-    this._wardrobeProposal = null;
-    this._wardrobeHiddenMatches = [];
-    this._wardrobeHiddenChoices = {};
-    this._wardrobeError = null;
-    this._wardrobeSummary = null;
-
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
-    });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeWardrobeBuilder();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: `1px solid ${QM_COLOR_SUCCESS}`,
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(360px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = "Build Wardrobe";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeWardrobeBuilder());
-    header.append(title, closeButton);
+    // Picks up where it was when there is something waiting for this sheet;
+    // another sheet's run stays where it is.
+    this._wardrobeRun = this._wardrobeWaitingRun();
 
     const contentContainer = document.createElement("div");
     Object.assign(contentContainer.style, { display: "flex", flexDirection: "column", gap: "8px" });
     this._wardrobeContentContainer = contentContainer;
-
-    panel.append(header, contentContainer);
-    backdrop.appendChild(panel);
-    this.wardrobeBuilderBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._wardrobeEscapeHandler = this._bindEscapeClose(() => this._closeWardrobeBuilder());
+    this.wardrobeBuilderBackdrop = this._openDialog({
+      title: "Build Wardrobe",
+      width: "max-w-sm",
+      panelWidth: "360px",
+      border: QM_COLOR_SUCCESS,
+      onClose: () => this._closeWardrobeBuilder(),
+      children: [contentContainer],
+    });
 
     this._renderWardrobeBuilderContent();
   },
@@ -6731,20 +6888,19 @@ Object.assign(QM.dock, {
     this.wardrobeBuilderBackdrop?.remove();
     this.wardrobeBuilderBackdrop = null;
     this._wardrobeContentContainer = null;
-    this._unbindEscapeClose(this._wardrobeEscapeHandler);
-    this._wardrobeEscapeHandler = null;
   },
 
   _renderWardrobeBuilderContent() {
     if (!this._wardrobeContentContainer) return;
+    const view = this._wardrobeRun?.viewState ?? "form";
     const node =
-      this._wardrobeViewState === "loading"
+      view === "loading"
         ? this._renderWardrobeBuilderLoading()
-        : this._wardrobeViewState === "preview"
+        : view === "preview"
           ? this._renderWardrobeBuilderPreview()
-          : this._wardrobeViewState === "hidden"
+          : view === "hidden"
             ? this._renderWardrobeHiddenChoices()
-            : this._wardrobeViewState === "error"
+            : view === "error"
               ? this._renderWardrobeBuilderError()
               : this._renderWardrobeBuilderForm();
     this._wardrobeContentContainer.replaceChildren(node);
@@ -6775,7 +6931,7 @@ Object.assign(QM.dock, {
     });
     const contextLabel = document.createElement("span");
     contextLabel.textContent = "Include persona details (description, personality, appearance)";
-    contextRow.append(contextCheckbox, contextLabel);
+    contextRow.append(QM.hostControl(contextCheckbox), contextLabel);
 
     const generateButton = QM.button("Generate", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     generateButton.style.width = "100%";
@@ -6793,7 +6949,7 @@ Object.assign(QM.dock, {
 
   _renderWardrobeBuilderLoading() {
     const node = document.createElement("div");
-    node.textContent = "Generating wardrobe…";
+    node.textContent = "Generating wardrobe… You can close this; the result will open here when it is ready.";
     Object.assign(node.style, {
       fontSize: "12px",
       textAlign: "center",
@@ -6804,31 +6960,40 @@ Object.assign(QM.dock, {
   },
 
   async _submitWardrobeGeneration() {
-    const token = this._wardrobeSessionToken;
-    this._wardrobeViewState = "loading";
+    const run = {
+      sheet: this._wardrobeCurrentSheet(),
+      viewState: "loading",
+      proposal: null,
+      hiddenMatches: [],
+      hiddenChoices: {},
+      // Show starts from the access setting of the chat that asked.
+      show: qmAccessModeShows(QM.state.hiddenItemAccess),
+      error: null,
+      summary: null,
+      confirming: false,
+    };
+    this._wardrobeRuns.set(run.sheet, run);
+    this._wardrobeRun = run;
     this._renderWardrobeBuilderContent();
     try {
       const result = await QM.state.generateWardrobe(this._wardrobeDirection, this._wardrobeIncludePersonaContext);
-      if (token !== this._wardrobeSessionToken) return; // modal closed/reopened while this was in flight
-      this._wardrobeProposal = result.proposal;
-      this._wardrobeHiddenMatches = result.hiddenMatches ?? [];
-      // Skip by default; Show starts from the chat's access setting.
-      this._wardrobeHiddenChoices = Object.fromEntries(
-        this._wardrobeHiddenMatches.map((match) => [
-          match.itemId,
-          { action: "skip", show: qmAccessModeShows(QM.state.hiddenItemAccess) },
-        ]),
+      if (this._wardrobeRuns.get(run.sheet) !== run) return; // discarded, or a newer request replaced this one
+      run.proposal = result.proposal;
+      run.hiddenMatches = result.hiddenMatches ?? [];
+      run.hiddenChoices = Object.fromEntries(
+        run.hiddenMatches.map((match) => [match.itemId, { action: "skip", show: run.show }]),
       );
-      this._wardrobeSummary = null;
-      this._wardrobeViewState = "preview";
+      run.viewState = "preview";
     } catch (error) {
-      if (token !== this._wardrobeSessionToken) return;
+      if (this._wardrobeRuns.get(run.sheet) !== run) return;
       const code = error && error.message;
-      this._wardrobeError =
-        (code && QM_WARDROBE_ERROR_MESSAGES[code]) || code || "The wardrobe could not be generated.";
-      this._wardrobeViewState = "error";
+      run.error = (code && QM_WARDROBE_ERROR_MESSAGES[code]) || code || "The wardrobe could not be generated.";
+      run.viewState = "error";
     }
-    this._renderWardrobeBuilderContent();
+    // Still open on this run: show it. Closed with the dock open on this
+    // sheet: open the review. Otherwise it waits for _resumeWardrobe.
+    if (this.wardrobeBuilderBackdrop && this._wardrobeRun === run) this._renderWardrobeBuilderContent();
+    else if (this.isOpenFlag) this._resumeWardrobe();
   },
 
   // Sectioned, not one run-on sentence — a wardrobe touching a dozen
@@ -6882,16 +7047,16 @@ Object.assign(QM.dock, {
   _renderWardrobeBuilderPreview() {
     const fragment = document.createDocumentFragment();
 
-    if (this._wardrobeSummary) {
-      fragment.append(this._buildWardrobeSummaryNode(this._wardrobeSummary));
+    if (this._wardrobeRun.summary) {
+      fragment.append(this._buildWardrobeSummaryNode(this._wardrobeRun.summary));
       const closeButton = QM.button("Close", { border: true });
       closeButton.style.width = "100%";
-      closeButton.addEventListener("click", () => this._closeWardrobeBuilder());
+      closeButton.addEventListener("click", () => this._discardWardrobe());
       fragment.append(closeButton);
       return fragment;
     }
 
-    const proposal = this._wardrobeProposal;
+    const proposal = this._wardrobeRun.proposal;
     const list = document.createElement("div");
     Object.assign(list.style, {
       display: "flex",
@@ -6931,10 +7096,10 @@ Object.assign(QM.dock, {
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
     const confirmButton = QM.button("Confirm and Add to Inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     confirmButton.style.flex = "1";
-    if (this._wardrobeHiddenMatches.length > 0) {
+    if (this._wardrobeRun.hiddenMatches.length > 0) {
       confirmButton.textContent = "Next: Hidden Items";
       confirmButton.addEventListener("click", () => {
-        this._wardrobeViewState = "hidden";
+        this._wardrobeRun.viewState = "hidden";
         this._renderWardrobeBuilderContent();
       });
     } else {
@@ -6943,7 +7108,7 @@ Object.assign(QM.dock, {
     const retryButton = QM.button("Retry", { border: true });
     retryButton.addEventListener("click", () => this._submitWardrobeGeneration());
     const cancelButton = QM.button("Cancel", { border: true });
-    cancelButton.addEventListener("click", () => this._closeWardrobeBuilder());
+    cancelButton.addEventListener("click", () => this._discardWardrobe());
     buttonRow.append(confirmButton, retryButton, cancelButton);
 
     fragment.append(list, buttonRow);
@@ -6968,7 +7133,7 @@ Object.assign(QM.dock, {
       maxHeight: "300px",
       overflowY: "auto",
     });
-    for (const match of this._wardrobeHiddenMatches) list.appendChild(this._buildWardrobeHiddenMatchRow(match));
+    for (const match of this._wardrobeRun.hiddenMatches) list.appendChild(this._buildWardrobeHiddenMatchRow(match));
 
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
@@ -6977,7 +7142,7 @@ Object.assign(QM.dock, {
     confirmButton.addEventListener("click", () => this._submitWardrobeConfirm(confirmButton));
     const backButton = QM.button("Back", { border: true });
     backButton.addEventListener("click", () => {
-      this._wardrobeViewState = "preview";
+      this._wardrobeRun.viewState = "preview";
       this._renderWardrobeBuilderContent();
     });
     buttonRow.append(confirmButton, backButton);
@@ -6987,7 +7152,7 @@ Object.assign(QM.dock, {
   },
 
   _buildWardrobeHiddenMatchRow(match) {
-    const choice = this._wardrobeHiddenChoices[match.itemId];
+    const choice = this._wardrobeRun.hiddenChoices[match.itemId];
     const row = document.createElement("div");
     Object.assign(row.style, {
       border: "1px solid var(--border, rgba(128,128,128,0.3))",
@@ -7076,26 +7241,38 @@ Object.assign(QM.dock, {
     });
     const showText = document.createElement("span");
     showText.textContent = "Show (unhide) this item";
-    showLabel.append(showBox, showText);
+    showLabel.append(QM.hostControl(showBox), showText);
     row.appendChild(showLabel);
     return row;
   },
 
   async _submitWardrobeConfirm(confirmButton) {
+    const run = this._wardrobeRun;
+    if (!run) return;
+    // Added only to the sheet it was made for. If the chat changed under the
+    // open window, the review waits for that chat instead.
+    if (run.sheet !== this._wardrobeCurrentSheet()) {
+      this._closeWardrobeBuilder();
+      return;
+    }
     const token = this._wardrobeSessionToken;
-    const chatId = QM.state.chatId;
+    const showing = () =>
+      token === this._wardrobeSessionToken && this._wardrobeRun === run && run.sheet === this._wardrobeCurrentSheet();
     confirmButton.disabled = true;
+    // Being added: no longer something to show again if the window is closed now.
+    run.confirming = true;
     try {
-      const result = await QM.state.confirmWardrobe(this._wardrobeProposal, this._wardrobeHiddenChoices);
-      if (token !== this._wardrobeSessionToken || chatId !== QM.state.chatId) return;
-      this._wardrobeSummary = result.summary;
-      this._wardrobeViewState = "preview";
-      this._renderWardrobeBuilderContent();
+      const result = await QM.state.confirmWardrobe(run.proposal, run.hiddenChoices);
+      run.summary = result.summary;
+      run.viewState = "preview";
+      if (showing()) this._renderWardrobeBuilderContent();
     } catch (error) {
-      if (token !== this._wardrobeSessionToken || chatId !== QM.state.chatId) return;
+      // Not added: the review is waiting again, here or when the dock next opens on its sheet.
+      run.confirming = false;
+      run.error = (error && error.message) || "The wardrobe could not be added.";
+      run.viewState = "error";
+      if (!showing()) return;
       confirmButton.disabled = false;
-      this._wardrobeError = (error && error.message) || "The wardrobe could not be added.";
-      this._wardrobeViewState = "error";
       this._renderWardrobeBuilderContent();
     }
   },
@@ -7103,18 +7280,17 @@ Object.assign(QM.dock, {
   _renderWardrobeBuilderError() {
     const fragment = document.createDocumentFragment();
     const message = document.createElement("div");
-    message.textContent = this._wardrobeError || "Something went wrong.";
+    message.textContent = this._wardrobeRun?.error || "Something went wrong.";
     Object.assign(message.style, { fontSize: "12px", color: QM_COLOR_DANGER });
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
     const tryAgainButton = QM.button("Try Again", { border: true });
     tryAgainButton.addEventListener("click", () => {
-      this._wardrobeViewState = "form";
-      this._wardrobeError = null;
+      this._forgetWardrobeRun();
       this._renderWardrobeBuilderContent();
     });
     const cancelButton = QM.button("Cancel", { border: true });
-    cancelButton.addEventListener("click", () => this._closeWardrobeBuilder());
+    cancelButton.addEventListener("click", () => this._discardWardrobe());
     buttonRow.append(tryAgainButton, cancelButton);
     fragment.append(message, buttonRow);
     return fragment;
@@ -7172,58 +7348,17 @@ Object.assign(QM.dock, {
     this._imageGenPrompt = "";
     this._imageGenError = null;
 
-    const backdrop = document.createElement("div");
-    Object.assign(backdrop.style, {
-      position: "absolute",
-      inset: "0",
-      background: "rgba(0, 0, 0, 0.55)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "16px",
-      boxSizing: "border-box",
-      zIndex: "30",
-    });
-    backdrop.addEventListener("pointerdown", (event) => {
-      if (event.target === backdrop) this._closeImageGenModal();
-    });
-
-    const panel = document.createElement("div");
-    Object.assign(panel.style, {
-      background: "var(--card, #1c1c1c)",
-      border: `1px solid ${QM_COLOR_SUCCESS}`,
-      borderRadius: "var(--radius, 6px)",
-      padding: "12px",
-      width: "min(360px, 100%)",
-      maxHeight: "100%",
-      overflowY: "auto",
-      boxSizing: "border-box",
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "8px",
-    });
-    panel.addEventListener("pointerdown", (event) => event.stopPropagation());
-
-    const header = document.createElement("div");
-    Object.assign(header.style, { display: "flex", alignItems: "center", justifyContent: "space-between" });
-    const title = document.createElement("strong");
-    title.textContent = kind === "outfit" ? "Add outfit portrait" : "Add item image";
-    title.style.fontSize = "13px";
-    const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
-    closeButton.style.padding = "0 6px";
-    closeButton.addEventListener("click", () => this._closeImageGenModal());
-    header.append(title, closeButton);
-
     const contentContainer = document.createElement("div");
     Object.assign(contentContainer.style, { display: "flex", flexDirection: "column", gap: "8px" });
     this._imageGenContentContainer = contentContainer;
-
-    panel.append(header, contentContainer);
-    backdrop.appendChild(panel);
-    this.imageGenBackdrop = backdrop;
-    (this.root || this.body).appendChild(backdrop);
-    this._imageGenEscapeHandler = this._bindEscapeClose(() => this._closeImageGenModal());
+    this.imageGenBackdrop = this._openDialog({
+      title: kind === "outfit" ? "Add outfit portrait" : "Add item image",
+      width: "max-w-sm",
+      panelWidth: "360px",
+      border: QM_COLOR_SUCCESS,
+      onClose: () => this._closeImageGenModal(),
+      children: [contentContainer],
+    });
 
     this._renderImageGenContent();
     this._checkImageGenConnections();
@@ -7234,8 +7369,6 @@ Object.assign(QM.dock, {
     this.imageGenBackdrop?.remove();
     this.imageGenBackdrop = null;
     this._imageGenContentContainer = null;
-    this._unbindEscapeClose(this._imageGenEscapeHandler);
-    this._imageGenEscapeHandler = null;
   },
 
   async _checkImageGenConnections() {
@@ -7570,7 +7703,7 @@ function qmBuildPendingEntry(entry) {
   showBox.addEventListener("change", () => qmPendingShowChoices.set(entry.id, showBox.checked));
   const showText = document.createElement("span");
   showText.textContent = "Show (unhide) this item";
-  showLabel.append(showBox, showText);
+  showLabel.append(QM.hostControl(showBox), showText);
 
   const settle = async (decision, extra = {}) => {
     for (const button of buttons) button.disabled = true;
@@ -7645,7 +7778,10 @@ function qmBuildPendingEntry(entry) {
 
 // Opens by itself (on document.body, so it shows with the dock closed) when
 // unseen pending changes arrive. Closing it marks what's left as seen, so it
-// won't reopen for them; they stay in the dock's Pending Item Changes.
+// won't reopen for them; they stay in the dock's Pending Item Changes. It is
+// the Engine's Modal where there is one (Engine 2.5.1 and later), whose close
+// button, Escape and a press outside it close it, else its own dialog with
+// the same three ways out.
 QM.pendingPopup = {
   backdrop: null,
   list: null,
@@ -7686,6 +7822,28 @@ QM.pendingPopup = {
   },
 
   _open() {
+    const intro = QM.textNode(
+      "The agent tried to change hidden items. Closing this keeps them waiting under Pending Item Changes " +
+        "in Quartermaster.",
+    );
+    Object.assign(intro.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
+
+    const list = document.createElement("div");
+    Object.assign(list.style, { display: "flex", flexDirection: "column", gap: "8px" });
+    this.list = list;
+
+    const content = document.createElement("div");
+    Object.assign(content.style, { display: "flex", flexDirection: "column", gap: "8px", fontSize: "12px" });
+    content.append(intro, list);
+    const closeModal = openHostModal(
+      { title: "Pending Item Changes", onClose: () => this.close(), width: "max-w-md" },
+      content,
+    );
+    if (closeModal) {
+      this.backdrop = { remove: closeModal };
+      return;
+    }
+
     const backdrop = document.createElement("div");
     Object.assign(backdrop.style, {
       position: "fixed",
@@ -7734,20 +7892,10 @@ QM.pendingPopup = {
     closeButton.addEventListener("click", () => this.close());
     header.append(title, closeButton);
 
-    const intro = QM.textNode(
-      "The agent tried to change hidden items. Closing this keeps them waiting under Pending Item Changes " +
-        "in Quartermaster.",
-    );
-    Object.assign(intro.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
-
-    const list = document.createElement("div");
-    Object.assign(list.style, { display: "flex", flexDirection: "column", gap: "8px" });
-
     panel.append(header, intro, list);
     backdrop.appendChild(panel);
     document.body.appendChild(backdrop);
     this.backdrop = backdrop;
-    this.list = list;
     this._escapeHandler = (event) => {
       if (event.key === "Escape") this.close();
     };
@@ -8083,7 +8231,7 @@ QM.panel = {
       name.style.flex = "1";
       name.className = "font-semibold " + QM_TRACKER_TEXT_ROW;
 
-      const equipped = QM.state.outfitMatchesCurrent(outfit);
+      const equipped = QM.state.activeOutfit() === outfit;
       const toggleButton = equipped
         ? QM.button("Unequip", {
             bg: "var(--secondary, transparent)",
@@ -8145,8 +8293,7 @@ QM.panel = {
 // inline accordion (QM.panel, 15-panel.js) directly rather than being a
 // launcher.
 //
-// v1 slice: persona-only inventory. No images, locks, party members, or
-// narrator ingestion yet.
+// Persona-only inventory: party members have none yet.
 //
 // Game Mode: confirmed unreachable, not just undocumented — AppShell.tsx
 // gates the Tracker Panel with `activeChat?.mode === "roleplay"`, and

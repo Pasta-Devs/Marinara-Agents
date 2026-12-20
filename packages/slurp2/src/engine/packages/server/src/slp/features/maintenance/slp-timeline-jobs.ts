@@ -1,7 +1,4 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { DATA_DIR } from "../../../utils/data-dir.js";
+import { slpFiles } from "../../base/host/slp-package-files.js";
 import { logger } from "../../../lib/logger.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import {
@@ -11,15 +8,15 @@ import {
 } from "../../data/settings/slp-world-clock-storage.js";
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { selectCheckpointsToPrune, slurpSkipTarget } from "../../modules/maintenance/slp-timeline.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import type { SlpBackupJobs } from "./slp-backup-jobs.js";
 
 /**
  * Timeline checkpoints and the two operations built on them (docs/WORLD-CLOCK.md):
  * a forward date skip, and a restore that is the only way back. A checkpoint is a
- * normal Slurp backup archive kept next to a small JSON sidecar. The index lives on
- * disk, not in the database, so a restore can never roll the list back with the data.
+ * normal Slurp backup archive kept next to a small JSON sidecar in Slurp's folder. The index lives
+ * in files, not in the database, so a restore can never roll the list back with the data.
  */
 export type CheckpointKind = "manual" | "auto" | "safety";
 
@@ -38,7 +35,9 @@ export type CheckpointMeta = {
   mediaFiles: number;
 };
 
-export const CHECKPOINT_DIR = join(DATA_DIR, "slurp2-checkpoints");
+/** The checkpoints' folder in Slurp's folder, named as it was in the data folder before 0.6.0. */
+export const CHECKPOINT_DIR = "slurp2-checkpoints";
+const checkpointFile = (name: string) => `${CHECKPOINT_DIR}/${name}`;
 export const AUTO_CHECKPOINT_KEEP_DEFAULT = 5;
 export const AUTO_CHECKPOINT_KEEP_MAX = 50;
 /** Safety checkpoints (made before a restore) are kept in a small ring of their own. */
@@ -48,26 +47,27 @@ export const AUTO_CHECKPOINT_KEEP_KEY = "slurp2.world.autoCheckpointKeep";
 export const MAX_SKIP_DAYS = 3650;
 const CHECKPOINT_ID = /^[0-9a-f-]{36}$/;
 
-export async function readAutoCheckpointKeep(db: FastifyInstance["db"]): Promise<number> {
+export async function readAutoCheckpointKeep(db: SlpRouter["db"]): Promise<number> {
   const raw = Number(await createAppSettingsStorage(db).get(AUTO_CHECKPOINT_KEEP_KEY));
   return Number.isInteger(raw) && raw >= 1 && raw <= AUTO_CHECKPOINT_KEEP_MAX ? raw : AUTO_CHECKPOINT_KEEP_DEFAULT;
 }
 
 export async function listCheckpoints(): Promise<CheckpointMeta[]> {
-  let names: string[];
+  const files = slpFiles();
+  let stored: Awaited<ReturnType<typeof files.list>>;
   try {
-    names = await readdir(CHECKPOINT_DIR);
+    stored = await files.list(`${CHECKPOINT_DIR}/`);
   } catch {
     return [];
   }
+  const names = new Set(stored.map((file) => file.path.slice(CHECKPOINT_DIR.length + 1)));
   const found: CheckpointMeta[] = [];
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
     try {
-      const meta = JSON.parse(await readFile(join(CHECKPOINT_DIR, name), "utf8")) as CheckpointMeta;
+      const meta = JSON.parse((await files.readText(checkpointFile(name))) ?? "") as CheckpointMeta;
       // A sidecar without its archive (or a half-written pair) is not a checkpoint.
-      if (!CHECKPOINT_ID.test(meta.id) || !(await stat(join(CHECKPOINT_DIR, `${meta.id}.zip`)).catch(() => null)))
-        continue;
+      if (!CHECKPOINT_ID.test(meta.id) || !names.has(`${meta.id}.zip`)) continue;
       found.push(meta);
     } catch {
       /* unreadable sidecar: ignore */
@@ -78,9 +78,9 @@ export async function listCheckpoints(): Promise<CheckpointMeta[]> {
 
 export async function removeCheckpoint(id: string): Promise<boolean> {
   if (!CHECKPOINT_ID.test(id)) return false;
-  const existed = Boolean(await stat(join(CHECKPOINT_DIR, `${id}.json`)).catch(() => null));
-  await unlink(join(CHECKPOINT_DIR, `${id}.json`)).catch(() => {});
-  await unlink(join(CHECKPOINT_DIR, `${id}.zip`)).catch(() => {});
+  const files = slpFiles();
+  const existed = await files.remove(checkpointFile(`${id}.json`)).catch(() => false);
+  await files.remove(checkpointFile(`${id}.zip`)).catch(() => false);
   return existed;
 }
 
@@ -91,7 +91,14 @@ export async function pruneCheckpoints(keep: number): Promise<void> {
   }
 }
 
-export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, backup: SlpBackupJobs) {
+/** A checkpoint's archive. Throws when it is gone, as reading a missing file did. */
+async function readCheckpointArchive(id: string): Promise<Buffer> {
+  const bytes = await slpFiles().read(checkpointFile(`${id}.zip`));
+  if (!bytes) throw new Error("That checkpoint's archive is missing.");
+  return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
+
+export function createSlpTimelineJobs(app: SlpRouter, deps: SlpRouteDeps, backup: SlpBackupJobs) {
   const { noodle } = deps;
   const {
     newBackupJob,
@@ -104,11 +111,11 @@ export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, 
   } = backup;
   type Job = ReturnType<typeof newBackupJob>;
 
-  /** Write one checkpoint. The caller holds the exclusive run. Writes to a temp name first, so a crash leaves no half pair. */
+  /** Write one checkpoint. The caller holds the exclusive run. The sidecar comes last, so a crash leaves no half pair. */
   const writeCheckpoint = async (job: Job, kind: CheckpointKind, label: string): Promise<CheckpointMeta> => {
-    await mkdir(CHECKPOINT_DIR, { recursive: true });
-    const id = randomUUID();
-    const zipPath = join(CHECKPOINT_DIR, `${id}.zip`);
+    const files = slpFiles();
+    const id = globalThis.crypto.randomUUID();
+    const zipPath = checkpointFile(`${id}.zip`);
     const worldNowMs = slurpWorldNowMs();
     try {
       await writeBackupArchive(job, zipPath);
@@ -124,14 +131,13 @@ export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, 
         posts: job.posts,
         mediaFiles: job.mediaFiles,
       };
-      await writeFile(join(CHECKPOINT_DIR, `${id}.json.tmp`), JSON.stringify(meta), { mode: 0o600 });
-      await rename(join(CHECKPOINT_DIR, `${id}.json.tmp`), join(CHECKPOINT_DIR, `${id}.json`));
+      // One write that replaces the whole file, so a crash leaves the sidecar whole or missing. Owner-only, like the archive.
+      await files.write(checkpointFile(`${id}.json`), JSON.stringify(meta), { private: true });
       // The archive stays; the job must not advertise it as a one-shot download.
       job.filePath = null;
       return meta;
     } catch (error) {
-      await unlink(zipPath).catch(() => {});
-      await unlink(join(CHECKPOINT_DIR, `${id}.json.tmp`)).catch(() => {});
+      await files.remove(zipPath).catch(() => false);
       throw error;
     }
   };
@@ -209,7 +215,7 @@ export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, 
     job.stage = "rolling-back";
     job.detail = "That failed. Putting the previous state back.";
     try {
-      await replaceWith(job, await readFile(join(CHECKPOINT_DIR, `${from.id}.zip`)), from, priorPaused, keep);
+      await replaceWith(job, await readCheckpointArchive(from.id), from, priorPaused, keep);
     } catch (rollbackError) {
       const rollbackReason = rollbackError instanceof Error ? rollbackError.message : String(rollbackError);
       throw new Error(
@@ -260,7 +266,7 @@ export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, 
       if (!meta) throw new Error("That checkpoint does not exist.");
       job.stage = "verifying";
       job.detail = "Checking the checkpoint archive.";
-      const archive = await readFile(join(CHECKPOINT_DIR, `${id}.zip`));
+      const archive = await readCheckpointArchive(id);
       if (archive.length !== meta.bytes)
         throw new Error("The checkpoint archive is damaged (size differs from its record).");
       const inspection = inspectRestoreArchive(archive);
@@ -290,5 +296,3 @@ export function createSlpTimelineJobs(app: FastifyInstance, deps: SlpRouteDeps, 
 
   return { createCheckpointJob, createSkipJob, createRestoreCheckpointJob };
 }
-
-export type SlpTimelineJobs = ReturnType<typeof createSlpTimelineJobs>;

@@ -64,10 +64,7 @@ import {
   standingCaretaker,
 } from "../packages/saucelings/src/engine/packages/client/src/features/saucelings/caretaker-look.ts";
 import { SAUCELINGS_STYLES } from "../packages/saucelings/src/engine/packages/client/src/features/saucelings/styles.ts";
-import {
-  HATCH_MOMENTS,
-  MOVE_PIECES,
-} from "../packages/saucelings/src/engine/packages/client/src/features/saucelings/move-player.ts";
+import { HATCH_MOMENTS } from "../packages/saucelings/src/engine/packages/client/src/features/saucelings/move-player.ts";
 import {
   EGG_FORM_NEGATIVE,
   FIGURE_NEGATIVE,
@@ -295,7 +292,7 @@ const inkMoth = normalizeDesign(inkMothAnswer(), "found")!;
   assert.equal(gaps.warmth, false);
 }
 
-// 3c. 0.14.0 care: the attentiveness multiplier, the 85 cap, the hunger gap, the meal count, and the per-hour pace
+// 3c. Care: the attentiveness multiplier, the 85 cap, the hunger gap, the meal count, and the per-hour pace
 {
   const tendencies = (over: Partial<Record<string, number>>) => {
     const p = neutralCareProfile("char-care", "Steady");
@@ -463,7 +460,7 @@ const inkMoth = normalizeDesign(inkMothAnswer(), "found")!;
   }
 }
 
-// 3d. 0.15.0 growth: a pet grows only while it is fed enough, and the stage follows the time it spent growing
+// 3d. Growth: a pet grows only while it is fed enough, and the stage follows the time it spent growing
 {
   const egg = createEggFromCaretaker({ profile, nowIso: t0, seed: 5 }).pet;
   const grower = (over: Partial<SaucelingPet>, hunger: number, reliability: number) => ({
@@ -1177,6 +1174,35 @@ const inkMoth = normalizeDesign(inkMothAnswer(), "found")!;
     for (const move of moment.moves) assert.ok(SAUCELING_EVOLVE_MOVES.includes(move), `${species} ${move}`);
   }
   // The move pieces share one sheet: every piece the client draws, each frame inside it
+  const MOVE_PIECES = [
+    "flamepuff",
+    "smokering",
+    "frostpatch",
+    "coin",
+    "coinflat",
+    "shockring",
+    "waterring",
+    "burstring",
+    "bolt",
+    "scorch",
+    "bubble",
+    "pop",
+    "droplet",
+    "crown",
+    "sprout",
+    "flower",
+    "icicle",
+    "shard",
+    "bigstar",
+    "glint",
+    "petal",
+    "leaf",
+    "shadow",
+    "speck",
+    "dust",
+    "wisp",
+    "bang",
+  ];
   const [movesWidth, movesHeight] = webpSize(atlas.moves.path);
   for (const name of [...MOVE_PIECES, ...SAUCELING_EVOLVE_AURAS]) {
     const frames = atlas.moves.pieces[name];
@@ -1327,8 +1353,8 @@ const inkMoth = normalizeDesign(inkMothAnswer(), "found")!;
       caring: null,
       ...more,
     });
-  // A line holds no look once it is said: a check-in is talk while it is written and typed out, then calm (0.5.0
-  // kept them smiling)
+  // A line holds no look once it is said: a check-in is talk while it is written and typed out, then calm (they once
+  // stayed smiling)
   assert.equal(pose("check-in", { speaking: true }), "talking");
   assert.equal(pose("check-in"), "calm");
   assert.equal(pose("stage-up"), "calm");
@@ -1338,7 +1364,7 @@ const inkMoth = normalizeDesign(inkMothAnswer(), "found")!;
   assert.equal(pose("caretaker-change", { speaking: true }), "waving");
   assert.equal(pose("return-from-album", { speaking: true }), "waving");
   assert.equal(pose("caretaker-change"), "calm");
-  // Care plays toward the pet, theirs even as its line types out, and yours (0.7.1) before the cheer for a filled gap
+  // Care plays toward the pet, theirs even as its line types out, and yours before the cheer for a filled gap
   assert.equal(pose("caretaker-care", { caring: "feed", speaking: true }), "feeding");
   assert.equal(pose(null, { caring: "play" }), "playing");
   assert.equal(pose(null, { caring: "pet" }), "tending");

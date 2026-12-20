@@ -1,6 +1,6 @@
 import { slpCreatorGenerationRequestObjectSchema } from "../../../../../shared/src/slp/slp-social-generation.schema.js";
 import { slpIsAdmissionFailure } from "../../base/host/slp-admission.js";
-import { loadImageGenerationUserSettings } from "../../../services/image/image-generation-settings.js";
+import { loadSlurpImageSettings } from "../../base/media/slp-image-settings.js";
 import { slpCreatorTargetedRefreshSchema } from "../../../../../shared/src/slp/slp-social.schema.js";
 import { z } from "zod";
 import { getSlurpPostGuidance, updateSlurpPostGuidance } from "../../data/settings/slp-post-guidance-storage.js";
@@ -23,12 +23,13 @@ import {
 } from "./slp-post-operation.js";
 import { resolveSlurpAutomaticPostAccess } from "./slp-automatic-post-access.js";
 import { admissionModeForRequest } from "../../../services/generation/connection-admission.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpPostTypeSchema } from "../../modules/requests/slp-request-schemas.js";
 import {
   type DecodedCreatorMediaRequest,
   decodeCreatorMediaRequest,
   sendCreatorMediaError,
+  SLP_MEDIA_UPLOAD_BODY_LIMIT,
 } from "../../base/host/slp-multipart.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
@@ -56,9 +57,9 @@ const slpImagePromptConfirmationSchema = z.object({
     .max(20),
   debugMode: z.boolean().optional(),
 });
-export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpFeedPublishingRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { connections, noodle, slpCreatorImages } = deps;
-  app.get("/slurp/auto-post/status", async (_req, reply) => {
+  app.get("/slurp/auto-post/status", async (_req) => {
     return noodle.getNoodlerReserveStatus();
   });
 
@@ -177,7 +178,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
 
   // The Engine's image style profiles, so Slurp can pick one instead of always using the default.
   app.get("/slurp/image-style-profiles", async () =>
-    (await loadImageGenerationUserSettings(app.db)).styleProfiles.profiles.map((profile) => ({
+    (await loadSlurpImageSettings(app.db)).styleProfiles.profiles.map((profile) => ({
       id: profile.id,
       name: profile.name,
     })),
@@ -207,7 +208,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
       return reply.code(404).send({ error: "Slurp stage profile not found" });
     }
     if (styleProfileId) {
-      const profiles = (await loadImageGenerationUserSettings(app.db)).styleProfiles.profiles;
+      const profiles = (await loadSlurpImageSettings(app.db)).styleProfiles.profiles;
       if (!profiles.some((profile) => profile.id === styleProfileId)) {
         return reply.code(404).send({ error: "Slurp image style profile not found" });
       }
@@ -272,7 +273,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
       if (result.status === "disabled") {
         return reply.code(400).send({ error: "Persona-owned Slurp profiles cannot post automatically" });
       }
-      // The Creator exists; the Engine character or persona it was made from is gone (R1-078).
+      // The Creator exists; the Engine character or persona it was made from is gone.
       return reply
         .code(409)
         .send({ error: "This Creator's Engine character is gone. Link a new one in its settings to post again." });
@@ -324,7 +325,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
     return { cancelled: await slpCreatorImages.cancelReviewedImages(parsed.data.ids) };
   });
 
-  app.post("/refresh", async (req, reply) => {
+  app.post("/refresh", { bodyLimit: SLP_MEDIA_UPLOAD_BODY_LIMIT }, async (req, reply) => {
     let decoded: DecodedCreatorMediaRequest<z.output<typeof slurpCreatorGenerationRequestSchema>>;
     try {
       decoded = await decodeCreatorMediaRequest(req, {
@@ -360,7 +361,7 @@ export async function slpFeedPublishingRoutes(app: FastifyInstance, deps: SlpRou
       if (result.status === "disabled") {
         return reply.code(400).send({ error: "Persona-owned Slurp profiles cannot post automatically" });
       }
-      // The Creator exists; the Engine character or persona it was made from is gone (R1-078).
+      // The Creator exists; the Engine character or persona it was made from is gone.
       return reply
         .code(409)
         .send({ error: "This Creator's Engine character is gone. Link a new one in its settings to post again." });

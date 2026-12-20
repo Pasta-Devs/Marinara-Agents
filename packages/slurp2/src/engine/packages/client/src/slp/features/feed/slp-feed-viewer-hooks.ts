@@ -38,16 +38,16 @@ const slpFeedDeepReload = new Set<string>();
 
 /**
  * After an action on a post (unlock, like, vote, reply, edit, delete) the post can sit on a page the
- * reader loaded with "Load more", which a page-one refetch keeps as it was (R1-023). This marks the
+ * reader loaded with "Load more", which a page-one refetch keeps as it was. This marks the
  * feed so the refetch it triggers reloads all loaded pages once; the 30 s poll stays page one only.
- * Profile pages read their own query, so it is refreshed too (R1-022).
+ * Profile pages read their own query, so it is refreshed too.
  */
 export function refreshSlpPostViews(qc: QueryClient, personaId: string) {
   slpFeedDeepReload.add(personaId);
   markSlpProfilePostsStale();
   void qc.invalidateQueries({ queryKey: slpKeys.viewer(personaId) });
   void qc.invalidateQueries({ queryKey: [...slpKeys.noodlerRoot(), "posts"] });
-  // A reply or a poll vote on someone else's post can pay coins (R1-093).
+  // A reply or a poll vote on someone else's post can pay coins.
   void qc.invalidateQueries({ queryKey: [...slpKeys.noodlerRoot(), "wallet", personaId] });
   void qc.invalidateQueries({ queryKey: [...slpKeys.noodlerRoot(), "viewer-wallets"] });
 }
@@ -107,7 +107,7 @@ export function useCreatorViewer(personaId: string | null, enabled = true) {
     // The feed keeps itself fresh (there is no refresh button): on focus (the Slurp query client's
     // default), and whenever the cheap unseen-count poll sees new posts (`useCreatorUnseenCount`), with
     // a slow poll behind that. New posts wait behind the Hub's "New posts" pill, so a refresh never
-    // moves what the reader is looking at. The full feed every 30 s was the Hub's heaviest cost (0.3.6).
+    // moves what the reader is looking at. The full feed every 30 s was the Hub's heaviest cost.
     refetchInterval: enabled && personaId ? 180_000 : false,
     refetchIntervalInBackground: false,
   });
@@ -151,7 +151,7 @@ type SlurpViewerFeedPage = SlurpViewerScope & {
 };
 
 /**
- * Search and the Following tab, paged by the server (R1-084). The main feed holds only the pages the
+ * Search and the Following tab, paged by the server. The main feed holds only the pages the
  * reader loaded, so filtering it on the client missed every older post ("No posts mention …" while
  * some did, and an empty Following feed for a persona that follows Creators). Idle when neither is on.
  */
@@ -287,7 +287,7 @@ export function useToggleCreatorFollow() {
         mergeSlurpViewerShell(current, scope),
       );
       void qc.invalidateQueries({ queryKey: slpKeys.viewer(input.personaId) });
-      // The profile's follower count and Followers tab (R1-072).
+      // The profile's follower count and Followers tab.
       void qc.invalidateQueries({ queryKey: slpKeys.noodlerConnectionCounts() });
       void qc.invalidateQueries({ queryKey: slpKeys.noodlerFollowers(input.creatorAccountId) });
     },

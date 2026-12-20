@@ -1,17 +1,15 @@
-import { createPortal } from "react-dom";
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ModalPortalContext } from "../../../components/ui/Modal";
+import { useRef, type ReactNode } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Link, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Trash2, Upload, UserRound } from "lucide-react";
 import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
 import { SLP_MOTION } from "../../base/chrome/slp-motion";
 import type { SlpCreatorStageProfile, SlpIdentityDisclosure } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { SlurpStageProfileInput } from "../../base/state/slp-state-types";
-import { getSlpAccentStyle, SLP_PINK, ProfileInitial } from "../../base/chrome/SlpChrome";
+import { SLP_PINK, ProfileInitial } from "../../base/chrome/SlpChrome";
 import { SlpAssistedField, SlurpStageFactsFields } from "./SlpStageFactsFields";
 import { isSlurpDiscoveryProfileIncomplete, SlurpDiscoveryProfileEditor } from "../discovery/slp-discovery-contract";
 import { fieldClass, textareaClass } from "../../modules/post/SlpPostHelpers";
-import { cn } from "../../../lib/utils";
+import { Select } from "../../../components/ui/Select";
 import { Spinner } from "../../../components/ui/Spinner";
 
 /**
@@ -87,7 +85,7 @@ export function disclosureOptions(t: ReturnType<typeof useUiTranslation>["t"]): 
   return [
     {
       value: "open",
-      // From the locale like the other modes (R1-081); the guidance was a shorter English copy.
+      // From the locale like the other modes; the guidance was a shorter English copy.
       label: t("ui.noodle.disclosure.open.label"),
       shortLabel: t("ui.noodle.disclosure.open.shortLabel"),
       detail: t("ui.noodle.disclosure.open.detail"),
@@ -114,7 +112,7 @@ export function WizardFooter({
   nextDisabled = false,
   finalAction,
   disabled = false,
-  backLabel = "Back",
+  backLabel,
   showProgress = true,
 }: {
   step: 0 | 1 | 2;
@@ -127,7 +125,11 @@ export function WizardFooter({
   showProgress?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const labels = ["Source", "Disclosure", "Profile"];
+  const labels = [
+    localizeUi("ui.slurp.creatorForm.step.source", { defaultValue: "Source" }),
+    localizeUi("ui.slurp.creatorForm.step.disclosure", { defaultValue: "Disclosure" }),
+    localizeUi("ui.slurp.creatorForm.step.profile", { defaultValue: "Profile" }),
+  ];
   return (
     <div
       className="slp-nav-live sticky bottom-[var(--slp-nav-live,0px)] z-[60] shrink-0 border-t border-[var(--noodle-divider)] bg-[var(--background)] px-4 pb-3 pt-3 sm:px-6"
@@ -173,7 +175,7 @@ export function WizardFooter({
           disabled={disabled}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--noodle-divider)] px-4 text-sm font-semibold hover:bg-[var(--accent)] disabled:cursor-wait disabled:opacity-50"
         >
-          <ArrowLeft size={15} /> {backLabel}
+          <ArrowLeft size={15} /> {backLabel ?? localizeUi("ui.slurp.creatorForm.back", { defaultValue: "Back" })}
         </button>
         {finalAction ?? (
           <button
@@ -288,18 +290,7 @@ export function StageProfileForm({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const disclosureChoices = disclosureOptions(localizeUi);
-  const accent = profileAccent(accentId);
-  const portalContainer = useContext(ModalPortalContext);
-  const [connectionPickerOpen, setConnectionPickerOpen] = useState(false);
-  const [relationshipPickerOpen, setRelationshipPickerOpen] = useState(false);
-  const [relationshipPickerPosition, setRelationshipPickerPosition] = useState<{
-    left: number;
-    top: number;
-  } | null>(null);
-  const connectionPickerRef = useRef<HTMLDivElement>(null);
   const avatarFileRef = useRef<HTMLInputElement>(null);
-  const relationshipPickerRef = useRef<HTMLDivElement>(null);
-  const relationshipPickerMenuRef = useRef<HTMLDivElement>(null);
   const canSave =
     Boolean((isEditing || sourceAccountId) && draft.displayName.trim() && draft.handle.trim()) &&
     // A new Creator needs a gender and at least 3 tags; the server enforces the same rule.
@@ -309,101 +300,6 @@ export function StageProfileForm({
   const selectedConnection = connections.find((connection) => connection.id === connectionId) ?? null;
   const selectedDisclosure =
     disclosureChoices.find((option) => option.value === disclosureMode) ?? disclosureChoices[0];
-
-  useEffect(() => {
-    if (!connectionPickerOpen) return;
-    const handleOutsidePointer = (event: PointerEvent) => {
-      if (!connectionPickerRef.current?.contains(event.target as Node)) {
-        setConnectionPickerOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", handleOutsidePointer);
-    return () => document.removeEventListener("pointerdown", handleOutsidePointer);
-  }, [connectionPickerOpen]);
-
-  useEffect(() => {
-    if (!relationshipPickerOpen) return;
-    const handleOutsidePointer = (event: PointerEvent) => {
-      if (
-        !relationshipPickerRef.current?.contains(event.target as Node) &&
-        !relationshipPickerMenuRef.current?.contains(event.target as Node)
-      ) {
-        setRelationshipPickerOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", handleOutsidePointer);
-    return () => document.removeEventListener("pointerdown", handleOutsidePointer);
-  }, [relationshipPickerOpen]);
-
-  useEffect(() => {
-    if (!relationshipPickerOpen || !relationshipPickerRef.current) return;
-    const frame = window.requestAnimationFrame(() => {
-      const anchor = relationshipPickerRef.current?.getBoundingClientRect();
-      if (!anchor) return;
-      const menuWidth = relationshipPickerMenuRef.current?.offsetWidth ?? 288;
-      const menuHeight = relationshipPickerMenuRef.current?.offsetHeight ?? 224;
-      const left = Math.min(Math.max(8, anchor.left), window.innerWidth - menuWidth - 8);
-      const roomBelow = window.innerHeight - anchor.bottom;
-      const top = roomBelow >= menuHeight + 8 ? anchor.bottom + 4 : Math.max(8, anchor.top - menuHeight - 4);
-      setRelationshipPickerPosition({ left, top });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [relationshipPickerOpen]);
-
-  const relationshipPickerMenu =
-    relationshipPickerOpen && typeof document !== "undefined"
-      ? createPortal(
-          <div
-            ref={relationshipPickerMenuRef}
-            role="listbox"
-            aria-label={localizeUi("ui.noodle.stageprofileform.identityRelationship")}
-            onPointerDown={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.stopPropagation();
-                setRelationshipPickerOpen(false);
-                relationshipPickerRef.current?.querySelector("button")?.focus();
-              }
-            }}
-            className="pointer-events-auto fixed z-[9999] w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] p-1 shadow-2xl"
-            style={getSlpAccentStyle(
-              accent,
-              relationshipPickerPosition
-                ? { left: relationshipPickerPosition.left, top: relationshipPickerPosition.top }
-                : { visibility: "hidden" },
-            )}
-          >
-            {disclosureChoices.map((option) => {
-              const isSelected = option.value === disclosureMode;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    onDisclosureChange(option.value);
-                    setRelationshipPickerOpen(false);
-                  }}
-                  className={cn(
-                    "flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-foreground/10",
-                    isSelected && "bg-foreground/5",
-                  )}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold text-[var(--foreground)]">{option.label}</span>
-                    <span className="mt-0.5 block text-[0.6875rem] leading-4 text-[var(--muted-foreground)]">
-                      {option.detail}
-                    </span>
-                  </span>
-                  {isSelected && <Check size={14} className="mt-0.5 shrink-0 text-[var(--noodle-accent-foreground)]" />}
-                </button>
-              );
-            })}
-          </div>,
-          portalContainer ?? document.body,
-        )
-      : null;
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col">
@@ -429,23 +325,21 @@ export function StageProfileForm({
                     : localizeUi("ui.noodle.stageprofileform.yourSourceIdentityIsKeptSeparateFromThisStage")}
                 </span>
                 <span>{localizeUi("ui.noodle.stageprofileform.relationship")}</span>
-                <div ref={relationshipPickerRef} className="relative">
-                  <button
-                    type="button"
-                    disabled={isGenerating || isPending}
-                    onClick={() => setRelationshipPickerOpen((open) => !open)}
-                    aria-haspopup="listbox"
-                    aria-expanded={relationshipPickerOpen}
-                    className="inline-flex items-center gap-1 rounded px-1 py-0.5 font-bold text-[var(--foreground)] transition-colors hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--noodle-accent)] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {selectedDisclosure.label}
-                    <ChevronDown
-                      size={13}
-                      className={cn("transition-transform", relationshipPickerOpen && "rotate-180")}
-                    />
-                  </button>
-                  {relationshipPickerMenu}
-                </div>
+                {/* A legacy "secret" Creator has no option here, so its field reads "Open" as before, and
+                    picking Open still saves it. */}
+                <Select
+                  label={localizeUi("ui.noodle.stageprofileform.identityRelationship")}
+                  value={disclosureMode}
+                  placeholder={selectedDisclosure.label}
+                  onChange={onDisclosureChange}
+                  disabled={isGenerating || isPending}
+                  options={disclosureChoices.map((option) => ({
+                    value: option.value,
+                    label: option.label,
+                    description: option.detail,
+                  }))}
+                  className="rounded px-1 py-0.5 font-bold text-[var(--foreground)] transition-colors hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--noodle-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                />
               </div>
             </div>
           </div>
@@ -650,95 +544,26 @@ export function StageProfileForm({
                 )}
                 <div className="mt-3 flex items-center justify-end gap-2">
                   {connections.length > 0 && (
-                    <div ref={connectionPickerRef} className="relative shrink-0">
-                      <button
-                        type="button"
-                        disabled={isGenerating || isPending}
-                        onClick={() => setConnectionPickerOpen((open) => !open)}
-                        aria-label={localizeUi("ui.noodle.connection.generationLabel", {
-                          name: selectedConnection?.name ?? localizeUi("ui.noodle.connection.default"),
-                        })}
-                        aria-haspopup="listbox"
-                        aria-expanded={connectionPickerOpen}
-                        title={localizeUi("ui.noodle.connection.title", {
-                          name: selectedConnection?.name ?? localizeUi("ui.noodle.connection.default"),
-                        })}
-                        className={cn(
-                          "flex h-11 max-w-[calc(100%-10.5rem)] items-center justify-center gap-2 rounded-lg border border-[var(--noodle-divider)] px-3 transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--noodle-accent)] sm:max-w-64",
-                          connectionPickerOpen && "border-[var(--noodle-accent)] bg-[var(--noodle-accent)]/10",
-                          (isGenerating || isPending) && "cursor-not-allowed opacity-50",
-                        )}
-                      >
-                        <Link size={18} className="shrink-0 !text-[var(--noodle-accent-foreground)]" />
-                        <span className="truncate text-xs font-semibold">
-                          {selectedConnection?.name ?? "Default connection"}
-                        </span>
-                      </button>
-                      {connectionPickerOpen && (
-                        <div
-                          role="listbox"
-                          aria-label={localizeUi("ui.noodle.stageprofileform.generationConnections")}
-                          onKeyDown={(event) => {
-                            if (event.key === "Escape") {
-                              event.stopPropagation();
-                              setConnectionPickerOpen(false);
-                            }
-                          }}
-                          className="absolute bottom-full left-0 z-50 mb-2 flex w-64 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-2xl"
-                        >
-                          <div className="border-b border-foreground/10 px-3 py-2 text-[0.6875rem] font-semibold">
-                            {localizeUi("navigation.topbar.connections")}
-                          </div>
-                          <div className="max-h-60 overflow-y-auto p-1">
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={!connectionId}
-                              onClick={() => {
-                                onConnectionChange("");
-                                setConnectionPickerOpen(false);
-                              }}
-                              className={cn(
-                                "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors hover:bg-foreground/10",
-                                !connectionId && "bg-foreground/5 font-semibold",
-                              )}
-                            >
-                              <span className="flex-1 truncate">{localizeUi("ui.noodle.connection.default")}</span>
-                              {!connectionId && <Check size={14} />}
-                            </button>
-                            {connections.map((connection) => {
-                              const isSelected = connection.id === connectionId;
-                              return (
-                                <button
-                                  type="button"
-                                  role="option"
-                                  aria-selected={isSelected}
-                                  key={connection.id}
-                                  onClick={() => {
-                                    onConnectionChange(connection.id);
-                                    setConnectionPickerOpen(false);
-                                  }}
-                                  className={cn(
-                                    "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors hover:bg-foreground/10",
-                                    isSelected && "bg-foreground/5 font-semibold",
-                                  )}
-                                >
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block truncate">{connection.name}</span>
-                                    {connection.model && (
-                                      <span className="block truncate text-[0.6875rem] font-normal text-[var(--muted-foreground)]">
-                                        {connection.model}
-                                      </span>
-                                    )}
-                                  </span>
-                                  {isSelected && <Check size={14} className="shrink-0" />}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <Select
+                      label={localizeUi("ui.noodle.stageprofileform.generationConnections")}
+                      title={localizeUi("ui.noodle.connection.title", {
+                        name: selectedConnection?.name ?? localizeUi("ui.noodle.connection.default"),
+                      })}
+                      value={connectionId}
+                      // A saved connection that no longer exists reads as the default, as before.
+                      placeholder={localizeUi("ui.noodle.connection.default")}
+                      onChange={onConnectionChange}
+                      disabled={isGenerating || isPending}
+                      options={[
+                        { value: "", label: localizeUi("ui.noodle.connection.default") },
+                        ...connections.map((connection) => ({
+                          value: connection.id,
+                          label: connection.name,
+                          description: connection.model,
+                        })),
+                      ]}
+                      className="h-11 max-w-[calc(100%-10.5rem)] shrink-0 rounded-lg border border-[var(--noodle-divider)] px-3 text-xs font-semibold transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--noodle-accent)] disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-64"
+                    />
                   )}
                   <button
                     type="button"

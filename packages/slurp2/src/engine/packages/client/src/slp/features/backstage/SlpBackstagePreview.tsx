@@ -292,7 +292,7 @@ function AdCadence({ current, proposed }: { current: SlurpSettings; proposed: Sl
 
 function AudienceWeek({ current, proposed }: { current: SlurpSettings; proposed: SlurpSettings }) {
   const { t } = useTranslation();
-  // The whole settings object, so a staged Fan Type, world dial or AI-run change moves it too (R1-116).
+  // The whole settings object, so a staged Fan Type, world dial or AI-run change moves it too.
   const deferredProposed = useDeferredValue(proposed);
   const before = useMemo(
     () => estimateSlurpSimulation(current.simulationTuning, undefined, undefined, current),

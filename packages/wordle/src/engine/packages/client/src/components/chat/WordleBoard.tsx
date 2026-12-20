@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // WordleBoard — live Wordle race (conversation mode)
-// ──────────────────────────────────────────────
 // A React component driven by the wordle-game store (fed by the turn-game state
 // query, which package server events refetch). Renders the viewer's own board
 // with letters, every other seat's board as colors only, a guess field with an

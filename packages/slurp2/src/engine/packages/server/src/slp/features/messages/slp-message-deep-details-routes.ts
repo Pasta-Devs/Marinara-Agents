@@ -1,8 +1,5 @@
-import type { FastifyInstance } from "fastify";
-import type {
-  SlpMessageDeepDetailsRecord,
-  SlpMessageDeepDetailsResponse,
-} from "../../../../../shared/src/slp/slp-deep-details.js";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
+import type { SlpMessageDeepDetailsResponse } from "../../../../../shared/src/slp/slp-deep-details.js";
 import { getSlurpMessageDeepDetails } from "../../data/messages/slp-message-deep-details-storage.js";
 import { slpDeepDetailsSeatView } from "../../modules/messages/slp-deep-details-mask.js";
 import { personaQuerySchema } from "../../modules/messages/slp-messages-schemas.js";
@@ -15,7 +12,7 @@ import type { SlpMessagesContext } from "./slp-messages-context.js";
  * The record holds the full prompt, source card and private notes included. Only a persona with a
  * seat in the thread reads it, and it never rides along with the message itself.
  */
-export async function slpMessageDeepDetailsRoutes(app: FastifyInstance, messaging: SlpMessagesContext) {
+export async function slpMessageDeepDetailsRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { messages, slurp, requireViewer, seatIn } = messaging;
   app.get("/slurp/messages/:messageId/deep-details", async (req, reply) => {
     const parsed = personaQuerySchema.safeParse(req.query);

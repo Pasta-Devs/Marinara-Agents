@@ -55,7 +55,7 @@ export const slpStorylineGated = (storyline: SlpStoryline): boolean =>
   ) ||
   storyline.endings.some((ending) => ending.beat?.fit);
 
-// ─── Casting ────────────────────────────────────────────────────────────────────────────────────
+// Casting
 
 function fits(
   role: SlpDramaRole,
@@ -192,7 +192,7 @@ export function stageRoles(stage: SlpStorylineStage, roles: readonly SlpDramaRol
 
 /**
  * Whether this drama can start now with `leadId` in its first role: the rest of its first stage is
- * cast as the tick would, and the lead must still fit once they are (Stir's lead pick, 0.3.11).
+ * cast as the tick would, and the lead must still fit once they are (Stir's lead pick).
  */
 export function slpDramaLeadFits(
   drama: SlpStoryline,

@@ -108,8 +108,8 @@ QM.deleteOutfit = (chatId, ownerId, outfitId) =>
 // mobileCompact/trackerRetryBusy/lockMode/toolbarButtonClass/localization --
 // no debugMode field at all, unlike whatever slot type noodle/slurp use).
 // The host does persist it to localStorage under its own Zustand store key
-// (sources/engine/packages/client/src/stores/ui.store.ts's `name:
-// "marinara-engine-ui"`), which a same-origin package script can read
+// ("marinara-engine-ui", `UI_PERSISTENCE.name` in the Engine's
+// packages/client/src/lib/ui-persistence.ts), which a same-origin package script can read
 // directly -- confirmed live to reflect the real toggle state. Read fresh at
 // request time (not cached) since the user can flip the toggle while a
 // builder modal is already open. Not a documented package API, just the
@@ -231,12 +231,12 @@ QM.generateOutfitPortrait = (chatId, ownerId, outfitId, prompt) =>
     { method: "POST", body: JSON.stringify({ prompt }) },
   );
 
-// Same-origin plain fetch straight at the Engine's own top-level route, NOT
-// qmRequest (that's scoped to /api/quartermaster/...) -- mirrors pixelforge's
-// PF.api.getJson (packages/pixelforge/src/00-prelude.js): permissions gate
-// what server.mjs itself can call, not what browser JS can fetch same-origin,
-// so this needs no package permission. Filtered client-side the same way
-// server.mjs's own resolveImageConnection filters server-side.
+// Same-origin plain fetch straight at the Engine's own top-level route
+// (/api/connections, with qmAuthHeaders), NOT qmRequest (that's scoped to
+// /api/quartermaster/...): permissions gate what server.mjs itself can call,
+// not what browser JS can fetch same-origin, so this needs no package
+// permission. Filtered client-side the same way server.mjs's own
+// resolveImageConnection filters server-side.
 QM.listImageConnections = async () => {
   const response = await fetch("/api/connections", {
     headers: { ...qmAuthHeaders("GET"), Accept: "application/json" },

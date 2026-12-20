@@ -130,7 +130,7 @@
     },
     "persona-stats": {
       "section": "trackers",
-      "tagline": "Hunger, energy and hygiene."
+      "tagline": "Status bars, pools and outfit."
     },
     "pixelforge": {
       "section": "adventure",
@@ -139,6 +139,10 @@
     "poker": {
       "section": "games",
       "tagline": "Texas Hold'em with your characters."
+    },
+    "procedural-music": {
+      "section": "media",
+      "tagline": "A soundtrack that plays itself."
     },
     "prose-guardian": {
       "section": "writing",
@@ -159,6 +163,10 @@
     "rock-paper-scissors": {
       "section": "games",
       "tagline": "Best of three, any time."
+    },
+    "ruleset-2e-remaster-orc": {
+      "section": "adventure",
+      "tagline": "Play Game Mode by the 2e Remaster rules."
     },
     "ruleset-5e-2014": {
       "section": "adventure",

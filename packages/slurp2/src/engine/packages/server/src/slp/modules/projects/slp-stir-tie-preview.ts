@@ -1,4 +1,4 @@
-// Stir's tie levers (W), the pure half: what a collab, rivalry or couple play would do, worked out on a
+// Stir's tie levers, the pure half: what a collab, rivalry or couple play would do, worked out on a
 // snapshot of the world (the preview writes nothing), and the "make it happen" collab rule. No I/O;
 // `features/projects/slp-stir-ties.ts` reads the world, runs the plays and undoes them.
 import {
@@ -41,7 +41,7 @@ export const SLURP_TIE_LEVERS = [
   "steer-couple",
   "couple-page",
   "add-to-couple",
-  // 0.3.11: bonds are Stir plays too (preview, the ledger, Undo), not a side route.
+  // Bonds are Stir plays too (preview, the ledger, Undo), not a side route.
   "set-bond",
   "end-bond",
 ] as const;
@@ -51,7 +51,7 @@ export const isSlurpTieLever = (name: string): name is SlurpTieLever =>
 
 /** The world a tie play is worked out on: the Creators as the tie rules see them, and the ties. */
 export type SlurpStirTieWorld = {
-  /** Settings › Stir: a couple may grow past two (0.3.5). */
+  /** Settings › Stir: a couple may grow past two. */
   polyamory?: boolean;
   creators: readonly SlurpTieCreator[];
   avatars: ReadonlyMap<string, string | null>;
@@ -60,7 +60,7 @@ export type SlurpStirTieWorld = {
   bonds?: readonly SlurpBond[];
 };
 
-/** A forced couple's card note, in the words the couple lines use (I): taken → complicated, and so on. */
+/** A forced couple's card note, in the words the couple lines use: taken → complicated, and so on. */
 const FORCED_NOTE: Record<SlurpCoupleForced["misfit"], SlpStirNote["kind"]> = {
   taken: "complicated",
   notInto: "reluctant",
@@ -276,7 +276,7 @@ export function slurpPreviewTieLever(
 
 /**
  * A suggested collab, as a play: the partner answers in their own way at the next look (work can be
- * refused, W), unless the player said "make it happen", then the two agree now. A page the player
+ * refused), unless the player said "make it happen", then the two agree now. A page the player
  * runs has agreed by suggesting it.
  */
 export function slurpSuggestCollabPlay(

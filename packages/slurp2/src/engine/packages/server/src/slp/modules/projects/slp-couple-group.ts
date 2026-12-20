@@ -1,5 +1,5 @@
 /**
- * Polyamory (0.3.5, Settings › Stir, off by default): a couple can grow to four. The first two stay
+ * Polyamory (Settings › Stir, off by default): a couple can grow to four. The first two stay
  * the couple's pair (`aId`, `bId`: its stage, dates and fights run on them); more partners join in
  * `moreIds`. Everything that names "the partner" names them all.
  *

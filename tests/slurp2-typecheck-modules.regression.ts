@@ -58,8 +58,8 @@ try {
   assert.match(missingExportOutput, /missing-export\.ts\(\d+,\d+\): error TS2305: /u);
   rmSync(join(serverRoot, "missing-export.ts"));
 
-  // Slice 10 split a module and left the moved symbols imported but unexported. That is not
-  // TS2305: the member is there, it is just private, so the gate saw nothing and esbuild found it.
+  // A split module left the moved symbols imported but unexported. That is not TS2305: the member is there, it is just
+  // private, so the gate saw nothing and esbuild found it.
   writeFileSync(join(serverRoot, "inner.ts"), "export const shared = 1;\n");
   writeFileSync(join(serverRoot, "facade.ts"), 'import { shared } from "./inner.js";\nexport const use = shared;\n');
   writeFileSync(

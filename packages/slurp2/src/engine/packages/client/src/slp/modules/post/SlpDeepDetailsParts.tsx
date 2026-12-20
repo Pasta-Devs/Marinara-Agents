@@ -1,6 +1,7 @@
 import i18next from "i18next";
 import { Check, Copy } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { SLP_TYPE } from "../../base/chrome/SlpChrome";
 import { formatFullTime } from "../../base/ui/slp-date-time";
 import { formatSlpPercent } from "../../base/ui/slp-number-format";
@@ -9,13 +10,13 @@ import { formatSlpPercent } from "../../base/ui/slp-number-format";
 
 export type SlpStepStatus = "done" | "skipped" | "rejected" | "retried" | "failed" | "missing";
 
-const STATUS_LABEL: Record<SlpStepStatus, string> = {
-  done: "Completed",
-  skipped: "Skipped",
-  rejected: "Rejected",
-  retried: "Retried",
-  failed: "Failed",
-  missing: "Not recorded",
+// "Completed" is never shown (see StepStatus), so it has no locale key.
+const STATUS_LABEL: Record<Exclude<SlpStepStatus, "done">, readonly [key: string, english: string]> = {
+  skipped: ["ui.slurp.deepDetails.status.skipped", "Skipped"],
+  rejected: ["ui.slurp.deepDetails.status.rejected", "Rejected"],
+  retried: ["ui.slurp.deepDetails.status.retried", "Retried"],
+  failed: ["ui.slurp.deepDetails.status.failed", "Failed"],
+  missing: ["ui.slurp.deepDetails.status.missing", "Not recorded"],
 };
 
 const STATUS_DOT: Record<SlpStepStatus, string> = {
@@ -32,11 +33,16 @@ const STATUS_DOT: Record<SlpStepStatus, string> = {
  * "Completed" is the normal case and says nothing, so only the exceptions show.
  */
 export function StepStatus({ status }: { status: SlpStepStatus }) {
+  const { t } = useTranslation();
   if (status === "done") return null;
+  // A status looked up from a stored value outside the known set (an unknown rewrite status) shows nothing.
+  const entry = STATUS_LABEL[status];
+  if (!entry) return null;
+  const [key, defaultValue] = entry;
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold">
       <span className={`size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden="true" />
-      {STATUS_LABEL[status]}
+      {t(key, { defaultValue })}
     </span>
   );
 }
@@ -53,16 +59,6 @@ export function formatTime(value: string): string {
 /** Every rate in Deep details: the stored whole-number percent (0–100) as Slurp's one percent format. */
 export function formatRate(percent: number): string {
   return formatSlpPercent(percent / 100, i18next.language);
-}
-
-export function Chip({ label, value }: { label: string; value: string | null }) {
-  if (!value) return null;
-  return (
-    <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-[var(--slurp-surface-raised)] px-2.5 text-xs">
-      <span className="text-[var(--muted-foreground)]">{label}</span>
-      <span className="font-semibold">{value}</span>
-    </span>
-  );
 }
 
 /** One step of the timeline. `step` numbers it; `status` says what happened, in words. */
@@ -119,6 +115,7 @@ export function Rows({ rows, mono = false }: { rows: [string, string | null][]; 
 
 /** Long text. Collapsed by default when `collapsed`, so the prompt is there without being the view. */
 export function Block({ label, text, collapsed = false }: { label: string; text: string; collapsed?: boolean }) {
+  const { t } = useTranslation();
   const body = (
     <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[var(--slurp-canvas)] p-3 font-mono text-xs leading-5">
       {text}
@@ -128,7 +125,10 @@ export function Block({ label, text, collapsed = false }: { label: string; text:
     return (
       <details className="mt-3">
         <summary className="mb-1 min-h-9 cursor-pointer text-xs font-semibold text-[var(--muted-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)]">
-          {label} <span className="font-normal tabular-nums">· {text.length} characters</span>
+          {label}{" "}
+          <span className="font-normal tabular-nums">
+            · {t("ui.slurp.deepDetails.characters", { count: text.length })}
+          </span>
         </summary>
         {body}
       </details>
@@ -143,6 +143,7 @@ export function Block({ label, text, collapsed = false }: { label: string; text:
 }
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -156,7 +157,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[var(--noodle-accent-foreground)] hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)]"
     >
       {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-      {copied ? "Copied" : label}
+      {copied ? t("ui.slurp.deepDetails.copied", { defaultValue: "Copied" }) : label}
     </button>
   );
 }

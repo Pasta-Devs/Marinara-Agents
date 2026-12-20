@@ -4,7 +4,7 @@ import { Clock3, MessageCircle } from "lucide-react";
 import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
 
 /**
- * The stickers a Story can carry (3b): a countdown to a drop, a poll with its results, and the fan
+ * The stickers a Story can carry: a countdown to a drop, a poll with its results, and the fan
  * comment a Story answers. Presentation only: props in, one callback out. Glass on the picture,
  * inline styles so nothing depends on a class only Slurp uses.
  */

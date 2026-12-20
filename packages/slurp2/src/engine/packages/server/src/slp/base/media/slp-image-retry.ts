@@ -1,3 +1,4 @@
+import { assertSlpGenerationHours } from "../model/slp-generation-hours.js";
 import {
   SlurpWorldEpochChangedError,
   assertSlurpWorldEpoch,
@@ -5,6 +6,10 @@ import {
 } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { assertSlurpNotPaused } from "../model/slp-pause.js";
 import { slpIsAdmissionFailure } from "../../base/host/slp-admission.js";
+import {
+  IMAGE_GENERATION_MAX_ATTEMPTS as SLP_IMAGE_GENERATION_MAX_ATTEMPTS,
+  IMAGE_GENERATION_RETRY_DELAY_MS as SLP_IMAGE_GENERATION_RETRY_DELAY_MS,
+} from "@social-kit/image-generation";
 
 /**
  * A post whose image failed still publishes — the text is the post — so the picture is retried on
@@ -40,9 +45,6 @@ export function slpImageRetryable(error: unknown): boolean {
   return !(error && typeof error === "object" && "retryable" in error && error.retryable === false);
 }
 
-export const SLP_IMAGE_GENERATION_MAX_ATTEMPTS = 2;
-export const SLP_IMAGE_GENERATION_RETRY_DELAY_MS = 500;
-
 export async function generateSlpImageWithRetry<T>(
   generate: (attempt: number) => Promise<T>,
   onAttemptFailure?: (error: unknown, attempt: number, maxAttempts: number) => void | Promise<void>,
@@ -55,6 +57,7 @@ export async function generateSlpImageWithRetry<T>(
   const epoch = slurpWorldEpoch();
   for (let attempt = 1; attempt <= SLP_IMAGE_GENERATION_MAX_ATTEMPTS; attempt += 1) {
     try {
+      assertSlpGenerationHours();
       const image = await generate(attempt);
       assertSlurpWorldEpoch(epoch);
       return image;

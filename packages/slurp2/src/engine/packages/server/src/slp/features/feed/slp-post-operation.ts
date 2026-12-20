@@ -33,7 +33,6 @@ import { tryCreatorAccountOperation } from "../../base/locking/slp-account-opera
 import { resolveCreatorSourceSnapshot } from "../../data/creators/slp-source-resolve.js";
 import { settleAgentJobsWithConcurrencyLimit } from "../../../services/agents/agent-concurrency.js";
 
-import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 export type GenerateAndApplyCreatorPostResult =
   | {
       status: "generated";
@@ -78,7 +77,7 @@ async function invalidateNearFutureReserve(
 }
 
 /**
- * Reusable generated-post application seam for HTTP now and Slice 8 scheduling later.
+ * Reusable generated-post application seam for HTTP now and scheduling later.
  * Provider and persistence failures intentionally throw for the caller to handle.
  */
 export async function generateAndApplyCreatorPost(
@@ -86,7 +85,7 @@ export async function generateAndApplyCreatorPost(
   request: SlpCreatorGenerationRequest & { format?: SlpCreatorContentFormat },
   media?: SlpCreatorPostMediaUpload,
   admissionMode?: ConnectionAdmissionMode,
-  /** `playerAsked`: the player's own tap, so the picture's prompt rewrite is off the AI budget (0.3.6). */
+  /** `playerAsked`: the player's own tap, so the picture's prompt rewrite is off the AI budget. */
   options: { allowStory?: boolean; playerAsked?: boolean } = {},
 ): Promise<GenerateAndApplyCreatorPostResult> {
   const noodle = createSlurpStorage(db);
@@ -136,7 +135,7 @@ export async function generateAndApplyCreatorPost(
       connection,
       media,
       // The persona gate above read the caller's own mode. A player's tap then generates in the
-      // foreground (the default queue anyway), which keeps its picture off the AI budget (0.3.6).
+      // foreground (the default queue anyway), which keeps its picture off the AI budget.
       admissionMode: options.playerAsked ? { kind: "foreground" } : admissionMode,
       allowStory: options.allowStory,
     });
@@ -350,7 +349,7 @@ export async function updateCreatorPostWithMedia(
     const current = await noodle.getNoodlerPostById(id);
     if (!current) return { status: "noodler_post_not_found" } as const;
     if (current.authorAccountId !== accountId) return { status: "forbidden" } as const;
-    // A later picture of a set is replaced in its own row (R1-039); the post picture as before.
+    // A later picture of a set is replaced in its own row; the post picture as before.
     const position = input.imagePosition ?? 0;
     const setFile = async () =>
       position > 0
@@ -362,7 +361,7 @@ export async function updateCreatorPostWithMedia(
     );
     if (!post) return { status: "noodler_post_not_found" } as const;
     const nextPath = position > 0 ? await setFile() : readCreatorMediaPath(post);
-    if (oldPath !== nextPath) unlinkCreatorMedia(oldPath);
+    if (oldPath !== nextPath) await unlinkCreatorMedia(oldPath);
     return { status: "updated", post } as const;
   });
   return locked.acquired ? locked.value : { status: "busy" };

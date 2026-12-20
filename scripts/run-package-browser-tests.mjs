@@ -100,7 +100,12 @@ try {
   serverProcess.once("error", (error) => {
     serverProcessError = error;
   });
-  await waitForUrl(process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:5188");
+  // With MARINARA_BROWSER_PROJECT=mobile-chromium only the mobile Engine starts (start-package-browser-servers.mjs).
+  await waitForUrl(
+    process.env.MARINARA_BROWSER_PROJECT === "mobile-chromium"
+      ? (process.env.PLAYWRIGHT_MOBILE_BASE_URL ?? "http://127.0.0.1:5189")
+      : (process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:5188"),
+  );
 
   const testProcess = spawn(
     playwrightCommand,

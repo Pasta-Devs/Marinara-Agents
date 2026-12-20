@@ -12,6 +12,8 @@ on:
       - "tests/long-term-memory-*"
       - "tests/regression-helpers.ts"
       - "tests/regression-helpers.mjs"
+      - "tests/tsconfig.kits.json"
+      - "tests/tsconfig.regressions.json"
 
 concurrency:
   group: ltm-browser-pr-${{ github.event.pull_request.number }}
@@ -30,7 +32,9 @@ jobs:
       - name: Checkout Marinara Agents
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Old commits hold every zip ever committed: fetch their history, and only the files this job reads.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Checkout Marinara Engine staging
@@ -48,7 +52,7 @@ jobs:
           run_install: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -75,13 +79,15 @@ jobs:
       # These need the Engine checkout (its fastify, shared sources, server or styles), so they run through its tsx like
       # the browser regression. routes-imports, -scope-identity and -backup start from their own seed and have
       # scenario-only assertions, so they run beside the direct routes scenario. Engine-free suites run in ltm-node.
+      # tests/tsconfig.kits.json maps only the helper and forge kits, so the Engine's own packages resolve as before.
       - name: Run Engine-backed Long-Term Memory regressions
         env:
           MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
         run: |
           for test in storage branch-recall engine-fields routes routes-imports routes-scope-identity routes-backup \
             installation host-styles; do
-            pnpm --dir engine --filter @marinara-engine/server exec tsx "$GITHUB_WORKSPACE/tests/long-term-memory-$test.regression.ts"
+            pnpm --dir engine --filter @marinara-engine/server exec tsx --tsconfig "$GITHUB_WORKSPACE/tests/tsconfig.kits.json" \
+              "$GITHUB_WORKSPACE/tests/long-term-memory-$test.regression.ts"
           done
 
       # The strict run checks the package against the Engine's own dependency types, so it needs this Engine checkout;
@@ -114,7 +120,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -127,5 +133,5 @@ jobs:
         run: |
           for test in tidy links people candidate-reconciliation chat-transcript-import conversation-summary-import debug-log \
             delta-review extraction-graph extraction-reliability hide-imported-messages intake local-characters rebuild-job runtime story-dates; do
-            npx tsx "tests/long-term-memory-$test.regression.ts"
+            npx tsx --tsconfig tests/tsconfig.regressions.json "tests/long-term-memory-$test.regression.ts"
           done

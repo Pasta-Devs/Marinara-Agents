@@ -1,13 +1,18 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { api } from "../../lib/api-client";
 import type {
   LtmGlobalSettings,
   LtmInteropPreviewResponse,
   LtmLastInjectionResponse,
   LtmLorebookPreviewResponse,
+  LtmScope,
   LtmSourceDerivedMemoriesResponse,
   LtmSourceDetailsRequest,
   LtmSourceDetailsResponse,
+  LtmSourceVisibilityRequest,
+  LtmSourceVisibilityResponse,
   LtmStatusResponse,
+  LtmStoryTimelineEntry,
 } from "../../../../shared/src/features/agents/long-term-memory/schema.js";
 import type { ScopeTargets } from "./scope-targets";
 import type {
@@ -22,6 +27,8 @@ export type LtmChatMemoriesResponse = {
   readFrom?: LtmChatReadFrom;
   /** This chat's own choice, null when it follows the global default; absent on a server older than the global default. */
   readFromOverride?: LtmChatReadFrom | null;
+  /** Where background import saves this chat's new memories; null when they stay in this chat. Absent on an older server. */
+  destinationScope?: LtmScope | null;
   /** A background read of this chat's messages is running. */
   reading?: boolean;
   /** The latest messages an import hid in this chat: 1-based first and last position, and when. */
@@ -92,12 +99,10 @@ export function mergeLorebookPreviewPages(pages: LtmLorebookPreviewResponse[] | 
   return { ...last, books, counts, outdated: pages![0]!.outdated };
 }
 
-const CSRF_HEADER = "x-marinara-csrf";
-const CSRF_HEADER_VALUE = "1";
-const ADMIN_SECRET_STORAGE_KEY = "marinara_admin_secret";
-const MAX_NOTE_IDS_PER_REQUEST = 100;
+export const MAX_NOTE_IDS_PER_REQUEST = 100;
 
-export const API_ROOT = "/api/long-term-memory";
+// The package's routes, under the Engine's /api.
+const API_ROOT = "/long-term-memory";
 
 export const queryKeys = {
   root: ["long-term-memory"] as const,
@@ -128,8 +133,15 @@ export const queryKeys = {
   branchMemories: (chatId: string | null | undefined) =>
     ["long-term-memory", "notes", "branch-memories", chatId] as const,
   branchHiddenTail: (chatId: string | null | undefined) => ["long-term-memory", "branch-hidden-tail", chatId] as const,
+  handHiddenMessages: (chatId: string | null | undefined) =>
+    ["long-term-memory", "hand-hidden-messages", chatId] as const,
+  // Under the list's key, so refreshing the list also drops the whole texts read for "Show full text".
+  handHiddenMessagesFull: (chatId: string | null | undefined, firstMessageId: string) =>
+    ["long-term-memory", "hand-hidden-messages", chatId, "full", firstMessageId] as const,
   // Under `notes`, so every memory change (a save, a Find story dates apply) refreshes the date a memory shows.
   storyDate: (noteId: string) => ["long-term-memory", "notes", "story-date", noteId] as const,
+  // Under `notes` too: a typed or found story date moves a memory on the timeline. `filter` is the notes list's query string.
+  storyTimeline: (filter = "") => ["long-term-memory", "notes", "story-timeline", filter] as const,
 } as const;
 
 /** The memories a chat recalls from the other branches of its conversation, grouped by the branch they are saved to. */
@@ -140,8 +152,21 @@ export const branchMemoriesPath = (chatId: string) => `/branch-memories/${encode
 /** The latest messages a branch copied hidden by hand from its parent. */
 export const branchHiddenTailPath = (chatId: string) => `/branch-hidden-tail/${encodeURIComponent(chatId)}`;
 
+/** The runs of messages the user hid from the AI by hand in a chat. */
+export const handHiddenMessagesPath = (chatId: string) => `/hand-hidden-messages/${encodeURIComponent(chatId)}`;
+
+/** The same, for the one run that starts at this message, each message whole. */
+export const handHiddenMessagesFullPath = (chatId: string, firstMessageId: string) =>
+  `${handHiddenMessagesPath(chatId)}?full=${encodeURIComponent(firstMessageId)}`;
+
 export const ltmScopeTargetsKey = (chatId: string | null | undefined) =>
   [...queryKeys.scopeTargets(chatId), "all-chats"] as const;
+
+/** GET /notes/story-timeline: every memory's story position (text, chat, message order) in one request. */
+export const storyTimelineQueryOptions = (filter = "") => ({
+  queryKey: queryKeys.storyTimeline(filter),
+  queryFn: () => request<LtmStoryTimelineEntry[]>(`/notes/story-timeline${filter ? `?${filter}` : ""}`),
+});
 
 /** One definition per shared query, so every screen reads and invalidates the same cache entry. */
 export const settingsQueryOptions = {
@@ -202,26 +227,13 @@ export const derivedNotesQueryOptions = (sourceNoteId: string) => ({
   queryFn: () => request<LtmSourceDerivedMemoriesResponse>(`/notes/${encodeURIComponent(sourceNoteId)}/derived`),
 });
 
-function getAdminSecretHeader(): Record<string, string> {
-  if (typeof window === "undefined") return {};
-  try {
-    const secret = window.localStorage.getItem(ADMIN_SECRET_STORAGE_KEY)?.trim();
-    return secret ? { "X-Admin-Secret": secret } : {};
-  } catch {
-    return {};
-  }
-}
-
+/**
+ * Every request goes through the Engine's API client, which carries the Engine's admin access, sends its CSRF header
+ * on GET too, and keeps its cache policy. `raw` returns the Response, so the package keeps its own error shape
+ * (`failedResponseError`) and reads the backup and debug log files itself.
+ */
 export function requestRaw(path: string, init: RequestInit = {}): Promise<Response> {
-  const headers = new Headers(init.headers);
-  for (const [name, value] of Object.entries(getAdminSecretHeader())) {
-    headers.set(name, value);
-  }
-  return fetch(`${API_ROOT}${path}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  return api.raw(`${API_ROOT}${path}`, init);
 }
 
 // Errors that carry no text meant for the user: an HTTP status line, or a detail raised by the client itself.
@@ -252,24 +264,29 @@ export async function failedResponseError(response: Response): Promise<Error> {
   return error;
 }
 
-export async function request<TResponse, TBody = unknown>(
+/** A request to one of the Engine's own routes (the path after /api), with the package's error shape. */
+export async function requestHost<TResponse, TBody = unknown>(
   path: string,
   method = "GET",
   body?: TBody,
   signal?: AbortSignal,
 ): Promise<TResponse> {
-  const headers = new Headers();
-  if (method !== "GET") headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
-  if (body !== undefined) headers.set("Content-Type", "application/json");
-
-  const response = await requestRaw(path, {
+  const response = await api.raw(path, {
     method,
-    headers,
     signal,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!response.ok) throw await failedResponseError(response);
   return response.json() as Promise<TResponse>;
+}
+
+export function request<TResponse, TBody = unknown>(
+  path: string,
+  method = "GET",
+  body?: TBody,
+  signal?: AbortSignal,
+): Promise<TResponse> {
+  return requestHost<TResponse, TBody>(`${API_ROOT}${path}`, method, body, signal);
 }
 
 /** Saves the whole memory vault and settings as long-term-memory-backup.json. Throws when the export fails. */
@@ -283,28 +300,6 @@ export async function downloadBackup(): Promise<void> {
   link.download = "long-term-memory-backup.json";
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
-export async function requestHost<TResponse>(path: string, method = "GET", body?: unknown): Promise<TResponse> {
-  const headers = new Headers(getAdminSecretHeader());
-  if (method !== "GET") headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
-  if (body !== undefined) headers.set("Content-Type", "application/json");
-  const response = await fetch(path, {
-    method,
-    headers,
-    cache: "no-store",
-    credentials: "same-origin",
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as {
-      error?: unknown;
-    } | null;
-    const serverMessage = typeof payload?.error === "string" ? payload.error : "";
-    const error = new Error(serverMessage || response.statusText || "Marinara request failed");
-    throw serverMessage ? error : withoutUserMessage(error);
-  }
-  return response.json() as Promise<TResponse>;
 }
 
 export async function requestAllNotes<T>(path: string): Promise<T[]> {
@@ -370,6 +365,25 @@ export async function fetchSourceDetails(
   return result;
 }
 
+/** Hides sources from the Sources list, or shows them again, 100 ids a request. Gives how many changed. */
+export async function setSourcesHidden(
+  source: LtmSourceVisibilityRequest["source"],
+  sourceIds: readonly string[],
+  hidden: boolean,
+): Promise<number> {
+  const ids = [...new Set(sourceIds)];
+  let changed = 0;
+  for (let offset = 0; offset < ids.length; offset += MAX_NOTE_IDS_PER_REQUEST) {
+    const result = await request<LtmSourceVisibilityResponse, LtmSourceVisibilityRequest>(
+      "/import/source-visibility",
+      "POST",
+      { source, sourceIds: ids.slice(offset, offset + MAX_NOTE_IDS_PER_REQUEST), hidden },
+    );
+    changed += result.changed;
+  }
+  return changed;
+}
+
 /**
  * Invalidations must name each affected resource rather than clearing the package cache, except
  * where the whole vault is replaced (backup import, delete all): those pass `queryKeys.root` alone.
@@ -378,4 +392,31 @@ export async function fetchSourceDetails(
  */
 export async function invalidateLtmQueries(client: QueryClient, keys: readonly QueryKey[]): Promise<void> {
   await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
+}
+
+// The Engine's own limit is none; this only keeps each request small.
+const UNHIDE_IDS_PER_REQUEST = 500;
+
+/**
+ * Shows hand-hidden messages to the AI again, with the body the Engine's /unhide sends. It never throws: `updated`
+ * counts what the Engine reports it changed (messages already visible or gone are not counted) and `error` is the
+ * request that failed, so a half-finished unhide is told as it is.
+ * ponytail: the package client calls the Engine's chat route itself, because the host capability that hides messages
+ * skips every message the user set by hand. A host capability for a user-initiated unhide would replace this call.
+ */
+export async function unhideHandHiddenMessages(chatId: string, messageIds: readonly string[]) {
+  let updated = 0;
+  for (let start = 0; start < messageIds.length; start += UNHIDE_IDS_PER_REQUEST) {
+    try {
+      const result = await requestHost<{ updated?: number }>(
+        `/chats/${encodeURIComponent(chatId)}/messages/bulk-hidden`,
+        "PATCH",
+        { messageIds: messageIds.slice(start, start + UNHIDE_IDS_PER_REQUEST), hidden: false },
+      );
+      updated += typeof result?.updated === "number" ? result.updated : 0;
+    } catch (error) {
+      return { updated, error };
+    }
+  }
+  return { updated, error: undefined };
 }

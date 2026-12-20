@@ -86,8 +86,13 @@ assert.deepEqual(buildCallSummaryCompletionOptions(selected.model), {
 
 const packageRoot = join(repoRoot, "packages/conversation-calls");
 const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));
-assert.equal(manifest.version, "1.1.10");
-assert.equal(manifest.engine.min, "2.5.2");
+assert.equal(manifest.version, "1.6.0");
+assert.equal(manifest.engine.min, "2.5.3");
+// Calls keeps its files in the Engine's package folder (Capability API 1.866) and copies the two old folders in once.
+// It reads avatars through api.media (1.867).
+assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 867 });
+assert.deepEqual(manifest.legacyDataFolders, ["conversation-call-character-videos", "conversation-call-sounds"]);
+assert.ok(manifest.permissions.includes("storage"));
 for (const payload of manifest.files) {
   const bytes = await readFile(join(packageRoot, payload.path));
   assert.equal(payload.bytes, bytes.byteLength, `${payload.path} byte count`);
@@ -100,6 +105,8 @@ const artifactManifest = JSON.parse(execFileSync("unzip", ["-p", artifactPath, "
 const artifactClient = execFileSync("unzip", ["-p", artifactPath, "client.js"], { encoding: "utf8" });
 assert.deepEqual(artifactManifest, manifest);
 assert.match(artifactClient, /Call summary connection/u);
+assert.match(artifactClient, /Call model/u);
+assert.match(artifactClient, /Call reasoning/u);
 assert.match(artifactClient, /Loading connection(?:…|\\u2026)/u);
 assert.match(artifactClient, /toolbarButtonClass/u);
 assert.match(artifactClient, /mari-chrome-control flex h-8 w-8 items-center justify-center p-0 max-md:h-9 max-md:w-9/u);
@@ -115,7 +122,8 @@ const callSurfaceSource = await readFile(
 );
 assert.match(callSurfaceSource, /CALL_AUDIO_CONVERSION_YIELD_SAMPLES = 32_768/u);
 assert.match(callSurfaceSource, /await yieldDuringAudioConversion\(\)/u);
-assert.match(callSurfaceSource, /transcribed\(\);\s+await playTurns\(result\.turns\)/u);
+// A recorded clip frees its place once the server has transcribed it and starts answering, not after the reply plays.
+assert.match(callSurfaceSource, /await streamCallReply\("media", formData, transcribed, captionTurn\)/u);
 // The dialog moves focus to its close button, keeps Tab inside, and hands focus back when it closes.
 assert.match(callSurfaceSource, /useDialogFocusScope\(\s*mobileChatSheetOpen,\s*mobileChatSheetRef,/u);
 assert.match(callSurfaceSource, /\{mobileChatSheetOpen && \(\s*<div\s+ref=\{mobileChatSheetRef\}\s+role="dialog"/u);

@@ -1,26 +1,36 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the `${R}:state` document (Starlight and each love interest's points and stage), and the RunView
-// ──────────────────────────────────────────────
-// Later milestones add their own fields here, each with a default, so older states keep reading. M3: `home`. M4:
+// Otome Hearth: the `${R}:state` document (Starlight and each love interest's points and stage), and the RunView
+// Later features add their own fields here, each with a default, so older states keep reading: `home`,
 // `pity`, `owned`, `selector` and `pulls` (S/wish/pull.ts writes them, in the same write as the Starlight they cost).
-// M5: each love interest's `tellsLearned`, the plush shelf (`owned.plush`), each love interest's newest Claw Machine
+// Each love interest's `tellsLearned`, the plush shelf (`owned.plush`), each love interest's newest Claw Machine
 // rounds (`claw.rounds`) and the newest paid Read Him sets (`readHim.paid`).
-// M6 adds none: the period tracker and caring messages never reach a server document (plan §1.9).
-// 0.5.0 (#1945): each love interest's notebook (`known`, what they know about the protagonist) and the newest paid
+// The period tracker and caring messages never reach a server document.
+// #1945: each love interest's notebook (`known`, what they know about the protagonist) and the newest paid
 // Read Me sets (`readMe.paid`), written in the same write.
-// 0.9.0 (#2128): the Shop's gifts and figurines (`owned.gifts`, `owned.figurines`) and the newest purchases by request
+// #2128: the Shop's gifts and figurines (`owned.gifts`, `owned.figurines`) and the newest purchases by request
 // id (`purchases`), written in the same write as the Starlight they cost (S/routes/shop.ts).
-// 0.11.0 (#2151): the newest paid Tarot night readings (`tarot.paid`), written in the same write as their pay.
-// 0.15.0 (#2155): each love interest's big moment of each story arc his side may retell (`hisSide`, S/story/his-side.ts),
+// #2151: the newest paid Tarot night readings (`tarot.paid`), written in the same write as their pay.
+// #2155: each love interest's big moment of each story arc his side may retell (`hisSide`, S/story/his-side.ts),
 // written in the same write as the read that made it.
-// 0.8.12 (#2127): Your thoughts… waiting for the next main chapter (`thoughts`, S/routes/home.ts writes them and
+// #2127: Your thoughts… waiting for the next main chapter (`thoughts`, S/routes/home.ts writes them and
 // S/story/chapters.ts lets them go); a damaged or too long one reads as none.
-// 0.21.0: the items won from Wish not looked at yet (`owned.unseen`, S/wish/pull.ts adds them in the pull's write,
+// The items won from Wish not looked at yet (`owned.unseen`, S/wish/pull.ts adds them in the pull's write,
 // S/routes/items.ts `seen` lets one go); the RunView counts them by where they are kept, for the dock's dots.
-// 0.35.0: each love interest's newest Kitty Cards games (`kitty.rounds`), kept as the Claw's rounds are.
+// Each love interest's newest Kitty Cards games (`kitty.rounds`), kept as the Claw's rounds are.
 // #2504: each love interest's notes from his Messages thread (`notes`, S/phone/chat.ts keepNotes), absent while none.
+// `gated`, set at setup (S/routes/runs.ts): the story's Wish and Games start locked in the menu (runLocks).
+// #2542: her own home (`hearth`, SH/hearth.ts, S/hearth/hearth.ts): its design, the pieces bought, the painted room,
+// the letters opened, the newest Cook together rounds and the home scenes started. Absent until something of it is
+// saved, so a state without it reads exactly as before; each part of a damaged one takes its default on its own.
+// Pinball (`pinball`, SH/pinball.ts): each love interest's newest games (kept as the Claw's rounds are), the
+// best scores, kept beyond them, and the painted table. Absent until a game or a paint, as `hearth` is.
+// #2673: `ledgers.promises`, the promises and plans chapter summaries record
+// (S/memory/memory.ts), each open, kept or broken. Bounded like the other ledgers, but the oldest closed ones go before
+// any open one (keepPromises); a state saved before it reads them as [].
+// #2933: the dates she planned herself, per local week (`plannedWeekly`, S/minigames/date-night.ts), absent until she
+// plans one; a damaged one starts over.
 import { forgeStoryExpressionCast, forgeStoryExpressionsOn } from "@forge-kit/story-expressions-server.mjs";
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
   AlbumCg,
   ChapterProgress,
@@ -41,7 +51,7 @@ import type {
   WishPullRecord,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { FIRST_STAGE, LAST_STAGE } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { FIRST_STAGE, LAST_STAGE, affectionLevel } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondRankAt, bondStoriesPlayed } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import {
   CLAW_MAX_CATCHES,
@@ -56,6 +66,12 @@ import {
   KITTY_ROUND_ID,
   type KittyRound,
 } from "../../../../../client/src/features/otome-forge/shared/kitty.js";
+import {
+  PINBALL_ROUND_ID,
+  PINBALL_SCORE_MAX,
+  type PinballRound,
+  type PinballState,
+} from "../../../../../client/src/features/otome-forge/shared/pinball.js";
 import {
   READ_HIM_PAID_KEPT,
   READ_HIM_SET_ID,
@@ -83,14 +99,29 @@ import {
   TRUST_MAX,
   TRUST_MIN,
   BOND_MAX_LEVEL,
-  MAX_LEVEL,
+  MIN_LEVEL,
   affectionProgressOf,
-  bondRankOf,
-  levelOf,
   prestigeOf,
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { FACES, type Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
+import {
+  COOK_DISHES,
+  COOK_RESULTS,
+  COOK_ROUND_ID,
+  COOK_STEPS,
+  DRAWING_TAGS_MAX,
+  HEARTH_LETTERS_KEPT,
+  HEARTH_SPOTS,
+  LETTER_ID,
+  LETTER_TEXT_MAX,
+  bannerOfPiece,
+  isPieceId,
+  starterDesign,
+  type CookRound,
+  type HearthLetter,
+  type HearthState,
+} from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { isGiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import {
@@ -104,16 +135,27 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { friendLevelOf, friendProgressOf } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { isChapterKey, isLiId, playerId, stateId, unitId, worldId } from "../ids.js";
+import {
+  arcId,
+  isChapterKey,
+  isLiId,
+  mainChapterKey,
+  mainChapterNumber,
+  playerId,
+  stateId,
+  unitId,
+  worldId,
+} from "../ids.js";
+import { EDITS_PER_LI, JournalSetting, SavedRelationshipEdit } from "../memory/relationships.js";
 import { HIS_NOTE_MAX, HIS_NOTES_KEPT } from "../phone/replies.js";
 import { readChapterDelta } from "../state/relationship.js";
 import type { OtomeStore } from "../store.js";
-import { field, isRecord, readFields, validItems, wornLookUrl } from "./common.js";
-import { normalizePlayer } from "./player.js";
-import { ARCS_MAX } from "./story-arc.js";
+import { PaintSchema, field, readFields, validItems, wornLookUrl } from "./common.js";
+import { normalizePlayer, toPlayerView } from "./player.js";
+import { ARCS_MAX, normalizeArc } from "./story-arc.js";
 import { HisSideNoteSchema } from "./story.js";
 import { normalizeUnit } from "./unit.js";
-import { normalizeWorld, toWorldView } from "./world.js";
+import { PhoneDailySchema, normalizeWorld, toWorldView } from "./world.js";
 
 export { FIRST_STAGE, LAST_STAGE };
 
@@ -163,6 +205,17 @@ const ConflictSchema: ZodType<Ledgers["conflicts"][number]> = z.object({
   chapter: z.number().int().min(0),
   key: short(120).optional(),
 });
+type PromiseRow = Ledgers["promises"][number];
+const PromiseFields = z.object({
+  id: z.string().regex(/^p[1-9]\d{0,8}$/),
+  li: z.string(),
+  line: short(),
+  key: short(120),
+  chapter: z.number().int().min(0),
+  status: z.enum(["open", "kept", "broken"]),
+});
+// A malformed journal correction must not discard the promise or notebook entry it belongs to.
+const PromiseSchema: ZodType<PromiseRow> = z.union([PromiseFields.extend({ journal: JournalSetting }), PromiseFields]);
 const TimelineSchema: ZodType<TimelineEntry> = z.object({
   at: z.string(),
   li: z.string(),
@@ -218,6 +271,17 @@ const KittyRoundSchema: ZodType<KittyRound> = z.object({
   paid: z.object({ starlight: z.number().int().min(0), affection: z.number().int().min(0) }),
   capped: z.boolean(),
 });
+const PinballScoreSchema = z.number().int().min(0).max(PINBALL_SCORE_MAX);
+const PinballRoundSchema: ZodType<PinballRound> = z.object({
+  id: z.string().regex(PINBALL_ROUND_ID),
+  li: z.string(),
+  name: short(200),
+  at: z.string(),
+  me: PinballScoreSchema,
+  partner: PinballScoreSchema,
+  paid: z.object({ starlight: z.number().int().min(0), affection: z.number().int().min(0) }),
+  capped: z.boolean(),
+});
 const ReadHimPaidSchema: ZodType<ReadHimPaid> = z.object({
   setId: z.string().regex(READ_HIM_SET_ID),
   li: z.string(),
@@ -236,8 +300,28 @@ const TarotPaidSchema: ZodType<TarotPaid> = z.object({
   starlight: z.number().int().min(0),
   affection: z.number().int().min(0),
 });
+const CookRoundSchema: ZodType<CookRound> = z.object({
+  id: z.string().regex(COOK_ROUND_ID),
+  li: z.string(),
+  at: z.string(),
+  dish: z.enum(COOK_DISHES),
+  hits: z.number().int().min(0).max(COOK_STEPS.length),
+  result: z.enum(COOK_RESULTS),
+  paid: z.object({ starlight: z.number().int().min(0), affection: z.number().int().min(0) }),
+  capped: z.boolean(),
+});
+/** #2542: an opened letter; one that never got its text is no letter. */
+const HearthLetterSchema: ZodType<HearthLetter> = z.object({
+  id: z.string().regex(LETTER_ID),
+  li: z.string(),
+  day: z.string().max(10),
+  text: z.string().min(1).max(LETTER_TEXT_MAX),
+  opened: z.string().max(40).optional(),
+  drawing: z.object({ tags: short(DRAWING_TAGS_MAX), art: PaintSchema.optional() }).optional(),
+});
+const HearthArtSchema = PaintSchema.and(z.object({ design: z.string().max(800).optional() }));
 /** One notebook entry (SH/read-me.ts); one damaged entry is dropped, never the notebook. */
-export const NotebookEntrySchema: ZodType<NotebookEntry> = z.object({
+const NotebookFields = z.object({
   id: short(120),
   category: z.enum(NOTEBOOK_CATEGORIES),
   text: short(300),
@@ -245,6 +329,10 @@ export const NotebookEntrySchema: ZodType<NotebookEntry> = z.object({
   words: short(READ_ME_WORDS_MAX).optional(),
   at: z.string(),
 });
+export const NotebookEntrySchema: ZodType<NotebookEntry> = z.union([
+  NotebookFields.extend({ journal: JournalSetting }),
+  NotebookFields,
+]);
 
 /** A plush id the shelf can hold: a series plush, or `li:<li id>`. */
 const isPlushId = (id: string) => isPlushSeries(id) || isLiId(plushLi(id));
@@ -283,7 +371,7 @@ export function remapLearnedTells(
   return remapped;
 }
 
-/** A love interest's state with every M2a field defaulted (trust and tension 0, no grievances, never led). */
+/** A love interest's state with every field defaulted (trust and tension 0, no grievances, never led). */
 export const defaultLiState = (): LiState => ({
   points: 0,
   stage: FIRST_STAGE,
@@ -359,7 +447,19 @@ function normalizeLiState(raw: unknown): LiState {
   return notes.length ? { ...liState, notes } : liState;
 }
 
-const defaultLedgers = (): Ledgers => ({ relationship: [], conflicts: [], offscreen: [] });
+const defaultLedgers = (): Ledgers => ({ relationship: [], conflicts: [], offscreen: [], promises: [] });
+
+/**
+ * #2673: the promises within LEDGER_MAX: over it the oldest kept or broken ones go first, and an open one only once
+ * none of those is left. The newest row is never dropped (a recording appends open ones), so the next id, one past the
+ * highest kept (S/memory/memory.ts), is never one used before.
+ */
+export function keepPromises(rows: readonly PromiseRow[]): PromiseRow[] {
+  const extra = rows.length - LEDGER_MAX;
+  if (extra <= 0) return [...rows];
+  const dropped = new Set(rows.filter((row) => row.status !== "open").slice(0, extra));
+  return rows.filter((row) => !dropped.has(row)).slice(extra - dropped.size);
+}
 
 const PullRecordSchema: ZodType<WishPullRecord> = z.object({
   id: short(80),
@@ -379,7 +479,7 @@ const PullRecordSchema: ZodType<WishPullRecord> = z.object({
 
 const PurchaseRecordSchema: ZodType<ShopPurchaseRecord> = z.object({ id: short(80), what: short(80), at: z.string() });
 
-/** Each banner kind's pity (M4): counts below the 5★ guarantee; a damaged counter starts again from 0. */
+/** Each banner kind's pity: counts below the 5★ guarantee; a damaged counter starts again from 0. */
 function normalizePity(raw: unknown): Record<BannerKind, PityCounter> {
   const pity = {} as Record<BannerKind, PityCounter>;
   for (const kind of BANNER_KINDS) {
@@ -393,8 +493,8 @@ function normalizePity(raw: unknown): Record<BannerKind, PityCounter> {
 }
 
 /**
- * The owned item ids (M4), each once, in the order won, and when each was won (kept only for an owned id), the plush
- * shelf (M5): plush id → how many, and the Shop's (#2128): gift id → how many, and love interest → when their figurine
+ * The owned item ids, each once, in the order won, and when each was won (kept only for an owned id), the plush
+ * shelf: plush id → how many, and the Shop's (#2128): gift id → how many, and love interest → when their figurine
  * was bought. Never capped: ownership is never dropped.
  */
 function normalizeOwned(raw: unknown): RunState["owned"] {
@@ -435,12 +535,70 @@ function normalizeOwned(raw: unknown): RunState["owned"] {
   return { items, at, unseen, plush, gifts, figurines };
 }
 
-/** Who Home shows (M3): a love interest of the run, else the first in cast order; him unless the player picked Me. */
+/** Who Home shows: a love interest of the run, else the first in cast order; him unless the player picked Me. */
 function normalizeHome(raw: unknown, lis: RunState["lis"]): HomeState {
   const li = field(raw, "li");
   return {
     li: typeof li === "string" && lis[li] ? li : null,
     show: field(raw, "show") === "me" ? "me" : "him",
+  };
+}
+
+/**
+ * #2542: her home, or undefined while nothing of it is saved. A wallpaper or a placed piece whose id does not read
+ * falls back to the starter room's; the pieces bought are never capped or dropped (ownership is never dropped), and
+ * who is at home is a love interest of the run. Whether each piece is owned and fits its spot is checked where the
+ * design is saved and shown (S/hearth/hearth.ts).
+ */
+function normalizeHearth(raw: unknown, lis: RunState["lis"]): HearthState | undefined {
+  if (!isRecord(raw)) return undefined;
+  const starter = starterDesign();
+  const placed: HearthState["placed"] = {};
+  // A damaged `placed` keeps the starter room; a read one keeps each spot she left empty empty.
+  const rawPlaced = isRecord(raw.placed) ? raw.placed : starter.placed;
+  for (const spot of HEARTH_SPOTS) {
+    const id = rawPlaced[spot];
+    if (isPieceId(id)) placed[spot] = id;
+  }
+  const rawOwned = Array.isArray(raw.owned) ? raw.owned : [];
+  const owned = [
+    ...new Set(rawOwned.filter((id): id is string => typeof id === "string" && bannerOfPiece(id) !== null)),
+  ];
+  const art = HearthArtSchema.safeParse(raw.art);
+  const guest = raw.guest;
+  return {
+    wallpaper: isPieceId(raw.wallpaper) ? raw.wallpaper : starter.wallpaper,
+    placed,
+    owned,
+    ...(typeof guest === "string" && lis[guest] ? { guest } : {}),
+    ...(art.success ? { art: art.data } : {}),
+    letters: keepNewest(validItems(HearthLetterSchema, raw.letters), HEARTH_LETTERS_KEPT),
+    cook: { rounds: keepClawRounds(validItems(CookRoundSchema, field(raw.cook, "rounds"))) },
+    visits: wholeNumber(raw.visits, 0, 0),
+  };
+}
+
+/** Pinball, or undefined while nothing of it is saved; a best score of a love interest the run lost is dropped. */
+function normalizePinball(raw: unknown, lis: RunState["lis"]): PinballState | undefined {
+  if (!isRecord(raw)) return undefined;
+  const score = (value: unknown) => {
+    const parsed = PinballScoreSchema.safeParse(value);
+    return parsed.success ? parsed.data : 0;
+  };
+  const best = isRecord(raw.best) ? raw.best : {};
+  const bestLis = isRecord(best.lis) ? best.lis : {};
+  const table = PaintSchema.safeParse(raw.table);
+  return {
+    rounds: keepClawRounds(validItems(PinballRoundSchema, raw.rounds)),
+    best: {
+      me: score(best.me),
+      lis: Object.fromEntries(
+        Object.keys(bestLis)
+          .filter((li) => lis[li])
+          .map((li) => [li, score(bestLis[li])]),
+      ),
+    },
+    ...(table.success ? { table: table.data } : {}),
   };
 }
 
@@ -487,6 +645,14 @@ export function normalizeState(data: unknown): RunState {
     }
   }
   const rawLedgers = field(data, "ledgers");
+  const relationshipEdits = validItems(
+    SavedRelationshipEdit,
+    field(data, "relationshipEdits"),
+    LIS_MAX * EDITS_PER_LI,
+  ).filter((row) => lis[row.li]);
+  const hearth = normalizeHearth(field(data, "hearth"), lis);
+  const pinball = normalizePinball(field(data, "pinball"), lis);
+  const plannedWeekly = PhoneDailySchema.safeParse(field(data, "plannedWeekly"));
   const selector: RunState["selector"] = {};
   const rawSelector = field(data, "selector");
   if (isRecord(rawSelector)) {
@@ -505,11 +671,13 @@ export function normalizeState(data: unknown): RunState {
       affection,
     },
     chapters,
+    ...(relationshipEdits.length ? { relationshipEdits } : {}),
     ledgers: isRecord(rawLedgers)
       ? {
           relationship: validItems(RelationshipLineSchema, rawLedgers.relationship, LEDGER_MAX),
           conflicts: validItems(ConflictSchema, rawLedgers.conflicts, LEDGER_MAX),
           offscreen: validItems(RelationshipLineSchema, rawLedgers.offscreen, LEDGER_MAX),
+          promises: keepPromises(validItems(PromiseSchema, rawLedgers.promises)),
         }
       : defaultLedgers(),
     timeline: keepTimeline(validItems(TimelineSchema, field(data, "timeline"))),
@@ -537,6 +705,11 @@ export function normalizeState(data: unknown): RunState {
     // #2459: the finale read to its end, then the epilogue, after which the story only opens to look at.
     finale: stamp(field(data, "finale")),
     ended: stamp(field(data, "ended")),
+    // Absent from every story begun before 0.51.0, which is never locked.
+    ...(field(data, "gated") === true ? { gated: true as const } : {}),
+    ...(hearth ? { hearth } : {}),
+    ...(pinball ? { pinball } : {}),
+    ...(plannedWeekly.success ? { plannedWeekly: plannedWeekly.data } : {}),
   };
 }
 
@@ -616,7 +789,7 @@ export const STATE_LIMITS = {
 
 /**
  * His painted faces for `look` (the kit's forgeStoryExpressionCast: a ready set only, and only while expressions are
- * on); by default the look he wears now, his worn outfit (M4) else his portrait, the base art/expressions.ts paints
+ * on); by default the look he wears now, his worn outfit else his portrait, the base art/expressions.ts paints
  * them on. Sets are kept per look, so a look he wore before keeps its faces. #2147: otherwise the set's faces that are
  * his Engine sprites (S/art/engine-art.ts), whatever its state or the switch, since they cost nothing; a painted face
  * of a set that is not ready stays hidden.
@@ -683,7 +856,7 @@ export function facesComing(world: Pick<World, "images">, unit: Unit): boolean {
 /**
  * The Claw Machine rounds the state keeps, in the order they were played: each love interest's newest
  * CLAW_ROUNDS_KEPT, and each one's first-plush round as well, so one love interest's play never evicts another's.
- * Kitty Cards' games (0.35.0) are kept the same way; they have no first plush.
+ * Kitty Cards' games are kept the same way; they have no first plush.
  * ponytail: a love interest's rounds older than his newest CLAW_ROUNDS_KEPT leave his memory and the replay guard (a
  * finish of one sent again by hand would pay again, within the day's cap); the upgrade path is rounds kept as their own
  * documents, as Read Him sets are, or a digest of each love interest's older rounds.
@@ -715,7 +888,17 @@ export function clipText(text: string, max: number): string {
 }
 
 /**
- * His level and its progress (1–20, 0.23.0): 1–10 from affection alone, and past his finale one bond rank at a time,
+ * #2542: the level the run view gives a love interest (bondView's, 1–20), from the state alone; MIN_LEVEL for one the
+ * run does not have.
+ */
+export function levelIn(state: Pick<RunState, "lis" | "chapters">, id: string): number {
+  const li = state.lis[id];
+  if (!li) return MIN_LEVEL;
+  return affectionLevel(li, li.stage >= LAST_STAGE ? bondStoriesPlayed(state.chapters, id) : 0);
+}
+
+/**
+ * His level and its progress (1–20): 1–10 through route chapters, and past his finale one bond rank at a time,
  * each rank's story played before the next opens. `prestige` appears only at the last rank, and only then does the
  * infinite loop (#2025) open; `bond` names the rank he stands at, for the Story screen.
  */
@@ -726,18 +909,41 @@ function bondView(
   state: RunState,
 ): Pick<RunLiView, "level" | "affectionProgress"> & { bond?: RunLiView["bond"]; prestige?: RunLiView["prestige"] } {
   const open = stage >= LAST_STAGE;
-  const played = bondStoriesPlayed(state.chapters, id);
-  const level = bondRankOf(points, open, played);
+  const played = open ? bondStoriesPlayed(state.chapters, id) : 0;
+  const level = affectionLevel({ points, stage }, played);
   const rank = bondRankAt(level);
   return {
     level,
-    affectionProgress: affectionProgressOf(points, open, played),
+    affectionProgress: affectionProgressOf(points, open, played, level),
     ...(rank
       ? { bond: { level: rank.level, name: rank.name, played, next: bondRankAt(rank.level + 1)?.level ?? null } }
       : {}),
     // #2025: past level 20, his affection fills prestige points (only the derived numbers, never the points).
     ...(level === BOND_MAX_LEVEL ? { prestige: prestigeOf(points, open) } : {}),
   };
+}
+
+/**
+ * What the menu keeps locked for now (RunView `locked`), in a story begun on 0.51.0 or later (`state.gated`):
+ * Wish until a main chapter is read to its end (the prologue is none), Games until the story's first arc is (every main
+ * chapter it covers) or the story has ended. Each is present only while locked; undefined when nothing is.
+ * ponytail: the lock is the menu's only: the Wish and Games routes still answer a request made by hand. Upgrade path: a
+ * 409 `locked` on those routes, from this same check.
+ */
+export async function runLocks(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  state: RunState,
+): Promise<RunView["locked"]> {
+  if (!state.gated) return undefined;
+  const read = (key: string) => !!state.chapters[key]?.completed;
+  const wish = !Object.keys(state.chapters).some((key) => mainChapterNumber(key) !== null && read(key));
+  // With no main chapter read, no arc is finished, so the arc is read only once one is.
+  const arc = wish || state.ended ? null : await store.readDoc(arcId(runId, 1), normalizeArc);
+  const games =
+    !state.ended &&
+    !(arc && Array.from({ length: arc.endsAt - arc.from + 1 }, (_, n) => mainChapterKey(arc.from + n)).every(read));
+  return wish || games ? { ...(wish ? { wish: true } : {}), ...(games ? { games: true } : {}) } : undefined;
 }
 
 /** A unit's pictures as the client sees them (each as its cut-out once one is ready), shared by love interests and friends. */
@@ -800,7 +1006,8 @@ export function toRunView(
   return {
     runKey,
     world: toWorldView(world),
-    player,
+    // #2570: never what the player typed for their bible, and its intimacy block only under NSFW Heat.
+    player: toPlayerView(player, world.content),
     lis: [...units]
       .sort((a, b) => rank(a) - rank(b))
       .map((unit) => {
@@ -846,9 +1053,9 @@ export interface RunDocuments {
 }
 
 /**
- * Every M1 document of the run, normalized; null when the run has no world. The units are read by id, in cast order
+ * Every setup document of the run, normalized; null when the run has no world. The units are read by id, in cast order
  * (`state.lis`, written with them at setup and never changed), never listed: the Engine's list returns every world's
- * units, and this runs on nearly every request (M7 probe: 3 worlds made it parse 3 times the units it needs).
+ * units, and this runs on nearly every request (3 worlds made it parse 3 times the units it needs).
  */
 export async function readRun(store: Pick<OtomeStore, "readDoc">, runId: string): Promise<RunDocuments | null> {
   const [world, player, stored] = await Promise.all([

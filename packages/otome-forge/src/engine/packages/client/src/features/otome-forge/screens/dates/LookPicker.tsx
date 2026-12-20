@@ -1,14 +1,13 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Date Night's looks. What each of them wears tonight, side by side: every look they own and can wear (the
-// Wardrobe's own list, GET /runs/:run/wardrobe), their everyday look first, or initials on their colour when a look has
-// no image. #2509: the pick dresses her for that date or hangout only (S/story/scene-looks.ts), never at home; the love
-// interests choose their own looks in a date's first scene.
+// Otome Hearth: Date Night's looks. What each of them wears tonight, side by side: every look they own and can wear
+// (the Wardrobe's own list, GET /runs/:run/wardrobe), their everyday look first, or initials on their colour when a
+// look has no image. #2509: the pick dresses her for that date or hangout only (S/story/scene-looks.ts), never at home;
+// the love interests choose their own looks in a date's first scene.
 // The Photo Shoot (#2087) reuses it with its own note: a photo wears nothing. Looks show matte-cleaned (LookImage): the
 // Wardrobe's saved cut-outs as they are, the rest cleaned in the browser.
-// ──────────────────────────────────────────────
 import { useId, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Shirt } from "lucide-react";
+import { playerPortraitUrl } from "../../components/Avatar";
 import { LookImage } from "../../components/LookImage";
 import { accentOf, initialsOf } from "../../lib/accent";
 import { BASE_LOOK } from "../../shared/dates";
@@ -102,8 +101,11 @@ export function LookPicker({ partner, player, hisLooks, herLooks, hisLook, herLo
   const id = useId();
   const his = dateLooks(hisLooks);
   const hers = dateLooks(herLooks);
-  // Owned looks that are not painted yet (opened in the Wardrobe they paint, and can then be worn).
-  const unpainted = [...(hisLooks ?? []), ...(herLooks ?? [])].some((look) => look.id !== BASE_LOOK && !look.wearable);
+  // Owned looks that are not painted yet (opened in the Wardrobe they paint, and can then be worn). #2583: not a costume
+  // whose look is not written yet (Underwear, which everyone is given, until its first open): it is no look to paint.
+  const unpainted = [...(hisLooks ?? []), ...(herLooks ?? [])].some(
+    (look) => look.id !== BASE_LOOK && !look.wearable && !look.spoilered && !(look.costume && !look.name),
+  );
   const notes = [
     note ?? (unpainted ? "" : t("ui.otomeForge.dateNight.lookWearNote")),
     unpainted ? t("ui.otomeForge.dateNight.lookUnpaintedNote") : "",
@@ -127,7 +129,7 @@ export function LookPicker({ partner, player, hisLooks, herLooks, hisLook, herLo
           group={`${id}-hers`}
           who={t("ui.otomeForge.dateNight.lookYours")}
           name={player.name}
-          url={player.portrait}
+          url={playerPortraitUrl(player)}
           looks={hers}
           accent="var(--of-champagne)"
           value={herLook}

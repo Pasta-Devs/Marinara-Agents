@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Ease off. The scene ends where the player is, with no model call; the story picks up from its
+// Otome Hearth: Ease off. The scene ends where the player is, with no model call; the story picks up from its
 // aftermath. Then, when the server suggests some, "Veil this from now on": a veiled subject happens off the page only.
-// ──────────────────────────────────────────────
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EyeOff, Feather } from "lucide-react";
@@ -24,7 +22,7 @@ export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps
   const [suggestions, setSuggestions] = useState<LimitId[] | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<LimitId>>(() => new Set());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   const easeOff = async () => {
     if (busy) return;
@@ -38,7 +36,7 @@ export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps
         setBusy(false);
       }
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
       setBusy(false);
     }
   };
@@ -55,7 +53,7 @@ export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps
       await onVeil([...picked]);
       onClose();
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
       setBusy(false);
     }
   };
@@ -67,7 +65,7 @@ export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps
 
   const errorNote = error ? (
     <p className="of-notice of-notice--error" role="alert">
-      {error}
+      {otome.errorMessage(error)}
     </p>
   ) : null;
 

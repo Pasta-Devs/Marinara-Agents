@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Prompt Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 export const managedGenerationParameterValueSchema = z.object({
     enabled: z.boolean(),
@@ -83,7 +80,7 @@ export const promptVariableGroupSchema = z.object({
     label: z.string(),
     options: z.array(promptVariableOptionSchema),
 });
-// ── Choice blocks (preset variables) ──
+// Choice blocks (preset variables)
 export const choiceOptionSchema = z.object({
     id: z.string(),
     label: z.string(),
@@ -103,7 +100,7 @@ export const createChoiceBlockSchema = z.object({
     optionSort: choiceOptionSortSchema.default("manual"),
 });
 export const updateChoiceBlockSchema = createChoiceBlockSchema.omit({ presetId: true }).partial();
-// ── Groups ──
+// Groups
 export const createPromptGroupSchema = z.object({
     presetId: z.string(),
     name: z.string().min(1).max(200),
@@ -112,7 +109,7 @@ export const createPromptGroupSchema = z.object({
     enabled: z.boolean().default(true),
 });
 export const updatePromptGroupSchema = createPromptGroupSchema.omit({ presetId: true }).partial();
-// ── Presets ──
+// Presets
 export const createPromptPresetSchema = z.object({
     name: z.string().min(1).max(200),
     description: z.string().default(""),
@@ -141,7 +138,7 @@ export const updatePromptPresetSchema = z.object({
     author: z.string().optional(),
     defaultChoices: z.record(z.union([z.string(), z.array(z.string())])).optional(),
 });
-// ── Sections ──
+// Sections
 export const createPromptSectionSchema = z.object({
     presetId: z.string(),
     identifier: z.string(),

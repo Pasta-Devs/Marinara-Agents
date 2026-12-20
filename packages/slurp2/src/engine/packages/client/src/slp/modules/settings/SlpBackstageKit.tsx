@@ -1,6 +1,5 @@
-// Shared, prop-driven Backstage controls, split out of
-// components/slurp/SlurpBackstageWorkflow.tsx in Slice 10. These render from props only and
-// import no feature, so they are a reusable module rather than feature-owned.
+// Shared, prop-driven Backstage controls. These render from props only and import no feature, so
+// they are a reusable module rather than feature-owned.
 
 import { Modal } from "../../../components/ui/Modal";
 import { Avatar } from "../../base/chrome/SlpChrome";

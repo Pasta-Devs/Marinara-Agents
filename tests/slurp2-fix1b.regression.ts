@@ -1,4 +1,4 @@
-/** Fix phase 1b (user decisions on fix phase 1 "Needs the user"): behaviour checks per decision. */
+/** Behaviour checks for each decision on a review's open questions. */
 import assert from "node:assert/strict";
 import {
   slpCanAffordGamble,
@@ -26,7 +26,7 @@ const root = "packages/slurp2/src/engine/packages";
 const readSlurp2Source = (side: "client" | "server" | "shared", path: string) =>
   slurp2Source(`${root}/${side}/src/slp/${path}`);
 
-// R1-091: the gamble is blocked when the balance cannot pay the losing side (3x); no wallet = no block.
+// The gamble is blocked when the balance cannot pay the losing side (3x); no wallet = no block.
 assert.equal(slpGambleUnlockPrice(25, false), 75);
 assert.equal(slpCanAffordGamble(74, 25), false, "one coin short cannot bet");
 assert.equal(slpCanAffordGamble(75, 25), true, "exactly 3x can bet");
@@ -41,7 +41,7 @@ const card = readSlurp2Source("client", "modules/post/SlpLockedPostCard.tsx");
 assert.match(card, /disabled=\{unlockPending \|\| transaction !== null \|\| gambleBlocked\}/u);
 assert.match(card, /ui\.slurp\.unlocksheet\.gambleNeedsCoins/u, "the reason is on the button");
 
-// R1-106: world model work is spread evenly over the (UTC ledger) day; a player's own reply never is.
+// World model work is spread evenly over the (UTC ledger) day; a player's own reply never is.
 const at = (hour: number) => new Date(Date.UTC(2026, 8, 27, hour, 0, 0));
 assert.equal(slurpModelBudgetPacedCap(20, at(0)), 1, "the first call of the day gets through");
 assert.equal(slurpModelBudgetPacedCap(20, at(12)), 11, "half the day, about half the calls");
@@ -77,11 +77,11 @@ assert.match(
 );
 assert.match(
   readSlurp2Source("server", "features/projects/slp-arc-generation-service.ts"),
-  // 0.3.6: only a world storyline is paced and counted; the player's request never is.
+  // Only a world storyline is paced and counted; the player's request never is.
   /if \(world && !\(await slurpModelBudgetPaceOpen\(db, settings\.modelBudget, "arc"\)\)\) return null;/u,
 );
 
-// R1-073: fans see Hinted Creators' storylines; the linked name never reaches them.
+// Fans see Hinted Creators' storylines; the linked name never reaches them.
 const identity = { displayName: "Aria Stone", handle: "aria.stone", sourceIdentifiers: ["Aria"] };
 assert.equal(
   protectCreatorGeneratedIdentity("Aria Stone moves to Berlin", "hinted", identity),
@@ -95,7 +95,7 @@ const arcsHandler = arcsRoute.slice(
 assert.doesNotMatch(arcsHandler, /identityDisclosure[^\n]*return \{ arcs: \[\] \}/u, "no Open-only gate");
 assert.match(arcsHandler, /question: protect\(choices\[chapter\]!\.question\)/u);
 
-// R1-107: "Draft voice" writes a fan type's voice through the "Fan type voice drafts" budget row.
+// "Draft voice" writes a fan type's voice through the "Fan type voice drafts" budget row.
 const voiceInput = slpFanVoiceDraftSchema.parse({
   name: "Night owl",
   engineArchetype: "eccentric",
@@ -114,15 +114,15 @@ const long = cleanSlpFanVoiceDraft(`${"Short, warm comments about the post. ".re
 assert.ok(long.length <= 600 && long.endsWith("."), "cut at a sentence, inside the field limit");
 assert.throws(() => slpFanVoiceDraftSchema.parse({ ...voiceInput, extra: 1 }), "strict body");
 const voiceService = readSlurp2Source("server", "features/audience/slp-fan-voice-draft-service.ts");
-// 0.3.6: "Draft voice" is the player's tap: the budget's connection, never its mode or caps.
+// "Draft voice" is the player's tap: the budget's connection, never its mode or caps.
 assert.doesNotMatch(voiceService, /claimSlurpModelBudget|slurpModelWorkerAllows/u);
 assert.match(
   readSlurp2Source("client", "features/audience/SlpFanTypesPanel.tsx"),
   /"\/slurp2\/fan-types\/voice-draft"/u,
 );
 
-// R1-136: retired settings keys. Old stored settings (and old backups) still load: the normalizer builds
-// only from the known defaults, the PATCH schema strips unknown keys, and the next save drops them.
+// Retired settings keys. Old stored settings (and old backups) still load: the normalizer builds only
+// from the known defaults, the PATCH schema strips unknown keys, and the next save drops them.
 // (The server settings module needs the Engine host, so this reads the source.)
 const settingsSource = readSlurp2Source("server", "modules/settings/slp-settings.ts");
 const retired = [...settingsSource.matchAll(/^  "(\w+)",$/gmu)]
@@ -157,7 +157,7 @@ for (const key of [
     assert.doesNotMatch(readSlurp2Source("client", file), new RegExp(`\\b${key}\\b`, "u"), `${file}: ${key}`);
 }
 
-// R1-112: influences follow occurrences and targets, and every target has a reader.
+// Influences follow occurrences and targets, and every target has a reader.
 const valentines = slurpPlatformEventsDefault().find((event) => event.id === "valentines")!;
 const growthEvent = {
   ...valentines,
@@ -213,12 +213,12 @@ const readers: [string, RegExp][] = [
 ];
 for (const [file, pattern] of readers) assert.match(readSlurp2Source("server", file), pattern, file);
 
-// Step 10 answer: closing the sign-up dialog after the photo shoot still finishes the page.
+// Closing the sign-up dialog after the photo shoot still finishes the page.
 const sceneModel = readSlurp2Source("client", "features/onboarding/slp-scene-model.ts");
 const finishOnClose = sceneModel.slice(sceneModel.indexOf("const finishOnClose = useCallback"));
 assert.match(
   finishOnClose,
-  // R6: an update of an existing page saves on "Save" only.
+  // An update of an existing page saves on "Save" only.
   /const id = accountRef\.current;[\s\S]*?if \(!id \|\| setup\.existing\) return false;/u,
   "only a page the shoot saved",
 );

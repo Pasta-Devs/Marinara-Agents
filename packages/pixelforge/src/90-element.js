@@ -1,4 +1,4 @@
-// ── Core singleton + custom element (double-mount adapter) ────────────────────
+// Core singleton + custom element (double-mount adapter)
 // The host instantiates the SAME element twice with view="surface": an underlay
 // (props: {layer:"underlay", backgroundUrl}) that must render the world, and a
 // z-30 main mount (full engine props, no `layer` key) that must render only the
@@ -38,7 +38,7 @@ PF.core = {
   _combatOverride: false, // player chose to keep exploring during a narrative "combat" state
   _lastPosSave: 0,
 
-  // ── attachment ──────────────────────────────────────────────────────────────
+  // attachment
   attachUnderlay(el, props) {
     if (this._underlayEl === el) return;
     this._underlayEl = el;
@@ -87,7 +87,7 @@ PF.core = {
       this.hud = null;
       this._unbindKeys();
       // Hand classic chrome back so an error/unmount can never strand the
-      // player with no turn input (review blocker): the host clears its seam
+      // player with no turn input: the host clears its seam
       // state only on chat switch, not on element unmount.
       this._releaseChrome();
     }
@@ -113,7 +113,7 @@ PF.core = {
     this.canvas.style.height = `${Math.round(PF.VH * scale)}px`;
   },
 
-  // ── props / state ───────────────────────────────────────────────────────────
+  // props / state
   onMainProps(p) {
     if (!p || typeof p.chatId !== "string") return;
     if (p.chatId !== this.chatId) this._switchChat(p);
@@ -124,7 +124,7 @@ PF.core = {
     void PF.assets.load(this);
 
     // Self-heal an erased save key (engine's unqueued updateMetadata writers —
-    // issue #5076 class; review finding).
+    // issue #5076 class).
     const meta = p.chatMeta && typeof p.chatMeta === "object" ? p.chatMeta : {};
     PF.save.ensurePresent(this, meta);
 
@@ -243,7 +243,7 @@ PF.core = {
     // the timeline-anchored server row to authority — rebuilding if it differs.
     this.sim = PF.save.restore(p.chatMeta ?? {}, p.chatId);
     this.host = p;
-    // THE LOADING GATE (plan §Q3b, maintainer ruling #7). A generate-configured
+    // THE LOADING GATE. A generate-configured
     // chat whose brief is not sealed yet does not enter play: the surface shows a
     // loading state, the sim does not step, no mutator resolves and no save is
     // emitted, until the brief seals and the world compiles. Armed BEFORE adopt
@@ -286,11 +286,11 @@ PF.core = {
     if (!this.sim || this.sim.mode === mode) return;
     const prev = this.sim.mode;
     if ((mode === "combat" || mode === "replay") && (prev === "walk" || prev === "dialogue")) {
-      this._resumeMode = prev; // don't collapse dialogue into walk on exit (review finding)
+      this._resumeMode = prev; // don't collapse dialogue into walk on exit
     }
     this.sim.mode = mode;
     // THE CONVERSATION LATCH IS CLEARED ON THE WALK ENTRY, and this is the ONE
-    // site that does it (plan §2.5). Not a new discipline — the function's own:
+    // site that does it. Not a new discipline — the function's own:
     // this is already "the one function that changes mode", and it already drops
     // `_talkConfirm` two lines down under a comment arguing exactly this hazard
     // class. Every dialogue exit in the tree ends in `setMode("walk")` — the
@@ -328,7 +328,7 @@ PF.core = {
       // The frame loop re-declares only when the beat state DIFFERS from the
       // memo of what we last asked for, so dropping the beat has to move the
       // memo too. Left stale at true, the next beat matches it and is never
-      // declared — the host is never asked to collapse that one (review finding).
+      // declared — the host is never asked to collapse that one.
       this._cutsceneDeclared = false;
     }
     this.input.up = this.input.down = this.input.left = this.input.right = false;
@@ -369,7 +369,7 @@ PF.core = {
       });
     } catch (err) {
       // Recoverable — never escalate to the runtime-error contract (it unmounts
-      // the surface and its retry card is pointer-events-none; review blocker).
+      // the surface and its retry card is pointer-events-none).
       console.warn("[pixelforge] chrome declaration failed", err);
     }
   },
@@ -384,7 +384,7 @@ PF.core = {
     }
   },
 
-  // ── interaction ─────────────────────────────────────────────────────────────
+  // interaction
 
   /** Does the latest GM turn still hold narration the player has not been shown?
    *
@@ -421,7 +421,7 @@ PF.core = {
     const anchorId = this.sim?.talkAnchorId ?? null;
     const turn = this.host?.latestAssistant?.id ?? null;
     // THE STALENESS HALF, and it is keyed to the ANCHOR rather than to a live
-    // proximity read (plan §2.5). `nearNpc` self-clears the moment anybody
+    // proximity read. `nearNpc` self-clears the moment anybody
     // wanders nearer, so in the crowd this window exists for — a plaza, an inn —
     // the whole paid set was unpressable: press one armed, a neighbour drifted,
     // press two found the question gone and asked it again. The question belongs
@@ -515,7 +515,7 @@ PF.core = {
     this.openTalk(sim.nearNpc);
   },
 
-  /** THE ONE PAID PRESS (plan §2.5). Every control in the window labelled "(asks
+  /** THE ONE PAID PRESS. Every control in the window labelled "(asks
    *  the GM)" comes through here — the free-talk door, the say door, the
    *  escalation follow-up, and one per outstanding errand — so the guard block
    *  that used to live inline in `interact()` is written once and every paid press
@@ -544,14 +544,14 @@ PF.core = {
    *       BEFORE anything is composed — `composePrefix` overwrites `_pendingIntro`,
    *       so a confirm asked after it would burn a tell for a turn never sent. The
    *       first press re-labels THE PRESSED CONTROL into the question; the second
-   *       spends it. The 0.11 protection survives whole, translated from
+   *       spends it. The earlier protection survives whole, translated from
    *       per-person staleness to per-anchor + per-control staleness: no press can
    *       spend unread narration without an affirmative press on the same control
    *       against the same person.
    *   (7) compose, send, and the single accepted-turn `.then`.
    *
    *  `settles` is per branch AND per row: a row id settles THAT errand, `true`
-   *  settles every errand to the name (0.13's implicit handover, preserved
+   *  settles every errand to the name (the original implicit handover, preserved
    *  verbatim for the free-talk door), and anything else settles nothing. */
   talkSend({ controlId, action, settles, onAccepted }) {
     const sim = this.sim;
@@ -568,8 +568,8 @@ PF.core = {
       this.hud?.toast("The story is still being written…");
       return;
     }
-    // UNREAD STORY IS NOT SOMETHING A PRESS GETS TO SPEND (playtest 2). The
-    // maintainer wandered off mid-narration, pressed E on the nearest NPC, and
+    // UNREAD STORY IS NOT SOMETHING A PRESS GETS TO SPEND. A
+    // player wandered off mid-narration, pressed E on the nearest NPC, and
     // lost everything from the arrival narration onward: the turn this sends ends
     // the one being presented, so the segments they had not reached never
     // appeared — they survived only in Logs — and nobody had said to skip them.
@@ -630,10 +630,10 @@ PF.core = {
           // telling. The mutator guards itself against the sim having moved under
           // the await, and a refusal is SWALLOWED — no toast, no retry. The tell
           // stays in history un-burned and the next compose says it again, which
-          // is a §5 lost-flush and not something to interrupt anybody about.
+          // is a lost flush and not something to interrupt anybody about.
           // The pending carries the notice ROWS as well as the day, so the burn
           // marks the band THIS turn told rather than the live one, which a
-          // rebuild can have appended to under the await (plan §2.5).
+          // rebuild can have appended to under the await.
           //
           // AND IT STAYS OUTSIDE THE sentSim FENCE BELOW, deliberately. flush is
           // idempotent and monotone — a `flushedDay` gate that only ever moves
@@ -641,16 +641,16 @@ PF.core = {
           // so a burn landing on a replaced sim marks the band THIS turn told, and
           // it reads the LIVE sim's own numbers to refuse on them. Fencing it on
           // object identity would drop the tell on a rebuild and re-say it forever
-          // (§5 lost-flush). gen-guarded is the whole guard flush needs; the
+          // (a lost flush). gen-guarded is the whole guard flush needs; the
           // promotion below needs more, which is why the two sit on opposite sides
           // of the fence.
           if (pend?.ledger) PF.player.flush(this, pend.ledger.throughDay, pend.ledger.notices, gen);
           if (sentSim === this.sim) {
-            // P2's ledger goes live on the cheapest honest signal there is: the
+            // The relationship ledger goes live on the cheapest honest signal there is: the
             // encounter count moves when the host ACCEPTS the turn, exactly where
             // the one-shot intro flags burn, and for the same reason — a refused
-            // or failed send is not a conversation. SETTLEMENT-scoped (plan §2:
-            // rel keys are per settlement), so one person is one row wherever in
+            // or failed send is not a conversation. SETTLEMENT-scoped (rel keys
+            // are per settlement), so one person is one row wherever in
             // the world you happen to meet them.
             // CASUAL, and deliberately: this is the talk press, and small talk is
             // the class that cannot carry anybody past acquainted however long it
@@ -696,8 +696,8 @@ PF.core = {
     PF.save.markDirty(this);
   },
 
-  /** THE FREE-TALK DOOR — the 0.13 greeting, verbatim, relocated into the window.
-   *  It settles EVERY errand to the name, which is 0.13's implicit handover kept
+  /** THE FREE-TALK DOOR — the original greeting, verbatim, relocated into the window.
+   *  It settles EVERY errand to the name, which is the original implicit handover kept
    *  exactly as it was: the labelled rows are A mechanism for finishing an errand
    *  on purpose, not the only one. */
   talkFree() {
@@ -761,7 +761,7 @@ PF.core = {
    *  to do the same things, and inline in a `requestAnimationFrame` closure it
    *  was the one branch here nothing could drive.
    *
-   *  SYNCHRONOUS, so the generation is read FRESH (plan §2.3's gen sourcing): the
+   *  SYNCHRONOUS, so the generation is read FRESH: the
    *  player is standing in the new zone by the time this runs and there is no
    *  await for a chat switch to slip through. The captures belong to the two
    *  senders, which really do wait. */
@@ -772,17 +772,17 @@ PF.core = {
     // "location": the top strip, clear of the narration panel the bottom
     // toast surface sits over (70-hud `toast`).
     this.hud?.toast(sim.zone().name, "location");
-    // THE VISIT VERB COMPLETES ON ENTRY (0.13 §2.3): the walk was the quest. The
+    // THE VISIT VERB COMPLETES ON ENTRY: the walk was the quest. The
     // pack answers whether this arrival finished anything and the HUD says so —
     // the toast above is where the player is, this is what it was worth.
     this.hud?.questFilled(PF.pack.visited(this, sim.zoneId, PF.save._gen ?? 0));
-    // THE LATTICE'S OWN ARRIVAL BOOKKEEPING (0.16 §2.3): the recency order, and
+    // THE LATTICE'S OWN ARRIVAL BOOKKEEPING: the recency order, and
     // on a landmark cell the discovery row and the second notice that goes with
     // it. Ordinary country gets the one location toast above and nothing else.
     // 50-spatial's drift arm runs the same call, because a narrated hop is an
     // arrival too.
     const entered = PF.lattice.enter(this, sim.zoneId);
-    // AND THE WRITE — EXCEPT FOR A WALK THROUGH THE WILDERNESS (0.16 §2.4). This
+    // AND THE WRITE — EXCEPT FOR A WALK THROUGH THE WILDERNESS. This
     // line used to be unconditional, which is fine for a world where crossing a
     // zone boundary is an event; out in the lattice it is what walking IS, every
     // six to eight seconds, each one a whole-shard write. A cell-to-cell step
@@ -794,7 +794,7 @@ PF.core = {
     if (this.sim) PF.save.markDirty(this);
   },
 
-  // ── input ───────────────────────────────────────────────────────────────────
+  // input
   _hostOwnsKeyboard() {
     // Never fight the host for keys. Two checks, deliberately narrow (the
     // first live playtest showed broad ones misfire — the toast container is
@@ -828,7 +828,7 @@ PF.core = {
     this._keyDown = (ev) => {
       if (!this.sim || !this._mainEl) return;
       // ESCAPE CLOSES THE TALK WINDOW, and it is ABOVE the gate return on purpose
-      // (plan §2.5). The gate can ARM while a window is open — `_switchChat` and
+      //. The gate can ARM while a window is open — `_switchChat` and
       // `maybeGenerateBrief` both do it — and under it every branch below this
       // line is dead, so a window mounted at that moment was a keyboard-dead
       // surface over "Writing your world…" with the clock stopped behind it. The
@@ -859,11 +859,11 @@ PF.core = {
         this.input[DIRS[k]] = true;
         ev.preventDefault();
       } else if (k === "e") {
-        // "e" only — Enter belongs to host buttons/menus (review finding)
+        // "e" only — Enter belongs to host buttons/menus
         this.interact();
       } else if (k === "c") {
         // THE CHARACTER SHEET, and it is HERE rather than up beside the
-        // dialogue-Escape branch on purpose (plan §2.8): everything above this
+        // dialogue-Escape branch on purpose: everything above this
         // line is a guard the sheet needs — the loading gate, focus inside a
         // host control, a visible host modal, and walk mode — and a branch at
         // :451's level would skip every one of them.
@@ -932,7 +932,7 @@ PF.core = {
     window.removeEventListener("blur", this._onBlur);
   },
 
-  // ── loop ────────────────────────────────────────────────────────────────────
+  // loop
   _ensureLoop() {
     if (this._raf) return;
     this._lastT = performance.now();
@@ -981,7 +981,7 @@ PF.core = {
       if (this._underlayEl) this.render?.draw(sim);
       // Positional autosave: at most one save per 30s of movement — the real
       // save triggers are events (zone change, dialogue, travel, turn end).
-      // Never per-frame, never every debounce window (review finding).
+      // Never per-frame, never every debounce window.
       if (sim.dirty && t - this._lastPosSave > 30_000) {
         this._lastPosSave = t;
         PF.save.markDirty(this);
@@ -992,7 +992,7 @@ PF.core = {
   },
 };
 
-// ── Custom element ────────────────────────────────────────────────────────────
+// Custom element
 class PixelforgeElement extends HTMLElement {
   constructor() {
     super();

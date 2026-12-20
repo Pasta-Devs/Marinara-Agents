@@ -106,7 +106,7 @@ function qmBuildPendingEntry(entry) {
   showBox.addEventListener("change", () => qmPendingShowChoices.set(entry.id, showBox.checked));
   const showText = document.createElement("span");
   showText.textContent = "Show (unhide) this item";
-  showLabel.append(showBox, showText);
+  showLabel.append(QM.hostControl(showBox), showText);
 
   const settle = async (decision, extra = {}) => {
     for (const button of buttons) button.disabled = true;
@@ -181,7 +181,10 @@ function qmBuildPendingEntry(entry) {
 
 // Opens by itself (on document.body, so it shows with the dock closed) when
 // unseen pending changes arrive. Closing it marks what's left as seen, so it
-// won't reopen for them; they stay in the dock's Pending Item Changes.
+// won't reopen for them; they stay in the dock's Pending Item Changes. It is
+// the Engine's Modal where there is one (Engine 2.5.1 and later), whose close
+// button, Escape and a press outside it close it, else its own dialog with
+// the same three ways out.
 QM.pendingPopup = {
   backdrop: null,
   list: null,
@@ -222,6 +225,28 @@ QM.pendingPopup = {
   },
 
   _open() {
+    const intro = QM.textNode(
+      "The agent tried to change hidden items. Closing this keeps them waiting under Pending Item Changes " +
+        "in Quartermaster.",
+    );
+    Object.assign(intro.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
+
+    const list = document.createElement("div");
+    Object.assign(list.style, { display: "flex", flexDirection: "column", gap: "8px" });
+    this.list = list;
+
+    const content = document.createElement("div");
+    Object.assign(content.style, { display: "flex", flexDirection: "column", gap: "8px", fontSize: "12px" });
+    content.append(intro, list);
+    const closeModal = openHostModal(
+      { title: "Pending Item Changes", onClose: () => this.close(), width: "max-w-md" },
+      content,
+    );
+    if (closeModal) {
+      this.backdrop = { remove: closeModal };
+      return;
+    }
+
     const backdrop = document.createElement("div");
     Object.assign(backdrop.style, {
       position: "fixed",
@@ -270,20 +295,10 @@ QM.pendingPopup = {
     closeButton.addEventListener("click", () => this.close());
     header.append(title, closeButton);
 
-    const intro = QM.textNode(
-      "The agent tried to change hidden items. Closing this keeps them waiting under Pending Item Changes " +
-        "in Quartermaster.",
-    );
-    Object.assign(intro.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
-
-    const list = document.createElement("div");
-    Object.assign(list.style, { display: "flex", flexDirection: "column", gap: "8px" });
-
     panel.append(header, intro, list);
     backdrop.appendChild(panel);
     document.body.appendChild(backdrop);
     this.backdrop = backdrop;
-    this.list = list;
     this._escapeHandler = (event) => {
       if (event.key === "Escape") this.close();
     };

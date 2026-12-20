@@ -1,27 +1,13 @@
 import { Fragment, useMemo, useRef } from "react";
 import { findSlpTextMentions } from "../../../../../shared/src/slp/slp-mentions.js";
 import { type SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
+import {
+  isMarkdownBlockStart as isSlpMarkdownBlockStart,
+  isMarkdownWordChar,
+  readMarkdownLabel as readSlpMarkdownLabel,
+} from "@social-kit/markdown-syntax";
 import { cn } from "../../../lib/utils";
-import { renderInlineWithCustomEmojis } from "../../../lib/custom-emoji-render";
 import { useTranslation as useUiTranslation } from "react-i18next";
-
-export function SlpCustomEmojiText({
-  text,
-  emojiMap,
-  keyPrefix,
-}: {
-  text: string;
-  emojiMap: Map<string, string>;
-  keyPrefix: string;
-}) {
-  return (
-    <>
-      {renderInlineWithCustomEmojis(text, keyPrefix, emojiMap, (segment, key) => [
-        <Fragment key={key}>{segment}</Fragment>,
-      ])}
-    </>
-  );
-}
 
 export function SlpTextContent({
   content,
@@ -198,10 +184,6 @@ function renderSlpMarkdown(content: string, context: SlpMarkdownContext): React.
   return parts;
 }
 
-function isSlpMarkdownBlockStart(line: string) {
-  return /^(?: {0,3}(?:#{1,6}\s+|>|`{3,}|~{3,}|(?:(?:\d+)[.)]|[-+*])\s+))/.test(line);
-}
-
 function renderSlpInlineMarkdown(text: string, context: SlpMarkdownContext, keyPrefix: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
   let plain = "";
@@ -305,29 +287,6 @@ function renderSlpInlineMarkdown(text: string, context: SlpMarkdownContext, keyP
 
   flushPlain();
   return parts;
-}
-
-function isMarkdownWordChar(ch: string): boolean {
-  return /[\p{L}\p{N}]/u.test(ch);
-}
-
-function readSlpMarkdownLabel(text: string, start: number, image: boolean): { label: string; end: number } | null {
-  const labelStart = start + (image ? 2 : 1);
-  if (image ? !text.startsWith("![", start) : text[start] !== "[") return null;
-  let labelEnd = labelStart;
-  while (labelEnd < text.length && text[labelEnd] !== "]") labelEnd += 1;
-  if (labelEnd >= text.length || text[labelEnd + 1] !== "(") return null;
-
-  let destinationEnd = labelEnd + 2;
-  let depth = 1;
-  while (destinationEnd < text.length && depth > 0) {
-    if (text[destinationEnd] === "\\") destinationEnd += 1;
-    else if (text[destinationEnd] === "(") depth += 1;
-    else if (text[destinationEnd] === ")") depth -= 1;
-    destinationEnd += 1;
-  }
-  if (depth !== 0) return null;
-  return { label: text.slice(labelStart, labelEnd), end: destinationEnd };
 }
 
 function renderSlpMentionText(text: string, context: SlpMarkdownContext, keyPrefix: string): React.ReactNode[] {

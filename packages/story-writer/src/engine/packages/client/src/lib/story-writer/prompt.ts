@@ -1,12 +1,12 @@
-// ──────────────────────────────────────────────
 // Story Writer: prompt assembly and model-output parsing
-// ──────────────────────────────────────────────
 // Pure functions with no DOM or host access, so the regression tests run them in Node. The story's setup goes in the
 // system prompt, every chapter is an assistant turn and every request for more is a user turn.
+import { isRecord } from "@helper-kit/readers";
 import {
   chapterTitle,
   countWords,
   DEFAULT_CONTINUE_MESSAGE,
+  DEFAULT_ILLUSTRATION_PROMPT,
   DEFAULT_SYSTEM_PROMPT,
   DEFAULT_WRITER_SYSTEM_PROMPT,
   LIMITS,
@@ -108,7 +108,7 @@ export function createClientId(prefix: string): string {
   return `${prefix}-${random}`.toLowerCase().slice(0, 64);
 }
 
-// ── Cast ──
+// Cast
 
 const CARD_FIELDS: Array<[Exclude<keyof PromptCharacter, "name">, string]> = [
   ["description", "Description"],
@@ -146,7 +146,7 @@ function storyNames(characters: PromptCharacter[], personas: PromptCharacter[]):
   };
 }
 
-// ── Sections ──
+// Sections
 
 function storyDetails(settings: StorySettings): string {
   const lines: Array<[string, string]> = [
@@ -238,7 +238,7 @@ function formattingSection(settings: StorySettings, number: number, continuing: 
   return parts.join(" ");
 }
 
-// ── Chapter prompt ──
+// Chapter prompt
 
 interface ChapterTurn {
   request: string;
@@ -261,12 +261,14 @@ export function chapterRequest(settings: StorySettings, quickReply?: string, rew
 }
 
 /**
- * Text the Engine's lorebook scanner reads: the overview, the note, the latest chapters and the request, newest text
- * kept. The current continue message is left out, as it always was.
+ * Text the Engine's lorebook scanner reads: the overview, the note, the latest three chapters with text and the
+ * request, newest text kept. An emptied chapter (a rewrite, or Redo of a chapter Generate started) takes no place, so
+ * it scans what the run it repeats scanned (#2567). The current continue message is left out, as it always was.
  */
 export function loreScanText(settings: StorySettings, chapters: StoryChapter[], request: string): string {
   const scanned = request === continueMessageOf(settings) ? "" : request;
-  return [settings.overview, settings.authorNote, ...chapters.slice(-3).map((chapter) => chapter.text), scanned]
+  const written = chapters.filter((chapter) => chapter.text.trim()).slice(-3);
+  return [settings.overview, settings.authorNote, ...written.map((chapter) => chapter.text), scanned]
     .filter((part) => part.trim())
     .join("\n\n")
     .slice(-LORE_SCAN_CHARS);
@@ -383,12 +385,27 @@ export interface ChapterPlan {
   original: StoryChapter | null;
   /** The chapter the run writes into; null = a new chapter after the last. */
   target: StoryChapter | null;
+  /** The id a new chapter Generate starts on the blank page gets (the page's own); null = a fresh id. */
+  newChapterId: string | null;
   /** Written the way the writer decides (Chapter length "Off"): no chapter length, and the status is left alone. */
   writer: boolean;
   chapterNumber: number;
   request: string;
   messages: ChatMessage[];
   maxTokens: number;
+}
+
+/**
+ * Generate starts a new chapter on the blank page after the last one (`ghostChapterId`, the reader's ghost page) when
+ * the author is on that page or the story has no chapter yet (#2567); anywhere else it continues generateTarget's.
+ */
+export function generateStartsChapter(
+  chapters: StoryChapter[],
+  selectedChapterId: string | null | undefined,
+  ghostChapterId: string | null | undefined,
+): boolean {
+  if (!ghostChapterId || chapters.some((chapter) => chapter.id === ghostChapterId)) return false;
+  return chapters.length === 0 || selectedChapterId === ghostChapterId;
 }
 
 /** The chapter Generate writes into: the one the author is on, else the last one. Null when there is no chapter. */
@@ -398,7 +415,7 @@ export function generateTarget(chapters: StoryChapter[], selectedChapterId?: str
 
 /**
  * Everything a chapter run sends, built before the story changes. Write and Peek both call this, so a peek shows
- * exactly what Write would send. Null when Generate has no chapter to write into: it never starts one.
+ * exactly what Write would send. Null when Generate has no chapter to write into and no blank page to start one on.
  */
 export async function planChapter(input: {
   settings: StorySettings;
@@ -406,6 +423,8 @@ export async function planChapter(input: {
   requested: "next" | "continue" | "rewrite" | "generate";
   /** Generate: the chapter the author is on (see generateTarget). */
   selectedChapterId?: string | null;
+  /** Generate: the blank page after the last chapter, where it starts one with this id (see generateStartsChapter). */
+  ghostChapterId?: string | null;
   /** A quick reply, sent in place of the continue message. */
   quickReply?: string;
   savedMaxTokens: number | null;
@@ -413,14 +432,17 @@ export async function planChapter(input: {
 }): Promise<ChapterPlan | null> {
   const { settings, chapters, requested } = input;
   const writer = settings.writerDecides || requested === "generate";
-  // Generate continues the chapter the author is on and reads the story up to it; every other run writes the last
-  // chapter, or a new one after it.
-  const generated = requested === "generate" ? generateTarget(chapters, input.selectedChapterId) : null;
-  if (requested === "generate" && !generated) return null;
+  // Generate continues the chapter the author is on and reads the story up to it, or starts one on the blank page
+  // after the last; every other run writes the last chapter, or a new one after it.
+  const starts =
+    requested === "generate" && generateStartsChapter(chapters, input.selectedChapterId, input.ghostChapterId);
+  const generated = requested === "generate" && !starts ? generateTarget(chapters, input.selectedChapterId) : null;
+  if (requested === "generate" && !starts && !generated) return null;
   const story = generated ? chapters.slice(0, chapters.indexOf(generated) + 1) : chapters;
   const last = story[story.length - 1];
   const original = requested === "rewrite" ? (last ?? null) : null;
-  const mode: "next" | "continue" = !last || (requested === "next" && last.status !== "draft") ? "next" : "continue";
+  const mode: "next" | "continue" =
+    starts || !last || (requested === "next" && last.status !== "draft") ? "next" : "continue";
   // A rewrite is written from an emptied last chapter, so the prompt treats it as a new chapter.
   const promptChapters = original ? [...story.slice(0, -1), { ...original, text: "", summary: "" }] : story;
   // Continuing a draft sends a quick reply once: the draft keeps the request it was started with.
@@ -434,6 +456,7 @@ export async function planChapter(input: {
     mode,
     original,
     target: mode === "next" ? null : (last ?? null),
+    newChapterId: starts ? input.ghostChapterId! : null,
     writer,
     chapterNumber: mode === "next" ? story.length + 1 : story.length,
     request,
@@ -451,7 +474,7 @@ export async function planChapter(input: {
   };
 }
 
-// ── Summaries ──
+// Summaries
 
 export function buildSummaryMessages(input: {
   settings: StorySettings;
@@ -474,12 +497,11 @@ export function buildSummaryMessages(input: {
   ];
 }
 
-// ── Illustrations ──
+// Illustrations
 
 /** The output room the picture prompt asks for (a connection's own saved maximum wins when larger). */
 export const PICTURE_PROMPT_MAX_TOKENS = 800;
-/** How much of the passage, and of the text just before it, the picture prompt reads. */
-const PASSAGE_CHARS = 6_000;
+/** How much of the text just before the passage the picture prompt reads (LIMITS.illustrationPassage of the passage). */
 const PASSAGE_CONTEXT_CHARS = 2_000;
 
 /** The looks of one character or persona: its description and appearance, which say what it looks like. */
@@ -494,9 +516,9 @@ function looksCard(character: PromptCharacter, names: MacroNames): string {
 
 /**
  * The one text call behind Illustrate: the story's cast, setting and the passage go to the story's own connection,
- * which answers with an English prompt for the image connection. `before` is the text just before the passage, so
- * the model knows who is there and where. The prompt names the cast members it shows, so the server can send their
- * pictures as references (illustrations.ts castInPrompt).
+ * which answers with a prompt for the image connection. `before` is the text just before the passage, so the model
+ * knows who is there and where. The default instructions name the cast members it shows, so the server can send their
+ * pictures as references (illustrations.ts castInPrompt); a prompt that names no one sends those the passage names.
  */
 export function buildIllustrationMessages(input: {
   settings: StorySettings;
@@ -508,14 +530,8 @@ export function buildIllustrationMessages(input: {
 }): ChatMessage[] {
   const { settings, characters, personas, lore } = input;
   const names = storyNames(characters, personas);
-  const system = [
-    "You write the prompt an image generator paints one illustration of a story from.",
-    "Read the story's setup and the passage, then describe in English the single picture that shows the passage best.",
-    "Say who is in it and what each of them looks like as the story describes them (build, face, hair, clothes), what they are doing, where they are, the time of day and the light, and the mood.",
-    "Name every person by their full name as the setup gives it, and describe them by their looks too: the image generator does not know them.",
-    "Describe only what can be seen. The picture has no text in it: no letters, captions, signs with writing or speech bubbles.",
-    "Answer with the prompt alone, as one paragraph of 50 to 150 words: no title, label, quotes or comments.",
-  ].join(" ");
+  // The story's own instructions (Writing → Illustration system prompt); an emptied field asks with the default ones.
+  const system = replaceMacros(settings.illustrationPrompt.trim() || DEFAULT_ILLUSTRATION_PROMPT, names);
   const lines: Array<[string, string]> = [
     ["Title", settings.title],
     ["Fandom", settings.fandom],
@@ -533,7 +549,7 @@ export function buildIllustrationMessages(input: {
     section("personas", personas.map((persona) => looksCard(persona, names)).join("\n")),
     section("story_notes", replaceMacros(settings.notes, names)),
     section("before_the_passage", keepTail(input.before ?? "", PASSAGE_CONTEXT_CHARS)),
-    section("passage", input.passage.slice(0, PASSAGE_CHARS)),
+    section("passage", input.passage.slice(0, LIMITS.illustrationPassage)),
     "Write the picture prompt for the passage.",
   ]);
   return [
@@ -554,7 +570,7 @@ export function cleanPicturePrompt(answer: string): string {
     .slice(0, LIMITS.picturePrompt);
 }
 
-// ── Timeline ──
+// Timeline
 
 /** How much of an unsummarized latest chapter the timeline planner reads. */
 // Unsummarized chapters reach the timeline planner as the end of their text, sharing one budget.
@@ -621,10 +637,6 @@ export function buildTimelineMessages(input: { settings: StorySettings; chapters
     { role: "system", content: system },
     { role: "user", content: user },
   ];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 interface ParsedEvent {
@@ -700,7 +712,7 @@ export function parseTimelineResponse(text: string, previous: TimelineEvent[]): 
   });
 }
 
-// ── Banned phrases ──
+// Banned phrases
 
 /** Splits the free-form list on commas, semicolons and new lines; surrounding quotes are dropped. */
 export function parseBannedPhrases(value: string): string[] {
@@ -741,7 +753,7 @@ export function findBannedPhrases(text: string, bannedPhrases: string): string[]
   });
 }
 
-// ── Model output ──
+// Model output
 
 /** Appends a continuation, adding one space only where two words would otherwise run together. */
 export function joinContinuation(existing: string, addition: string): string {

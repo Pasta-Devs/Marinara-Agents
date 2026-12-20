@@ -73,7 +73,7 @@ jobs:
             core.setOutput('number', String(pullNumbers[0]));
 
       # Each review starts a run, so a burst of reviews starts several at once. Only the newest one publishes. An older
-      # run stops here, before the checkout (which takes about two minutes), and checks again right before it publishes.
+      # run stops here, before the checkout, and checks again right before it publishes.
       # Both steps run the same read-only script.
       - name: Check for a newer review
         id: early
@@ -112,16 +112,20 @@ jobs:
               core.warning(`Could not look for a newer review signal, so this run publishes: ${error.message}`);
             }
 
+      # The script imports only Node built-ins and reads no files, so this checks out that one file. A sparse checkout
+      # fetches with --filter=blob:none and skips every other blob. Non-cone mode is needed to name a single file.
       - name: Checkout trusted default branch
         if: steps.pull-request.outputs.number != '' && steps.early.outputs.superseded != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+          sparse-checkout: /scripts/evaluate-owner-approval.mjs
+          sparse-checkout-cone-mode: false
 
       - name: Set up Node.js
         if: steps.pull-request.outputs.number != '' && steps.early.outputs.superseded != 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 

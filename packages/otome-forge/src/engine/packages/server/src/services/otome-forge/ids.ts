@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: document ids
-// ──────────────────────────────────────────────
+// Otome Hearth: document ids
 // `capability_documents.id` is one primary key shared by every package, and Gacha Forge already stores an unprefixed
 // `index`. Every Otome id therefore starts with `otome-forge:`; the store refuses any other id. A run's documents are
 // `${runId}:<kind>:...`, so the kit modules that build ids as `${runId}:unit:` keep the prefix on their own.
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 
 export const OTOME_FORGE_PACKAGE_ID = "otome-forge";
 export const ID_PREFIX = `${OTOME_FORGE_PACKAGE_ID}:`;
@@ -17,7 +15,8 @@ const RUN_KEY = /^r-[0-9a-z]{1,12}-[0-9a-z]{6}$/;
 const LI_ID = /^li-([a-z0-9]+(?:-[a-z0-9]+)*)-[0-9a-z]{4}$/;
 const SLUG_MAX = 16;
 
-function token(length: number): string {
+/** `length` random characters from [a-z0-9]. */
+export function token(length: number): string {
   let value = "";
   for (let index = 0; index < length; index += 1) value += ALPHABET[randomInt(ALPHABET.length)];
   return value;
@@ -72,7 +71,7 @@ export function isLiId(value: unknown): value is string {
   return slug !== undefined && slug.length <= SLUG_MAX;
 }
 
-// ── A run's documents (M1). Kinds: "world", "player", "unit", "state". ──
+// A run's documents. Kinds: "world", "player", "unit", "state".
 
 /** `${R}:world`: premise, mystery, web, content, images, connections and forge steps. */
 export const worldId = (runId: string) => `${runId}:world`;
@@ -83,7 +82,7 @@ export const unitId = (runId: string, li: string) => `${runId}:unit:${li}`;
 /** `${R}:state`: Starlight and each LI's points and stage. */
 export const stateId = (runId: string) => `${runId}:state`;
 
-// ── The story (M2a). Kinds: "chapter", "beat", "memory". ──
+// The story. Kinds: "chapter", "beat", "memory", and "arc" (#1980) and "growth" (#2689).
 
 /**
  * `prologue`, `main-<n>`, `route-<li>-<stage>`, `repair-<li>-<n>`, `story-<itemId>`, `prestige-<li>-<n>` (#2025),
@@ -121,10 +120,15 @@ export const chapterId = (runId: string, key: string) => `${runId}:chapter:${key
 export const beatId = (runId: string, key: string, i: number) => `${runId}:beat:${key}:${i}`;
 /** `${R}:arc:${n}`: one story arc's long-term plan (S/schemas/story-arc.ts). */
 export const arcId = (runId: string, n: number) => `${runId}:arc:${n}`;
+/**
+ * `${R}:growth:${n}` (#2689, kind "growth"): what story arc n changed in the cast's bibles, with each changed field as
+ * it was before (S/story/growth.ts). Never read by a prompt.
+ */
+export const growthId = (runId: string, n: number) => `${runId}:growth:${n}`;
 /** `${R}:memory`: the kit's story memory (summaries, overview, recall records). */
 export const memoryId = (runId: string) => `${runId}:memory`;
 
-// ── Home and phone (M3). Kinds: "note", "chat". ──
+// Home and phone. Kinds: "note", "chat", and "goodnight" (#2587).
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -137,8 +141,13 @@ export function isDayKey(value: unknown): value is string {
 export const noteId = (runId: string, dayKey: string, li: string) => `${runId}:note:${dayKey}:${li}`;
 /** `${R}:chat:${li}`: a love interest's private phone thread (the shape the kit's forgeChatHistoryPage reads). */
 export const chatId = (runId: string, li: string) => `${runId}:chat:${li}`;
+/**
+ * `${R}:goodnight:${dayKey}:${li}` (#2587, kind "goodnight"): a love interest's goodnight for one local day
+ * (S/home/goodnight.ts). Never read by a story prompt: only his later goodnights see its gist.
+ */
+export const goodnightId = (runId: string, dayKey: string, li: string) => `${runId}:goodnight:${dayKey}:${li}`;
 
-// ── Wish (M4). Kinds: "banner", "item". Keys and item ids come from SH/wish.ts (bannerKey, itemIdOf). ──
+// Wish. Kinds: "banner", "item". Keys and item ids come from SH/wish.ts (bannerKey, itemIdOf).
 
 /** `${R}:banner:${kind}-${rotation}`: a banner and the ids of its items. */
 export const bannerId = (runId: string, key: string) => `${runId}:banner:${key}`;
@@ -155,13 +164,13 @@ export const isItemStoryKey = (key: string) => key.startsWith("story-");
 export const quizId = (runId: string) => `${runId}:quiz`;
 
 /**
- * `${R}:recall` (0.19.0): the long-term recall index, each timeline chapter's summary as vectors (S/memory/recall-index.ts).
+ * `${R}:recall`: the long-term recall index, each timeline chapter's summary as vectors (S/memory/recall-index.ts).
  * Never read by a prompt.
  */
 export const recallId = (runId: string) => `${runId}:recall`;
 
 /**
- * `${R}:sides` (0.20.0): the side characters who spoke in the scenes read so far, each one's chapters, Engine card, look
+ * `${R}:sides`: the side characters who spoke in the scenes read so far, each one's chapters, Engine card, look
  * and sprite (S/schemas/side-cast.ts, S/story/side-cast.ts). Never read by a prompt.
  */
 export const sideCastId = (runId: string) => `${runId}:sides`;
@@ -188,6 +197,8 @@ export const RUN_DOC_KINDS = [
   "quiz",
   "recall",
   "sides",
+  "goodnight",
+  "growth",
 ] as const;
 export type RunDocKind = (typeof RUN_DOC_KINDS)[number];
 /** The `{id, kind, name}` mutateDoc creates a run document with. */

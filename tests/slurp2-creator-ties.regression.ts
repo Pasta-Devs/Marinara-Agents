@@ -108,9 +108,9 @@ const root = join(fileURLToPath(new URL("..", import.meta.url)), "packages/slurp
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 async function main() {
-  // 0. What a talk with Slurp Support changed shows in Creator tools, with Undo (7b-s user decision).
-  // W: a talk no longer changes the steering by itself; it proposes Stir cards the player confirms
-  // (tests/slurp2-stir.regression.ts). A note written before W still shows with its Undo, so the note
+  // 0. What a talk with Slurp Support changed shows in Creator tools, with Undo.
+  // A talk no longer changes the steering by itself; it proposes Stir cards the player confirms
+  // (tests/slurp2-stir.regression.ts). A note written before Stir still shows with its Undo, so the note
   // below is the one such a talk wrote (mood, focus, topics and an idea).
   {
     const note: SlpSteeringSupportNote = {
@@ -139,7 +139,7 @@ async function main() {
     assert.match(routes, /"\/slurp\/accounts\/:id\/steering\/support-undo"/u);
     assert.match(routes, /removeSlurpCreatorNudge\(app\.db, id, note\.ideaId\)/u);
     assert.match(routes, /moveSlurpContinuityStatus\(app\.db, "fact", memory\.id, "retracted"\)/u);
-    // W: the reply path proposes instead of patching (pinned in tests/slurp2-stir.regression.ts).
+    // The reply path proposes instead of patching (pinned in tests/slurp2-stir.regression.ts).
     assert.match(read("client/src/slp/features/creators/SlpCreatorSteeringCard.tsx"), /<SupportNote/u);
   }
 
@@ -454,7 +454,7 @@ async function main() {
     const resuggested = slurpSuggestCollab(blocked, mira, kai, { at, id: "s5" }) as SlurpCreatorTies;
     assert.deepEqual(resuggested.blocked, []);
     assert.equal(slurpPushCollab(blocked, "nope", at), "notFound");
-    // 0.3.17: an agreed collab the host never posted — post it now, or drop it without a block.
+    // An agreed collab the host never posted — post it now, or drop it without a block.
     const agreedTies = pushed as SlurpCreatorTies;
     const due = slurpCollabDueNow(agreedTies, "s1", at) as SlurpCreatorTies;
     assert.equal(due.collabs[0]!.dropAt, at.toISOString(), "due now");
@@ -524,7 +524,7 @@ async function main() {
     assert.ok(slurpBrandDealFee(10_000) > slurpBrandDealFee(100), "a bigger Creator gets a bigger deal");
     const deal = { id: "d", brand: "PeakFuel", product: "a protein shake" };
     assert.equal(slurpDealAnswer(deal, ads[2]!, mira).decline, "offBrand", "a savings app is not mira");
-    // Found by the 7b-c measure: coffee and "lives above a bakery" are not a food niche.
+    // Found by measuring: coffee and "lives above a bakery" are not a food niche.
     const flour: SlurpDealAd = {
       id: "ad-flour",
       brand: "Mehlwerk",
@@ -615,7 +615,7 @@ async function main() {
     const at = new Date(T0);
     const names = new Map(cast.map((entry) => [entry.id, entry.name]));
     const intents = ["casual", "set"] as const;
-    // U: a collab is announced first and drops a day or two later; this block reads the drop post.
+    // A collab is announced first and drops a day or two later; this block reads the drop post.
     const collabTies: SlurpCreatorTies = slurpAnnounceCollab(
       slurpAgreeCollabInDm(SLURP_NO_TIES, rue, mira, {
         at,
@@ -933,14 +933,14 @@ async function main() {
     assert.match(card, /<SlpPostPartnership partnership=\{post\.partnership\}/u);
     const helpers = read("client/src/slp/app/screens/SlpHomeHelpers.tsx");
     assert.match(helpers, /const host = view\.authorAccountId !== profile\.id \? view\.partnership\?\.host : null;/u);
-    // W: Studio's own-page half is the Dashboard sheet; Business moved into the Stir tab.
+    // Studio's own-page half is the Dashboard sheet; Business moved into the Stir tab.
     const studio = read("client/src/slp/app/screens/SlpDashboard.tsx");
     assert.ok(
       studio.indexOf("<SlpCollectCard") < studio.indexOf("<SlpBrandOffers") &&
         studio.indexOf("<SlpBrandOffers") < studio.indexOf("<SlpStudioStat"),
       "brand offers right after the money",
     );
-    // W: collabs are world levers now: the Stir tab lists them, not the own page (0.3.11: in "Now showing").
+    // Collabs are world levers now: the Stir tab lists them, not the own page (in "Now showing").
     assert.match(read("client/src/slp/features/stir/SlpStirScreen.tsx"), /<NowShowing\s+view=\{view\}/u);
     const panel = read("client/src/slp/features/projects/SlpCollabsPanel.tsx");
     for (const action of [

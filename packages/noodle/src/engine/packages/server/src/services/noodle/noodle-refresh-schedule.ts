@@ -1,111 +1,25 @@
 import type { NoodleRefreshSchedulerStatus } from "@marinara-engine/shared";
+import {
+  REFRESH_SCHEDULE_VERSION as NOODLE_REFRESH_SCHEDULE_VERSION,
+  dueRefreshTimes as dueNoodleRefreshTimes,
+  generateRefreshTimes as generateNoodleRefreshTimes,
+  localScheduleDate,
+  localScheduleTimezone,
+  nextRefreshTime as nextNoodleRefreshTime,
+  type PersistedRefreshSchedule as PersistedNoodleRefreshSchedule,
+  type RandomSource,
+} from "@social-kit/refresh-schedule";
 
-export const NOODLE_REFRESH_SCHEDULE_VERSION = 1 as const;
+export {
+  markRefreshAttempt as markNoodleRefreshAttempt,
+  markRefreshFailure as markNoodleRefreshFailure,
+  markRefreshSuccess as markNoodleRefreshSuccess,
+  parsePersistedRefreshSchedule as parsePersistedNoodleRefreshSchedule,
+} from "@social-kit/refresh-schedule";
+export { dueNoodleRefreshTimes, type PersistedNoodleRefreshSchedule };
+
 const NOODLE_REFRESH_FAILURE_BASE_RETRY_MS = 5 * 60_000;
 const NOODLE_REFRESH_FAILURE_MAX_RETRY_MS = 60 * 60_000;
-
-export interface PersistedNoodleRefreshSchedule {
-  version: typeof NOODLE_REFRESH_SCHEDULE_VERSION;
-  scheduleDate: string;
-  timezone: string;
-  refreshesPerDay: number;
-  scheduledTimes: string[];
-  completedTimes: string[];
-  successfulRefreshes: number;
-  failureAttempts: number;
-  nextAttemptAt: string | null;
-  lastAutomaticRefreshAt: string | null;
-  lastAttemptAt: string | null;
-  lastError: string | null;
-}
-
-type RandomSource = () => number;
-
-function isIsoTimestamp(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0 && Number.isFinite(Date.parse(value));
-}
-
-function nullableIsoTimestamp(value: unknown): string | null {
-  return isIsoTimestamp(value) ? value : null;
-}
-
-function integerInRange(value: unknown, min: number, max: number): number | null {
-  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : null;
-}
-
-function normalizedRandom(random: RandomSource): number {
-  const value = random();
-  if (!Number.isFinite(value)) return 0.5;
-  return Math.min(0.999_999, Math.max(0, value));
-}
-
-export function localScheduleDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-export function localScheduleTimezone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || "local";
-}
-
-export function generateNoodleRefreshTimes(
-  date: Date,
-  refreshesPerDay: number,
-  random: RandomSource = Math.random,
-): string[] {
-  const count = Math.max(0, Math.min(24, Math.floor(refreshesPerDay)));
-  if (count === 0) return [];
-
-  const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
-  const windowSize = (dayEnd - dayStart) / count;
-
-  return Array.from({ length: count }, (_, index) => {
-    const windowStart = dayStart + windowSize * index;
-    // Keep each refresh away from the exact window boundaries. This still feels
-    // organic while preventing adjacent slots from clustering around one instant.
-    const positionWithinWindow = 0.15 + normalizedRandom(random) * 0.7;
-    return new Date(windowStart + windowSize * positionWithinWindow).toISOString();
-  });
-}
-
-export function parsePersistedNoodleRefreshSchedule(value: unknown): PersistedNoodleRefreshSchedule | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const record = value as Record<string, unknown>;
-  if (record.version !== NOODLE_REFRESH_SCHEDULE_VERSION) return null;
-  if (typeof record.scheduleDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(record.scheduleDate)) return null;
-  if (typeof record.timezone !== "string" || !record.timezone) return null;
-  const refreshesPerDay = integerInRange(record.refreshesPerDay, 0, 24);
-  const successfulRefreshes = integerInRange(record.successfulRefreshes, 0, 24);
-  const failureAttempts = integerInRange(record.failureAttempts, 0, 10_000);
-  if (refreshesPerDay === null || successfulRefreshes === null || failureAttempts === null) return null;
-  if (!Array.isArray(record.scheduledTimes) || !record.scheduledTimes.every(isIsoTimestamp)) return null;
-  if (!Array.isArray(record.completedTimes) || !record.completedTimes.every(isIsoTimestamp)) return null;
-
-  const scheduledTimes = Array.from(new Set(record.scheduledTimes)).sort();
-  const scheduledSet = new Set(scheduledTimes);
-  const completedTimes = Array.from(new Set(record.completedTimes))
-    .filter((time) => scheduledSet.has(time))
-    .sort();
-  if (scheduledTimes.length !== refreshesPerDay) return null;
-
-  return {
-    version: NOODLE_REFRESH_SCHEDULE_VERSION,
-    scheduleDate: record.scheduleDate,
-    timezone: record.timezone,
-    refreshesPerDay,
-    scheduledTimes,
-    completedTimes,
-    successfulRefreshes: Math.min(successfulRefreshes, completedTimes.length),
-    failureAttempts,
-    nextAttemptAt: nullableIsoTimestamp(record.nextAttemptAt),
-    lastAutomaticRefreshAt: nullableIsoTimestamp(record.lastAutomaticRefreshAt),
-    lastAttemptAt: nullableIsoTimestamp(record.lastAttemptAt),
-    lastError: typeof record.lastError === "string" && record.lastError ? record.lastError.slice(0, 500) : null,
-  };
-}
 
 export function reconcileNoodleRefreshSchedule(
   current: PersistedNoodleRefreshSchedule | null,
@@ -144,17 +58,6 @@ export function reconcileNoodleRefreshSchedule(
     lastAttemptAt: failure?.lastAttemptAt ?? null,
     lastError: failure?.lastError ?? null,
   };
-}
-
-export function dueNoodleRefreshTimes(schedule: PersistedNoodleRefreshSchedule, at: Date): string[] {
-  const completed = new Set(schedule.completedTimes);
-  const now = at.getTime();
-  return schedule.scheduledTimes.filter((time) => !completed.has(time) && Date.parse(time) <= now);
-}
-
-export function nextNoodleRefreshTime(schedule: PersistedNoodleRefreshSchedule): string | null {
-  const completed = new Set(schedule.completedTimes);
-  return schedule.scheduledTimes.find((time) => !completed.has(time)) ?? null;
 }
 
 function localClockTime(value: string): string {
@@ -220,60 +123,6 @@ export function exponentialNoodleRefreshRetryDelayMs(failureAttempts: number): n
     NOODLE_REFRESH_FAILURE_MAX_RETRY_MS,
     NOODLE_REFRESH_FAILURE_BASE_RETRY_MS * 2 ** Math.max(0, failureAttempts),
   );
-}
-
-export function markNoodleRefreshAttempt(
-  schedule: PersistedNoodleRefreshSchedule,
-  at: Date,
-): PersistedNoodleRefreshSchedule {
-  return {
-    ...schedule,
-    lastAttemptAt: at.toISOString(),
-    nextAttemptAt: null,
-  };
-}
-
-export function markNoodleRefreshSuccess(
-  schedule: PersistedNoodleRefreshSchedule,
-  consumedTimes: string[],
-  at: Date,
-): PersistedNoodleRefreshSchedule {
-  const scheduled = new Set(schedule.scheduledTimes);
-  const alreadyCompleted = new Set(schedule.completedTimes);
-  const matchedTimes = consumedTimes.filter((time) => scheduled.has(time));
-  const fallbackTime = schedule.scheduledTimes.find((time) => !alreadyCompleted.has(time));
-  const completedTimes = Array.from(
-    new Set([
-      ...schedule.completedTimes,
-      ...matchedTimes,
-      ...(matchedTimes.length === 0 && fallbackTime ? [fallbackTime] : []),
-    ]),
-  ).sort();
-  return {
-    ...schedule,
-    completedTimes,
-    successfulRefreshes: Math.min(schedule.refreshesPerDay, schedule.successfulRefreshes + 1),
-    failureAttempts: 0,
-    nextAttemptAt: null,
-    lastAutomaticRefreshAt: at.toISOString(),
-    lastAttemptAt: at.toISOString(),
-    lastError: null,
-  };
-}
-
-export function markNoodleRefreshFailure(
-  schedule: PersistedNoodleRefreshSchedule,
-  error: string,
-  at: Date,
-  retryDelayMs: number,
-): PersistedNoodleRefreshSchedule {
-  return {
-    ...schedule,
-    failureAttempts: schedule.failureAttempts + 1,
-    nextAttemptAt: new Date(at.getTime() + Math.max(1_000, retryDelayMs)).toISOString(),
-    lastAttemptAt: at.toISOString(),
-    lastError: error.slice(0, 500),
-  };
 }
 
 export function clearNoodleRefreshFailure(schedule: PersistedNoodleRefreshSchedule): PersistedNoodleRefreshSchedule {

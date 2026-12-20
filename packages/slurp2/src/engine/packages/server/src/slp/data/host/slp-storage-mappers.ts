@@ -16,16 +16,15 @@ import {
   SlpRefreshRun,
 } from "../../../../../shared/src/slp/slp-social.types.js";
 import {
-  parseRecord,
   emptySlpAccountSettings,
   normalizeSlpAccountSettings,
   parseRefreshAttempts,
-  parseStringArray,
   parseAuthorSnapshot,
   normalizeBool,
   normalizeHandle,
   normalizeAccountKind,
 } from "../../modules/records/slp-storage-model.js";
+import { parseRecord, parseStringArray } from "@helper-kit/readers";
 import type {
   SlurpSourceKind,
   SlurpAccount,
@@ -67,7 +66,7 @@ export function mapViewer(
     convoDisplayName?: string | null;
     avatarPath?: string | null;
     avatarCrop?: unknown;
-    /** The persona's public profile: DM replies read it as the fan's "about" (Plane 326, R1-001). */
+    /** The persona's public profile: DM replies read it as the fan's "about" (Plane 326). */
     aboutMe?: string | null;
     description?: string | null;
     createdAt?: string;

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: saving an Album image to the device through the Engine's own gallery service
+// Otome Hearth: saving an Album image to the device through the Engine's own gallery service
 // (`host.services.imageDownloads`, capability API 1.385): the browser's download, the Android shell, or on an iPhone
 // the share sheet, which needs the file fetched before the tap (ImageDownloadButton's and Gacha Forge's pattern).
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { host } from "marinara:host";
 
@@ -113,4 +111,30 @@ export function useImageDownload(url: string | null, filename: string) {
     save,
     state: !service || !url ? ("unavailable" as const) : state,
   };
+}
+
+/**
+ * #2925: a file the package made, saved through the Engine's own path when it has one (on an iPhone its share sheet,
+ * as a prepared image is), else as a browser download. Make the file before the tap and call this from the tap before
+ * any await: the share sheet opens only inside the tap's gesture.
+ */
+export async function saveFileToDevice(file: File): Promise<void> {
+  const url = URL.createObjectURL(file);
+  try {
+    const service = imageDownloads();
+    if (service) {
+      // #3017: the Engine saves the bytes directly. Fetching the blob URL would violate connect-src.
+      await service.savePreparedImageToDevice({ blob: file, file, filename: file.name, url });
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name;
+    link.rel = "noopener";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }
 }

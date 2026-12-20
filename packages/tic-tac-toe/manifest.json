@@ -10,7 +10,7 @@
   },
   "id": "tic-tac-toe",
   "name": "Tic-Tac-Toe",
-  "version": "1.0.7",
+  "version": "1.0.9",
   "description": "Play Tic-Tac-Toe with a Conversation character. Install to use /tictactoe manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
@@ -48,13 +48,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "1e51e29dcdbc7c159244c771ecc7aca51683f86efe3fdaf055ed834d443303e8",
-      "bytes": 7011
+      "sha256": "ea51fe1861505f82082baa016e1c0040a494ee552fcef14634e04d24690e9fee",
+      "bytes": 6897
     },
     {
       "path": "client.js",
-      "sha256": "11658a603cd305bb463df00012f37869c50123f7825602234b32f474850eac53",
-      "bytes": 155604
+      "sha256": "f6c88031d62e112954d6ba84bd7e3ed24779aa07ef5a304305bf83d3dc06fb3a",
+      "bytes": 27190
     }
   ],
   "permissions": [

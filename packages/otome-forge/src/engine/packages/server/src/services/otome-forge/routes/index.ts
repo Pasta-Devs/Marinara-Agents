@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: GET /index and POST /index/opened
-// ──────────────────────────────────────────────
+// Otome Hearth: GET /index and POST /index/opened
 import { parseBody, type Handle, type OtomeRouter } from "../http.js";
 import { INDEX_ID, INDEX_TARGET } from "../ids.js";
 import { IndexOpenedBody, normalizeIndex } from "../schemas/index.js";

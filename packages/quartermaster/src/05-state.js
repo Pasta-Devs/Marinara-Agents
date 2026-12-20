@@ -294,7 +294,8 @@ function qmEnsureToastStack() {
   return qmToastStack;
 }
 
-function qmShowToast(text, color) {
+const qmPendingToasts = [];
+function qmShowToast(text, color, { avatarWarning = false } = {}) {
   if (typeof document === "undefined") return;
   const stack = qmEnsureToastStack();
   const toast = document.createElement("div");
@@ -302,24 +303,32 @@ function qmShowToast(text, color) {
   toast.style.color = color || "inherit";
   toast.textContent = text;
   stack.appendChild(toast);
-  // Next frame, so the initial (opacity:0) state actually paints before
-  // adding the visible class -- applying both on the same frame would just
-  // skip straight to the end state with no fade-in.
-  requestAnimationFrame(() => toast.classList.add("qm-toast-visible"));
-  setTimeout(() => {
-    toast.classList.remove("qm-toast-visible");
-    toast.classList.add("qm-toast-leaving");
-    setTimeout(() => toast.remove(), 220);
-  }, QM_TOAST_DURATION_MS);
+
+  // A hidden tab can suspend the frame for many turns. Keep one turn's worth
+  // (including its summary), evicting routine changes before avatar warnings.
+  qmPendingToasts.push({ toast, avatarWarning });
+  if (qmPendingToasts.length > QM_TOAST_MAX_INDIVIDUAL + 1) {
+    const oldestChange = qmPendingToasts.findIndex((entry) => !entry.avatarWarning);
+    const [expired] = qmPendingToasts.splice(Math.max(0, oldestChange), 1);
+    expired.toast.remove();
+  }
+  if (qmPendingToasts.length > 1) return;
+  requestAnimationFrame(() => {
+    for (const { toast } of qmPendingToasts.splice(0)) {
+      toast.classList.add("qm-toast-visible");
+      setTimeout(() => {
+        toast.classList.remove("qm-toast-visible");
+        toast.classList.add("qm-toast-leaving");
+        setTimeout(() => toast.remove(), 220);
+      }, QM_TOAST_DURATION_MS);
+    }
+  });
 }
 
 // Narrated, plain-sentence phrasing for a toast -- deliberately separate from
 // _buildRecentChangesList's "+ Added  Blue Hat" row style (10-dock.js), which
 // stays untouched (already shipped and tested). Reuses qmLocationLabel
-// (10-dock.js) for slot/stash names -- safe even though it's defined in a
-// later-concatenated file, since this only runs later, in response to a
-// network event, by which point every concatenated file's top-level
-// declarations already exist.
+// (above) for slot/stash names.
 function qmDescribeTrackerChangeForToast(change) {
   const lines = [];
   for (const entry of change.addedItems) {
@@ -385,9 +394,19 @@ function qmIsLiveEditableElement(el) {
   return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
 }
 
+// The Engine's pickers and dialogs (a host Select's window or phone sheet, a
+// confirm) open on the page body, outside both views. A press, key or focus
+// inside one belongs to it, not to whatever is behind it.
+function qmInEngineLayer(node) {
+  return Boolean(node?.closest?.('[data-chat-floating-panel], [data-component="Modal"]'));
+}
+
 function qmFocusIsInsideLiveView() {
   if (typeof document === "undefined") return false;
   const active = document.activeElement;
+  // A host Select's window opened from the dock holds the focus outside it,
+  // like a native <select>'s open popup.
+  if (QM.dock?.isOpenFlag && qmInEngineLayer(active)) return true;
   if (!qmIsLiveEditableElement(active)) return false;
   const dockRoot = QM.dock && QM.dock.root;
   const panelRoot = QM.panel && QM.panel.container;
@@ -417,6 +436,7 @@ function qmStateSnapshotForChangeDetection() {
     showArmor: QM.state.showArmor,
     showWeapons: QM.state.showWeapons,
     personaAvatarUrl: QM.state.personaAvatarUrl,
+    playerIsCharacter: QM.state.playerIsCharacter,
     replaceRealAvatarOnEquip: QM.state.replaceRealAvatarOnEquip,
     previousSnapshot: QM.state.previousSnapshot,
     lastTrackerChange: QM.state.lastTrackerChange,
@@ -489,6 +509,8 @@ QM.state = {
   showArmor: true,
   showWeapons: true,
   personaAvatarUrl: null,
+  // The chat plays a Characters card, whose avatar Quartermaster can't replace.
+  playerIsCharacter: false,
   replaceRealAvatarOnEquip: false,
   // Set (server-side, via reconcileTrackerOutput) right before each
   // tracker-agent turn applies its changes — non-null means "Restore
@@ -539,6 +561,7 @@ QM.state = {
     this.showArmor = true;
     this.showWeapons = true;
     this.personaAvatarUrl = null;
+    this.playerIsCharacter = false;
     this.replaceRealAvatarOnEquip = false;
     this.previousSnapshot = null;
     this.lastTrackerChange = null;
@@ -603,6 +626,7 @@ QM.state = {
         showArmor: result.showArmor !== false,
         showWeapons: result.showWeapons !== false,
         personaAvatarUrl: result.personaAvatarUrl || null,
+        playerIsCharacter: result.playerIsCharacter === true,
         replaceRealAvatarOnEquip: result.replaceRealAvatarOnEquip === true,
         previousSnapshot: result.previousSnapshot ?? null,
         lastTrackerChange: result.lastTrackerChange ?? null,
@@ -631,6 +655,7 @@ QM.state = {
         showArmor: this.showArmor,
         showWeapons: this.showWeapons,
         personaAvatarUrl: this.personaAvatarUrl,
+        playerIsCharacter: this.playerIsCharacter,
         replaceRealAvatarOnEquip: this.replaceRealAvatarOnEquip,
         previousSnapshot: this.previousSnapshot,
         lastTrackerChange: this.lastTrackerChange,
@@ -709,8 +734,20 @@ QM.state = {
       this.error = null;
       outcome = { ok: true, result };
     } catch (error) {
-      if (this.chatId !== chatId || chatToken !== this._chatToken) return;
-      this.error = error && error.message ? error.message : String(error);
+      const changedChat = this.chatId !== chatId || chatToken !== this._chatToken;
+      const message = error && error.message ? error.message : String(error);
+      // The persona update survives a chat switch or a background refresh.
+      if (error?.status === 409 && error.body?.avatarUpdated === true) {
+        qmShowToast(
+          changedChat
+            ? "An outfit edit in your previous chat changed the avatar but didn't save. Check that persona."
+            : message,
+          "inherit",
+          { avatarWarning: true },
+        );
+      }
+      if (changedChat) return;
+      this.error = message;
       outcome = { ok: false, error: this.error };
     }
     // A read already in flight must not undo this completed edit or its error.
@@ -900,8 +937,8 @@ QM.state = {
     return true;
   },
 
-  // ── Derived, sorted views. Every list-producing getter sorts A-Z here so
-  // no render path can accidentally show raw insertion order again. ──
+  // Derived, sorted views. Every list-producing getter sorts A-Z here so
+  // no render path can accidentally show raw insertion order again.
   // Favorited items sort first (then A-Z within each group) -- itemsByLocationCategory below
   // just buckets whatever order this produces, so the favorite-first sort flows through to the
   // tracker panel's per-stash grouping too without that consumer doing anything differently.
@@ -949,10 +986,6 @@ QM.state = {
     return (this.items ?? []).find((item) => item.location === `equipped:${slot}`) ?? null;
   },
 
-  itemById(itemId) {
-    return (this.items ?? []).find((item) => item.id === itemId) ?? null;
-  },
-
   sortedOutfits() {
     return qmSortByName(this.outfits ?? []);
   },
@@ -988,14 +1021,32 @@ QM.state = {
     });
   },
 
-  // The outfit (if any) whose slots exactly match what's currently equipped
-  // AND has a portrait set — used by the portrait ring to decide whether to
-  // show that portrait instead of the persona's own avatar. Ambiguous when
-  // two saved outfits happen to have identical slots (picks the first, same
-  // tie-break outfitMatchesCurrent's server-side counterpart already accepts
-  // for the appearance-macro's "outfitDescription" mode).
+  // The one outfit shown as equipped. Several can match at once (one saved
+  // with a coat and one without, or two saved from the same items); the pick
+  // is the match covering the most slots, then the one equipped or saved by
+  // name most recently (`chosen`), then the first. Mirrors server.mjs's activeOutfit.
+  activeOutfit() {
+    let best = null;
+    let bestSize = 0;
+    for (const outfit of this.outfits ?? []) {
+      if (!this.outfitMatchesCurrent(outfit)) continue;
+      const size = Object.keys(outfit.slots ?? {}).length;
+      if (
+        !best ||
+        size > bestSize ||
+        (size === bestSize && (Number(outfit.chosen) || 0) > (Number(best.chosen) || 0))
+      ) {
+        best = outfit;
+        bestSize = size;
+      }
+    }
+    return best;
+  },
+
+  // The equipped outfit's portrait, if it has one — the portrait ring shows it
+  // in place of the persona's own avatar.
   activeOutfitPortraitUrl() {
-    const active = (this.outfits ?? []).find((outfit) => outfit.portraitFile && this.outfitMatchesCurrent(outfit));
-    return active ? QM.outfitPortraitUrl(this.chatId, QM_OWNER_ID, active.id) : null;
+    const active = this.activeOutfit();
+    return active?.portraitFile ? QM.outfitPortraitUrl(this.chatId, QM_OWNER_ID, active.id) : null;
   },
 };

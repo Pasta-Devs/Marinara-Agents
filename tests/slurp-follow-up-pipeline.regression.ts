@@ -23,7 +23,7 @@ assert.doesNotMatch(scheduler, /coolingOff: false/u, "the follow-up must pass th
 
 // 2.4 — the follow-up reply applies the same outcome as a normal reply.
 assert.match(scheduler, /recordCreatorStateSignals\(threadRow\.creatorAccountId, reply\.stateSignals\)/u);
-// Step 6.5: the boundary also takes the player's cool-off minutes.
+// The boundary also takes the player's cool-off minutes.
 assert.match(
   scheduler,
   /applyFollowUpBoundary\(\s*messages,\s+threadRow\.id,\s+reply\.latitude,\s+settings\.messagesCoolOffMinutes,?\s*\)/u,

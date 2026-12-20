@@ -83,6 +83,11 @@ const forgeBrowserLayout = `
 .gf-arena .gf-guide-q.sv-q svg { display: block; flex: none; margin: 0; }
 /* Letters use the whole screen below the stats bar. */
 .hm-pk.chat { width: 100%; height: 100%; clip-path: none; border-radius: 0; border-width: 2px 0 0; }
+/* Even a 0.01ms reduced-motion transition paints the narrow popup before
+   the browser layout takes effect. Apply the full chat and its text scale together. */
+@media (prefers-reduced-motion: reduce) {
+  .gf-arena:has(.hm-pk.chat), .gf-arena:has(.hm-pk.chat) * { transition-property: none; }
+}
 .u-type {
   position: absolute; top: calc(var(--f) * 0.3); right: calc(var(--f) * 0.4); z-index: 1;
   display: grid; place-items: center; width: 1em; height: 1em;

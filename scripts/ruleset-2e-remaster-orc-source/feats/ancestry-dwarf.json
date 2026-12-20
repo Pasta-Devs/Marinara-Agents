@@ -1,0 +1,250 @@
+[
+  {
+    "id": "dwarven-doughtiness",
+    "label": "Dwarven Doughtiness",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "text": "At the end of your turn your frightened value drops by 2 instead of 1."
+  },
+  {
+    "id": "dwarven-lore",
+    "label": "Dwarven Lore",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "dwarven_lore_crafting",
+            "what": "skills",
+            "count": 1,
+            "from": ["crafting"],
+            "onDuplicate": "replace"
+          },
+          {
+            "id": "dwarven_lore_religion",
+            "what": "skills",
+            "count": 1,
+            "from": ["religion"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Dwarf Lore",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ],
+    "text": "You become trained in Crafting and Religion, picking another skill in place of any you were already trained in. You also gain a Lore skill, Dwarf Lore, as the Additional Lore feat gives."
+  },
+  {
+    "id": "dwarven-weapon-familiarity",
+    "label": "Dwarven Weapon Familiarity",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "rows": [
+      {
+        "list": "features",
+        "values": {
+          "name": "Dwarf weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the dwarf trait, battle axes, picks and warhammers count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+        }
+      }
+    ],
+    "text": "You can use uncommon weapons with the dwarf trait. For proficiency, dwarf weapons, battle axes, picks and warhammers count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with any of them also applies its critical specialization effect."
+  },
+  {
+    "id": "mountain-strategy",
+    "label": "Mountain Strategy",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "text": "You deal +1 circumstance bonus damage with weapons and unarmed attacks to giants, goblins, hryngars and orcs (creatures with those traits). With more than one weapon or unarmed die, the bonus is the number of dice. When a creature critically hits you and deals damage, you get the bonus against it for 1 minute, whatever it is. The GM may add other foes your community fights."
+  },
+  {
+    "id": "rock-runner",
+    "label": "Rock Runner",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "text": "Difficult terrain from stone, rubble or gravel and uneven ground of stone or earth doesn't slow you. When you Balance with Acrobatics on narrow or uneven stone or earth, you aren't off-guard, and a success becomes a critical success."
+  },
+  {
+    "id": "stonemasons-eye",
+    "label": "Stonemason's Eye",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "stonemasons_eye_crafting",
+            "what": "skills",
+            "count": 1,
+            "from": ["crafting"]
+          }
+        ]
+      }
+    },
+    "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (add that feat by hand; the sheet's training choice then offers no extra skill). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including mechanical traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
+  },
+  {
+    "id": "unburdened-iron",
+    "label": "Unburdened Iron",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "text": "Armor never lowers your Speed. Any other Speed penalty you take (encumbered, a spell) is 5 feet smaller; with several penalties, choose one to reduce."
+  },
+  {
+    "id": "boulder-roll",
+    "label": "Boulder Roll",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "prerequisites": {
+      "text": "Rock Runner",
+      "feat": "rock-runner"
+    },
+    "text": "2 actions. Step into the space of a foe your size or smaller; it must move into the empty space directly behind it, even into danger. It can attempt a Fortitude save against your Athletics DC to stay put; if it does and doesn't critically succeed, it takes bludgeoning damage equal to your level plus your Strength modifier. If it has nowhere to go, nothing happens."
+  },
+  {
+    "id": "defy-the-darkness",
+    "label": "Defy the Darkness",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "prerequisites": {
+      "text": "darkvision"
+    },
+    "text": "Your darkvision becomes greater darkvision and sees through magical darkness that blocks ordinary darkvision, such as that of a 4th-rank darkness spell. You can't cast spells, use item activations or use any other ability with the darkness trait."
+  },
+  {
+    "id": "dwarven-reinforcement",
+    "label": "Dwarven Reinforcement",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "prerequisites": {
+      "text": "expert in Crafting",
+      "skill": {
+        "id": "crafting",
+        "rank": "expert"
+      }
+    },
+    "text": "Spend 1 hour on an item or a part of a structure (a door, a few windows, anything inside a 10-foot cube) to give it a +1 circumstance bonus to Hardness for 24 hours: +2 if you are a master in Crafting, +3 if legendary."
+  },
+  {
+    "id": "echoes-in-stone",
+    "label": "Echoes in Stone",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["concentrate", "dwarf"],
+    "text": "1 action. Requirement: you stand on stone or earth. Until the start of your next turn you have imprecise tremorsense out to 20 feet."
+  },
+  {
+    "id": "mountains-stoutness",
+    "label": "Mountain's Stoutness",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "text": "Your maximum Hit Points rise by your level. While dying, your recovery check DC is 9 + your dying value instead of 10 + it. With Toughness as well, both Hit Point gains add up and the recovery DC is 6 + your dying value."
+  },
+  {
+    "id": "stone-bones",
+    "label": "Stone Bones",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "text": "Reaction. Trigger: a critical hit that deals physical damage strikes you. Attempt a DC 17 flat check; on a success the hit becomes a normal hit."
+  },
+  {
+    "id": "stonewalker",
+    "label": "Stonewalker",
+    "spells": ["one-with-stone"],
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "text": "Once per day you can cast one with stone as a 3rd-rank divine innate spell. With Stonemason's Eye you can also notice unusual stonework and stone traps that call for legendary Perception, and with legendary Perception too, the GM's secret checks for you keep your Stonemason's Eye bonus."
+  },
+  {
+    "id": "march-the-mines",
+    "label": "March the Mines",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "text": "2 actions. For this activity you have a 15-foot burrow Speed (if you have none better), then Stride twice or Burrow twice. One willing ally adjacent to you at the start can move with you, ending one square behind you."
+  },
+  {
+    "id": "telluric-power",
+    "label": "Telluric Power",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf"],
+    "text": "When you Strike in melee a target standing on the same earth or stone surface you stand on, you get a circumstance bonus to the damage roll equal to your number of weapon damage dice."
+  },
+  {
+    "id": "stonegate",
+    "label": "Stonegate",
+    "spells": ["magic-passage"],
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf", "uncommon"],
+    "prerequisites": {
+      "text": "Stonewalker",
+      "feat": "stonewalker"
+    },
+    "text": "Once per day you can cast magic passage as a 7th-rank divine innate spell, but only to open a way through a barrier of earth or stone."
+  },
+  {
+    "id": "stonewall",
+    "label": "Stonewall",
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "dwarf",
+    "traits": ["dwarf", "earth", "polymorph"],
+    "text": "Reaction, once per day. Trigger: an enemy's effect or a hazard hits you, or you fail a Fortitude save against one. You turn to stone and are petrified until the end of the turn, taking no damage from the trigger or any other ill effect that couldn't harm stone."
+  }
+]

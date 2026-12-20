@@ -1,5 +1,5 @@
 /**
- * The guided post (0.3.14): one line drafts a post for review on every page, and Stir never posts a
+ * The guided post: one line drafts a post for review on every page, and Stir never posts a
  * "write a post" card directly; it hands the idea to the page's composer.
  */
 import assert from "node:assert/strict";
@@ -34,7 +34,7 @@ assert.doesNotMatch(
   "A draft posts nothing",
 );
 assert.match(service, /That brand deal is not this page's/u, "A deal from another page is refused");
-// 0.3.31: the draft is the page's normal post, written by the post generator in draft mode with the
+// The draft is the page's normal post, written by the post generator in draft mode with the
 // wish as its direction. Its picture is drawn from the image prompt the post wrote, not from the wish.
 const drafting = service.slice(service.indexOf("export async function draftSlpPost"));
 assert.match(
@@ -47,8 +47,13 @@ assert.match(drafting, /noodlerPostGuide: \[wish, extra\]/u, "the wish is the po
 assert.match(drafting, /request: post\.imagePrompt \?\? "",/u, "the picture comes from the post's own image prompt");
 assert.doesNotMatch(drafting, /runSlpAssistText|request: input\.idea/u, "never the small Write prompt or the raw wish");
 assert.match(drafting, /That storyline is not this page's/u);
-assert.match(drafting, /That look is not in this page's wardrobe/u);
-assert.match(drafting, /\{ access: input\.access \}/u, "a public draft draws at the public level");
+assert.match(drafting, /wardrobeLookId: input\.lookId/u);
+assert.match(drafting, /Choose another look/u);
+assert.match(
+  drafting,
+  /\{ access: input\.access, wardrobeImage: post\.metadata\.slurpWardrobeImage \}/u,
+  "the image draw keeps the access level and selected wardrobe",
+);
 
 // Stir: review for everyone, so a write-post card is always a draft hand-over.
 const preview = engine("server/src/slp/features/assist/slp-action-preview.ts");

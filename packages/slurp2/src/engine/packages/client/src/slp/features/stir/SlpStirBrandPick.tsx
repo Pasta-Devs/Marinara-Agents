@@ -12,7 +12,7 @@ export function SlpStirBrandLogo({ name, logoUrl }: { name: string; logoUrl: str
 }
 
 /**
- * The brand deal card's product list (R decision): only products that fit the Creator (spice and
+ * The brand deal card's product list: only products that fit the Creator (spice and
  * brand words), "Show all" reveals the rest, each with why it does not fit.
  */
 export function SlpStirBrandPick({

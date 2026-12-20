@@ -11,6 +11,7 @@ import {
   forgeIncludeStoryFocusCharacters,
   logForgeStoryPrompt,
 } from "../sources/forge-kit/character-card-context.mjs";
+import { emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const character = (overrides = {}) => ({
   kind: "character",
@@ -446,9 +447,7 @@ test("rebuilt main focus, main beat and pronoun-only Character Story contexts re
       package: { id: "gacha-forge", version: "fixture" },
       api: {
         runtime,
-        async registerPrivilegedRoutes(register) {
-          await register({ get() {}, post() {} });
-        },
+        ...emptyPackageFileApi,
       },
     });
     const probe = bundled.forgeCardContextProbe;

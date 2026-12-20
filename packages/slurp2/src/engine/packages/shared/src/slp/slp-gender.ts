@@ -2,7 +2,7 @@
  * Words that follow a page's gender, and the clothing style that follows it unless overridden.
  *
  * Pure. Gender is the discovery gender on the page (male, female, other); a page without one is
- * "they" (user, 2026-10-14), so an old Creator saved before gender was asked never reads as "she"
+ * "they", so an old Creator saved before gender was asked never reads as "she"
  * by default.
  */
 export type SlpGender = "male" | "female" | "other";

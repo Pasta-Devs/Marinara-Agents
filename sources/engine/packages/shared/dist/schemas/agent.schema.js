@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Agent Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { MAX_CUSTOM_AGENT_ACTIVATION_SCAN_DEPTH } from "../constants/agent-activation.js";
 import { CUSTOM_AGENT_CAPABILITY_IDS } from "../types/agent.js";

@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: her friends write first, and ask her to hang out (#2458), Settings → Connections' two weekly numbers
 // (world.friendMessages and world.friendInvites, 0 to DATE_INVITES_MAX; absent or 0, the default, is off)
-// ──────────────────────────────────────────────
 // The heartbeat (POST /runs/:run/phone/due) answers for both, by the date invitations' rule (S/phone/invite.ts and
 // S/phone/daily.ts dailyDecision with `week`): a quota per local week from Monday (world.friendWeekly and
 // world.friendInviteWeekly), attempts spread over the week (or over the number of friends, if that is smaller), each
 // spent before any provider work and never retried. The limit counts friends: one who wrote this week is not picked
 // again until the next.
 // - Who may write: a friend whose grievance with her does not stand, whose thread is not open or busy, is not being
-//   remembered (0.47.1) and does not end on her unanswered message; to ask her to hang out, also with no invitation of
+//   remembered and does not end on her unanswered message; to ask her to hang out, also with no invitation of
 //   theirs still waiting.
 // - The job (the background lane, on the Messages connection) writes P17 as that friend, first (S/phone/chat.ts
 //   writeFirstMessage): a plain message, or (reason "hangout") one asking her to hang out, whose last message carries
@@ -23,7 +21,7 @@ import type {
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { friendHeld } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, runNotFound } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -93,7 +91,7 @@ export async function friendDue(
 ): Promise<NonNullable<PhoneDueResult["friend"]>> {
   if (open !== undefined) noteOpenThread(runId, open);
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const latest = run.world[QUOTA[kind]]?.last ?? null;
   const result = (status: PhoneDueResult["status"]) => ({ status, latest });
   const limit = run.world[LIMIT[kind]] ?? 0;
@@ -124,7 +122,7 @@ export async function friendDue(
       });
       return "next" in decided ? { ...current, [QUOTA[kind]]: decided.next } : current;
     });
-    if (!saved) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!saved) throw runNotFound();
     if (decided.status !== "queued") return result(decided.status);
     const order = [...free].sort(() => random() - 0.5);
     background.ensure({

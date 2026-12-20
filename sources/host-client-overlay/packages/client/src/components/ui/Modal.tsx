@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's Modal, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // Packages open the Engine's own Modal (`__MARINARA_HOST__.components.Modal`), so Escape, the back gesture and focus
 // treat a package dialog like any other: only the topmost one closes. The feature build stacks this file over the
 // vendored module. On an Engine without it the package does not load.
@@ -25,6 +23,7 @@ import {
   type CSSProperties,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { I18nContext, I18nextProvider, getI18n } from "react-i18next";
 import { requireHostMember } from "../../lib/marinara-host-bridge";
@@ -37,6 +36,8 @@ export interface ModalProps {
   /** Width class, e.g. "max-w-md", "max-w-lg" */
   width?: string;
   contentRef?: Ref<HTMLDivElement>;
+  /** Gets focus when the dialog closes, instead of whatever had it when the dialog opened. */
+  restoreFocusRef?: RefObject<HTMLElement | null>;
   chatFloatingPanel?: boolean;
   /** Below the sm breakpoint, fill the viewport edge-to-edge like a window instead of floating as a padded bubble. */
   mobileFullscreen?: boolean;

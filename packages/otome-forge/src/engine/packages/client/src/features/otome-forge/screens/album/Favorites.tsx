@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: favourite lines, starred in the reader's backlog. A love interest's line plays again in their voice
+// Otome Hearth: favourite lines, starred in the reader's backlog. A love interest's line plays again in their voice
 // from the clip kept when it was first voiced (the same cache key as the reader's).
-// ──────────────────────────────────────────────
 import { useEffect, useRef, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Quote, Square, Volume2 } from "lucide-react";

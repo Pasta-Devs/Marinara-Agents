@@ -1,7 +1,7 @@
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useState } from "react";
+import { Tabs } from "../../../components/ui/Tabs";
 import { Button, ModalDialog } from "../shared-controls";
 import { useLtmTranslation } from "../localization";
-import { nextTabIndex } from "../tab-keys";
 
 /**
  * "What model to use?" beside the extraction connection: a dialog with two tabs, hosted models and models you run
@@ -9,7 +9,7 @@ import { nextTabIndex } from "../tab-keys";
  * the model holds its place (display name over the id to pick in the connection); the first row is tinted, and the
  * other tested models follow as a labelled group. Hosted scores are 1-10 (10 = best; for price, 10 = cheapest), shown
  * as five stars with half steps; the number is the accessible text. Self-hosted models are scored on quality only: their speed and cost depend on the person's setup.
- * They come from the 2026-11-06/07 extraction benchmark (hosted APIs plus open-weight models on ArliAI and NanoGPT,
+ * They come from an extraction benchmark (hosted APIs plus open-weight models on ArliAI and NanoGPT,
  * 15 chat summaries each, graded by Opus against a reference run).
  * ponytail: the ranking is a fixed table; re-run the benchmark and edit RANKED/SELF_HOST/OTHERS when models or
  * defaults change.
@@ -300,9 +300,9 @@ function ModelPanel({ tab, active, tablistId }: { tab: Tab; active: boolean; tab
   const selfHost = tab === "selfHost";
   return (
     <div
-      id={`${tablistId}-${tab}-panel`}
+      id={`${tablistId}-panel-${tab}`}
       role="tabpanel"
-      aria-labelledby={`${tablistId}-${tab}`}
+      aria-labelledby={`${tablistId}-tab-${tab}`}
       data-ltm-what-model-panel={tab}
       className={`col-start-1 row-start-1 min-w-0 ${active ? "" : "invisible"}`}
     >
@@ -323,13 +323,6 @@ export function WhatModelButton() {
   const titleId = useId();
   const descriptionId = useId();
   const tablistId = useId();
-  const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const next = nextTabIndex(event.key, index, TABS.length);
-    if (next === null) return;
-    event.preventDefault();
-    setTab(TABS[next]![0]);
-    document.getElementById(`${tablistId}-${TABS[next]![0]}`)?.focus();
-  };
   return (
     <>
       <Button chip data-ltm-what-model-button aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -351,12 +344,6 @@ export function WhatModelButton() {
             {localizeUi("ui.longTermMemory.memorysettings.whatModelIntro")}
           </p>
           <style>{`
-            [data-ltm-what-model-tab]:not([data-active="true"]):not(:hover) {
-              background: var(--marinara-editor-control-bg);
-            }
-            [data-ltm-what-model-tab]:focus-visible {
-              outline: 2px solid var(--marinara-editor-focus-ring);
-            }
             [data-ltm-what-model-score-label] {
               display: none;
             }
@@ -431,30 +418,19 @@ export function WhatModelButton() {
               }
             }
           `}</style>
-          <div
-            role="tablist"
-            aria-label={localizeUi("ui.longTermMemory.memorysettings.whatModelTabs")}
-            className="mari-editor-tab-rail grid w-full grid-cols-2 gap-1 border-b border-[var(--marinara-editor-divider)] p-1"
-          >
-            {TABS.map(([key, label], index) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                id={`${tablistId}-${key}`}
-                aria-controls={`${tablistId}-${key}-panel`}
-                aria-selected={tab === key}
-                tabIndex={tab === key ? 0 : -1}
-                data-ltm-what-model-tab={key}
-                data-active={tab === key}
-                className="mari-editor-tab min-h-11 min-w-0 rounded-md px-1 text-xs font-semibold"
-                onClick={() => setTab(key)}
-                onKeyDown={(event) => handleTabKey(event, index)}
-              >
-                <span className="block truncate">{localizeUi(label)}</span>
-              </button>
-            ))}
-          </div>
+          <Tabs<Tab>
+            className="w-full"
+            label={localizeUi("ui.longTermMemory.memorysettings.whatModelTabs")}
+            idPrefix={tablistId}
+            value={tab}
+            onChange={setTab}
+            tabClassName="!min-h-11"
+            items={TABS.map(([key, label]) => ({
+              id: key,
+              label: localizeUi(label),
+              buttonProps: { "data-ltm-what-model-tab": key },
+            }))}
+          />
           <div className="grid">
             {TABS.map(([key]) => (
               <ModelPanel key={key} tab={key} active={tab === key} tablistId={tablistId} />

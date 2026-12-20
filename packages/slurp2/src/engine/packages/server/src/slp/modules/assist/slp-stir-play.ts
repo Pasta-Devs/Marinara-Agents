@@ -1,4 +1,4 @@
-// Stir's plays, the pure half (W): which steps are plays at all, and "Do it" as a loop over exactly the
+// Stir's plays, the pure half: which steps are plays at all, and "Do it" as a loop over exactly the
 // steps the player saw. The runner is passed in, so the rule runs in tests; the service passes the
 // action layer's one runner.
 import { isSlpActionName, SLP_ACTION_META, type SlpActionName } from "../../../../../shared/src/slp/slp-actions.js";
@@ -17,7 +17,7 @@ export const isSlpStirPlayAction = (name: string): name is SlpActionName =>
 
 /**
  * The input a play runs with: never a dry run. `preview` belongs to outside helpers (Mari, the brand
- * picker); a Stir step that carried it would say "done" and change nothing (0.3.1).
+ * picker); a Stir step that carried it would say "done" and change nothing.
  */
 export const slpStirPlayInput = (input: Record<string, unknown>): Record<string, unknown> => {
   const { preview: _preview, ...rest } = input;
@@ -25,7 +25,7 @@ export const slpStirPlayInput = (input: Record<string, unknown>): Record<string,
 };
 
 /**
- * A "cannot" line the app words itself (0.3.1), so it reads in the player's language: a step that is
+ * A "cannot" line the app words itself, so it reads in the player's language: a step that is
  * no play at all, or one whose input the preview refused. The planner's own lines stay as written.
  */
 export const SLP_STIR_CANT_UNKNOWN = "slp-stir:unknown:";
@@ -77,7 +77,7 @@ export async function slpRunStirSteps<Undo>(
 }
 
 /**
- * A Support plan plays once (0.3.0 review): a second "Do it" (a double tap, a card not yet refreshed,
+ * A Support plan plays once: a second "Do it" (a double tap, a card not yet refreshed,
  * a second tab) gets null instead of playing it again. The id is held from the check until the play
  * is marked, so two requests at the same time cannot both pass.
  * ponytail: in-process lock, the Engine is one process; a claim column if it ever runs as several.
@@ -101,7 +101,7 @@ export function slpSupportPlayOnce() {
 }
 
 /**
- * What an Undo may put back (0.3.1): only the keys that still hold what the play set. A later change
+ * What an Undo may put back: only the keys that still hold what the play set. A later change
  * by the player, a Support talk or another play is kept. An entry from before `set` was kept puts
  * everything back, as it did then.
  */

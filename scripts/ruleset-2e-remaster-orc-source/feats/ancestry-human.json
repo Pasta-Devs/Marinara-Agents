@@ -1,0 +1,225 @@
+[
+  {
+    "id": "adapted-cantrip",
+    "label": "Adapted Cantrip",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "prerequisites": {
+      "text": "spellcasting class feature"
+    },
+    "text": "Pick a cantrip from a magical tradition other than your class's. If you prepare spells, you can prepare it with your cantrips; with a spell repertoire, it replaces one cantrip you know. You cast it as a spell of your class's tradition. When you swap or retrain it later, the replacement can come from the same other tradition or a different one. Add the cantrip you pick to the Spells list by hand."
+  },
+  {
+    "id": "cooperative-nature",
+    "label": "Cooperative Nature",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "You get a +4 circumstance bonus to checks to Aid."
+  },
+  {
+    "id": "general-training",
+    "label": "General Training",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "repeatable": 5,
+    "text": "You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked. The sheet cannot add the extra feat slot, so pick the feat from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+  },
+  {
+    "id": "haughty-obstinacy",
+    "label": "Haughty Obstinacy",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "A success on a save against a mental effect that tries to directly control your actions becomes a critical success. A creature that fails to Coerce you with Intimidation gets a critical failure instead, so it can't try again for a week."
+  },
+  {
+    "id": "natural-ambition",
+    "label": "Natural Ambition",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "You gain a 1st-level class feat of your class, whose prerequisites you meet; you can choose it last in character creation so its prerequisites can use everything else you picked. The sheet has no slot for it, so add the feat by hand from the Features list."
+  },
+  {
+    "id": "natural-skill",
+    "label": "Natural Skill",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "natural_skill_picks",
+            "what": "skills",
+            "count": 2,
+            "from": [
+              "acrobatics",
+              "arcana",
+              "athletics",
+              "crafting",
+              "deception",
+              "diplomacy",
+              "intimidation",
+              "medicine",
+              "nature",
+              "occultism",
+              "performance",
+              "religion",
+              "society",
+              "stealth",
+              "survival",
+              "thievery"
+            ]
+          }
+        ]
+      }
+    },
+    "text": "You become trained in two skills of your choice."
+  },
+  {
+    "id": "unconventional-weaponry",
+    "label": "Unconventional Weaponry",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "Pick an uncommon simple or martial weapon that carries an ancestry's trait (dwarf, goblin or orc, say) or is common in another culture. You can use it, and it counts as a simple weapon for proficiency. If you are trained in every martial weapon, you can pick an uncommon advanced weapon like that instead: you can use it, you are familiar with it, and it counts as a martial weapon for proficiency. Note the weapon in your Features."
+  },
+  {
+    "id": "adaptive-adept",
+    "label": "Adaptive Adept",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "prerequisites": {
+      "text": "Adapted Cantrip; can cast 3rd-rank spells",
+      "feat": "adapted-cantrip"
+    },
+    "text": "Pick a cantrip or 1st-rank spell from the same tradition as your Adapted Cantrip. You add it to your spell options like that cantrip and cast it as a spell of your class's tradition. A 1st-rank spell comes without its heightened versions, so you can't prepare it higher, learn it higher or make it a signature spell."
+  },
+  {
+    "id": "clever-improviser",
+    "label": "Clever Improviser",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "grants": {
+      "sets": {
+        "feat_untrained_improvisation": 1
+      },
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["untrained-improvisation"]
+          }
+        ]
+      }
+    },
+    "text": "You gain the Untrained Improvisation general feat, and you can attempt skill actions that normally require training even while untrained."
+  },
+  {
+    "id": "sense-allies",
+    "label": "Sense Allies",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "Willing allies within 60 feet that you know about, who would be undetected to you, are hidden from you instead. The flat check to target a willing hidden ally within 60 feet is DC 5 instead of 11."
+  },
+  {
+    "id": "cooperative-soul",
+    "label": "Cooperative Soul",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "When you Aid a skill check in which you are at least expert, a failure or critical failure on the Aid becomes a success."
+  },
+  {
+    "id": "group-aid",
+    "label": "Group Aid",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "After you Aid an ally on a skill check without the attack trait, you can Aid every other ally attempting the same check for the same purpose that round, as a free action each. Your preparation must still fit each ally, and you can Aid each only once."
+  },
+  {
+    "id": "hardy-traveler",
+    "label": "Hardy Traveler",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "Your maximum and encumbered Bulk limits rise by 1, and you get a +10-foot circumstance bonus to Speed while traveling overland. The sheet holds no Bulk or overland Speed, so apply both by hand."
+  },
+  {
+    "id": "incredible-improvisation",
+    "label": "Incredible Improvisation",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "Free action, once per day. Trigger: you attempt a check with a skill you are untrained in. You get a +4 circumstance bonus to that check."
+  },
+  {
+    "id": "multitalented",
+    "label": "Multitalented",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "You gain a 2nd-level multiclass dedication feat, even if you wouldn't normally be able to take another dedication yet. As an aiuvarin you also ignore its attribute prerequisites. Archetype feats are not on the sheet, so note it in your Features."
+  },
+  {
+    "id": "advanced-general-training",
+    "label": "Advanced General Training",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "repeatable": 2,
+    "text": "You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+  },
+  {
+    "id": "bounce-back",
+    "label": "Bounce Back",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "Free action, once per day. Trigger: you lose the dying condition. Your wounded condition does not go up because of it."
+  },
+  {
+    "id": "stubborn-persistence",
+    "label": "Stubborn Persistence",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["human"],
+    "text": "When you would become fatigued, make a DC 17 flat check, and on a success you don't. If the cause of the fatigue is still there, such as missing rest, the GM has you repeat the check at intervals until you fail it or deal with the cause."
+  },
+  {
+    "id": "heroic-presence",
+    "label": "Heroic Presence",
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "human",
+    "traits": ["emotion", "human", "mental"],
+    "text": "1 action, once per day. Up to 10 willing creatures within 30 feet get the effect of a 6th-rank zealous conviction, which ends on a creature at once if you give it a command it finds repugnant. The action is auditory or visual, depending on how you rally them."
+  }
+]

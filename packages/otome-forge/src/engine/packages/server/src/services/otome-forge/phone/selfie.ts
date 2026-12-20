@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: his selfie in his Messages thread (#2504), painted once, as a hangout's memento is
-// ──────────────────────────────────────────────
 // He sends one with [selfie] or [selfie: what it shows] in a message of his own thread (S/phone/replies.ts); it rides
 // on that message (`selfie`, S/phone/chat.ts). A reply to her saved while his world paints by itself holds it pending,
 // and the send route paints it right after it answers (paintSelfies); any other waits for the player's Paint:
@@ -9,17 +7,17 @@
 //      is returned as it is, one being painted is a 409 `busy`, and a failed or stopped one is painted again.
 // The picture is him alone, by his likeness (S/art/cg.ts cgSubjects), from what the command said it shows
 // (S/prompts.ts selfiePrompt), at LOOK_SIZE, rated as a story CG is: an [explicit selfie: …] paints explicit only
-// where explicitCgAllowed. A message with no selfie is a 404.
+// where explicitCgAllowed, and then on the Explicit pictures connection while one is chosen (#2923). A message with no
+// selfie is a 404.
 import type { LiId, Paint, PhoneMessage } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { cgReferences, cgSubjects, outfitCutouts } from "../art/cg.js";
-import { worldStyle } from "../art/image-client.js";
+import { sceneKind, worldStyle } from "../art/image-client.js";
 import { imagesOf, type ArtDeps } from "../art/paint.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound } from "../http.js";
 import { LOOK_SIZE, selfiePrompt, type ImagePrompt } from "../prompts.js";
 import { paintOnce, paintView, type PaintJob } from "../story/hangout-memento.js";
 import { chatTarget, loadThreadRun, normalizeThread, readThread } from "./chat.js";
 
-const notFound = () => new OtomeForgeError(404, "No such selfie.", "not-found");
 const claimOf = (runId: string, li: LiId, id: string) => `${runId}|selfie:${li}:${id}`;
 
 /** His messages as the client should see them: a selfie pending with no live paint here (a restart) reads stopped. */
@@ -41,7 +39,7 @@ async function selfieJob(
   const { run, unit, friend } = await loadThreadRun(deps, runId, li);
   const message = (await readThread(deps.store, runId, li))?.messages.find((entry) => entry.id === id);
   const selfie = message?.who === "li" ? message.selfie : undefined;
-  if (friend || !selfie) throw notFound();
+  if (friend || !selfie) throw notFound("selfie");
   const subjects = await outfitCutouts(deps, runId, cgSubjects([li], [unit], run.player));
   const { units, labels } = cgReferences(subjects);
   const people = subjects.map((subject) => subject.person);
@@ -65,7 +63,7 @@ async function selfieJob(
     size: LOOK_SIZE,
     save: (art) =>
       deps.store.updateDoc(chatTarget(runId, li), normalizeThread, (current) => {
-        if (!current.messages.some((entry) => entry.id === id && entry.selfie)) throw notFound();
+        if (!current.messages.some((entry) => entry.id === id && entry.selfie)) throw notFound("selfie");
         return {
           ...current,
           messages: current.messages.map((entry) =>
@@ -73,8 +71,10 @@ async function selfieJob(
           ),
         };
       }),
-    gone: notFound,
+    gone: () => notFound("selfie"),
     label: `the selfie on ${id}`,
+    // #2923: an explicit one paints on the Explicit pictures connection while one is chosen.
+    kind: sceneKind(run.world, selfie.explicit),
   };
 }
 
@@ -87,7 +87,7 @@ export async function selfiePromptFor(
   edited: Partial<ImagePrompt> = {},
 ): Promise<ImagePrompt> {
   const job = await selfieJob(deps, runId, li, id, edited);
-  return job.prompt(await worldStyle(imagesOf(deps), job.world.images, "scene"));
+  return job.prompt(await worldStyle(imagesOf(deps), job.world.images, job.kind));
 }
 
 /** POST /runs/:run/phone/:li/messages/:id/selfie (see the header). */

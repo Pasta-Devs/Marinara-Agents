@@ -8,6 +8,7 @@ import { BackstagePageHeader, SettingAnchor } from "../../modules/settings/SlpSe
 import { AdvancedGroup, Field, NumberSetting, SettingsGroup } from "../../modules/settings/SlpSettingsControls";
 import { ChoiceSetting } from "../../modules/settings/SlpSettingsInputs";
 import { useCreatorAccounts } from "../creators/slp-creators-contract";
+import { Select } from "../../../components/ui/Select";
 
 /** Days between one Creator's shows, by name so the locale keys stay plain words. */
 const HOW_OFTEN = { twiceDaily: 0.5, daily: 1, often: 1.5, fewDays: 3, weekly: 7 } as const;
@@ -22,7 +23,7 @@ const GOAL_SCALE_KEYS = Object.keys(GOAL_SCALES) as (keyof typeof GOAL_SCALES)[]
 type Connection = { id: string; name?: string | null; model?: string | null; provider: string };
 
 /**
- * Backstage > Live shows (LIVE-V3-PLAN.md "Settings"): the switch, how often Creators go live, the room's
+ * Backstage > Live shows: the switch, how often Creators go live, the room's
  * pace, live pictures and private shows. Every control saves the whole `live` object with one field changed.
  */
 export function SlpLiveSettingsPanel(page: SlpBackstagePageProps) {
@@ -211,19 +212,20 @@ function SlpLiveSettings({ settings, update, updateSettings, connectionsQuery }:
             label={tx("connection", "Text connection for shows")}
             detail={tx("connectionDetail", "Empty uses Slurp's text connection.")}
           >
-            <select
+            <Select
+              label={tx("connection", "Text connection for shows")}
               value={live.connectionId ?? ""}
               disabled={busy || connectionsQuery.isLoading}
-              onChange={(event) => set({ connectionId: event.target.value || null })}
+              onChange={(connectionId) => set({ connectionId: connectionId || null })}
               className="min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base sm:text-sm"
-            >
-              <option value="">{t("ui.slurp.settings.connections.useDefault")}</option>
-              {texts.map((connection) => (
-                <option key={connection.id} value={connection.id}>
-                  {connection.name ?? connection.model ?? connection.id}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: t("ui.slurp.settings.connections.useDefault") },
+                ...texts.map((connection) => ({
+                  value: connection.id,
+                  label: connection.name ?? connection.model ?? connection.id,
+                })),
+              ]}
+            />
           </Field>
         </AdvancedGroup>
       </div>
@@ -288,21 +290,20 @@ function SlpLiveOwnGoals({
       )}
     >
       <div className="space-y-2">
-        <select
-          aria-label={tx("ownGoalsCreator", "Creator")}
+        <Select
+          label={tx("ownGoalsCreator", "Creator")}
           value={creatorId}
           disabled={disabled}
-          onChange={(event) => setCreatorId(event.target.value)}
+          onChange={setCreatorId}
           className={`${inputClass} w-full`}
-        >
-          <option value="">{tx("ownGoalsPick", "Pick a Creator")}</option>
-          {creators.map((creator) => (
-            <option key={creator.id} value={creator.id}>
-              {creator.displayName}
-              {goals[creator.id]?.length ? ` (${goals[creator.id].length})` : ""}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: tx("ownGoalsPick", "Pick a Creator") },
+            ...creators.map((creator) => ({
+              value: creator.id,
+              label: `${creator.displayName}${goals[creator.id]?.length ? ` (${goals[creator.id].length})` : ""}`,
+            })),
+          ]}
+        />
         {creatorId
           ? rows.map((row, index) => (
               <div key={index} className="flex gap-2">

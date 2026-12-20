@@ -3,12 +3,13 @@ import { ChevronRight, Clapperboard, Radio, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
+import { Tabs } from "../../../components/ui/Tabs";
 import { Avatar, SLP_PAGE_SCROLL_CLASS, SLP_TOP_BAR_CLASS, SLP_TYPE } from "../../base/chrome/SlpChrome";
 import { SlpHeartGlyph, SlpSparkleGlyph, SlpStirGlyph } from "../../base/chrome/SlpGlyphs";
 import { formatUpcomingDay } from "../../base/ui/slp-date-time";
 import { errorMessage } from "../../modules/settings/slp-backstage-format";
 import type { SlpPulseTarget } from "../../base/state/slp-task-store";
-import { SlpButton, SlpChip, SlpSegment } from "../../modules/chrome/SlpButton";
+import { SlpButton, SlpSegment } from "../../modules/chrome/SlpButton";
 import { SlpSheet } from "../../modules/chrome/SlpSheet";
 import { SlpUsesAiMark } from "../../modules/chrome/SlpAiMark";
 import { SlpEmptyState, SlpErrorState, SlpSkeleton } from "../../modules/chrome/SlpStateKit";
@@ -100,7 +101,7 @@ function Faces({ who }: { who: { id: string; name: string; avatarUrl: string | n
 }
 
 /**
- * "Now showing" (0.3.11): everything running in the world, one row each, newest story first: drama
+ * "Now showing": everything running in the world, one row each, newest story first: drama
  * packs, couples, rivalries, collabs, events, storylines. A row with something to steer opens that
  * lever; a running drama can end here. The player's own couple is above, in "Your relationship".
  */
@@ -239,7 +240,7 @@ function NowShowing({
 }
 
 /**
- * "Your relationship" (0.3.11): one small row per Creator the player's own page is with, above the
+ * "Your relationship": one small row per Creator the player's own page is with, above the
  * world. It stays out of the way of the stories; a tap opens You two with every move.
  */
 function YourRelationship({ view }: { view: SlpStirView }) {
@@ -353,7 +354,7 @@ function Suggested({
 }
 
 /**
- * "Start a story" (0.3.11): the drama packs first, then every lever as a one-step story, by genre. A
+ * "Start a story": the drama packs first, then every lever as a one-step story, by genre. A
  * card shows its icon, a name and one line; a card with nothing to act on yet says what it needs.
  * The genres are tabs (arrow keys move between them).
  */
@@ -372,7 +373,7 @@ function StartAStory({
 }) {
   const { t } = useTranslation();
   const [category, setCategory] = useState<SlpStirCategory>(() => (view?.dramas.length ? "drama" : "love"));
-  // Polyamory is a Settings › Stir choice (0.3.5): off, its card stays out of the deck.
+  // Polyamory is a Settings › Stir choice: off, its card stays out of the deck.
   const settings = useSlurpSettings().data;
   const polyamory = settings?.polyamory === true;
   // The packs are the drama cards; "start-drama" is how they play, not a card of its own.
@@ -388,12 +389,6 @@ function StartAStory({
     "group flex h-full min-h-32 w-full flex-col items-start gap-2 rounded-2xl bg-[var(--slurp-surface-raised)] p-3.5 text-start shadow-[var(--slurp-shadow-raised),var(--slurp-highlight)] transition-[transform,box-shadow] duration-[var(--slurp-motion-fast)] hover:shadow-[var(--slurp-shadow-floating),var(--slurp-highlight)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-60 disabled:shadow-none disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100";
   const iconClass =
     "flex size-10 items-center justify-center rounded-2xl bg-[image:var(--slurp-nav-active)] text-[var(--slurp-ink)] ring-1 ring-inset ring-[var(--noodle-accent)]/30 [&_svg]:!text-current";
-  const move = (by: number) => {
-    const index = SLP_STIR_CATEGORIES.indexOf(category);
-    const next = SLP_STIR_CATEGORIES[(index + by + SLP_STIR_CATEGORIES.length) % SLP_STIR_CATEGORIES.length]!;
-    setCategory(next);
-    document.getElementById(`slp-stir-tab-${next}`)?.focus();
-  };
   return (
     <section aria-labelledby="slp-stir-deck" className="space-y-3">
       <div className="flex items-center justify-between gap-2 px-1">
@@ -407,38 +402,15 @@ function StartAStory({
           </SlpButton>
         )}
       </div>
-      <div
-        className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] @min-[680px]:mx-0 @min-[680px]:px-0"
-        role="tablist"
-        aria-labelledby="slp-stir-deck"
-        onKeyDown={(event) => {
-          if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-            event.preventDefault();
-            // Right is forward in a left-to-right page, back in a right-to-left one.
-            const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-            move((event.key === "ArrowRight") !== rtl ? 1 : -1);
-          }
-        }}
-      >
-        {SLP_STIR_CATEGORIES.map((entry) => (
-          <SlpChip
-            key={entry}
-            id={`slp-stir-tab-${entry}`}
-            role="tab"
-            aria-pressed={undefined}
-            aria-selected={category === entry}
-            aria-controls="slp-stir-deck-panel"
-            tabIndex={category === entry ? 0 : -1}
-            selected={category === entry}
-            onClick={() => setCategory(entry)}
-            className="shrink-0"
-          >
-            {t(`ui.slurp.stir.category.${entry}`)}
-          </SlpChip>
-        ))}
-      </div>
+      <Tabs
+        items={SLP_STIR_CATEGORIES.map((entry) => ({ id: entry, label: t(`ui.slurp.stir.category.${entry}`) }))}
+        value={category}
+        onChange={setCategory}
+        label={t("ui.slurp.stir.start.title")}
+        idPrefix="slp-stir"
+      />
       <ul
-        id="slp-stir-deck-panel"
+        id={`slp-stir-panel-${category}`}
         role="tabpanel"
         aria-labelledby={`slp-stir-tab-${category}`}
         className="grid grid-cols-2 gap-2.5 @min-[680px]:grid-cols-3"
@@ -539,7 +511,7 @@ function StartAStory({
 }
 
 /**
- * The Stir tab (W): make things happen in the world. The box turns words into a plan, "In play"
+ * The Stir tab: make things happen in the world. The box turns words into a plan, "In play"
  * shows what is going on, suggestions offer a next move, the deck holds every lever as a card, and
  * the full Business and Relationships lists sit at the end. Every play shows a preview first; plays
  * are free, only a card marked AI calls the AI connection.
@@ -558,7 +530,7 @@ export function SlpStirScreen({
   personaId: string | null;
   /** The tab as a sheet over the page it was opened from; its own sheets stack on top of it. */
   sheet?: { open: boolean; onClose: () => void };
-  /** Settings › Stir › Drama, where the packs are switched on (0.3.11). */
+  /** Settings › Stir › Drama, where the packs are switched on. */
   onOpenSettings?: () => void;
   /** A Creator's Slurp Support chat, from the Support desk (docs/SUPPORT-DESK.md). */
   onOpenSupport?: (creatorId: string) => void;
@@ -576,7 +548,7 @@ export function SlpStirScreen({
   const [suggested, setSuggested] = useState<{ cards: SlpActionPreview[]; cant: string[]; key: number } | null>(null);
   const preview = useSlurpStirPreview();
   const doIt = useSlpStirDoIt();
-  // Stir is the world's levers; the Support desk is Slurp's own staff work (0.3.11: its own mode).
+  // Stir is the world's levers; the Support desk is Slurp's own staff work (its own mode).
   // Remembered across the Support chat it opens: leaving that chat remounts Stir, which reset to Stir.
   const [mode, setModeState] = useState<"stir" | "desk">(() => lastStirMode);
   const setMode = (next: "stir" | "desk") => {
@@ -613,7 +585,7 @@ export function SlpStirScreen({
       setPlaying({ action: "add-idea", who: suggestion.who.map((entry) => entry.id) });
     else if (suggestion.kind === "owedAd") onOpenDashboard?.();
   };
-  // "Surprise me" (0.3.1): a suggestion that is ready to play, else a random deck card that has
+  // "Surprise me": a suggestion that is ready to play, else a random deck card that has
   // something to act on. Code only; the preview comes first as always.
   const surprise = () => {
     const ready = (view?.suggestions ?? []).filter((suggestion) => suggestion.step);

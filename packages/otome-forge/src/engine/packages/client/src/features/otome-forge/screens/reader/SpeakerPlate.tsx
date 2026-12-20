@@ -16,7 +16,8 @@ export function useSpeakerSprite(name: string | null, lineKey: string) {
     retry: false,
   });
   const source = selected.isSuccess && !selected.isFetching ? selected.data : null;
-  const url = useSpriteDisplay(source);
+  // An opaque Engine sprite whose cleanup fails is never shown with its backdrop (README: Other speakers).
+  const url = useSpriteDisplay(source, true, false);
   const [broken, setBroken] = useState<{ lineKey: string; url: string } | null>(null);
   return {
     url: broken?.lineKey === lineKey && broken.url === url ? null : url,
@@ -28,7 +29,7 @@ export function useSpeakerSprite(name: string | null, lineKey: string) {
 
 /**
  * A fresh named line begins empty; no state or crossfade layer belongs to the previous speaker. `cut` false shows an
- * image with its backdrop (a side character's sprite whose cleanup failed, 0.20.0) cropped and faded, as an uncut look.
+ * image with its backdrop (a side character's sprite whose cleanup failed) cropped and faded, as an uncut look.
  */
 export function SpeakerPlate({
   name,

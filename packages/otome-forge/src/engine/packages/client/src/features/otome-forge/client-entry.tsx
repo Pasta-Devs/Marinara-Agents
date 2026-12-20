@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the package client. The Engine mounts <marinara-capability-otome-forge view="browser"> in its Home tab.
-// ──────────────────────────────────────────────
+// Otome Hearth: the package client. The Engine mounts <marinara-capability-otome-forge view="browser"> in its Home tab.
 import { useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -12,7 +10,7 @@ import { OtomeForgeView } from "./OtomeForgeView";
 import { readLocalization } from "./props";
 import { otomeForgeStyles } from "./theme/styles";
 
-// Otome Forge's own instance, inside <I18nextProvider>. Never `.use(initReactI18next)`: that would make it the
+// Otome Hearth's own instance, inside <I18nextProvider>. Never `.use(initReactI18next)`: that would make it the
 // Engine's global instance. The catalog's keys are flat (`ui.otomeForge.common.title`), so dots never nest.
 const localization = i18next.createInstance();
 void localization.init({
@@ -32,7 +30,7 @@ const OTOME_FORGE_ELEMENT_TAG = "marinara-capability-otome-forge";
 const OTOME_FORGE_STYLE_ID = "marinara-capability-otome-forge-styles";
 let stylesheet: string | null = null;
 
-/** One stylesheet while any Otome Forge element is on the page; removed with the last one. */
+/** One stylesheet while any Otome Hearth element is on the page; removed with the last one. */
 function syncOtomeForgeStyles() {
   const existing = document.getElementById(OTOME_FORGE_STYLE_ID);
   if (!document.querySelector(OTOME_FORGE_ELEMENT_TAG)) {

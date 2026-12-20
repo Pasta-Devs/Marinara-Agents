@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: chat stickers (#2044): the protagonist's five, each love interest's nine, each friend's five, and their
 // names
-// ──────────────────────────────────────────────
 // The protagonist's five (SH/stickers.ts PLAYER_STICKERS) are painted for the run once the phone first opens with
 // images on (POST /runs/:run/stickers sets `player.stickers = {}`); until each is painted, and with images off, the
 // built-in set stands in. A love interest's nine are designed in one background text call (the Planning connection,
@@ -31,7 +29,6 @@ import type {
   StickerView,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { levelOf } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { friendLevelOf } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import {
   PLAYER_STICKERS,
@@ -48,10 +45,10 @@ import {
 import type { AlbumSticker } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, notFound, noConnection } from "../http.js";
 import { nameSlug, playerId, runDocTarget, unitId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
-import { readRun, readyCutout, type RunDocuments } from "../schemas/state.js";
+import { levelIn, readRun, readyCutout, type RunDocuments } from "../schemas/state.js";
 import { STICKER_LABEL_MAX, STICKER_LOOK_MAX, normalizeUnit } from "../schemas/unit.js";
 import { cutoutView } from "./cutout.js";
 import { worldStyle } from "./image-client.js";
@@ -80,7 +77,7 @@ type Owner = typeof PLAYER_STICKER_OWNER | LiId;
 /** #2477: the love interests, then her friends: everyone who has stickers of their own. */
 const castOf = (run: Pick<Run, "units" | "friends">) => [...run.units, ...(run.friends ?? [])];
 
-// ── Names ──
+// Names
 
 const slug = (name: string) => nameSlug(name).replace(/-/g, "_");
 
@@ -124,7 +121,7 @@ export function stickerLookup(run: Pick<Run, "player" | "units" | "friends">): S
   };
 }
 
-// ── What the player has ──
+// What the player has
 
 /** A sticker owed to the player: the protagonist's five once started, and his (or a friend's) to the level reached. */
 export interface OwedSticker {
@@ -156,7 +153,8 @@ export function owedStickers(run: Pick<Run, "player" | "units" | "state" | "frie
     unit.stickers?.set.slice(0, max).forEach(({ emotion, label, look }, index) => {
       const level = first + index;
       const art = unit.stickers!.art[emotion];
-      if (level <= reached)
+      // Keep painted stickers from older saves visible in the album and existing messages.
+      if (level <= reached || art?.url)
         owed.push({
           id: stickerId(unit.id, emotion),
           owner: unit.id,
@@ -169,7 +167,7 @@ export function owedStickers(run: Pick<Run, "player" | "units" | "state" | "frie
     });
   for (const unit of run.units) {
     const progress = run.state.lis[unit.id];
-    if (progress) owe(unit, levelOf(progress.points), STICKER_FIRST_LEVEL, STICKERS_PER_LI);
+    if (progress) owe(unit, levelIn(run.state, unit.id), STICKER_FIRST_LEVEL, STICKERS_PER_LI);
   }
   // #2477: a friend's, one at each friend level (the stars) from 1.
   for (const unit of run.friends ?? []) {
@@ -187,7 +185,7 @@ const ownerDoc = (run: Pick<Run, "player" | "units" | "friends">, owner: Owner) 
 /**
  * #2299: the pictures each saved repaint replaced, newest first, by run and new picture, so a cut-out of one of them
  * shows until the new one's is ready (a second repaint before the first new picture is cut out keeps the older one).
- * 0.36.0: a Kitty Cards kitten's repaint (S/art/kittens.ts) keeps its own here too.
+ * A Kitty Cards kitten's repaint (S/art/kittens.ts) keeps its own here too.
  * ponytail: kept in this process; a restart before the new picture is cut out shows the sticker as painting for that
  * wait, as a first paint does. Upgrade path: keep the replaced urls on the sticker's record.
  */
@@ -222,7 +220,7 @@ function shownSticker(
   return shownPicture(runId, doc, url);
 }
 
-/** shownSticker's rule for the picture at `url`, kept in `doc`'s cut-outs (0.36.0: a kitten's too). */
+/** shownSticker's rule for the picture at `url`, kept in `doc`'s cut-outs (a kitten's too). */
 export function shownPicture(
   runId: string,
   doc: Parameters<typeof cutoutView>[1],
@@ -353,7 +351,7 @@ export function albumStickers(runId: string, run: Run): AlbumSticker[] {
   });
 }
 
-// ── His set: nine stickers designed in one background call (#2477: a friend's five) ──
+// His set: nine stickers designed in one background call (#2477: a friend's five)
 
 export const STICKER_SET_MAX_TOKENS = 2000;
 /** How long a love interest whose set failed is left alone before another attempt. */
@@ -417,14 +415,14 @@ export const stickerSetJobKey = (runId: string, li: LiId) => `${unitId(runId, li
  */
 export function ensureStickerSets(deps: StickerDeps, runId: string, run: Run, { debugMode }: { debugMode: boolean }) {
   const { background } = deps;
-  // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10), not Planning.
+  // The standalone art calls run on the Messages connection, not Planning.
   const connectionId = resolveConnectionId(run.world, "chat");
   if (!background || !connectionId || !run.world.images.connectionId) return false;
   let pending = false;
   const owed = (unit: Run["units"][number]) => {
     if (unit.stickers) return false;
     const progress = run.state.lis[unit.id];
-    if (progress) return !!unit.bible && levelOf(progress.points) >= STICKER_FIRST_LEVEL;
+    if (progress) return !!unit.bible && levelIn(run.state, unit.id) >= STICKER_FIRST_LEVEL;
     return !!unit.friend && !!run.state.friends[unit.id];
   };
   for (const unit of castOf(run)) {
@@ -494,9 +492,8 @@ export async function writeStickerSet(
   );
 }
 
-// ── Paints: one sticker at a time per run ──
+// Paints: one sticker at a time per run
 
-const notFound = () => new OtomeForgeError(404, "No such sticker.", "not-found");
 const ownerOf = (id: string): PaintOwner => `sticker:${id}`;
 
 /** Changes the sticker's paint record when `change` returns one; true when it was saved. */
@@ -540,9 +537,9 @@ export async function stickerPromptFor(
   debugMode = false,
 ): Promise<ImagePrompt & { world: World; subject: Awaited<ReturnType<typeof readSubject>> }> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   const sticker = owedStickers(run).find((entry) => entry.id === id);
-  if (!sticker) throw notFound();
+  if (!sticker) throw notFound("sticker");
   const subject = await readSubject(
     deps,
     runId,
@@ -700,7 +697,7 @@ export function stickersComing(runId: string, run: Run): boolean {
  */
 export async function startPlayerStickers(deps: Pick<ArtDeps, "store">, runId: string): Promise<boolean> {
   const run = await readRun(deps.store, runId);
-  if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!run) throw runNotFound();
   if (run.player.stickers) return true;
   if (!run.world.images.connectionId) return false;
   await updateIfChanged(deps.store, runDocTarget("player", playerId(runId)), normalizePlayer, (current) =>
@@ -721,9 +718,9 @@ export async function paintStickerNow(
 ): Promise<Paint | null> {
   const read = async () => {
     const run = await readRun(deps.store, runId);
-    if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!run) throw runNotFound();
     const sticker = owedStickers(run).find((entry) => entry.id === id);
-    if (!sticker) throw notFound();
+    if (!sticker) throw notFound("sticker");
     return { run, sticker, art: sticker.art ? paintView(runId, ownerOf(id), sticker.art) : undefined };
   };
   // Only the picture painted when the tap began is one it repaints: one that lands while it waits is its answer.
@@ -742,7 +739,7 @@ export async function paintStickerNow(
       const { run, sticker } = await read();
       if (sticker.art?.state === "ready" && !(painted && samePicture(sticker.art, first))) return sticker.art;
       const connectionId = run.world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claimed = await saveArt(deps, runId, sticker, (current) =>
         current?.state === "ready" && !(painted && samePicture(current, first)) ? undefined : repainting(current, at),

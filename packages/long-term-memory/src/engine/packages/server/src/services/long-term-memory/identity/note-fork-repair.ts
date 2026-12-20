@@ -1,6 +1,5 @@
-import { cp, mkdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { randomUUID } from "node:crypto";
+import { copyFolder, movePath, removePath } from "../persistence/package-files.js";
 import {
   ltmNoteForkApplyRequestSchema,
   ltmNoteForkApplyResponseSchema,
@@ -19,12 +18,7 @@ import { LongTermMemoryStorage } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import { invalidateLtmVaultSnapshot } from "../persistence/vault-snapshot.js";
 import { createHash } from "node:crypto";
-import {
-  getLtmScopeChatIds,
-  getLtmScopeGroupIds,
-  getLtmScopePersonaIds,
-  normalizeLtmScope,
-} from "../../../../../shared/src/features/agents/long-term-memory/index.js";
+import { normalizeLtmScope } from "../../../../../shared/src/features/agents/long-term-memory/index.js";
 import { isAdditiveLtmSection } from "../drafts/draft-projector.js";
 import { renderSectionContributions, sectionContributions } from "../persistence/section-contributions.js";
 import { equivalentLtmForkAvailability } from "../extraction/scoped-targets.js";
@@ -139,16 +133,6 @@ async function selectedNotes(request: LtmNoteForkPreviewRequest, root?: string) 
   const ordered = [...selected].sort(
     (left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id),
   );
-  const scopeKey = (scope: LtmNote["scope"]) => {
-    const normalized = normalizeLtmScope(scope);
-    return JSON.stringify({
-      chats: getLtmScopeChatIds(normalized).sort(),
-      groups: getLtmScopeGroupIds(normalized).sort(),
-      characters: [...(normalized.characterIds ?? [])].sort(),
-      personas: getLtmScopePersonaIds(normalized).sort(),
-    });
-  };
-  const modeKey = (modes: LtmNote["modes"]) => JSON.stringify([...new Set(modes)].sort());
   if (ordered.some((note) => !equivalentLtmForkAvailability(ordered[0]!, note)))
     throw new LtmServiceError(
       "Fork notes must have equivalent availability scopes and compatible chat modes.",
@@ -220,11 +204,10 @@ export async function applyLtmNoteForkRepair(
       );
     const reasons = blockingReasons(notes);
     if (reasons.length) throw new LtmServiceError(reasons.join(" "), 409, "ltm_fork_conflict");
-    const backupId = randomUUID();
+    const backupId = globalThis.crypto.randomUUID();
     const backupsRoot = getLtmRepairBackupsRoot("forks", root);
     const backupDirectory = join(backupsRoot, backupId);
-    await mkdir(backupDirectory, { recursive: true });
-    await cp(root, join(backupDirectory, basename(root)), { recursive: true, errorOnExist: true, force: false });
+    await copyFolder(root, join(backupDirectory, basename(root)));
     try {
       const storage = new LongTermMemoryStorage(root);
       const archivedNoteIds = notes.filter((note) => note.id !== parsed.canonicalNoteId).map((note) => note.id);
@@ -257,16 +240,12 @@ export async function applyLtmNoteForkRepair(
       await pruneLtmRepairBackups(backupsRoot, { keepPath: backupDirectory });
       return response;
     } catch (error) {
-      const restoreRoot = join(dirname(root), `.${basename(root)}-fork-restore-${randomUUID()}`);
-      const failedRoot = join(dirname(root), `.${basename(root)}-fork-failed-${randomUUID()}`);
+      const restoreRoot = join(dirname(root), `.${basename(root)}-fork-restore-${globalThis.crypto.randomUUID()}`);
+      const failedRoot = join(dirname(root), `.${basename(root)}-fork-failed-${globalThis.crypto.randomUUID()}`);
       const recoveryErrors: Error[] = [];
       let rootRecovered = false;
       try {
-        await cp(join(backupDirectory, basename(root)), restoreRoot, {
-          recursive: true,
-          errorOnExist: true,
-          force: false,
-        });
+        await copyFolder(join(backupDirectory, basename(root)), restoreRoot);
       } catch (recoveryError) {
         recoveryErrors.push(
           new Error(
@@ -276,7 +255,7 @@ export async function applyLtmNoteForkRepair(
       }
       if (!recoveryErrors.length) {
         try {
-          await rename(root, failedRoot);
+          await movePath(root, failedRoot);
         } catch (recoveryError) {
           recoveryErrors.push(
             new Error(
@@ -287,7 +266,7 @@ export async function applyLtmNoteForkRepair(
       }
       if (!recoveryErrors.length) {
         try {
-          await rename(restoreRoot, root);
+          await movePath(restoreRoot, root);
           rootRecovered = true;
         } catch (recoveryError) {
           recoveryErrors.push(
@@ -299,7 +278,7 @@ export async function applyLtmNoteForkRepair(
       }
       if (!rootRecovered) {
         try {
-          await rename(failedRoot, root);
+          await movePath(failedRoot, root);
           rootRecovered = true;
         } catch (recoveryError) {
           recoveryErrors.push(
@@ -310,7 +289,7 @@ export async function applyLtmNoteForkRepair(
         }
       } else {
         try {
-          await rm(failedRoot, { recursive: true, force: true });
+          await removePath(failedRoot);
         } catch (recoveryError) {
           recoveryErrors.push(
             new Error(

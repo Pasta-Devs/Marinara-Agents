@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Noodle: shared shell (left nav, mobile drawer, right rail slot, bottom nav)
 // Public Noodle timeline navigation.
-// ──────────────────────────────────────────────
 import { AtSign, Bell, Home, MoreHorizontal, Pencil, Search, Settings2, User, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -206,7 +204,7 @@ export type NoodleShellView = "home" | "search" | "notifications" | "profile" | 
 
 export interface NoodleShellProps {
   activeView: NoodleShellView;
-  /** The same for the public Noodle timeline. */
+  /** Posts published since this viewer persona last had the public Noodle timeline shown to it. */
   noodleUnseenCount?: number;
   personaAccount: NoodleAccount | null;
   sortedPersonaAccounts: NoodleAccount[];

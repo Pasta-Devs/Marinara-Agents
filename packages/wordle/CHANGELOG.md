@@ -1,3 +1,15 @@
+## 1.1.4 — 2026-12-17
+
+- Nothing changes in play. Character hooks the game never used are gone from the shared host code it builds from.
+
+## 1.1.3 — 2026-12-15
+
+- Nothing changes in play. The game's client code now comes from code the other turn games share, in place of its own copies.
+
+## 1.1.2 — 2026-12-15
+
+- Nothing changes in play. Two small checks in the code now come from a helper other packages share, in place of Wordle's own copies.
+
 ## 1.1.1 — 2026-11-19
 
 - Changed: "End game" asks in Marinara's own dialog in place of the browser's.

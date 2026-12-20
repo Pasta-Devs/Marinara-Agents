@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: which pre-written line a tap on Home plays (plan M3). The zone, the time of day in the player's zone
+// Otome Hearth: which pre-written line a tap on Home plays. The zone, the time of day in the player's zone
 // (SH/home.ts timeOfDayOf, as the server writes the packs) and his mood pick the pool: more than 5 taps in 20 s and he
 // is annoyed; during a rupture every line is cold. His own lines (GET .../lis/:li/lines) are used once they exist,
 // the catalog's fallback lines until then. Pure: a tap never waits for a request.
 // Touch (#2152): head, cheek, chest and hand always show; the crotch only under NSFW Heat, once his pack holds lines
 // for it. A fond touch brings the face his pack names for that zone, else the zone's own default.
-// ──────────────────────────────────────────────
 import type { LinesView } from "../shared/api-types";
 import { intimacyOpen, type ContentSettings } from "../shared/content";
 import type { Face } from "../shared/faces";
@@ -65,7 +63,7 @@ export function shownZones(lines: LinesView | null, content: Pick<ContentSetting
 
 /**
  * His face on Home: the tap's while its line shows, else the one his note was written with, else cold while a rupture
- * stands, else his plain look (""). Home shows it painted once M2b has painted it, and names it either way.
+ * stands, else his plain look (""). Home shows it once it is painted, and names it either way.
  */
 export function homeFace(note: Face | "", tap: Face | null, rupture: boolean): Face | "" {
   return tap ?? (note || (rupture ? "cold" : ""));
@@ -111,7 +109,7 @@ export function tapPool(lines: LinesView | null, zone: TapZone, part: TimeOfDay,
 }
 
 /**
- * His comfort lines for Rough day? and the Caring message, or [] until his fixed lines exist. A line that prescribes or
+ * His comfort lines for Rough day and the Caring message, or [] until his fixed lines exist. A line that prescribes or
  * diagnoses is left out (the comfort rule), so the catalog's lines stand in when none is left.
  */
 export function comfortPool(lines: LinesView | null): string[] {

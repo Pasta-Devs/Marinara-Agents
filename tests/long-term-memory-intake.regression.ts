@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
 
@@ -14,6 +15,7 @@ async function main() {
     intake,
     { notePathForId },
     { listLtmPackageReaders },
+    { invalidateLtmVaultSnapshot },
   ] = await Promise.all([
     import(`${source}/package-runtime.ts`),
     import(`${source}/persistence/storage.ts`),
@@ -21,6 +23,7 @@ async function main() {
     import(`${source}/services/intake.ts`),
     import(`${source}/persistence/paths.ts`),
     import(`${source}/services/storage-read.ts`),
+    import(`${source}/persistence/vault-snapshot.ts`),
   ]);
   const { createLtmIntakeService, ltmPackageSourceNoteId } = intake;
 
@@ -33,7 +36,7 @@ async function main() {
     "LTM intake",
     async () => {
       releaseRuntime = configurePackageRuntime({
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         logger: { debug() {}, info() {}, warn() {}, error() {} },
         resources: {
           async listCharacters(ids?: string[]) {
@@ -174,6 +177,9 @@ async function main() {
       const broken = notePathForId("char_broken", "character", root);
       await mkdir(dirname(broken), { recursive: true });
       await writeFile(broken, "{", "utf8");
+      // Written behind storage's back: drop the cached vault scan, which the background index rebuild (one second
+      // after the last write) may have taken before this file existed, so the retract's listing reads it.
+      invalidateLtmVaultSnapshot(root);
       await assert.rejects(service.retract({ caller: "slurp2", recordId: "fact:f1" }));
       assert.equal((await ada()).sections.from_slurp2?.text, "Ada posts at dawn.", "the line stays when retract fails");
       assert.ok(await storage.getNote(sourceId), "and so does its source");

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game-asset file-type constants (shared client + server)
-// ──────────────────────────────────────────────
 /** Image file extensions supported by the game-asset pipeline. */
 export const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"]);
 /** Audio file extensions supported by the game-asset pipeline. */

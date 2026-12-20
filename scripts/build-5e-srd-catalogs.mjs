@@ -44,20 +44,9 @@ import {
   RULESET_CATALOG_ROW_KEY,
   RULESET_CREATURE_MAX_ACTIONS,
   RULESET_CREATURE_MAX_TRAITS,
-  assertRulesetApplies,
-  assertRulesetBattle,
-  assertRulesetSheetMigrations,
-  assertRulesetPoses,
   assertRulesetStartingGear,
-  assertRulesetSellerHonesty,
-  assertRulesetSheetHooks,
   assertRulesetCatalogs,
-  assertRulesetCombat,
-  assertRulesetCreatures,
-  assertRulesetItems,
-  assertRulesetCoverlessSaves,
-  assertRulesetReactions,
-  assertRulesetScaled,
+  assertRulesetReferences,
   RULESET_MAX_BYTES,
 } from "./ruleset-package-checks.mjs";
 import { assertSpellSlots, evaluateSheet } from "./ruleset-5e-sheet.mjs";
@@ -78,7 +67,7 @@ const SOURCE_PATH = "data/v2/wizards-of-the-coast/srd-2014";
 
 // The ruleset's own ids. Nothing here is Engine vocabulary: these are the list,
 // column, field, save and pool ids that packages/ruleset-5e-2014/ruleset.json
-// declares, and assertRulesetCatalogs re-checks every one of them.
+// declares, and the Engine's install gate checks every one of them.
 const SPELL_LIST = "spells";
 const FEATURE_LIST = "features";
 const COUNTER_LIST = "counters";
@@ -103,14 +92,14 @@ const CHECK_SPELLCASTING = "spellcasting";
 const CHECK_STRENGTH = "strength";
 const CHECK_WISDOM = "wisdom";
 const CHECK_CHARISMA = "charisma";
-// Rope of Entanglement (0.290.0): "a DC 15 Strength or Dexterity check (target's choice)".
+// Rope of Entanglement: "a DC 15 Strength or Dexterity check (target's choice)".
 const CHECK_DEXTERITY = "dexterity";
 // The senses a stat block prints a range for, besides normal sight (Capability API 1.178).
 const COMBAT_SENSE_IDS = Object.freeze(["darkvision", "blindsight", "tremorsense", "truesight"]);
 const CHECK_AGILITY = "agility";
-// Thieves' tools (0.304.0, Capability API 1.686): Dexterity, plus the proficiency bonus with a Proficiencies row for them.
+// Thieves' tools (Capability API 1.686): Dexterity, plus the proficiency bonus with a Proficiencies row for them.
 const CHECK_THIEVES_TOOLS = "thieves_tools";
-// The SRD's eighteen skills. Thieves' tools are a skill on the sheet too since 0.402.0, so a rogue's
+// The SRD's eighteen skills. Thieves' tools are a skill on the sheet too, so a rogue's
 // Expertise can double them, but a tool is no skill "of your choice": every open choice of skills
 // names these eighteen.
 const SRD_SKILLS = Object.freeze([
@@ -133,7 +122,7 @@ const SRD_SKILLS = Object.freeze([
   "stealth",
   "survival",
 ]);
-// Intelligence (Arcana), to control a Sphere of Annihilation (0.307.0, Capability API 1.694, 1.703).
+// Intelligence (Arcana), to control a Sphere of Annihilation (Capability API 1.694, 1.703).
 const CHECK_ARCANA = "arcana";
 const CHECK_MEDICINE = "medicine";
 // Hide and Search (Capability API 1.287): Dexterity (Stealth) and Wisdom (Perception).
@@ -156,7 +145,7 @@ const ATTACK_LONG_RANGE_COLUMN = "long_range";
 
 // The combat block's own ids, all declared by ruleset.json: the budgets a turn
 // holds, the save the sheet keeps concentration on and the thirteen damage
-// types. assertRulesetCombat re-checks every one of them against the sheet.
+// types. The Engine's install gate checks every one of them against the sheet.
 const BUDGET_ACTION = "action";
 const BUDGET_BONUS = "bonus";
 const ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
@@ -194,7 +183,7 @@ const DAMAGE_TYPES = Object.freeze([
   "thunder",
 ]);
 const DAMAGE_TYPE_SET = new Set(DAMAGE_TYPES);
-// Wish and its other uses (0.368.0), each an entry of its own: what losing it forbids.
+// Wish and its other uses, each an entry of its own: what losing it forbids.
 const WISH_ENTRY_IDS = Object.freeze([
   "wish",
   "wish-heal",
@@ -402,21 +391,21 @@ const EFFECT_CONDITIONS = [
   {
     id: "charmed_by_person",
     label: "Charmed by Person",
-    // Counted as charmed (0.430.0, 1.585): "is charmed by you", so charm immunity keeps it off.
+    // Counted as charmed (1.585): "is charmed by you", so charm immunity keeps it off.
     combat: { ...CHARMED_COMBAT, endsWhen: ["harmed-by-source-side"], countsAs: ["charmed"] },
   },
   // Dominate spells: "Each time the target takes damage, it makes a new Wisdom saving throw
   // against the spell. If the saving throw succeeds, the spell ends" (1.125). "You have a telepathic
   // link with it ... you can use this link to issue commands to the creature while you are conscious":
-  // it fights on its dominator's side while it holds (0.305.0, `controls`, 1.577).
-  // Counted as charmed too (0.312.0, 1.585): "the target must succeed on a Wisdom saving throw or be charmed by
+  // it fights on its dominator's side while it holds (`controls`, 1.577).
+  // Counted as charmed too (1.585): "the target must succeed on a Wisdom saving throw or be charmed by
   // you", so charm immunity and Calm Emotions reach it.
   {
     id: "dominated",
     label: "Dominated",
     combat: { ...CHARMED_COMBAT, saveWhenDamaged: true, controls: true, countsAs: ["charmed"] },
   },
-  // Hideous Laughter's fits (0.331.0): "At the end of each of its turns, and each time it takes damage, the target
+  // Hideous Laughter's fits: "At the end of each of its turns, and each time it takes damage, the target
   // can make another wisdom saving throw. The target had advantage on the saving throw if it's triggered by damage"
   // (1.712). Its prone and incapacitated end with it.
   { id: "laughing", label: "Laughing (Hideous Laughter)", combat: { saveWhenDamaged: { lean: "advantage" } } },
@@ -424,7 +413,7 @@ const EFFECT_CONDITIONS = [
   {
     id: "hypnotized",
     label: "Hypnotized",
-    // "becomes charmed for the duration" (0.430.0): counted as charmed, so charm immunity keeps it off.
+    // "becomes charmed for the duration": counted as charmed, so charm immunity keeps it off.
     combat: {
       ...CHARMED_COMBAT,
       endsWhen: ["damaged"],
@@ -509,13 +498,13 @@ const EFFECT_CONDITIONS = [
   { id: "daylight_spell", label: "Daylight (spell)", combat: { light: { bright: 60, dim: 60 } } },
   { id: "continual_flame", label: "Continual Flame", combat: { light: { bright: 20, dim: 20 } } },
   { id: "fire_shield_light", label: "Fire Shield (light)", combat: { light: { bright: 10, dim: 10 } } },
-  // Fire Shield (0.254.0, 1.508): "Whenever a creature within 5 feet of you hits you with a melee attack,
+  // Fire Shield (1.508): "Whenever a creature within 5 feet of you hits you with a melee attack,
   // the shield erupts with flame. The attacker takes 2d8 fire damage from a warm shield, or 2d8 cold damage
   // from a cold shield."
   {
     id: "fire_shield_warm",
     label: "Fire Shield (warm)",
-    // "You can end the spell using an action to make it disappear" (0.400.0, `endable`).
+    // "You can end the spell using an action to make it disappear" (`endable`).
     combat: {
       whenHit: { blow: "melee", within: 5, harms: { dice: "2d8", damageType: "fire" } },
       endable: { budget: BUDGET_ACTION },
@@ -559,12 +548,12 @@ const EFFECT_CONDITIONS = [
   { id: "camouflaged", label: "Camouflaged", combat: { effects: [], endsWhenHolder: { moves: true, acts: true } } },
   { id: "seeing_invisible", label: "Seeing Invisible", combat: { senses: { see_invisibility: 10000 } } },
   { id: "true_seeing", label: "True Seeing", combat: { senses: { truesight: 120 } } },
-  // The Gem of Seeing's own, back since 0.260.0 (the Engine's 640 conditions, Capability API 1.552).
+  // The Gem of Seeing's own, which needs the Engine's 640 conditions (Capability API 1.552).
   { id: "gem_of_seeing", label: "Gem of Seeing", combat: { senses: { truesight: 120 } } },
-  // Ring of X-ray Vision (0.355.0, Capability API 1.719): "you can see into and through solid matter for 1
+  // Ring of X-ray Vision (Capability API 1.719): "you can see into and through solid matter for 1
   // minute. This vision has a radius of 30 feet."
   { id: "xray_vision", label: "X-ray Vision", combat: { senses: { xray: 30 } } },
-  // Simulacrum (0.347.0): "it has half the creature's hit point maximum and is formed without any equipment".
+  // Simulacrum: "it has half the creature's hit point maximum and is formed without any equipment".
   // The duplicate joins the party as a fresh copy of the one it copies (the Game Master's party change with
   // copy_of, from the Engine of Capability API 1.726), holding this from the start.
   { id: "simulacrum", label: "Simulacrum", combat: { modifiers: [{ to: "health-max", times: 0.5 }] } },
@@ -589,7 +578,7 @@ const EFFECT_CONDITIONS = [
     label: "Divine Favor",
     combat: { modifiers: [{ to: "damage", attacks: "weapon", dice: "1d4", damageType: "radiant" }] },
   },
-  // The priest's Divine Eminence (0.297.0): "its melee weapon attacks ... deal an extra 10 (3d6) radiant damage
+  // The priest's Divine Eminence: "its melee weapon attacks ... deal an extra 10 (3d6) radiant damage
   // to a target on a hit ... If the priest expends a spell slot of 2nd level or higher, the extra damage
   // increases by 1d6 for each level above 1st."
   ...["3d6", "4d6", "5d6"].map((dice) => ({
@@ -667,7 +656,7 @@ const EFFECT_CONDITIONS = [
   // give you a flying speed of 60 feet." Broom of Flying: "It has a flying speed of 50 feet."
   { id: "flying", label: "Fly", combat: { speeds: { fly: 60 } } },
   { id: "winged", label: "Wings of Flying", combat: { speeds: { fly: 60 } } },
-  // The broom is a mount of its own since 0.301.0; the condition stays for sheets that still hold it.
+  // The broom is a mount of its own; the condition stays for sheets that still hold it.
   { id: "broom_flying", label: "Broom of Flying", combat: { speeds: { fly: 50 }, hover: true } },
   // Potion of Flying: "you gain a flying speed equal to your walking speed for 1 hour and can hover."
   { id: "potion_flying", label: "Potion of Flying", combat: { speeds: { fly: "walk" }, hover: true } },
@@ -708,7 +697,7 @@ const EFFECT_CONDITIONS = [
   // Polymorph: "The target's game statistics, including mental ability scores, are replaced by the
   // statistics of the chosen beast."
   { id: "polymorphed", label: "Polymorphed", combat: { shape: {} } },
-  // Animal Shapes (0.297.0): "A target's game statistics are replaced by the statistics of the chosen beast,
+  // Animal Shapes: "A target's game statistics are replaced by the statistics of the chosen beast,
   // though the target retains its alignment and Intelligence, Wisdom, and Charisma scores ... it can't speak
   // or cast spells."
   {
@@ -716,11 +705,11 @@ const EFFECT_CONDITIONS = [
     label: "Animal Shapes",
     combat: { shape: { keepsSaves: ["int_save", "wis_save", "cha_save"] }, forbids: { casts: ["spells"] } },
   },
-  // Alter Self's Aquatic Adaptation (0.297.0): "You can breathe underwater and gain a swimming speed equal to
+  // Alter Self's Aquatic Adaptation: "You can breathe underwater and gain a swimming speed equal to
   // your walking speed."
   { id: "alter_self_aquatic", label: "Alter Self (Aquatic Adaptation)", combat: { speeds: { swim: "walk" } } },
-  // The Robe of Scintillating Colors' dazzling hues (0.297.0): its light, and "Creatures that can see you have
-  // disadvantage on attack rolls against you": only an attacker that can see its wearer (`whenSeen`, 0.301.0).
+  // The Robe of Scintillating Colors' dazzling hues: its light, and "Creatures that can see you have
+  // disadvantage on attack rolls against you": only an attacker that can see its wearer (`whenSeen`).
   {
     id: "scintillating",
     label: "Scintillating Colors",
@@ -731,10 +720,10 @@ const EFFECT_CONDITIONS = [
   {
     id: "alter_self_natural_weapons",
     label: "Alter Self (Natural Weapons)",
-    // A blow is named by a word of its label, so "unarmed" (0.300.0).
+    // A blow is named by a word of its label, so "unarmed".
     combat: { weapon: { names: ["unarmed"], die: 6, toHit: 1, damage: 1, qualities: ["magical"] } },
   },
-  // True Polymorph's creature into an object (0.296.0): "The creature's statistics become those of the
+  // True Polymorph's creature into an object: "The creature's statistics become those of the
   // object". It neither acts nor moves while it is one.
   {
     id: "polymorphed_object",
@@ -780,7 +769,7 @@ const EFFECT_CONDITIONS = [
       },
     },
   },
-  // A lycanthrope's beast or hybrid form (0.297.0): "Its statistics, other than its AC, are the same in each
+  // A lycanthrope's beast or hybrid form: "Its statistics, other than its AC, are the same in each
   // form." Its own health stays; the form, its own block again, gives its Armor Class, size and speed.
   {
     id: "lycanthrope_form",
@@ -790,9 +779,9 @@ const EFFECT_CONDITIONS = [
       shape: { health: "own", revert: BUDGET_ACTION },
     },
   },
-  // The oni's Change Shape (0.400.0): "Other than its size, its statistics are the same in each form."
+  // The oni's Change Shape: "Other than its size, its statistics are the same in each form."
   { id: "oni_shaped", label: "Change Shape (oni)", combat: { shape: { health: "own", revert: BUDGET_ACTION } } },
-  // The imp's and the quasit's Shapechanger (0.400.0): "Its statistics are the same in each form, except for the
+  // The imp's and the quasit's Shapechanger: "Its statistics are the same in each form, except for the
   // speed changes noted."
   {
     id: "fiend_beast_shaped",
@@ -818,7 +807,7 @@ const EFFECT_CONDITIONS = [
   // other effects outside the behir, and it takes 21 (6d6) acid damage at the start of each of the
   // behir's turns." Inside its swallower, hurt on the swallower's turns; blinded and restrained come with
   // it. "If the behir dies, a swallowed creature is no longer restrained by it": out beside the body.
-  // Since 0.197.0 (1.405) one for each swallower, with how it lets its prey out (SWALLOWERS).
+  // One for each swallower (1.405), with how it lets its prey out (SWALLOWERS).
   ...[...SWALLOWERS].map(([creaturePk, one]) => ({
     id: swallowedBy(creaturePk),
     label: `Swallowed (${one.label})`,
@@ -892,7 +881,7 @@ const EFFECT_CONDITIONS = [
   },
   // Ray of Frost: "its speed is reduced by 10 feet until the start of your next turn".
   { id: "chilled", label: "Chilled", combat: { modifiers: [{ to: "speed", flat: -10 }] } },
-  // The flesh golem's Aversion of Fire (0.260.0, 1.542): "it has disadvantage on attack rolls and ability
+  // The flesh golem's Aversion of Fire (1.542): "it has disadvantage on attack rolls and ability
   // checks until the end of its next turn". The water elemental's Freeze: "its speed is reduced by 20 ft.
   // until the end of its next turn".
   {
@@ -901,10 +890,10 @@ const EFFECT_CONDITIONS = [
     combat: { effects: ["own-attacks-disadvantage", "own-checks-disadvantage"] },
   },
   { id: "partly_frozen", label: "Partly Frozen", combat: { modifiers: [{ to: "speed", flat: -20 }] } },
-  // The golems' Berserk (0.261.0, 1.543): "On each of its turns while berserk, the golem attacks the nearest
+  // The golems' Berserk (1.543): "On each of its turns while berserk, the golem attacks the nearest
   // creature it can see ... until it is destroyed or regains all its hit points."
   { id: "berserk", label: "Berserk", combat: { effects: [], behavior: { nearest: true }, endsAtFullHealth: true } },
-  // The assassin's Assassinate (0.261.0, 1.544): "During its first turn, the assassin has advantage on
+  // The assassin's Assassinate (1.544): "During its first turn, the assassin has advantage on
   // attack rolls against any creature that hasn't taken a turn. Any hit the assassin scores against a
   // surprised creature is a critical hit."
   {
@@ -918,9 +907,9 @@ const EFFECT_CONDITIONS = [
       ],
     },
   },
-  // Reverse Gravity (0.264.0, 1.566): whoever falls upward is 100 feet up, hovering, until it ends.
+  // Reverse Gravity (1.566): whoever falls upward is 100 feet up, hovering, until it ends.
   { id: "reverse_gravity", label: "Reverse Gravity", combat: { effects: [], lifts: 100 } },
-  // The hydra's Multiple Heads (0.262.0, 1.550): "While it has more than one head, the hydra has advantage on
+  // The hydra's Multiple Heads (1.550): "While it has more than one head, the hydra has advantage on
   // saving throws against being blinded, charmed, deafened, frightened, stunned, and knocked unconscious."
   {
     id: "many_heads",
@@ -935,17 +924,17 @@ const EFFECT_CONDITIONS = [
       ],
     },
   },
-  // Death Ward (0.274.0, 1.400): "The first time the target would drop to 0 hit points as a result of
+  // Death Ward (1.400): "The first time the target would drop to 0 hit points as a result of
   // taking damage, the target instead drops to 1 hit point, and the spell ends. If the spell is still in
   // effect when the target is subjected to an effect that would kill it instantaneously without dealing
-  // damage, that effect is instead negated against the target, and the spell ends" (0.279.0, 1.596).
+  // damage, that effect is instead negated against the target, and the spell ends" (1.596).
   {
     id: "death_ward",
     label: "Death Ward",
     combat: { hangsOn: { uses: 1, ends: true, outright: true, label: "Death Ward" } },
   },
-  // Arcane Hand (0.275.0): the hand keeps `arcane_hand` on, which offers it Forceful Hand (1.578, 1.587)
-  // and Grasping Hand (0.280.0, 1.597). Interposing Hand: "The hand interposes itself between you and a
+  // Arcane Hand: the hand keeps `arcane_hand` on, which offers it Forceful Hand (1.578, 1.587)
+  // and Grasping Hand (1.597). Interposing Hand: "The hand interposes itself between you and a
   // creature you choose until you give the hand a different command. The hand moves to stay between you
   // and the target, providing you with half cover against the target" (1.588, 1.599), while the hand
   // stands.
@@ -960,16 +949,16 @@ const EFFECT_CONDITIONS = [
       coverFor: { tier: "half", who: "caller" },
     },
   },
-  // The Grappler feat (0.262.0, 1.553): "You have advantage on attack rolls against a creature you are
+  // The Grappler feat (1.553): "You have advantage on attack rolls against a creature you are
   // grappling."
   {
     id: "grappler",
     label: "Grappler",
     combat: { modifiers: [{ to: "attacks", mode: "advantage", targetHoldsFromSelf: ["grappled"] }] },
   },
-  // Enthrall (0.265.0, 1.567): "disadvantage on Wisdom (Perception) checks made to perceive any creature
+  // Enthrall (1.567): "disadvantage on Wisdom (Perception) checks made to perceive any creature
   // other than you". "The spell ends if you are incapacitated or can no longer speak", and holds only
-  // those "that can hear you" (0.267.0, 1.584; its hearing from 0.272.0); "Any creature that can't be charmed succeeds on this
+  // those "that can hear you" (1.584; hearing included); "Any creature that can't be charmed succeeds on this
   // saving throw automatically" (1.585).
   {
     id: "enthralled",
@@ -982,20 +971,20 @@ const EFFECT_CONDITIONS = [
       countsAs: ["charmed"],
     },
   },
-  // Geas (0.265.0, 1.562): "become charmed by you for the duration. While the creature is charmed by you,
+  // Geas (1.562): "become charmed by you for the duration. While the creature is charmed by you,
   // it takes 5d10 psychic damage each time it acts in a manner directly counter to your instructions, but
   // no more than once each day": the command a fight gives, "don't harm me or my friends".
   {
     id: "geased",
     label: "Geas",
-    // A charm, so whatever can't be charmed can't be geased (0.267.0, 1.585).
+    // A charm, so whatever can't be charmed can't be geased (1.585).
     combat: {
       effects: ["cannot-target-source"],
       harms: { at: "attacks-source-side", dice: "5d10", type: "psychic", once: true },
       countsAs: ["charmed"],
     },
   },
-  // Three more of Geas's commands (0.299.0, Capability API 1.644), picked as it is cast, each broken at its
+  // Three more of Geas's commands (Capability API 1.644), picked as it is cast, each broken at its
   // 5d10 (`harms.at: "defies"`, once): "harm no one", "come no nearer to me" and "cast no spells".
   ...[
     ["geased_harm_none", "Geas: harm no one", { effects: ["cannot-harm"] }],
@@ -1006,7 +995,7 @@ const EFFECT_CONDITIONS = [
     label,
     combat: { ...command, harms: { at: "defies", dice: "5d10", type: "psychic", once: true }, countsAs: ["charmed"] },
   })),
-  // Telekinesis (0.265.0, 1.565): "Until the end of your next turn, the creature is restrained in your
+  // Telekinesis (1.565): "Until the end of your next turn, the creature is restrained in your
   // telekinetic grip. A creature lifted upward is suspended in mid-air."
   {
     id: "telekinesis_held",
@@ -1015,7 +1004,7 @@ const EFFECT_CONDITIONS = [
       effects: ["own-attacks-disadvantage", "attacks-against-advantage", "speed-zero", "own-saves-disadvantage"],
       saves: ["dex_save"],
       hover: true,
-      // "the creature is restrained" (0.430.0): counted as restrained, so Freedom of Movement keeps it off.
+      // "the creature is restrained": counted as restrained, so Freedom of Movement keeps it off.
       countsAs: ["restrained"],
     },
   },
@@ -1318,18 +1307,18 @@ function contagionApplies(disease) {
     saveEnds: { save: "con_save", at: "turn-end", successes: 3, failures: { count: 3, becomes: disease } },
   };
 }
-// Catching fire (0.253.0): "until someone takes an action to douse the fire". Its holder's action ends
+// Catching fire: "until someone takes an action to douse the fire". Its holder's action ends
 // it with nothing to roll (a check every creature passes, 1.313).
-// The stat blocks whose Heated Body burns a melee hitter (0.254.0), by the damage each prints.
+// The stat blocks whose Heated Body burns a melee hitter, by the damage each prints.
 const HEATED_BODIES = [
   { pk: "srd_azer", id: "heated_body_1d10", dice: "1d10", printed: "takes 5 (1d10) fire damage" },
   { pk: "srd_salamander", id: "heated_body_2d6", dice: "2d6", printed: "takes 7 (2d6) fire damage" },
   { pk: "srd_remorhaz", id: "heated_body_3d6", dice: "3d6", printed: "takes 10 (3d6) fire damage" },
 ];
-// Branding Smite's extra dice by the slot paid above 2nd (0.255.0); 2nd level's 2d6 is branding_smite. To 9th
-// level's 9d6 since 0.257.0 (1.525's twelve conditions by the steps paid).
+// Branding Smite's extra dice by the slot paid above 2nd; 2nd level's 2d6 is branding_smite. To 9th
+// level's 9d6 (1.525's twelve conditions by the steps paid).
 const BRANDING_SMITE_DICE = [3, 4, 5, 6, 7, 8, 9];
-// The Strength scores the Potions of Giant Strength table sets (0.255.0).
+// The Strength scores the Potions of Giant Strength table sets.
 const GIANT_STRENGTHS = [21, 23, 25, 27, 29];
 const GIANT_STRENGTH_POTIONS = new Map([
   ["srd_potion-of-hill-giant-strength", "Hill giant"],
@@ -1339,7 +1328,7 @@ const GIANT_STRENGTH_POTIONS = new Map([
   ["srd_potion-of-cloud-giant-strength", "Cloud giant"],
   ["srd_potion-of-storm-giant-strength", "Storm giant"],
 ]);
-// Manuals and Tomes (0.255.0, 1.516): "If you spend 48 hours over a period of 6 days or fewer studying the
+// Manuals and Tomes (1.516): "If you spend 48 hours over a period of 6 days or fewer studying the
 // book's contents and practicing its guidelines, your Strength score increases by 2, as does your maximum
 // for that score. The manual then loses its magic, but regains it in a century."
 const RAISING_BOOKS = new Map([
@@ -1350,7 +1339,7 @@ const RAISING_BOOKS = new Map([
   ["srd_tome-of-leadership-and-influence", ["cha", "Charisma"]],
   ["srd_tome-of-understanding", ["wis", "Wisdom"]],
 ]);
-// What petrification keeps off and holds in suspense (0.400.0): every poison condition the package puts on, and
+// What petrification keeps off and holds in suspense: every poison condition the package puts on, and
 // every disease, kept off; poisoned and the eleven lasting diseases already on held off, not ended, until it
 // ends (1.278), a Potion of Poison's with the poisoned it counts as.
 // (The poison_* conditions are a coated blade's, on its wielder, not a poison in anybody's system.)
@@ -1391,7 +1380,7 @@ const PETRIFIED_SUPPRESSES = [
 const ON_FIRE_APPLIED = Object.freeze({
   condition: "on_fire",
   duration: "until-dispelled",
-  // "until someone takes an action to douse the fire": anybody next to it (0.255.0, 1.518).
+  // "until someone takes an action to douse the fire": anybody next to it (1.518).
   checkEnds: { check: "agility", difficulty: 0, passes: { atLeastSize: "tiny" }, by: "any" },
 });
 const TYPED_CONDITIONS = [
@@ -1411,7 +1400,7 @@ const TYPED_CONDITIONS = [
       // or anything else that leaves them unconscious, asleep or slept (1.440).
       forbids: { casts: ["spells"], concentration: true },
       endsWhenHolder: { downed: true, gains: ["unconscious", "asleep", "slept"] },
-      // "You can also end your rage on your turn as a bonus action" (0.309.0, 1.622).
+      // "You can also end your rage on your turn as a bonus action" (1.622).
       endable: { budget: BUDGET_BONUS },
       resist: ["bludgeoning", "piercing", "slashing"],
       modifiers: [
@@ -1445,9 +1434,9 @@ const TYPED_CONDITIONS = [
     label: "Stoneskin",
     combat: { resist: NONMAGICAL_HIDES.filter((hide) => ["bludgeoning", "piercing", "slashing"].includes(hide.type)) },
   },
-  // Wind Walk (0.281.0): "While in this cloud form, a creature has a flying speed of 300 feet and has
+  // Wind Walk: "While in this cloud form, a creature has a flying speed of 300 feet and has
   // resistance to damage from nonmagical weapons. The only actions a creature can take in this form are
-  // the Dash action or to revert to its normal form." Reverting kept offered beside them (0.284.0, 1.601).
+  // the Dash action or to revert to its normal form." Reverting kept offered beside them (1.601).
   // "If a creature is in cloud form and flying when the effect ends, the creature descends 60 feet per
   // round for 1 minute until it lands, which it does safely": Feather Fall's safe landing for the minute.
   {
@@ -1461,9 +1450,9 @@ const TYPED_CONDITIONS = [
       onEnd: { applies: [{ condition: "feather_fall", duration: { rounds: 10 } }] },
     },
   },
-  // "Reverting takes 1 minute, during which time a creature is incapacitated and can't move" (0.284.0).
+  // "Reverting takes 1 minute, during which time a creature is incapacitated and can't move".
   { id: "wind_reverting", label: "Reverting (Wind Walk)", combat: { effects: ["cannot-act", "speed-zero"] } },
-  // Magic Jar (0.366.0): "While your soul inhabits the container ... You can't move or use reactions. The
+  // Magic Jar: "While your soul inhabits the container ... You can't move or use reactions. The
   // only action you can take is to project your soul up to 100 feet out of the container, either
   // returning to your living body (and ending the spell) or attempting to possess a humanoids body."
   {
@@ -1489,7 +1478,7 @@ const TYPED_CONDITIONS = [
       endable: { budget: "action" },
     },
   },
-  // The vampire's Shapechanger (0.367.0): "polymorph into a Tiny bat or a Medium cloud of mist, or back into its true
+  // The vampire's Shapechanger: "polymorph into a Tiny bat or a Medium cloud of mist, or back into its true
   // form ... While in bat form, the vampire can't speak, its walking speed is 5 feet, and it has a flying speed of 30
   // feet. Its statistics, other than its size and speed, are unchanged." "While in mist form, the vampire can't take
   // any actions, speak, or manipulate objects. It is weightless, has a flying speed of 20 feet, can hover ... It has
@@ -1506,7 +1495,7 @@ const TYPED_CONDITIONS = [
       modifiers: [{ to: "saves", saves: ["str_save", "dex_save", "con_save"], mode: "advantage" }],
     },
   },
-  // Wish's stress (0.368.0): "each time you cast a spell until you finish a long rest, you take 1d10 necrotic damage
+  // Wish's stress: "each time you cast a spell until you finish a long rest, you take 1d10 necrotic damage
   // per level of that spell. This damage can't be reduced or prevented in any way" (1.646; the long rest clears it).
   // "your Strength drops to 3, if it isn't 3 or lower already, for 2d4 days" (1.756). "there is a 33 percent chance
   // that you are unable to cast wish ever again" (1.646).
@@ -1530,7 +1519,7 @@ const TYPED_CONDITIONS = [
     label: "Unable to cast wish",
     combat: { forbids: { entries: WISH_ENTRY_IDS.map((id) => `${SPELL_CATALOG}/${id}`) } },
   },
-  // Wish's immunity (0.369.0, 1.758): the one spell or effect picked as it is cast, warded off for 8 hours.
+  // Wish's immunity (1.758): the one spell or effect picked as it is cast, warded off for 8 hours.
   { id: "wished_ward", label: "Wish (immune to one spell or effect)" },
   // Protection from Energy: "resistance to one damage type of your choice: acid, cold, fire, lightning, or thunder."
   // Potion of Resistance: "resistance to one type of damage for 1 hour."
@@ -1553,7 +1542,7 @@ const TYPED_CONDITIONS = [
     combat: {
       immune: ["psychic"],
       conditionImmunities: ["charmed", "charmed_by_person", "charmed_by_creature", "dominated", "hypnotized"],
-      // "divination spells" (0.299.0, Capability API 1.645): none lands on it, whatever its level.
+      // "divination spells" (Capability API 1.645): none lands on it, whatever its level.
       wards: { catalogs: [SPELL_CATALOG], maxLevel: 9, where: { filter: "school", equals: "Divination" } },
     },
   },
@@ -1601,7 +1590,7 @@ const TYPED_CONDITIONS = [
   // attack, the aura flashes with brilliant light. The attacker must succeed on a Constitution saving
   // throw or be blinded until the spell ends" (1.489): answered by the warded creature's own condition,
   // at the caster's spell save DC, the blindness held by the same concentration. Put on each creature
-  // chosen as it is cast (since 0.248.0; an aura before, which held no DC for the flash).
+  // chosen as it is cast (not an aura, which holds no DC for the flash).
   {
     id: "holy_aura_warded",
     label: "Holy Aura (warded)",
@@ -1622,9 +1611,9 @@ const TYPED_CONDITIONS = [
     id: "gaseous_form",
     label: "Gaseous Form",
     // "the target's only method of movement is a flying speed of 10 feet ... The target can't fall and
-    // remains hovering in the air" (1.395), its fly speed its only one (0.263.0, 1.555).
+    // remains hovering in the air" (1.395), its fly speed its only one (1.555).
     // "The target can't attack or cast spells", "can't talk or manipulate objects", and "The spell ends if
-    // the creature drops to 0 hit points" (0.400.0, 1.438 and 1.525).
+    // the creature drops to 0 hit points" (1.438 and 1.525).
     combat: {
       resist: NONMAGICAL_HIDES,
       effects: ["own-saves-advantage", "cannot-harm"],
@@ -1634,14 +1623,14 @@ const TYPED_CONDITIONS = [
       onlySpeeds: true,
       forbids: { components: ["verbal"], casts: ["spells"], items: {} },
       endsWhenHolder: { downed: true },
-      // "it can pass through small holes, narrow openings, and even mere cracks" (0.415.0, 1.681).
+      // "it can pass through small holes, narrow openings, and even mere cracks" (1.681).
       squeezesAs: "tiny",
     },
   },
   // Warding Bond: "it gains a +1 bonus to AC and saving throws, and it has resistance to all damage.
   // Also, each time it takes damage, you take the same amount of damage" (1.409), and "The spell ends if
   // you drop to 0 hit points". The spell's own applies ends it beyond 60 feet. "The spell also ends if the
-  // spell is cast again on either of the connected creatures" (0.414.0): one bond from each caster
+  // spell is cast again on either of the connected creatures": one bond from each caster
   // (onePerSource, 1.189), so casting it on another ally ends the first.
   {
     id: "warding_bond",
@@ -1655,7 +1644,7 @@ const TYPED_CONDITIONS = [
       copiesHarmToSource: true,
       endsWhenSourceDown: true,
       onePerSource: true,
-      // "You can also dismiss the spell as an action" (0.415.0): it lasts while its caster keeps the link
+      // "You can also dismiss the spell as an action": it lasts while its caster keeps the link
       // (1.617), which the caster ends for an action (1.622).
       endsWhenSource: { lacks: ["warding_bond_link"] },
     },
@@ -1872,7 +1861,7 @@ const TYPED_CONDITIONS = [
   // Maze: "You banish a creature that you can see within range into a labyrinthine demiplane" (1.313):
   // away, still taking its turns, which only its escape fills.
   { id: "mazed", label: "Mazed", combat: { effects: [] } },
-  // Imprisonment (0.296.0): "Burial", "Hedged Prison" and "Minimus Containment" take the target away
+  // Imprisonment: "Burial", "Hedged Prison" and "Minimus Containment" take the target away
   // until the spell ends; "Chaining. Heavy chains ... hold the target in place. The target is restrained
   // until the spell ends, and it can't move or be moved by any means"; "Slumber. The target falls asleep
   // and can't be awoken." Its caster picks one as it is cast.
@@ -1944,16 +1933,16 @@ const TYPED_CONDITIONS = [
     // the wounds' necrotic is the weapon's too.
     combat: { harms: { at: "turn-start", dice: "1d4", type: "necrotic", healedOnlyByRest: true }, stacks: 20 },
   },
-  // An infernal wound (0.297.0): "lose 5 (1d10) hit points at the start of each of its turns due to an
+  // An infernal wound: "lose 5 (1d10) hit points at the start of each of its turns due to an
   // infernal wound. Each time the devil hits the wounded target with this attack, the damage dealt by the
   // wound increases by 5 (1d10)": hit points lost, of no damage type, a wound more for each hit.
   ...["1d10", "3d6"].map((dice) => ({
     id: `infernal_wound_${dice}`,
     label: `Infernal wound (${dice})`,
-    // "The wound also closes if the target receives magical healing" (0.304.0, Capability API 1.684).
+    // "The wound also closes if the target receives magical healing" (Capability API 1.684).
     combat: { harms: { at: "turn-start", dice }, stacks: 20, endsWhen: ["healed-by-magic"] },
   })),
-  // Phantasmal Killer's and Weird's nightmares (0.298.0): 4d10 psychic as each of the holder's turns ends,
+  // Phantasmal Killer's and Weird's nightmares: 4d10 psychic as each of the holder's turns ends,
   // unless it saves, and a save ends them (`drops` every die), 4d10 to 9d10 as Phantasmal Killer is cast higher.
   ...[4, 5, 6, 7, 8, 9].map((count) => ({
     id: `phantasmal_${count}d10`,
@@ -1962,18 +1951,18 @@ const TYPED_CONDITIONS = [
       harms: { at: "turn-end", dice: `${count}d10`, type: "psychic", save: { save: "wis_save", drops: `${count}d10` } },
     },
   })),
-  // Antitoxin (0.297.0): "gains advantage on saving throws against poison for 1 hour", as Protection from
+  // Antitoxin: "gains advantage on saving throws against poison for 1 hour", as Protection from
   // Poison's saves, without its resistance.
   {
     id: "antitoxin",
     label: "Antitoxin",
     combat: { modifiers: [{ to: "saves", mode: "advantage", against: { conditions: ["poisoned"] } }] },
   },
-  // A hunting trap's catch (0.297.0): "take 1d4 piercing damage and stop moving. Thereafter, until the
+  // A hunting trap's catch: "take 1d4 piercing damage and stop moving. Thereafter, until the
   // creature breaks free of the trap, its movement is limited by the length of the chain (typically 3 feet
   // long)": held in its square.
   { id: "hunting_trapped", label: "Caught in a hunting trap", combat: { effects: ["speed-zero"] } },
-  // Caltrops (0.297.0): "stop moving this turn", the zone's own `endsWalk` since 0.304.0 (Capability API 1.689);
+  // Caltrops: "stop moving this turn", the zone's own `endsWalk` (Capability API 1.689);
   // and "Taking this damage reduces the creature's walking speed by 10 feet until the creature regains at least
   // 1 hit point"
   // (1.684).
@@ -1982,10 +1971,10 @@ const TYPED_CONDITIONS = [
     label: "Hurt by caltrops",
     combat: { modifiers: [{ to: "speed", flat: -10 }], endsWhen: ["healed"] },
   },
-  // The Periapt of Wound Closure (0.304.0, 1.688): "you stabilize whenever you are dying at the start of your
+  // The Periapt of Wound Closure (1.688): "you stabilize whenever you are dying at the start of your
   // turn", kept on while worn.
   { id: "wound_closure", label: "Periapt of Wound Closure", combat: { stabilizesWhenDying: true } },
-  // Injury poisons on a weapon (0.304.0, 1.683): "A creature that takes piercing or slashing damage from an
+  // Injury poisons on a weapon (1.683): "A creature that takes piercing or slashing damage from an
   // object coated with the poison is exposed to its effects", once ("remains potent until delivered through
   // a wound"). Basic poison's coat is its minute: "A creature hit by the poisoned weapon or ammunition must
   // make a DC 10 Constitution saving throw or take 1d4 poison damage."
@@ -2014,7 +2003,7 @@ const TYPED_CONDITIONS = [
       "Wyvern poison",
       { damage: { dice: "7d6", type: "poison" }, save: { save: "con_save", difficulty: 15, onSuccess: "half" } },
     ],
-    // Serpent venom (0.314.0): "must succeed on a DC 11 Constitution saving throw, taking 10 (3d6) poison damage on
+    // Serpent venom: "must succeed on a DC 11 Constitution saving throw, taking 10 (3d6) poison damage on
     // a failed save, or half as much damage on a successful one."
     [
       "poison_serpent",
@@ -2026,9 +2015,9 @@ const TYPED_CONDITIONS = [
     label: `${label} (coated weapon)`,
     combat: { onHit: { weapon: true, damageTypes: ["piercing", "slashing"], ...onHit } },
   })),
-  // A flask of oil (0.314.0): "If the target takes any fire damage before the oil dries (after 1 minute), the
+  // A flask of oil: "If the target takes any fire damage before the oil dries (after 1 minute), the
   // target takes an additional 5 fire damage from the burning oil." Only from a blow that deals fire, and
-  // once (0.416.0, onTypes and spentOnUse 1.792).
+  // once (onTypes and spentOnUse 1.792).
   {
     id: "oiled",
     label: "Covered in oil",
@@ -2038,7 +2027,7 @@ const TYPED_CONDITIONS = [
       ],
     },
   },
-  // Burnt othur fumes (0.314.0): "must repeat the saving throw at the start of each of its turns. On each
+  // Burnt othur fumes: "must repeat the saving throw at the start of each of its turns. On each
   // successive failed save, the character takes 3 (1d6) poison damage. After three successful saves, the poison
   // ends." The fumes' own save drops the die (1.651); three made saves end them.
   {
@@ -2046,7 +2035,7 @@ const TYPED_CONDITIONS = [
     label: "Burnt othur fumes",
     combat: { harms: { at: "turn-start", dice: "1d6", type: "poison", save: { save: "con_save", drops: "1d6" } } },
   },
-  // Oil of taggit (0.361.0): "become poisoned for 24 hours. The poisoned creature is unconscious. The creature
+  // Oil of taggit: "become poisoned for 24 hours. The poisoned creature is unconscious. The creature
   // wakes up if it takes damage": asleep, as the brass dragon's breath is, with no shaking it awake.
   {
     id: "taggit_asleep",
@@ -2063,7 +2052,7 @@ const TYPED_CONDITIONS = [
       endsWhen: ["damaged"],
     },
   },
-  // Midnight tears (0.365.0, 1.751): "no effect until the stroke of midnight ... a DC 17 Constitution saving throw,
+  // Midnight tears (1.751): "no effect until the stroke of midnight ... a DC 17 Constitution saving throw,
   // taking 31 (9d6) poison damage on a failed save, or half as much damage on a successful one", not if "neutralized
   // before then": dealt only as it runs out.
   {
@@ -2076,9 +2065,9 @@ const TYPED_CONDITIONS = [
       },
     },
   },
-  // Pale tincture (0.365.0, 1.750): "Until this poison ends, the damage the poison deals can't be healed by any means."
+  // Pale tincture (1.750): "Until this poison ends, the damage the poison deals can't be healed by any means."
   { id: "pale_tincture", label: "Pale tincture", combat: { keepsDamage: true } },
-  // Truth serum (0.361.0): "The poisoned creature can't knowingly speak a lie, as if under the effect of a zone
+  // Truth serum: "The poisoned creature can't knowingly speak a lie, as if under the effect of a zone
   // of truth spell." Nothing in a fight; the Game Master reads it on the sheet.
   { id: "truth_serum", label: "Truth serum (can't knowingly lie)", combat: {} },
   // Acid Arrow: "On a hit, the target takes 4d4 acid damage immediately and 2d4 acid damage at the end of
@@ -2197,8 +2186,8 @@ const TYPED_CONDITIONS = [
       ],
     },
   }, // Enhance Ability: "Choose one of the following effects", each "advantage on <ability> checks" (1.188).
-  // Bear's Endurance's 2d6 temporary hit points come with its spell. Bull's Strength (0.302.0, 1.662): "and
-  // its carrying capacity doubles" (`derivedChanges`). Cat's Grace (0.300.0, 1.650): "The target also doesn't
+  // Bear's Endurance's 2d6 temporary hit points come with its spell. Bull's Strength (1.662): "and
+  // its carrying capacity doubles" (`derivedChanges`). Cat's Grace (1.650): "The target also doesn't
   // take damage from falling 20 feet or less if it isn't incapacitated."
   ...ENHANCE_ABILITY.map(({ id, label, ability }) => ({
     id,
@@ -2242,9 +2231,9 @@ const TYPED_CONDITIONS = [
       },
     }),
   ),
-  // Glibness (0.250.0): "When you make a Charisma check, you can replace the number you roll with a 15."
+  // Glibness: "When you make a Charisma check, you can replace the number you roll with a 15."
   { id: "glib", label: "Glibness", combat: { checkFloor: { face: 15, abilities: ["cha"] } } },
-  // Detect Evil and Good (0.250.0): "you know if there is an aberration, celestial, elemental, fey, fiend,
+  // Detect Evil and Good: "you know if there is an aberration, celestial, elemental, fey, fiend,
   // or undead within 30 feet of you, as well as where the creature is located ... blocked by 1 foot of
   // stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt": none hides from you
   // unless behind total cover.
@@ -2259,7 +2248,7 @@ const TYPED_CONDITIONS = [
       },
     },
   },
-  // Sacred Weapon (0.250.0): "For 1 minute, you add your Charisma modifier to attack rolls made with that
+  // Sacred Weapon: "For 1 minute, you add your Charisma modifier to attack rolls made with that
   // weapon (with a minimum bonus of +1). The weapon also emits bright light in a 20-foot radius and dim
   // light 20 feet beyond that ... if you fall unconscious, this effect ends." The bonus is the sheet's
   // sacred_weapon_bonus, the larger of 1 and the Charisma modifier.
@@ -2270,14 +2259,14 @@ const TYPED_CONDITIONS = [
       light: { bright: 20, dim: 20 },
       endsWhenHolder: { downed: true, gains: ["unconscious", "asleep", "slept"] },
       modifiers: [{ to: "attacks", attacks: "weapon", add: { derived: "sacred_weapon_bonus" } }],
-      // "the weapon becomes magical" (0.253.0, 1.501): its blows get past a resistance to nonmagical ones.
+      // "the weapon becomes magical" (1.501): its blows get past a resistance to nonmagical ones.
       weapon: { qualities: ["magical"] },
     },
   },
-  // Halfling Nimbleness (0.251.0, 1.495): "You can move through the space of any creature that is of a
+  // Halfling Nimbleness (1.495): "You can move through the space of any creature that is of a
   // size larger than yours", kept on by the race.
   { id: "halfling_nimbleness", label: "Halfling Nimbleness", combat: { passesCreatures: "larger" } },
-  // Incorporeal Movement (0.251.0, 1.495), the ghost's, specter's, wraith's and will-o'-wisp's: "can move
+  // Incorporeal Movement (1.495), the ghost's, specter's, wraith's and will-o'-wisp's: "can move
   // through other creatures and objects as if they were difficult terrain. It takes 5 (1d10) force damage
   // if it ends its turn inside an object."
   {
@@ -2285,10 +2274,10 @@ const TYPED_CONDITIONS = [
     label: "Incorporeal Movement",
     combat: { passesCreatures: "any", passesObjects: { harm: { dice: "1d10", damageType: "force" } } },
   },
-  // Air and Water Form (0.251.0, 1.495; 0.253.0, 1.504): "can enter a hostile creature's space and stop
+  // Air and Water Form (1.495; 1.504): "can enter a hostile creature's space and stop
   // there".
   { id: "elemental_form", label: "Elemental form", combat: { passesCreatures: "any", stopsInFoes: true } },
-  // Fire Form (0.253.0, 1.504): the same, and "The first time it enters a creature's space on a turn, that
+  // Fire Form (1.504): the same, and "The first time it enters a creature's space on a turn, that
   // creature takes 5 (1d10) fire damage and catches fire".
   {
     id: "fire_form",
@@ -2298,51 +2287,51 @@ const TYPED_CONDITIONS = [
       stopsInFoes: true,
       entering: { harm: { dice: "1d10", damageType: "fire" }, applies: [ON_FIRE_APPLIED] },
       // "A creature that touches the elemental or hits it with a melee attack while within 5 feet of it
-      // takes 5 (1d10) fire damage" (0.254.0, 1.508).
-      // A touch (a grapple, a shove, breaking free) answered the same way since 0.257.0 (1.527).
+      // takes 5 (1d10) fire damage" (1.508).
+      // A touch (a grapple, a shove, breaking free) answered the same way (1.527).
       whenHit: { blow: "melee", within: 5, touches: true, harms: { dice: "1d10", damageType: "fire" } },
     },
   },
-  // Beacon of Hope (0.252.0, 1.500): "each target has advantage on Wisdom saving throws and death saving
+  // Beacon of Hope (1.500): "each target has advantage on Wisdom saving throws and death saving
   // throws, and regains the maximum number of hit points possible from any healing."
   {
     id: "beacon_of_hope",
     label: "Beacon of Hope",
     combat: { effects: ["own-saves-advantage"], saves: ["wis_save"], deathSaves: "advantage", healedMax: true },
   },
-  // Water Breathing and the potion (0.252.0, 1.498): "the ability to breathe underwater", which the
+  // Water Breathing and the potion (1.498): "the ability to breathe underwater", which the
   // fight's underwater breath leaves alone.
   { id: "water_breathing", label: "Water Breathing", combat: {} },
-  // Water Walk and the Ring of Water Walking (0.258.0, 1.529): "stand on and move across any liquid surface
+  // Water Walk and the Ring of Water Walking (1.529): "stand on and move across any liquid surface
   // as if it were solid ground".
   { id: "water_walking", label: "Water Walking", combat: { effects: [], walksOnLiquid: true } },
-  // Jump (0.252.0, 1.499): "The creature's jump distance is tripled until the spell ends."
+  // Jump (1.499): "The creature's jump distance is tripled until the spell ends."
   { id: "jumping", label: "Jump", combat: { jumps: { times: 3 } } },
-  // Step of the Wind (0.252.0, 1.499): "your jump distance is doubled for the turn."
+  // Step of the Wind (1.499): "your jump distance is doubled for the turn."
   { id: "step_of_the_wind", label: "Step of the Wind", combat: { jumps: { times: 2 } } },
-  // Remarkable Athlete (0.252.0, 1.499): "when you make a running long jump, the distance you can cover
+  // Remarkable Athlete (1.499): "when you make a running long jump, the distance you can cover
   // increases by a number of feet equal to your Strength modifier."
   {
     id: "remarkable_athlete_jump",
     label: "Remarkable Athlete (jump)",
     combat: { jumps: { plus: { ability: "str", long: true } } },
   },
-  // Heated Body (0.254.0, 1.508): "A creature that touches the azer or hits it with a melee attack while
+  // Heated Body (1.508): "A creature that touches the azer or hits it with a melee attack while
   // within 5 ft. of it takes 5 (1d10) fire damage", the salamander's 7 (2d6) and the remorhaz's 10 (3d6).
   ...HEATED_BODIES.map(({ id, dice }) => ({
     id,
     label: `Heated Body (${dice})`,
-    // "touches" (a grapple, a shove, breaking free) since 0.257.0 (1.527).
+    // "touches" (a grapple, a shove, breaking free; 1.527).
     combat: { whenHit: { blow: "melee", within: 5, touches: true, harms: { dice, damageType: "fire" } } },
   })),
-  // The black pudding's Corrosive Form (0.296.0): "A creature that touches the pudding or hits it with a
+  // The black pudding's Corrosive Form: "A creature that touches the pudding or hits it with a
   // melee attack while within 5 feet of it takes 4 (1d8) acid damage", as a Heated Body burns.
   {
     id: "corrosive_form",
     label: "Corrosive Form",
     combat: { whenHit: { blow: "melee", within: 5, touches: true, harms: { dice: "1d8", damageType: "acid" } } },
   },
-  // Mirror Image (0.254.0, 1.505): "Three illusory duplicates of yourself appear in your space ... roll a d20
+  // Mirror Image (1.505): "Three illusory duplicates of yourself appear in your space ... roll a d20
   // to determine whether the attack instead targets one of your duplicates. If you have three duplicates,
   // you must roll a 6 or higher ... With two duplicates, you must roll an 8 or higher. With one duplicate,
   // you must roll an 11 or higher. A duplicate's AC equals 10 + your Dexterity modifier ... A creature is
@@ -2360,21 +2349,21 @@ const TYPED_CONDITIONS = [
       },
     },
   },
-  // Blink (0.254.0, 1.506): "Roll a d20 at the end of each of your turns for the duration of the spell. On a
+  // Blink (1.506): "Roll a d20 at the end of each of your turns for the duration of the spell. On a
   // roll of 11 or higher, you vanish from your current plane of existence and appear in the Ethereal Plane".
-  // "You can dismiss this spell as an action" (0.430.0).
-  // A stat block's Evasion (0.430.0): the assassin's, as a rogue's.
+  // "You can dismiss this spell as an action".
+  // A stat block's Evasion: the assassin's, as a rogue's.
   { id: "evasive", label: "Evasion", combat: { evasion: ["dex_save"] } },
-  // The shadow's Strength Drain (0.430.0): 2 off Strength, the average of 1d4, until a short or long rest.
+  // The shadow's Strength Drain: 2 off Strength, the average of 1d4, until a short or long rest.
   { id: "strength_drained", label: "Strength drained (Shadow)", combat: { abilities: { str: { add: -2 } } } },
-  // Regenerate: "regains 1 hit point at the start of each of its turns" (0.430.0).
+  // Regenerate: "regains 1 hit point at the start of each of its turns".
   { id: "regenerating", label: "Regenerating (Regenerate)", combat: { regenerates: { flat: 1 } } },
   { id: "blink", label: "Blink", combat: { blinks: { atLeast: 11 }, endable: { budget: BUDGET_ACTION } } },
-  // Time Stop (0.254.0, 1.507): "you take 1d4 + 1 turns in a row ... This spell ends if one of the actions
+  // Time Stop (1.507): "you take 1d4 + 1 turns in a row ... This spell ends if one of the actions
   // you use during this period, or any effects that you create during this period, affects a creature other
   // than you".
   { id: "time_stop", label: "Time Stop", combat: { stopsTime: { dice: "1d4", flat: 1 } } },
-  // Cloak of Displacement (0.254.0, 1.513, 1.514): "creatures have disadvantage on attack rolls against you.
+  // Cloak of Displacement (1.513, 1.514): "creatures have disadvantage on attack rolls against you.
   // If you take damage, the property ceases to function until the start of your next turn."
   {
     id: "displaced",
@@ -2383,18 +2372,18 @@ const TYPED_CONDITIONS = [
       effects: ["attacks-against-disadvantage"],
       suppressedWhenHarmed: "until-own-turn-start",
       // "This property is suppressed while you are incapacitated, restrained, or otherwise unable to move"
-      // (0.257.0, 1.528): whatever stops its wearer acting (incapacitated, paralyzed, stunned) or holds their
+      // (1.528): whatever stops its wearer acting (incapacitated, paralyzed, stunned) or holds their
       // speed at 0 (grappled), and restrained.
       heldOffWhile: { conditions: ["restrained", "netted"], effects: ["cannot-act", "speed-zero"] },
     },
   },
-  // Ioun Stone of Awareness (0.254.0, 1.513): "You can't be surprised while this elliptical stone orbits
+  // Ioun Stone of Awareness (1.513): "You can't be surprised while this elliptical stone orbits
   // your head."
   { id: "unsurprisable", label: "Can't be surprised", combat: { effects: [], cannotBeSurprised: true } },
-  // On fire (0.253.0), the fire elemental's: "until someone takes an action to douse the fire, the
+  // On fire, the fire elemental's: "until someone takes an action to douse the fire, the
   // creature takes 5 (1d10) fire damage at the start of each of its turns". Dousing is ON_FIRE_APPLIED's.
   { id: "on_fire", label: "On fire", combat: { harms: { at: "turn-start", dice: "1d10", type: "fire" } } },
-  // The Dagger of Venom's coating (0.400.0): the hit's DC 15 Constitution save, or 2d10 poison and poisoned for 1 minute.
+  // The Dagger of Venom's coating: the hit's DC 15 Constitution save, or 2d10 poison and poisoned for 1 minute.
   {
     id: "venom_coated",
     label: "Coated in venom (Dagger of Venom)",
@@ -2409,13 +2398,13 @@ const TYPED_CONDITIONS = [
       },
     },
   },
-  // The magmin's fire (0.400.0): "Until a target takes an action to douse the fire, the target takes 3 (1d6)
+  // The magmin's fire: "Until a target takes an action to douse the fire, the target takes 3 (1d6)
   // fire damage at the end of each of its turns." Dousing is ON_FIRE_APPLIED's.
   { id: "magmin_fire", label: "On fire (magmin)", combat: { harms: { at: "turn-end", dice: "1d6", type: "fire" } } },
-  // The vrock's spores (0.400.0): "While poisoned in this way, a target takes 5 (1d10) poison damage at the
+  // The vrock's spores: "While poisoned in this way, a target takes 5 (1d10) poison damage at the
   // start of each of its turns." It ends with the poisoned condition it rides on.
   { id: "vrock_spores", label: "Vrock spores", combat: { harms: { at: "turn-start", dice: "1d10", type: "poison" } } },
-  // The roper's tendril (0.400.0): "Until the grapple ends, the target is restrained and has disadvantage on
+  // The roper's tendril: "Until the grapple ends, the target is restrained and has disadvantage on
   // Strength checks and Strength saving throws".
   {
     id: "roper_held",
@@ -2428,7 +2417,7 @@ const TYPED_CONDITIONS = [
       ],
     },
   },
-  // The aboleth's Enslave (0.400.0): "magically charmed by the aboleth until the aboleth dies ... The charmed
+  // The aboleth's Enslave: "magically charmed by the aboleth until the aboleth dies ... The charmed
   // target is under the aboleth's control and can't take reactions ... Whenever the charmed target takes
   // damage, the target can repeat the saving throw."
   {
@@ -2442,17 +2431,17 @@ const TYPED_CONDITIONS = [
       countsAs: ["charmed"],
     },
   },
-  // Magic Weapon (0.253.0, 1.501): "it becomes a magic weapon with a +1 bonus to attack rolls and damage
+  // Magic Weapon (1.501): "it becomes a magic weapon with a +1 bonus to attack rolls and damage
   // rolls".
   { id: "magic_weapon", label: "Magic Weapon", combat: { weapon: { toHit: 1, damage: 1, qualities: ["magical"] } } },
   // "When you cast this spell using a spell slot of 4th level or higher, the bonus increases to +2. When you
-  // use a 6th-level spell slot or higher, the bonus increases to +3" (0.255.0, 1.517's paidSteps).
+  // use a 6th-level spell slot or higher, the bonus increases to +3" (1.517's paidSteps).
   ...[2, 3].map((bonus) => ({
     id: `magic_weapon_${bonus}`,
     label: `Magic Weapon +${bonus}`,
     combat: { weapon: { toHit: bonus, damage: bonus, qualities: ["magical"] } },
   })),
-  // Shillelagh (0.253.0, 1.501): "you can use your spellcasting ability instead of Strength for the attack
+  // Shillelagh (1.501): "you can use your spellcasting ability instead of Strength for the attack
   // and damage rolls of melee attacks using that weapon, and the weapon's damage die becomes a d8. The
   // weapon also becomes magical", a club or quarterstaff.
   {
@@ -2462,14 +2451,14 @@ const TYPED_CONDITIONS = [
       weapon: { names: ["club", "quarterstaff"], abilityFrom: "spellcasting_ability", die: 8, qualities: ["magical"] },
     },
   },
-  // True Strike (0.253.0, 1.502), on its target: "On your next turn, you gain advantage on your first
+  // True Strike (1.502), on its target: "On your next turn, you gain advantage on your first
   // attack roll against the target". Only the caster's attack, and only the first.
   {
     id: "true_strike",
     label: "True Strike",
     combat: { modifiers: [{ to: "attacks-taken", mode: "advantage", fromSource: true }] },
   },
-  // Branding Smite (0.253.0, 1.503): "The next time you hit a creature with a weapon attack before this
+  // Branding Smite (1.503): "The next time you hit a creature with a weapon attack before this
   // spell ends, the weapon gleams with astral radiance as you strike. The attack deals an extra 2d6
   // radiant damage to the target, which becomes visible if it's invisible, and the target sheds dim light
   // in a 5-foot radius and can't become invisible until the spell ends."
@@ -2482,7 +2471,7 @@ const TYPED_CONDITIONS = [
     },
   },
   // "At Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, the extra damage
-  // increases by 1d6 for each slot level above 2nd" (0.255.0, 1.517's paidSteps): one condition a slot.
+  // increases by 1d6 for each slot level above 2nd" (1.517's paidSteps): one condition a slot.
   ...BRANDING_SMITE_DICE.map((count) => ({
     id: `branding_smite_${count}d6`,
     label: `Branding Smite (${count}d6)`,
@@ -2492,20 +2481,20 @@ const TYPED_CONDITIONS = [
     },
   })),
   { id: "branded", label: "Branded", combat: { light: { bright: 0, dim: 5 }, suppresses: ["invisible"] } },
-  // Potions of Giant Strength (0.255.0, 1.515): "your Strength score changes for 1 hour ... The potion has
+  // Potions of Giant Strength (1.515): "your Strength score changes for 1 hour ... The potion has
   // no effect on you if your Strength is equal to or greater than that score", a score off its table.
   ...GIANT_STRENGTHS.map((score) => ({
     id: `giant_strength_${score}`,
     label: `Giant Strength (${score})`,
     combat: { effects: [], abilities: { str: { set: score } } },
   })),
-  // Feeblemind (0.255.0, 1.515): "Its Intelligence and Charisma scores become 1. The creature can't cast
+  // Feeblemind (1.515): "Its Intelligence and Charisma scores become 1. The creature can't cast
   // spells".
   {
     id: "feebleminded",
     label: "Feebleminded",
-    // "can't cast spells, activate magic items" (0.257.0, 1.525).
-    // "can't ... understand language, or communicate in any intelligible way" (0.300.0, 1.648): no language,
+    // "can't cast spells, activate magic items" (1.525).
+    // "can't ... understand language, or communicate in any intelligible way" (1.648): no language,
     // and nobody understands it.
     combat: {
       abilities: { int: { to: 1 }, cha: { to: 1 } },
@@ -2513,21 +2502,21 @@ const TYPED_CONDITIONS = [
       languages: "none",
     },
   },
-  // The rakshasa's Limited Magic Immunity (0.256.0, 1.520): "can't be affected or detected by spells of 6th
+  // The rakshasa's Limited Magic Immunity (1.520): "can't be affected or detected by spells of 6th
   // level or lower unless it wishes to be".
   {
     id: "limited_magic_immunity",
     label: "Limited Magic Immunity",
     combat: { effects: [], wards: { catalogs: [SPELL_CATALOG], maxLevel: 6 } },
   },
-  // Alchemist's fire (0.255.0, 1.518): "On a hit, the target takes 1d4 fire damage at the start of each of
+  // Alchemist's fire (1.518): "On a hit, the target takes 1d4 fire damage at the start of each of
   // its turns."
   {
     id: "alchemists_fire",
     label: "Alchemist's fire",
     combat: { harms: { at: "turn-start", dice: "1d4", type: "fire" } },
   },
-  // A net (0.258.0, 1.531): "restrained until it is freed ... Dealing 5 slashing damage to the net (AC 10)
+  // A net (1.531): "restrained until it is freed ... Dealing 5 slashing damage to the net (AC 10)
   // also frees the creature without harming it, ending the effect and destroying the net." Restrained's own
   // effects, which this one's cut can end.
   {
@@ -2539,7 +2528,7 @@ const TYPED_CONDITIONS = [
       cutFree: { defense: 10, health: 5, damageTypes: ["slashing"] },
     },
   },
-  // Oil of Sharpness (0.253.0, 1.501): "One slashing or piercing weapon or up to 5 pieces of slashing or
+  // Oil of Sharpness (1.501): "One slashing or piercing weapon or up to 5 pieces of slashing or
   // piercing ammunition ... For 1 hour, the coated item is magical and has a +3 bonus to attack and damage
   // rolls."
   {
@@ -2927,7 +2916,7 @@ const AURA_CONDITIONS = [
     combat: {
       effects: ["own-attacks-disadvantage", "attacks-against-advantage", "speed-zero", "own-saves-disadvantage"],
       saves: ["dex_save"],
-      // "is restrained" (0.296.0): what keeps restrained off keeps it off too.
+      // "is restrained": what keeps restrained off keeps it off too.
       countsAs: ["restrained"],
     },
   },
@@ -2995,7 +2984,7 @@ const FORCED_CONDITIONS = [
     label: "Commanded: Drop",
     combat: { behavior: { only: [], drops: { ...DROPS_HELD, at: "turn-start" } } },
   },
-  // Suggestion's courses (0.296.0): "it pursues the course of action you described to the best of its
+  // Suggestion's courses: "it pursues the course of action you described to the best of its
   // ability"; "If you or any of your companions damage the target, the spell ends"; "Creatures that can't
   // be charmed are immune". Leaving runs from its suggester, standing down harms nobody, dropping lets go
   // of what it holds whenever its turn starts,
@@ -3190,7 +3179,7 @@ EFFECT_CONDITIONS.push(
   // Seen through (1.481): whoever put it on sees what its holder sees. Find Familiar's look, Voice of the
   // Chain Master and Gaze of Two Minds.
   { id: "seen_through", label: "Seen through", combat: { lendsSenses: true } },
-  // Mislead (0.296.0): "You can see through its eyes and hear through its ears as if you were located where
+  // Mislead: "You can see through its eyes and hear through its ears as if you were located where
   // it is. On each of your turns as a bonus action, you can switch from using its senses to using your own,
   // or back again. While you are using its senses, you are blinded and deafened in regard to your own
   // surroundings." The double is seen through for as long as its caster looks; a bonus action looks back.
@@ -3270,7 +3259,7 @@ EFFECT_CONDITIONS.push(
     label: "Magic Resistance",
     combat: { modifiers: [{ to: "saves", mode: "advantage", against: { magic: true } }] },
   },
-  // Stat-block save traits (0.282.0), each a save modifier against what it names (1.134). Turn Resistance
+  // Stat-block save traits, each a save modifier against what it names (1.134). Turn Resistance
   // and Turn Defiance, "advantage on saving throws against any effect that turns undead": a save against
   // whatever puts on turned. The ghast's reaches "any ghouls within 30 ft. of it", the ghast included.
   {
@@ -3344,7 +3333,7 @@ EFFECT_CONDITIONS.push(
       slipsFree: { conditions: ["grappled", "restrained", "netted"], cost: 5, unlessCatalogs: MAGIC_CATALOGS },
     },
   },
-  // The shadow's Sunlight Weakness (0.286.0, 1.605): "While in sunlight, the shadow has disadvantage on
+  // The shadow's Sunlight Weakness (1.605): "While in sunlight, the shadow has disadvantage on
   // attack rolls, ability checks, and saving throws." Kept on, and held off anywhere but sunlight.
   {
     id: "sunlight_weakness",
@@ -3354,7 +3343,7 @@ EFFECT_CONDITIONS.push(
       heldOnlyIn: { light: ["sunlight"] },
     },
   },
-  // Stat-block save and healing traits (0.296.0). Fey Ancestry: "advantage on saving throws against being
+  // Stat-block save and healing traits. Fey Ancestry: "advantage on saving throws against being
   // charmed, and magic can't put the drow to sleep", as the elves' own.
   {
     id: "fey_ancestry",
@@ -3398,11 +3387,11 @@ EFFECT_CONDITIONS.push(
   // Swarm: "The swarm can't regain hit points or gain temporary hit points."
   { id: "swarm_unhealing", label: "Swarm (can't regain hit points)", combat: { effects: ["cannot-heal"] } },
   // And "The swarm can occupy another creature's space and vice versa, and the swarm can move through any
-  // opening large enough for a Tiny" one (0.303.0, Capability API 1.680 and 1.681).
+  // opening large enough for a Tiny" one (Capability API 1.680 and 1.681).
   { id: "swarming", label: "Swarm (shares spaces)", combat: { sharesSpace: true, squeezesAs: "tiny" } },
-  // Amorphous: "can move through a space as narrow as 1 inch wide without squeezing" (0.303.0, 1.681).
+  // Amorphous: "can move through a space as narrow as 1 inch wide without squeezing" (1.681).
   { id: "amorphous", label: "Amorphous", combat: { squeezesAs: "tiny" } },
-  // Squeezing into a space a size smaller (0.303.0, 1.681): "While squeezing through a space, a creature must
+  // Squeezing into a space a size smaller (1.681): "While squeezing through a space, a creature must
   // spend 1 extra foot for every foot it moves there, and it has disadvantage on attack rolls and Dexterity
   // saving throws. Attack rolls against the creature have advantage while it's in the smaller space."
   {
@@ -3413,16 +3402,16 @@ EFFECT_CONDITIONS.push(
       saves: ["dex_save"],
     },
   },
-  // Flyby: "doesn't provoke opportunity attacks when it flies out of an enemy's reach" (0.303.0, 1.679).
+  // Flyby: "doesn't provoke opportunity attacks when it flies out of an enemy's reach" (1.679).
   { id: "flyby", label: "Flyby", combat: { flyby: true } },
   // The bearded devil's Steadfast: "can't be frightened while it can see an allied creature within 30 feet
-  // of it" (0.303.0, 1.682).
+  // of it" (1.682).
   {
     id: "steadfast",
     label: "Steadfast",
     combat: { conditionImmunities: ["frightened"], heldOnlyIn: { allySeenWithin: 30 } },
   },
-  // Hung on to (0.303.0, Capability API 1.676). The stirge's Blood Drain: "the target loses 5 (1d4 + 3) hit
+  // Hung on to (Capability API 1.676). The stirge's Blood Drain: "the target loses 5 (1d4 + 3) hit
   // points due to blood loss ... It does so after it drains 10 hit points of blood from the target or the
   // target dies."
   {
@@ -3509,7 +3498,7 @@ EFFECT_CONDITIONS.push(
       heldOnlyIn: { light: ["dim", "dark"] },
     },
   },
-  // The knight's Leadership (0.286.0, 1.608): "For 1 minute, the knight can utter a special command or
+  // The knight's Leadership (1.608): "For 1 minute, the knight can utter a special command or
   // warning whenever a nonhostile creature that it can see within 30 ft. of it makes an attack roll or a
   // saving throw. The creature can add a d4 to its roll provided it can hear and understand the knight. A
   // creature can benefit from only one Leadership die at a time. This effect ends if the knight is
@@ -3542,7 +3531,7 @@ EFFECT_CONDITIONS.push(
       ],
     },
   },
-  // Wind Walk (0.288.0, Capability API 1.616): "Until the spell ends, a creature can revert to cloud form,
+  // Wind Walk (Capability API 1.616): "Until the spell ends, a creature can revert to cloud form,
   // which also requires the 1-minute transformation." Held for the spell's 8 hours, it offers the way back
   // into the cloud for what is left of them.
   {
@@ -3550,9 +3539,9 @@ EFFECT_CONDITIONS.push(
     label: "Wind Walk (until the spell ends)",
     combat: { actions: ["spells/wind-walk-recloud"] },
   },
-  // Pipes of the Sewers (0.288.0, 1.615): "the swarm is swayed by the pipes' music and becomes friendly to you
+  // Pipes of the Sewers (1.615): "the swarm is swayed by the pipes' music and becomes friendly to you
   // and your companions for as long as you continue to play the pipes each round as an action."
-  // From 0.292.0 (1.617, 1.618): "If a friendly swarm starts its turn and can't hear the pipes' music, your
+  // 1.617, 1.618: "If a friendly swarm starts its turn and can't hear the pipes' music, your
   // control over that swarm ends, and the swarm behaves as it normally would and can't be swayed by the pipes'
   // music for the next 24 hours." It also ends once its piper stops playing.
   {
@@ -3561,19 +3550,19 @@ EFFECT_CONDITIONS.push(
     combat: {
       endsWhenSource: { lacks: ["piping"] },
       endsWhenHolder: { cantHearSource: { sense: "hearing" } },
-      // 0.295.0 (1.632): only one that can't hear is left unswayable.
+      // 1.632: only one that can't hear is left unswayable.
       onEnd: {
         when: ["cantHearSource"],
         applies: [{ condition: "pipes_spurned", duration: { rounds: ROUNDS_PER_DAY } }],
       },
     },
   },
-  // Pipes of the Sewers (0.292.0, 1.617): "If you play the pipes as an action", held for the round it is played.
+  // Pipes of the Sewers (1.617): "If you play the pipes as an action", held for the round it is played.
   { id: "piping", label: "Playing the Pipes of the Sewers", combat: {} },
-  // Pipes of the Sewers (0.292.0, 1.618): "If you lose the contest, the swarm behaves as it normally would and
+  // Pipes of the Sewers (1.618): "If you lose the contest, the swarm behaves as it normally would and
   // can't be swayed by the pipes' music for the next 24 hours."
   { id: "pipes_spurned", label: "Unswayed by the Pipes of the Sewers (24 hours)", combat: {} },
-  // Sequester (0.299.0, Capability API 1.647): "it becomes invisible ... If the target is a creature, it
+  // Sequester (Capability API 1.647): "it becomes invisible ... If the target is a creature, it
   // falls into a state of suspended animation. Time ceases to flow for it ... This spell also ends if the
   // target takes any damage." Out of time (`stasis`), unseen as the invisible are, and ended by damage.
   {
@@ -3584,16 +3573,16 @@ EFFECT_CONDITIONS.push(
       unseen: { pierced: ["blindsight", "tremorsense", "truesight", "see_invisibility"] },
       countsAs: ["invisible"],
       endsWhen: ["damaged"],
-      // "can't be targeted by divination spells" (0.415.0, Capability API 1.645), as Mind Blank's ward.
+      // "can't be targeted by divination spells" (Capability API 1.645), as Mind Blank's ward.
       wards: { catalogs: [SPELL_CATALOG], maxLevel: 9, where: { filter: "school", equals: "Divination" } },
     },
   },
-  // Tongues (0.300.0, Capability API 1.648): "the ability to understand any spoken language it hears.
+  // Tongues (Capability API 1.648): "the ability to understand any spoken language it hears.
   // Moreover, when the target speaks, any creature that knows at least one language and can hear the target
   // understands what it says."
   { id: "tongues", label: "Tongues", combat: { languages: "all" } },
   { id: "comprehending", label: "Comprehend Languages", combat: { languages: "understands" } },
-  // Dust of Sneezing and Choking (0.300.0, 1.651): "unable to breathe, while sneezing uncontrollably. A
+  // Dust of Sneezing and Choking (1.651): "unable to breathe, while sneezing uncontrollably. A
   // creature affected in this way is incapacitated and suffocating. As long as it is conscious, a creature
   // can repeat the saving throw at the end of each of its turns". Choking as a drowning creature does.
   {
@@ -3606,9 +3595,9 @@ EFFECT_CONDITIONS.push(
       savesUnless: ["unconscious"],
     },
   },
-  // Necklace of Adaptation (0.300.0): "you can breathe normally in any environment".
+  // Necklace of Adaptation: "you can breathe normally in any environment".
   { id: "adapted_breathing", label: "Breathing normally (Necklace of Adaptation)", combat: {} },
-  // Slippers of Spider Climbing (0.302.0, Capability API 1.671): "You have a climbing speed equal to your
+  // Slippers of Spider Climbing (Capability API 1.671): "You have a climbing speed equal to your
   // walking speed. However, the slippers don't allow you to move this way on a slippery surface, such as
   // one covered by ice or oil": Grease's ground. No board tile is ice.
   {
@@ -3616,7 +3605,7 @@ EFFECT_CONDITIONS.push(
     label: "Spider Climbing (slippers)",
     combat: { speeds: { climb: "walk" }, climbNotOn: { slippery: true } },
   },
-  // Holy Avenger (0.300.0): "While you hold the drawn sword, it creates an aura in a 10-foot radius around
+  // Holy Avenger: "While you hold the drawn sword, it creates an aura in a 10-foot radius around
   // you. You and all creatures friendly to you in the aura have advantage on saving throws against spells and
   // other magical effects. If you have 17 or more levels in the paladin class, the radius of the aura
   // increases to 30 feet."
@@ -3641,7 +3630,7 @@ EFFECT_CONDITIONS.push(
     label: "Holy Avenger (advantage on saves against magic)",
     combat: { modifiers: [{ to: "saves", mode: "advantage", against: { magic: true } }] },
   },
-  // Ring of Invisibility (0.293.0, 1.622): "You remain invisible until the ring is removed, until you attack or
+  // Ring of Invisibility (1.622): "You remain invisible until the ring is removed, until you attack or
   // cast a spell, or until you use a bonus action to become visible again." Invisible as the condition is,
   // counting as it, and taken off for a bonus action.
   {
@@ -3653,7 +3642,7 @@ EFFECT_CONDITIONS.push(
       endable: { budget: BUDGET_BONUS },
     },
   },
-  // Potion of Gaseous Form (0.293.0, 1.622): "the effect of the gaseous form spell for 1 hour (no concentration
+  // Potion of Gaseous Form (1.622): "the effect of the gaseous form spell for 1 hour (no concentration
   // required) or until you end the effect as a bonus action". The spell's own form, counting as it.
   {
     id: "potion_gaseous_form",
@@ -3664,17 +3653,17 @@ EFFECT_CONDITIONS.push(
       endable: { budget: BUDGET_BONUS },
     },
   },
-  // Robe of Stars (0.293.0, 1.627): "You remain there until you use an action to return to the plane you were on."
+  // Robe of Stars (1.627): "You remain there until you use an action to return to the plane you were on."
   { id: "astral", label: "On the Astral Plane (Robe of Stars)", combat: { endable: { budget: BUDGET_ACTION } } },
-  // Astral Projection (0.296.0): "You and up to eight willing creatures within range project your astral
+  // Astral Projection: "You and up to eight willing creatures within range project your astral
   // bodies into the Astral Plane"; "The spell ends for you and your companions when you use your action
   // to dismiss it." Away from the fight, still taking turns, back for an action.
   { id: "astral_projected", label: "Projected (Astral Projection)", combat: { endable: { budget: BUDGET_ACTION } } },
-  // Etherealness (0.296.0): "You remain in the Border Ethereal for the duration or until you use your action
+  // Etherealness: "You remain in the Border Ethereal for the duration or until you use your action
   // to dismiss the spell"; "you can only affect and be affected by other creatures on that plane". Away
   // from the fight, still taking turns, back for an action.
   { id: "ethereal", label: "On the Border Ethereal (Etherealness)", combat: { endable: { budget: BUDGET_ACTION } } },
-  // A creature's own shift into the Border Ethereal (0.304.0, Capability API 1.685): out of the fight, still
+  // A creature's own shift into the Border Ethereal (Capability API 1.685): out of the fight, still
   // taking its turns, and back with the same action (the phase spider's with a bonus action).
   { id: "ethereal_shift", label: "On the Border Ethereal", combat: { endable: { budget: BUDGET_ACTION } } },
   {
@@ -3682,7 +3671,7 @@ EFFECT_CONDITIONS.push(
     label: "On the Border Ethereal (Ethereal Jaunt)",
     combat: { endable: { budget: BUDGET_BONUS } },
   },
-  // A ghost's Possession (0.305.0, Capability API 1.696): "the target is incapacitated and loses control of
+  // A ghost's Possession (Capability API 1.696): "the target is incapacitated and loses control of
   // its body. The ghost now controls the body". The body fights on the ghost's side while it holds
   // (`controls`, 1.577). "The possession lasts until the body drops to 0 hit points, the ghost ends it as a
   // bonus action, or the ghost is turned or forced out by an effect like the dispel evil and good spell."
@@ -3691,35 +3680,35 @@ EFFECT_CONDITIONS.push(
     label: "Possessed",
     combat: { controls: true, endsWhenHolder: { downed: true }, endable: { budget: BUDGET_BONUS } },
   },
-  // Web Walker (0.308.0, 1.704): "ignores movement restrictions caused by webbing", the Web spell's and a
+  // Web Walker (1.704): "ignores movement restrictions caused by webbing", the Web spell's and a
   // spider's Web attack's.
   { id: "web_walker", label: "Web Walker", combat: { unhinderedBy: ["Web"] } },
-  // The Wand of the War Mage (0.308.0, 1.705): "you ignore half cover when making a spell attack".
+  // The Wand of the War Mage (1.705): "you ignore half cover when making a spell attack".
   {
     id: "war_mage_cover",
     label: "Wand of the War Mage (ignores half cover)",
     combat: { coverIgnored: { upTo: "half", attacks: "spell" } },
   },
-  // Ice Walk (0.308.0, 1.708): "difficult terrain composed of ice or snow doesn't cost it extra movement", a snowy
+  // Ice Walk (1.708): "difficult terrain composed of ice or snow doesn't cost it extra movement", a snowy
   // board's and Sleet Storm's ice.
   { id: "ice_walk", label: "Ice Walk", combat: { easyGround: ["snow", "Sleet Storm"] } },
-  // Water Susceptibility (0.308.0, 1.708): "For every 5 ft. the elemental moves in water ... it takes 1 cold
+  // Water Susceptibility (1.708): "For every 5 ft. the elemental moves in water ... it takes 1 cold
   // damage." Water splashed on it stays the GM's.
   {
     id: "water_susceptible",
     label: "Water Susceptibility",
     combat: { harmedEntering: { terrain: ["water"], harm: { flat: 1, damageType: "cold" } } },
   },
-  // Shocking Grasp (0.309.0): "it can't take reactions until the start of its next turn".
+  // Shocking Grasp: "it can't take reactions until the start of its next turn".
   { id: "shocked", label: "Shocked (no reactions)", combat: { effects: ["cannot-react"] } },
-  // Heat Metal (0.310.0): "If it doesn't drop the object, it has disadvantage on attack rolls and ability checks
+  // Heat Metal: "If it doesn't drop the object, it has disadvantage on attack rolls and ability checks
   // until the start of your next turn." Whether to drop it stays the holder's word to the GM.
   {
     id: "heat_metal_burned",
     label: "Heat Metal (searing)",
     combat: { effects: ["own-attacks-disadvantage", "own-checks-disadvantage"] },
   },
-  // The pit fiend's Bite and the bearded devil's Beard (0.310.0): "While poisoned in this way, the target can't
+  // The pit fiend's Bite and the bearded devil's Beard: "While poisoned in this way, the target can't
   // regain hit points", the pit fiend's also "takes 21 (6d6) poison damage at the start of each of its turns".
   // Each rides the poisoning and ends with it.
   {
@@ -3728,7 +3717,7 @@ EFFECT_CONDITIONS.push(
     combat: { effects: ["cannot-heal"], harms: { at: "turn-start", dice: "6d6", type: "poison" } },
   },
   { id: "bearded_devil_venom", label: "Bearded devil's venom", combat: { effects: ["cannot-heal"] } },
-  // The ivory goat of terror's aura (0.341.0, Capability API 1.735): "the goat radiates a 30-foot-radius aura of
+  // The ivory goat of terror's aura (Capability API 1.735): "the goat radiates a 30-foot-radius aura of
   // terror while you are riding it. Any creature hostile to you that starts its turn in the aura must succeed on a
   // DC 15 Wisdom saving throw or be frightened of the goat for 1 minute, or until the goat reverts to figurine
   // form. The frightened creature can repeat the saving throw at the end of each of its turns ... Once it
@@ -3765,14 +3754,14 @@ EFFECT_CONDITIONS.push(
       endsWhenSourceDown: true,
     },
   },
-  // The chain devil's Chain (0.338.0): "Until this grapple ends, the target is restrained and takes 7 (2d6) piercing
+  // The chain devil's Chain: "Until this grapple ends, the target is restrained and takes 7 (2d6) piercing
   // damage at the start of each of its turns." It rides the grapple and ends with it.
   {
     id: "chain_devil_barbed",
     label: "Barbed chains (chain devil)",
     combat: { harms: { at: "turn-start", dice: "2d6", type: "piercing" } },
   },
-  // The couatl's venom (0.319.0): "Until this poison ends, the target is unconscious. Another creature can use an
+  // The couatl's venom: "Until this poison ends, the target is unconscious. Another creature can use an
   // action to shake the target awake." Unconscious, which damage does not end.
   {
     id: "couatl_venom_sleep",
@@ -3789,7 +3778,7 @@ EFFECT_CONDITIONS.push(
       shakeOff: { budget: BUDGET_ACTION, reach: 5 },
     },
   },
-  // Sunlight Hypersensitivity (0.310.0, `heldOnlyIn`, 1.605): "The vampire takes 20 radiant damage when it starts
+  // Sunlight Hypersensitivity (`heldOnlyIn`, 1.605): "The vampire takes 20 radiant damage when it starts
   // its turn in sunlight. While in sunlight, it has disadvantage on attack rolls and ability checks."
   {
     id: "sunlight_hypersensitive",
@@ -3800,7 +3789,7 @@ EFFECT_CONDITIONS.push(
       harms: { at: "turn-start", flat: 20, type: "radiant" },
     },
   },
-  // Harmed by Running Water (0.332.0, `heldOnlyIn.ground`, 1.714): "The vampire takes 20 acid damage if it ends its
+  // Harmed by Running Water (`heldOnlyIn.ground`, 1.714): "The vampire takes 20 acid damage if it ends its
   // turn in running water." A board's water tiles count as running, as does a lasting area named running water.
   {
     id: "running_water_harmed",
@@ -3810,7 +3799,7 @@ EFFECT_CONDITIONS.push(
       harms: { at: "turn-end", flat: 20, type: "acid" },
     },
   },
-  // Horseshoes of Speed and of a Zephyr (0.334.0, `wornBy: "mount"`, 1.717), on the horse their rider rides: "they
+  // Horseshoes of Speed and of a Zephyr (`wornBy: "mount"`, 1.717), on the horse their rider rides: "they
   // increase the creature's walking speed by 30 feet", and "they allow the creature to move normally while floating 4
   // inches above the ground ... can cross or stand above nonsolid or unstable surfaces, such as water or lava ... ignores
   // difficult terrain".
@@ -3820,18 +3809,18 @@ EFFECT_CONDITIONS.push(
     label: "Horseshoes of a Zephyr",
     combat: { walksOnLiquid: true, ignoresHardGround: true },
   },
-  // Dwarven Plate (0.334.0, 1.718): "if an effect moves you against your will along the ground, you can use your
+  // Dwarven Plate (1.718): "if an effect moves you against your will along the ground, you can use your
   // reaction to reduce the distance you are moved by up to 10 feet."
   {
     id: "dwarven_plate_braced",
     label: "Dwarven Plate",
     combat: { pushReducedBy: { by: 10, budget: BUDGET_REACTION } },
   },
-  // The rakshasa's curse (0.336.0, `blocksRests`, 1.722): "The cursed target gains no benefit from finishing a short or
+  // The rakshasa's curse (`blocksRests`, 1.722): "The cursed target gains no benefit from finishing a short or
   // long rest. The curse lasts until it is lifted by a remove curse spell or similar magic": a curse, so remove curse
   // ends it.
   { id: "rakshasa_cursed", label: "Cursed (rakshasa)", combat: { kinds: [CURSE_KIND], blocksRests: "all" } },
-  // The tarrasque's Reflective Carapace (0.336.0, `reflects`, 1.723): "targeted by a magic missile spell, a line spell,
+  // The tarrasque's Reflective Carapace (`reflects`, 1.723): "targeted by a magic missile spell, a line spell,
   // or a spell that requires a ranged attack roll, roll a d6. On a 1 to 5, the tarrasque is unaffected. On a 6, the
   // tarrasque is unaffected, and the effect is reflected back at the caster".
   {
@@ -3850,14 +3839,14 @@ EFFECT_CONDITIONS.push(
       },
     },
   },
-  // Gloves of Swimming and Climbing (0.311.0): "climbing and swimming don't cost you extra movement": climb and
+  // Gloves of Swimming and Climbing: "climbing and swimming don't cost you extra movement": climb and
   // swim speeds equal to the walking speed. The +5 to Athletics checks to climb or swim stays the GM's.
   {
     id: "gloves_swim_climb",
     label: "Gloves of Swimming and Climbing",
     combat: { speeds: { climb: "walk", swim: "walk" } },
   },
-  // Armor Proficiency (0.317.0, 1.513): "If you wear armor that you lack proficiency with, you have disadvantage
+  // Armor Proficiency (1.513): "If you wear armor that you lack proficiency with, you have disadvantage
   // on any ability check, saving throw, or attack roll that involves Strength or Dexterity, and you can't cast
   // spells." Kept on by an armor or a shield its wearer is not trained in.
   {
@@ -3873,7 +3862,7 @@ EFFECT_CONDITIONS.push(
       forbids: { casts: ["spells"] },
     },
   },
-  // Dimensional Shackles (0.324.0): no spell that teleports or crosses planes. Taken off with an action by its
+  // Dimensional Shackles: no spell that teleports or crosses planes. Taken off with an action by its
   // placer or anyone beside them.
   {
     id: "dimensionally_shackled",
@@ -3899,7 +3888,7 @@ EFFECT_CONDITIONS.push(
       shakeOff: { budget: BUDGET_ACTION, reach: 5 },
     },
   },
-  // Helm of Brilliance (0.322.0): "As long as it has at least one diamond, the helm emits dim light in a 30-foot
+  // Helm of Brilliance: "As long as it has at least one diamond, the helm emits dim light in a 30-foot
   // radius when at least one undead is within that area. Any undead that starts its turn in that area takes 1d6
   // radiant damage." The flames of its fire opals: "When you hit with an attack using the blazing weapon, the target
   // takes an extra 1d6 fire damage", until "you use a bonus action to speak the command word again".
@@ -3926,7 +3915,7 @@ EFFECT_CONDITIONS.push(
       endable: { budget: BUDGET_BONUS },
     },
   },
-  // Demon Armor (0.312.0, 1.654): "the armor's clawed gauntlets turn unarmed strikes with your hands into magic
+  // Demon Armor (1.654): "the armor's clawed gauntlets turn unarmed strikes with your hands into magic
   // weapons that deal slashing damage, with a +1 bonus to attack rolls and damage rolls and a damage die of
   // 1d8". The damage stays bludgeoning on the sheet; slashing is the GM's word.
   {
@@ -3934,21 +3923,21 @@ EFFECT_CONDITIONS.push(
     label: "Demon Armor (clawed gauntlets)",
     combat: { weapon: { names: ["unarmed"], die: 8, toHit: 1, damage: 1, qualities: ["magical"] } },
   },
-  // Inscrutable (0.312.0, 1.645): "immune to ... any divination spell that it refuses". The sphinx refuses
+  // Inscrutable (1.645): "immune to ... any divination spell that it refuses". The sphinx refuses
   // every one here; the Insight disadvantage stays the GM's.
   {
     id: "inscrutable",
     label: "Inscrutable",
     combat: { wards: { catalogs: [SPELL_CATALOG], maxLevel: 9, where: { filter: "school", equals: "Divination" } } },
   },
-  // Amulet of Proof against Detection and Location (0.312.0, 1.645): "you are hidden from divination magic.
+  // Amulet of Proof against Detection and Location (1.645): "you are hidden from divination magic.
   // You can't be targeted by such magic".
   {
     id: "undetectable",
     label: "Hidden from divination (amulet)",
     combat: { wards: { catalogs: [SPELL_CATALOG], maxLevel: 9, where: { filter: "school", equals: "Divination" } } },
   },
-  // The harpy's Luring Song (0.313.0): "While charmed by the harpy, a target is incapacitated ... must move on
+  // The harpy's Luring Song: "While charmed by the harpy, a target is incapacitated ... must move on
   // its turn toward the harpy", saving again "whenever it takes damage". Counted as charmed and incapacitated
   // (1.585). Saving before damaging terrain stays the GM's.
   {
@@ -3962,14 +3951,14 @@ EFFECT_CONDITIONS.push(
       countsAs: ["charmed", "incapacitated"],
     },
   },
-  // Echolocation (0.306.0, 1.528): "The bat can't use its blindsight while deafened." The stat block's
+  // Echolocation (1.528): "The bat can't use its blindsight while deafened." The stat block's
   // blindsight is this condition's, held off while its holder is deafened.
   ...[60, 120].map((range) => ({
     id: `echolocation_${range}`,
     label: `Echolocation (blindsight ${range} ft.)`,
     combat: { senses: { blindsight: range }, heldOffWhile: { conditions: ["deafened"] } },
   })),
-  // Rope of Entanglement (0.295.0): "The rope has AC 20 and 20 hit points ... If the rope drops to 0 hit
+  // Rope of Entanglement: "The rope has AC 20 and 20 hit points ... If the rope drops to 0 hit
   // points, it is destroyed": restrained, by a rope that can be cut.
   {
     id: "rope_entangled",
@@ -3981,7 +3970,7 @@ EFFECT_CONDITIONS.push(
       cutFree: { defense: 20, health: 20 },
     },
   },
-  // Potion of Poison (0.295.0, 1.635): "At the start of each of your turns while you are poisoned in this way,
+  // Potion of Poison (1.635): "At the start of each of your turns while you are poisoned in this way,
   // you take 3d6 poison damage. At the end of each of your turns, you can repeat the saving throw. On a
   // successful save, the poison damage you take on your subsequent turns decreases by 1d6. The poison ends when
   // the damage decreases to 0."
@@ -3999,29 +3988,29 @@ EFFECT_CONDITIONS.push(
       },
     },
   },
-  // Potion of Animal Friendship (0.295.0, 1.634): "you can cast the animal friendship spell (save DC 13) for 1
+  // Potion of Animal Friendship (1.634): "you can cast the animal friendship spell (save DC 13) for 1
   // hour at will."
   {
     id: "animal_friend",
     label: "Animal Friendship at will (potion)",
     combat: { effects: [], actions: [{ entry: "spells/animal-friendship", saveDifficulty: 13 }] },
   },
-  // Philter of Love (0.295.0, 1.638): "The next time you see a creature within 10 minutes after drinking this
+  // Philter of Love (1.638): "The next time you see a creature within 10 minutes after drinking this
   // philter, you become charmed by that creature for 1 hour."
   {
     id: "love_struck",
     label: "Love-struck (Philter of Love)",
     combat: { effects: [], onFirstSeen: { applies: { condition: "charmed_by_creature", duration: { rounds: 600 } } } },
   },
-  // Thief, Fast Hands (0.296.0, 1.181): "use the bonus action granted by your Cunning Action to ... take the
+  // Thief, Fast Hands (1.181): "use the bonus action granted by your Cunning Action to ... take the
   // Use an Object action", a mundane item's use on the bonus action, kept on all fight; and "use your thieves'
-  // tools to disarm a trap" since 0.304.0 (1.669).
+  // tools to disarm a trap" (1.669).
   {
     id: "fast_hands",
     label: "Fast Hands",
     combat: { effects: [], grants: { budget: BUDGET_BONUS, items: { tags: ["mundane"] }, standard: ["disarm"] } },
   },
-  // Gloves of Missile Snaring (0.289.0): "you can use your reaction to reduce the damage by 1d10 + your
+  // Gloves of Missile Snaring: "you can use your reaction to reduce the damage by 1d10 + your
   // Dexterity modifier". Held for the one ranged blow it answers, as Deflect Missiles is.
   {
     id: "snaring_missiles",
@@ -4030,13 +4019,13 @@ EFFECT_CONDITIONS.push(
       modifiers: [{ to: "damage-taken", blow: "ranged", dice: "1d10", add: { abilityMod: "dex" }, minus: true }],
     },
   },
-  // Boots of Speed (0.289.0): "the boots double your walking speed, and any creature that makes an
+  // Boots of Speed: "the boots double your walking speed, and any creature that makes an
   // opportunity attack against you has disadvantage on the attack roll."
   {
     id: "speeding_boots",
     label: "Boots of Speed",
     combat: {
-      // "If you click your heels together again, you end the effect" (0.293.0, 1.622).
+      // "If you click your heels together again, you end the effect" (1.622).
       endable: { budget: BUDGET_BONUS },
       modifiers: [
         { to: "speed", times: 2 },
@@ -4044,7 +4033,7 @@ EFFECT_CONDITIONS.push(
       ],
     },
   },
-  // Draconic Bloodline, Draconic Presence (0.190.0): "exude an aura of awe or fear (your choice) to a
+  // Draconic Bloodline, Draconic Presence: "exude an aura of awe or fear (your choice) to a
   // distance of 60 feet. For 1 minute or until you lose your concentration ... each hostile creature
   // that starts its turn in this aura must succeed on a Wisdom saving throw or be charmed (if you chose
   // awe) or frightened (if you chose fear) until the aura ends. A creature that succeeds on this saving
@@ -4079,7 +4068,7 @@ const EFFECT_CONDITION_SET = new Set(EFFECT_CONDITIONS.map((entry) => entry.id))
 const APPLIED_CONDITION_SET = new Set([...CONDITIONS, ...EFFECT_CONDITION_SET]);
 
 // Sheet column ceilings, mirrored here so the converter trims to fit instead of
-// emitting a row the sheet would refuse. assertRulesetCatalogs is the check;
+// emitting a row the sheet would refuse. The Engine's install gate is the check;
 // these are the budgets the text is built to.
 // How many damage clauses one blow may carry beside its first amount, which is the Engine's own
 // ceiling (Capability API 1.29). A stat block that prints more keeps the rest as a trait.
@@ -4130,17 +4119,17 @@ const FAMILIAR_IDS = new Map([
 // Antipathy/Sympathy cast on an object (1.479): a stand-in for the object, not an SRD stat block, of a
 // type of its own that no kind names.
 const ENCHANTED_OBJECT = "enchanted-object";
-/** True Polymorph's object (0.296.0): wood, by Objects, "Wood, bone 15", and a resilient Medium
+/** True Polymorph's object: wood, by Objects, "Wood, bone 15", and a resilient Medium
  *  object's 4d8 (18) hit points. */
 const POLYMORPHED_OBJECT = "polymorphed-object";
 const FEATHER_BIRD = "feather-token-bird";
-/** Mislead's and Project Image's image of their caster (0.273.0, Capability API 1.568). */
+/** Mislead's and Project Image's image of their caster (Capability API 1.568). */
 const ILLUSORY_DOUBLE = "illusory-double";
-/** Arcane Hand's hand (0.275.0, Capability API 1.558 and 1.586 to 1.588). */
+/** Arcane Hand's hand (Capability API 1.558 and 1.586 to 1.588). */
 const ARCANE_HAND = "arcane-hand";
-/** A treant's animated tree (0.288.0). */
+/** A treant's animated tree. */
 const ANIMATED_TREE = "animated-tree";
-/** Animate Objects' objects (0.291.0), one stat block a size, from the spell's Animated Object Statistics:
+/** Animate Objects' objects, one stat block a size, from the spell's Animated Object Statistics:
  *  [size, hit points, AC, attack bonus, damage dice, damage bonus, Strength, Dexterity]. */
 const ANIMATED_OBJECTS = [
   ["Tiny", 20, 18, 8, "1d4", 4, 4, 18],
@@ -4150,7 +4139,7 @@ const ANIMATED_OBJECTS = [
   ["Huge", 80, 10, 8, "2d12", 4, 18, 6],
 ];
 const animatedObjectId = (size) => `animated-object-${size.toLowerCase()}`;
-/** Carpet of Flying's four sizes (0.295.0, Capability API 1.641), from its table: [size, capacity, flying
+/** Carpet of Flying's four sizes (Capability API 1.641), from its table: [size, capacity, flying
  *  speed, the board's size it takes]. "A carpet can carry up to twice the weight shown on the table, but it
  *  flies at half speed if it carries more than its normal capacity." */
 const FLYING_CARPETS = [
@@ -4159,14 +4148,14 @@ const FLYING_CARPETS = [
   ["5 ft. × 7 ft.", 600, 40, "large"],
   ["6 ft. × 9 ft.", 800, 30, "large"],
 ];
-/** What a body weighs by size (0.295.0, 1.641), in pounds: Small and Medium from the SRD's races, the
+/** What a body weighs by size (1.641), in pounds: Small and Medium from the SRD's races, the
  *  rest the package's. */
 const RIDER_WEIGHTS = { tiny: 7, small: 40, medium: 150, large: 900, huge: 5400, gargantuan: 32000 };
-// "Requires attunement by a cleric, druid, or warlock" (0.302.0, Capability API 1.667): who may attune, read
+// "Requires attunement by a cleric, druid, or warlock" (Capability API 1.667): who may attune, read
 // off the sheet. One class is its level; several are a derived value, the highest of their levels, declared
 // by ruleset.json; "a spellcaster" is any slot. "A creature of good alignment" or "of evil alignment" reads the
-// sheet's Alignment as written (0.305.0, `alignment_good_evil`, a words table, 1.690), and "a dwarf" its Race
-// (0.346.0, `race_dwarf`). "Outdoors at night" stays the GM's.
+// sheet's Alignment as written (`alignment_good_evil`, a words table, 1.690), and "a dwarf" its Race
+// (`race_dwarf`). "Outdoors at night" stays the GM's.
 // Each class's short code names the derived value, so the longest list stays within a 40-character id.
 const ATTUNING_CLASSES = {
   bard: "brd",
@@ -4193,15 +4182,15 @@ function attunementNeeds(restriction) {
   return [{ value, atLeast: 1 }];
 }
 const FLYING_BROOM = "flying-broom";
-// Phantom Steed's steed (0.315.0).
+// Phantom Steed's steed.
 const PHANTOM_STEED = "phantom-steed";
 const GOAT_OF_TERROR = "ivory-goat-of-terror";
-// The ebony fly's giant fly (0.358.0), printed with the figurines in SRD 5.1.
+// The ebony fly's giant fly, printed with the figurines in SRD 5.1.
 const GIANT_FLY = "giant-fly";
-// The onyx dog's mastiff (0.358.0), keener than a mastiff.
+// The onyx dog's mastiff, keener than a mastiff.
 const ONYX_DOG = "onyx-dog-mastiff";
 const GOODBERRY = "goodberry";
-// Creation's object (0.369.0) and how long each material lasts, off the spell's table.
+// Creation's object and how long each material lasts, off the spell's table.
 const CREATED_OBJECT = "created-object";
 const CREATION_LASTS = Object.freeze([
   { label: "Vegetable matter", minutes: 24 * 60, printed: "**Vegetable matter** 1 day" },
@@ -4216,7 +4205,7 @@ const THROWN_OBJECT = "thrown_object";
 // The shield guardian's amulet (1.564): "A shield guardian is bound to a magic amulet", the tag its Shield
 // reads on whoever it guards.
 const SHIELD_GUARDIAN_AMULET = "shield_guardian_amulet";
-// The Talisman of the Sphere (0.307.0): what a Sphere of Annihilation's mover holds to do better (1.703).
+// The Talisman of the Sphere: what a Sphere of Annihilation's mover holds to do better (1.703).
 const SPHERE_TALISMAN = "sphere_talisman";
 const CREATURE_TYPES = [
   "aberration",
@@ -4234,10 +4223,10 @@ const CREATURE_TYPES = [
   "plant",
   "undead",
 ];
-// A spell-made object (0.385.0) moves only as its caster bids: it never plans a fight of its own.
+// A spell-made object moves only as its caster bids: it never plans a fight of its own.
 const TYPE_MINDS = Object.freeze({ beast: "instinct", construct: "mindless", ooze: "mindless", object: "mindless" });
-// The leaders whose fall tests the morale of those who follow them (0.371.0, 1.762).
-// The noble, the veteran, the priest and the archmage (0.385.0) lead their retinues too.
+// The leaders whose fall tests the morale of those who follow them (1.762).
+// The noble, the veteran, the priest and the archmage lead their retinues too.
 const MORALE_LEADERS = new Set([
   "srd_bandit-captain",
   "srd_knight",
@@ -4247,7 +4236,7 @@ const MORALE_LEADERS = new Set([
   "srd_priest",
   "srd_archmage",
 ]);
-// The undead that only obey (0.370.0, 1.761): zombies and skeletons, played mindless.
+// The undead that only obey (1.761): zombies and skeletons, played mindless.
 const MINDLESS_UNDEAD = new Set([
   "srd_zombie",
   "srd_ogre-zombie",
@@ -4255,7 +4244,7 @@ const MINDLESS_UNDEAD = new Set([
   "srd_minotaur-skeleton",
   "srd_warhorse-skeleton",
 ]);
-// The creatures whose Intelligence reads wrong for how they fight (0.385.0): the animal monstrosities, at 1 or 2,
+// The creatures whose Intelligence reads wrong for how they fight: the animal monstrosities, at 1 or 2,
 // hunt and flee like the beasts they are, and the homunculus, a construct, thinks like the familiar it is.
 const CREATURE_MINDS = new Map([
   ...[
@@ -4273,14 +4262,14 @@ const CREATURE_MINDS = new Map([
   ].map((pk) => [pk, "instinct"]),
   ["srd_homunculus", "cunning"],
 ]);
-// How a creature goes about a fight (0.372.0, 1.763), off what its stat block prints: Pack Tactics and
+// How a creature goes about a fight (1.763), off what its stat block prints: Pack Tactics and
 // Martial Advantage go for whoever a friend stands beside; False Appearance, a camouflage, Ambusher,
 // Surprise Attack and Shadow Stealth lie in wait; a breath weapon opens the fight. The rest, a wolf going
 // for the wounded or a goblin for the weakest, are the creature's lore.
 const PACK_TRAITS = /^(Pack Tactics|Martial Advantage)$/u;
 const AMBUSH_TRAITS =
   /^(False Appearance|False Appearance \(Object Form Only\)|(Stone|Snow|Underwater) Camouflage|Ambusher|Surprise Attack|Shadow Stealth)$/u;
-// The ghost and the invisible stalker (0.387.0) wait unseen too.
+// The ghost and the invisible stalker wait unseen too.
 const LURKERS = new Set(["srd_ghoul", "srd_ghast", "srd_ghost", "srd_invisible-stalker"]);
 const CREATURE_BEHAVIORS = new Map([
   ...["srd_wolf", "srd_dire-wolf", "srd_winter-wolf", "srd_jackal", "srd_hyena"].map((pk) => [
@@ -4290,25 +4279,25 @@ const CREATURE_BEHAVIORS = new Map([
   ["srd_goblin", { temperament: "cowardly", targets: ["weakest"] }],
   ["srd_hobgoblin", { temperament: "disciplined" }],
   ...["srd_mage", "srd_archmage"].map((pk) => [pk, { role: "controller", targets: ["casters"] }]),
-  // The lich fights a party alone (0.387.0, 1.776): it spends all it has, still going for the casters.
+  // The lich fights a party alone (1.776): it spends all it has, still going for the casters.
   ["srd_lich", { role: "solo", targets: ["casters"] }],
-  // What each is for where its stat block reads otherwise (0.387.0, 1.776): the imp, the quasit, the phase spider,
+  // What each is for where its stat block reads otherwise (1.776): the imp, the quasit, the phase spider,
   // the harpy and the blink dog strike and slip away; the knight stands by those it leads, its Parry a guard.
   ...["srd_imp", "srd_quasit", "srd_phase-spider", "srd_harpy", "srd_blink-dog"].map((pk) => [
     pk,
     { role: "skirmisher" },
   ]),
-  // The knight keeps its post and its honour (0.394.0, 1.783), where 0.389.0 had it only drilled.
+  // The knight keeps its post and its honour (1.783), not only its drill.
   ["srd_knight", { role: "bulwark", temperament: "honourable" }],
-  // Bodyguards (0.388.0, 1.777): a guard keeps by the noble or captain it serves, a cultist by its fanatic, and a
+  // Bodyguards (1.777): a guard keeps by the noble or captain it serves, a cultist by its fanatic, and a
   // shield guardian by the master who wears its amulet, a caster as often as not.
-  // The guard holds its drill and the cult's faithful never lose heart (0.389.0, 1.778).
+  // The guard holds its drill and the cult's faithful never lose heart (1.778).
   ["srd_guard", { guards: ["leader"], temperament: "disciplined" }],
   ["srd_cultist", { guards: ["leader", "casters"], temperament: "fanatical" }],
   ["srd_cult-fanatic", { temperament: "fanatical" }],
   ["srd_shield-guardian", { guards: ["leader", "casters"] }],
   ...["srd_priest", "srd_acolyte"].map((pk) => [pk, { role: "supporter" }]),
-  // Guardians of a place (0.392.0, 1.781): a golem holds the ground its maker set it on, the treant its grove.
+  // Guardians of a place (1.781): a golem holds the ground its maker set it on, the treant its grove.
   ...["srd_clay-golem", "srd_flesh-golem", "srd_iron-golem", "srd_stone-golem"].map((pk) => [
     pk,
     { temperament: "territorial" },
@@ -4316,10 +4305,10 @@ const CREATURE_BEHAVIORS = new Map([
   ["srd_treant", { temperament: "territorial", territory: 12 }],
 ]);
 const BREATH_ACTION = /^(breath_weapons|[a-z]+_breath)$/u;
-// The arrogant (0.390.0, 1.779; arrogant itself 0.391.0, 1.780): a true dragon, the lich and the vampire think little
+// The arrogant (1.779; arrogant itself 1.780): a true dragon, the lich and the vampire think little
 // of their foes, then fight in earnest once bloodied or once one of their side falls; cornered, they fight at bay.
 const ARROGANT = new Set(["srd_lich", "srd_vampire", "srd_vampire-bat-form", "srd_vampire-mist-form"]);
-// The cruel (0.393.0, 1.782): ghouls and ghasts, the hags and the devils finish off the weak and like a grapple or
+// The cruel (1.782): ghouls and ghasts, the hags and the devils finish off the weak and like a grapple or
 // a fright; striking the fallen waits on the game's own setting.
 const CRUEL = new Set([
   "srd_ghoul",
@@ -4337,9 +4326,9 @@ const CRUEL = new Set([
   "srd_ice-devil",
   "srd_pit-fiend",
 ]);
-// The honourable (0.394.0, 1.783): the metallic dragons and the celestials answer whoever struck them and spare the fallen.
+// The honourable (1.783): the metallic dragons and the celestials answer whoever struck them and spare the fallen.
 const HONOURABLE_DRAGON = /^srd_(young|adult|ancient)-(brass|bronze|copper|gold|silver)-dragon$/u;
-// The hungry (0.395.0, 1.784): crocodiles, the ankheg, the roper and the grick seize one victim and drag it off
+// The hungry (1.784): crocodiles, the ankheg, the roper and the grick seize one victim and drag it off
 // (5e's grappled drags, 1.497).
 const HUNGRY = new Set(["srd_crocodile", "srd_giant-crocodile", "srd_ankheg", "srd_roper", "srd_grick"]);
 const ARROGANT_DRAGON = /^srd_(young|adult|ancient)-[a-z]+-dragon$/u;
@@ -4401,7 +4390,7 @@ const HUMANOID_PEOPLES = new Map([
   ["merfolk", ["Merfolk"]],
   ["sahuagin", ["Sahuagin"]],
   ["drow", ["Drow", "Elf, Drow"]],
-  // Elves (0.344.0): the drow is "Medium humanoid (elf)". A character whose Race names an elf carries the tag too
+  // Elves: the drow is "Medium humanoid (elf)". A character whose Race names an elf carries the tag too
   // (`tagsFrom`, 1.713), a half-elf not (1.739): a ghoul's Claws pass over both elves.
   ["elf", ["Drow", "Elf, Drow"]],
   ["duergar", ["Duergar"]],
@@ -4427,31 +4416,31 @@ const CREATURE_TAGS = [
   // Breath ("can hold its breath for 15 minutes", or longer) outlasts any fight.
   "water_breather",
   "holds_breath",
-  // Water Breathing's "can breathe only underwater" (0.254.0, 1.512): out of the water they hold their breath.
+  // Water Breathing's "can breathe only underwater" (1.512): out of the water they hold their breath.
   "water_only",
-  // Antimagic Susceptibility (0.256.0, 1.521): "incapacitated while in the area of an antimagic field".
+  // Antimagic Susceptibility (1.521): "incapacitated while in the area of an antimagic field".
   "antimagic_susceptible",
-  // "A net has no effect on creatures that are formless" (0.258.0, 1.530): the Amorphous oozes and the air,
+  // "A net has no effect on creatures that are formless" (1.530): the Amorphous oozes and the air,
   // water and fire elementals' Forms.
   "formless",
-  // The Pipes of the Sewers sway "a swarm of rats" (0.295.0, 1.633).
+  // The Pipes of the Sewers sway "a swarm of rats" (1.633).
   "rat_swarm",
-  // The Horn of Blasting's "Creatures and objects made of glass or crystal" (0.295.0, 1.629): none of the
+  // The Horn of Blasting's "Creatures and objects made of glass or crystal" (1.629): none of the
   // SRD's, so a GM's own.
   "glass_or_crystal",
-  // The Trident of Fish Command's "beast that has an innate swimming speed" (0.296.0): every beast whose
+  // The Trident of Fish Command's "beast that has an innate swimming speed": every beast whose
   // stat block has a swimming speed. A target test's types and tags pass on any one match, so the tag
   // says both.
   "swimmer",
-  // Dust of Dryness's "water elemental or other creature composed mostly of water" (0.297.0): the SRD's
+  // Dust of Dryness's "water elemental or other creature composed mostly of water": the SRD's
   // water elemental; any other is the GM's.
   "made_of_water",
-  // The Ring of Elemental Command's elementals (0.323.0): the four SRD elementals, one for each plane.
+  // The Ring of Elemental Command's elementals: the four SRD elementals, one for each plane.
   "air_elemental",
   "earth_elemental",
   "fire_elemental",
   "water_elemental",
-  // Alignment in words (0.307.0, Capability API 1.699): a stat block's Alignment line and a character's
+  // Alignment in words (Capability API 1.699): a stat block's Alignment line and a character's
   // Alignment field (`tagsFrom`) each give these, "lawful evil" both `lawful` and `evil`.
   ...ALIGNMENT_TAGS,
 ];
@@ -4666,7 +4655,7 @@ const SPELL_FIXTURE_SHAPES_NOT_AREAS = new Map([
 const SEVERAL_BOXES =
   /\b(?:up to\s+)?(?:two|three|four|five|six|seven|eight|nine|ten|\d{1,2})\s+\d{1,3}[- ]foot[- ](?:cubes|squares|square panels)/iu;
 
-// Spells whose source shape is not the one the fight catches creatures in (0.178.0), with the shape the
+// Spells whose source shape is not the one the fight catches creatures in, with the shape the
 // source gives, so a corrected source stops the run. Call Lightning's is the cloud overhead ("a cylinder
 // that is 10 feet tall with a 60-foot radius"); each bolt catches "Each creature within 5 feet of that point".
 const SPELL_AREA_CORRECTIONS = new Map([
@@ -4720,7 +4709,7 @@ const RANGED_WEAPONS = new Set([
 ]);
 
 // The ruleset version this converter writes: the package version's minor, 374 for 0.374.0, so it
-// moves with every release (0.374.0). An Engine with the last release installed reads a file of the
+// moves with every release. An Engine with the last release installed reads a file of the
 // same version as the same file and will not take it over the old one. A rebuild refuses to lower a
 // version that is already higher. From 1.0.0 on the package version no longer carries it: ruleset.json's own
 // version is raised by hand with each release (452 for 1.0.0) and kept.
@@ -4860,7 +4849,7 @@ const ROUNDS_PER_HOUR = 600;
 // fixture already carries or states one of its own. A spell whose gate is not a
 // saving throw (Sleep's hit point total, Colour Spray's, Web's escape check) is
 // NOT here: it would land unconditionally, which the SRD does not say.
-/** Suggestion's in-fight courses (0.296.0): leave, stand down, drop what it holds, or follow its caster. */
+/** Suggestion's in-fight courses: leave, stand down, drop what it holds, or follow its caster. */
 function suggesting(rounds) {
   return {
     kind: "debuff",
@@ -4869,7 +4858,7 @@ function suggesting(rounds) {
     applies: SUGGESTED.map((condition) => ({ condition, duration: { rounds } })),
   };
 }
-/** Astral Projection's journey (0.296.0), the spell's and Empty Body's 8-ki casting of it alike. */
+/** Astral Projection's journey, the spell's and Empty Body's 8-ki casting of it alike. */
 const ASTRAL_PROJECTION = {
   kind: "buff",
   targets: "ally",
@@ -4879,17 +4868,17 @@ const ASTRAL_PROJECTION = {
   dismisses: { while: "astral_projected", turns: true },
 };
 const SUGGESTED = ["suggested_leave", "suggested_stand_down", "suggested_drop", "suggested_follow"];
-/** What a few spells end up with, put on after every reader (0.430.0). */
+/** What a few spells end up with, put on after every reader. */
 const SPELL_LAST_WORDS = new Map([
   // Slow: "up to six creatures of your choice in a 40-foot cube": six at most, never the caster's own side.
   ["srd_slow", { targetCount: 6, friendlyFire: false }],
   // Regenerate: "For the duration of the spell, the target regains 1 hit point at the start of each of its
   // turns (10 hit points each minute)": an hour of it.
   ["srd_regenerate", { applies: [{ condition: "regenerating", duration: { rounds: 600 } }] }],
-  // Geas: "a creature that you can see within range" (0.431.0).
+  // Geas: "a creature that you can see within range".
   ["srd_geas", { seen: true }],
-  // Spirit Guardians: "3d8 radiant damage (if you are good or neutral) or 3d8 necrotic damage (if you are evil)"
-  // (0.432.0), the caster's alignment picked as the type when it is cast; radiant when none is picked.
+  // Spirit Guardians: "3d8 radiant damage (if you are good or neutral) or 3d8 necrotic damage (if you are evil)",
+  // the caster's alignment picked as the type when it is cast; radiant when none is picked.
   ["srd_spirit-guardians", { damageTypeChoice: ["radiant", "necrotic"] }],
 ]);
 const SPELL_RIDERS = new Map([
@@ -4900,7 +4889,7 @@ const SPELL_RIDERS = new Map([
   // failed save, or half as much damage on a successful one." The save halves every clause (1.129).
   ["srd_flame-strike", { plus: [{ dice: "4d6", type: "radiant" }] }],
   ["srd_ice-storm", { plus: [{ dice: "4d6", type: "cold" }] }],
-  // Its range is a mile (0.250.0), which the fixture gives in miles: 5280 feet, so the orbs fall
+  // Its range is a mile, which the fixture gives in miles: 5280 feet, so the orbs fall
   // where they are sent rather than around their caster.
   ["srd_meteor-swarm", { plus: [{ dice: "20d6", type: "bludgeoning" }], range: 5280 }],
   // SRD 5.1, Acid Arrow: "On a hit, the target takes 4d4 acid damage immediately and 2d4 acid damage
@@ -5041,7 +5030,7 @@ const SPELL_RIDERS = new Map([
   // a wisdom saving throw", 24 hours; Suggestion: "a creature ... that can hear and understand you", 8
   // hours' concentration. "On a failed save, it pursues the course of action you described"; in a fight
   // one of four courses (1.448), each ending "If you or any of your companions damage" its holder, and
-  // charm immunity keeping it off (0.296.0).
+  // charm immunity keeping it off.
   ["srd_mass-suggestion", { needs: ["hearing"], ...suggesting(ROUNDS_PER_DAY) }],
   ["srd_suggestion", { needs: ["hearing"], ...suggesting(8 * ROUNDS_PER_HOUR) }],
   // Command only says "if it doesn't understand your language", not that it can hear.
@@ -5051,7 +5040,7 @@ const SPELL_RIDERS = new Map([
   // of each of its turns, the target can make another wisdom saving throw."
   [
     "srd_hold-person",
-    // Concentration, up to 1 minute (0.430.0): a target that never saves is free when the minute ends.
+    // Concentration, up to 1 minute: a target that never saves is free when the minute ends.
     {
       applies: [
         {
@@ -5087,18 +5076,18 @@ const SPELL_RIDERS = new Map([
   // Passwall in a fight (1.491): Prismatic Wall's green layer is destroyed by "A passwall spell", so it is
   // aimed at a standing wall within its 30 feet whose green layer names it, once the layers before are gone.
   ["srd_passwall", { kind: "utility", endsLayers: true }],
-  // Jump (0.252.0, 1.499): "You touch a creature. The creature's jump distance is tripled until the spell
+  // Jump (1.499): "You touch a creature. The creature's jump distance is tripled until the spell
   // ends." A minute.
   [
     "srd_jump",
     { kind: "buff", targets: "ally", applies: [{ condition: "jumping", duration: { rounds: ROUNDS_PER_MINUTE } }] },
   ],
-  // Death Ward (0.274.0): "You touch a creature", 8 hours.
+  // Death Ward: "You touch a creature", 8 hours.
   [
     "srd_death-ward",
     { kind: "buff", targets: "ally", applies: [{ condition: "death_ward", duration: { rounds: ROUNDS_PER_8_HOURS } }] },
   ],
-  // Mirror Image (0.254.0, 1.505): on the caster for a minute.
+  // Mirror Image (1.505): on the caster for a minute.
   [
     "srd_mirror-image",
     {
@@ -5107,15 +5096,15 @@ const SPELL_RIDERS = new Map([
       applies: [{ condition: "mirror_image", duration: { rounds: ROUNDS_PER_MINUTE } }],
     },
   ],
-  // Blink (0.254.0, 1.506): on the caster for a minute.
+  // Blink (1.506): on the caster for a minute.
   [
     "srd_blink",
     { kind: "buff", targets: "self", applies: [{ condition: "blink", duration: { rounds: ROUNDS_PER_MINUTE } }] },
   ],
-  // Time Stop (0.254.0, 1.507): its turns are rolled as the casting turn ends, and it ends after the last.
+  // Time Stop (1.507): its turns are rolled as the casting turn ends, and it ends after the last.
   ["srd_time-stop", { kind: "buff", targets: "self", applies: [{ condition: "time_stop", duration: { rounds: 1 } }] }],
-  // Magic Weapon (0.253.0, 1.501): "You touch a nonmagical weapon", concentration up to an hour.
-  // The bonus by the slot paid (0.255.0, 1.517): +1 at 2nd and 3rd, +2 at 4th and 5th, +3 at 6th and up.
+  // Magic Weapon (1.501): "You touch a nonmagical weapon", concentration up to an hour.
+  // The bonus by the slot paid (1.517): +1 at 2nd and 3rd, +2 at 4th and 5th, +3 at 6th and up.
   [
     "srd_magic-weapon",
     {
@@ -5128,10 +5117,10 @@ const SPELL_RIDERS = new Map([
       ],
     },
   ],
-  // Goodberry (0.335.0, 1.721): "Up to ten berries appear in your hand and are infused with magic for the duration",
+  // Goodberry (1.721): "Up to ten berries appear in your hand and are infused with magic for the duration",
   // made in a fight into the caster's hand and written to their bag after it.
   // "The berries lose their potency if they have not been consumed within 24 hours of the casting of this spell"
-  // (0.369.0, 1.760): gone from the bag a day after.
+  // (1.760): gone from the bag a day after.
   [
     "srd_goodberry",
     {
@@ -5140,7 +5129,7 @@ const SPELL_RIDERS = new Map([
       makesItems: { item: `magic_items/${GOODBERRY}`, count: 10, lasts: [{ minutes: 24 * 60 }] },
     },
   ],
-  // Creation (0.369.0, 1.760): "You pull wisps of shadow material from the Shadowfell to create a nonliving object
+  // Creation (1.760): "You pull wisps of shadow material from the Shadowfell to create a nonliving object
   // of vegetable matter within range", or of mineral matter, lasting by what it is made of, from a day for vegetable
   // matter to a minute for adamantine or mithral. Its form, up to the cube, is the caster's to describe.
   [
@@ -5155,12 +5144,12 @@ const SPELL_RIDERS = new Map([
       },
     },
   ],
-  // Shillelagh (0.253.0, 1.501): the club or quarterstaff "you are holding", for a minute.
+  // Shillelagh (1.501): the club or quarterstaff "you are holding", for a minute.
   [
     "srd_shillelagh",
     { kind: "buff", targets: "self", applies: [{ condition: "shillelagh", duration: { rounds: ROUNDS_PER_MINUTE } }] },
   ],
-  // True Strike (0.253.0, 1.502): on the target, to the end of the caster's next turn, ended by the
+  // True Strike (1.502): on the target, to the end of the caster's next turn, ended by the
   // caster's first attack roll against it.
   [
     "srd_true-strike",
@@ -5170,13 +5159,13 @@ const SPELL_RIDERS = new Map([
       applies: [{ condition: "true_strike", duration: { rounds: 1, of: "source" }, endsAfter: "attacked-by-source" }],
     },
   ],
-  // Branding Smite (0.253.0, 1.503): on the caster until their next weapon hit, concentration up to a minute.
+  // Branding Smite (1.503): on the caster until their next weapon hit, concentration up to a minute.
   [
     "srd_branding-smite",
     {
       kind: "buff",
       targets: "self",
-      // 2d6 at 2nd level, a die more for each slot above (0.255.0, 1.517).
+      // 2d6 at 2nd level, a die more for each slot above (1.517).
       applies: [
         {
           condition: "branding_smite",
@@ -5194,7 +5183,7 @@ const SPELL_RIDERS = new Map([
       ],
     },
   ],
-  // Beacon of Hope (0.252.0, 1.500): "Choose any number of creatures within range", concentration up to a
+  // Beacon of Hope (1.500): "Choose any number of creatures within range", concentration up to a
   // minute; the Engine's most targets for one use, 20.
   [
     "srd_beacon-of-hope",
@@ -5205,7 +5194,7 @@ const SPELL_RIDERS = new Map([
       applies: [{ condition: "beacon_of_hope", duration: { rounds: ROUNDS_PER_MINUTE } }],
     },
   ],
-  // Water Breathing (0.252.0, 1.498): "a maximum of ten willing creatures within range", 24 hours.
+  // Water Breathing (1.498): "a maximum of ten willing creatures within range", 24 hours.
   [
     "srd_water-breathing",
     {
@@ -5215,7 +5204,7 @@ const SPELL_RIDERS = new Map([
       applies: [{ condition: "water_breathing", duration: { rounds: 14400 } }],
     },
   ],
-  // Faithful Hound (0.259.0, 1.539): "At the start of each of your turns, the hound attempts to bite one
+  // Faithful Hound (1.539): "At the start of each of your turns, the hound attempts to bite one
   // creature within 5 feet of it that is hostile to you. The hound's attack bonus is equal to your spellcasting
   // ability modifier + your proficiency bonus. On a hit, it deals 4d8 piercing damage." Eight hours.
   [
@@ -5228,7 +5217,7 @@ const SPELL_RIDERS = new Map([
       summons: { rounds: 4800, reach: 5, strikesAtTurnStart: true },
     },
   ],
-  // Water Walk (0.258.0, 1.529): "move across any liquid surface ... as if it were harmless solid ground. Up
+  // Water Walk (1.529): "move across any liquid surface ... as if it were harmless solid ground. Up
   // to ten willing creatures you can see within range", an hour.
   [
     "srd_water-walk",
@@ -5239,13 +5228,13 @@ const SPELL_RIDERS = new Map([
       applies: [{ condition: "water_walking", duration: { rounds: ROUNDS_PER_HOUR } }],
     },
   ],
-  // Glibness (0.250.0): "Until the spell ends, when you make a Charisma check, you can replace the number
+  // Glibness: "Until the spell ends, when you make a Charisma check, you can replace the number
   // you roll with a 15." An hour.
   [
     "srd_glibness",
     { kind: "buff", targets: "self", applies: [{ condition: "glib", duration: { rounds: ROUNDS_PER_HOUR } }] },
   ],
-  // Detect Evil and Good (0.250.0): concentration, up to 10 minutes, on yourself.
+  // Detect Evil and Good: concentration, up to 10 minutes, on yourself.
   [
     "srd_detect-evil-and-good",
     {
@@ -5325,7 +5314,7 @@ const SPELL_RIDERS = new Map([
   ],
   // "It must make a wisdom saving throw, and does so with advantage if you or your companions are
   // fighting it ... If it fails the saving throw, it is charmed by you until the spell ends." The
-  // duration is 1 hour; the advantage since 0.266.0 (1.582).
+  // duration is 1 hour; the advantage (1.582).
   [
     "srd_charm-person",
     {
@@ -5335,7 +5324,7 @@ const SPELL_RIDERS = new Map([
   ],
   // "The target must succeed on a wisdom saving throw or fall prone, becoming incapacitated and
   // unable to stand up for the duration. At the end of each of its turns, and each time it takes damage,
-  // the target can make another wisdom saving throw" (`laughing`, 0.331.0).
+  // the target can make another wisdom saving throw" (`laughing`).
   [
     "srd_hideous-laughter",
     {
@@ -5353,7 +5342,7 @@ const SPELL_RIDERS = new Map([
   // "It must succeed on a wisdom saving throw or be charmed by you for the duration." 1 minute (1 hour
   // for Dominate Monster). "Each time the target takes damage, it makes a new Wisdom saving throw
   // against the spell": a save rolled only when damage lands, never at a turn (Capability API 1.129).
-  // "It has advantage on the saving throw if you or your companions are fighting it" (0.309.0, 1.582).
+  // "It has advantage on the saving throw if you or your companions are fighting it" (1.582).
   ...["srd_dominate-person", "srd_dominate-beast", "srd_dominate-monster"].map((id) => [
     id,
     {
@@ -5421,7 +5410,7 @@ const SPELL_RIDERS = new Map([
   [
     "srd_hypnotic-pattern",
     {
-      // "who sees the pattern" (0.430.0): a creature that can't see is not caught.
+      // "who sees the pattern": a creature that can't see is not caught.
       needs: ["sight"],
       save: { save: "wis_save", onSuccess: "negates" },
       applies: [
@@ -5434,7 +5423,7 @@ const SPELL_RIDERS = new Map([
   // "the creature must make a constitution saving throw. On a failed save, it is restrained as its
   // flesh begins to harden. ... must make another constitution saving throw at the end of each of
   // its turns. If it successfully saves against this spell three times, the spell ends. If it fails its
-  // saves three times, it is turned to stone and subjected to the petrified condition" (0.296.0, 1.258's
+  // saves three times, it is turned to stone and subjected to the petrified condition" (1.258's
   // counted saves).
   [
     "srd_flesh-to-stone",
@@ -5774,8 +5763,8 @@ const SPELL_RIDERS = new Map([
   // that reduction ever touches.
   ["srd_ray-of-frost", { applies: [{ condition: "chilled", duration: { rounds: 1 } }] }],
   // Shocking Grasp: "On a hit, the target takes 1d8 lightning damage, and it can't take reactions until the
-  // start of its next turn" (0.309.0).
-  // "You have advantage on the attack roll if the target is wearing armor made of metal" (0.337.0, `against`, 1.738): a
+  // start of its next turn".
+  // "You have advantage on the attack roll if the target is wearing armor made of metal" (`against`, 1.738): a
   // target wearing or holding metal.
   [
     "srd_shocking-grasp",
@@ -5785,8 +5774,7 @@ const SPELL_RIDERS = new Map([
     },
   ],
   // Sunburst: "On a failed save, a creature takes 12d6 radiant damage and is blinded for 1 minute ... A
-  // creature blinded by this spell makes another Constitution saving throw at the end of each of its turns"
-  // (0.309.0).
+  // creature blinded by this spell makes another Constitution saving throw at the end of each of its turns".
   [
     "srd_sunburst",
     {
@@ -5799,7 +5787,7 @@ const SPELL_RIDERS = new Map([
       ],
     },
   ],
-  // Heat Metal (0.310.0): "If a creature is holding or wearing the object and takes the damage from it, the
+  // Heat Metal: "If a creature is holding or wearing the object and takes the damage from it, the
   // creature must succeed on a Constitution saving throw or drop the object if it can. If it doesn't drop the
   // object, it has disadvantage on attack rolls and ability checks until the start of your next turn."
   [
@@ -5862,7 +5850,7 @@ SPELL_RIDERS.set("srd_wind-walk", {
     { condition: "wind_walk_lasting", duration: { rounds: ROUNDS_PER_8_HOURS } },
   ],
 });
-// Magic Jar (0.366.0): "Your body falls into a catatonic state as your soul leaves it and enters the
+// Magic Jar: "Your body falls into a catatonic state as your soul leaves it and enters the
 // container", until dispelled; the container offers the rest.
 SPELL_RIDERS.set("srd_magic-jar", {
   kind: "buff",
@@ -5892,7 +5880,7 @@ SPELL_RIDERS.set("srd_divine-favor", {
 // or higher ... up to 24 hours", 1.470 and 1.482). The mark only adds to the marker's own hits, so nothing
 // resists it (SPELL_MARKS).
 // "If the target drops to 0 hit points before this spell ends, you can use a bonus action on a subsequent
-// turn of yours to mark a new creature" (0.284.0, 1.604). The Perception/Survival advantage is the GM's.
+// turn of yours to mark a new creature" (1.604). The Perception/Survival advantage is the GM's.
 SPELL_RIDERS.set("srd_hunters-mark", {
   kind: "debuff",
   targets: "enemy",
@@ -5908,10 +5896,10 @@ SPELL_RIDERS.set("srd_hunters-mark", {
 });
 // Ray of Enfeeblement: "On a hit ... until the spell ends. At the end of each of the target's turns,
 // it can make a constitution saving throw against the spell. On a success, the spell ends."
-// Feeblemind (0.255.0, 1.515): "On a failed save, the creature's mind is shattered. ... Its Intelligence and
+// Feeblemind (1.515): "On a failed save, the creature's mind is shattered. ... Its Intelligence and
 // Charisma scores become 1", until it is ended by greater restoration, heal or wish. The 4d6 is its own.
 // "At the end of every 30 days, the creature can repeat its saving throw against this spell. If it succeeds
-// on its saving throw, the spell ends" (0.257.0, 1.526).
+// on its saving throw, the spell ends" (1.526).
 SPELL_RIDERS.set("srd_feeblemind", {
   applies: [
     { condition: "feebleminded", duration: "until-save", saveEnds: { save: "int_save", at: "days", days: 30 } },
@@ -6027,12 +6015,12 @@ SPELL_RIDERS.set("srd_contagion", {
   applies: [contagionApplies(CONTAGION_DISEASES[0].id)],
 });
 // Fire Shield: "The warm shield grants you resistance to cold damage, and the chill shield grants you resistance to fire damage" (10 minutes),
-// and burns or chills whoever hits its caster in melee from within 5 feet (0.254.0, 1.508).
+// and burns or chills whoever hits its caster in melee from within 5 feet (1.508).
 SPELL_RIDERS.set("srd_fire-shield", {
   kind: "buff",
   targets: "self",
   applies: [
-    // The resistance and the light go when the shield is dismissed (0.400.0).
+    // The resistance and the light go when the shield is dismissed.
     { condition: "resist_cold", duration: { rounds: 10 * ROUNDS_PER_MINUTE }, endsWith: "fire_shield_warm" },
     { condition: "fire_shield_warm", duration: { rounds: 10 * ROUNDS_PER_MINUTE } },
     // "radiating a bright light bright light in a 10-foot radius and dim light for an additional 10 feet" (1.294).
@@ -6086,10 +6074,10 @@ function weaponDamageType(pk, fields) {
 // purpose rather than shipped as an attack for 0 damage; the item's own attack
 // carries it (NET_HIT).
 const SKIPPED_WEAPONS = new Set(["srd_net"]);
-// The net's hit (0.254.0, 1.511): "A Large or smaller creature hit by a net is restrained until it is freed.
+// The net's hit (1.511): "A Large or smaller creature hit by a net is restrained until it is freed.
 // ... A creature can use its action to make a DC 10 Strength check, freeing itself or another creature within
-// its reach" (anybody next to it, 0.255.0, 1.518).
-// "A net has no effect on creatures that are formless" (0.258.0, 1.530), and "dealing 5 slashing damage to the
+// its reach" (anybody next to it, 1.518).
+// "A net has no effect on creatures that are formless" (1.530), and "dealing 5 slashing damage to the
 // net (AC 10) also frees the creature without harming it" (1.531): the net's restraint is a condition of its
 // own, restrained as the SRD's is, that a blow may cut away.
 const NET_HIT = [
@@ -6160,7 +6148,7 @@ const COUNTERS = [
       amountAdd: classLevel("fighter"),
       targets: "self",
       budget: BUDGET_BONUS,
-      // And outside a fight too (0.406.0, Capability API 1.788): a short rest's breather heals as a turn's does.
+      // And outside a fight too (Capability API 1.788): a short rest's breather heals as a turn's does.
       outsideFight: true,
     },
   },
@@ -6389,7 +6377,7 @@ const COUNTERS = [
       budget: BUDGET_ACTION,
       applies: [{ condition: "wild_shaped", duration: { rounds: ROUNDS_PER_HOUR } }],
       forms: {
-        // A swarm is many beasts, not "a beast" (0.443.0).
+        // A swarm is many beasts, not "a beast".
         from: { catalog: CREATURE_CATALOG, filters: { type: "Beast" }, notFilters: { swarm: ["Swarm"] } },
         upTo: { filter: "challenge", at: { derived: "wild_shape_cr" } },
         without: [
@@ -6506,7 +6494,7 @@ const COUNTERS = [
     note: "The SRD says once per day, which the sheet tracks as a long rest.",
     // "The spell slots can have a combined level that is equal to or less than half your wizard level
     // (rounded up), and none of the slots can be 6th level or higher." Capability API 1.410.
-    // Offered as a short rest ends (0.410.0, Capability API 1.789).
+    // Offered as a short rest ends (Capability API 1.789).
     mechanics: {
       kind: "utility",
       recovers: { group: "slots", upTo: { derived: "arcane_recovery_levels" }, most: 5, atRest: "short" },
@@ -6700,7 +6688,7 @@ const DICE_PATTERN = /^(\d{1,3})d(\d{1,4})$/u;
 // Everything the catalog's own dice field accepts, plus the plain number a few
 // SRD entries state instead (the blowgun's 1, Guardian of Faith's 20). The dice
 // shape is the Engine's: at least one die, of at least two sides, no leading zeros.
-// One copy of it, kept beside the package checks that restate the Engine's rules.
+// One copy of it, kept beside the package checks.
 const CATALOG_DICE_PATTERN = RULESET_CATALOG_DICE_PATTERN;
 const FLAT_DAMAGE_PATTERN = /^\d{1,3}$/u;
 
@@ -6756,9 +6744,9 @@ const ITEM_WEIGHT_CORRECTIONS = new Map([
   // SRD 5.1, Adventuring Gear: "Blanket 5 sp 3 lb."
   ["srd_blanket", { printed: 3, fixture: 0 }],
 ]);
-// Oil of Sharpness' "One slashing or piercing weapon" (0.253.0): every weapon of either damage type.
+// Oil of Sharpness' "One slashing or piercing weapon": every weapon of either damage type.
 const SHARP_TAG = "sharp";
-// What each weapon strikes with (0.296.0), the package's reading, since the SRD prints no materials: the
+// What each weapon strikes with, the package's reading, since the SRD prints no materials: the
 // wooden ones and the bows and crossbows are "wood", the blades, heads and points "metal", and a whip,
 // a net and a sling neither. Its ammunition's heads and shot are metal. A rust monster, a gray ooze and a
 // black pudding read it.
@@ -6842,7 +6830,7 @@ const NAMED_MARTIAL_WEAPONS = new Set(["srd_crossbow-hand", "srd_longsword", "sr
 // Dexterity modifier to your Armor Class, but it also doesn't penalize you if your Dexterity
 // modifier is negative." Light armor adds it whole.
 const HEAVY_ARMOR_SPEED = -10;
-// SRD 5.1, Armor Proficiency (0.317.0): armor or a shield worn untrained keeps armor_untrained on.
+// SRD 5.1, Armor Proficiency: armor or a shield worn untrained keeps armor_untrained on.
 const ARMOR_TRAINING = Object.fromEntries(
   ["light", "medium", "heavy", "shield"].map((kind) => [
     kind,
@@ -6905,7 +6893,7 @@ const copperOf = (cost) => (cost ? cost.amount * COIN_COPPER.get(cost.unit) : 0)
 // - A spell scroll doubles a level, from 25 gp for a cantrip to 12,800 gp for a level 9 spell.
 // - A magic weapon or armor adds the price of the SRD one it is made of, and a price is rounded to a
 //   whole gold piece.
-// - Never for sale: an artifact, a wish (the deck of many things aside, by the user's ruling), the
+// - Never for sale: an artifact, a wish (the deck of many things aside), the
 //   efreeti bottle, and a cursed item with nothing to pass for. A wild chance item is priced and carries
 //   the warning an honest seller gives (`RISKY`); a fake costs what it truly is worth and passes for
 //   another item (`FAKES`), which only a dishonest seller sells it as.
@@ -7090,8 +7078,8 @@ const NEVER_SOLD = new Map([
   ["srd_efreeti-bottle", "chance that can turn on its user"],
 ]);
 
-// Wild chance (P1-7, the user's ruling of 2026-10-04): for sale, and an honest seller warns of the chance
-// first (`risky`). The deck of many things is the user's deliberate exception to "no wish for sale".
+// Wild chance: for sale, and an honest seller warns of the chance first (`risky`). The deck of many things
+// is the deliberate exception to "no wish for sale".
 const RISKY = new Map([
   [
     "srd_deck-of-many-things",
@@ -7101,10 +7089,10 @@ const RISKY = new Map([
   ["srd_bag-of-beans", "a bean planted can grow anything, from a feast to a monster"],
 ]);
 
-// Fakes (P1-7): what each passes for (`passesFor`, an entry of this catalog), and what it is truly worth
-// to an honest buyer who sees through it, by what it really is. Each worth is below the price of what it
-// passes for, so a fake bought from a fence never sells to an honest buyer at a profit. A cursed item
-// with nothing to pass for (demon armor) stays never sold.
+// Fakes: what each passes for (`passesFor`, an entry of this catalog), and what it is truly worth to an
+// honest buyer who sees through it, by what it really is. Each worth is below the price of what it passes
+// for, so a fake bought from a fence never sells to an honest buyer at a profit. A cursed item with nothing
+// to pass for (demon armor) stays never sold.
 const FAKES = new Map([
   // SRD 5.1: "This bag superficially resembles a bag of holding". A dangerous curiosity.
   ["srd_bag-of-devouring", { passesFor: "bag-of-holding", worthGp: 25 }],
@@ -7122,7 +7110,7 @@ const FAKES = new Map([
   ["srd_shield-of-missile-attraction", { passesFor: "arrow-catching-shield", worthGp: 10 }],
 ]);
 
-// What gives each fake away (0.432.0, Capability API 1.802): the checks anyone may make about it, untrained
+// What gives each fake away (Capability API 1.802): the checks anyone may make about it, untrained
 // or not, with the DCs of the 5e scale (10 easy, 15 medium, 20 hard): a thing made to fool the senses or
 // divination is hard, one that only "superficially resembles" medium. A tool check needs the kit in the
 // checker's own bag; History about magic items counts a rock gnome's Artificer's Lore. Beating a DC by
@@ -7197,7 +7185,7 @@ function honestyKeys(pk) {
 }
 
 // The spells whose scroll is never for sale, for the same reasons.
-// Wish's menu (0.368.0, 0.369.0) with it.
+// Wish's menu with it.
 const NEVER_SOLD_SPELLS = new Map(WISH_ENTRY_IDS.map((id) => [id, "a wish"]));
 
 /** Fails the build for a hand-listed magic item the source does not have. */
@@ -7351,7 +7339,7 @@ function assertEquipmentTables(items, armorByPk, weaponByPk) {
  *  Dexterity for a finesse weapon, Dexterity for a ranged one, Strength otherwise; proficiency off the
  *  sheet's weapon training for its group; reach and range in feet; the versatile die with a hand
  *  free; Extra Attack's strikes unless it loads; ammunition by kind, half of it found again; and a
- *  light melee weapon struck with again in the off hand. A weapon that deals no dice (0.254.0, 1.511)
+ *  light melee weapon struck with again in the off hand. A weapon that deals no dice (1.511)
  *  deals what it states: the blowgun's flat 1, and the net nothing but its restraint (NET_HIT). */
 function weaponAttack(pk, fields, properties, assigned) {
   const has = (name) => properties.includes(name);
@@ -7407,7 +7395,7 @@ function weaponAttack(pk, fields, properties, assigned) {
                 rerollUpTo: { listSum: { list: FEATURE_LIST, column: "reroll_two_handed" } },
               }),
         },
-    // The net's whole hit (0.254.0, 1.511).
+    // The net's whole hit (1.511).
     onHit: net ? NET_HIT : undefined,
     reach: distances[ATTACK_REACH_COLUMN] > 0 ? distances[ATTACK_REACH_COLUMN] : undefined,
     range:
@@ -7499,7 +7487,7 @@ function buildEquipmentEntries(items, armorByPk, weaponByPk, propertiesByWeapon,
         const properties = WEAPON_PROPERTY_CORRECTIONS.get(fields.weapon) ?? sourced;
         const ranged = RANGED_WEAPONS.has(fields.weapon);
         tags.push(weapon.is_simple ? "simple" : "martial", ranged ? "ranged" : "melee");
-        // A slashing or piercing weapon is "sharp" (0.253.0), what Oil of Sharpness reads.
+        // A slashing or piercing weapon is "sharp", what Oil of Sharpness reads.
         if (
           weapon.damage_dice !== "0" &&
           ["slashing", "piercing"].includes(weaponDamageType(fields.weapon, weapon).toLowerCase())
@@ -7533,7 +7521,7 @@ function buildEquipmentEntries(items, armorByPk, weaponByPk, propertiesByWeapon,
         const hit = /the target takes (\d+d\d+) (\w+) damage/u.exec(said);
         const only = /If the target is a (\w+) or (\w+), it takes (\d+d\d+) (\w+) damage/u.exec(said);
         if (!range || !(hit || only)) fail(`${fields.name} no longer says how far it is thrown and what it deals`);
-        // Alchemist's fire (0.255.0, 1.518): "On a hit, the target takes 1d4 fire damage at the start of each of
+        // Alchemist's fire (1.518): "On a hit, the target takes 1d4 fire damage at the start of each of
         // its turns. A creature can end this damage by using its action to make a DC 10 Dexterity check".
         const burns =
           /takes 1d4 fire damage at the start of each of its turns\. A creature can end this damage by using its action to make a DC 10 Dexterity check/u.test(
@@ -7582,7 +7570,7 @@ function buildEquipmentEntries(items, armorByPk, weaponByPk, propertiesByWeapon,
         item.stack = 1;
         item.use = { kind: "heal", budget: BUDGET_ACTION, range: 0, targets: "ally", stabilizes: true, charges: 1 };
       }
-      // Antitoxin (0.297.0): "A creature that drinks this vial of liquid gains advantage on saving throws against
+      // Antitoxin: "A creature that drinks this vial of liquid gains advantage on saving throws against
       // poison for 1 hour. It confers no benefit to undead or constructs."
       if (pk === "srd_antitoxin-vial") {
         if (
@@ -7601,7 +7589,7 @@ function buildEquipmentEntries(items, armorByPk, weaponByPk, propertiesByWeapon,
           consumes: true,
         };
       }
-      // Poisons on a weapon (0.304.0, Capability API 1.683): applying one takes an action, and its coat goes on
+      // Poisons on a weapon (Capability API 1.683): applying one takes an action, and its coat goes on
       // whoever applied it. Basic poison's lasts its minute; an injury poison its one wound.
       const coat = {
         "srd_poison-basic": [
@@ -7648,7 +7636,7 @@ function buildEquipmentEntries(items, armorByPk, weaponByPk, propertiesByWeapon,
           consumes: true,
         };
       }
-      // A flask of oil (0.314.0): "throw it up to 20 feet, shattering it on impact. Make a ranged attack against a
+      // A flask of oil: "throw it up to 20 feet, shattering it on impact. Make a ranged attack against a
       // target creature or object, treating the oil as an improvised weapon. On a hit, the target is covered in
       // oil." Pouring it on the ground and lighting it stays the GM's.
       if (pk === "srd_lamp-oil-flask") {
@@ -7672,7 +7660,7 @@ function buildEquipmentEntries(items, armorByPk, weaponByPk, propertiesByWeapon,
           consumes: true,
           label: "Throw",
         };
-        // Poured and lit (0.353.0): "You can also pour a flask of oil on the ground to cover a 5-foot-square area,
+        // Poured and lit: "You can also pour a flask of oil on the ground to cover a 5-foot-square area,
         // provided that the surface is level. If lit, the oil burns for 2 rounds and deals 5 fire damage to any creature
         // that enters the area or ends its turn in the area. A creature can take this damage only once per turn." The
         // flame to light it is its user's to have.
@@ -7706,7 +7694,7 @@ function buildEquipmentEntries(items, armorByPk, weaponByPk, propertiesByWeapon,
           },
         ];
       }
-      // Inhaled poisons (0.314.0): "Blowing the powder or releasing the gas subjects creatures in a 5-foot cube to its
+      // Inhaled poisons: "Blowing the powder or releasing the gas subjects creatures in a 5-foot cube to its
       // effect. The resulting cloud dissipates immediately afterward." Blown into a 5-foot cube beside its user.
       const inhaled = {
         "srd_burnt-othur-fumes": [
@@ -7765,11 +7753,11 @@ function buildEquipmentEntries(items, armorByPk, weaponByPk, propertiesByWeapon,
           consumes: true,
         };
       }
-      // Contact and ingested poisons (0.361.0). "Contact poison can be smeared on an object and remains potent until
+      // Contact and ingested poisons. "Contact poison can be smeared on an object and remains potent until
       // it is touched or washed off. A creature that touches contact poison with exposed skin suffers its effects";
       // "A creature must swallow an entire dose of ingested poison to suffer its effects. The dose can be delivered in
       // food or a liquid." In a fight either is a dose put to a creature within reach: smeared on its skin, or into
-      // its mouth. Midnight tears and pale tincture (0.365.0) work on the days the sheet passes after the fight
+      // its mouth. Midnight tears and pale tincture work on the days the sheet passes after the fight
       // (Capability API 1.750, 1.751).
       const dosed = {
         "srd_assassins-blood": [
@@ -7876,20 +7864,20 @@ function buildEquipmentEntries(items, armorByPk, weaponByPk, propertiesByWeapon,
           label: contact ? "Smear on a creature" : "Give a creature",
         };
       }
-      // Ball bearings (0.297.0): "As an action, you can spill these tiny metal balls from their pouch to cover a
+      // Ball bearings: "As an action, you can spill these tiny metal balls from their pouch to cover a
       // level, square area that is 10 feet on a side. A creature moving across the covered area must succeed on
-      // a DC 10 Dexterity saving throw or fall prone." Caltrops (0.297.0): "As an action, you can spread a bag
+      // a DC 10 Dexterity saving throw or fall prone." Caltrops: "As an action, you can spread a bag
       // of caltrops to cover a square area that is 5 feet on a side. Any creature that enters the area must
       // succeed on a DC 15 Dexterity saving throw or stop moving this turn and take 1 piercing damage." Each
       // lies until gathered up. "A creature moving through the area at half speed doesn't need to make the
       // save" and caltrops' "reduces the creature's walking speed by 10 feet until the creature regains at
-      // least 1 hit point" work since 0.304.0 (below).
-      // Hunting trap (0.297.0): "When you use your action to set it ... must succeed on a DC 13 Dexterity saving
+      // least 1 hit point" work (below).
+      // Hunting trap: "When you use your action to set it ... must succeed on a DC 13 Dexterity saving
       // throw or take 1d4 piercing damage and stop moving ... A creature can use its action to make a DC 13
       // Strength check, freeing itself or another creature within its reach on a success." "Each failed check
       // deals 1 piercing damage to the trapped creature" stays text.
       const strewn = {
-        // Since 0.304.0 (Capability API 1.689): "A creature moving through the area at half speed doesn't need to
+        // Capability API 1.689: "A creature moving through the area at half speed doesn't need to
         // make the save", a careful walk past both, and caltrops stop the walk; their slowed walk lasts until
         // healed (1.684). The hunting trap is a trap anybody but its setter may disarm with thieves' tools
         // (1.669), against its own DC, setting it off on a failure by 5 or more.
@@ -8032,28 +8020,28 @@ const CONDITION_POTIONS = new Map([
   // climbing speed equal to your walking speed for 1 hour" (1.395).
   ["srd_potion-of-flying", { applies: [{ condition: "potion_flying", duration: { rounds: 600 } }] }],
   ["srd_potion-of-climbing", { applies: [{ condition: "potion_climbing", duration: { rounds: 600 } }] }],
-  // "you gain the effect of the gaseous form spell for 1 hour (no concentration required)" (0.289.0).
-  // "or until you end the effect as a bonus action" (0.293.0): a form of its own, taken off at will.
+  // "you gain the effect of the gaseous form spell for 1 hour (no concentration required)".
+  // "or until you end the effect as a bonus action": a form of its own, taken off at will.
   ["srd_potion-of-gaseous-form", { applies: [{ condition: "potion_gaseous_form", duration: { rounds: 600 } }] }],
-  // "you can cast the animal friendship spell (save DC 13) for 1 hour at will" (0.295.0, 1.634); "The next time
+  // "you can cast the animal friendship spell (save DC 13) for 1 hour at will" (1.634); "The next time
   // you see a creature within 10 minutes after drinking this philter, you become charmed by that creature for 1
-  // hour" (0.295.0, 1.638).
+  // hour" (1.638).
   ["srd_potion-of-animal-friendship", { applies: [{ condition: "animal_friend", duration: { rounds: 600 } }] }],
   ["srd_philter-of-love", { applies: [{ condition: "love_struck", duration: { rounds: 100 } }] }],
   // "you gain the "enlarge" effect of the enlarge/reduce spell for 1d4 hours (no concentration required)", and
-  // the "reduce" effect (0.293.0, 1.625): an hour rolled 1d4 times over.
+  // the "reduce" effect (1.625): an hour rolled 1d4 times over.
   ["srd_potion-of-growth", { applies: [{ condition: "enlarged", duration: { rounds: 600, times: "1d4" } }] }],
   ["srd_potion-of-diminution", { applies: [{ condition: "reduced", duration: { rounds: 600, times: "1d4" } }] }],
   // "You can breathe underwater for 1 hour after drinking this potion" (1.498).
   ["srd_potion-of-water-breathing", { applies: [{ condition: "water_breathing", duration: { rounds: 600 } }] }],
-  // "The coated item is magical and has a +3 bonus to attack and damage rolls" for an hour (0.253.0, 1.501).
-  // "Applying the oil takes 1 minute" (0.415.0, castingRounds 1.461): ten rounds of applying.
+  // "The coated item is magical and has a +3 bonus to attack and damage rolls" for an hour (1.501).
+  // "Applying the oil takes 1 minute" (castingRounds 1.461): ten rounds of applying.
   [
     "srd_oil-of-sharpness",
     { applies: [{ condition: "oil_of_sharpness", duration: { rounds: 600 } }], castingRounds: 10 },
   ],
   // "When you drink it, you become invisible for 1 hour ... The effect ends early if you attack or cast a
-  // spell" (0.285.0), as Invisibility's own ending.
+  // spell", as Invisibility's own ending.
   [
     "srd_potion-of-invisibility",
     {
@@ -8078,7 +8066,7 @@ const SCROLL_USE_KEYS = [
   // Telekinesis's contest and move (1.565), on a scroll and the Staff of the Magi alike.
   "contest",
   "movesTarget",
-  // Repeated while its user concentrates (0.267.0, 1.583): Telekinesis, Vampiric Touch, Call Lightning
+  // Repeated while its user concentrates (1.583): Telekinesis, Vampiric Touch, Call Lightning
   // and Heat Metal from a scroll, spending nothing of it again.
   "repeats",
   "targets",
@@ -8229,10 +8217,10 @@ function scrollEntry(spell, table, report) {
       dispelsOnly(mechanics) ||
       breaksLayersOnly(mechanics) ||
       cancelsOnly(mechanics) ||
-      // A utility spell that only makes items (0.356.0, 1.745): Goodberry's berries.
+      // A utility spell that only makes items (1.745): Goodberry's berries.
       (mechanics.kind === "utility" && mechanics.makesItems !== undefined)) &&
-    // A reaction spell is read as its reaction (0.318.0, 1.322): Shield, Feather Fall, Hellish Rebuke. A
-    // utility one only when all it does is stop what it answers (0.339.0, 1.730): Counterspell.
+    // A reaction spell is read as its reaction (1.322): Shield, Feather Fall, Hellish Rebuke. A
+    // utility one only when all it does is stop what it answers (1.730): Counterspell.
     (mechanics.reaction === undefined || mechanics.kind !== "utility" || cancelsOnly(mechanics))
   ) {
     item.use = compact({
@@ -8240,7 +8228,7 @@ function scrollEntry(spell, table, report) {
       // SRD 5.1, Spell Scroll: "you can use an action to read the scroll and cast its spell". Casting it
       // ends Invisibility (1.180); SRD 5.1, Activating an Item, Spells: a spell cast from an item "requires
       // no components, unless the item's description says otherwise", so Silence does not stop it. A
-      // reaction spell keeps its reaction, as "the spell uses its normal casting time" (0.318.0): an
+      // reaction spell keeps its reaction, as "the spell uses its normal casting time": an
       // action would leave it nothing to answer.
       budget: mechanics.reaction === undefined ? BUDGET_ACTION : mechanics.budget,
       reaction: mechanics.reaction,
@@ -8268,7 +8256,7 @@ function scrollEntry(spell, table, report) {
       saveDifficulty: castsAtDc(mechanics) ? row.dc : undefined,
       consumes: true,
       // Counterspell's "of 3rd level or lower" and its check against "10 + the spell's level" read the level
-      // the scroll casts it at, its own (0.339.0, 1.730).
+      // the scroll casts it at, its own (1.730).
       level: cancelsOnly(mechanics) ? level : undefined,
       // SRD 5.1, Spell Scroll: "If the spell is on your class's spell list but of a higher level than
       // you can normally cast, you must make an ability check using your spellcasting ability to
@@ -8287,7 +8275,7 @@ function scrollEntry(spell, table, report) {
     report.scrollsWithUse += 1;
   }
   // SRD 5.1, Spell Scroll: "If the spell is on your class's spell list, you can read the scroll and cast its
-  // spell" (0.305.0, `userNeeds`, 1.667): a level in any one of the classes whose list has it (`userNeedsAny`,
+  // spell" (`userNeeds`, 1.667): a level in any one of the classes whose list has it (`userNeedsAny`,
   // 1.691). Use Magic Device waives it (`items.needsWaivedBy`).
   const lists = (spell.filters?.classes ?? []).map((one) => one.toLowerCase());
   if (lists.length > 0) {
@@ -8299,7 +8287,7 @@ function scrollEntry(spell, table, report) {
   return {
     id: `spell-scroll-${spell.id}`,
     label: `Spell Scroll: ${spell.label}`,
-    // The level of the spell it holds (1.0.2), so a layer can hide scrolls past a cap as it hides the
+    // The level of the spell it holds, so a layer can hide scrolls past a cap as it hides the
     // spells themselves: Low magic's "no spell above 5th level", in loot, shops and the picker alike.
     filters: { spell_level: level },
     summary: trimToSentence(
@@ -8378,7 +8366,7 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
         if (potionSays && !oneLine(fields.desc).includes(potionSays)) fail(`${pk} no longer says "${potionSays}"`);
         item.use = { kind: "buff", budget: BUDGET_ACTION, range: 0, targets: "self", ...condition, consumes: true };
       }
-      // Oil of Slipperiness (0.294.0): "Applying the oil takes 10 minutes. The affected creature then gains the
+      // Oil of Slipperiness: "Applying the oil takes 10 minutes. The affected creature then gains the
       // effect of a freedom of movement spell for 8 hours. Alternatively, the oil can be poured on the ground as
       // an action, where it covers a 10-foot square, duplicating the effect of the grease spell in that area for
       // 8 hours." Applied before the fight; poured, Grease's slick for its 8 hours (1.637).
@@ -8426,7 +8414,7 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
           },
         ];
       }
-      // Potion of Poison (0.295.0, 1.635): "If you drink it, you take 3d6 poison damage, and you must succeed on a
+      // Potion of Poison (1.635): "If you drink it, you take 3d6 poison damage, and you must succeed on a
       // DC 13 Constitution saving throw or be poisoned", poisoned its own way (potion_poisoned).
       if (pk === "srd_potion-of-poison") {
         const printed =
@@ -8460,9 +8448,9 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
   const table = scrollTable(byPk.get("srd_spell-scroll-1st-level").desc);
   // A spell's special function (Dispel Evil and Good's, 1.236) is used through its spell, never written on a scroll.
   const scrolls = spells
-    // Nor is a plain entry made only to hold a spell's choices (0.379.0): each choice has its own scroll.
+    // Nor is a plain entry made only to hold a spell's choices: each choice has its own scroll.
     .filter((spell) => spell.filters.kind !== "special function" && !(spell.variants && !spell.mechanics))
-    // Command's scroll keeps its id and casts Approach, as it did before Approach was its own entry (0.383.0).
+    // Command's scroll keeps its id and casts Approach, as it did before Approach was its own entry.
     .map((spell) =>
       scrollEntry(
         spell.id === "command-approach"
@@ -8516,7 +8504,7 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
       entries.push(variant);
     }
   }
-  // Armor of Vulnerability (0.431.0): "you have resistance to one of the following damage types: bludgeoning,
+  // Armor of Vulnerability: "you have resistance to one of the following damage types: bludgeoning,
   // piercing, or slashing" and, cursed, "vulnerability to two of the three damage types associated with the
   // armor (not the one to which it grants resistance)". A variant for each, passing for plate Armor of
   // Resistance as the armor itself does (whose table has none of the three). The curse outlasting the armor's removal stays the GM's.
@@ -8557,7 +8545,7 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
     variant.item.worn = { ...variant.item.worn, resist: [type] };
     entries.push(variant);
   }
-  // Feather Token, Whip (0.325.0): "You can use an action to throw the token to a point within 10 feet of you. The
+  // Feather Token, Whip: "You can use an action to throw the token to a point within 10 feet of you. The
   // token disappears, and a floating whip takes its place. You can then use a bonus action to make a melee spell
   // attack ... As a bonus action on your turn, you can direct the whip to fly up to 20 feet and repeat the attack
   // ... The whip disappears after 1 hour, when you use an action to dismiss it, or when you are incapacitated or
@@ -8589,12 +8577,12 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
         commandedWith: BUDGET_BONUS,
         dismissible: { budget: BUDGET_ACTION },
         within: { distance: 10 },
-        // "or when you are incapacitated or die" (0.337.0, 1.733).
+        // "or when you are incapacitated or die" (1.733).
         endsWithCaller: "incapacitated",
       },
     };
     entries.push(whip);
-    // The bird (0.352.0): "You can use an action to toss the token 5 feet into the air. The token disappears and an
+    // The bird: "You can use an action to toss the token 5 feet into the air. The token disappears and an
     // enormous, multicolored bird takes its place. The bird has the statistics of a roc, but it obeys your simple
     // commands and can't attack. It can carry up to 500 pounds while flying at its maximum speed ... or 1,000 pounds
     // at half that speed ... You can dismiss the bird as an action." Its day's flying, 144 miles at 16 miles an hour
@@ -8625,13 +8613,13 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
     };
     entries.push(bird);
   }
-  // The ivory goats (0.327.0), "always created in sets of three. Each goat looks unique and functions differently
+  // The ivory goats, "always created in sets of three. Each goat looks unique and functions differently
   // from the others". The SRD id is the goat of travail ("becomes a giant goat for up to 3 hours ... can't be used
   // again until 30 days have passed"). "The goat of traveling can become a Large goat with the same statistics as a
   // riding horse. It has 24 charges, and each hour or portion thereof it spends in beast form costs 1 charge ...
   // can't be used again until 7 days have passed, when it regains all its charges": a charge calls it for an hour.
   // "The goat of terror becomes a giant goat for up to 3 hours. The goat can't attack": its horns are a +1 lance and
-  // a +2 longsword, and its aura of terror spreads while it is ridden (0.341.0).
+  // a +2 longsword, and its aura of terror spreads while it is ridden.
   {
     const goats = entries.find((entry) => entry.id === "figurine-of-wondrous-power-ivory-goats");
     const goatsText = oneLine(
@@ -8663,7 +8651,7 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
     terror.item.use.calls = { ...terror.item.use.calls, creature: `${CREATURE_CATALOG}/${GOAT_OF_TERROR}` };
     // "you can remove its horns and use them as weapons. One horn becomes a +1 lance, and the other becomes a +2
     // longsword. Removing a horn requires an action, and the weapons disappear and the horns return when the goat
-    // reverts to figurine form" (0.341.0, Capability API 1.739).
+    // reverts to figurine form" (Capability API 1.739).
     if (
       !goatsText.includes(
         "One horn becomes a +1 lance, and the other becomes a +2 longsword. Removing a horn requires an action",
@@ -8676,11 +8664,11 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
     };
     entries.push(traveling, terror);
   }
-  // Ring of Elemental Command (0.323.0): "This ring is linked to one of the four Elemental Planes. The GM chooses or
+  // Ring of Elemental Command: "This ring is linked to one of the four Elemental Planes. The GM chooses or
   // randomly determines the linked plane." A ring for each plane, and one for each "If you help slay an ... elemental
   // while attuned to the ring", each with "5 charges. It regains 1d4 + 1 expended charges daily at dawn. Spells cast
   // from the ring have a save DC of 17", and "expend 2 of the ring's charges to cast dominate monster on an ...
-  // elemental". Control Water since 0.415.0. Stone Shape, Create or Destroy Water, Earth's rubble and earth gliding, and the
+  // elemental". Control Water too. Stone Shape, Create or Destroy Water, Earth's rubble and earth gliding, and the
   // languages wait on the Engine.
   const commandRing = entries.find((entry) => entry.id === "ring-of-elemental-command");
   const commandText = oneLine(
@@ -8781,7 +8769,7 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
       if (plane === "fire" && after) delete wornNow.resist;
       if (Object.keys(wornNow).length) ring.item.worn = { ...(ring.item.worn ?? {}), ...structuredClone(wornNow) };
       // "advantage on attack rolls against elementals from the linked plane, and they have disadvantage on attack rolls
-      // against you" (0.326.0, 0.328.0 with 1.726's `at`).
+      // against you" (1.726's `at`).
       const elementals = { tags: [`${plane}_elemental`] };
       ring.item.worn = {
         ...(ring.item.worn ?? {}),
@@ -8796,7 +8784,7 @@ function buildMagicEntries(magicItems, spells, base, words, xpByName, report) {
   }
   // Necklace of Fireballs: "You can use an action to detach a bead and throw it up to 60 feet away"
   // and "the bead detonates as a 3rd-level fireball spell (save DC 15)."
-  // The necklace itself (0.348.0): "This necklace has 1d6 + 3 beads hanging from it" is its charges, found
+  // The necklace itself: "This necklace has 1d6 + 3 beads hanging from it" is its charges, found
   // rolled (1.570) and never coming back; "You can hurl multiple beads, or even the whole necklace, as one
   // action. When you do so, increase the level of the fireball by 1 for each bead beyond the first" is a
   // charge step (1.269), up to 9th. A detached bead is still one consumable of its own.
@@ -8907,10 +8895,11 @@ const DAWN_USE = { max: 1, recharge: { rests: [DAWN_REST], amount: "max" } };
 
 /** Figurines of Wondrous Power and the Elemental Gem (Capability API 1.394): what each calls, for how
  *  long, quoting the sentence it rests on. Each comes back after the days it waits, "Once it has been
- *  used, it can't be used again until 5 days have passed" (0.263.0, 1.556), not at a rest; the golden
- *  lions' two once both are spent. The ebony fly's giant fly (0.358.0) is the stat block SRD 5.1 prints beside
- *  the figurines, which the source's creature records leave out, so it is written in by hand. The ivory goats' three differ in what each does (0.327.0): the
- *  SRD id is the goat of travail, and buildMagicEntries adds the goats of traveling and terror. */
+ *  used, it can't be used again until 5 days have passed" (1.556), not at a rest; the golden
+ *  lions' two once both are spent. The ebony fly's giant fly is the stat block SRD 5.1 prints beside
+ *  the figurines, which the source's creature records leave out, so it is written in by hand. The ivory
+ *  goats' three differ in what each does: the SRD id is the goat of travail, and buildMagicEntries adds
+ *  the goats of traveling and terror. */
 const ITEM_CALLS = new Map([
   [
     "srd_figurine-of-wondrous-power-bronze-griffon",
@@ -8925,7 +8914,7 @@ const ITEM_CALLS = new Map([
     { printed: "It can become an elephant for up to 24 hours.", creature: "elephant", hours: 24 },
   ],
   // "If you have a good alignment, the figurine has a 10 percent chance each time you use it to ignore your orders"
-  // (0.316.0, 1.665), read off the sheet's good-or-evil value (1.690). The ride to Hades stays the GM's.
+  // (1.665), read off the sheet's good-or-evil value (1.690). The ride to Hades stays the GM's.
   [
     "srd_figurine-of-wondrous-power-obsidian-steed",
     {
@@ -8948,7 +8937,7 @@ const ITEM_CALLS = new Map([
       waitsDays: 30,
     },
   ],
-  // Its mastiff (0.358.0) "has an Intelligence of 8 and can speak Common. It also has darkvision out to a range of 60
+  // Its mastiff "has an Intelligence of 8 and can speak Common. It also has darkvision out to a range of 60
   // feet and can see invisible creatures and objects within that range".
   [
     "srd_figurine-of-wondrous-power-onyx-dog",
@@ -9002,7 +8991,7 @@ const ITEM_CALLS = new Map([
       consumes: true,
     },
   ],
-  // The bowl, brazier, censer and stone (0.283.0): "summon a water elemental, as if you had cast the
+  // The bowl, brazier, censer and stone: "summon a water elemental, as if you had cast the
   // conjure elemental spell. The bowl can't be used this way again until the next dawn." The spell's
   // range, concentration up to an hour, and its elemental turning on its summoner as concentration breaks.
   ...[
@@ -9022,7 +9011,7 @@ const ITEM_CALLS = new Map([
       dawn: true,
     },
   ]),
-  // The silver Horn of Valhalla (0.283.0): "warrior spirits from the Valhalla appear within 60 feet of you.
+  // The silver Horn of Valhalla: "warrior spirits from the Valhalla appear within 60 feet of you.
   // They use the statistics of a berserker. They return to Valhalla after 1 hour or when they drop to 0 hit
   // points", 2d4 + 2 of them, with no requirement to meet.
   [
@@ -9036,7 +9025,7 @@ const ITEM_CALLS = new Map([
       hours: 1,
     },
   ],
-  // The brass, bronze and iron horns (0.287.0, Capability API 1.611): "If you blow the horn without meeting
+  // The brass, bronze and iron horns (Capability API 1.611): "If you blow the horn without meeting
   // its requirement, the summoned berserkers attack you." Each requirement is a derived proficiency.
   ...[
     ["brass", "3d4 + 3", { dice: "3d4", flat: 3 }, "prof_simple_weapons", "Proficiency with all simple weapons"],
@@ -9058,7 +9047,7 @@ const ITEM_CALLS = new Map([
       hostileUnless: { derived, atLeast: 1 },
     },
   ]),
-  // Ring of Djinni Summoning (0.283.0): "The djinni appears in an unoccupied space you choose within 120 feet
+  // Ring of Djinni Summoning: "The djinni appears in an unoccupied space you choose within 120 feet
   // of you. It remains as long as you concentrate (as if concentrating on a spell), to a maximum of 1 hour
   // ... After the djinni departs, it can't be summoned again for 24 hours."
   [
@@ -9072,13 +9061,13 @@ const ITEM_CALLS = new Map([
       range: 120,
       concentration: true,
       waitsHours: 24,
-      // "and the ring becomes nonmagical if the djinni dies" (0.287.0, Capability API 1.612): the 24 hours
+      // "and the ring becomes nonmagical if the djinni dies" (Capability API 1.612): the 24 hours
       // count from its departure.
       fromDeparture: true,
       spendsItemOnDeath: true,
     },
   ],
-  // Staff of the Python (0.287.0, Capability API 1.613): "throw the staff on the ground within 10 feet of
+  // Staff of the Python (Capability API 1.613): "throw the staff on the ground within 10 feet of
   // you. The staff becomes a giant constrictor snake under your control and acts on its own initiative
   // count." Turned back with a bonus action, and "The staff then shatters and is destroyed" once the snake
   // dies. No duration and no charges.
@@ -9098,7 +9087,7 @@ const ITEM_CALLS = new Map([
       becomesItem: true,
       dismissible: { budget: BUDGET_BONUS },
       spendsItemOnDeath: true,
-      // 0.292.0 (1.620): "On your turn, you can mentally command the snake if it is within 60 feet of you and
+      // 1.620: "On your turn, you can mentally command the snake if it is within 60 feet of you and
       // you aren't incapacitated."
       commandedWithin: 60,
     },
@@ -9170,12 +9159,12 @@ const SPELL_CALLS = new Map([
     },
   ],
 ]);
-/** The spells that call creatures by the slot (0.260.0, Capability API 1.537), or that turn on their caster
+/** The spells that call creatures by the slot (Capability API 1.537), or that turn on their caster
  *  as concentration breaks (1.538), each with the sentences it is read from. Conjure Elemental's "area of
  *  air, earth, fire, or water" is the table's to place. Animate Dead and Create Undead raise the dead they
  *  are cast on, under control a day; the corpses are the table's. */
 const SPELL_CALLS_BY_HAND = new Map([
-  // Animate Objects (0.291.0): "Choose up to ten nonmagical objects within range ... Medium targets count as
+  // Animate Objects: "Choose up to ten nonmagical objects within range ... Medium targets count as
   // two objects, Large targets count as four objects, Huge targets count as eight objects ... Each target
   // animates and becomes a creature under your control until the spell ends or until reduced to 0 hit
   // points", for its minute of concentration; "two additional objects for each slot level above 5th". Ten
@@ -9217,7 +9206,7 @@ const SPELL_CALLS_BY_HAND = new Map([
       },
     },
   ],
-  // Mislead and Project Image (0.273.0, Capability API 1.568): an image of their caster, never a creature,
+  // Mislead and Project Image (Capability API 1.568): an image of their caster, never a creature,
   // moved with their caster's action. Project Image's is set down where its caster points, within 500 feet.
   [
     "mislead",
@@ -9228,7 +9217,7 @@ const SPELL_CALLS_BY_HAND = new Map([
         "the invisibility ends if you attack or cast a spell",
         "On each of your turns as a bonus action, you can switch from using its senses to using your own, or back again",
       ],
-      // "You become invisible at the same time", and its caster can look through the double (0.296.0).
+      // "You become invisible at the same time", and its caster can look through the double.
       mechanics: {
         targets: "self",
         appliesSelf: [
@@ -9258,7 +9247,7 @@ const SPELL_CALLS_BY_HAND = new Map([
         "You can use your action to move this illusion up to twice your speed",
         "Physical interaction with the image reveals it to be an illusion, because things can pass through it.",
       ],
-      // Its caster can look through the image (0.296.0).
+      // Its caster can look through the image.
       mechanics: {
         range: 500,
         area: { shape: "box", size: 5 },
@@ -9274,7 +9263,7 @@ const SPELL_CALLS_BY_HAND = new Map([
       }),
     },
   ],
-  // Arcane Hand (0.275.0, Capability API 1.558 and 1.586): a Large hand of force, "an object that has AC 20
+  // Arcane Hand (Capability API 1.558 and 1.586): a Large hand of force, "an object that has AC 20
   // and hit points equal to your hit point maximum", striking with "your game statistics", moved and
   // commanded "as a bonus action on your subsequent turns". Its four effects are the hand's own: Clenched
   // Fist and the crush are its actions, Forceful Hand the contest its `arcane_hand` offers, Grasping Hand
@@ -9446,7 +9435,7 @@ const SPELL_CALLS_BY_HAND = new Map([
       }),
     },
   ],
-  // Phantom Steed (0.315.0): "A Large quasi-real, horselike creature appears ... The creature uses the statistics
+  // Phantom Steed: "A Large quasi-real, horselike creature appears ... The creature uses the statistics
   // for a riding horse, except it has a speed of 100 feet", for the spell's hour. "The spell ends ... if the steed
   // takes any damage": the steed's one hit point.
   [
@@ -9482,14 +9471,14 @@ const WAND_SPELLS = new Map([
   ["srd_wand-of-fireballs", "fireball"],
   ["srd_wand-of-lightning-bolts", "lightning-bolt"],
   ["srd_wand-of-magic-missiles", "magic-missile"],
-  // "expend 1 of its charges to cast the web spell (save DC 15)": the web's area and escape since 0.74.0.
+  // "expend 1 of its charges to cast the web spell (save DC 15)": the web's area and escape.
   ["srd_wand-of-web", "web"],
-  // 0.285.0: "you can use an action and expend 1 charge to cast the teleport spell from it", and "expend 1
+  // "you can use an action and expend 1 charge to cast the teleport spell from it", and "expend 1
   // charge as an action to cast the charm person spell (save DC 13)", lenses that "regain all expended
   // charges daily at dawn".
   ["srd_helm-of-teleportation", "teleport"],
   ["srd_eyes-of-charming", "charm-person"],
-  // 0.296.0: "expend 1 charge to cast dominate beast (save DC 15) from it on a beast that has an innate
+  // "expend 1 charge to cast dominate beast (save DC 15) from it on a beast that has an innate
   // swimming speed".
   ["srd_trident-of-fish-command", "dominate-beast"],
 ]);
@@ -9501,11 +9490,11 @@ const WAND_UPCASTS = new Set(["srd_wand-of-fireballs", "srd_wand-of-lightning-bo
 // printed, read off the item's own list. A staff casts "using your spell save DC" (and attack bonus),
 // read off its holder's sheet; the wand of binding at its own "save DC 17". Only spells a fight can
 // use go on the menu (as a scroll's use): the rest of each list, Awaken and the like, stay text.
-// Levitate is on the Staff of Power's menu, and Comprehend Languages on the Staff of Charming's since
-// 0.415.0. `level` casts a printed "nth-level version";
+// Levitate is on the Staff of Power's menu, and Comprehend Languages on the Staff of Charming's.
+// `level` casts a printed "nth-level version";
 // `upTo` is "1 charge per spell level, up to 4th".
 const ITEM_SPELL_MENUS = new Map([
-  // 0.285.0: "expend 1 of its charges to cast the polymorph spell (save DC 15) from it", on a willing
+  // "expend 1 of its charges to cast the polymorph spell (save DC 15) from it", on a willing
   // creature or on an unwilling one, who saves.
   [
     "srd_wand-of-polymorph",
@@ -9526,7 +9515,7 @@ const ITEM_SPELL_MENUS = new Map([
       spells: [
         ["charm-person", 1, { unprinted: true }],
         ["command", 1, { unprinted: true }],
-        // 0.415.0: Comprehend Languages is read in a fight since 1.734.
+        // Comprehend Languages is read in a fight since 1.734.
         ["comprehend-languages", 1, { unprinted: true }],
       ],
     },
@@ -9579,7 +9568,7 @@ const ITEM_SPELL_MENUS = new Map([
       ],
     },
   ],
-  // "giant insect (4 charges) or insect plague (5 charges)" (0.283.0): Giant Insect's calls since 0.260.0.
+  // "giant insect (4 charges) or insect plague (5 charges)": Giant Insect's calls.
   [
     "srd_staff-of-swarming-insects",
     {
@@ -9606,7 +9595,7 @@ const ITEM_SPELL_MENUS = new Map([
         ["plane-shift", 7, { ifCarried: true }],
         ["telekinesis", 5, { ifCarried: true }],
         ["knock", 2, { ifCarried: true }],
-        // "without using any charges" (0.256.0, 1.519's sixteen further uses).
+        // "without using any charges" (1.519's sixteen further uses).
         ["enlargereduce", 0, { atWill: true }],
         ["light", 0, { atWill: true }],
         ["protection-from-evil-and-good", 0, { atWill: true }],
@@ -9624,7 +9613,7 @@ const ITEM_SPELL_MENUS = new Map([
       ],
     },
   ],
-  // 0.315.0: "expend 1 of its charges to cast one of the following spells: Animal friendship (save DC 13), Fear (save
+  // "expend 1 of its charges to cast one of the following spells: Animal friendship (save DC 13), Fear (save
   // DC 13), targeting only beasts that have an Intelligence of 3 or lower, Speak with animals". Speaking with
   // animals stays text.
   [
@@ -9660,8 +9649,8 @@ function steppedAmount(amount, step, steps) {
   return { dice: `${Number(base[1]) + Number(more[1]) * steps}d${base[2]}` };
 }
 /** Whether an item's use can carry this spell, as a scroll's can. */
-/** The spells a found Ring of Spell Storing or Ioun Stone of Reserve holds, "chosen by the GM" (0.271.0,
- *  Capability API 1.576): common picks of each level up to the item's, each at its own level. */
+/** The spells a found Ring of Spell Storing or Ioun Stone of Reserve holds, "chosen by the GM"
+ *  (Capability API 1.576): common picks of each level up to the item's, each at its own level. */
 const STORED_SPELLS_FOUND = (most) =>
   [
     ["cure-wounds", 1],
@@ -9690,7 +9679,7 @@ const STORED_SPELLS_FOUND = (most) =>
   ]
     .filter(([, level]) => level <= most)
     .map(([id, level]) => ({ entry: `${SPELL_CATALOG}/${id}`, level }));
-/** Items that take in, turn back or store spells (0.257.0). */
+/** Items that take in, turn back or store spells. */
 const SPELL_ITEMS = new Map([
   // Rod of Absorption (1.522): "use your reaction to absorb a spell that is targeting only you and not with
   // an area of effect ... The energy has the same level as the spell ... up to 50 levels". Its levels go
@@ -9704,19 +9693,19 @@ const SPELL_ITEMS = new Map([
         "you can convert energy stored in it into spell slots to cast spells you have prepared or know",
         "A newly found rod has 1d10 levels of spell energy stored in it already.",
       ],
-      // Its reaction and its 50 levels over its existence (0.271.0, Capability API 1.570, 1.571), its
+      // Its reaction and its 50 levels over its existence (Capability API 1.570, 1.571), its
       // stored levels paying for spell slots (1.572) and the 1d10 it is found with (1.573).
       charges: { max: 50, rolled: "1d10" },
       worn: {
         absorbs: { catalogs: [SPELL_CATALOG], maxLevel: 9, charges: "gains", spends: BUDGET_REACTION, lifetime: 50 },
         paysSlots: "slots",
         // "You can create spell slots only of a level equal to or lower than your own spell slots, up to a
-        // maximum of 5th level" (0.276.0, Capability API 1.590).
+        // maximum of 5th level" (Capability API 1.590).
         paysSlotsMax: "slots_5",
       },
     },
   ],
-  // Ioun Stone of Absorption (0.271.0): the source prints Fortitude's sentence in its place, so it is built
+  // Ioun Stone of Absorption: the source prints Fortitude's sentence in its place, so it is built
   // from SRD 5.1's own: "you can use your reaction to cancel a spell of 4th level or lower cast by a
   // creature you can see and targeting only you. Once the stone has canceled 20 levels of spells, it burns
   // out". `printed` holds the misprint, so a corrected source is noticed.
@@ -9739,7 +9728,7 @@ const SPELL_ITEMS = new Map([
         "cancel a spell of 8th level or lower cast by a creature you can see and targeting only you",
         "Once the stone has canceled 50 levels of spells, it burns out",
       ],
-      // "you can use your reaction to cancel a spell ... cast by a creature you can see" (0.271.0, 1.570).
+      // "you can use your reaction to cancel a spell ... cast by a creature you can see" (1.570).
       charges: { max: 50 },
       worn: {
         absorbs: { catalogs: [SPELL_CATALOG], maxLevel: 8, charges: "spends", seen: true, spends: BUDGET_REACTION },
@@ -9772,7 +9761,7 @@ const SPELL_ITEMS = new Map([
         "Any creature can cast a spell of 1st through 5th level into the ring",
         "When found, it contains 1d6 - 1 levels of stored spells chosen by the GM.",
       ],
-      // Found holding some (0.271.0, Capability API 1.576), drawn from a GM's choice of common spells.
+      // Found holding some (Capability API 1.576), drawn from a GM's choice of common spells.
       stores: { catalogs: [SPELL_CATALOG], levels: 5, found: { levels: "1d6-1", from: STORED_SPELLS_FOUND(5) } },
     },
   ],
@@ -9796,7 +9785,7 @@ function itemCanCast(mechanics) {
       curesOnly(mechanics) ||
       placesOnly(mechanics) ||
       dispelsOnly(mechanics) ||
-      // A staff's Passwall and Plane Shift (0.256.0), as their scrolls carry them.
+      // A staff's Passwall and Plane Shift, as their scrolls carry them.
       teleportsOnly(mechanics) ||
       breaksLayersOnly(mechanics)) &&
     mechanics.reaction === undefined
@@ -9877,9 +9866,9 @@ const MAGIC_EFFECT_STATS = [
   ["climb_walk", "Climbing speed equals walking speed", 0, 1],
   ["archery_damage", "Longbow and shortbow damage bonus", 0, 10],
   ["archery_training", "Longbow and shortbow proficiency", 0, 1],
-  // Added to the Song of Rest die while carried (0.184.0). No SRD item has it; an Experience's may.
+  // Added to the Song of Rest die while carried. No SRD item has it; an Experience's may.
   ["song_of_rest_add", "Song of Rest die bonus", 0, 10],
-  // What each Hit Die heals, times this, while worn (0.304.0): the Periapt of Wound Closure's 2.
+  // What each Hit Die heals, times this, while worn: the Periapt of Wound Closure's 2.
   ["hit_die_times", "Hit Die healing multiplier", 1, 4],
 ].map(([id, label, min, max]) => ({ id, label, type: "number", min, max }));
 
@@ -10134,7 +10123,7 @@ const WEAPON_EXTRAS = [
     attack: () => ({ slay: [{ when: "critical", not: UNBEHEADED, immuneTo: ["slashing"] }], ignoresResistance: true }),
   },
   {
-    // Defender (0.338.0, Capability API 1.737): "The first time you attack with the sword on each of your turns, you
+    // Defender (Capability API 1.737): "The first time you attack with the sword on each of your turns, you
     // can transfer some or all of the sword's bonus to your Armor Class, instead of using the bonus on any attacks
     // that turn", the Armor Class kept "until the start of your next turn".
     prefix: "srd_defender-",
@@ -10177,7 +10166,7 @@ const CAPPED_ABILITY_ITEMS = new Set([
 
 function buildWondrousEntries(magicItems, base, words, spells, xpByName, report) {
   const spellById = new Map(spells.map((spell) => [spell.id, spell]));
-  // An item casting Command casts its Approach, as before Approach was its own entry (0.383.0).
+  // An item casting Command casts its Approach, as before Approach was its own entry.
   if (spellById.has("command-approach"))
     spellById.set("command", { ...spellById.get("command-approach"), id: "command", label: "Command" });
   for (const [pk, spell] of WAND_SPELLS) {
@@ -10210,7 +10199,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
             : // SRD 5.1: "This staff can be wielded as a magic quarterstaff", a quarterstaff no field links.
               category === "staff" && text.includes("wielded as a magic quarterstaff")
               ? base.quarterstaff
-              : // The Rod of Lordly Might "functions as a magic mace" (0.258.0).
+              : // The Rod of Lordly Might "functions as a magic mace".
                 category === "rod" && text.includes("functions as a magic mace")
                 ? base.mace
                 : undefined;
@@ -10239,7 +10228,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         item.attack = {
           ...item.attack,
           toHit: { ...item.attack.toHit, bonus: Number(bonus) },
-          // A blowgun's 1 and the bonus (0.254.0); a net deals no damage to add to.
+          // A blowgun's 1 and the bonus; a net deals no damage to add to.
           ...(Object.keys(item.attack.damage).length === 0
             ? {}
             : {
@@ -10331,7 +10320,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
       if (pk === "srd_armor-of-invulnerability") {
         worn.resist = NONMAGICAL_HIDES;
         // "use an action ... immune ... for 10 minutes"; "can't be used again until the next dawn." Taking
-        // the armor off ends it (`whileItemWorn`, 0.302.0, 1.664).
+        // the armor off ends it (`whileItemWorn`, 1.664).
         item.charges = { max: 1, recharge: { rests: [DAWN_REST], amount: { flat: 1 } } };
         item.stack = 1;
         item.use = {
@@ -10345,7 +10334,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           ],
         };
       }
-      // Elven Chain (0.430.0): "You are considered proficient with this armor even if you lack proficiency with
+      // Elven Chain: "You are considered proficient with this armor even if you lack proficiency with
       // medium armor", so no wearer is untrained in it.
       if (pk === "srd_elven-chain") {
         const printed = "You are considered proficient with this armor even if you lack proficiency with medium armor";
@@ -10353,7 +10342,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         item.requires = (item.requires ?? []).filter((one) => one.value.derived !== "medium_armor_levels");
         if (!item.requires.length) delete item.requires;
       }
-      // Periapt of Proof against Poison (0.430.0): "You are immune to the poisoned condition", a poison
+      // Periapt of Proof against Poison: "You are immune to the poisoned condition", a poison
       // already on its wearer held off while it is worn, as petrified does.
       if (pk === "srd_periapt-of-proof-against-poison") {
         const printed = "You are immune to the poisoned condition";
@@ -10362,7 +10351,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
       }
       // Mithral: the base armor's Strength and Stealth are gone.
       if (fields.armor && text.includes(MITHRAL_SENTENCE)) {
-        // Its training stays (0.317.0).
+        // Its training stays.
         item.requires = item.requires.filter((one) => one.value.derived !== "armor_speed_strength");
         if (worn.effects) worn.effects = worn.effects.filter((effect) => effect !== "own-checks-disadvantage");
         if (!worn.effects?.length) {
@@ -10436,7 +10425,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         if (!text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
         worn.senses = { darkvision: { add: 60 } };
       }
-      // Dagger of Venom (0.400.0): "You can use an action to cause thick, black poison to coat the blade. The poison
+      // Dagger of Venom: "You can use an action to cause thick, black poison to coat the blade. The poison
       // remains for 1 minute or until an attack using this weapon hits a creature. That creature must succeed on a
       // DC 15 Constitution saving throw or take 2d10 poison damage and become poisoned for 1 minute. The dagger
       // can't be used this way again until the next dawn." Its coating reads a piercing hit, as a basic poison's does.
@@ -10476,12 +10465,12 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           charges: 1,
         };
       }
-      // Ring of X-ray Vision (0.355.0): "While wearing this ring, you can use an action to speak its command word.
+      // Ring of X-ray Vision: "While wearing this ring, you can use an action to speak its command word.
       // When you do so, you can see into and through solid matter for 1 minute. This vision has a radius of 30
       // feet." A sense that walls do not stop (1.719), 30 feet while it lasts and the ring is worn. "Whenever you use the
       // ring again before taking a long rest, you must succeed on a DC 15 Constitution saving throw or gain one level
-      // of exhaustion" (0.355.0, 1.744). "The vision can penetrate 1 foot of stone, 1 inch of common metal, or up to
-      // 3 feet of wood or dirt. Thicker substances block the vision, as does a thin sheet of lead" (0.369.0, 1.759):
+      // of exhaustion" (1.744). "The vision can penetrate 1 foot of stone, 1 inch of common metal, or up to
+      // 3 feet of wood or dirt. Thicker substances block the vision, as does a thin sheet of lead" (1.759):
       // its sense's throughWalls, by material.
       if (pk === "srd_ring-of-x-ray-vision") {
         for (const printed of [
@@ -10524,7 +10513,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           rescue: { roll: "saves", by: "success", saves: ["dex_save"], budget: "reaction" },
         };
       }
-      // The Scarab of Protection (0.403.0): "The scarab has 12 charges. If you fail a saving throw against
+      // The Scarab of Protection: "The scarab has 12 charges. If you fail a saving throw against
       // a necromancy spell or a harmful effect originating from an undead creature, you can use your
       // reaction to expend 1 charge and turn the failed save into a successful one. The scarab crumbles
       // into powder and is destroyed when its last charge is expended." A rescue narrowed to those
@@ -10556,7 +10545,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
       const MOVING_USES = {
         // "you can use an action to speak its command word ... for 1 hour or until you repeat the
         // command word as an action ... When they disappear, you can't use them again for 1d12 hours"
-        // (0.263.0, 1.556).
+        // (1.556).
         "srd_wings-of-flying": {
           printed: "The wings give you a flying speed of 60 feet.",
           also: "When they disappear, you can't use them again for 1d12 hours.",
@@ -10604,7 +10593,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
       // Periapt of Health: "You are immune to contracting any disease while you wear this pendant"
       // (1.258). "If you are already infected with a disease, the effects of the disease are suppressed"
       // (1.477): held off while worn, every condition of the disease kind (1.484).
-      // Periapt of Wound Closure (0.304.0, 1.688): "you stabilize whenever you are dying at the start of your
+      // Periapt of Wound Closure (1.688): "you stabilize whenever you are dying at the start of your
       // turn. In addition, whenever you roll a Hit Die to regain hit points, double the number of hit points it
       // restores."
       if (pk === "srd_periapt-of-wound-closure") {
@@ -10614,13 +10603,13 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         worn.keepsOn = [...(worn.keepsOn ?? []), "wound_closure"];
         item.stats.hit_die_times = 2;
       }
-      // Wand of the War Mage (0.308.0, 1.705): "you ignore half cover when making a spell attack".
+      // Wand of the War Mage (1.705): "you ignore half cover when making a spell attack".
       if (/^srd_wand-of-the-war-mage-[123]$/u.test(pk)) {
         const printed = "you ignore half cover when making a spell attack";
         if (!text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
         worn.keepsOn = [...(worn.keepsOn ?? []), "war_mage_cover"];
       }
-      // Horseshoes (0.334.0, 1.717): worn by the rider, kept on the mount they ride.
+      // Horseshoes (1.717): worn by the rider, kept on the mount they ride.
       for (const [shoe, printed, condition] of [
         ["srd_horseshoes-of-speed", "they increase the creature's walking speed by 30 feet", "horseshoes_of_speed"],
         [
@@ -10635,19 +10624,19 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         worn.wornBy = "mount";
         worn.keepsOn = [...(worn.keepsOn ?? []), condition];
       }
-      // Dwarven Plate (0.334.0, 1.718).
+      // Dwarven Plate (1.718).
       if (pk === "srd_dwarven-plate") {
         const printed =
           "if an effect moves you against your will along the ground, you can use your reaction to reduce the distance you are moved by up to 10 feet";
         if (!text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
         worn.keepsOn = [...(worn.keepsOn ?? []), "dwarven_plate_braced"];
       }
-      // Gloves of Swimming and Climbing (0.311.0).
+      // Gloves of Swimming and Climbing.
       if (pk === "srd_gloves-of-swimming-and-climbing") {
         const printed = "climbing and swimming don't cost you extra movement";
         if (!text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
         worn.keepsOn = [...(worn.keepsOn ?? []), "gloves_swim_climb"];
-        // "you gain a +5 bonus to Strength (Athletics) checks made to climb or swim" (0.365.0, 1.752): only on a
+        // "you gain a +5 bonus to Strength (Athletics) checks made to climb or swim" (1.752): only on a
         // check the Game Master's tag makes for climbing or swimming.
         const bonus = "you gain a +5 bonus to Strength (Athletics) checks made to climb or swim";
         if (!text.includes(bonus)) fail(`${pk} no longer says "${bonus}"`);
@@ -10656,9 +10645,8 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           { to: "checks", skills: ["athletics"], flat: 5, for: ["climb", "swim"] },
         ];
       }
-      // Demon Armor (0.312.0): the clawed gauntlets, and the curse's "disadvantage ... on saving throws against
-      // their spells and special abilities" (1.185), and its "disadvantage on attack rolls against demons" (0.328.0,
-      // 1.726).
+      // Demon Armor: the clawed gauntlets, and the curse's "disadvantage ... on saving throws against
+      // their spells and special abilities" (1.185), and its "disadvantage on attack rolls against demons" (1.726).
       if (pk === "srd_demon-armor") {
         for (const printed of [
           "the armor's clawed gauntlets turn unarmed strikes with your hands into magic weapons that deal slashing damage, with a +1 bonus to attack rolls and damage rolls and a damage die of 1d8",
@@ -10671,13 +10659,13 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           { to: "attacks", mode: "disadvantage", at: { tags: ["demon"] } },
         ]);
       }
-      // Amulet of Proof against Detection and Location (0.312.0).
+      // Amulet of Proof against Detection and Location.
       if (pk === "srd_amulet-of-proof-against-detection-and-location") {
         const printed = "you are hidden from divination magic. You can't be targeted by such magic";
         if (!text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
         worn.keepsOn = [...(worn.keepsOn ?? []), "undetectable"];
       }
-      // Animated Shield (0.308.0, 1.706): "you can speak its command word as a bonus action to cause it to
+      // Animated Shield (1.706): "you can speak its command word as a bonus action to cause it to
       // animate. The shield leaps into the air and hovers in your space to protect you as if you were wielding
       // it, leaving your hands free. The shield remains animated for 1 minute".
       if (pk === "srd_animated-shield") {
@@ -10713,13 +10701,13 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         if (!text.includes(hard)) fail(`${pk} no longer says "${hard}"`);
         worn.ignoresHardGround = true;
       }
-      // Boots of Striding and Springing (0.254.0, 1.513): "you can jump three times the normal distance".
+      // Boots of Striding and Springing (1.513): "you can jump three times the normal distance".
       if (pk === "srd_boots-of-striding-and-springing") {
         const printed = "you can jump three times the normal distance";
         if (!text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
         worn.jumps = { times: 3 };
       }
-      // Necklace of Adaptation (0.300.0, Capability API 1.652): "you can breathe normally in any environment,
+      // Necklace of Adaptation (Capability API 1.652): "you can breathe normally in any environment,
       // and you have advantage on saving throws made against harmful gases and vapors (such as cloudkill and
       // stinking cloud effects, inhaled poisons, and the breath weapons of some dragons)".
       if (pk === "srd_necklace-of-adaptation") {
@@ -10731,21 +10719,21 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         ];
         worn.keepsOn = [...(worn.keepsOn ?? []), "adapted_breathing"];
       }
-      // The slippers' climb in a fight is a kept-on condition (0.302.0), so slippery ground can take it away;
+      // The slippers' climb in a fight is a kept-on condition, so slippery ground can take it away;
       // the sheet's climb_walk still shows it.
       if (pk === "srd_slippers-of-spider-climbing") {
         const printed = "the slippers don't allow you to move this way on a slippery surface";
         if (!text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
         worn.keepsOn = [...(worn.keepsOn ?? []), "slippers_climbing"];
       }
-      // Holy Avenger (0.300.0): "While you hold the drawn sword, it creates an aura in a 10-foot radius around
+      // Holy Avenger: "While you hold the drawn sword, it creates an aura in a 10-foot radius around
       // you", 30 feet from paladin level 17.
       if (pk.startsWith("srd_holy-avenger-")) {
         const printed = "While you hold the drawn sword, it creates an aura in a 10-foot radius around you";
         if (!text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
         worn.keepsOn = [...(worn.keepsOn ?? []), "holy_avenger_aura"];
       }
-      // Cloak of Displacement and Ioun Stone of Awareness (0.254.0, 1.513, 1.514): a condition held on
+      // Cloak of Displacement and Ioun Stone of Awareness (1.513, 1.514): a condition held on
       // while worn, never written to the sheet.
       for (const [owner, printed, condition] of [
         [
@@ -10768,7 +10756,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         if (!text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
         worn.keepsOn = [condition];
       }
-      // Arrow-Catching Shield (0.254.0, 1.509): "You gain a +2 bonus to AC against ranged attacks while you
+      // Arrow-Catching Shield (1.509): "You gain a +2 bonus to AC against ranged attacks while you
       // wield this shield. This bonus is in addition to the shield's normal bonus to AC. In addition,
       // whenever an attacker makes a ranged attack against a target within 5 feet of you, you can use your
       // reaction to become the target of the attack instead."
@@ -10790,12 +10778,12 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           takesAim: true,
         };
       }
-      // 0.289.0: worn and carried items whose fight is one of the ruleset's own effects, each quoting what it
+      // Worn and carried items whose fight is one of the ruleset's own effects, each quoting what it
       // rests on.
       const printedAll = (printed) => {
         for (const one of printed) if (!text.includes(one)) fail(`${pk} no longer says "${one}"`);
       };
-      // A command word that lets go of whom its user's item holds (0.295.0).
+      // A command word that lets go of whom its user's item holds.
       const releases = (condition) => ({
         kind: "buff",
         budget: BUDGET_BONUS,
@@ -10821,7 +10809,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           applies: [{ condition: "snaring_missiles", duration: { rounds: 1 }, endsAfter: "attacked" }],
           label: "Snare a Missile",
         };
-        // 0.293.0 (1.626): "If you reduce the damage to 0, you can catch the missile if it is small enough for you
+        // 1.626: "If you reduce the damage to 0, you can catch the missile if it is small enough for you
         // to hold in that hand", kept: the shooter's own arrow, or a creature's as an arrow, as part of the snare.
         printedAll([
           "If you reduce the damage to 0, you can catch the missile if it is small enough for you to hold in that hand",
@@ -10853,7 +10841,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         item.charges = { max: 6, recharge: { rests: [DAWN_REST], amount: { dice: "1d6" } } };
         item.stack = 1;
         item.use = { ...itemSpellCast(spellById.get("magic-missile"), 1, { level: 5 }), label: "Magic Missile" };
-        // 0.293.0 (1.627): "While you wear the robe, you can use an action to enter the Astral Plane along with
+        // 1.627: "While you wear the robe, you can use an action to enter the Astral Plane along with
         // everything you are wearing and carrying. You remain there until you use an action to return to the plane
         // you were on. You reappear in the last space you occupied, or if that space is occupied, the nearest
         // unoccupied space." Away from the fight, still taking turns, back for an action.
@@ -10898,7 +10886,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           ],
         };
       }
-      // Ring of Jumping (0.297.0): "you can cast the jump spell from it as a bonus action at will, but can target
+      // Ring of Jumping: "you can cast the jump spell from it as a bonus action at will, but can target
       // only yourself when you do so."
       if (pk === "srd_ring-of-jumping") {
         printedAll([
@@ -10913,8 +10901,8 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           applies: structuredClone(jump.applies),
         };
       }
-      // Helm of Comprehending Languages (0.350.0): "While wearing this helm, you can use an action to cast the
-      // comprehend languages spell from it at will", the spell's hour of understanding (0.337.0).
+      // Helm of Comprehending Languages: "While wearing this helm, you can use an action to cast the
+      // comprehend languages spell from it at will", the spell's hour of understanding.
       if (pk === "srd_helm-of-comprehending-languages") {
         printedAll([
           "While wearing this helm, you can use an action to cast the comprehend languages spell from it at will.",
@@ -10929,7 +10917,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           applies: structuredClone(comprehend.applies),
         };
       }
-      // Cloak of the Manta Ray (0.350.0): "While wearing this cloak with its hood up, you can breathe underwater, and
+      // Cloak of the Manta Ray: "While wearing this cloak with its hood up, you can breathe underwater, and
       // you have a swimming speed of 60 feet." Both are worn, the hood taken as up.
       if (pk === "srd_cloak-of-the-manta-ray") {
         printedAll([
@@ -10937,7 +10925,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         ]);
         worn.keepsOn = [...(worn.keepsOn ?? []), "water_breathing"];
       }
-      // Gem of Brightness (0.297.0): 50 charges, never regained; "expends 1 charge and causes the gem to fire a
+      // Gem of Brightness: 50 charges, never regained; "expends 1 charge and causes the gem to fire a
       // brilliant beam of light at one creature you can see within 60 feet of you. The creature must succeed on a
       // DC 15 Constitution saving throw or become blinded for 1 minute. The creature can repeat the saving throw
       // at the end of each of its turns"; "expends 5 charges ... in a 30-foot cone". Its light stays the toggle.
@@ -10972,12 +10960,12 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           },
         ];
       }
-      // Dust of Sneezing and Choking (0.300.0, Capability API 1.651): "There is enough of it for one use. When
+      // Dust of Sneezing and Choking (Capability API 1.651): "There is enough of it for one use. When
       // you use an action to throw a handful of the dust into the air, you and each creature that needs to
       // breathe within 30 feet of you must succeed on a DC 15 Constitution saving throw or become unable to
-      // breathe". Everybody else within 30 feet, and the thrower too on its own failed save (0.305.0,
-      // `appliesSelfSaves`, 1.693). Lesser Restoration ends it.
-      // Mirror of Life Trapping (0.351.0): "Any creature other than you that sees its reflection in the activated mirror
+      // breathe". Everybody else within 30 feet, and the thrower too on its own failed save
+      // (`appliesSelfSaves`, 1.693). Lesser Restoration ends it.
+      // Mirror of Life Trapping: "Any creature other than you that sees its reflection in the activated mirror
       // while within 30 feet of it must succeed on a DC 15 Charisma saving throw or be trapped ... constructs succeed
       // on the saving throw automatically." Each action speaking its command word catches everybody else within 30
       // feet who can see, sent out of the fight for good (`dismisses`); freeing them stays the GM's.
@@ -11033,7 +11021,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           consumes: true,
         };
       }
-      // Dust of Dryness (0.297.0): "1d6 + 4 pinches of dust"; "An elemental composed mostly of water that is
+      // Dust of Dryness: "1d6 + 4 pinches of dust"; "An elemental composed mostly of water that is
       // exposed to a pinch of the dust must make a DC 13 Constitution saving throw, taking 10d6 necrotic damage
       // on a failed save, or half as much damage on a successful one." The SRD's water elemental, a pinch
       // sprinkled on one beside its user; drying water away stays text.
@@ -11058,7 +11046,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           charges: 1,
         };
       }
-      // Robe of Scintillating Colors (0.297.0): "3 charges, and it regains 1d3 expended charges daily at dawn";
+      // Robe of Scintillating Colors: "3 charges, and it regains 1d3 expended charges daily at dawn";
       // "use an action and expend 1 charge to cause the garment to display a shifting pattern of dazzling hues
       // until the end of your next turn. During this time, the robe sheds bright light in a 30-foot radius and dim
       // light for an additional 30 feet. Creatures that can see you have disadvantage on attack rolls against
@@ -11089,7 +11077,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           charges: 1,
         };
       }
-      // Pearl of Power (0.301.0, Capability API 1.656): "While this pearl is on your person, you can use an action
+      // Pearl of Power (Capability API 1.656): "While this pearl is on your person, you can use an action
       // to speak its command word and regain one expended spell slot. If the expended slot was of 4th level or
       // higher, the new slot is 3rd level. Once you use the pearl, it can't be used again until the next dawn."
       // One spent slot of 3rd level or lower comes back; a higher one given back as a 3rd is the GM's.
@@ -11111,7 +11099,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           charges: 1,
         };
       }
-      // Iron Flask (0.297.0): "You can use an action to speak the flask's command word, targeting a creature
+      // Iron Flask: "You can use an action to speak the flask's command word, targeting a creature
       // that you can see within 60 feet of you. If the target is native to a plane of
       // existence other than the one you're on, the target must succeed on a DC 17 Wisdom saving throw or be
       // trapped in the flask." The celestials, elementals, fey and fiends are the SRD's other-planar kinds, as
@@ -11136,7 +11124,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           dismisses: true,
         };
       }
-      // Talismans of Pure Good and Ultimate Evil (0.307.0): "choose one creature you can see on the ground within
+      // Talismans of Pure Good and Ultimate Evil: "choose one creature you can see on the ground within
       // 120 feet of you. If the target is of evil alignment, a flaming fissure opens under it. The target must
       // succeed on a DC 20 Dexterity saving throw or fall into the fissure and be destroyed"; "When you expend
       // the last charge, the talisman disperses". The target's alignment tags (1.699) narrow the fissure; a good
@@ -11180,7 +11168,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           killsAtMost: 100000,
         };
       }
-      // Sphere of Annihilation (0.307.0, Capability API 1.694, 1.702): "The sphere is stationary until someone
+      // Sphere of Annihilation (Capability API 1.694, 1.702): "The sphere is stationary until someone
       // controls it. If you are within 60 feet of an uncontrolled sphere, you can use an action to make a DC 25
       // Intelligence (Arcana) check. On a success, the sphere levitates in one direction of your choice, up to a
       // number of feet equal to 5 × your Intelligence modifier (minimum 5 feet). On a failure, the sphere moves 10
@@ -11239,13 +11227,13 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         ]);
         item.tags = [...(item.tags ?? []), SPHERE_TALISMAN];
       }
-      // Ring of Shooting Stars (0.297.0): at-will Dancing Lights and Light, and "6 charges ... The ring regains
+      // Ring of Shooting Stars: at-will Dancing Lights and Light, and "6 charges ... The ring regains
       // 1d6 expended charges daily at dawn": Faerie Fire for 1, Ball Lightning for 2 and Shooting Stars for 1
       // to 3. Its spells are cast with its wearer's numbers, as a staff's are. Shooting Stars is "a 15-foot
       // cube originating from that point ... DC 15 Dexterity saving throw, taking 5d4 fire damage", a cube a
       // charge. Ball Lightning is one sphere (4d12), the strongest the table gives, moved 30 feet for a bonus
-      // action and spent on its first discharge (`damageCap` 1), shedding its dim light (0.415.0); the at-will spells
-      // only in dim light or darkness (0.415.0). Two to four weaker spheres wait on the Engine moving each apart.
+      // action and spent on its first discharge (`damageCap` 1), shedding its dim light; the at-will spells
+      // only in dim light or darkness. Two to four weaker spheres wait on the Engine moving each apart.
       if (pk === "srd_ring-of-shooting-stars") {
         printedAll([
           "you can cast dancing lights and light from the ring at will",
@@ -11283,7 +11271,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         });
         item.use = { ...itemSpellCast(spellById.get("faerie-fire"), 1), label: "Faerie Fire" };
         item.moreUses = [
-          // "While wearing this ring in dim light or darkness" (0.415.0, usableIn 1.303).
+          // "While wearing this ring in dim light or darkness" (usableIn 1.303).
           {
             label: "Dancing Lights",
             use: { ...itemSpellCast(spellById.get("dancing-lights")), usableIn: { light: ["dim", "dark"] } },
@@ -11304,7 +11292,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
               save: { save: "dex_save", onSuccess: "negates" },
               saveDifficulty: 15,
               concentration: true,
-              // "Each sphere sheds dim light in a 30-foot radius" (0.415.0).
+              // "Each sphere sheds dim light in a 30-foot radius".
               zone: {
                 rounds: ROUNDS_PER_MINUTE,
                 triggers: ["enter"],
@@ -11321,11 +11309,11 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           stars(3),
         ];
       }
-      // Shield of Missile Attraction (0.298.0): "While holding this shield, you have resistance to damage from
+      // Shield of Missile Attraction: "While holding this shield, you have resistance to damage from
       // ranged weapon attacks": a ranged weapon blow's damage halved, rounded down, as resistance halves it
       // (`damage-taken` `times`, before the holder's own resistances). "Whenever a ranged weapon attack is made
       // against a target within 10 feet of you, the curse causes you to become the target instead" (`drawsAim`,
-      // 0.301.0, 1.658).
+      // 1.658).
       if (pk === "srd_shield-of-missile-attraction") {
         printedAll([
           "While holding this shield, you have resistance to damage from ranged weapon attacks.",
@@ -11337,13 +11325,13 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         ];
         worn.drawsAim = { within: 10, blow: "ranged", weapon: true };
       }
-      // Cube of Force (0.298.0): "starts with 36 charges, and it regains 1d20 expended charges daily at dawn ...
+      // Cube of Force: "starts with 36 charges, and it regains 1d20 expended charges daily at dawn ...
       // a barrier of invisible force springs into existence, forming a cube 15 feet on a side. The barrier is
       // centered on you, moves with you, and lasts for 1 minute". A 10-foot burst around its user (as
       // Antilife Shell's) is the cube; pressing a face again replaces it. Face 3 (3 charges) keeps out
       // living matter, every creature but the undead and constructs, as Antilife Shell's barrier does; face 4
-      // (4) stops spells; face 5 (5) both, and every creature. Since 0.301.0 (1.659) face 1 (1) seals out
-      // gases, wind and fog, and face 2 (2) nonliving matter, so every shot of a weapon. Face 6's end, the
+      // (4) stops spells; face 5 (5) both, and every creature. Face 1 (1) seals out
+      // gases, wind and fog, and face 2 (2) nonliving matter, so every shot of a weapon (1.659). Face 6's end, the
       // walls face 2 lets through and the charges lost to Disintegrate and the rest stay text.
       if (pk === "srd_cube-of-force") {
         printedAll([
@@ -11395,7 +11383,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           "Once used, the fan shouldn't be used again until the next dawn",
           "Each time it is used again before then, it has a cumulative 20 percent chance of not working and tearing into useless, nonmagical tatters",
         ]);
-        // 0.293.0 (1.624): used again before the dawn, a cumulative 20 percent to tear.
+        // 1.624: used again before the dawn, a cumulative 20 percent to tear.
         item.charges = {
           max: 1,
           recharge: { rests: [DAWN_REST], amount: "max" },
@@ -11404,7 +11392,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         item.stack = 1;
         item.use = itemSpellCast(spellById.get("gust-of-wind"), 1, { dc: 13 });
       }
-      // Helm of Brilliance (0.322.0, Capability API 1.519): "You can use an action to cast one of the following spells
+      // Helm of Brilliance (Capability API 1.519): "You can use an action to cast one of the following spells
       // (save DC 18), using one of the helm's gems of the specified type as a component: daylight (opal), fireball
       // (fire opal), prismatic spray (diamond), or wall of fire (ruby)." Its 1d10 diamonds, 2d10 rubies, 3d10 fire
       // opals and 4d10 opals: the diamonds are its charges, each other gem a use
@@ -11416,7 +11404,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           "As long as the helm has at least one ruby, you have resistance to fire damage.",
         ]);
         const cast = (id) => itemSpellCast(spellById.get(id), undefined, { dc: 18 });
-        // Each count is rolled as the helm is found (0.349.0: `charges.rolled`, 1.573; `uses.rolled`, 1.536).
+        // Each count is rolled as the helm is found (`charges.rolled`, 1.573; `uses.rolled`, 1.536).
         item.charges = { max: 10, rolled: "1d10" };
         item.stack = 1;
         item.use = {
@@ -11430,8 +11418,8 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         ];
         worn.resist = ["fire"];
         worn.keepsOn = [...(worn.keepsOn ?? []), "brilliance_radiance"];
-        // "As long as the helm has at least one ruby", and its undead-searing light while a diamond is left (0.337.0,
-        // `whileLeft`, 1.732).
+        // "As long as the helm has at least one ruby", and its undead-searing light while a diamond is left
+        // (`whileLeft`, 1.732).
         worn.whileLeft = [
           { keys: ["resist"], uses: "Wall of Fire (ruby)" },
           { keys: ["keepsOn"], charges: true },
@@ -11452,7 +11440,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           },
         });
       }
-      // The Necklace of Prayer Beads (0.360.0): "This necklace has 1d4 + 2 magic beads ... Six types of magic beads
+      // The Necklace of Prayer Beads: "This necklace has 1d4 + 2 magic beads ... Six types of magic beads
       // exist. The GM decides the type of each bead on the necklace or determines it randomly." Each kind is a
       // further use counting its beads, the kinds rolled for each necklace on the SRD's d20 (`moreUsesRolled`, 1.746):
       // blessing 1-6, curing 7-12, favor 13-16, smiting 17-18, summons 19, wind walking 20. "Each bead contains a spell
@@ -11510,7 +11498,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         // Each necklace's beads are its own, so one to a stack.
         item.stack = 1;
       }
-      // Dimensional Shackles (0.324.0): "You can use an action to place these shackles on an incapacitated creature.
+      // Dimensional Shackles: "You can use an action to place these shackles on an incapacitated creature.
       // The shackles adjust to fit a creature of Small to Large size ... the shackles prevent a creature bound by them
       // from using any method of extradimensional movement, including teleportation or travel to a different plane of
       // existence." Bound, it casts none of the SRD's spells that teleport or cross planes; "You and any creature you
@@ -11531,7 +11519,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           targets: "enemy",
           qualities: ["magical"],
           targetTypes: { is: { holding: ["incapacitated"], upToSize: "large", atLeastSize: "small" } },
-          // Its holder's DC 30 Athletics check to break free destroys them (0.359.0, `checkEnds.spendsItem`, 1.636);
+          // Its holder's DC 30 Athletics check to break free destroys them (`checkEnds.spendsItem`, 1.636);
           // failed, it is not tried again in the fight, the most the Engine holds of "once every 30 days".
           applies: [
             {
@@ -11542,7 +11530,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           ],
         };
       }
-      // Helm of Telepathy (0.321.0): "While focusing on a creature with detect thoughts, you can use an action to
+      // Helm of Telepathy: "While focusing on a creature with detect thoughts, you can use an action to
       // cast the suggestion spell (save DC 13) from the helm on that creature. Once used, the suggestion property
       // can't be used again until the next dawn." Detect Thoughts and its messages stay the GM's, so the helm's
       // Suggestion reaches any creature its spell does.
@@ -11564,7 +11552,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           "As an action, one dose of the ointment can be swallowed or applied to the skin",
           "regains 2d8 + 2 hit points, ceases to be poisoned, and is cured of any disease",
         ]);
-        // 0.293.0 (1.573): found with 1d4 + 1 doses, five at the most.
+        // 1.573: found with 1d4 + 1 doses, five at the most.
         item.charges = { max: 5, rolled: "1d4+1" };
         item.stack = 1;
         item.use = {
@@ -11586,7 +11574,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           "the boots double your walking speed, and any creature that makes an opportunity attack against you has disadvantage on the attack roll",
           "When the boots' property has been used for a total of 10 minutes, the magic ceases to function until you finish a long rest",
         ]);
-        // 0.293.0 (1.622, 1.623): its 10 minutes as 100 rounds of charges, spent while the effect holds and kept
+        // 1.622, 1.623: its 10 minutes as 100 rounds of charges, spent while the effect holds and kept
         // when the heels click again.
         item.charges = { max: 10 * ROUNDS_PER_MINUTE, recharge: { rests: ["long"], amount: "max" } };
         item.stack = 1;
@@ -11600,13 +11588,13 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           chargesPerRound: true,
         };
       }
-      // 0.290.0: items that blast, charm, frighten, bind or hide everyone near, each quoting what it rests on.
+      // Items that blast, charm, frighten, bind or hide everyone near, each quoting what it rests on.
       // Pipes of Haunting: "They have 3 charges. You can use an action to play them and expend 1 charge ...
       // Each creature within 30 feet of you that hears you play must succeed on a DC 15 Wisdom saving throw
       // or become frightened of you for 1 minute. If you wish, all creatures in the area that aren't hostile
       // toward you automatically succeed ... can repeat it at the end of each of its turns ... A creature
       // that succeeds on its saving throw is immune to the effect of these pipes for 24 hours. The pipes
-      // regain 1d3 expended charges daily at dawn." Since 0.295.0 (1.628): the hostile within 30 feet who hear it,
+      // regain 1d3 expended charges daily at dawn." As read (1.628): the hostile within 30 feet who hear it,
       // and one that saves is immune until its next long rest; played only by one proficient with a wind
       // instrument.
       if (pk === "srd_pipes-of-haunting") {
@@ -11671,7 +11659,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           charges: 1,
         };
       }
-      // Mace of Terror (0.311.0): "This magic weapon has 3 charges. While holding it, you can use an action and
+      // Mace of Terror: "This magic weapon has 3 charges. While holding it, you can use an action and
       // expend 1 charge to release a wave of terror. Each creature of your choice in a 30-foot radius extending
       // from you must succeed on a DC 15 Wisdom saving throw or become frightened of you for 1 minute", fleeing
       // as the Wand of Fear's cone does. "The mace regains 1d3 expended charges daily at dawn."
@@ -11704,7 +11692,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           ],
         };
       }
-      // Plate Armor of Etherealness (0.311.0): "you can speak its command word as an action to gain the effect
+      // Plate Armor of Etherealness: "you can speak its command word as an action to gain the effect
       // of the etherealness spell, which last for 10 minutes or until you remove the armor or use an action to
       // speak the command word again. This property of the armor can't be used again until the next dawn."
       if (pk === "srd_plate-armor-of-etherealness") {
@@ -11732,7 +11720,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         printedAll([
           "emits a thunderous blast in a 30-foot cone",
           "Each creature in the cone must make a DC 15 Constitution saving throw. On a failed save, a creature takes 5d6 thunder damage and is deafened for 1 minute. On a successful save, a creature takes half as much damage and isn't deafened",
-          // 0.295.0 (1.629, 1.630).
+          // Capability API 1.629, 1.630.
           "Creatures and objects made of glass or crystal have disadvantage on the saving throw and take 10d6 thunder damage instead of 5d6",
           "Each use of the horn's magic has a 20 percent chance of causing the horn to explode. The explosion deals 10d6 fire damage to the blower and destroys the horn",
         ]);
@@ -11769,7 +11757,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           targets: "any",
           targetCount: 12,
           qualities: ["magical"],
-          // 0.293.0 (1.625): "for 2d4 minutes", rolled.
+          // 1.625: "for 2d4 minutes", rolled.
           applies: [
             {
               condition: "invisible",
@@ -11787,7 +11775,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         printedAll([
           "entangle a creature you can see within 20 feet of you. The target must succeed on a DC 15 Dexterity saving throw or become restrained",
           "can use an action to make a DC 15 Strength or Dexterity check (target's choice)",
-          // 0.295.0: "You can release the creature by using a bonus action to speak a second command word ...
+          // "You can release the creature by using a bonus action to speak a second command word ...
           // The rope has AC 20 and 20 hit points": its own hold, cut free at those numbers.
           "You can release the creature by using a bonus action to speak a second command word",
           "The rope has AC 20 and 20 hit points",
@@ -11813,7 +11801,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         };
         item.moreUses = [{ label: "Release", use: releases("rope_entangled") }];
       }
-      // Iron Bands of Binding (0.294.0): "throw the sphere at a Huge or smaller creature you can see within 60
+      // Iron Bands of Binding: "throw the sphere at a Huge or smaller creature you can see within 60
       // feet of you ... Make a ranged attack roll with an attack bonus equal to your Dexterity modifier plus your
       // proficiency bonus. On a hit, the target is restrained ... A creature, including the one restrained, can
       // use an action to make a DC 20 Strength check to break the iron bands ... Once the bands are used, they
@@ -11824,7 +11812,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           "Make a ranged attack roll with an attack bonus equal to your Dexterity modifier plus your proficiency bonus. On a hit, the target is restrained",
           "A creature, including the one restrained, can use an action to make a DC 20 Strength check to break the iron bands",
           "Once the bands are used, they can't be used again until the next dawn",
-          // 0.295.0 (1.636).
+          // Capability API 1.636.
           "until you take a bonus action to speak the command word again to release it",
           "On a success, the item is destroyed, and the restrained creature is freed. If the check fails, any further attempts made by that creature automatically fail until 24 hours have elapsed",
         ]);
@@ -11884,19 +11872,19 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           save: { save: "dex_save", onSuccess: "negates" },
           saveDifficulty: 15,
           applies: [{ condition: "resilient_sphere", duration: { rounds: ROUNDS_PER_MINUTE } }],
-          // 0.295.0 (1.631): "Creatures that succeeded on the save ... are pushed away from the center of the
+          // 1.631: "Creatures that succeeded on the save ... are pushed away from the center of the
           // sphere until they are no longer inside it."
           pushesOutSaved: true,
           consumes: true,
         };
       }
-      // Ioun Stone of Mastery (0.295.0, 1.639): "Your proficiency bonus increases by 1 while this pale green
+      // Ioun Stone of Mastery (1.639): "Your proficiency bonus increases by 1 while this pale green
       // prism orbits your head."
       if (pk === "srd_ioun-stone-mastery") {
         printedAll(["Your proficiency bonus increases by 1 while this pale green prism orbits your head"]);
         worn.proficiencyBonus = 1;
       }
-      // Eversmoking Bottle (0.295.0, 1.637): "When you use an action to remove the stopper, a cloud of thick
+      // Eversmoking Bottle (1.637): "When you use an action to remove the stopper, a cloud of thick
       // smoke pours out in a 60-foot radius from the bottle. The cloud's area is heavily obscured. Each minute
       // the bottle remains open and within the cloud, the radius increases by 10 feet until it reaches its
       // maximum radius of 120 feet ... Closing the bottle requires you to speak its command word as an action.
@@ -11928,7 +11916,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           },
         };
       }
-      // Ring of Three Wishes (0.295.0, 1.640): "you can use an action to expend 1 of its 3 charges to cast the
+      // Ring of Three Wishes (1.640): "you can use an action to expend 1 of its 3 charges to cast the
       // wish spell from it. The ring becomes nonmagical when you use the last charge": Wish's duplication, the
       // ring spent with its last charge.
       if (pk === "srd_ring-of-three-wishes") {
@@ -11940,7 +11928,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         item.stack = 1;
         item.use = { kind: "utility", budget: BUDGET_ACTION, charges: 1, duplicates: { catalog: "spells", upTo: 8 } };
       }
-      // Adamantine Armor (0.254.0, 1.510): "While you're wearing it, any critical hit against you becomes a
+      // Adamantine Armor (1.510): "While you're wearing it, any critical hit against you becomes a
       // normal hit."
       if (/^srd_adamantine-armor-/u.test(pk)) {
         const printed = "any critical hit against you becomes a normal hit";
@@ -12034,7 +12022,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           report.chargedItems += 1;
         }
       }
-      // Dancing Sword (0.343.0): "You can use a bonus action to toss this magic sword into the air ... the sword
+      // Dancing Sword: "You can use a bonus action to toss this magic sword into the air ... the sword
       // begins to hover, flies up to 30 feet, and attacks one creature of your choice within 5 feet of it. The
       // sword uses your attack roll and ability score modifier to damage rolls." Tossed, the sword itself
       // becomes a hovering sword out of its wielder's hands (Capability API 1.613), its first attack free and
@@ -12081,7 +12069,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
               dismissible: true,
               leash: 30,
               // "After the hovering sword attacks for the fourth time, it flies up to 30 feet and tries to return to
-              // your hand" (0.354.0, 1.742).
+              // your hand" (1.742).
               endsWhenSpent: true,
             },
           };
@@ -12092,7 +12080,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
       if (casting && !charges) fail(`${fields.name} no longer says how many charges it has`);
       if (charges) {
         const regained = /regains (\d+d\d+(?: ?\+ ?\d+)?) expended charges daily at dawn/u.exec(text);
-        // "The lenses regain all expended charges daily at dawn" (0.285.0).
+        // "The lenses regain all expended charges daily at dawn".
         const regainedAll = /regain all expended charges daily at dawn/u.test(text);
         // Each of the three crumbles: "roll a d20. On a 1, the wand crumbles into ashes and is destroyed."
         // Only a last charge that destroys the item breaks it: a staff of power that "loses all other
@@ -12153,7 +12141,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
             ...scrollUseFields(mechanics),
             saveDifficulty: castsAtDc(mechanics) ? Number(dc[1]) : undefined,
             casts: SPELL_CATALOG,
-            // The Helm of Teleportation's teleport (0.285.0), as a scroll's.
+            // The Helm of Teleportation's teleport, as a scroll's.
             teleport: mechanics.teleport,
             charges: 1,
             // 1.269: a slot level higher for each more charge, up to 9th and the wand's own.
@@ -12184,7 +12172,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           const casts = menu.spells.flatMap(([id, cost, options = {}]) => {
             const spell = spellById.get(id) ?? fail(`${pk} casts ${id}, which the catalog lacks`);
             const name = spell.label.toLowerCase();
-            // A spell cast "without using any charges" (0.256.0): named in that sentence, spending nothing.
+            // A spell cast "without using any charges": named in that sentence, spending nothing.
             if (options.atWill) {
               const free = text.indexOf("without using any charges");
               if (
@@ -12202,7 +12190,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
               ? `${name} (${options.level}${ORDINAL_SUFFIX(options.level)}-level version, ${cost} charges)`
               : `${name} (${cost} charge${cost === 1 ? "" : "s"})`;
             if (!options.unprinted && !text.includes(printed)) fail(`${pk} no longer says "${printed}"`);
-            // The rest of a longer list (0.256.0) goes on only where a fight can carry it.
+            // The rest of a longer list goes on only where a fight can carry it.
             if (!itemCanCast(spell.mechanics)) {
               if (options.ifCarried) return [];
               fail(`${pk}: ${spell.label} has no use a fight can carry`);
@@ -12222,7 +12210,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           // 1.271: the first spell is named on the menu too ("Staff of Fire: Burning Hands").
           item.use = casts.length > 1 ? { ...casts[0].use, label: casts[0].label } : casts[0].use;
           if (casts.length > 1) item.moreUses = casts.slice(1);
-          // The ring's Fear, "targeting only beasts that have an Intelligence of 3 or lower" (0.315.0).
+          // The ring's Fear, "targeting only beasts that have an Intelligence of 3 or lower".
           if (pk === "srd_ring-of-animal-influence") {
             if (!text.includes("targeting only beasts that have an Intelligence of 3 or lower"))
               fail(`${pk} no longer narrows its Fear`);
@@ -12232,7 +12220,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           report.wandsWithUse += 1;
         }
       }
-      // Pipes of the Sewers (0.288.0, Capability API 1.615): "you can use a bonus action to expend 1 to 3
+      // Pipes of the Sewers (Capability API 1.615): "you can use a bonus action to expend 1 to 3
       // charges, calling forth one swarm of rats with each expended charge ... Called swarms move toward the
       // music by the shortest available route but aren't under your control otherwise. The pipes regain 1d3
       // expended charges daily at dawn." Played as an action at a swarm within 30 feet, "a Charisma check
@@ -12251,7 +12239,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           if (!text.replace(/\u2019/gu, "'").includes(line)) fail(`${pk} no longer says "${line}"`);
         item.charges = { max: 3, recharge: { rests: [DAWN_REST], amount: { dice: "1d3" } } };
         item.stack = 1;
-        // 0.292.0 (1.617 to 1.619): "You must be proficient with wind instruments to use these pipes. While
+        // 1.617 to 1.619: "You must be proficient with wind instruments to use these pipes. While
         // you are attuned to the pipes, ordinary rats and giant rats are indifferent toward you and will not
         // attack you unless you threaten or harm them." Played as an action, the call and the sway are
         // offered only while its user plays; the sway costs nothing more, and a lost contest leaves the
@@ -12310,7 +12298,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
               range: 30,
               targets: "any",
               targetCount: 1,
-              // 0.295.0 (1.633): "a swarm of rats that isn't under another creature's control".
+              // 1.633: "a swarm of rats that isn't under another creature's control".
               targetTypes: {
                 is: { tags: ["rat_swarm"] },
                 uncontrolled: true,
@@ -12329,7 +12317,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
         ];
         report.chargedItems += 1;
       }
-      // Staff of Swarming Insects, Insect Cloud (0.287.0, Capability API 1.609): "use an action and expend 1
+      // Staff of Swarming Insects, Insect Cloud (Capability API 1.609): "use an action and expend 1
       // charge to cause a swarm of harmless flying insects to spread out in a 30-foot radius from you. The
       // insects remain for 10 minutes, making the area heavily obscured for creatures other than you. The
       // swarm moves with you, remaining centered on you. A wind of at least 10 miles per hour disperses the
@@ -12426,7 +12414,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
             },
           ],
         },
-        // Staff of Thunder and Lightning (0.258.0, 1.534): Lightning and Thunder on a melee hit, each once a
+        // Staff of Thunder and Lightning (1.534): Lightning and Thunder on a melee hit, each once a
         // dawn on its own.
         "srd_staff-of-thunder-and-lightning": {
           printed: [
@@ -12443,7 +12431,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
             },
           ],
         },
-        // Rod of Lordly Might (0.258.0, 1.534): Drain Life ("an extra 4d6 necrotic damage, and you regain a
+        // Rod of Lordly Might (1.534): Drain Life ("an extra 4d6 necrotic damage, and you regain a
         // number of hit points equal to half that necrotic damage") and Paralyze ("paralyzed for 1 minute
         // ... repeat the saving throw at the end of each of its turns"), each once a dawn.
         "srd_rod-of-lordly-might": {
@@ -12643,7 +12631,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           "When one of these properties is used, it can't be used again until the next dawn.",
         ])
           if (!fields.desc.includes(says)) fail(`the Staff of Thunder and Lightning no longer says "${says}"`);
-        // Centred on its user (`area.around`, 0.258.0, 1.532).
+        // Centred on its user (`area.around`, 1.532).
         item.moreUses = [
           {
             label: "Thunderclap",
@@ -12660,7 +12648,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
               applies: [{ condition: "deafened", duration: { rounds: ROUNDS_PER_MINUTE } }],
             },
           },
-          // Thunder and Lightning (0.259.0, 1.535): "use the Lightning Strike and Thunderclap properties at the
+          // Thunder and Lightning (1.535): "use the Lightning Strike and Thunderclap properties at the
           // same time. Doing so doesn't expend the daily use of those properties, only the use of this one."
           {
             label: "Thunder and Lightning",
@@ -12674,7 +12662,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
       // feet of you to make a DC 17 Wisdom saving throw. On a failure, a target is frightened of you for 1
       // minute. A frightened target can repeat the saving throw at the end of each of its turns ... This
       // property can't be used again until the next dawn."
-      // Centred on its user as Thunderclap is (0.258.0, 1.532).
+      // Centred on its user as Thunderclap is (1.532).
       if (pk === "srd_rod-of-lordly-might") {
         const says =
           "While holding the rod, you can use an action to force each creature you can see within 30 feet of you to make a DC 17 Wisdom saving throw. On a failure, a target is frightened of you for 1 minute. A frightened target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success. This property can't be used again until the next dawn.";
@@ -12700,7 +12688,7 @@ function buildWondrousEntries(magicItems, base, words, spells, xpByName, report)
           ],
         };
       }
-      // Spells taken in, turned back and stored (0.257.0, Capability API 1.522 to 1.524).
+      // Spells taken in, turned back and stored (Capability API 1.522 to 1.524).
       const spellItem = SPELL_ITEMS.get(pk);
       if (spellItem) {
         for (const says of spellItem.printed)
@@ -12833,7 +12821,7 @@ const SPELL_DAMAGE_NOT_ITS_OWN = new Map([
   ],
   // "While the creature is charmed by you, it takes 5d10 psychic damage each time it acts in a
   // manner directly counter to your instructions, but no more than once each day": the geased
-  // condition's harm (0.265.0, 1.562), which SPELL_GRIPS puts on.
+  // condition's harm (1.562), which SPELL_GRIPS puts on.
   [
     "srd_geas",
     {
@@ -12853,7 +12841,7 @@ const SPELL_DAMAGE_NOT_ITS_OWN = new Map([
 ]);
 
 // The SRD prints an attack roll and the fixture says otherwise: Inflict Wounds' "Make a melee spell
-// attack", and Faithful Hound's bite (0.259.0), whose "attack bonus is equal to your spellcasting ability
+// attack", and Faithful Hound's bite, whose "attack bonus is equal to your spellcasting ability
 // modifier + your proficiency bonus". Each corrected from the printed sentence and checked both ways, so a
 // source that fixes itself stops the run rather than leaving a stale override.
 const SPELL_ATTACK_ROLL_CORRECTIONS = new Map([
@@ -12898,7 +12886,7 @@ function spellSaveRule(pk, fields) {
   return undefined;
 }
 
-/** Whoever its damage drops to 0 dies outright (0.403.0, Capability API 1.787): Disintegrate, "If this
+/** Whoever its damage drops to 0 dies outright (Capability API 1.787): Disintegrate, "If this
  *  damage reduces the target to 0 hit points, it is disintegrated", left as dust. */
 const SPELL_FELLS_KILL = new Map([
   [
@@ -12923,7 +12911,7 @@ const SPELL_STEPS_EVERY = new Map([
       return { perCostStep: { dice: "1d8" }, every: 2 };
     },
   ],
-  // Three whose higher levels the source's options do not step cleanly (0.399.0): Disintegrate's flat 40
+  // Three whose higher levels the source's options do not step cleanly: Disintegrate's flat 40
   // rides along, False Life raises temporary hit points rather than damage, and Wall of Fire's options
   // are missing. Each printed sentence is checked.
   ...[
@@ -13057,7 +13045,7 @@ const SPELL_TARGET_TYPES = new Map([
 // target says so, so the count has something to grow from.
 const SPELLS_MORE_TARGETS_PER_LEVEL = new Set([
   "srd_animal-friendship",
-  // Magic Missile's darts, each a target of its own (0.136.0).
+  // Magic Missile's darts, each a target of its own.
   "srd_magic-missile",
   "srd_bane",
   "srd_bless",
@@ -13083,9 +13071,9 @@ const SPELLS_TARGETS_WITHIN = new Map([
   ["srd_command", { distance: 30, printed: /must be within 30 feet of each other when you target them/u }],
   ["srd_hold-person", { distance: 30, printed: /must be within 30 feet of each other when you target them/u }],
   ["srd_hold-monster", { distance: 30, printed: /must be within 30 feet o ?f each other when you target them/u }],
-  // Chain Lightning (0.274.0): "Three bolts then leap from that target to as many as three other targets,
+  // Chain Lightning: "Three bolts then leap from that target to as many as three other targets,
   // each of which must be within 30 feet of the first target": four in all, each within 30 feet of the
-  // first named (0.279.0, 1.594).
+  // first named (1.594).
   [
     "srd_chain-lightning",
     {
@@ -13140,7 +13128,7 @@ const ENTERS_OR_ENDS = "when it enters the spell's area for the first time on a 
 // Ground a lasting area turns hard going (1.173): "difficult terrain" in the spell's own words.
 const DIFFICULT = { difficult: true };
 const SPELL_ZONES = new Map([
-  // Storm of Vengeance (0.264.0, 1.557): "On a failed save, a creature takes 2d6 thunder damage and becomes
+  // Storm of Vengeance (1.557): "On a failed save, a creature takes 2d6 thunder damage and becomes
   // deafened for 5 minutes", then each round its caster keeps it: acid rain (round 2), six bolts of
   // lightning (round 3), hail (round 4), and gusts and freezing rain (rounds 5 to 10).
   [
@@ -13176,7 +13164,7 @@ const SPELL_ZONES = new Map([
           count: 6,
         },
         { from: 4, label: "Hail", amount: { dice: "2d6" }, damageType: "bludgeoning" },
-        // A concentration save for each turn begun inside, and a wind that ends fog (0.266.0, 1.580).
+        // A concentration save for each turn begun inside, and a wind that ends fog (1.580).
         {
           from: 5,
           label: "Gusts and freezing rain",
@@ -13199,7 +13187,7 @@ const SPELL_ZONES = new Map([
       triggers: ["enter", "turn-start"],
       atCast: false,
       drift: { distance: 10 },
-      // Only a creature that moves in "enters" it (0.374.0, 1.764), not one it comes onto as it moves.
+      // Only a creature that moves in "enters" it (1.764), not one it comes onto as it moves.
       enterOnlyByMoving: true,
     },
   ],
@@ -13211,7 +13199,7 @@ const SPELL_ZONES = new Map([
       triggers: ["enter", "turn-start"],
       atCast: false,
       move: { budget: BUDGET_ACTION, distance: 60 },
-      // Only a creature that moves in "enters" it (0.374.0, 1.764), not one it comes onto as it moves.
+      // Only a creature that moves in "enters" it (1.764), not one it comes onto as it moves.
       enterOnlyByMoving: true,
     },
   ],
@@ -13223,7 +13211,7 @@ const SPELL_ZONES = new Map([
       rounds: ROUNDS_PER_MINUTE,
       triggers: ["enter", "turn-end"],
       drift: { distance: 10 },
-      // Only a creature that moves in "enters" it (0.374.0, 1.764), not one it comes onto as it moves.
+      // Only a creature that moves in "enters" it (1.764), not one it comes onto as it moves.
       enterOnlyByMoving: true,
     },
   ],
@@ -13245,7 +13233,7 @@ const SPELL_ZONES = new Map([
       ],
       rounds: ROUNDS_PER_MINUTE,
       triggers: ["enter", "turn-end"],
-      // Slippery too (0.302.0, Capability API 1.671): the Slippers of Spider Climbing climb nowhere on it.
+      // Slippery too (Capability API 1.671): the Slippers of Spider Climbing climb nowhere on it.
       terrain: { ...DIFFICULT, slippery: true },
     },
   ],
@@ -13317,13 +13305,13 @@ const SPELL_ZONES = new Map([
       atCast: false,
       anchor: "caster",
       terrain: { halvesSpeed: true },
-      // Only a creature that moves in "enters" it (0.374.0, 1.764), not one it comes onto as its caster carries it.
+      // Only a creature that moves in "enters" it (1.764), not one it comes onto as its caster carries it.
       enterOnlyByMoving: true,
       around: { area: { shape: "burst", size: 15 }, range: 0, friendlyFire: false },
     },
   ],
   [
-    // Earthquake (0.297.0): difficult ground, a concentration save for whoever is caught concentrating, and
+    // Earthquake: difficult ground, a concentration save for whoever is caught concentrating, and
     // "When you cast this spell and at the end of each turn you spend concentrating on it, each creature on
     // the ground in the area must make a dexterity saving throw. On a failed save, the creature is knocked
     // prone." Its 5d6 is a collapsing structure's, a GM's call, as are the fissures. Each creature's save
@@ -13607,7 +13595,7 @@ const SPELL_CURES = new Map([
       revives: { withinRounds: ROUNDS_PER_MINUTE, health: { flat: 1 } },
     },
   ],
-  // Raise Dead and Resurrection (0.345.0): "Coming back from the dead is an ordeal. The target takes a -4 penalty
+  // Raise Dead and Resurrection: "Coming back from the dead is an ordeal. The target takes a -4 penalty
   // to all attack rolls, saving throws, and ability checks. Every time the target finishes a long rest, the
   // penalty is reduced by 1 until it disappears." Four levels of the sheet's `returned_from_death` track, each
   // -1, one off at every long rest.
@@ -13696,7 +13684,7 @@ const SPELL_WALLS = new Map([
         "When a creature enters the wall's area for the first time on a turn or starts its turn there",
       ],
       area: { shape: "wall", size: 100, width: 5, ring: 60 },
-      // "The wall provides three-quarters cover" (0.263.0, 1.555).
+      // "The wall provides three-quarters cover" (1.555).
       zone: {
         rounds: 10 * ROUNDS_PER_MINUTE,
         triggers: ["enter", "turn-start"],
@@ -13737,7 +13725,7 @@ const SPELL_WALLS = new Map([
     // other": laid here as one straight run of 100 feet.
     "srd_wall-of-stone",
     {
-      // "The wall is 6 inches thick" (0.369.0, 1.759), which X-ray Vision sees through; the thinner 3-inch panels
+      // "The wall is 6 inches thick" (1.759), which X-ray Vision sees through; the thinner 3-inch panels
       // stay the GM's.
       printed: [
         "composed of ten 10-foot-by-10-foot panels",
@@ -13755,7 +13743,7 @@ const SPELL_WALLS = new Map([
     },
   ],
   [
-    // Forcecage (0.281.0): "An immobile, invisible, cube-shaped prison ... A prison in the shape of a cage
+    // Forcecage: "An immobile, invisible, cube-shaped prison ... A prison in the shape of a cage
     // can be up to 20 feet on a side ... any creature that is completely inside the cage's area is trapped.
     // Creatures only partially within the area, or those too large to fit inside the area, are pushed away
     // ... A creature inside the cage can't leave it by nonmagical means." Laid as a 20-foot ring of bars,
@@ -13769,7 +13757,7 @@ const SPELL_WALLS = new Map([
       ],
       // "If the creature tries to use teleportation or interplanar travel to leave the cage, it must first
       // make a charisma saving throw. On a success, the creature can use that magic to exit the cage. On a
-      // failure, the creature can't exit the cage and wastes the use of the spell or effect" (0.284.0, 1.603),
+      // failure, the creature can't exit the cage and wastes the use of the spell or effect" (1.603),
       // and always a cage or a box, never a wall (1.602).
       area: { shape: "wall", size: 80, ring: 20, ringOnly: true },
       zone: {
@@ -13786,7 +13774,7 @@ const SPELL_WALLS = new Map([
     {
       printed: ["ten 10-foot-by-10-foot panels", "Nothing can physically pass through the wall"],
       area: { shape: "wall", size: 100 },
-      // Nor shot or spell across it (0.309.0, 1.602 and 1.659).
+      // Nor shot or spell across it (1.602 and 1.659).
       zone: { rounds: 10 * ROUNDS_PER_MINUTE, triggers: [], atCast: false, blocks: ["move", "ranged", "spells"] },
     },
   ],
@@ -13835,9 +13823,9 @@ const SPELL_WALLS = new Map([
   ],
   [
     // "Small or smaller flying creatures or objects can't pass through the wall ... Creatures in gaseous
-    // form can't pass through it" (0.263.0, 1.555). "Arrows, bolts, and other ordinary projectiles
+    // form can't pass through it" (1.555). "Arrows, bolts, and other ordinary projectiles
     // launched at targets behind the wall are deflected upward and automatically miss. (Boulders hurled
-    // by giants or siege engines, and similar projectiles, are unaffected.)" (0.266.0, 1.581): a giant's Rock.
+    // by giants or siege engines, and similar projectiles, are unaffected.)" (1.581): a giant's Rock.
     "srd_wind-wall",
     {
       printed: [
@@ -14026,7 +14014,7 @@ const OBSCURING_ROUNDS = new Map([
 // Several boxes placed at once, each touching another (1.178): Fire Storm's "up to ten 10-foot
 // cubes, which you can arrange as you wish".
 const SPELL_BOX_COPIES = new Map([["srd_fire-storm", { printed: "up to ten 10-foot cubes", size: 10, copies: 10 }]]);
-// Bursts set down at several points at once, anywhere within the spell's range (0.250.0): Meteor
+// Bursts set down at several points at once, anywhere within the spell's range: Meteor
 // Swarm's "four different points you can see within range", each a 40-foot sphere, "A creature in the
 // area of more than one fiery burst is affected only once". Any two points within its mile lie at most
 // two miles apart, past the Engine's 10000-foot spread, which no board reaches. Its four bursts catch
@@ -14102,7 +14090,7 @@ function withSight(pk, fields, mechanics) {
 // spells of 5th level or lower cast from outside it. Both leave only the area, aimed at a point:
 // Globe's is the caster's own spot and holds whoever stands with them.
 const SPELL_INSIDE = new Map([
-  // Reverse Gravity (0.264.0, 1.566): "a 50-foot-radius, 100-foot high cylinder ... All creatures and
+  // Reverse Gravity (1.566): "a 50-foot-radius, 100-foot high cylinder ... All creatures and
   // objects that aren't somehow anchored to the ground in the area fall upward and reach the top of the
   // area ... A creature can make a dexterity saving throw to grab onto a fixed object it can reach, thus
   // avoiding the fall ... At the end of the duration, affected objects and creatures fall back down."
@@ -14115,7 +14103,7 @@ const SPELL_INSIDE = new Map([
         "At the end of the duration, affected objects and creatures fall back down",
       ],
       rounds: ROUNDS_PER_MINUTE,
-      // Thrown as it is cast, so a creature that grabs on is never lifted (0.266.0, 1.579).
+      // Thrown as it is cast, so a creature that grabs on is never lifted (1.579).
       zone: {
         inside: { conditions: ["reverse_gravity"], save: { save: "dex_save", ignoresUntilLeaves: true, onCast: true } },
       },
@@ -14175,7 +14163,7 @@ const SPELL_INSIDE = new Map([
       targets: "any",
     },
   ],
-  // Antimagic Field (0.256.0, 1.521): around its caster for an hour, moving with them. What magic does
+  // Antimagic Field (1.521): around its caster for an hour, moving with them. What magic does
   // there is suppressed (conditions from spells, magical items), nothing is cast from inside, no spell
   // reaches in, and the antimagic-susceptible are incapacitated inside.
   [
@@ -14190,7 +14178,7 @@ const SPELL_INSIDE = new Map([
       rounds: ROUNDS_PER_HOUR,
       zone: {
         anchor: "caster",
-        // "Creatures that are summoned or created by magic temporarily wink out" (0.258.0, 1.533).
+        // "Creatures that are summoned or created by magic temporarily wink out" (1.533).
         suppresses: { catalogs: [SPELL_CATALOG], tags: ["magical"], setsAsideCalled: true },
         forbids: { casts: [SPELL_CATALOG] },
         wards: { catalogs: [SPELL_CATALOG], maxLevel: 9 },
@@ -14358,7 +14346,7 @@ const HELD_FLAME_ACTIONS = new Map([
       },
     ],
   ],
-  // Wind Walk's revert (0.284.0, 1.601): "The only actions a creature can take in this form are the Dash
+  // Wind Walk's revert (1.601): "The only actions a creature can take in this form are the Dash
   // action or to revert to its normal form. Reverting takes 1 minute, during which time a creature is
   // incapacitated and can't move." Offered by the cloud form itself, to whoever holds it.
   [
@@ -14376,7 +14364,7 @@ const HELD_FLAME_ACTIONS = new Map([
         },
       },
       // "Until the spell ends, a creature can revert to cloud form, which also requires the 1-minute
-      // transformation" (0.288.0, 1.616): for what is left of the 8 hours.
+      // transformation" (1.616): for what is left of the 8 hours.
       {
         id: "recloud",
         label: "Back to Cloud Form",
@@ -14392,7 +14380,7 @@ const HELD_FLAME_ACTIONS = new Map([
       },
     ],
   ],
-  // Magic Jar's two ways out of the container (0.366.0), offered by the container itself and only while its
+  // Magic Jar's two ways out of the container, offered by the container itself and only while its
   // caster possesses nobody (1.715). "You can attempt to possess any humanoid within 100 feet of
   // you that you can see (creatures warded by a protection from evil and good or magic circle spell
   // can't be possessed). The target must make a charisma saving throw. On a failure, your soul moves into the
@@ -14483,7 +14471,7 @@ const HELD_FLAME_ACTIONS = new Map([
       },
     ],
   ],
-  // Mislead and Project Image (0.296.0): its caster's bonus action to look through the double they called.
+  // Mislead and Project Image: its caster's bonus action to look through the double they called.
   [
     "mislead",
     [
@@ -14690,12 +14678,13 @@ const SPELL_HEALTH_TIERS = new Map([
 // triggered": the longest a zone stands, set off by whoever but its caster walks onto it. Its touch range
 // is 5 feet. The choice of type is one entry per type, as Protection from Energy's.
 const SPELL_GLYPHS = new Map([
-  // Forbiddance (0.363.0): "protects up to 40,000 square feet of floor space ... the spell damages types of creatures
+  // Forbiddance: "protects up to 40,000 square feet of floor space ... the spell damages types of creatures
   // that you choose when you cast it. Choose one or more of the following: celestials, elementals, fey, fiends, and
   // undead. When a chosen creature enters the spell's area for the first time on a turn or starts its turn there,
   // the creature takes 5d10 radiant or necrotic damage". A ward set before the fight, a 200-foot square around its
   // caster for the day, burning all five kinds in radiant; "A creature that speaks the password as it enters the area
-  // takes no damage", which its caster's side knows. The kinds, radiant or necrotic and the bar on teleporting in, 0.367.0.
+  // takes no damage", which its caster's side knows. The kinds, radiant or necrotic and the bar on teleporting
+  // in are read too.
   [
     "srd_forbiddance",
     {
@@ -14917,11 +14906,11 @@ const WARD_CANT_GIVE = [
   "antipathy_frightened",
   "fear_fleeing",
   "fear_cone_fleeing",
-  // "or possessed" (0.307.0, twelve since Capability API 1.697).
+  // "or possessed" (twelve since Capability API 1.697).
   "possessed",
 ];
 const SPELL_WARDS = new Map([
-  // Antilife Shell (0.274.0, 1.452): "A shimmering barrier extends out from you in a 10-foot radius and moves
+  // Antilife Shell (1.452): "A shimmering barrier extends out from you in a 10-foot radius and moves
   // with you ... hedging out creatures other than undead and constructs".
   [
     "srd_antilife-shell",
@@ -14939,7 +14928,7 @@ const SPELL_WARDS = new Map([
         atCast: false,
         anchor: "caster",
         // "prevents an affected creature from passing or reaching through ... If you move so that an affected
-        // creature is forced to pass through the barrier, the spell ends" (0.279.0, 1.595).
+        // creature is forced to pass through the barrier, the spell ends" (1.595).
         keepsOut: {
           is: { types: CREATURE_TYPES.filter((type) => type !== "undead" && type !== "construct") },
           reach: true,
@@ -15517,7 +15506,7 @@ function spellMechanics(pk, fields, options, healing, rider) {
     autoHit: rider?.autoHit,
     save: rider?.save ?? spellSave(pk, fields),
     applies: rider?.applies,
-    // Warding Bond's link on its caster (1.307, 0.415.0).
+    // Warding Bond's link on its caster (1.307).
     appliesSelf: rider?.appliesSelf,
     // Dispel Magic's ending of spells (1.424).
     endsSpells: rider?.endsSpells,
@@ -15673,7 +15662,7 @@ const PALADIN_SPELLS = [
 ];
 
 // The fixture tags a spell with every class that may cast it through any subclass of the Player's
-// Handbook, which SRD 5.1's class spell lists do not (0.378.0). Its cleric takes the Knowledge, Light,
+// Handbook, which SRD 5.1's class spell lists do not. Its cleric takes the Knowledge, Light,
 // Nature, Tempest, Trickery and War domain spells; its warlock the Archfey's and the Great Old One's
 // expanded spells (the Fiend's, the SRD's own patron, stay); its druid every Circle of the Land spell,
 // which the Circle Spells feature grants instead. Each name must still be tagged so, or the fixture changed.
@@ -15887,7 +15876,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
       // zone (1.462: Glyph of Warding's hour, Hallow's day) or anything else (1.465: Heroes' Feast,
       // Antipathy/Sympathy, Prayer of Healing).
       if (LONG_CASTS.has(fields.casting_time)) mechanics.beforeFight = true;
-      // The last word on a few spells (0.430.0), over what the readers above made of them.
+      // The last word on a few spells, over what the readers above made of them.
       Object.assign(mechanics, SPELL_LAST_WORDS.get(pk) ?? {});
       assertSpellLands(pk, fields, mechanics);
       countSpellDistances(pk, fields, mechanics, report);
@@ -15919,7 +15908,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
               concentration: fields.concentration,
               // Picking a spell puts it on the sheet, not into today's
               // preparations, so the player still chooses what is prepared.
-              // A cantrip is always ready (0.438.0), so the GM's sheet summary,
+              // A cantrip is always ready, so the GM's sheet summary,
               // which lists only prepared spells, shows it.
               prepared: fields.level === 0,
               notes: spellNotes(fields),
@@ -16122,7 +16111,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         // horse, spider, or weasel" (1.479): called beside its caster, rolling its own initiative, with
         // the familiar's own condition on it. "It is a celestial, fey, or fiend (your choice) instead of
         // a beast" (1.487): picked as it is cast. Pact of the Chain's copy calls its four special forms,
-        // which keep their own types, and since 0.425.0 the spell's fifteen as well, so one row calls any. The
+        // which keep their own types, and the spell's fifteen as well, so one row calls any. The
         // caster holds the bond (1.487), and with the pact the bond that lends the familiar an attack
         // (1.488).
         const printed = oneLine(plainText(spells.find((spell) => spell.pk === "srd_find-familiar")?.fields.desc ?? ""));
@@ -16154,7 +16143,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         chain.label = `${entry.label} (Pact of the Chain)`;
         chain.rows[0].values.name = chain.label;
         chain.filters = { ...chain.filters, classes: [], class_ids: [], kind: "special function" };
-        // Since 0.425.0 the pact's copy calls every form, the spell's fifteen and the pact's four, so a
+        // The pact's copy calls every form, the spell's fifteen and the pact's four, so a
         // warlock holds one Find Familiar row; any form may be called as a celestial, fey or fiend.
         chain.mechanics = calling([FAMILIAR_FORMS, FAMILIAR_CHAIN_FORMS], true);
         return [entry, chain, ...heldFlameEntries(entry)];
@@ -16273,7 +16262,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         return [entry, ...heldFlameEntries(entry)];
       }
       if (entry.id === "forcecage") {
-        // The box (0.284.0, 1.602): "A prison in the shape of a box can be up to 10 feet on a side, creating a
+        // The box (1.602): "A prison in the shape of a box can be up to 10 feet on a side, creating a
         // solid barrier that prevents any matter from passing through it and blocking any spells cast into or
         // out from the area." A 10-foot ring, nothing walking or casting across it.
         const box =
@@ -16327,10 +16316,10 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         const printed = "duplicate any other spell of 8th level or lower";
         if (!desc.includes(printed)) fail(`srd_wish no longer says "${printed}"`);
         entry.mechanics.duplicates = { catalog: "spells", upTo: 8 };
-        // Its other uses (0.368.0), each an entry of its own as Protection from Energy's types are, and each
+        // Its other uses, each an entry of its own as Protection from Energy's types are, and each
         // putting its stress on its caster: "regain all hit points, and you end all effects on them described in
         // the greater restoration spell" (1.757) and "resistance to a damage type you choose", for good, and
-        // (0.369.0) "immunity to a single spell or other magical effect for 8 hours", the one picked as it is cast
+        // "immunity to a single spell or other magical effect for 8 hours", the one picked as it is cast
         // (1.758). The object, the reroll and the rest are the Game Master's (its rules reference).
         for (const says of [
           "You allow up to twenty creatures that you can see to regain all hit points, and you end all effects on them described in the greater restoration spell.",
@@ -16390,7 +16379,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         ];
       }
       if (entry.id === "creation") {
-        // Made into its caster's hand (0.369.0), so no box of the fight is aimed at; the cube is its size.
+        // Made into its caster's hand, so no box of the fight is aimed at; the cube is its size.
         delete entry.mechanics.area;
         return [entry];
       }
@@ -16460,7 +16449,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         held.summary = trimToSentence(`Held choice. ${entry.summary}`, SUMMARY_MAX);
         return [entry, held, ...heldFlameEntries(entry)];
       }
-      // Conjure Animals and Conjure Woodland Beings (0.193.0): called to the caster's side for the
+      // Conjure Animals and Conjure Woodland Beings: called to the caster's side for the
       // hour of its concentration.
       if (SPELL_CALLS.has(entry.id)) {
         const call = SPELL_CALLS.get(entry.id);
@@ -16479,7 +16468,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         };
         return [entry];
       }
-      // The spells called by hand (0.260.0).
+      // The spells called by hand.
       if (SPELL_CALLS_BY_HAND.has(entry.id)) {
         const call = SPELL_CALLS_BY_HAND.get(entry.id);
         const source = spells.find((spell) => spell.pk === `srd_${entry.id}`)?.fields;
@@ -16494,10 +16483,10 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
           calls: call.calls(),
         };
         for (const key of call.drops ?? []) delete entry.mechanics[key];
-        // Mislead's look through its double (0.296.0).
+        // Mislead's look through its double.
         return [entry, ...heldFlameEntries(entry)];
       }
-      // Teleport, Word of Recall and Plane Shift (0.191.0): the caster and willing companions go, by
+      // Teleport, Word of Recall and Plane Shift: the caster and willing companions go, by
       // teleport (1.276), out of the fight (`leaves`, 1.279) or, for Teleport, anywhere on the board.
       // Teleport's familiarity table is the GM's roll, and its "3d10 force damage" is that table's.
       if (entry.id === "teleport" || entry.id === "word-of-recall" || entry.id === "plane-shift") {
@@ -16571,16 +16560,16 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
       // Shapechange: "any creature with a challenge rating equal to your level or lower. The creature
       // can't be a construct or an undead". A willing target, and the unwilling one, who saves, a
       // choice beside it, as Levitate's.
-      // Animal Shapes (0.297.0): "Choose any number of willing creatures that you can see within range. You
+      // Animal Shapes: "Choose any number of willing creatures that you can see within range. You
       // transform each target into the form of a Large or smaller beast with a challenge rating of 4 or
       // lower", for 24 hours (up to 20 of them, the most an entry names). "On subsequent turns, you can use
       // your action to transform affected creatures into new forms" is casting it again.
-      // Phantasmal Killer and Weird (0.298.0): "At the start of each of the target's turns before the spell ends,
+      // Phantasmal Killer and Weird: "At the start of each of the target's turns before the spell ends,
       // the target must succeed on a wisdom saving throw or take 4d10 psychic damage. On a successful save, the
       // spell ends" (Weird: "for that creature"), and Phantasmal Killer's "the damage increases by 1d10 for
       // each slot level above 4th". The harm's save drops all its dice at once (`drops`), ending it and the
       // fear with it (`endsWith`).
-      // Sequester (0.299.0): "a willing creature ... When you cast the spell and touch the target", until
+      // Sequester: "a willing creature ... When you cast the spell and touch the target", until
       // dispelled or damaged. Its own end condition ("when the tarrasque awakens") and scrying are the GM's.
       if (entry.id === "sequester") {
         const printed = oneLine(plainText(spells.find((spell) => spell.pk === "srd_sequester")?.fields.desc ?? ""));
@@ -16658,9 +16647,9 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         };
         return [entry];
       }
-      // Tongues (0.300.0, Capability API 1.648): "This spell grants the creature you touch the ability to
+      // Tongues (Capability API 1.648): "This spell grants the creature you touch the ability to
       // understand any spoken language it hears", for an hour.
-      // Comprehend Languages (0.337.0, `languages: "understands"`, 1.734): "you understand the literal meaning of any
+      // Comprehend Languages (`languages: "understands"`, 1.734): "you understand the literal meaning of any
       // spoken language that you hear", for an hour, without being understood.
       if (entry.id === "comprehend-languages") {
         const printed = oneLine(
@@ -16702,7 +16691,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         };
         return [entry];
       }
-      // Alter Self (0.297.0): "choose one of the following options", for an hour on its caster: Aquatic
+      // Alter Self: "choose one of the following options", for an hour on its caster: Aquatic
       // Adaptation's swimming (its breathing beside it) or Natural Weapons' magic unarmed strikes. Change
       // Appearance changes no statistics.
       if (entry.id === "alter-self") {
@@ -16778,7 +16767,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         }
         const beast = entry.id === "polymorph";
         const forms = {
-          // A swarm is many beasts, not "a beast" (0.444.0).
+          // A swarm is many beasts, not "a beast".
           from: beast
             ? { catalog: CREATURE_CATALOG, filters: { type: "Beast" }, notFilters: { swarm: ["Swarm"] } }
             : { catalog: CREATURE_CATALOG, notFilters: { origin: ["Spell, item or ability"] } },
@@ -16815,7 +16804,7 @@ function buildSpellEntries(spells, castingOptions, classNames, report) {
         // "the creature into an object", which an unwilling one saves against, and "the object into a
         // creature": "any kind of creature, as long as the creature's size is no larger than the object's size
         // and the creature's challenge rating is 9 or lower. The creature is friendly to you and your
-        // companions. It acts on each of your turns. You decide what action it takes and how it moves" (0.296.0).
+        // companions. It acts on each of your turns. You decide what action it takes and how it moves".
         for (const one of [
           "Creature into Object. If you turn a creature into an object",
           "the creature's challenge rating is 9 or lower",
@@ -17134,7 +17123,7 @@ const FEATURE_MECHANICS = [
       },
     },
   },
-  // Second-Story Work: "climbing no longer costs you extra movement" (1.395), and since 0.252.0 its longer
+  // Second-Story Work: "climbing no longer costs you extra movement" (1.395), and its longer
   // running jump (1.499).
   // Remarkable Athlete's longer running long jump (1.499): its half proficiency on checks is the Defenses
   // row's remarkable_athlete column.
@@ -17161,7 +17150,7 @@ const FEATURE_MECHANICS = [
   },
   // Empty Body: "you can use your action to spend 4 ki points to become invisible for 1 minute. During
   // that time, you also have resistance to all damage but force damage" (1.245: 4 of the Ki row's uses
-  // at once). Astral Projection's 8 ki is its own pick below (0.296.0).
+  // at once). Astral Projection's 8 ki is its own pick below.
   {
     feature: "srd_monk_empty-body",
     name: "Empty Body",
@@ -17171,7 +17160,7 @@ const FEATURE_MECHANICS = [
       targets: "self",
       usesOf: "Ki",
       usesSpent: 4,
-      // Invisible for the minute too (0.431.0), ending with it.
+      // Invisible for the minute too, ending with it.
       applies: [
         { condition: "empty_body", duration: { rounds: 10 } },
         { condition: "invisible", duration: { rounds: 10 }, endsWith: "empty_body" },
@@ -17282,7 +17271,7 @@ const FEATURE_MECHANICS = [
       kind: "buff",
       targets: "self",
       budget: BUDGET_REACTION,
-      // "hit by a ranged weapon attack" (0.431.0): not a ranged spell attack.
+      // "hit by a ranged weapon attack": not a ranged spell attack.
       reaction: { on: "hit", blow: "ranged", weapon: true },
       applies: [{ condition: "deflecting_missiles", duration: { rounds: 1 }, endsAfter: "attacked" }],
     },
@@ -17455,7 +17444,7 @@ const FEATURE_MECHANICS = [
     // SRD 5.1: "When you hit a creature with an unarmed strike, you can spend 3 ki points to start
     // these imperceptible vibrations, which last for a number of days equal to your monk level."
     // Capability API 1.245: asked on an unarmed strike's hit, spending 3 of the Ki row's uses at
-    // once. Since 0.302.0 (1.663) they last the monk's level in days, counted down on the sheet.
+    // once. They last the monk's level in days (1.663), counted down on the sheet.
     printed:
       "When you hit a creature with an unarmed strike, you can spend 3 ki points to start these imperceptible vibrations",
     get mechanics() {
@@ -17626,7 +17615,7 @@ const FEATURE_MECHANICS = [
       kind: "buff",
       targets: "self",
       budget: BUDGET_REACTION,
-      // "an attacker that you can see" (0.431.0).
+      // "an attacker that you can see".
       reaction: { on: "hit", seesSource: true },
       applies: [{ condition: "dodging", duration: { rounds: 1 }, endsAfter: "attacked" }],
     },
@@ -17892,7 +17881,7 @@ const ordinal = (level) =>
  *  and 10th), each a choice of two skills to double: "choose two of your skill proficiencies", so only
  *  skills the sheet is already proficient in are offered (Capability API 1.105). A rogue's may double
  *  thieves' tools instead of one ("or one of your skill proficiencies and your proficiency with
- *  thieves' tools"), the sheet's Thieves' tools skill since 0.402.0; a bard's names the skills only. */
+ *  thieves' tools"), the sheet's Thieves' tools skill; a bard's names the skills only. */
 function expertiseEntries(entry, pk, featureLevels) {
   const levels = (featureLevels.get(pk) ?? []).map((item) => item.level).sort((a, b) => a - b);
   if (levels.length !== 2) fail(`${pk} (Expertise) is on its class table at ${levels.length} levels, not 2`);
@@ -17947,7 +17936,7 @@ function asiEntries(entry, pk, fields, featureLevels) {
         // "As normal, you can't increase an ability score above 20 using this feature" (1.96).
         grants: { abilities: { choose: [{ count: 2, amount: 1, repeat: true, upTo: 20 }] } },
         exclusive,
-        // Taken with the class's other features until a feat replaces it (0.381.0, Capability API 1.772).
+        // Taken with the class's other features until a feat replaces it (Capability API 1.772).
         exclusiveDefault: true,
         rows: [{ ...entry.rows[0], values: { ...entry.rows[0].values, name: label } }],
       },
@@ -18088,7 +18077,7 @@ function buildMetamagic(features) {
   });
 }
 
-// ── Eldritch invocations and the Pact Boon (0.165.0) ──
+// ── Eldritch invocations and the Pact Boon ──
 // SRD 5.1, Warlock: the Eldritch Invocation List ("### Agonizing Blast" and its rule) and the Pact Boon
 // ("### Pact of the Chain"), each an entry of a catalog of its own that the guided builder's Pact Boon
 // and Eldritch Invocations steps pick from, as many as the Invocations Known column gives. A pick goes
@@ -18431,11 +18420,11 @@ function buildPactBoons(features, spells) {
       // "You learn the find familiar spell": its own copy, which calls the spell's fifteen forms and the
       // four special ones (1.479).
       // Each row stands for its spell in a fight (1.493), the pact's own entry having no mechanics.
-      // Since 0.425.0 only the pact's own copy, which calls the spell's forms too: two rows had the
+      // Only the pact's own copy, which calls the spell's forms too: two rows would have the
       // Game Master pick the narrower one.
       for (const name of ["find familiar pact of the chain"]) {
         const spell = invocationSpell(spells, name);
-        // Prepared (0.421.0): the pact's spell is always known, and the fight's setup reads only prepared rows.
+        // Prepared: the pact's spell is always known, and the fight's setup reads only prepared rows.
         const row = structuredClone(spell.rows[0]);
         row.values.prepared = true;
         rows.push({ ...row, standsFor: `${SPELL_CATALOG}/${spell.id}` });
@@ -18527,7 +18516,7 @@ const UNARMED_STRIKE_ROW = {
 // What a monk weapon is by its tags, beside the shortsword (1.244): a magic dagger counts too.
 const MONK_WEAPON_ITEMS = { tags: ["simple", "melee"], notTags: ["two_handed", "heavy"] };
 const MONK_WIELDING = { only: { names: ["Shortsword"], ...MONK_WEAPON_ITEMS } };
-// Class features the fixture's class tables leave off, by the level their own text gives (0.419.0).
+// Class features the fixture's class tables leave off, by the level their own text gives.
 const FEATURE_LEVEL_FROM_TEXT = new Map([["srd_druid_timeless-body", 18]]);
 const MONK_WEAPONS = [
   "Shortsword",
@@ -18565,7 +18554,7 @@ function buildFeatureEntries(features, classes, featureLevels) {
       const owner = classes.get(fields.parent) ?? fail(`Feature "${fields.name}" names ${fields.parent}`);
       const base = owner.subclass_of ? classes.get(owner.subclass_of) : owner;
       if (!base) fail(`Feature "${fields.name}" names a subclass of ${owner.subclass_of}`);
-      // The Druid table leaves Timeless Body off (0.419.0): "Starting at 18th level", as its own text says,
+      // The Druid table leaves Timeless Body off: "Starting at 18th level", as its own text says,
       // or the builder's Class features step offers it from 1st level.
       const printedAt = (
         FEATURE_LEVEL_FROM_TEXT.has(pk)
@@ -18603,7 +18592,7 @@ function buildFeatureEntries(features, classes, featureLevels) {
             // long rest. You gain resistance to that damage type until you choose a different one with
             // this feature. Damage from magical weapons or silver weapons ignores this resistance." Each
             // damage type's choice carries its resistance ("fire except magic_weapon silvered"); the
-            // feature's own row holds none since 0.428.0.
+            // feature's own row holds none.
             // SRD 5.1, Draconic Resilience: "your hit point maximum increases by 1 and increases
             // by 1 again whenever you gain a level in this class." Never use total character level.
             ...(pk === "srd_draconic-bloodline_draconic-resilience" ? { hp_per_sorcerer: 1 } : {}),
@@ -18747,7 +18736,7 @@ function buildFeatureEntries(features, classes, featureLevels) {
           kind: "utility",
           attackRows: [
             {
-              // Every monk weapon's attack row by name, as the bonus strike reads them (0.419.0): a
+              // Every monk weapon's attack row by name, as the bonus strike reads them: a
               // Quarterstaff row added from the weapons catalog swings with Dexterity too.
               names,
               items: MONK_WEAPON_ITEMS,
@@ -18913,13 +18902,13 @@ function buildFeatureEntries(features, classes, featureLevels) {
         breaker.label = "Hunter's Prey: Horde Breaker";
         breaker.rows[0].values.name = breaker.label;
         breaker.mechanics = { kind: "utility", keepsOn: ["horde_breaker"] };
-        // The parent is taken as it is (0.405.0), as Circle Spells are; only the three options share a group.
+        // The parent is taken as it is, as Circle Spells are; only the three options share a group.
         slayer.exclusive = killer.exclusive = breaker.exclusive = "hunter_hunters_prey";
         return [entry, slayer, killer, breaker];
       }
       if (pk === "srd_the-fiend_fiendish-resilience") {
-        // "you can choose one damage type when you finish a short or long rest" (0.400.0): one choice for each
-        // type, each with its resistance already typed. The feature itself is taken as it is (0.428.0), as
+        // "you can choose one damage type when you finish a short or long rest": one choice for each
+        // type, each with its resistance already typed. The feature itself is taken as it is, as
         // Hunter's Prey is; only the types share a group.
         const printed = "you can choose one damage type when you finish a short or long rest";
         if (!oneLine(plainText(fields.desc)).includes(printed)) fail(`${pk} no longer says "${printed}"`);
@@ -19177,7 +19166,7 @@ function buildFeatureEntries(features, classes, featureLevels) {
           ],
         };
         if (cleric) return [entry, turn];
-        // Sacred Weapon (0.250.0): "As an action, you can imbue one weapon that you are holding with
+        // Sacred Weapon: "As an action, you can imbue one weapon that you are holding with
         // positive energy, using your Channel Divinity. For 1 minute ...".
         const sacredPrinted =
           "As an action, you can imbue one weapon that you are holding with positive energy, using your Channel Divinity";
@@ -19209,7 +19198,7 @@ function buildFeatureEntries(features, classes, featureLevels) {
         return [entry, turn, sacred];
       }
       if (pk === "srd_life-domain_channel-divinity-preserve-life") {
-        // Preserve Life (0.264.0, 1.563): "evoke healing energy that can restore a number of hit points equal
+        // Preserve Life (1.563): "evoke healing energy that can restore a number of hit points equal
         // to five times your cleric level. Choose any creatures within 30 feet of you, and divide those hit
         // points among them. This feature can restore a creature to no more than half of its hit point
         // maximum. You can't use this feature on an undead or a construct."
@@ -19365,8 +19354,8 @@ function buildFeatureEntries(features, classes, featureLevels) {
             applies: [{ condition: "open_hand_shaken", duration: { rounds: 1, of: "source" } }],
           },
         );
-        // Named for its effect beside the other two picks, so the Flurry's offer reads as three choices
-        // (0.419.0); the id stays, and a saved row is renamed by the sheet's layout-6 hop.
+        // Named for its effect beside the other two picks, so the Flurry's offer reads as three choices;
+        // the id stays, and a saved row is renamed by the sheet's layout-6 hop.
         entry.label = "Open Hand Technique: Knock Prone";
         entry.rows = entry.rows.map((row) =>
           row.list === FEATURE_LIST ? { ...row, values: { ...row.values, name: entry.label } } : row,
@@ -19477,7 +19466,7 @@ function buildFeatureEntries(features, classes, featureLevels) {
         };
         return [entry, thrown];
       }
-      // Empty Body (0.296.0): "you can spend 8 ki points to cast the astral projection spell, without
+      // Empty Body: "you can spend 8 ki points to cast the astral projection spell, without
       // needing material components. When you do so, you can't take any other creatures with you." Its own
       // pick beside the invisibility, spending eight of the Ki row's uses (1.245).
       if (pk === "srd_monk_empty-body") {
@@ -19666,7 +19655,7 @@ function draconicAncestry(text) {
   return `${rows.map(([dragon, type, breath]) => `${dragon}: ${type.toLowerCase()}, ${breath}`).join("; ")}.`;
 }
 // What a trait gives that belongs on the proficiencies list: weapons. The dwarf's artisan's tools are left
-// to the tool chosen, which writes its own row (0.429.0).
+// to the tool chosen, which writes its own row.
 const RACE_PROFICIENCY_PATTERNS = [[/^You have proficiency with the ([^.]+)\.$/u, (match) => `Weapons: ${match[1]}`]];
 // Names a sheet's Race text may give a race or subrace by, beyond the SRD's own.
 const RACE_NAME_VARIANTS = new Map([
@@ -20133,7 +20122,7 @@ function buildRaceEntries(species, traits) {
       return {
         id: entryId(pk),
         label: fields.name,
-        // Its traits first (0.397.0), then what to do, so a long description cut at the summary's
+        // Its traits first, then what to do, so a long description cut at the summary's
         // length never takes either away.
         summary: trimToSentence(
           `${raceTraitLine(grants, rows)} ${parent ? `A subrace of the ${parent}: its traits add to the ${parent}'s.` : "Pick a subrace too where the race has one."} The guided builder adds its ability score increases; in All fields, add them to your scores yourself. ${oneLine(fields.desc)}`,
@@ -20155,7 +20144,7 @@ function buildRaceEntries(species, traits) {
     .sort(byId);
 }
 
-// The trait names a race's Info lists after its numbers (0.397.0): every one its rows name, but the
+// The trait names a race's Info lists after its numbers: every one its rows name, but the
 // ones the line already says in numbers and the plain bookkeeping ones.
 const RACE_LINE_SKIPS = new Set([
   "Speed",
@@ -20168,7 +20157,7 @@ const RACE_LINE_SKIPS = new Set([
 ]);
 const RACE_SIZES = Object.freeze({ 2: "Small", 3: "Medium" });
 
-/** A race's traits in one line for the builder's Info, before any how-to (UI review 2026-10-22):
+/** A race's traits in one line for the builder's Info, before any how-to (UI review):
  *  "DEX +2. Medium, speed 30 ft., darkvision 60 ft. Keen Senses, Fey Ancestry, Trance." */
 function raceTraitLine(grants, rows) {
   const parts = [];
@@ -20300,7 +20289,7 @@ function buildWeaponEntries(weapons, propertiesByWeapon, report) {
         id: entryId(pk),
         label: fields.name,
         summary: trimToSentence(summary, SUMMARY_MAX),
-        // The Light property's chip says "Light (weapon)" (0.447.0): a translation is keyed by its English, and
+        // The Light property's chip says "Light (weapon)": a translation is keyed by its English, and
         // "Light" is also the cantrip, so one word could not read right as both.
         filters: { category, properties: properties.map((one) => (one === "Light" ? "Light (weapon)" : one)) },
         rows: [
@@ -20510,7 +20499,7 @@ function printedRange(match, label) {
 const SAVE_DC = /DC\s*(\d{1,3})\s+(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)\s+saving throw/iu;
 const HALF_ON_SUCCESS = /half as much damage on a success/iu;
 // The damage a failed save itself deals, in the save's own sentence: "saving throw, taking 9 (2d8) poison
-// damage on a failed save" or "saving throw or take 2 (1d4) poison damage" (0.296.0).
+// damage on a failed save" or "saving throw or take 2 (1d4) poison damage".
 const VENOM_CLAUSE = /saving throw(?:, taking| or take)\s+\d{1,3}\s*\([^)]*\)\s+[a-z]+\s+damage$/iu;
 const REPEATS_SAVE = /saving throw at the end of (?:each of its turns|its next turn)/iu;
 // "**Fire Breath.** ... **Weakening Breath.** ...": one printed action that is really several,
@@ -20566,7 +20555,7 @@ function sentenceParts(text, max) {
   return parts;
 }
 
-/** A stat block's Spellcasting trait in short words (UI review 2026-10-22), every spell kept: "9th-level
+/** A stat block's Spellcasting trait in short words (UI review), every spell kept: "9th-level
  *  spellcaster. Intelligence: save DC 14, +6 to hit. Wizard spells: Cantrips: fire bolt, light; 1st (4):
  *  ...", in as many pieces of at most a trait's length as it takes, split between spell levels. */
 function spellcastingTraitParts(desc) {
@@ -20717,7 +20706,7 @@ function damageFrom(clause) {
  *  rounds nobody would reach. */
 function appliesDuration(window, full, ability) {
   if (REPEATS_SAVE.test(full)) {
-    // The quasit's Scare and the tarrasque's Frightful Presence (0.296.0): "with disadvantage if the
+    // The quasit's Scare and the tarrasque's Frightful Presence: "with disadvantage if the
     // quasit is within line of sight" (1.268's seenLean).
     const lean =
       /saving throw at the end of each of its turns, with disadvantage if the [a-z]+ is within line of sight/iu.test(
@@ -20730,7 +20719,7 @@ function appliesDuration(window, full, ability) {
   }
   const minutes = DURATION_MINUTES.exec(window);
   if (minutes) return { duration: { rounds: Number(minutes[1]) * ROUNDS_PER_MINUTE } };
-  // A turn's clock (0.309.0): "until the end of the cloaker's next turn" counts on its maker's turns, "until
+  // A turn's clock: "until the end of the cloaker's next turn" counts on its maker's turns, "until
   // the end of the creature's (its) next turn" on the target's own, and "until the start of its next turn"
   // ends as that turn starts.
   const turn = /until the (end|start) of (?:the ([a-z][a-z -]*?)'s|its) next turn/iu.exec(window);
@@ -20907,10 +20896,10 @@ function targetHoldsOf(text, pk, report) {
   }
   if (/kisses a creature charmed by it or a willing creature/u.test(line)) {
     report.targetHolds.push(pk);
-    // The succubus's Charm dominates since 0.400.0 ("The charmed target obeys the fiend's ... commands").
+    // The succubus's Charm dominates ("The charmed target obeys the fiend's ... commands").
     return { fromSelf: ["charmed", "dominated"] };
   }
-  // The elephant's Stomp and its kin (0.296.0): "Melee Weapon Attack: +8 to hit, reach 5 ft., one prone
+  // The elephant's Stomp and its kin: "Melee Weapon Attack: +8 to hit, reach 5 ft., one prone
   // creature."
   if (/\bone prone creature\b/u.test(line)) {
     report.targetHolds.push(pk);
@@ -21071,14 +21060,14 @@ const CREATURE_PUSHES = new Map([
       applies: [{ condition: "prone", duration: "instant" }],
     },
   ],
-  // And what a hit sets alight (0.253.0): the fire elemental's Touch, "If the target is a creature or a
+  // And what a hit sets alight: the fire elemental's Touch, "If the target is a creature or a
   // flammable object, it ignites. Until a creature takes an action to douse the fire, the target takes 5
   // (1d10) fire damage at the start of each of its turns."
   [
     "srd_fire-elemental_touch",
     { printed: "If the target is a creature or a flammable object, it ignites", applies: [ON_FIRE_APPLIED] },
   ],
-  // And pulled (0.303.0, Capability API 1.675): the balor's whip.
+  // And pulled (Capability API 1.675): the balor's whip.
   [
     "srd_balor_whip",
     {
@@ -21087,9 +21076,9 @@ const CREATURE_PUSHES = new Map([
       pull: 25,
     },
   ],
-  // What a spider's poison does to whoever it drops (0.303.0, Capability API 1.677): "the target is stable
+  // What a spider's poison does to whoever it drops (Capability API 1.677): "the target is stable
   // but poisoned for 1 hour, even after regaining hit points, and is paralyzed while poisoned in this way".
-  // And the giant centipede's and the giant wasp's (0.430.0).
+  // And the giant centipede's and the giant wasp's.
   ...[
     "srd_giant-spider_bite",
     "srd_giant-wolf-spider_bite",
@@ -21110,7 +21099,7 @@ const CREATURE_PUSHES = new Map([
       },
     },
   ]),
-  // The swarm of centipedes' (0.430.0), from any of its bites.
+  // The swarm of centipedes', from any of its bites.
   [
     "srd_swarm-of-centipedes_bites",
     {
@@ -21125,7 +21114,7 @@ const CREATURE_PUSHES = new Map([
       },
     },
   ],
-  // The solar's Slaying Longbow (0.303.0, Capability API 1.678): "If the target is a creature that has 190
+  // The solar's Slaying Longbow (Capability API 1.678): "If the target is a creature that has 190
   // hit points or fewer, it must succeed on a DC 15 Constitution saving throw or die."
   [
     "srd_solar_slaying-longbow",
@@ -21137,7 +21126,7 @@ const CREATURE_PUSHES = new Map([
       slaysHealthAtMost: 190,
     },
   ],
-  // And hung on to (0.303.0, Capability API 1.676): the stirge drains, the cloaker and the darkmantle
+  // And hung on to (Capability API 1.676): the stirge drains, the cloaker and the darkmantle
   // smother, blinding only from an attack with advantage. Anybody's action frees the target: the stirge's
   // with no check, the others' with a Strength check.
   [
@@ -21178,7 +21167,7 @@ const CREATURE_PUSHES = new Map([
     },
   ]),
 ]);
-// Creature saves failed badly (0.302.0, Capability API 1.673): what a failure by 5 or more, or a save
+// Creature saves failed badly (Capability API 1.673): what a failure by 5 or more, or a save
 // whose total is 5 or lower, puts on in place of the action's own conditions, each read off the sentence
 // the SRD prints for it. "Unconscious while poisoned in this way", woken by damage or a shake, is asleep
 // ending with the poison; the homunculus's 1d10 minutes are their 5 on average.
@@ -21191,7 +21180,7 @@ const CREATURE_SAVE_MARGINS = new Map([
       adds: [{ condition: "paralyzed" }],
     },
   ]),
-  // The pseudodragon's Sting (0.309.0): "If the saving throw fails by 5 or more, the target falls unconscious for
+  // The pseudodragon's Sting: "If the saving throw fails by 5 or more, the target falls unconscious for
   // the same duration, or until it takes damage or another creature uses an action to shake it awake."
   [
     "srd_pseudodragon_sting",
@@ -21230,7 +21219,7 @@ const CREATURE_SAVE_MARGINS = new Map([
     },
   ],
 ]);
-// Last words on creature actions (0.430.0), read off SRD 5.1 after the block is built: "If the target can see
+// Last words on creature actions, read off SRD 5.1 after the block is built: "If the target can see
 // the mummy" (a gaze needs the target's sight), "against this magic" (magic resistance applies), whom a
 // charm can take ("one humanoid", "one humanoid or beast"), the kraken's "three bolts of lightning", the
 // vampire's bite on "one willing creature" (one it has charmed), and the duergar's Invisibility
@@ -21276,7 +21265,7 @@ function creatureLastWords(pk, built) {
   }
   return built;
 }
-// "Immune to the dragon's Frightful Presence for the next 24 hours" (0.302.0, Capability API 1.674): a
+// "Immune to the dragon's Frightful Presence for the next 24 hours" (Capability API 1.674): a
 // creature spared once it saves, or once the effect ends for it, until a long rest. Every mummy's glare is
 // one source ("immune to the Dreadful Glare of all mummies (but not mummy lords)"); a mummy lord's glare, as an
 // action or a legendary action, is another.
@@ -21302,7 +21291,7 @@ function oncePerTargetOf(action) {
     shared: SHARED_ONCE.get(action.pk),
   });
 }
-// Teleport's table (0.302.0, Capability API 1.670): "Familiarity, Mishap, Similar Area, Off Target, On
+// Teleport's table (Capability API 1.670): "Familiarity, Mishap, Similar Area, Off Target, On
 // Target", each row's chances in a hundred, and "Mishap. ... Each teleporting creature (or the target
 // object) takes 3d10 force damage, and the GM rerolls on the table to see where you wind up". An
 // associated object lands on target as a permanent circle does; a description reads as viewed once.
@@ -21421,7 +21410,7 @@ const CREATURE_RIDER_READS = [
     ["advantage", "ally-adjacent-no-disadvantage"],
     "sneak_attack",
   ],
-  // Surprise Attack (0.261.0, 1.544): "If the bugbear surprises a creature and hits it with an attack during
+  // Surprise Attack (1.544): "If the bugbear surprises a creature and hits it with an attack during
   // the first round of combat, the target takes an extra 7 (2d6) damage from the attack."
   [
     /^Surprise Attack$/u,
@@ -21464,9 +21453,9 @@ function creatureRiders(pk, sources, built) {
 // straight toward a target and then hits it with a gore attack on the same turn, the target takes an
 // extra 9 (2d8) piercing damage. If the target is a creature, it must succeed on a DC 14 Strength saving
 // throw or be pushed up to 10 ft. away and knocked prone." The bonus-action attack Pounce and Trampling
-// Charge allow against the prone target follows the charge since 0.261.0 (`then`, 1.546). The wereboar's
+// Charge allow against the prone target follows the charge (`then`, 1.546). The wereboar's
 // Charge and the weretiger's Pounce ("(Boar or Hybrid Form Only)") ride on the tusks and claw those forms
-// alone use since 0.297.0 (`inShape`, 1.547).
+// alone use (`inShape`, 1.547).
 const CHARGE_TRAITS = /^(Charge|Pounce|Trampling Charge)(?: \((?:\w+ or )?\w+ Form Only\))?$/u;
 const CHARGE_READ =
   /^If the [\w' -]+? moves at least (\d+) (?:ft\.|feet) straight toward a (?:target|creature) and then hits it with (?:(?:a|an) (\w+) attack|its (\w+)) on the same turn, (?:the target takes an extra \d+ \((\d+d\d+)\)(?: (\w+))? damage\.(?: If the target is a creature, it must succeed on a DC (\d+) Strength saving throw or be (?:pushed up to (\d+) (?:ft\.|feet) away and )?knocked prone\.)?|that target must succeed on a DC (\d+) Strength saving throw or be knocked prone\. If the target is prone, the [\w' -]+? can make (?:one|another) (?:(\w+) attack|attack with its (\w+)) against it as a bonus action\.)$/u;
@@ -21479,7 +21468,7 @@ function creatureCharges(pk, sources) {
     const text = oneLine(plainText(trait.fields.desc ?? ""));
     const read = CHARGE_READ.exec(text);
     if (!read) fail(`${trait.pk} prints a ${trait.fields.name} this build cannot read: "${text}"`);
-    // "hits it with its tusks" (the wereboar's, 0.297.0) as "with a tusks attack".
+    // "hits it with its tusks" (the wereboar's) as "with a tusks attack".
     const [, distance, attackA, attackIts, dice, type, difficulty, push, proneDifficulty, follow, followWith] = read;
     const attack = attackA ?? attackIts;
     const prone = difficulty ?? proneDifficulty;
@@ -21492,8 +21481,8 @@ function creatureCharges(pk, sources) {
         ...(prone ? { save: { save: "str_save", difficulty: Number(prone) } } : {}),
         ...(push ? { push: Number(push) } : {}),
         ...(prone ? { applies: [{ condition: "prone", duration: "instant" }] } : {}),
-        // "If the target is prone, the lion can make one bite attack against it as a bonus action" (0.261.0,
-        // 1.546). The warhorse's "another attack with its hooves" is the charging blow again (0.264.0, 1.574).
+        // "If the target is prone, the lion can make one bite attack against it as a bonus action" (1.546).
+        // The warhorse's "another attack with its hooves" is the charging blow again (1.574).
         ...(follow || followWith
           ? { then: { action: (follow ?? followWith).toLowerCase(), budget: BUDGET_BONUS, targetHolds: ["prone"] } }
           : {}),
@@ -21527,7 +21516,7 @@ function creatureAction(action, attackRow, report, magicWeapons = false) {
   }
   const once = result.action ? oncePerTargetOf(action) : undefined;
   if (once) result.action.oncePerTarget = once;
-  // The gorgon's Petrifying Breath and the cockatrice's Bite (0.296.0): "begins to turn to stone and is
+  // The gorgon's Petrifying Breath and the cockatrice's Bite: "begins to turn to stone and is
   // restrained ... must repeat the saving throw at the end of its next turn. On a success, the effect ends
   // ... On a failure, the target is petrified", as a gaze's first failure is.
   if (action.pk === "srd_gorgon_petrifying-breath" || action.pk === "srd_cockatrice_bite") {
@@ -21548,11 +21537,11 @@ function creatureAction(action, attackRow, report, magicWeapons = false) {
       },
     ];
   }
-  // The bearded devil's Glaive and the horned devil's Tail (0.297.0): "If the target is a creature other than
+  // The bearded devil's Glaive and the horned devil's Tail: "If the target is a creature other than
   // an undead or a construct, it must succeed on a DC 12 Constitution saving throw or lose 5 (1d10) hit points
   // at the start of each of its turns due to an infernal wound ... Any creature can take an action to stanch
   // the wound with a successful DC 12 Wisdom (Medicine) check." Stanching ends every wound at once; "The
-  // wound also closes if the target receives magical healing" is the condition's endsWhen (0.304.0).
+  // wound also closes if the target receives magical healing" is the condition's endsWhen.
   const wound =
     /If the target is a creature other than an undead or a construct, it must succeed on a DC (\d+) Constitution saving throw or lose \d+ \((\d+d\d+)\) hit points at the start of each of its turns due to an infernal wound\. Each time the devil hits the wounded target with this attack, the damage dealt by the wound increases by \d+ \(\2\)\. Any creature can take an action to stanch the wound with a successful DC 12 Wisdom \(Medicine\) check\./u.exec(
       oneLine(action.fields.desc ?? ""),
@@ -21573,7 +21562,7 @@ function creatureAction(action, attackRow, report, magicWeapons = false) {
     });
     report.infernalWounds += 1;
   }
-  // The air elemental's Whirlwind (0.296.0): "On a failure, a target takes 15 (3d8 + 2) bludgeoning damage
+  // The air elemental's Whirlwind: "On a failure, a target takes 15 (3d8 + 2) bludgeoning damage
   // and is flung up 20 feet away from the elemental in a random direction and knocked prone"; "If the
   // saving throw is successful, the target takes half the bludgeoning damage and isn't flung away or
   // knocked prone." Flung straight away from it; the random direction and the thrown target's landing
@@ -21650,7 +21639,7 @@ const CREATURE_MAGIC_NOT_ITS_OWN = /\breceives magical healing\b|\bexcept by mag
 const MOUNT_INDEPENDENT_INTELLIGENCE = 7;
 // What a stat block holds all fight (1.263), by its trait's printed words: a balor's Fire Aura.
 const CREATURE_KEEPS = new Map([
-  // The vampires' Sunlight Hypersensitivity (0.310.0) and Harmed by Running Water (0.332.0), two of their Vampire
+  // The vampires' Sunlight Hypersensitivity and Harmed by Running Water, two of their Vampire
   // Weaknesses.
   ...["vampire", "vampire-spawn"].map((name) => [
     `srd_${name}`,
@@ -21683,7 +21672,7 @@ const CREATURE_KEEPS = new Map([
     `srd_${name}-elemental`,
     { trait: `${form} Form`, printed: "can enter a hostile creature's space and stop there", keepsOn: [condition] },
   ]),
-  // Heated Body (0.254.0, 1.508).
+  // Heated Body (1.508).
   ...HEATED_BODIES.map(({ pk, id, printed }) => [pk, { trait: "Heated Body", printed, keepsOn: [id] }]),
   [
     "srd_black-pudding",
@@ -21694,14 +21683,14 @@ const CREATURE_KEEPS = new Map([
       keepsOn: ["corrosive_form"],
     },
   ],
-  // Assassinate (0.261.0, 1.544).
+  // Assassinate (1.544).
   [
     "srd_assassin",
     {
       trait: "Assassinate",
       printed:
         "During its first turn, the assassin has advantage on attack rolls against any creature that hasn't taken a turn. Any hit the assassin scores against a surprised creature is a critical hit.",
-      // And its Evasion (0.430.0), the rogue's.
+      // And its Evasion, the rogue's.
       otherTraits: [
         [
           "Evasion",
@@ -21713,7 +21702,7 @@ const CREATURE_KEEPS = new Map([
   ],
   // "The stalker is invisible" (1.307): always, with nothing that ends it.
   ["srd_invisible-stalker", { trait: "Invisibility", printed: "The stalker is invisible.", keepsOn: ["invisible"] }],
-  // Reflective Carapace (0.336.0, 1.723), beside its Magic Resistance.
+  // Reflective Carapace (1.723), beside its Magic Resistance.
   [
     "srd_tarrasque",
     {
@@ -21723,7 +21712,7 @@ const CREATURE_KEEPS = new Map([
       keepsOn: ["reflective_carapace"],
     },
   ],
-  // Limited Magic Immunity (0.256.0, 1.520).
+  // Limited Magic Immunity (1.520).
   [
     "srd_rakshasa",
     {
@@ -21744,7 +21733,7 @@ const CREATURE_KEEPS = new Map([
 // The shield guardian's Spell Storing (1.524): "cause the guardian to store one spell of 4th level or
 // lower. To do so, the wearer must cast the spell on the guardian ... When the spell is cast or a new spell
 // is stored, any previously stored spell is lost."
-/** Death Burst and Death Throes (0.259.0, Capability API 1.540): "When the mephit dies, it explodes", resolved
+/** Death Burst and Death Throes (Capability API 1.540): "When the mephit dies, it explodes", resolved
  *  on whoever is around it as it dies. */
 const DEATH_BURSTS = new Map([
   [
@@ -21830,7 +21819,7 @@ function creatureOnDeath(pk, sources) {
     applies: burst.applies,
   });
 }
-/** Lightning, Acid and Fire Absorption (0.259.0, Capability API 1.541): "Whenever the golem is subjected to
+/** Lightning, Acid and Fire Absorption (Capability API 1.541): "Whenever the golem is subjected to
  *  lightning damage, it takes no damage and instead regains a number of hit points equal to the lightning
  *  damage dealt." */
 function creatureHealedBy(pk, sources) {
@@ -21849,7 +21838,7 @@ function creatureHealedBy(pk, sources) {
   });
   return types.length > 0 ? types : undefined;
 }
-/** Aversion of Fire and Freeze (0.260.0, Capability API 1.542): "If the golem takes fire damage, it has
+/** Aversion of Fire and Freeze (Capability API 1.542): "If the golem takes fire damage, it has
  *  disadvantage on attack rolls and ability checks until the end of its next turn"; "If the elemental takes
  *  cold damage, it partially freezes; its speed is reduced by 20 ft. until the end of its next turn." */
 const HARMED_BY = new Map([
@@ -21882,7 +21871,7 @@ function creatureWhenHarmedBy(pk, sources) {
   });
   return rules.length > 0 ? rules : undefined;
 }
-/** Rampage (0.261.0, Capability API 1.545): "When the gnoll reduces a creature to 0 hit points with a melee
+/** Rampage (Capability API 1.545): "When the gnoll reduces a creature to 0 hit points with a melee
  *  attack on its turn, the gnoll can take a bonus action to move up to half its speed and make a bite attack." */
 function creatureRampage(pk, sources) {
   const trait = (sources.traits.get(pk) ?? []).find((one) => plainText(one.fields.name) === "Rampage");
@@ -21896,7 +21885,7 @@ function creatureRampage(pk, sources) {
     fail(`${trait.pk} prints a Rampage this build cannot read: "${text}"`);
   return { action: "bite", budget: BUDGET_BONUS, move: 0.5 };
 }
-/** Multiple Heads and Reactive Heads (0.262.0, Capability API 1.550): the hydra's five heads, one lost to 25
+/** Multiple Heads and Reactive Heads (Capability API 1.550): the hydra's five heads, one lost to 25
  *  damage in a turn, two grown back for each at the end of its turn unless fire reached it, 10 hit points
  *  for each grown, an opportunity reaction for each beyond one, and its Multiattack's bite for each head
  *  ("as many bite attacks as it has heads"). */
@@ -21930,7 +21919,7 @@ function creatureHeads(pk, sources, built) {
     whileMany: ["many_heads"],
   };
 }
-/** Siege Monster (0.264.0, Capability API 1.560): "The elemental deals double damage to objects and
+/** Siege Monster (Capability API 1.560): "The elemental deals double damage to objects and
  *  structures." */
 function creatureSiege(pk, sources) {
   const trait = (sources.traits.get(pk) ?? []).find((one) => plainText(one.fields.name) === "Siege Monster");
@@ -21940,7 +21929,7 @@ function creatureSiege(pk, sources) {
     fail(`${trait.pk} prints a Siege Monster this build cannot read: "${text}"`);
   return true;
 }
-/** Reactive (0.261.0, Capability API 1.549): "The marilith can take one reaction on every turn in combat." */
+/** Reactive (Capability API 1.549): "The marilith can take one reaction on every turn in combat." */
 function creatureRefills(pk, sources) {
   const trait = (sources.traits.get(pk) ?? []).find((one) => plainText(one.fields.name) === "Reactive");
   if (!trait) return undefined;
@@ -21949,7 +21938,7 @@ function creatureRefills(pk, sources) {
     fail(`${trait.pk} prints a Reactive this build cannot read: "${text}"`);
   return [BUDGET_REACTION];
 }
-/** Berserk (0.261.0, Capability API 1.543): "Whenever the golem starts its turn with 40 hit points or fewer,
+/** Berserk (Capability API 1.543): "Whenever the golem starts its turn with 40 hit points or fewer,
  *  roll a d6. On a 6, the golem goes berserk." The flesh golem's creator calming it is the table's. */
 function creatureBerserk(pk, sources) {
   const trait = (sources.traits.get(pk) ?? []).find((one) => plainText(one.fields.name) === "Berserk");
@@ -21978,7 +21967,7 @@ function creatureStores(pk, sources) {
 }
 // Magic Resistance's sentence, the same on every stat block that prints it but for the creature's name.
 const MAGIC_RESISTANCE = /^The [\w' -]+ has advantage on saving throws against spells and other magical effects\.$/u;
-// Save traits read by name wherever they are printed (0.282.0), beside what CREATURE_KEEPS holds: the
+// Save traits read by name wherever they are printed, beside what CREATURE_KEEPS holds: the
 // trait, its printed sentence, and the condition it keeps on.
 const TRAIT_KEEPS = [
   [
@@ -22013,7 +22002,7 @@ const TRAIT_KEEPS = [
     /^For every 5 ft\. the elemental moves in water, or for every gallon of water splashed on it, it takes 1 cold damage\.$/u,
     "water_susceptible",
   ],
-  // Echolocation (0.306.0): its blindsight, by the range its Senses line prints.
+  // Echolocation: its blindsight, by the range its Senses line prints.
   [
     "Echolocation",
     /^The [\w ]+ can't use its blindsight while deafened\.$/u,
@@ -22034,7 +22023,6 @@ const TRAIT_KEEPS = [
     /^The kraken ignores difficult terrain, and magical effects can't reduce its speed or cause it to be restrained\. It can spend 5 feet of movement to escape from nonmagical restraints or being grappled\.$/u,
     "kraken_freedom",
   ],
-  // 0.296.0.
   [
     "Fey Ancestry",
     /^The (?:drow|drider) has advantage on saving throws against being charmed, and magic can't put the (?:drow|drider) to sleep\.$/u,
@@ -22061,7 +22049,6 @@ const TRAIT_KEEPS = [
     /^The swarm can occupy another creature's space and vice versa, and the swarm can move through any opening large enough for a Tiny [a-z]+\. The swarm can't regain hit points or gain temporary hit points\.$/u,
     ["swarm_unhealing", "swarming"],
   ],
-  // 0.303.0.
   ["Amorphous", /^The [\w ]+ can move through a space as narrow as 1 inch wide without squeezing\.$/u, "amorphous"],
   ["Flyby", /^The [\w ]+ doesn't provoke opportunity attacks when it flies out of an enemy's reach\.$/u, "flyby"],
   [
@@ -22069,20 +22056,20 @@ const TRAIT_KEEPS = [
     /^The devil can't be frightened while it can see an allied creature within 30 feet of it\.$/u,
     "steadfast",
   ],
-  // 0.286.0 (1.605).
+  // Capability API 1.605.
   [
     "Sunlight Weakness",
     /^While in sunlight, the shadow has disadvantage on attack rolls, ability checks, and saving throws\.$/u,
     "sunlight_weakness",
   ],
 ];
-// Traits that give their creature an action of its own (0.286.0), each read by name and printed sentence:
+// Traits that give their creature an action of its own, each read by name and printed sentence:
 // Reckless, "At the start of its turn, the berserker can gain advantage on all melee weapon attack rolls
 // during that turn, but attack rolls against it have advantage until the start of its next turn", a free
 // action taken before it attacks (1.606), on the barbarian's own Reckless and Exposed; and Aggressive, "As a
 // bonus action, the orc can move up to its speed toward a hostile creature that it can see" (1.607).
 const TRAIT_ACTIONS = [
-  // The phase spider's Ethereal Jaunt (0.304.0, Capability API 1.685): "As a bonus action, the spider can
+  // The phase spider's Ethereal Jaunt (Capability API 1.685): "As a bonus action, the spider can
   // magically shift from the Material Plane to the Ethereal Plane, or vice versa."
   [
     "Ethereal Jaunt",
@@ -22129,7 +22116,7 @@ function creatureTraitActions(pk, traits) {
     return [structuredClone(action)];
   });
 }
-// The knight's Leadership action (0.286.0, 1.608), the leadership condition on itself for a minute. SRD
+// The knight's Leadership action (1.608), the leadership condition on itself for a minute. SRD
 // 5.1 prints it "Leadership (Recharges after a Short or Long Rest)", so once a fight.
 const LEADERSHIP =
   /^For 1 minute, the knight can utter a special command or warning whenever a nonhostile creature that it can see within 30 ft\. of it makes an attack roll or a saving throw\. The creature can add a d4 to its roll provided it can hear and understand the knight\. A creature can benefit from only one Leadership die at a time\. This effect ends if the knight is incapacitated\.$/u;
@@ -22237,7 +22224,7 @@ function creatureActionRead(action, attackRow, report, magicWeapons = false) {
   // Mummy Lord, Blasphemous Word: "Each non-undead creature ... that can hear the magical utterance".
   // Vrock, Stunning Screech: "Each creature ... that can hear it".
   // A banshee's Wail ("each creature ... that can hear her") would use this same clause,
-  // but no banshee is present in the supplied SRD 5.1 fixtures. Leadership is read on its own (0.286.0).
+  // but no banshee is present in the supplied SRD 5.1 fixtures. Leadership is read on its own.
   const needs = /\b(?:that|who) can hear\b/iu.test(text) ? ["hearing"] : undefined;
 
   // Healing Touch names the target, unlike the unicorn's legendary Heal Self (1.121).
@@ -22719,7 +22706,7 @@ function creatureActionRead(action, attackRow, report, magicWeapons = false) {
     // A rider that deals its own damage on a failed save is a second helping of damage with its own
     // roll, which one action cannot hold, so the sentence is kept as a trait instead.
     const riderDamage = save && dropped.some((clause) => clause.at > save.index);
-    // A venom's own save (0.296.0): "the target must make a DC 11 Constitution saving throw, taking 9
+    // A venom's own save: "the target must make a DC 11 Constitution saving throw, taking 9
     // (2d8) poison damage on a failed save, or half as much damage on a successful one". With no
     // condition on that save, the clauses behind it ride the blow, each with that save of its own
     // (Capability API 1.168's clause save); one that also puts a condition on stays a trait, since the
@@ -23355,7 +23342,7 @@ function multiattackSequences(text, attacks, headCounts) {
     ? [either[2], either[3]].map((weapon) => `makes ${either[1]} attacks with its ${weapon}`)
     : sentence.split(/\bor\b/iu);
   // "Or the captain makes two ranged attacks with its daggers": an alternative in a sentence of its own
-  // (0.384.0, the bandit captain), read as one more chunk.
+  // (the bandit captain), read as one more chunk.
   const after = text.slice(text.indexOf(sentence) + sentence.length);
   const orNext = /^[.;]?\s*Or (?:the [a-z ]+?|it) (makes [^.]+)\./u.exec(after);
   if (orNext) chunks.push(orNext[1]);
@@ -23501,7 +23488,7 @@ function creatureSpellcasting(pk, fields, sources, report) {
       casting.saveDifficulty ??= 12 + modifier;
       casting.toHit ??= 4 + modifier;
       // "The spell save DC is 12+the hag's Intelligence modifier, and the spell attack bonus is 4+the hag's
-      // Intelligence modifier" (0.297.0): the coven's spells keep these beside her innate DC.
+      // Intelligence modifier": the coven's spells keep these beside her innate DC.
       covenNumbers = compact({
         saveDifficulty: casting.saveDifficulty === 12 + modifier ? undefined : 12 + modifier,
         toHit: casting.toHit === 4 + modifier ? undefined : 4 + modifier,
@@ -23524,7 +23511,7 @@ function creatureSpellcasting(pk, fields, sources, report) {
       const slot = CASTING_LINE.exec(line);
       if (slot) {
         const level = slot[1] ? Number(slot[1]) : undefined;
-        // "must share the spell slots among themselves" (0.297.0, 1.642): the coven's slots by level, spent by
+        // "must share the spell slots among themselves" (1.642): the coven's slots by level, spent by
         // any member; a slot line outside a coven keeps a day's uses for each spell.
         if (level && coven) (casting.slots ??= {})[String(level)] = Number(slot[2]);
         add(slot[3], level && !coven ? { per: "day", count: Number(slot[2]) } : undefined, level, coven);
@@ -23638,7 +23625,7 @@ function casterSheet(pk, fields, casting, speed, sources, report) {
     },
     lists: { [SPELL_LIST]: rows },
   };
-  // The priest's Divine Eminence (0.297.0), cast off its sheet as a feature row.
+  // The priest's Divine Eminence, cast off its sheet as a feature row.
   if (pk === "srd_priest") {
     const trait = (sources.traits.get(pk) ?? []).find((one) => one.fields.name === "Divine Eminence");
     if (oneLine(trait?.fields.desc ?? "") !== DIVINE_EMINENCE_TEXT)
@@ -23669,7 +23656,7 @@ function casterSheet(pk, fields, casting, speed, sources, report) {
       return [save.id, printedField(pk, fields, key)];
     }),
   );
-  // Thieves' tools are no stat-block skill (0.402.0).
+  // Thieves' tools are no stat-block skill.
   const printedSkills = new Map(
     sheet.skills
       .filter((skill) => skill.id !== CHECK_THIEVES_TOOLS)
@@ -24063,7 +24050,7 @@ function creatureHideTraits(pk, traits, actionId) {
     // takes acid or fire damage, this trait doesn't function at the start of the troll's next turn. The
     // troll dies only if it starts its turn with 0 hit points and doesn't regenerate." The oni's and
     // the shield guardian's need "at least 1 hit point". The vampires' "isn't in sunlight or running
-    // water" keeps it off there (0.263.0, 1.555); holy water's harm is radiant.
+    // water" keeps it off there (1.555); holy water's harm is radiant.
     if (name === "Regeneration") {
       const plain = text.replace(/ hit\. point\./u, " hit point.");
       const amount = /^The [\w ]+? regains (\d+) hit points at the start of its turn/u.exec(plain);
@@ -24131,14 +24118,14 @@ function creatureHideTraits(pk, traits, actionId) {
       attackModes.push({ mode: "advantage", allyAdjacent: true });
       continue;
     }
-    // Grappler (0.262.0, 1.553): "The mimic has advantage on attack rolls against any creature grappled by it."
+    // Grappler (1.553): "The mimic has advantage on attack rolls against any creature grappled by it."
     if (name === "Grappler") {
       if (!/^The [\w' -]+ has advantage on attack rolls against any creature grappled by it\.$/u.test(text))
         fail(`${pk} prints a ${name} this build cannot read: ${text}`);
       attackModes.push({ mode: "advantage", targetHoldsFromSelf: ["grappled"] });
       continue;
     }
-    // Ambusher (0.261.0, 1.544): "The doppelganger has advantage on attack rolls against any creature it has
+    // Ambusher (1.544): "The doppelganger has advantage on attack rolls against any creature it has
     // surprised."
     if (name === "Ambusher") {
       if (!/^The [\w' -]+ has advantage on attack rolls against any creature it has surprised\.$/u.test(text))
@@ -24275,7 +24262,7 @@ function creatureEntry(record, sources, report) {
       legendaryActions.push(action);
       continue;
     }
-    // SRD 5.1, a monster's own Invisibility (0.166.0): "The imp magically turns invisible until it
+    // SRD 5.1, a monster's own Invisibility: "The imp magically turns invisible until it
     // attacks, or until its concentration ends (as if concentrating on a spell)." Its action puts
     // invisible on itself until it attacks (or casts a spell, where printed); the will-o'-wisp's light
     // goes invisible with it (1.298).
@@ -24408,7 +24395,7 @@ function creatureEntry(record, sources, report) {
       report.legendaryReusingAnAttack += 1;
       continue;
     }
-    // Written out in full (0.313.0): the kraken's Ink Cloud.
+    // Written out in full: the kraken's Ink Cloud.
     const writtenLegend = creatureWrittenAction(action, pk, report);
     if (writtenLegend) {
       built.push(...writtenLegend.map((one) => ({ ...one, signature: { cost } })));
@@ -24449,7 +24436,7 @@ function creatureEntry(record, sources, report) {
     const namable = built.filter((action) => !action.sequence && !action.signature);
     const parsed = multiattackSequences(text, namable, headCounts(sources.traits.get(pk) ?? []));
     // "The dragon can use its Frightful Presence. It then makes three attacks", "The nalfeshnee uses
-    // Horror Nimbus if it can. It then makes three attacks" (0.399.0): the use opens the round as an
+    // Horror Nimbus if it can. It then makes three attacks": the use opens the round as an
     // optional step, left out when it has not recharged or the creature passes it up.
     const leadUse =
       /^The [a-z ]+? (?:can use its ([A-Z][A-Za-z ]+?)|uses ([A-Z][A-Za-z ]+?) if it can)\. It then makes\b/u.exec(
@@ -24572,7 +24559,7 @@ function creatureEntry(record, sources, report) {
         id: actionId(reaction.pk, pk),
         name: "Shield",
         budget: BUDGET_REACTION,
-        // "the wearer's AC": only whoever wears its amulet (0.265.0, 1.564), a friend's AC.
+        // "the wearer's AC": only whoever wears its amulet (1.564), a friend's AC.
         targets: "ally",
         reaction: { on: "hit", for: "ally", within: 5, at: "target", forHolds: [SHIELD_GUARDIAN_AMULET] },
         applies: [{ condition: "parrying_2", duration: "this-action" }],
@@ -24602,8 +24589,8 @@ function creatureEntry(record, sources, report) {
       continue;
     }
     if (reaction.fields.name === "Rock Catching") {
-      // Read every printed Rock Catching, not only a list of known giant ids. Since 0.265.0 (1.564) it
-      // answers anything thrown (`thrown_object`), each creature's Rock and any "similar object".
+      // Read every printed Rock Catching, not only a list of known giant ids. It
+      // answers anything thrown (1.564, `thrown_object`), each creature's Rock and any "similar object".
       const catchSave =
         /successful DC (\d+) Dexterity saving throw, catch the missile and take no bludgeoning damage from it/u.exec(
           text,
@@ -24672,10 +24659,10 @@ function creatureEntry(record, sources, report) {
   if (speed.speeds && speed.speed === 0) report.cannotWalk += 1;
   if (speed.hover) report.hovering += 1;
   for (const source of sources.traits.get(pk) ?? []) {
-    // A spell list too long for one trait is said shortly, and runs on into a second where it must
-    // (0.397.0): the whole list, never "See the SRD".
+    // A spell list too long for one trait is said shortly, and runs on into a second where it must:
+    // the whole list, never "See the SRD".
     // So does any other trait too long for one (1.378), split between sentences.
-    // A spell list is always said shortly (0.398.0): the SRD's own runs its levels together as bullets.
+    // A spell list is always said shortly: the SRD's own runs its levels together as bullets.
     if (/Spellcasting/u.test(source.fields.name) || plainText(source.fields.desc).length > TRAIT_TEXT_MAX) {
       const parts = /Spellcasting/u.test(source.fields.name)
         ? spellcastingTraitParts(source.fields.desc)
@@ -24737,7 +24724,7 @@ function creatureEntry(record, sources, report) {
 
   const challenge = Number(fields.challenge_rating);
   const casting = (sources.traits.get(pk) ?? []).find((source) => SLOT_CASTING.test(source.fields.name));
-  // "Its spellcasting ability is Charisma" (0.306.0): the ability a spellcasting contest reads.
+  // "Its spellcasting ability is Charisma": the ability a spellcasting contest reads.
   const spellcastingAbility = (sources.traits.get(pk) ?? [])
     .map(
       (source) =>
@@ -24778,7 +24765,7 @@ function creatureEntry(record, sources, report) {
             // What it finds a hidden glyph with (1.455): its printed Investigation, or its Intelligence modifier.
             [CHECK_INVESTIGATION]:
               fields.skill_bonus_investigation ?? Math.floor((fields.ability_score_intelligence - 10) / 2),
-            // The checks added since (0.305.0): its printed Medicine or Wisdom, a plain Strength, Wisdom,
+            // The checks added since: its printed Medicine or Wisdom, a plain Strength, Wisdom,
             // Charisma and Dexterity check, and thieves' tools as Dexterity. Read as 0 before, so a
             // merrow's Strength contest or a swarm resisting the Pipes of the Sewers threw a bare d20.
             [CHECK_MEDICINE]: fields.skill_bonus_medicine ?? Math.floor((fields.ability_score_wisdom - 10) / 2),
@@ -24787,14 +24774,14 @@ function creatureEntry(record, sources, report) {
             [CHECK_CHARISMA]: Math.floor((fields.ability_score_charisma - 10) / 2),
             [CHECK_DEXTERITY]: Math.floor((fields.ability_score_dexterity - 10) / 2),
             [CHECK_THIEVES_TOOLS]: Math.floor((fields.ability_score_dexterity - 10) / 2),
-            // 0.306.0: the ability its Spellcasting names; 0.307.0: its printed Arcana or Intelligence.
+            // Its printed Arcana or Intelligence, and the ability its Spellcasting names.
             [CHECK_ARCANA]: fields.skill_bonus_arcana ?? Math.floor((fields.ability_score_intelligence - 10) / 2),
             [CHECK_SPELLCASTING]: spellcastingAbility
               ? Math.floor((fields[`ability_score_${spellcastingAbility}`] - 10) / 2)
               : undefined,
           },
         }),
-    // Its Alignment line (0.307.0, 1.699), read in words for the alignment tags.
+    // Its Alignment line (1.699), read in words for the alignment tags.
     alignment: fields.alignment ? fields.alignment.toLowerCase() : undefined,
     speeds: speed.speeds,
     hover: speed.hover,
@@ -24803,7 +24790,7 @@ function creatureEntry(record, sources, report) {
     immune: immune.length > 0 ? immune : undefined,
     conditionImmunities: conditionImmunities.length > 0 ? conditionImmunities : undefined,
     // What it senses beyond its eyes (1.178), in feet: the stat block's Senses line.
-    // Echolocation's blindsight is its condition's (0.306.0), so it can be held off while deafened.
+    // Echolocation's blindsight is its condition's, so it can be held off while deafened.
     senses: echolocated(
       pk,
       sources,
@@ -24831,19 +24818,19 @@ function creatureEntry(record, sources, report) {
         : undefined,
     // A shield on its arm ("chain mail, shield") leaves no hand free for a two-handed blow (1.102).
     shield: shield || undefined,
-    // The metal armor it prints (0.337.0, `wears`, 1.711): Shocking Grasp's advantage and Heat Metal's target.
+    // The metal armor it prints (`wears`, 1.711): Shocking Grasp's advantage and Heat Metal's target.
     wears: creatureWears(fields.armor_detail ?? ""),
     // Its printed size, which the grapple and the shove read (1.103).
     size: CREATURE_SIZES.includes(fields.size) ? fields.size : fail(`${pk} has the size "${fields.size}"`),
     // What it is (1.168), which Hold Person, holy water and a healing spell read.
     type: CREATURE_TYPES.includes(fields.type) ? fields.type : fail(`${pk} has the type "${fields.type}"`),
     tags: creatureTags(pk, fields, sources),
-    // How much thought it puts into a fight (0.370.0, 1.761): the animated dead follow their maker's last
+    // How much thought it puts into a fight (1.761): the animated dead follow their maker's last
     // order and nothing more, whatever their Intelligence.
     mind: MINDLESS_UNDEAD.has(pk) ? "mindless" : CREATURE_MINDS.get(pk),
-    // Whose fall shakes its side (0.371.0, 1.762): the captain, the knight who leads, the cult's fanatic.
+    // Whose fall shakes its side (1.762): the captain, the knight who leads, the cult's fanatic.
     leader: MORALE_LEADERS.has(pk) || undefined,
-    // How it goes about a fight (0.372.0, 1.763): whom it goes for, what it opens with, a pack or an ambush.
+    // How it goes about a fight (1.763): whom it goes for, what it opens with, a pack or an ambush.
     behavior: creatureBehavior(
       pk,
       fields,
@@ -24931,7 +24918,7 @@ function creatureTags(pk, fields, sources) {
     ...(pk === "srd_swarm-of-rats" ? ["rat_swarm"] : []),
     ...(fields.swim > 0 && fields.type === "beast" ? ["swimmer"] : []),
     ...(pk === "srd_water-elemental" ? ["made_of_water"] : []),
-    // The Ring of Elemental Command's "dominate monster on an air elemental" (0.323.0), and on each other plane's.
+    // The Ring of Elemental Command's "dominate monster on an air elemental", and on each other plane's.
     ...(["srd_air-elemental", "srd_earth-elemental", "srd_fire-elemental", "srd_water-elemental"].includes(pk)
       ? [`${pk.slice(4, -10)}_elemental`]
       : []),
@@ -24950,7 +24937,7 @@ function creatureTags(pk, fields, sources) {
     )
       ? ["water_breather"]
       : []),
-    // Water Breathing (0.254.0, 1.512): "The shark can breathe only underwater."
+    // Water Breathing (1.512): "The shark can breathe only underwater."
     ...((sources.traits.get(pk) ?? []).some(
       (source) =>
         plainText(source.fields.name) === "Water Breathing" &&
@@ -24958,7 +24945,7 @@ function creatureTags(pk, fields, sources) {
     )
       ? ["water_only"]
       : []),
-    // Antimagic Susceptibility (0.256.0): "The armor is incapacitated while in the area of an antimagic field."
+    // Antimagic Susceptibility: "The armor is incapacitated while in the area of an antimagic field."
     ...((sources.traits.get(pk) ?? []).some(
       (source) =>
         plainText(source.fields.name) === "Antimagic Susceptibility" &&
@@ -24992,13 +24979,13 @@ const SUMMON_LASTS =
   "It remains for 1 minute, until it or its summoner dies, or until its summoner dismisses it as an action.";
 const SUMMONS_NOT_IN_THE_SRD = new Set(["goristro"]);
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-// The wraith's Create Specter (0.260.0, Capability API 1.554): "The wraith targets a humanoid within 10 feet
+// The wraith's Create Specter (Capability API 1.554): "The wraith targets a humanoid within 10 feet
 // of it that has been dead for no longer than 1 minute and died violently. The target's spirit rises as a
 // specter in the space of its corpse ... The wraith can have no more than seven specters under its control
 // at one time." Whether it died violently is the table's to say.
 const CREATE_SPECTER =
   "The wraith targets a humanoid within 10 feet of it that has been dead for no longer than 1 minute and died violently. The target's spirit rises as a specter in the space of its corpse or in the nearest unoccupied space. The specter is under the wraith's control. The wraith can have no more than seven specters under its control at one time.";
-// The treant's Animate Trees and the vampire's Children of the Night (0.288.0, Capability API 1.610 and
+// The treant's Animate Trees and the vampire's Children of the Night (Capability API 1.610 and
 // 1.614): the trees leave on the treant's bonus action, a day on, or once it is more than 120 feet off; the
 // vampire's beasts come only out of the sun (the wolves only outdoors), 1d4 rounds after the call, for an
 // hour, sent away on a bonus action.
@@ -25006,17 +24993,17 @@ const ANIMATE_TREES =
   "The treant magically animates one or two trees it can see within 60 feet of it. These trees have the same statistics as a treant, except they have Intelligence and Charisma scores of 1, they can't speak, and they have only the Slam action option. An animated tree acts as an ally of the treant. The tree remains animate for 1 day or until it dies; until the treant dies or is more than 120 feet from the tree; or until the treant takes a bonus action to turn it back into an inanimate tree. The tree then takes root if possible.";
 const CHILDREN_OF_THE_NIGHT =
   "The vampire magically calls 2d4 swarms of bats or rats, provided that the sun isn't up. While outdoors, the vampire can call 3d6 wolves instead. The called creatures arrive in 1d4 rounds, acting as allies of the vampire and obeying its spoken commands. The beasts remain for 1 hour, until the vampire dies, or until the vampire dismisses them as a bonus action.";
-// Stat-block actions the reader has no sentence pattern for (0.296.0), each written out against its
+// Stat-block actions the reader has no sentence pattern for, each written out against its
 // printed text: [pk, printed, action]. The stone and clay golems' Slow and Haste are "(Recharge 5-6)" in
 // SRD 5.1, a recharge the source data leaves off.
-// The chain devil's Chain (0.338.0), as the devil and its animated chains both make it.
+// The chain devil's Chain, as the devil and its animated chains both make it.
 function CHAIN_DEVIL_CHAIN() {
   return {
     budget: BUDGET_ACTION,
     toHit: 8,
     damage: { dice: "2d6", flat: 4, type: "slashing" },
     applies: [
-      // "if the devil isn't already grappling a creature" (0.354.0, 1.740): the restraint and barbs ride it.
+      // "if the devil isn't already grappling a creature" (1.740): the restraint and barbs ride it.
       { condition: "grappled", duration: "instant", escapeDc: 14, unlessImposing: ["grappled"] },
       { condition: "restrained", duration: "instant", endsWith: "grappled" },
       { condition: "chain_devil_barbed", duration: "instant", endsWith: "grappled" },
@@ -25026,10 +25013,10 @@ function CHAIN_DEVIL_CHAIN() {
   };
 }
 const WRITTEN_ACTIONS = new Map([
-  // The chain devil's Chain and Animate Chains (0.338.0, Capability API 1.736): the barbs ride the grapple; the
+  // The chain devil's Chain and Animate Chains (Capability API 1.736): the barbs ride the grapple; the
   // chains act only through the devil's Multiattack, one chain attack each, and revert "if the devil is
   // incapacitated or dies". SRD 5.1 prints it "Animate Chains (Recharges after a Short or Long Rest)", so once a
-  // fight. "If the devil isn't already grappling a creature" since 0.354.0 (1.740).
+  // fight. "If the devil isn't already grappling a creature" (1.740).
   [
     "srd_chain-devil_chain",
     [
@@ -25056,7 +25043,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // Into the Border Ethereal and back (0.304.0, Capability API 1.685): the ghost's Etherealness, and the
+  // Into the Border Ethereal and back (Capability API 1.685): the ghost's Etherealness, and the
   // nightmare's Ethereal Stride, taking up to three willing creatures beside it along.
   [
     "srd_ghost_etherealness",
@@ -25070,7 +25057,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The night hag's and the succubus's (0.400.0), as the ghost's. The hag's heartstone, "To do so, the hag must
+  // The night hag's and the succubus's, as the ghost's. The hag's heartstone, "To do so, the hag must
   // have a heartstone in her possession", is taken as carried.
   ...[
     [
@@ -25111,7 +25098,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The androsphinx's Roar (0.305.0, 1.687 and its fix in 1.696): "Each time it roars before finishing a long rest, the roar is
+  // The androsphinx's Roar (1.687 and its fix in 1.696): "Each time it roars before finishing a long rest, the roar is
   // louder and the effect is different", three a day, each heard by every creature within 500 feet.
   [
     "srd_androsphinx_roar",
@@ -25155,7 +25142,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The merrow's Harpoon (0.305.0, Capability API 1.695): "it must succeed on a Strength contest against the
+  // The merrow's Harpoon (Capability API 1.695): "it must succeed on a Strength contest against the
   // merrow or be pulled up to 20 feet toward the merrow". The hit lands either way; the pull waits on the contest.
   [
     "srd_merrow_harpoon",
@@ -25171,12 +25158,12 @@ const WRITTEN_ACTIONS = new Map([
         ability: "str",
         contest: { attacker: ["strength"], defender: ["strength"] },
         pull: 20,
-        // "If the target is a Huge or smaller creature" (0.307.0, `ridersIs`, 1.698).
+        // "If the target is a Huge or smaller creature" (`ridersIs`, 1.698).
         ridersIs: { upToSize: "huge" },
       }),
     ],
   ],
-  // The ghost's Possession (0.305.0, Capability API 1.696): the ghost goes into the humanoid it lands on and
+  // The ghost's Possession (Capability API 1.696): the ghost goes into the humanoid it lands on and
   // comes back beside the body when the possession ends; "immune to this ghost's Possession for 24 hours
   // after succeeding on the saving throw or after the possession ends".
   [
@@ -25195,7 +25182,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The roper's Reel and the sea hag's Death Glare (0.303.0, Capability API 1.675 and 1.678).
+  // The roper's Reel and the sea hag's Death Glare (Capability API 1.675 and 1.678).
   [
     "srd_roper_reel",
     [
@@ -25253,7 +25240,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The shadow's Strength Drain (0.430.0): "the target's Strength score is reduced by 1d4 ... the reduction lasts
+  // The shadow's Strength Drain: "the target's Strength score is reduced by 1d4 ... the reduction lasts
   // until the target finishes a short or long rest." Until the Engine rolls and stacks a loss, an average 2 off
   // Strength, cleared by either rest; "The target dies if this reduces its Strength to 0" stays the GM's.
   [
@@ -25311,10 +25298,10 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The ice devil's Wall of Ice (0.342.0, Capability API 1.728): a wall up to 30 feet long or a 20-foot dome, 10d6
+  // The ice devil's Wall of Ice (Capability API 1.728): a wall up to 30 feet long or a 20-foot dome, 10d6
   // cold to whoever stands where it rises, in 10-foot sections of AC 5 and 30 hit points that fire hurts more and
   // acid, cold, necrotic, poison and psychic do not, leaving frigid air (5d6 cold) where one breaks. SRD 5.1
-  // prints it "Wall of Ice (Recharge 6)". "Or until the devil is incapacitated or dies" since 0.354.0 (1.741).
+  // prints it "Wall of Ice (Recharge 6)". "Or until the devil is incapacitated or dies" (1.741).
   [
     "srd_ice-devil_wall-of-ice",
     [
@@ -25351,10 +25338,10 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The harpy's Luring Song (0.313.0): every humanoid and giant within 300 feet that hears it, charmed and
+  // The harpy's Luring Song: every humanoid and giant within 300 feet that hears it, charmed and
   // incapacitated (`harpy_lured`), drawn toward the harpy, saving again when hurt and at the end of each turn,
   // and spared 24 hours (the long rest) on a save. The song lasts "until the song ends": the harpy keeps it up with
-  // a bonus action on each later turn (0.357.0, Capability API 1.727), and it ends at the end of the harpy's next
+  // a bonus action on each later turn (Capability API 1.727), and it ends at the end of the harpy's next
   // turn once the harpy does not, as when it "is incapacitated" or stops singing.
   [
     "srd_harpy_luring-song",
@@ -25380,7 +25367,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The kraken's Ink Cloud (0.313.0): a cloud around it, heavily obscured for all but the kraken (1.609), that
+  // The kraken's Ink Cloud: a cloud around it, heavily obscured for all but the kraken (1.609), that
   // spreads around corners, hurts whoever else ends a turn in it and lasts until the end of its next turn. "While underwater" and the
   // current that disperses it stay the GM's.
   [
@@ -25422,7 +25409,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ]),
-  // The couatl's Bite (0.319.0): poisoned for 24 hours, unconscious until the poison ends unless shaken awake.
+  // The couatl's Bite: poisoned for 24 hours, unconscious until the poison ends unless shaken awake.
   [
     "srd_couatl_bite",
     [
@@ -25441,7 +25428,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The pit fiend's Bite and the bearded devil's Beard (0.310.0): the poison keeps healing off, the pit fiend's
+  // The pit fiend's Bite and the bearded devil's Beard: the poison keeps healing off, the pit fiend's
   // burning 6d6 a turn, until the save that ends it.
   [
     "srd_pit-fiend_bite",
@@ -25479,7 +25466,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The mimic's Pseudopod (0.310.0): "If the mimic is in object form, the target is subjected to its Adhesive
+  // The mimic's Pseudopod: "If the mimic is in object form, the target is subjected to its Adhesive
   // trait": "A Huge or smaller creature adhered to the mimic is also grappled by it (escape DC 13)". Its object
   // form is no form of its own, so the pseudopod always sticks; the disadvantage to escape stays the GM's.
   [
@@ -25497,7 +25484,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The chuul's Tentacles and the otyugh's Tentacle Slam (0.310.0): only at a creature it grapples
+  // The chuul's Tentacles and the otyugh's Tentacle Slam: only at a creature it grapples
   // (`targetHolds.fromSelf`). The chuul's poison paralyzes until it ends; the otyugh's slam halves on a save.
   [
     "srd_chuul_tentacles",
@@ -25528,8 +25515,8 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // Ghoul and ghast Claws (0.309.0, `ridersIs`, 1.698): "If the target is a creature other than an elf or
-  // undead" (the ghast's, "other than an undead"). Elves since 0.344.0: the `elf` tag, a drow's and an elf
+  // Ghoul and ghast Claws (`ridersIs`, 1.698): "If the target is a creature other than an elf or
+  // undead" (the ghast's, "other than an undead"). Elves: the `elf` tag, a drow's and an elf
   // character's by their Race (1.713).
   ...[
     [
@@ -25562,7 +25549,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ]),
-  // The rakshasa's Claw (0.336.0, 1.722): "the target is cursed if it is a creature", until remove curse lifts it.
+  // The rakshasa's Claw (1.722): "the target is cursed if it is a creature", until remove curse lifts it.
   [
     "srd_rakshasa_claw",
     [
@@ -25578,7 +25565,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The ankheg's Acid Spray (0.333.0, 1.715): "provided that it has no creature grappled".
+  // The ankheg's Acid Spray (1.715): "provided that it has no creature grappled".
   [
     "srd_ankheg_acid-spray",
     [
@@ -25593,7 +25580,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The bulette's Deadly Leap (0.333.0, 1.724 and 1.725): a jump of at least 15 feet landing on others, each saving
+  // The bulette's Deadly Leap (1.724 and 1.725): a jump of at least 15 feet landing on others, each saving
   // with Strength or Dexterity "(target's choice)", half and set aside on a success, prone where it stands with no
   // room.
   [
@@ -25609,7 +25596,7 @@ const WRITTEN_ACTIONS = new Map([
       }),
     ],
   ],
-  // The solar's Flying Sword (0.308.0, Capability API 1.707): the sword hovers within 5 feet, flies and strikes
+  // The solar's Flying Sword (Capability API 1.707): the sword hovers within 5 feet, flies and strikes
   // with the solar's own greatsword as it commands with a bonus action, and falls if the solar dies. "If the
   // hovering sword is targeted by any effect, the solar is considered to be holding it" stays the GM's.
   [
@@ -25675,7 +25662,7 @@ function creatureSummon(action, pk, report) {
               endsWithCaller: true,
               dismissible: { budget: BUDGET_BONUS },
               leash: 120,
-              // 0.292.0 (1.621): "animates one or two trees it can see within 60 feet of it".
+              // 1.621: "animates one or two trees it can see within 60 feet of it".
               within: { distance: 60, seen: true },
             }
           : {
@@ -25874,7 +25861,7 @@ function averageHealth(creature) {
   return Math.floor(Number(dice[1]) * ((Number(dice[2]) + 1) / 2)) + (flat ? Number(flat[1]) : 0);
 }
 
-// "Experience Points by Challenge Rating" (SRD 5.1, Monsters: Challenge), CR 0 taken at 10 (0.435.0).
+// "Experience Points by Challenge Rating" (SRD 5.1, Monsters: Challenge), CR 0 taken at 10.
 const CHALLENGE_XP = new Map([
   [0, 10],
   [0.125, 25],
@@ -25911,7 +25898,7 @@ const CHALLENGE_XP = new Map([
   [29, 135000],
   [30, 155000],
 ]);
-// The sheet's class levels, which add up to a member's level for the encounter budget (0.435.0).
+// The sheet's class levels, which add up to a member's level for the encounter budget.
 const CLASS_LEVEL_FIELDS = [
   "barbarian",
   "bard",
@@ -26064,7 +26051,7 @@ function combatBlock(tiers) {
     $comment:
       "How a battle is FOUGHT by these rules, which is what a game on this ruleset plays on. Generated by scripts/build-5e-srd-catalogs.mjs: the threat scale below is MEASURED from the SRD creatures of each challenge rating. The battle block above is what a game without the combat director still uses; a fight never uses both.",
     kind: "attack-vs-defense",
-    // Only Tactical (0.413.0, Capability API 1.379): the SRD's rules need a board, its areas, reach,
+    // Only Tactical (Capability API 1.379): the SRD's rules need a board, its areas, reach,
     // cover and flanking, so a game on this ruleset always fights with positions.
     styles: ["tactical"],
     health: { pool: "hp" },
@@ -26093,13 +26080,13 @@ function combatBlock(tiers) {
         { id: BUDGET_HASTE, label: "Haste action", per: "turn", count: 0 },
         { id: BUDGET_FLURRY, label: "Flurry of Blows", per: "turn", count: 0 },
       ],
-      // Held to 5 feet over carrying capacity and to 0 over twice it (0.411.0).
+      // Held to 5 feet over carrying capacity and to 0 over twice it.
       movement: { derived: "speed_carrying" },
       // A party member's other ways of moving, off the speeds typed on the sheet (Capability API 1.113).
       movementModes: {
         fly: { derived: "fly_speed_total" },
         swim: { derived: "swim_speed_total" },
-        // The typed climb only (0.302.0): the Slippers of Spider Climbing climb through a condition of their own.
+        // The typed climb only: the Slippers of Spider Climbing climb through a condition of their own.
         climb: { field: "climb_speed" },
       },
     },
@@ -26109,10 +26096,10 @@ function combatBlock(tiers) {
       label: DISTANCE_UNITS.distance.label,
       perCell: DISTANCE_UNITS.distance.perCell,
     },
-    // "a round represents about 6 seconds in the game world" (0.287.0, Capability API 1.612): a call's rounds
+    // "a round represents about 6 seconds in the game world" (Capability API 1.612): a call's rounds
     // past a fight's end counted as game time.
     roundSeconds: 6,
-    // Where a character's languages are read (0.276.0, Capability API 1.561): each proficiency row named
+    // Where a character's languages are read (Capability API 1.561): each proficiency row named
     // "Languages: ...", a race's several on one row ("Common and Dwarvish"), a pick from the language catalog one.
     languages: { list: PROFICIENCY_LIST, column: "name", prefix: "Languages: ", split: [", ", " and "] },
     // SRD 5.1, Senses (Capability API 1.178): darkvision off the race's trait row, and the three a
@@ -26122,22 +26109,22 @@ function combatBlock(tiers) {
       { id: "blindsight", label: "Blindsight", blind: true },
       { id: "tremorsense", label: "Tremorsense", blind: true },
       // Truesight "can ... perceive the original form of a shapechanger or a creature that is transformed by
-      // magic" and sees through illusions (0.300.0, 1.649).
+      // magic" and sees through illusions (1.649).
       { id: "truesight", label: "Truesight", seesTrue: true },
       // See Invisibility's own: "you see invisible creatures and objects as if they were visible" (1.180).
       { id: "see_invisibility", label: "See Invisibility" },
       // A devil's: "Magical darkness doesn't impede the devil's darkvision" (1.297), its darkvision's
       // range, seeing through Darkness's magical darkness and nothing else.
       { id: "devils_sight", label: "Devil's Sight" },
-      // The warlock's invocation (0.165.0): "You can see normally in darkness, both magical and
+      // The warlock's invocation: "You can see normally in darkness, both magical and
       // nonmagical, to a distance of 120 feet", off the Eldritch invocations row's devils_sight column.
       { id: "warlock_devils_sight", label: "Devil's Sight (invocation)", sheet: { derived: "devils_sight" } },
-      // Witch Sight (0.300.0, 1.649): "You can see the true form of any shapechanger or creature concealed by
+      // Witch Sight (1.649): "You can see the true form of any shapechanger or creature concealed by
       // illusion or transmutation magic while the creature is within 30 feet of you and within line of sight",
       // off the Eldritch invocations row's witch_sight column.
       { id: "witch_sight", label: "Witch Sight", sheet: { derived: "witch_sight" }, seesTrue: true },
-      // Ring of X-ray Vision (0.355.0, 1.719, the ninth sense since 1.743): "you can see into and through solid matter".
-      // How far through each material, in inches (0.369.0, 1.759); lead, and any wall of no named material, stops it.
+      // Ring of X-ray Vision (1.719, the ninth sense since 1.743): "you can see into and through solid matter".
+      // How far through each material, in inches (1.759); lead, and any wall of no named material, stops it.
       { id: "xray", label: "X-ray Vision", throughWalls: { stone: 12, metal: 1, wood: 36, dirt: 36 } },
     ],
     // SRD 5.1, Unseen Attackers and Targets: "When you attack a target that you can't see, you have
@@ -26277,16 +26264,16 @@ function combatBlock(tiers) {
           values: {
             // Deflect Missiles thrown back (1.416): "with proficiency", the missile "a monk weapon".
             Monk: { toHit: { derived: "deflect_missiles_attack" }, saveDifficulty: { derived: "ki_save_dc" } },
-            // Intimidating Presence (0.222.0): "8 + your proficiency bonus + your Charisma modifier", the
+            // Intimidating Presence: "8 + your proficiency bonus + your Charisma modifier", the
             // same sum as a Charisma spell save DC.
             Barbarian: { saveDifficulty: { derived: "spell_save_dc_cha" } },
             Cleric: { saveDifficulty: { derived: "spell_save_dc_wis" } },
             Paladin: { saveDifficulty: { derived: "spell_save_dc_cha" } },
-            // Draconic Presence (0.190.0): "your spell save DC", on Charisma.
+            // Draconic Presence: "your spell save DC", on Charisma.
             Sorcerer: { saveDifficulty: { derived: "spell_save_dc_cha" } },
-            // Spell Mastery and Signature Spells (0.189.0): the wizard's own spells, on Intelligence.
+            // Spell Mastery and Signature Spells: the wizard's own spells, on Intelligence.
             Wizard: { toHit: { derived: "spell_attack_int" }, saveDifficulty: { derived: "spell_save_dc_int" } },
-            // The tiefling's Infernal Legacy (0.424.0): "Charisma is your spellcasting ability for these
+            // The tiefling's Infernal Legacy: "Charisma is your spellcasting ability for these
             // spells", the racial spell attack and DC.
             Tiefling: {
               toHit: { derived: "racial_spell_attack" },
@@ -26296,7 +26283,7 @@ function combatBlock(tiers) {
         },
       },
       {
-        // SRD 5.1, Eldritch Invocations (0.165.0): an invocation casts its spell as the warlock does,
+        // SRD 5.1, Eldritch Invocations: an invocation casts its spell as the warlock does,
         // "Charisma is your spellcasting ability for your warlock spells".
         $comment:
           "The warlock's eldritch invocations: one that casts a spell casts it with the warlock's Charisma spell attack and save DC.",
@@ -26306,13 +26293,13 @@ function combatBlock(tiers) {
         saveDifficulty: { derived: "spell_save_dc_cha" },
       },
       {
-        // SRD 5.1, Pact of the Blade (0.174.0): "You can use your action to create a pact weapon".
+        // SRD 5.1, Pact of the Blade: "You can use your action to create a pact weapon".
         $comment: "The warlock's Pact Boon: Pact of the Blade puts a pact weapon in hand.",
         list: PACT_LIST,
         budget: BUDGET_ACTION,
       },
     ],
-    // Disarming a trap with thieves' tools since 0.304.0 (Capability API 1.669).
+    // Disarming a trap with thieves' tools (Capability API 1.669).
     standard: ["dash", "disengage", "dodge", "help", "hide", "ready", "search", "disarm"],
     standardEffects: {
       // SRD 5.1, Dodge: "you have advantage on Dexterity saving throws" until the start of your
@@ -26320,7 +26307,7 @@ function combatBlock(tiers) {
       // other half of the same sentence.
       dodge: { saves: ["dex_save"] },
       // SRD 5.1, Help: "you can aid a friendly creature in attacking a creature within 5 feet of you",
-      // and the advantage is on "the next attack roll ... against that creature" (0.380.0, Capability API 1.771).
+      // and the advantage is on "the next attack roll ... against that creature" (Capability API 1.771).
       help: { beside: true },
     },
     conditions: [
@@ -26377,7 +26364,7 @@ function combatBlock(tiers) {
       },
       {
         condition: "paralyzed",
-        // "can't move or speak" (0.430.0): speed 0 too, as stunned, so a paralyzed flier falls.
+        // "can't move or speak": speed 0 too, as stunned, so a paralyzed flier falls.
         effects: [
           "cannot-act",
           "cannot-react",
@@ -26390,7 +26377,7 @@ function combatBlock(tiers) {
       {
         // Petrified: "The creature has resistance to all damage." Typed hides avoid double resistance.
         // "The creature is immune to poison and disease, although a poison or disease already in its system
-        // is suspended, not neutralized" (0.400.0): kept off and held off, not ended (1.275).
+        // is suspended, not neutralized": kept off and held off, not ended (1.275).
         condition: "petrified",
         effects: ["cannot-act", "cannot-react", "speed-zero", "attacks-against-advantage"],
         resist: DAMAGE_TYPES,
@@ -26568,7 +26555,7 @@ function combatBlock(tiers) {
       { track: "exhaustion", at: 4, modifiers: [{ to: "health-max", times: 0.5 }] },
       { track: "exhaustion", at: 5, effects: ["speed-zero"] },
       { track: "exhaustion", at: 6, defeats: true },
-      // Raise Dead and Resurrection's ordeal (0.345.0): every level of `returned_from_death` reached is -1 to
+      // Raise Dead and Resurrection's ordeal: every level of `returned_from_death` reached is -1 to
       // attack rolls, saving throws and ability checks, -4 in all from four.
       ...[1, 2, 3, 4].map((at) => ({
         ...(at === 1
@@ -26607,18 +26594,18 @@ function combatBlock(tiers) {
       // Glyph of Warding and Symbol: "requiring an Intelligence (Investigation) check against your spell
       // save DC to find it" (1.455).
       { id: CHECK_INVESTIGATION, label: "Investigation", value: { skillMod: "investigation" } },
-      // Telekinesis (0.265.0, 1.565): "Make an ability check with your spellcasting ability contested by
+      // Telekinesis (1.565): "Make an ability check with your spellcasting ability contested by
       // the creature's Strength check".
       { id: CHECK_SPELLCASTING, label: "Spellcasting ability", value: { abilityModFromField: "spellcasting_ability" } },
       { id: CHECK_STRENGTH, label: "Strength", value: { abilityMod: "str" } },
-      // Pipes of the Sewers (0.288.0): "a Charisma check contested by the swarm's Wisdom check".
+      // Pipes of the Sewers: "a Charisma check contested by the swarm's Wisdom check".
       { id: CHECK_WISDOM, label: "Wisdom", value: { abilityMod: "wis" } },
       { id: CHECK_CHARISMA, label: "Charisma", value: { abilityMod: "cha" } },
       { id: CHECK_DEXTERITY, label: "Dexterity", value: { abilityMod: "dex" } },
-      // A thirteenth (0.304.0, Capability API 1.686): thieves' tools, for disarming a trap.
-      // The skill or the Proficiencies row, whichever is larger (0.402.0).
+      // A thirteenth (Capability API 1.686): thieves' tools, for disarming a trap.
+      // The skill or the Proficiencies row, whichever is larger.
       { id: CHECK_THIEVES_TOOLS, label: "Thieves' tools", value: { derived: "thieves_tools_total" } },
-      // A fourteenth (0.307.0): Intelligence (Arcana), which moves a Sphere of Annihilation.
+      // A fourteenth: Intelligence (Arcana), which moves a Sphere of Annihilation.
       { id: CHECK_ARCANA, label: "Arcana", value: { derived: "arcana_check" } },
     ],
     readying: {
@@ -26799,7 +26786,7 @@ function combatBlock(tiers) {
         defender: { checks: [CHECK_MIGHT] },
         actorHolds: ["arcane_hand"],
         advantageAtMostSize: "medium",
-        // "The hand moves with the target to remain within 5 feet of it" (0.280.0, 1.598).
+        // "The hand moves with the target to remain within 5 feet of it" (1.598).
         onWin: { push: 5, pushRead: { derived: "arcane_hand_push" }, follows: true },
       },
       {
@@ -26830,7 +26817,7 @@ function combatBlock(tiers) {
       // is difficult terrain for you."
       passing: { apart: 2, crowded: 2 },
       // "A creature can squeeze through a space that is large enough for a creature one size smaller than
-      // it" (0.303.0, Capability API 1.681).
+      // it" (Capability API 1.681).
       squeezing: { costs: 2, condition: "squeezed" },
     },
     // Mounted Combat (1.496): "A willing creature that is at least one size larger than you ... can serve
@@ -26840,7 +26827,7 @@ function combatBlock(tiers) {
     // throw or fall off the mount, landing prone ... If your mount is knocked prone, you can use your
     // reaction to dismount it as it falls and land on your feet. Otherwise, you are dismounted and fall
     // prone".
-    // What a rider weighs (0.295.0, 1.641), for a Carpet of Flying: a character's body and all they carry
+    // What a rider weighs (1.641), for a Carpet of Flying: a character's body and all they carry
     // (rider_weight); a creature by its size. The SRD prints only "Halflings ... weigh about 40 pounds",
     // "Gnomes ... average about 40 pounds" and "Dwarves ... average about 150 pounds"; the rest are the
     // package's, each size about six times the one below.
@@ -26872,9 +26859,9 @@ function combatBlock(tiers) {
       breath: {
         holds: { rounds: 10, perMod: { ability: "con", rounds: 10 }, atLeast: 5 },
         then: { rounds: 0, perMod: { ability: "con", rounds: 1 }, atLeast: 1 },
-        // And a Necklace of Adaptation's wearer (0.300.0).
+        // And a Necklace of Adaptation's wearer.
         exempt: { conditions: ["water_breathing", "adapted_breathing"], tags: ["water_breather", "holds_breath"] },
-        // "can breathe only underwater" (0.254.0, 1.512).
+        // "can breathe only underwater" (1.512).
         waterOnly: { tags: ["water_only"] },
       },
     },
@@ -26894,7 +26881,7 @@ function combatBlock(tiers) {
     creatureTypes: {
       $comment:
         "SRD 5.1, Creature Types. A creature names its own and its subtypes a rule reads; every SRD race is humanoid, so a character is.",
-      // How each type fights (0.370.0, 1.761): beasts by instinct, constructs and oozes without a thought.
+      // How each type fights (1.761): beasts by instinct, constructs and oozes without a thought.
       types: [...CREATURE_TYPES, "object"].map((id) => ({
         id,
         label: capitalize(id),
@@ -26908,7 +26895,7 @@ function combatBlock(tiers) {
       // A character's tags off their Alignment (1.699) and their Race (1.713): "High Elf" carries `elf`.
       tagsFrom: ["race", "alignment"],
     },
-    // The rest by Intelligence (0.370.0, 1.761): 1 or 2 mindless, then cunning, tactical from 8 and a genius from 15;
+    // The rest by Intelligence (1.761): 1 or 2 mindless, then cunning, tactical from 8 and a genius from 15;
     // a legendary tactician is a genius.
     minds: {
       ability: "int",
@@ -26919,12 +26906,12 @@ function combatBlock(tiers) {
         { atLeast: 15, mind: "genius" },
       ],
     },
-    // Morale (0.371.0, 1.762), the optional variant of the Dungeon Master's rules, not the SRD's: a creature
+    // Morale (1.762), the optional variant of the Dungeon Master's rules, not the SRD's: a creature
     // that starts its turn surprised, first falls to half its hit points, has no way to harm the other side,
-    // whose leader drops, or half of whose side has fallen with no loss on the other (0.386.0, 1.775) makes a
+    // whose leader drops, or half of whose side has fallen with no loss on the other (1.775) makes a
     // DC 10 Wisdom save or flees, one that thinks giving itself up where a foe stands beside it. Whoever can't be frightened never breaks.
     // Any creature at bay, a quarter of its hit points left, a foe beside it and nowhere to run, fights
-    // desperately (0.390.0, 1.779).
+    // desperately (1.779).
     behavior: { shifts: [{ on: "cornered", to: "reckless" }] },
     morale: {
       check: { save: "wis_save", difficulty: 10 },
@@ -26932,14 +26919,14 @@ function combatBlock(tiers) {
       halfDownUnanswered: true,
       hurtBelow: 0.5,
       surrenders: ["cunning", "tactical", "genius"],
-      // The dead and the fiendish break and run, but never yield (0.396.0, 1.785).
+      // The dead and the fiendish break and run, but never yield (1.785).
       neverSurrender: ["undead", "fiend"],
       unlessImmune: "frightened",
     },
     concentration: { text: "concentration", save: "con_save", floor: 10, fromDamage: 0.5 },
     // "Bonus Action": "A spell cast with a bonus action is especially swift. You must use a bonus action on your turn
     // to cast the spell, provided that you haven't already taken a bonus action this turn. You can't cast another
-    // spell during the same turn, except for a cantrip with a casting time of 1 action" (0.330.0, 1.710).
+    // spell during the same turn, except for a cantrip with a casting time of 1 action" (1.710).
     casting: {
       afterBonusSpell: { catalogs: [SPELL_CATALOG], budget: BUDGET_BONUS, only: { level: 0, budget: BUDGET_ACTION } },
     },
@@ -26958,11 +26945,11 @@ function combatBlock(tiers) {
       criticalWhileDown: "two-failures",
       condition: "unconscious",
       // "Instant Death": "When damage reduces you to 0 hit points and there is damage remaining, you die if the
-      // remaining damage equals or exceeds your hit point maximum" (0.329.0, 1.709).
+      // remaining damage equals or exceeds your hit point maximum" (1.709).
       instantDeath: "overflow-at-least-max",
       // "Knocking a Creature Out": "When an attacker reduces a creature to 0 hit points with a melee attack, the
       // attacker can knock the creature out. The attacker can make this choice the instant the damage is dealt. The
-      // creature falls unconscious and is stable" (0.329.0, 1.720).
+      // creature falls unconscious and is stable" (1.720).
       knockOut: { blow: "melee", condition: "unconscious" },
     },
     damageTypes: [...DAMAGE_TYPES],
@@ -26977,12 +26964,12 @@ function combatBlock(tiers) {
         toHit: tier.toHit,
         damagePerRound: tier.damagePerRound,
         saveDifficulty: tier.saveDifficulty,
-        // "Experience Points by Challenge Rating" (SRD 5.1): what a creature counts for against the budget (0.435.0, 1.803).
+        // "Experience Points by Challenge Rating" (SRD 5.1): what a creature counts for against the budget (1.803).
         worth: CHALLENGE_XP.get(tier.challenge) ?? fail(`no experience points for ${tier.label}`),
       })),
       // SRD 5.2.1 (CC-BY-4.0) "Combat Encounters", "XP Budget per Character": a member's level adds the row's
       // Low, Moderate or High, and the opponents' experience points are spent against the party's sum with no
-      // multiplier for their number. Casual plays Low, normal Moderate, hard and brutal High (0.435.0, 1.803).
+      // multiplier for their number. Casual plays Low, normal Moderate, hard and brutal High (1.803).
       budget: {
         level: CLASS_LEVEL_FIELDS,
         steps: [
@@ -27255,9 +27242,9 @@ for (const { fields } of await fixture("SpellCastingOption.json")) {
 }
 const srdSpells = srdOnly(await fixture("Spell.json"), "spell");
 const spells = buildSpellEntries(srdSpells, castingOptions, classNames, report);
-// A wizard keeps a spellbook and prepares from it (0.376.0, 1.767): the guided builder's Spells step
+// A wizard keeps a spellbook and prepares from it (1.767): the guided builder's Spells step
 // offers the other classes' spells by `known_ids`, its Spellbook step a wizard's by `granted_ids`.
-// One spell, cast several ways (0.379.0, Capability API 1.769): a family of entries named "Magic Circle (fiends)"
+// One spell, cast several ways (Capability API 1.769): a family of entries named "Magic Circle (fiends)"
 // or "Wish: Heal" beside its plain "Magic Circle" or "Wish" is that spell's variants. The guided builder and
 // the catalog offer only the plain one, and a sheet row of it casts any variant in a fight, paid off the
 // same row. Alter Self, Antipathy/Sympathy and Enhance Ability have no plain entry, every one being a
@@ -27302,7 +27289,7 @@ const spells = buildSpellEntries(srdSpells, castingOptions, classNames, report);
     parents += 1;
   }
   if (parents !== 22) fail(`${parents} spells with variants, not the 22 the SRD's choices make`);
-  // Command's own entry was its Approach (0.383.0, re-test 9): the fight named it plain "Command". The plain
+  // Command's own entry was its Approach (re-test 9): the fight named it plain "Command". The plain
   // entry now holds only the words, Approach one of them beside Drop, Flee, Grovel and Halt; its scroll stays
   // spell-scroll-command, cast as Approach.
   const command = spells.find((one) => one.id === "command");
@@ -27325,7 +27312,7 @@ for (const entry of spells) {
   entry.filters.known_ids = ids.filter((id) => !id.startsWith("wizard"));
   entry.filters.granted_ids = entry.filters.kind === "spell" ? ids.filter((id) => id.startsWith("wizard")) : [];
 }
-// Cloudkill's and Stinking Cloud's are saves against a gas (0.300.0, Capability API 1.652), which a Necklace
+// Cloudkill's and Stinking Cloud's are saves against a gas (Capability API 1.652), which a Necklace
 // of Adaptation gives advantage against: "harmful gases and vapors (such as cloudkill and stinking cloud
 // effects".
 for (const spell of spells.filter((one) => one.id === "cloudkill" || one.id === "stinking-cloud")) {
@@ -27333,7 +27320,7 @@ for (const spell of spells.filter((one) => one.id === "cloudkill" || one.id === 
   save.against = { ...save.against, qualities: ["gas"] };
 }
 
-// Where a spell sets down what it calls (0.292.0, Capability API 1.621): within its range of its caster,
+// Where a spell sets down what it calls (Capability API 1.621): within its range of its caster,
 // only where they can see when it says so, the nearest the caster's foes first. Conjure Elemental's
 // "appears in an unoccupied space within 10 feet of" a 10-foot cube within 90 feet; Project Image's
 // "any location within range that you have seen before" asks no sight now.
@@ -27522,7 +27509,7 @@ function proficiencyRows(label, text) {
   }
   return names.map((name) => ({ list: PROFICIENCY_LIST, values: { name } }));
 }
-/** The sheet's skills a class's tools train (0.402.0): thieves' tools. */
+/** The sheet's skills a class's tools train: thieves' tools. */
 const toolSkills = (tools) => (/thieves['’] tools/iu.test(String(tools ?? "")) ? [CHECK_THIEVES_TOOLS] : undefined);
 const classEntries = [...builderClasses].map(([name, data]) => ({
   id: name.toLowerCase(),
@@ -27536,7 +27523,7 @@ const classEntries = [...builderClasses].map(([name, data]) => ({
     SUMMARY_MAX,
   ),
   grants: {
-    // Thieves' tools are trained as the sheet's skill too (0.402.0), beside their Proficiencies row.
+    // Thieves' tools are trained as the sheet's skill too, beside their Proficiencies row.
     trained: compact({
       saves: data.saves,
       skills: toolSkills(data.tools),
@@ -27545,7 +27532,7 @@ const classEntries = [...builderClasses].map(([name, data]) => ({
     sets: compact({
       [data.level]: 1,
       first_class: name.toLowerCase(),
-      // The Class text too, so a sheet with a class level and nothing typed still opens that class's catalogs (0.435.0).
+      // The Class text too, so a sheet with a class level and nothing typed still opens that class's catalogs.
       class: name,
       hp_first_die: data.hitDie,
       weapon_training: data.weaponTraining,
@@ -27558,7 +27545,7 @@ const classEntries = [...builderClasses].map(([name, data]) => ({
     ...proficiencyRows("Armor", data.armor),
     ...proficiencyRows("Weapons", data.weapons),
     // A Tools line the player chooses from (the bard's and the monk's) is left to the tools chosen,
-    // each with its own row (0.428.0).
+    // each with its own row.
     ...(classToolChoices(name, data.tools) ? [] : proficiencyRows("Tools", data.tools)),
   ],
 }));
@@ -27567,8 +27554,8 @@ const classEntries = [...builderClasses].map(([name, data]) => ({
 // training the Multiclassing Proficiencies table lists and no saving throws.
 const MULTICLASS_ARMOR = { light: "Light armor", medium: "Medium armor", shields: "Shields" };
 const MULTICLASS_WEAPONS = { simple: "Simple weapons", martial: "Martial weapons", shortswords: "Shortswords" };
-// A second or a third class, up to three classes in all (the user, 2026-10-06): a third needs the
-// prerequisites of all three (mc3_ok_<class>).
+// A second or a third class, up to three classes in all: a third needs the prerequisites of all three
+// (mc3_ok_<class>).
 const multiclassEntries = ["second", "third"].flatMap((slot) =>
   [...builderClasses].map(([name, data]) => {
     const id = name.toLowerCase();
@@ -27584,7 +27571,7 @@ const multiclassEntries = ["second", "third"].flatMap((slot) =>
       ? [{ catalog: TOOL_CATALOG, count: 1, filters: { kind: "instrument" } }]
       : [];
     const said = [...armor, ...weapons, ...(gains.tools.includes("thieves-tools") ? ["Thieves' tools"] : [])];
-    // The row the sheet's thieves' tools proficiency counts (0.402.0): "Tools: thieves' tools".
+    // The row the sheet's thieves' tools proficiency counts: "Tools: thieves' tools".
     const rowNames = said.map((text) => (text === "Thieves' tools" ? "Tools: thieves' tools" : text));
     return {
       id: slot === "second" ? `${id}-multiclass` : `${id}-third-class`,
@@ -27647,7 +27634,7 @@ const backgroundEntries = [
     ),
     grants: compact({ trained: { skills: data.skills }, entries: backgroundLanguageChoices(name, data.languages) }),
     // The languages of the player's choice (the Acolyte's two) are left to the languages chosen, each
-    // with its own row (0.429.0).
+    // with its own row.
     rows: [
       ...(feature
         ? [
@@ -27669,7 +27656,7 @@ const races = [
   ...buildRaceEntries(srdOnly(await fixture("Species.json"), "race"), speciesTraits),
   ...buildAncestryEntries(speciesTraits),
 ].sort(byId);
-// A race's own languages are entries of the language catalog given outright (0.406.0, Capability API 1.788),
+// A race's own languages are entries of the language catalog given outright (Capability API 1.788),
 // so a background's or a race's choice of languages never offers one already spoken. The row that named
 // them ("Languages: Common and Elvish") goes: each language entry writes its own.
 for (const race of races) {
@@ -27692,7 +27679,7 @@ for (const race of races) {
   }
   race.rows = race.rows.filter((one) => one !== row);
 }
-// The Rock Gnome's Tinker (0.431.0): "You have proficiency with artisan's tools (tinker's tools)", the tool
+// The Rock Gnome's Tinker: "You have proficiency with artisan's tools (tinker's tools)", the tool
 // entry given outright as the dwarf's chosen one is.
 {
   const gnome = races.find((one) => one.id === "rock-gnome") ?? fail("No rock gnome");
@@ -27747,7 +27734,7 @@ const FEAT_ENTRIES = srdOnly(await fixture("Feat.json"), "feat").map(({ pk, fiel
     summary: trimToSentence(text, SUMMARY_MAX),
     offeredWhen: featOfferedWhen(fields.prerequisite),
     rows: [{ list: FEATURE_LIST, values: { name: `Feat: ${fields.name}`, text } }],
-    // "You have advantage on attack rolls against a creature you are grappling" (0.262.0, 1.553). The pin
+    // "You have advantage on attack rolls against a creature you are grappling" (1.553). The pin
     // is the `pin` contest, offered only to the feat's holder against a creature it grapples
     // (`targetHeldBySelf`, 1.553; `actorHolds`, 1.578).
     ...(pk === "srd_grappler" &&
@@ -27824,7 +27811,7 @@ const SPELL_REPEATS = new Map([
       repeats: { budget: BUDGET_BONUS, sameTargets: true },
     },
   ],
-  // Hunter's Mark (0.284.0, 1.604): offered again only once its quarry is down, moving the mark.
+  // Hunter's Mark (1.604): offered again only once its quarry is down, moving the mark.
   [
     "hunters-mark",
     {
@@ -27841,7 +27828,7 @@ for (const [id, { printed, repeats }] of SPELL_REPEATS) {
   if (!entry.mechanics?.concentration) fail(`${id} no longer needs concentration`);
   entry.mechanics.repeats = repeats;
 }
-// Geas, Enthrall and Telekinesis (0.265.0): the 5d10 of a disobeyed Geas (1.562), Enthrall's Perception
+// Geas, Enthrall and Telekinesis: the 5d10 of a disobeyed Geas (1.562), Enthrall's Perception
 // against anybody but its caster (1.567), and Telekinesis's contest and move (1.565), each on its sentence.
 const SPELL_GRIPS = new Map([
   [
@@ -27857,7 +27844,7 @@ const SPELL_GRIPS = new Map([
           ...rest,
           kind: "debuff",
           save: { save: "wis_save", onSuccess: "negates" },
-          // Its command picked as it is cast (0.299.0): one of four.
+          // Its command picked as it is cast: one of four.
           applies: ["geased", "geased_harm_none", "geased_keep_away", "geased_no_spells"].map((condition) => ({
             condition,
             duration: "until-dispelled",
@@ -27902,8 +27889,8 @@ const SPELL_GRIPS = new Map([
         qualities: ["magical"],
         targetCount: 1,
         seen: true,
-        // An object a creature holds is pulled from it on the same contest, the Object mode (0.305.0,
-        // `takes`, 1.668, as a mode, `takesMode`, 1.692); a repeat keeps the mode it was cast in.
+        // An object a creature holds is pulled from it on the same contest, the Object mode
+        // (`takes`, 1.668, as a mode, `takesMode`, 1.692); a repeat keeps the mode it was cast in.
         contest: {
           attacker: ["spellcasting"],
           defender: ["strength"],
@@ -27965,8 +27952,8 @@ for (const counter of COUNTERS) {
   if (!allFeatures.some(({ pk }) => pk === counter.feature)) fail(`${counter.feature} is not an SRD class feature`);
 }
 
-// ── The subclass, named on the sheet (0.382.0) ──
-// SRD 5.1 has one subclass for each class, and its features come with the class (0.375.0). An entry for each,
+// ── The subclass, named on the sheet ──
+// SRD 5.1 has one subclass for each class, and its features come with the class. An entry for each,
 // offered from the level its class chooses it, fills the Subclasses field through the guided builder's
 // Subclass step: "Life Domain", or "Champion, School of Evocation" for a fighter/wizard.
 {
@@ -27990,7 +27977,7 @@ for (const counter of COUNTERS) {
   }
 }
 
-// ── Spells a subclass grants, always prepared (0.378.0) ──
+// ── Spells a subclass grants, always prepared ──
 // SRD 5.1, Life Domain: "you always have it prepared, and it doesn't count against the number of spells
 // you can prepare each day"; Oath of Devotion and Circle of the Land the same. Each table is read off the
 // feature's own text. The guided builder's Subclass spells step takes every spell a picked feature grants,
@@ -28143,7 +28130,7 @@ const equipment = buildEquipmentEntries(
 // focus that is also a weapon (the druid's staff and wooden staff are quarterstaffs) is not what a magic
 // quarterstaff is made of, so it would not bring its price or its focus tag along.
 assertMonkWeapons(equipment);
-// The source spells the poison "Essense of either"; the SRD's table is "Essence of ether" (0.404.0). Its
+// The source spells the poison "Essense of either"; the SRD's table is "Essence of ether". Its
 // id stays as it was, so a sheet or a market that holds one keeps it.
 {
   const ether = equipment.find((entry) => entry.id === "essense-of-either") ?? fail("no essense-of-either to relabel");
@@ -28152,7 +28139,7 @@ assertMonkWeapons(equipment);
   for (const row of ether.rows ?? [])
     if (row.values?.name === "Essense of either") row.values.name = "Essence of ether";
 }
-// Other names an item is found by (0.406.0, Capability API 1.788): the armor table's own short names
+// Other names an item is found by (Capability API 1.788): the armor table's own short names
 // ("Plate", "Leather"), and the poison's spelling in the source.
 {
   const ARMOR_SHORT = [
@@ -28200,11 +28187,11 @@ const madeOf = (key) => {
   }
   return made;
 };
-// "The spell has no effect if the target ... doesn't understand your language" (Command, 0.276.0, 1.561).
+// "The spell has no effect if the target ... doesn't understand your language" (Command, 1.561).
 for (const spell of spells.filter((one) => (one.id === "command" || one.id.startsWith("command-")) && one.mechanics)) {
   spell.mechanics.targetTypes = { ...spell.mechanics.targetTypes, understands: true };
 }
-// Astral Projection (0.296.0): an hour's casting, so only before a fight; it and its companions leave
+// Astral Projection: an hour's casting, so only before a fight; it and its companions leave
 // for the Astral Plane until its caster dismisses it. The journey there is the story's.
 for (const spell of spells.filter((one) => one.id === "astral-projection")) {
   if (spell.mechanics.kind !== "utility" || !spell.mechanics.beforeFight) fail("Astral Projection's mechanics changed");
@@ -28216,7 +28203,7 @@ for (const spell of spells.filter((one) => one.id === "astral-projection")) {
     fail("Astral Projection no longer takes eight companions");
   Object.assign(spell.mechanics, ASTRAL_PROJECTION);
 }
-// Etherealness (0.296.0): its caster leaves for the Border Ethereal for 8 hours or until they dismiss it.
+// Etherealness: its caster leaves for the Border Ethereal for 8 hours or until they dismiss it.
 // The three more creatures a slot above 7th takes along stay text.
 for (const spell of spells.filter((one) => one.id === "etherealness")) {
   if (spell.mechanics.kind !== "utility" || spell.mechanics.applies) fail("Etherealness's mechanics changed");
@@ -28233,7 +28220,7 @@ for (const spell of spells.filter((one) => one.id === "etherealness")) {
     dismisses: { while: "ethereal", turns: true },
   });
 }
-// Imprisonment (0.296.0): "You create a magical restraint to hold a creature that you can see within
+// Imprisonment: "You create a magical restraint to hold a creature that you can see within
 // range", one of five forms picked as it is cast, lasting "until dispelled". Burial, the Hedged Prison
 // and Minimus Containment take it away alike; Chaining restrains it; Slumber sleeps it.
 for (const spell of spells.filter((one) => one.id === "imprisonment")) {
@@ -28255,13 +28242,13 @@ for (const spell of spells.filter((one) => one.id === "imprisonment")) {
     dismisses: { while: "imprisoned" },
   });
 }
-// Suggestion and Mass Suggestion (0.296.0): "a creature you can see ... that can hear and understand you",
+// Suggestion and Mass Suggestion: "a creature you can see ... that can hear and understand you",
 // one course picked as it is cast.
 for (const spell of spells.filter((one) => one.id === "suggestion" || one.id === "mass-suggestion")) {
   Object.assign(spell.mechanics, { seen: true, appliesOneOf: true });
   spell.mechanics.targetTypes = { ...spell.mechanics.targetTypes, understands: true };
 }
-// SRD 5.1 magic items Open5e's fixtures leave out (0.431.0), written here as records of the same shape from
+// SRD 5.1 magic items Open5e's fixtures leave out, written here as records of the same shape from
 // the SRD's own entries: Armor, +1, +2, or +3 ("Armor (light, medium, or heavy), rare (+1), very rare (+2),
 // or legendary (+3)") for each of the twelve armors; Shield, +1, +2, or +3 ("uncommon (+1), rare (+2), or
 // very rare (+3)"); Ammunition, +1, +2, or +3 ("uncommon (+1), rare (+2), or very rare (+3)") for each of
@@ -28388,8 +28375,8 @@ const magicItems = buildMagicEntries(
   experienceByName(creatureRecords, (await fixture("Rule.json")).find((record) => record.pk === XP_RULE)?.fields),
   report,
 );
-// The printed items' numbers (0.431.0): an armor's +N to Armor Class and a shield's on top of its own 2, by
-// the rarity it is printed at; ammunition's +N to the attack roll (Capability API 1.812, 0.448.0) and +N damage
+// The printed items' numbers: an armor's +N to Armor Class and a shield's on top of its own 2, by
+// the rarity it is printed at; ammunition's +N to the attack roll (Capability API 1.812) and +N damage
 // on the shot it is fired as, spent once it hits. The Berserker Axe's hit point a level waits on the Engine too: the
 // hit point pool's maximum cannot read what is worn.
 for (const entry of magicItems) {
@@ -28407,10 +28394,10 @@ for (const entry of magicItems) {
     };
   }
 }
-// Item fixes from the 0.429 audit (0.431.0), each read off the SRD sentence it follows. The Ioun Stone of
-// Agility is "Agility (Very Rare)", whatever the source's rarity field says; the Robe of Eyes gives
-// "darkvision out to a range of 120 feet" and lets you "see invisible creatures and objects ... out to a
-// range of 120 feet"; the Belt of Dwarvenkind gives one not a dwarf "darkvision out to a range of 60 feet" (a dwarf has it already); the Nine Lives
+// Item fixes, each read off the SRD sentence it follows. The Ioun Stone of Agility is "Agility (Very
+// Rare)", whatever the source's rarity field says; the Robe of Eyes gives "darkvision out to a range of
+// 120 feet" and lets you "see invisible creatures and objects ... out to a range of 120 feet"; the
+// Belt of Dwarvenkind gives one not a dwarf "darkvision out to a range of 60 feet" (a dwarf has it already); the Nine Lives
 // Stealer "has 1d8 + 1 charges"; the Scarab of Protection "crumbles into powder and is destroyed when its
 // last charge is expended".
 {
@@ -28443,7 +28430,7 @@ for (const entry of magicItems) {
   );
   scarab.item.charges = { ...scarab.item.charges, breaksOn: { die: 2, atMost: 2 } };
 }
-// A village herbalist (0.433.0). SRD 5.1, Herbalism kit: "proficiency with this kit is required to create
+// A village herbalist. SRD 5.1, Herbalism kit: "proficiency with this kit is required to create
 // antitoxin and potions of healing". The herbalist sells what an herbalism kit makes or holds (the herbal tag)
 // from a village up, and a potion of healing is sold from a village up too, not only from a town as other
 // common magic is. The potion of poison wears the tag of the potion it passes for.
@@ -28462,14 +28449,14 @@ for (const entry of magicItems) {
   healing.item.sold = { ...healing.item.sold, place: "village" };
   herbal(magic("potion-of-poison"));
 }
-// Each fake's tells (0.432.0): the Armor of Vulnerability's bludgeoning, piercing and slashing variants share its own.
+// Each fake's tells: the Armor of Vulnerability's bludgeoning, piercing and slashing variants share its own.
 for (const fake of magicItems) {
   if (!fake.item?.passesFor) continue;
   const base = fake.id.replace(/^(armor-of-vulnerability)-(bludgeoning|piercing|slashing)$/u, "$1");
   fake.item.tells = structuredClone(FAKE_TELLS.get(base) ?? fail(`${fake.id} is a fake with no tells`));
   if (FOOLS_IDENTIFY.has(base)) fake.item.foolsReveal = ["identify"];
 }
-// A fake weighs what it passes for (0.409.0): a sheet that reads carried weight would tell a Potion of
+// A fake weighs what it passes for: a sheet that reads carried weight would tell a Potion of
 // Poison (weightless in the source) from the Potion of Healing it is sold as. Each fake is checked against
 // its look-alike for every stat its sheet reads before it is worn.
 for (const fake of magicItems) {
@@ -28483,7 +28470,7 @@ for (const fake of magicItems) {
     if (JSON.stringify(fake.item[key]) !== JSON.stringify(twin.item[key]))
       fail(`${fake.id} shows a ${key} its ${twin.id} does not`);
 }
-// The shield guardian's amulet (0.265.0, 1.564): not an SRD magic item but the one its Bound trait names,
+// The shield guardian's amulet (1.564): not an SRD magic item but the one its Bound trait names,
 // "The shield guardian is magically bound to an amulet", worn by whoever its Shield guards.
 magicItems.push({
   id: "shield-guardian-amulet",
@@ -28497,7 +28484,7 @@ magicItems.push({
     binds: {},
   },
 });
-// Contingency's statuette (0.364.0, Capability API 1.569): not an SRD magic item but the spell's material, "a statuette
+// Contingency's statuette (Capability API 1.569): not an SRD magic item but the spell's material, "a statuette
 // of yourself carved from ivory and decorated with gems worth at least 1,500 gp". The contingent spell is stored in it
 // before the fight ("You cast that spell ... as part of casting contingency, expending spell slots for both"), and
 // "takes effect when a certain circumstance occurs ... The contingent spell takes effect only on you": cast by itself
@@ -28521,7 +28508,7 @@ for (const [suffix, on, when] of [
       stores: { catalogs: [SPELL_CATALOG], levels: 5, count: 1, castsOn: { on } },
     },
   });
-// Goodberry's berry (0.335.0): not an SRD magic item but what the spell makes. "A creature can use its action to eat one
+// Goodberry's berry: not an SRD magic item but what the spell makes. "A creature can use its action to eat one
 // berry. Eating a berry restores 1 hit point". That they lose their potency after 24 hours stays the GM's.
 magicItems.push({
   id: GOODBERRY,
@@ -28543,7 +28530,7 @@ magicItems.push({
     },
   },
 });
-// Creation's object (0.369.0): not an SRD magic item but what the spell makes, gone when its material's time is up.
+// Creation's object: not an SRD magic item but what the spell makes, gone when its material's time is up.
 {
   const desc = srdSpells.find((one) => one.pk === "srd_creation")?.fields?.desc ?? fail("no SRD Creation");
   for (const printed of [
@@ -28560,7 +28547,7 @@ magicItems.push({
     "Not an SRD magic item: the nonliving object of vegetable or mineral matter Creation makes, no larger than a 5-foot cube (bigger with a higher slot), of a form the caster has seen. It vanishes when its material's time is up; using it as another spell's material component makes that spell fail.",
   item: { category: "wondrous", stats: { weight: 0 }, tags: ["magical"] },
 });
-// Rolled calls (0.268.0, Capability API 1.559). A Bag of Tricks comes in three colours, each with its own
+// Rolled calls (Capability API 1.559). A Bag of Tricks comes in three colours, each with its own
 // table: "a creature you determine by rolling a d8 and consulting the table that corresponds to the bag's
 // color". The gray bag keeps the SRD id; the rust and tan bags are entries of their own. Each throws its
 // fuzzy object up to 20 feet as an action, the beast acting on your turn, "Once three fuzzy objects have
@@ -28598,7 +28585,7 @@ magicItems.push({
   magicItems.push(...bags.slice(1));
   report.chargedItems += 3;
 }
-// Carpet of Flying (0.295.0, Capability API 1.641): "You can speak the carpet's command word as an action to
+// Carpet of Flying (Capability API 1.641): "You can speak the carpet's command word as an action to
 // make the carpet hover and fly. It moves according to your spoken directions, provided that you are within
 // 30 feet of it." "Four sizes of carpet of flying exist. The GM chooses the size of a given carpet": the
 // 3 by 5 foot carpet keeps the SRD id, the other three are entries of their own. Each calls its carpet,
@@ -28639,7 +28626,7 @@ magicItems.push({
   });
   magicItems.push(...carpets.slice(1));
 }
-// Arrows of slaying (0.301.0, Capability API 1.657): "If a creature belonging to the type, race, or group
+// Arrows of slaying (Capability API 1.657): "If a creature belonging to the type, race, or group
 // associated with an arrow of slaying takes damage from the arrow, the creature must make a DC 17 Constitution
 // saving throw, taking an extra 6d10 piercing damage on a failed save, or half as much extra damage on a
 // successful one. Once an arrow of slaying deals its extra damage to a creature, it becomes a nonmagical
@@ -28680,14 +28667,14 @@ magicItems.push({
       return entry;
     }),
   );
-  // 0.449.0: the plain one is the family's name, not an arrow to hand out; its summary sends the GM to a kind.
+  // The plain one is the family's name, not an arrow to hand out; its summary sends the GM to a kind.
   base.summary = `The family's name, not an arrow: give one of its ${CREATURE_TYPES.length} kinds by full name, Arrow of <Type> Slaying, for ${CREATURE_TYPES.map(
     (type) => capitalize(type),
   )
     .join(", ")
     .replace(/, (?=[^,]*$)/u, " or ")}. A goblin takes Humanoid, a wyvern Dragon: no arrow names a race.`;
 }
-// Broom of Flying (0.301.0, Capability API 1.660): "until you stand astride it and speak its command word. It
+// Broom of Flying (Capability API 1.660): "until you stand astride it and speak its command word. It
 // then hovers beneath you and can be ridden in the air. It has a flying speed of 50 feet. It can carry up to
 // 400 pounds, but its flying speed becomes 30 feet while carrying over 200 pounds." Its command word calls
 // the broom, ridden as a carpet is. Its flying alone to a place a mile off is the GM's.
@@ -28715,7 +28702,7 @@ magicItems.push({
     },
   };
 }
-// The Oil of Etherealness (0.296.0): "Applying the oil takes 10 minutes. The affected creature then gains the
+// The Oil of Etherealness: "Applying the oil takes 10 minutes. The affected creature then gains the
 // effect of the etherealness spell for 1 hour", on a Medium or smaller creature, before the fight.
 {
   const record = srdOnly(await fixture("MagicItem.json"), "magic item").find(
@@ -28742,8 +28729,8 @@ magicItems.push({
   };
 }
 // "The first time the bottle is opened, the GM rolls to determine what happens": 01-10 the efreeti
-// attacks you, 11-90 it serves you for 1 hour, 91-100 it grants three wishes (0.268.0, 1.559). "The
-// stopper can't be removed for 24 hours." That first roll holds for every later opening (0.277.0, 1.591):
+// attacks you, 11-90 it serves you for 1 hour, 91-100 it grants three wishes (1.559). "The
+// stopper can't be removed for 24 hours." That first roll holds for every later opening (1.591):
 // the attacker fights "for 5 rounds" and "the bottle loses its magic", as it does after the wishes; a
 // servant comes "the next two times", and "If the bottle is opened a fourth time, the efreeti escapes".
 {
@@ -28788,7 +28775,7 @@ magicItems.push({
   bottle.item.stack = 1;
   report.chargedItems += 1;
 }
-// The Wand of Wonder (0.269.0, Capability API 1.559): "you can use an action to expend 1 of its charges and
+// The Wand of Wonder (Capability API 1.559): "you can use an action to expend 1 of its charges and
 // choose a target within 120 feet of you ... Roll d100 and consult the following table". Its spells are cast at
 // "save DC is 15" and "its range becomes 120 feet"; an area is centred on the target. Each row is read off its
 // printed range and words; one that does nothing a fight can see is only told.
@@ -28918,7 +28905,7 @@ magicItems.push({
       90,
       "A stream of gems shoots from the wand",
       "A stream of 1d4 × 10 gems, each worth 1 gp, shoots from the wand's tip in a line 30 feet long and 5 feet wide. Each gem deals 1 bludgeoning damage, and the total damage of the gems is divided equally among all creatures in the line.",
-      // 1d4 × 10 damage shared out evenly among those the line catches, rounded down (0.278.0, Capability
+      // 1d4 × 10 damage shared out evenly among those the line catches, rounded down (Capability
       // API 1.593). The gems left on the ground are the table's.
       () => ({
         kind: "attack",
@@ -28953,7 +28940,7 @@ magicItems.push({
       100,
       "The target begins to turn to stone",
       "If you targeted a creature, it must make a DC 15 Constitution saving throw.",
-      // "If the saving throw fails by 5 or more, the target is instantly petrified" (0.278.0, Capability API
+      // "If the saving throw fails by 5 or more, the target is instantly petrified" (Capability API
       // 1.592); "On any other failed save, the target is restrained and begins to turn to stone".
       () => ({
         kind: "debuff",
@@ -29014,7 +29001,7 @@ magicItems.push({
   wand.item.stack = 1;
   report.chargedItems += 1;
 }
-// The Rod of Lordly Might's buttons (0.270.0, Capability API 1.575): "You can press one of the rod's six
+// The Rod of Lordly Might's buttons (Capability API 1.575): "You can press one of the rod's six
 // buttons as a bonus action. A button's effect lasts until you push a different button or until you push the
 // same button again, which causes the rod to revert to its normal form." Buttons 1 to 3 make it a flame
 // tongue, a +3 battleaxe and a +3 spear; the climbing pole, the battering ram's +10 to break through
@@ -29065,7 +29052,7 @@ magicItems.push({
   };
   if (rod.item.stack !== 1) fail("the Rod of Lordly Might is no longer one to a stack");
 }
-// The Ioun Stone of Absorption's own sentence, in place of the Fortitude sentence the source prints (0.271.0).
+// The Ioun Stone of Absorption's own sentence, in place of the Fortitude sentence the source prints.
 {
   const stone = magicItems.find((entry) => entry.id === "ioun-stone-absorption") ?? fail("no Ioun Stone of Absorption");
   stone.summary =
@@ -29073,8 +29060,8 @@ magicItems.push({
 }
 magicItems.sort(byId);
 // An item's use of these (1.308): a scroll of eldritch blast, Magic Missile or Scorching Ray, the wand of
-// magic missiles and the Robe of Stars (0.289.0), aims its beams, darts or rays as the spell does, a scroll's eldritch blast growing
-// with its reader's level.
+// magic missiles and the Robe of Stars, aims its beams, darts or rays as the spell does, a scroll's eldritch
+// blast growing with its reader's level.
 for (const [id, { scale }] of SPELL_TARGETS_REPEAT) {
   const spell = spells.find((one) => one.id === id);
   const users = magicItems.filter(
@@ -29325,9 +29312,9 @@ for (const [id, form] of FAMILIAR_IDS) {
   const entry = creatures.find((one) => one.id === id) ?? fail(`no familiar form ${id}`);
   entry.filters.familiar = [form];
 }
-// Swarms (0.443.0): the SRD types each "Medium swarm of Tiny beasts" as a beast, but a swarm is many
+// Swarms: the SRD types each "Medium swarm of Tiny beasts" as a beast, but a swarm is many
 // beasts, not one, so Wild Shape ("the shape of a beast"), Polymorph's beast forms and Animal Shapes keep
-// them out by this filter (Alyssa, 10-27; the spells from 0.444.0).
+// them out by this filter (Alyssa, 10-27).
 {
   const swarms = creatures.filter((one) => one.label.startsWith("Swarm of "));
   if (swarms.length !== 10) fail(`expected the SRD's 10 swarms, found ${swarms.length}`);
@@ -29351,7 +29338,7 @@ creatures.push({
     actions: [{ id: "stand", name: "Stand", budget: "action", toHit: 0, damage: { flat: 0 }, reach: 5 }],
   },
 });
-// A treant's Animate Trees (0.288.0): "These trees have the same statistics as a treant, except they have
+// A treant's Animate Trees: "These trees have the same statistics as a treant, except they have
 // Intelligence and Charisma scores of 1, they can't speak, and they have only the Slam action option."
 {
   const treant = creatures.find((one) => one.id === "treant") ?? fail("no treant to animate trees from");
@@ -29372,7 +29359,7 @@ creatures.push({
   delete stats.languages;
   creatures.push(tree);
 }
-// Animate Objects' objects (0.291.0): "An animated object is a construct with AC, hit points, attacks,
+// Animate Objects' objects: "An animated object is a construct with AC, hit points, attacks,
 // Strength, and Dexterity determined by its size. Its Constitution is 10 and its Intelligence and Wisdom are 3,
 // and its Charisma is 1. Its speed is 30 feet ... It has blindsight with a radius of 30 feet and is blind
 // beyond that distance ... It makes a slam attack with an attack bonus and bludgeoning damage determined by
@@ -29427,7 +29414,7 @@ for (const [size, health, defense, toHit, dice, flat, str, dex] of ANIMATED_OBJE
     },
   });
 }
-// Carpet of Flying's carpets (0.295.0, 1.641): flying at the table's speed, hovering, carrying its
+// Carpet of Flying's carpets (1.641): flying at the table's speed, hovering, carrying its
 // capacity at full speed and twice it at half. Cloth, by Objects: "Cloth, paper, rope 11" for its Armor
 // Class, and a resilient object's hit points, 2d4 (5) Medium and 3d6 (10) Large.
 for (const [size, capacity, fly, boardSize] of FLYING_CARPETS) {
@@ -29451,7 +29438,7 @@ for (const [size, capacity, fly, boardSize] of FLYING_CARPETS) {
     },
   });
 }
-// The Broom of Flying's broom (0.301.0, 1.660): flying 50 feet and hovering, 30 feet over 200 pounds, up to
+// The Broom of Flying's broom (1.660): flying 50 feet and hovering, 30 feet over 200 pounds, up to
 // 400. Wood, by Objects: "Wood, bone 15" for its Armor Class, and a resilient Tiny object's 2d4 (5) hit points.
 creatures.push({
   id: FLYING_BROOM,
@@ -29473,7 +29460,7 @@ creatures.push({
     actions: [],
   },
 });
-// Phantom Steed's steed (0.315.0): a riding horse at a speed of 100 feet, gone at the first damage (one hit
+// Phantom Steed's steed: a riding horse at a speed of 100 feet, gone at the first damage (one hit
 // point). Its hooves are the riding horse's.
 {
   const horse = creatures.find((one) => one.id === "riding-horse") ?? fail("no riding horse for Phantom Steed");
@@ -29486,7 +29473,7 @@ creatures.push({
     creature: { ...structuredClone(horse.creature), health: 1, speed: 100, tier: "cr_0" },
   });
 }
-// The bulette's Standing Leap (0.333.0, 1.716): "The bulette's long jump is up to 30 ft. and its high jump is up to
+// The bulette's Standing Leap (1.716): "The bulette's long jump is up to 30 ft. and its high jump is up to
 // 15 ft., with or without a running start."
 {
   const bulette = creatures.find((one) => one.id === "bulette") ?? fail("no bulette for Standing Leap");
@@ -29498,7 +29485,7 @@ creatures.push({
     fail("the bulette's Standing Leap no longer reads as it did");
   bulette.creature.jump = { long: 30, high: 15, withoutRunUp: true };
 }
-// The frogs' and the toad's Standing Leap and the lion's Running Leap (0.400.0, 1.716), and the vampires' Spider
+// The frogs' and the toad's Standing Leap and the lion's Running Leap (1.716), and the vampires' Spider
 // Climb as the climbing speed it is (1.395): each read off its trait.
 for (const [id, trait, printed, change] of [
   [
@@ -29549,7 +29536,7 @@ for (const [id, trait, printed, change] of [
   if (oneLine(plainText(text?.fields.desc ?? "")) !== printed) fail(`${id}'s ${trait} no longer reads as it did`);
   change(block);
 }
-// The ivory goat of terror (0.327.0): "becomes a giant goat for up to 3 hours. The goat can't attack".
+// The ivory goat of terror: "becomes a giant goat for up to 3 hours. The goat can't attack".
 {
   const goat = creatures.find((one) => one.id === "giant-goat") ?? fail("no giant goat for the goat of terror");
   creatures.push({
@@ -29566,7 +29553,7 @@ for (const [id, trait, printed, change] of [
     },
   });
 }
-// A feather token's bird (0.352.0): "The bird has the statistics of a roc, but it obeys your simple commands and
+// A feather token's bird: "The bird has the statistics of a roc, but it obeys your simple commands and
 // can't attack. It can carry up to 500 pounds while flying at its maximum speed ... or 1,000 pounds at half that speed."
 {
   const roc = creatures.find((one) => one.id === "roc") ?? fail("no roc for the feather token's bird");
@@ -29580,7 +29567,7 @@ for (const [id, trait, printed, change] of [
     creature: { ...structuredClone(roc.creature), actions: [], mountCarries: { weight: 500, slowedUpTo: 1000 } },
   });
 }
-// The ebony fly's giant fly (0.358.0), as SRD 5.1 prints it beside the Figurines of Wondrous Power: "Giant Fly. Large
+// The ebony fly's giant fly, as SRD 5.1 prints it beside the Figurines of Wondrous Power: "Giant Fly. Large
 // beast, unaligned. Armor Class 11. Hit Points 19 (3d10 + 3). Speed 30 ft., fly 60 ft. STR 14 (+2), DEX 13 (+1), CON 13
 // (+1), INT 2 (-4), WIS 10 (+0), CHA 3 (-4). Senses darkvision 60 ft., passive Perception 10. Languages -". It has no
 // attacks, and "can be ridden as a mount": Strength 14, Large, carrying 14 x 15 x 2 pounds.
@@ -29607,7 +29594,7 @@ creatures.push({
     mountCarries: { weight: 420 },
   },
 });
-// The onyx dog's mastiff (0.358.0): a mastiff with "an Intelligence of 8", Common, and "darkvision out to a range of 60
+// The onyx dog's mastiff: a mastiff with "an Intelligence of 8", Common, and "darkvision out to a range of 60
 // feet and can see invisible creatures and objects within that range".
 {
   const mastiff = creatures.find((one) => one.id === "mastiff") ?? fail("no mastiff for the onyx dog");
@@ -29623,7 +29610,7 @@ creatures.push({
     creature: { ...dog, languages: ["Common"], senses: { darkvision: 60, see_invisibility: 60 } },
   });
 }
-// True Polymorph's object (0.296.0): a creature turned into an object takes the object's statistics, an
+// True Polymorph's object: a creature turned into an object takes the object's statistics, an
 // inert thing with nothing to do.
 creatures.push({
   id: POLYMORPHED_OBJECT,
@@ -29641,7 +29628,7 @@ creatures.push({
     actions: [{ id: "stand", name: "Stand", budget: "action", toHit: 0, damage: { flat: 0 }, reach: 5 }],
   },
 });
-// Mislead's and Project Image's image (0.273.0, 1.568): it looks and sounds like its caster, moves twice
+// Mislead's and Project Image's image (1.568): it looks and sounds like its caster, moves twice
 // their speed for their action, and does nothing; whatever is aimed at it or catches it passes through.
 creatures.push({
   id: ILLUSORY_DOUBLE,
@@ -29660,7 +29647,7 @@ creatures.push({
     actions: [{ id: "gesture", name: "Gesture", budget: "action", toHit: 0, damage: { flat: 0 }, reach: 5 }],
   },
 });
-// Arcane Hand's hand (0.275.0): AC 20, Strength 26 (+8), Dexterity 10 (+0), Large, an object; its health,
+// Arcane Hand's hand: AC 20, Strength 26 (+8), Dexterity 10 (+0), Large, an object; its health,
 // attack bonus and modifier its caster's (1.558). "The hand strikes one creature or object within 5 feet of
 // it ... 4d8 force damage", 2d8 more a slot level above 5th, and none of the modifier (1.586); "While the
 // hand is grappling the target, you can use a bonus action to have the hand crush it ... 2d6 + your
@@ -29687,7 +29674,7 @@ creatures.push({
     // "The target can't move through the hand's space if its Strength score is less than or equal to the
     // hand's Strength score. If its Strength score is higher than the hand's Strength score, the target can
     // move toward you through the hand's space, but that space is difficult terrain for the target." "The
-    // hand doesn't fill its space." (0.280.0, 1.600)
+    // hand doesn't fill its space." (1.600)
     passableBy: { ability: "str", above: 26, difficult: true },
     fillsSpace: false,
     keepsOn: ["arcane_hand"],
@@ -29726,7 +29713,7 @@ creatures.push({
     ],
   },
 });
-// A feather token's whip (0.325.0): "a floating whip ... a melee spell attack against a creature within 10 feet of
+// A feather token's whip: "a floating whip ... a melee spell attack against a creature within 10 feet of
 // the whip, with an attack bonus of +9. On a hit, the target takes 1d6 + 5 force damage", flying "up to 20 feet". No
 // stat block is printed: a Tiny resilient object of SRD 5.1's Objects tables, AC 11 (rope) and 5 hit points.
 creatures.push({
@@ -29759,7 +29746,7 @@ creatures.push({
     ],
   },
 });
-// The chain devil's animated chains (0.338.0): "Each animated chain is an object with AC 20, 20 hit points, resistance
+// The chain devil's animated chains: "Each animated chain is an object with AC 20, 20 hit points, resistance
 // to piercing damage, and immunity to psychic and thunder damage ... it can use each animated chain to make one
 // additional chain attack. An animated chain can grapple one creature of its own but can't make attacks while
 // grappling." No size or speed is printed: chains animated where they lie, so they stay there.
@@ -29782,7 +29769,7 @@ creatures.push({
     actions: [{ id: "chain", name: "Chain", ...CHAIN_DEVIL_CHAIN(), unlessImposing: ["grappled"] }],
   },
 });
-// A Dancing Sword in the air (0.343.0): not an SRD stat block. SRD 5.1, Objects: a Tiny steel object, AC 19 and
+// A Dancing Sword in the air: not an SRD stat block. SRD 5.1, Objects: a Tiny steel object, AC 19 and
 // a resilient one's 2d4 (5) hit points. It flies 30 feet and hovers, and strikes with its caller's attack roll
 // and modifier (`fromCaller`) for the sword's own damage, four times.
 for (const [kind, label, dice, type] of [
@@ -29821,15 +29808,15 @@ for (const [kind, label, dice, type] of [
       ],
     },
   });
-// Caster archetypes (0.434.0): not SRD stat blocks. Casters for a Game Master to pick instead of inventing one,
+// Caster archetypes: not SRD stat blocks. Casters for a Game Master to pick instead of inventing one,
 // each built as a sheet on its base class (a wizard for the mages and the enchanter, a cleric for the priests,
 // a druid for the nature priest), so its slots are that class's at a level near its challenge rating and come
 // back as that class's do. Four ranks (challenge 1/2, 1, 3 and 6) and a legendary one (challenge 12) of each
 // kind; SRD 5.1 spells only, two or three cantrips and four to six leveled spells (eight for a legendary one),
-// Counterspell only from challenge 6. 0.449.0: each rank's Armor Class, spell attack and spell save DC sit
+// Counterspell only from challenge 6. Each rank's Armor Class, spell attack and spell save DC sit
 // within 1 of its challenge's threat tier (Armor Class 13, 13, 15, 16, 18; spell attack +4, +4, +5, +7, +10;
 // DC 12, 12, 13, 15, 18), so a caster is as dangerous as its challenge rating says.
-// 0.451.0: no veteran (challenge 3) throws a 3rd-level spell that hurts everyone around: the battle priest's
+// No veteran (challenge 3) throws a 3rd-level spell that hurts everyone around: the battle priest's
 // Spirit Guardians and the pyromancer's Fireball wiped a 4th-level party in a Moderate fight.
 const CASTER_KINDS = {
   pyromancer: {
@@ -30198,7 +30185,7 @@ const CASTER_BASES = {
     });
   }
 }
-// A creature the package makes up gives every check (0.344.0), as a stat block's creature gives each: a floating
+// A creature the package makes up gives every check, as a stat block's creature gives each: a floating
 // whip, an animated chain, a dancing sword, Arcane Hand's hand, Mislead's double. Those it has stay; any other is
 // +0, or its ability's modifier where it has that score (the hand's Strength 26).
 for (const entry of creatures) {
@@ -30231,11 +30218,11 @@ for (const entry of creatures) {
       checks[id] = scores[byScore[id]] === undefined ? 0 : Math.floor((scores[byScore[id]] - 10) / 2);
   entry.creature.checks = checks;
 }
-// Every Rock is hurled (0.265.0, 1.564): a ranged attack named Rock carries `thrown_object`.
+// Every Rock is hurled (1.564): a ranged attack named Rock carries `thrown_object`.
 for (const entry of creatures)
   for (const action of entry.creature.actions ?? [])
     if (action.name === "Rock" && action.range) action.qualities = [...(action.qualities ?? []), THROWN_OBJECT];
-// Who understands whom (0.276.0, Capability API 1.561): each creature's languages by label, off its stat
+// Who understands whom (Capability API 1.561): each creature's languages by label, off its stat
 // block's Languages. "all" and "understands commands given in any language" understand every one, Druidic
 // too; one with no Languages understands none; "the languages it knew in life" and any other it names none
 // of are not known, so they are left unwritten and never keep it out. SRD 5.1, Languages: "Primordial
@@ -30274,7 +30261,7 @@ for (const entry of creatures)
     entry.creature.languages = known;
   }
 }
-// Weapons that corrode on hitting (0.296.0, Capability API 1.551): the rust monster's Rust Metal and the
+// Weapons that corrode on hitting (Capability API 1.551): the rust monster's Rust Metal and the
 // gray ooze's Corrode Metal, "Any nonmagical weapon made of metal that hits ... corrodes. After dealing
 // damage, the weapon takes a permanent and cumulative -1 penalty to damage rolls. If its penalty drops to
 // -5, the weapon is destroyed. Nonmagical ammunition made of metal that hits ... is destroyed after
@@ -30298,7 +30285,7 @@ for (const [id, trait, tags] of [
   const creature = creatures.find((one) => one.id === id) ?? fail(`no ${id} block`);
   creature.creature.corrodesWeapons = { tags, sparesMagical: true, ammunition: true };
 }
-// Lycanthropes' shapes (0.297.0). "The werewolf can use its action to polymorph into a wolf-humanoid hybrid
+// Lycanthropes' shapes. "The werewolf can use its action to polymorph into a wolf-humanoid hybrid
 // or into a wolf, or back into its true form, which is humanoid. Its statistics, other than its AC, are the
 // same in each form." Each beast and hybrid form is the block again at that form's Armor Class (as
 // `armor_detail` prints it), size and speed, taken with a shape that keeps the holder's own health
@@ -30406,7 +30393,7 @@ for (const [id, forms, only, more] of LYCANTHROPES) {
     creatures.push(shaped);
   }
 }
-// The oni's Change Shape (0.400.0): "The oni magically polymorphs into a Small or Medium humanoid, into a Large
+// The oni's Change Shape: "The oni magically polymorphs into a Small or Medium humanoid, into a Large
 // giant, or back into its true form. Other than its size, its statistics are the same in each form. The only
 // equipment that is transformed is its glaive, which shrinks so that it can be wielded in humanoid form." Its
 // humanoid form is the block again at Medium, with the glaive's "9 (1d10 + 4) slashing damage in Small or
@@ -30468,7 +30455,7 @@ for (const [id, forms, only, more] of LYCANTHROPES) {
   delete shaped.creature.loot;
   creatures.push(shaped);
 }
-// The imp's and the quasit's beast forms (0.400.0), each its block again at the speeds its Shapechanger prints,
+// The imp's and the quasit's beast forms, each its block again at the speeds its Shapechanger prints,
 // every action offered in each.
 for (const [id, printed, forms] of [
   [
@@ -30516,7 +30503,7 @@ for (const [id, printed, forms] of [
     creatures.push(shaped);
   }
 }
-// The vampire's Shapechanger and Misty Escape (0.367.0). "If the vampire isn't in sunlight or running water, it can
+// The vampire's Shapechanger and Misty Escape. "If the vampire isn't in sunlight or running water, it can
 // use its action to polymorph into a Tiny bat or a Medium cloud of mist, or back into its true form." Its bat is its
 // own block, Tiny, walking 5 feet and flying 30; its mist does nothing but change back or into the bat, flying 20.
 // Misty Escape: "When it drops to 0 hit points outside its resting place, the vampire transforms into a cloud of mist
@@ -30590,7 +30577,7 @@ for (const [id, printed, forms] of [
     creatures.push(shaped);
   }
 }
-// Three Multiattacks the sequence shapes above cannot read (0.299.0, Capability API 1.643): the violet
+// Three Multiattacks the sequence shapes above cannot read (Capability API 1.643): the violet
 // fungus's rolled count, the grick's beak only on its tentacles' hit, and the gibbering mouther's spittle
 // "if it can", left out when it has not recharged.
 const SEQUENCES_1590 = new Map([
@@ -30622,7 +30609,7 @@ for (const [id, [printed, sequence]] of SEQUENCES_1590) {
   block.traits = block.traits.filter((one) => one !== note);
   block.actions.unshift({ id: "multiattack", name: "Multiattack", budget: BUDGET_ACTION, sequence });
 }
-// "Each creature within N feet of" a creature or a point (0.399.0): a burst, not a count of two. One around
+// "Each creature within N feet of" a creature or a point: a burst, not a count of two. One around
 // its user reaches everyone in range (1.282); one of "its choice" spares its own side; "non-undead", "that
 // isn't an aberration" and "that can see it" are read as the target tests and senses they are. Each row is
 // checked against the sentence it was read from.
@@ -30712,8 +30699,7 @@ const EACH_WITHIN_BURSTS = [
   }
   if (bursts !== 29) fail(`${bursts} "each creature within" bursts, not the 29 the SRD prints`);
 }
-// Hits and clouds the 2026-10-23 audit found short (0.400.0), each changed only while its sentence still
-// reads as it did.
+// Hits and clouds an audit found short, each changed only while its sentence still reads as it did.
 const AUDIT_ACTION_FIXES = [
   // "the target must succeed on a DC 10 Constitution saving throw or take 5 (2d4) poison damage and become
   // poisoned for 1 minute": the poison on a failed save, beside the poisoned condition the save already gives.
@@ -30795,7 +30781,7 @@ const AUDIT_ACTION_FIXES = [
     change(action);
   }
 }
-// The alternatives a Multiattack prints after its first sequence (0.400.0): "in place of", "instead of",
+// The alternatives a Multiattack prints after its first sequence: "in place of", "instead of",
 // "or", each its own sequence beside the first. `[action, times]` pairs; a bare id is once.
 const MULTIATTACK_ALTERNATIVES = [
   [
@@ -30872,7 +30858,7 @@ const MULTIATTACK_ALTERNATIVES = [
     ],
   ],
   ["efreeti", "or uses its Hurl Flame twice.", [["hurl_flame", "Hurl Flame twice", [["hurl_flame", 2]]]]],
-  // 0.403.0: a spell after the pincers (castsOne, Capability API 1.787) and claws only while flying
+  // A spell after the pincers (castsOne, Capability API 1.787) and claws only while flying
   // (whileFlying, 1.787).
   [
     "glabrezu",
@@ -30887,7 +30873,7 @@ const MULTIATTACK_ALTERNATIVES = [
       ["claws_stinger", "claws and stinger, flying", ["claws", "stinger"], { whileFlying: true }],
     ],
   ],
-  // 0.430.0: the rest of what these Multiattacks print.
+  // The rest of what these Multiattacks print.
   [
     "veteran",
     "If it has a shortsword drawn, it can also make a shortsword attack.",
@@ -30976,7 +30962,7 @@ for (const [id, printed, alternatives] of MULTIATTACK_ALTERNATIVES) {
   block.actions.splice(last + 1, 0, ...added);
   if (block.actions.length > CREATURE_MAX_ACTIONS) fail(`${id} now has more than ${CREATURE_MAX_ACTIONS} actions`);
 }
-// 0.403.0: the wyvern's claws only while it flies (whileFlying, Capability API 1.787): "While flying,
+// The wyvern's claws only while it flies (whileFlying, Capability API 1.787): "While flying,
 // it can use its claws in place of one other attack". The glabrezu's spell needs its spellcasting.
 {
   const wyvern = creatures.find((one) => one.id === "wyvern")?.creature ?? fail("no wyvern");
@@ -30986,7 +30972,7 @@ for (const [id, printed, alternatives] of MULTIATTACK_ALTERNATIVES) {
   if (!creatures.find((one) => one.id === "glabrezu")?.creature?.spellcasting?.spells?.length)
     fail("the glabrezu casts no spells");
 }
-// 0.400.0: the succubus's Charm dominates, which puts its target on the fiend's side, so the Draining Kiss
+// The succubus's Charm dominates, which puts its target on the fiend's side, so the Draining Kiss
 // is aimed at either side (targets "any", Capability API 1.121); it still reaches only whom it charmed.
 {
   const fiend = creatures.find((one) => one.id === "succubusincubus")?.creature ?? fail("no succubus");
@@ -30995,7 +30981,7 @@ for (const [id, printed, alternatives] of MULTIATTACK_ALTERNATIVES) {
     fail("the Draining Kiss no longer reaches whom the fiend dominates");
   kiss.targets = "any";
 }
-// The breath weapons of the dragons that exhale a gas (0.300.0, Capability API 1.652): the green's poisonous
+// The breath weapons of the dragons that exhale a gas (Capability API 1.652): the green's poisonous
 // gas, the brass's sleep gas, the copper's slowing gas, the gold's weakening gas and the silver's paralyzing
 // gas, which a Necklace of Adaptation gives advantage against.
 const GAS_BREATHS = new Map([
@@ -31016,7 +31002,7 @@ for (const entry of creatures) {
     }
 }
 if (gasBreaths !== 20) fail(`${gasBreaths} gas breaths, not the 20 of the five dragons that exhale gas`);
-// 0.414.0: the erinyes' variant, "Some erinyes carry a rope of entanglement ... When such an erinyes uses its
+// The erinyes' variant, "Some erinyes carry a rope of entanglement ... When such an erinyes uses its
 // Multiattack, the erinyes can use the rope in place of two of the attacks", an erinyes of its own beside the
 // plain one, which keeps the SRD's stat block. The rope is the Rope of Entanglement's own Entangle (DC 15,
 // 20 feet, cut free at AC 20 and 20 hit points).
@@ -31079,7 +31065,7 @@ if (gasBreaths !== 20) fail(`${gasBreaths} gas breaths, not the 20 of the five d
 }
 // A beast that only magic makes (Phantom Steed's steed, the figurines' goat of terror, giant fly and onyx
 // mastiff) or the SRD's diseased variant of the giant rat is not one Wild Shape, Polymorph or a conjuring takes
-// as a beast of its own (0.420.0): its type stays a beast in a fight, and only the bestiary's filter tells it.
+// as a beast of its own: its type stays a beast in a fight, and only the bestiary's filter tells it.
 {
   const kept = new Map([
     [PHANTOM_STEED, "Beast (magical)"],
@@ -31094,7 +31080,7 @@ if (gasBreaths !== 20) fail(`${gasBreaths} gas breaths, not the 20 of the five d
     creature.filters.type = type;
   }
 }
-// What a humanoid foe has on it (Capability API 1.795, 0.420.0): the weapons its stat block attacks with,
+// What a humanoid foe has on it (Capability API 1.795): the weapons its stat block attacks with,
 // by the SRD weapon each action names, and ammunition for the ones that fire it. No armor: the party's
 // loot takes the weapons only (Alyssa, 10-24), so a knight drops its greatsword, not 1,500 gp of plate.
 // The SRD gives no count of arrows or bolts, so a launcher comes with ten. A form of a shapechanger is
@@ -31173,7 +31159,7 @@ if (gasBreaths !== 20) fail(`${gasBreaths} gas breaths, not the 20 of the five d
   }
   if (carrying < 30) fail(`only ${carrying} SRD humanoids carry their weapons`);
 }
-// What a spell, a magic item or a monster's ability makes (0.446.0): objects, illusions, conjured steeds, chains. They stand
+// What a spell, a magic item or a monster's ability makes: objects, illusions, conjured steeds, chains. They stand
 // on the board as stat blocks, but they are not a kind of creature that True Polymorph or Shapechange turns
 // anyone into, or that True Polymorph makes of an object, so those leave them out by this filter.
 const MADE_BY_SPELL_OR_ITEM = new Set([
@@ -31324,7 +31310,7 @@ const catalogs = [
     id: MAGIC_CATALOG,
     label: "Magic items",
     holds: "items",
-    // A spell scroll's spell level (1.0.2); no other item sets it, and a layer never hides an entry
+    // A spell scroll's spell level; no other item sets it, and a layer never hides an entry
     // that does not set the filter it names.
     filters: [{ id: "spell_level", label: "Spell level", type: "number" }],
     asset: `catalogs/${MAGIC_CATALOG}.json`,
@@ -31350,7 +31336,7 @@ const catalogs = [
   },
 ];
 
-// ── Spells cast without a slot (0.189.0) ──
+// ── Spells cast without a slot ──
 // SRD 5.1, Warlock, Mystic Arcanum: "Choose one 6th- level spell from the warlock spell list as this
 // arcanum. You can cast your arcanum spell once without expending a spell slot. You must finish a
 // long rest before you can do so again", and one 7th-, 8th- and 9th-level spell at 13th, 15th and
@@ -31414,7 +31400,7 @@ for (const slotless of SLOTLESS_FEATURES) {
   for (const spell of spells) {
     const level = spell.filters.level;
     if (!slotless.levels.includes(level) || !(spell.filters.classes ?? []).includes(slotless.cls)) continue;
-    // A plain entry made for a spell's choices (0.379.0) has no mechanics to cast slotless; its choices do.
+    // A plain entry made for a spell's choices has no mechanics to cast slotless; its choices do.
     if (spell.variants && !spell.mechanics) continue;
     const name = `${slotless.name(level)}: ${spell.label}`;
     const counter = slotless.counter?.(level, spell.label);
@@ -31454,7 +31440,7 @@ for (const slotless of SLOTLESS_FEATURES) {
   SLOTLESS_COUNTS.set(slotless.kind, made.length);
   features.push(...made);
 }
-// The priest's Divine Eminence (0.297.0): a bonus action, a slot of any level it has (1st to 3rd), its melee
+// The priest's Divine Eminence: a bonus action, a slot of any level it has (1st to 3rd), its melee
 // weapon hits 3d6 radiant more and 1d6 a level above 1st, until the turn ends. Only the priest's sheet casts it.
 features.push({
   id: "priest-divine-eminence",
@@ -31474,7 +31460,7 @@ features.push({
     ],
   },
 });
-// The tiefling's Infernal Legacy (0.424.0): "you can cast the hellish rebuke spell as a 2nd-level spell
+// The tiefling's Infernal Legacy: "you can cast the hellish rebuke spell as a 2nd-level spell
 // once with this trait" from 3rd level, and "the darkness spell once with this trait" from 5th, each
 // back after a long rest, with Charisma. Its Infernal Legacy row stands for a plain entry whose two
 // choices cast them off the race's own counters, at the racial spell DC (the row's class, Tiefling).
@@ -31520,9 +31506,9 @@ features.push({
   row.standsFor = `${FEATURE_CATALOG}/tiefling-infernal-legacy`;
 }
 // The SRD's warlock 6th-9th, wizard 1st-2nd and wizard 3rd-level spells, each choice its own entry (Glyph
-// of Warding's five damage types are five, 0.237.0; Magic Circle's twelve, 0.238.0).
-// Bestow Curse's ability score curses are one more, 0.242.0. True Polymorph's object choices are two more
-// arcana, 0.296.0, and Alter Self's Natural Weapons one more Spell Mastery, 0.297.0.
+// of Warding's five damage types are five; Magic Circle's twelve).
+// Bestow Curse's ability score curses are one more. True Polymorph's object choices are two more
+// arcana, and Alter Self's Natural Weapons one more Spell Mastery.
 for (const [kind, count] of [
   ["arcanum", 28],
   ["spell_mastery", 62],
@@ -31530,7 +31516,7 @@ for (const [kind, count] of [
 ])
   if (SLOTLESS_COUNTS.get(kind) !== count) fail(`expected ${count} ${kind} entries, made ${SLOTLESS_COUNTS.get(kind)}`);
 features.sort(byId);
-// Every creature a spell or an item calls (0.193.0) is in the bestiary, of the printed type and rating.
+// Every creature a spell or an item calls is in the bestiary, of the printed type and rating.
 {
   const bestiary = new Map(creatures.map((entry) => [`${CREATURE_CATALOG}/${entry.id}`, entry]));
   const calledIn = (where, calls) =>
@@ -31556,7 +31542,7 @@ features.sort(byId);
   }
 }
 
-// Priced materials (0.412.0, Capability API 1.790): what a spell cast from a sheet needs its caster to
+// Priced materials (Capability API 1.790): what a spell cast from a sheet needs its caster to
 // carry, worth so much by the items' own cost, and whether the spell uses it up. The SRD prices these
 // materials only in each spell's text and sells none of them, so the items are the package's own: one
 // for each material a spell names, at the worth it names, sold by a town's jeweler. A spell that wants
@@ -32367,7 +32353,7 @@ function frightenedToo(value, immune = false) {
     );
   return value;
 }
-// "Unconscious ... The creature drops whatever it's holding, and falls prone" (0.374.0, 1.765): every
+// "Unconscious ... The creature drops whatever it's holding, and falls prone" (1.765): every
 // condition that is unconsciousness by another name (dropping to 0 hit points, Sleep, Eyebite, a brass
 // dragon's breath, a sprite's arrow, oil of taggit, couatl venom, Imprisonment's slumber) puts prone on
 // with it, there until its holder stands.
@@ -32381,7 +32367,7 @@ const UNCONSCIOUS_EFFECTS = [
 for (const entry of combat.conditions)
   if (
     entry.condition !== "prone" &&
-    // Paralyzed, which "can't move" (0.430.0) like the unconscious, stays standing.
+    // Paralyzed, which "can't move" like the unconscious, stays standing.
     entry.condition !== "paralyzed" &&
     UNCONSCIOUS_EFFECTS.every((effect) => entry.effects?.includes(effect)) &&
     entry.effects.length === UNCONSCIOUS_EFFECTS.length
@@ -32390,9 +32376,9 @@ for (const entry of combat.conditions)
 const combatWritten = frightenedToo(combat);
 for (const [path, value] of assets) assets.set(path, frightenedToo(value));
 
-// The UI review (2026-10-22): a switch's two moves and a piece of gear's use in a player's words on
-// the fight menu (Capability API 1.378), in place of "Turn on" and the item's name. A switch's on is
-// the state its light or effect names: a hooded lantern's hood up.
+// The UI review: a switch's two moves and a piece of gear's use in a player's words on the fight menu
+// (Capability API 1.378), in place of "Turn on" and the item's name. A switch's on is the state its light
+// or effect names: a hooded lantern's hood up.
 const TOGGLE_WORDS = new Map([
   ["lantern-hooded", ["Raise the hood", "Lower the hood"]],
   ["lantern-of-revealing", ["Raise the hood", "Lower the hood"]],
@@ -32455,19 +32441,15 @@ const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "
 const sources = new Map();
 for (const assetPath of assets.keys()) sources.set(assetPath, await readFile(join(packageRoot, assetPath), "utf8"));
 const summaries = assertRulesetCatalogs(manifest, document, sources);
-assertRulesetBattle(manifest, document);
-assertRulesetSheetMigrations(manifest, document);
-assertRulesetPoses(manifest, document);
 assertRulesetStartingGear(manifest, document, sources);
-assertRulesetSellerHonesty(manifest, document, sources);
-assertRulesetSheetHooks(manifest, document, sources);
-assertRulesetCombat(manifest, document);
-assertRulesetCreatures(manifest, document, sources);
-assertRulesetItems(manifest, document, sources);
-assertRulesetReactions(manifest, document, sources);
-assertRulesetCoverlessSaves(manifest, document, sources);
-assertRulesetApplies(manifest, document, sources);
-const scaledRows = assertRulesetScaled(manifest, document, sources);
+assertRulesetReferences(manifest, document, sources);
+// How many catalog rows the sheet keeps up to date, for the report.
+const scaledRows = [
+  ...document.catalogs.flatMap((catalog) => catalog.entries ?? []),
+  ...[...sources.values()].flatMap((text) => JSON.parse(text).entries ?? []),
+]
+  .flatMap((entry) => entry.rows ?? [])
+  .filter((row) => row.scaled !== undefined).length;
 // A kept maximum is fitted to its column when the sheet is edited, so the column has to have room
 // for the most the rules can give (Lay on Hands is 100 at level 20).
 const counterMax = document.sheet.lists

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: friends (#2458) routes
-// ──────────────────────────────────────────────
 // GET  /runs/:run/friends/met                                   → {met: [{key, name, cardId?}], block}: the people she
 //      has met who could become her friend, newest first, and why none may join now (SH/friends.ts friendBlock)
 // POST /runs/:run/friends {source: "met"|"card"|"new", …}        → {friend: {id, name}}: writes one friend (S/story/
@@ -18,10 +16,9 @@ import {
   friendBlock,
   friendHeld,
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { cancellable } from "../story/beats.js";
+import { cancellable, cancellableSave } from "../story/beats.js";
 import { runForeground } from "../generation.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   liParam,
   param,
@@ -29,6 +26,10 @@ import {
   reviewModeOf,
   runParam,
   type RegisterRoutes,
+  runNotFound,
+  notFound,
+  badRequest,
+  conflict,
 } from "../http.js";
 import { isChapterKey, runDocTarget, sideCastId, unitId } from "../ids.js";
 import { readThread } from "../phone/chat.js";
@@ -46,6 +47,7 @@ import { mementoPromptFor, mementoView, paintMemento } from "../story/hangout-me
 import { readChapter } from "../story/canon.js";
 import { mainChapters } from "../story/chapters.js";
 import { herLookFor } from "./wardrobe.js";
+import { CG_PEOPLE_MAX } from "../prompts.js";
 
 const Pronouns = z.object({
   subject: z.string().trim().min(1).max(20),
@@ -81,8 +83,13 @@ const HangoutBody = z.object({
   /** #2502: what she wants to talk about with them, in the player's words (the planner gives it a place). */
   topic: z.string().trim().max(HANGOUT_TOPIC_MAX).optional(),
 });
+// #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
+// withCaptionLines).
 const MementoBody = z.object({
-  prompt: z.string().max(4000).optional(),
+  prompt: z
+    .string()
+    .max(4000 * (1 + CG_PEOPLE_MAX))
+    .optional(),
   negativePrompt: z.string().max(4000).optional(),
 });
 
@@ -92,10 +99,8 @@ function placeText(place: string, firstFriend: string): string {
   if (place.startsWith("story:")) return `at ${place.slice("story:".length).trim()}`;
   if ((DATE_PLACE_IDS as readonly string[]).includes(place))
     return `at a ${place.replace(/-/g, " ")}, as this world has one`;
-  throw new OtomeForgeError(400, "That place is not one you can choose.", "bad-request");
+  throw badRequest("That place is not one you can choose.");
 }
-
-const friendNotFound = () => new OtomeForgeError(404, "No such friend.", "not-found");
 
 export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
   const { store, handle } = deps;
@@ -107,12 +112,12 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
     const asked = (await readThread(store, runId, friend))?.messages.find(
       (entry) => entry.id === message && entry.who === "li" && entry.invite?.kind === "hangout",
     )?.invite;
-    if (!asked) throw new OtomeForgeError(404, "No such invitation.", "not-found");
+    if (!asked) throw notFound("invitation");
     if (asked.status === "accepted" && asked.scene) {
       const open = await readChapter(store, runId, asked.scene);
       if (open?.friendStory?.kind === "hangout") return open;
     }
-    if (asked.status !== "pending") throw new OtomeForgeError(409, "That invitation was answered already.", "conflict");
+    if (asked.status !== "pending") throw conflict("That invitation was answered already.");
     return null;
   };
   const mode = (request: Parameters<typeof debugModeOf>[0]) => ({
@@ -163,7 +168,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { runId } = runParam(request);
       const run = await readRun(store, runId);
-      if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      if (!run) throw runNotFound();
       const hangouts = (await store.listRun("chapter", runId))
         .map((record) => record.data as { key?: unknown })
         .flatMap((data) => (typeof data.key === "string" && data.key.startsWith("story-hangout-") ? [data.key] : []));
@@ -197,7 +202,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       const body = parseBody(HangoutBody, request.body);
       const { runId } = runParam(request);
       const run = await readRun(store, runId);
-      if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      if (!run) throw runNotFound();
       // Who comes, and the invitation she accepts, before her look is worn or anything is planned, as a date does.
       hangoutCompany(run, body.friends);
       if (body.invite) {
@@ -210,7 +215,9 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       // Her look first, as a date does: a look she cannot wear refuses the hangout before anything is planned. #2509: it
       // dresses her for the hangout only, never at home.
       await herLookFor(deps, runId, body.herLook);
-      const chapter = await cancellable(deps, runId, (signal) =>
+      // #2939: a Cancel before the write that saves it keeps nothing and leaves the invitation waiting; one while it
+      // lands answers with the hangout it saved, and accepts the invitation with it.
+      const chapter = await cancellableSave(deps, runId, (signal) =>
         startHangout(
           deps,
           runId,
@@ -228,8 +235,8 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const edited = parseBody(MementoBody, request.body);
       const key = param(request, "key");
-      if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such hangout.", "not-found");
-      return mementoPromptFor(deps, runParam(request).runId, key, edited);
+      if (!isChapterKey(key)) throw notFound("hangout");
+      return mementoPromptFor(deps, runParam(request).runId, key, edited, debugModeOf(request));
     }),
   );
 
@@ -238,7 +245,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const edited = parseBody(MementoBody, request.body);
       const key = param(request, "key");
-      if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such hangout.", "not-found");
+      if (!isChapterKey(key)) throw notFound("hangout");
       return {
         art: await paintMemento(deps, runParam(request).runId, key, { ...edited, debugMode: debugModeOf(request) }),
       };
@@ -266,12 +273,12 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       const id = liParam(request);
       const spoilers = field(request.query, "spoilers");
       if (spoilers !== "1" && spoilers !== "true") {
-        throw new OtomeForgeError(400, "A bible is a spoiler: ask for it with spoilers=1.", "bad-request");
+        throw badRequest("A bible is a spoiler: ask for it with spoilers=1.");
       }
       const run = await readRun(store, runId);
-      if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      if (!run) throw runNotFound();
       const unit = run.friends?.find((friend) => friend.id === id);
-      if (!unit?.friend) throw friendNotFound();
+      if (!unit?.friend) throw notFound("friend");
       return { bible: unit.friend };
     }),
   );
@@ -283,11 +290,11 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       const id = liParam(request);
       const run = await readRun(store, runId);
-      if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-      if (!run.friends?.some((friend) => friend.id === id)) throw friendNotFound();
+      if (!run) throw runNotFound();
+      if (!run.friends?.some((friend) => friend.id === id)) throw notFound("friend");
       const bible = withCast(body.bible, run.units);
       const unit = await store.updateDoc(runDocTarget("unit", unitId(runId, id)), normalizeUnit, (current) => {
-        if (!current.friend) throw friendNotFound();
+        if (!current.friend) throw notFound("friend");
         // Their look lives on the unit too (the next paint reads it there): a line the edit changed steers it, and one
         // left as it was keeps what the unit has (a look she met them in, an appearance edited in Your cast).
         const { identityLine, outfitLine } = current.friend.look;
@@ -298,7 +305,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
           outfitLine: bible.look.outfitLine === outfitLine ? current.outfitLine : bible.look.outfitLine,
         };
       });
-      if (!unit?.friend) throw friendNotFound();
+      if (!unit?.friend) throw notFound("friend");
       return { bible: unit.friend };
     }),
   );
@@ -308,7 +315,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { runId } = runParam(request);
       const run = await readRun(store, runId);
-      if (!run) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      if (!run) throw runNotFound();
       const sides = await store.readDoc(sideCastId(runId), normalizeSideCast);
       const taken = { player: run.player, units: [...run.units, ...(run.friends ?? [])] };
       return {

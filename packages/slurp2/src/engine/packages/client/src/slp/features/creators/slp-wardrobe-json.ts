@@ -33,14 +33,22 @@ export function buildSlpWardrobeJson(looks: readonly SlpWardrobeLook[]): string 
 }
 
 export type SlpWardrobeJsonResult = { looks: SlpWardrobeLookInput[]; errors: string[] };
+/** Slurp's `t`, handed in by the wardrobe so the parser stays pure. */
+type Localize = (key: string, options?: Record<string, unknown>) => string;
 
-/** Reads an exported wardrobe file, a bare array of looks, or one look. Unknown fields are ignored. */
-export function parseSlpWardrobeJson(raw: string): SlpWardrobeJsonResult {
+/**
+ * Reads an exported wardrobe file, a bare array of looks, or one look. Unknown fields are ignored. The errors are
+ * Slurp's words; a field name is the file's own key and a problem is the schema's message, both passed as values.
+ */
+export function parseSlpWardrobeJson(t: Localize, raw: string): SlpWardrobeJsonResult {
   let data: unknown;
   try {
     data = JSON.parse(raw);
   } catch {
-    return { looks: [], errors: ["The file is not valid JSON."] };
+    return {
+      looks: [],
+      errors: [t("ui.slurp.wardrobe.json.invalid", { defaultValue: "The file is not valid JSON." })],
+    };
   }
   const record = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
   const list = Array.isArray(data)
@@ -52,10 +60,17 @@ export function parseSlpWardrobeJson(raw: string): SlpWardrobeJsonResult {
           ? [record]
           : null
       : null;
-  if (!Array.isArray(list)) return { looks: [], errors: ['Expected a "looks" list.'] };
+  if (!Array.isArray(list))
+    return { looks: [], errors: [t("ui.slurp.wardrobe.json.noLooks", { defaultValue: 'Expected a "looks" list.' })] };
   const looks: SlpWardrobeLookInput[] = [];
   const errors: string[] = [];
-  if (list.length > SLP_WARDROBE_LOOK_LIMIT) errors.push(`Only the first ${SLP_WARDROBE_LOOK_LIMIT} looks are read.`);
+  if (list.length > SLP_WARDROBE_LOOK_LIMIT)
+    errors.push(
+      t("ui.slurp.wardrobe.json.limit", {
+        defaultValue: "Only the first {{count}} looks are read.",
+        count: SLP_WARDROBE_LOOK_LIMIT,
+      }),
+    );
   list.slice(0, SLP_WARDROBE_LOOK_LIMIT).forEach((item, index) => {
     const entry = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
     const parsed = slpWardrobeLookInputSchema.safeParse({
@@ -69,7 +84,26 @@ export function parseSlpWardrobeJson(raw: string): SlpWardrobeJsonResult {
     if (parsed.success) looks.push(parsed.data);
     else {
       const issue = parsed.error.issues[0];
-      errors.push(`Look ${index + 1}: ${issue?.path.join(".") || "value"} ${issue?.message ?? "is invalid"}`);
+      const field = issue?.path.join(".");
+      errors.push(
+        !issue
+          ? t("ui.slurp.wardrobe.json.lookInvalid", {
+              defaultValue: "Look {{number}}: value is invalid",
+              number: index + 1,
+            })
+          : field
+            ? t("ui.slurp.wardrobe.json.lookField", {
+                defaultValue: "Look {{number}}: {{field}} {{problem}}",
+                number: index + 1,
+                field,
+                problem: issue.message,
+              })
+            : t("ui.slurp.wardrobe.json.lookValue", {
+                defaultValue: "Look {{number}}: value {{problem}}",
+                number: index + 1,
+                problem: issue.message,
+              }),
+      );
     }
   });
   return { looks, errors };

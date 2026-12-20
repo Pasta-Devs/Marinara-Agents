@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Claw Machine's rules and physics (plan M5 "Claw Machine"). Pure, and deterministic for a seed.
-// ──────────────────────────────────────────────
+// Otome Hearth: the Claw Machine's rules and physics. Pure, and deterministic for a seed.
 // A round is a value: createRound lays the seven prizes out from the seed, and every random draw after that (the
 // partner's aim, each grip roll, a prize nudged aside) is the next number of one mulberry32 stream, counted in
 // `round.draws`. The same seed and the same drop positions always give the same round, whatever the frame rate.
@@ -94,7 +92,7 @@ export function targetAt(prizes: readonly Prize[], x: number): Prize | null {
   return best;
 }
 
-// ── The claw on its cable ──
+// The claw on its cable
 
 /** The gantry (x, velocity, where it is heading) and the claw's sway under it. */
 export interface ClawBody {
@@ -194,7 +192,7 @@ export function nudgeBody(body: ClawBody, direction: -1 | 1): ClawBody {
 /** Where the claw would land if it dropped now: its tip, the gantry plus the sway. */
 export const landingX = (body: Pick<ClawBody, "x" | "sway">) => clamp(body.x + body.sway, 0, 1);
 
-// ── How the partner plays (bible.play.style) ──
+// How the partner plays (bible.play.style)
 
 export const CLAW_STYLES = ["careful", "clinical", "showy", "reckless"] as const;
 export type ClawStyle = (typeof CLAW_STYLES)[number];
@@ -235,7 +233,7 @@ export const STYLE_PLAY: Readonly<
   reckless: { aim: 0.06, settleMs: 0, thinkMs: 250, pace: 1.5, overshoot: 0 },
 };
 
-// ── A round ──
+// A round
 
 export interface ClawRoundState {
   seed: number;

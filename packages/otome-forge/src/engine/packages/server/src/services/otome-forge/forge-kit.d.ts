@@ -1,4 +1,4 @@
-// Types for the forge-kit modules Otome Forge imports as `@forge-kit/<module>.mjs`. The kit is plain .mjs that Gacha
+// Types for the forge-kit modules Otome Hearth imports as `@forge-kit/<module>.mjs`. The kit is plain .mjs that Gacha
 // Forge pastes into its bundle, so it carries no types; this declares only the surface Otome uses, and grows with each
 // milestone.
 
@@ -74,7 +74,7 @@ declare module "@forge-kit/story-memory-integration.mjs" {
   ): { cues: string[]; window: string; speakers: string[] };
 }
 
-// ── M3: phone threads ──
+// Phone threads
 
 declare module "@forge-kit/chat-continuity-server.mjs" {
   /** True while a reply for that thread is being written (in this process). */
@@ -151,7 +151,7 @@ declare module "@forge-kit/image-avatar-references.mjs" {
   ): C;
 }
 
-// ── M2a: choices, canon, faces, cancel and story memory ──
+// Choices, canon, faces, cancel and story memory
 
 declare module "@forge-kit/player-choice-text.mjs" {
   /** The label with terminal punctuation for its script ("." or "。") unless it already ends a sentence. */
@@ -429,7 +429,7 @@ declare module "@forge-kit/story-memory-fit.mjs" {
   };
 }
 
-// ── M2b: expressions, music briefs and soundtrack settings ──
+// Expressions, music briefs and soundtrack settings
 
 declare module "@forge-kit/story-expressions-server.mjs" {
   /** Each face's edit look: [the sentence for natural-language prompts, the tags for tag prompts]. */

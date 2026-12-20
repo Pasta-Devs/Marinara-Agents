@@ -1,8 +1,8 @@
-import { existsSync } from "node:fs";
-import { and, desc, eq, inArray } from "../../../../db/file-query.js";
+import { desc, eq, inArray } from "../../../../db/file-query.js";
 import {
   slpCreatorPostMediaUrl,
-  resolveCreatorMediaAbsolutePath,
+  creatorMediaExists,
+  resolveCreatorMediaStorePath,
   unlinkCreatorMedia,
 } from "../../../base/media/slp-media.js";
 import {
@@ -20,7 +20,8 @@ import {
   elapsedPreparedSlotMs,
   TERMINAL_PREPARED_POST_RETENTION_MS,
 } from "../../host/slp-storage-constants.js";
-import { slpReservePolicyStale, parseRecord } from "../../../modules/records/slp-storage-model.js";
+import { slpReservePolicyStale } from "../../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import type { SlpCreatorPreparedPostPayload, SlurpReserveStatus } from "../../../modules/records/slp-storage-model.js";
 import { mapAccount, snapshotForAccount } from "../../host/slp-storage-mappers.js";
 import { readSlurpTieStamp } from "../../../modules/projects/slp-tie-stamp.js";
@@ -35,33 +36,7 @@ import { slurpWorldNow } from "../../../../../../shared/src/slp/slp-world-clock.
 let publishing: Promise<number> | null = null;
 
 export function createReserveStorage2(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db } = context;
   const storage = {
     /** `skipCreatorIds`: Creators busy in a roleplay scene (docs/SCENES.md); their posts wait. */
     async publishDueNoodlerPreparedPosts(
@@ -70,7 +45,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
     ): Promise<number> {
       while (publishing) await publishing.catch(() => 0);
       const run = (async (): Promise<number> => {
-        // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+        // Posting settings: "feed.posting-rate" events scale posts per day here.
         const settings = await this.getPostingSettings();
         if (!settings.autoPostingScheduleEnabled) return 0;
         const due = (await this.listNoodlerPreparedPosts()).filter(
@@ -165,7 +140,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             }
             const payload = parseRecord(current.payload) as SlpCreatorPreparedPostPayload;
             const preparedMetadata = parseRecord(payload.metadata);
-            // A couple's shared-page post goes up on that page (7b-couples); if the page is gone, on the writer's.
+            // A couple's shared-page post goes up on that page; if the page is gone, on the writer's.
             const pageId = readSlurpTieStamp(preparedMetadata)?.pageId;
             const pageRow = pageId ? (await tx.select().from(slpAccounts).where(eq(slpAccounts.id, pageId)))[0] : null;
             const author = pageRow ? mapAccount(pageRow) : account;
@@ -260,18 +235,18 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             await this.advanceProject(item.creatorAccountId, item.payload.projectId, didPublish);
           }
           // A promise is kept when the post goes up, not when its slot was prepared: a prepared slot
-          // can still be discarded (R1-034). Best effort, like the steps around it.
+          // can still be discarded. Best effort, like the steps around it.
           const opportunity = await findSlurpOpportunityBySlot(db, item.id).catch(() => null);
           if (opportunity)
             await recordSlurpPromiseKept(db, opportunity, { postId: didPublish, at }).catch(() => undefined);
-          // A drop links its tease and countdowns to itself; a tease links to a drop already up (3b).
+          // A drop links its tease and countdowns to itself; a tease links to a drop already up.
           await linkSlurpPurposePost(db, {
             id: didPublish,
             authorAccountId: item.creatorAccountId,
             metadata: parseRecord(item.payload.metadata),
           }).catch(() => undefined);
         }
-        for (const path of discardedMediaPaths) unlinkCreatorMedia(path);
+        for (const path of discardedMediaPaths) await unlinkCreatorMedia(path);
         return published;
       })();
       publishing = run;
@@ -282,7 +257,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
       }
     },
     async reconcileNoodlerPreparedPosts(at = slurpWorldNow()): Promise<number> {
-      // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+      // Posting settings: "feed.posting-rate" events scale posts per day here.
       const settings = await this.getPostingSettings();
       const repaired = await db.transaction(async (tx) => {
         const [items, posts] = await Promise.all([
@@ -358,7 +333,12 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             // every status read and publish pass fail until someone edited storage by hand.
             Number.isNaN(Date.parse(item.publishAt)) ||
             Number.isNaN(Date.parse(item.generatedAt)) ||
-            Date.parse(item.publishAt) < at.getTime() - elapsedPreparedSlotMs(settings.postsPerDay) ||
+            (Date.parse(item.publishAt) < at.getTime() - elapsedPreparedSlotMs(settings.postsPerDay) &&
+              !(
+                settings.generationHours.enabled &&
+                settings.autoPostGenerationMode === "on_demand" &&
+                item.state === "scheduled"
+              )) ||
             !account ||
             !source ||
             missingSourceAccountIds.has(item.creatorAccountId) ||
@@ -373,7 +353,20 @@ export function createReserveStorage2(context: SlurpStorageContext) {
         .filter((item) => !invalidIdSet.has(item.id) && Date.parse(item.publishAt) > at.getTime())
         .sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt));
       const excessIds = validFuture.slice(settings.postsPerDay).map((item) => item.id);
-      const discardedSet = new Set([...invalidIds, ...excessIds]);
+      const missedIds =
+        settings.generationHours.enabled && settings.autoPostGenerationMode === "on_demand"
+          ? active
+              .filter(
+                (item) =>
+                  item.state === "scheduled" &&
+                  !invalidIdSet.has(item.id) &&
+                  Date.parse(item.publishAt) <= at.getTime(),
+              )
+              .sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt))
+              .slice(1)
+              .map((item) => item.id)
+          : [];
+      const discardedSet = new Set([...invalidIds, ...excessIds, ...missedIds]);
       const discarded = [...discardedSet];
       if (discarded.length > 0) {
         await db.transaction(async (tx) =>
@@ -385,7 +378,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
         for (const item of active.filter(
           (candidate) => candidate.state === "prepared" && discardedSet.has(candidate.id),
         )) {
-          unlinkCreatorMedia(String(parseRecord(item.payload.metadata).noodlerMediaPath ?? "") || null);
+          await unlinkCreatorMedia(String(parseRecord(item.payload.metadata).noodlerMediaPath ?? "") || null);
         }
       }
       // A crash between the durable row write and the media promotion leaves a row pointing at a
@@ -395,8 +388,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
         if (item.state !== "prepared" || discardedSet.has(item.id)) continue;
         const mediaPath = item.payload.metadata.noodlerMediaPath;
         if (typeof mediaPath !== "string" || !mediaPath) continue;
-        const absolute = resolveCreatorMediaAbsolutePath(mediaPath);
-        if (absolute && existsSync(absolute)) continue;
+        if (await creatorMediaExists(resolveCreatorMediaStorePath(mediaPath))) continue;
         const { noodlerMediaPath: _missing, ...metadata } = item.payload.metadata;
         await db.transaction(async (tx) =>
           tx
@@ -427,7 +419,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
       return repaired + discarded.length;
     },
     async getNoodlerReserveStatus(at = slurpWorldNow()): Promise<SlurpReserveStatus> {
-      // Posting settings: "feed.posting-rate" events scale posts per day here (R1-112).
+      // Posting settings: "feed.posting-rate" events scale posts per day here.
       const settings = await this.getPostingSettings();
       const state = await this.ensureNoodlerReserveState(at);
       const effectiveMs = Date.parse(state.lastObservedBudgetTime);

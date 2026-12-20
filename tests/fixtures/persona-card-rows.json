@@ -1,0 +1,258 @@
+{
+  "source": "Marinara-Engine personaRowFromStored @ 40683192f5, Marinara-Agents#2554",
+  "cases": [
+    {
+      "name": "rich",
+      "record": {
+        "id": "persona-fel",
+        "data": {
+          "name": "Fel Lockheart",
+          "description": "A courier who never takes the same road twice.",
+          "personality": "Dry, patient, quietly kind.",
+          "scenario": "Rain over the harbour district.",
+          "summary": "Courier with a past.",
+          "mes_example": "<START>\n{{user}}: Hello.",
+          "creator": "ylli",
+          "tags": ["courier", "rain"],
+          "first_mes": "",
+          "system_prompt": "",
+          "post_history_instructions": "",
+          "alternate_greetings": [],
+          "character_book": null,
+          "character_version": "2.3",
+          "creator_notes": "Keep her terse.",
+          "extensions": {
+            "talkativeness": 0.5,
+            "fav": false,
+            "world": "",
+            "depth_prompt": {
+              "prompt": "",
+              "depth": 4,
+              "role": "system"
+            },
+            "backstory": "Grew up on the docks.",
+            "appearance": "Short silver hair, green coat.",
+            "publicFace": "Just a courier.",
+            "versioningEnabled": false,
+            "cardFieldAlternatives": [],
+            "imageAppearance": "silver bob, green trench coat",
+            "imageNegativeTags": "hat, umbrella",
+            "imageAppearanceEnabled": true,
+            "characterSheetImageId": "sheet-1",
+            "useCharacterSheetAsReference": true,
+            "convoDisplayName": "Fel",
+            "aboutMe": "Likes tea.",
+            "convoBehavior": {
+              "replyLength": "short"
+            },
+            "nameAliases": ["Felicity", "Lock"],
+            "phoneticName": "fell",
+            "avatarCrop": {
+              "zoom": 1.5,
+              "offsetX": 10,
+              "offsetY": -5
+            },
+            "nameColor": "#aabbcc",
+            "dialogueColor": "#112233",
+            "boxColor": "#445566",
+            "trackerCardColors": {
+              "mode": "custom",
+              "background": "#000000"
+            },
+            "savedStatusOptions": ["tired", "on a job"],
+            "personaStats": {
+              "enabled": true,
+              "bars": [
+                {
+                  "name": "Energy",
+                  "value": 40,
+                  "max": 100,
+                  "color": "#22c55e"
+                }
+              ]
+            },
+            "rpgStats": {
+              "enabled": true,
+              "attributes": [
+                {
+                  "name": "STR",
+                  "value": 12
+                }
+              ],
+              "hp": {
+                "value": 20,
+                "max": 20
+              }
+            }
+          }
+        },
+        "comment": "courier alt",
+        "avatarPath": "/api/avatars/persona-fel.png",
+        "isActive": "true",
+        "embedding": null,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-02T00:00:00.000Z"
+      },
+      "row": {
+        "id": "persona-fel",
+        "comment": "courier alt",
+        "avatarPath": "/api/avatars/persona-fel.png",
+        "isActive": "true",
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-02T00:00:00.000Z",
+        "name": "Fel Lockheart",
+        "creator": "ylli",
+        "personaVersion": "2.3",
+        "versioningEnabled": "false",
+        "creatorNotes": "Keep her terse.",
+        "phoneticName": "fell",
+        "cardFieldAlternatives": "[]",
+        "summary": "Courier with a past.",
+        "mes_example": "<START>\n{{user}}: Hello.",
+        "description": "A courier who never takes the same road twice.",
+        "personality": "Dry, patient, quietly kind.",
+        "scenario": "Rain over the harbour district.",
+        "backstory": "Grew up on the docks.",
+        "appearance": "Short silver hair, green coat.",
+        "publicFace": "Just a courier.",
+        "imageAppearanceEnabled": "true",
+        "imageAppearance": "silver bob, green trench coat",
+        "imageNegativeTags": "hat, umbrella",
+        "characterSheetImageId": "sheet-1",
+        "useCharacterSheetAsReference": "true",
+        "avatarCrop": "{\"zoom\":1.5,\"offsetX\":10,\"offsetY\":-5}",
+        "nameColor": "#aabbcc",
+        "dialogueColor": "#112233",
+        "boxColor": "#445566",
+        "trackerCardColors": "{\"mode\":\"custom\",\"background\":\"#000000\"}",
+        "personaStats": "{\"enabled\":true,\"bars\":[{\"name\":\"Energy\",\"value\":40,\"max\":100,\"color\":\"#22c55e\"}],\"rpgStats\":{\"enabled\":true,\"attributes\":[{\"name\":\"STR\",\"value\":12}],\"hp\":{\"value\":20,\"max\":20}}}",
+        "tags": "[\"courier\",\"rain\"]",
+        "savedStatusOptions": "[\"tired\",\"on a job\"]",
+        "nameAliases": "[\"Felicity\",\"Lock\"]",
+        "convoDisplayName": "Fel",
+        "aboutMe": "Likes tea.",
+        "convoBehavior": "{\"replyLength\":\"short\"}"
+      }
+    },
+    {
+      "name": "minimal",
+      "record": {
+        "id": "persona-fel",
+        "data": {
+          "name": "Min",
+          "extensions": {}
+        },
+        "comment": "courier alt",
+        "avatarPath": "/api/avatars/persona-fel.png",
+        "isActive": "true",
+        "embedding": null,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-02T00:00:00.000Z"
+      },
+      "row": {
+        "id": "persona-fel",
+        "comment": "courier alt",
+        "avatarPath": "/api/avatars/persona-fel.png",
+        "isActive": "true",
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-02T00:00:00.000Z",
+        "name": "Min",
+        "creator": "",
+        "personaVersion": "1.0",
+        "versioningEnabled": "true",
+        "creatorNotes": "",
+        "phoneticName": "",
+        "cardFieldAlternatives": "",
+        "summary": "",
+        "mes_example": "",
+        "description": "",
+        "personality": "",
+        "scenario": "",
+        "backstory": "",
+        "appearance": "",
+        "publicFace": "",
+        "imageAppearanceEnabled": "undefined",
+        "imageAppearance": "",
+        "imageNegativeTags": "",
+        "characterSheetImageId": null,
+        "useCharacterSheetAsReference": "false",
+        "avatarCrop": "",
+        "nameColor": "",
+        "dialogueColor": "",
+        "boxColor": "",
+        "trackerCardColors": "{\"mode\":\"chat\"}",
+        "personaStats": "",
+        "tags": "[]",
+        "savedStatusOptions": "[]",
+        "nameAliases": "[]",
+        "convoDisplayName": "",
+        "aboutMe": "",
+        "convoBehavior": ""
+      }
+    },
+    {
+      "name": "oddTypes",
+      "record": {
+        "id": "persona-fel",
+        "data": {
+          "name": 5,
+          "description": "Kept.",
+          "tags": "not-an-array",
+          "extensions": {
+            "backstory": 7,
+            "imageAppearanceEnabled": "yes",
+            "rpgStats": {
+              "enabled": true
+            }
+          }
+        },
+        "comment": "courier alt",
+        "avatarPath": "/api/avatars/persona-fel.png",
+        "isActive": "true",
+        "embedding": null,
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-02T00:00:00.000Z"
+      },
+      "row": {
+        "id": "persona-fel",
+        "comment": "courier alt",
+        "avatarPath": "/api/avatars/persona-fel.png",
+        "isActive": "true",
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "updatedAt": "2026-11-02T00:00:00.000Z",
+        "name": "",
+        "creator": "",
+        "personaVersion": "1.0",
+        "versioningEnabled": "true",
+        "creatorNotes": "",
+        "phoneticName": "",
+        "cardFieldAlternatives": "",
+        "summary": "",
+        "mes_example": "",
+        "description": "Kept.",
+        "personality": "",
+        "scenario": "",
+        "backstory": "",
+        "appearance": "",
+        "publicFace": "",
+        "imageAppearanceEnabled": "yes",
+        "imageAppearance": "",
+        "imageNegativeTags": "",
+        "characterSheetImageId": null,
+        "useCharacterSheetAsReference": "false",
+        "avatarCrop": "",
+        "nameColor": "",
+        "dialogueColor": "",
+        "boxColor": "",
+        "trackerCardColors": "{\"mode\":\"chat\"}",
+        "personaStats": "{\"enabled\":true,\"bars\":[{\"name\":\"Satiety\",\"value\":100,\"max\":100,\"color\":\"#f59e0b\"},{\"name\":\"Energy\",\"value\":100,\"max\":100,\"color\":\"#22c55e\"},{\"name\":\"Hygiene\",\"value\":100,\"max\":100,\"color\":\"#3b82f6\"},{\"name\":\"Mood\",\"value\":100,\"max\":100,\"color\":\"#eab308\"}],\"rpgStats\":{\"enabled\":true}}",
+        "tags": "\"not-an-array\"",
+        "savedStatusOptions": "[]",
+        "nameAliases": "[]",
+        "convoDisplayName": "",
+        "aboutMe": "",
+        "convoBehavior": ""
+      }
+    }
+  ]
+}

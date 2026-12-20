@@ -38,12 +38,12 @@ import { getSlurpPostGuidance, updateSlurpPostGuidance } from "../../data/settin
 import { isAmbientSlpAccount, dismissAmbientSlpAccount } from "../../data/audience/slp-ambient-profiles.js";
 import { getCreatorFanActivityStatus } from "../audience/slp-audience-contract.js";
 import { slpLatestPostSince } from "../onboarding/slp-onboarding-contract.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slpExtensionOn, slpLiveEvents } from "../../../../../shared/src/slp/slp-extensions.js";
 
 import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpMaintenanceRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   const autopurgePreviewSchema = z.object({
     autopurgeRetentionValue: z.number().int().min(1).max(3650),
@@ -74,7 +74,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
         interactions: interactions.length,
         messages: messages.length,
       },
-      media: summarizeCreatorMedia(),
+      media: await summarizeCreatorMedia(),
       unused,
     };
   });
@@ -90,7 +90,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
         app.db.select().from(slpAccounts),
         getCreatorFanActivityStatus(app.db),
       ]);
-    // Pulse (task C): Stir plays, what comes next, and how to try a failed task again.
+    // Pulse: Stir plays, what comes next, and how to try a failed task again.
     const slurp = createSlurpStorage(app.db);
     const [plays, threads, reserve, settings, occurrences] = await Promise.all([
       readSlurpStirPlays(app.db).catch(() => []),
@@ -244,7 +244,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
         .map((row) =>
           task({
             id: `follow-up:${row.id}`,
-            // An opener was never promised; Pulse names it apart (task C).
+            // An opener was never promised; Pulse names it apart.
             kind: row.type === "opener" ? "conversation-opener" : "conversation-follow-up",
             status: row.status,
             createdAt: row.createdAt,
@@ -387,7 +387,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
             ? slurpCharacterIdFromFanEntityId(target.entityId)
             : null;
         if (fanOf) await noodle.setAudienceCharacter(fanOf, false);
-        if (deleted) removeCreatorAccountMedia(id);
+        if (deleted) await removeCreatorAccountMedia(id);
         return deleted;
       } catch (error) {
         if (removedConnectionId) {
@@ -422,7 +422,7 @@ export async function slpMaintenanceRoutes(app: FastifyInstance, deps: SlpRouteD
     const locked = await trySlurpDataDeletion(async () => {
       const result = await noodle.deleteAllSlurpData();
       await clearCreatorImageConnections(app.db);
-      removeAllCreatorMedia();
+      await removeAllCreatorMedia();
       return result;
     });
     if (!locked.acquired) return reply.code(409).send({ error: "Another Slurp operation is already running." });

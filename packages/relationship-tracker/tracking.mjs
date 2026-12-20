@@ -6,15 +6,6 @@ export const MAX_RELATIONSHIP_DESCRIPTION_LENGTH = 240;
 export const MAX_MODEL_RELATIONSHIP_LABEL_LENGTH = 48;
 export const MAX_MODEL_PERSPECTIVE_LENGTH = 80;
 
-const SNAPSHOT_RESULT_ROOT_KEYS = ["relationships"];
-const CONTEXT_RELATIONSHIP_KEYS = [
-  "characterARef",
-  "characterBRef",
-  "state",
-  "label",
-  "description",
-  "colorCategory",
-];
 const MODEL_RELATIONSHIP_KEYS = [
   "characterARef",
   "characterBRef",
@@ -311,85 +302,6 @@ function decodePreparedRelationship(input, identity) {
   return { ...pair, state, label, description, colorCategory, manuallyLocked };
 }
 
-export function normalizeAutomaticRelationshipResult(input, allowedCharacters, existingRelationships = [], {
-  evidenceText = "",
-} = {}) {
-  const root = requireRecord(input, "Relationship Tracker result");
-  requireExactKeys(root, SNAPSHOT_RESULT_ROOT_KEYS, "Relationship Tracker snapshot result");
-  const identity = identityFromReferences(allowedCharacters);
-  if (!Array.isArray(existingRelationships)) fail("Existing relationships must be an array.");
-  if (!Array.isArray(root.relationships)) fail("relationships must be an array.");
-
-  const existingByPair = new Map(existingRelationships.map((entry) => [pairKey(entry), {
-    ...entry,
-    label: naturalizeModelProse(entry?.label, identity),
-    description: naturalizeModelProse(entry?.description, identity),
-  }]));
-  const evidenceParticipants = mentionedCharacterIds(String(evidenceText ?? ""), identity);
-  const pairs = new Set();
-  const relationships = root.relationships.map((inputRelationship) => {
-    const relationship = requireRecord(inputRelationship, "Each relationship snapshot entry");
-    requireExactKeys(relationship, MODEL_RELATIONSHIP_KEYS, "Each relationship snapshot entry");
-    const pair = resolveModelPair(relationship, identity);
-    const key = pairKey(pair);
-    if (pairs.has(key)) fail("Relationship Tracker result contains a duplicate character pair.");
-    pairs.add(key);
-
-    if (relationship.state !== "defined" && relationship.state !== "undefined") {
-      fail("Relationship snapshot state must be defined or undefined.");
-    }
-    const label = requireBriefText(
-      relationship.label,
-      "Relationship snapshot label",
-      MAX_RELATIONSHIP_LABEL_LENGTH,
-      { empty: relationship.state === "undefined" },
-    );
-    const description = structuredModelDescription(relationship, pair, identity);
-    if (relationship.state === "defined" && !COLOR_CATEGORIES.has(relationship.colorCategory)) {
-      fail("A defined relationship snapshot entry requires a valid colorCategory.");
-    }
-    if (relationship.state === "undefined" && (label !== "" || description !== "" || relationship.colorCategory !== null)) {
-      fail("An undefined relationship snapshot entry must have an empty label and perspective values and colorCategory null.");
-    }
-    const normalized = {
-      ...pair,
-      state: relationship.state,
-      label,
-      description,
-      colorCategory: relationship.colorCategory,
-    };
-    const modelProse = `${label} ${relationship.characterAPerspective} ${relationship.characterBPerspective}`;
-    const prose = `${label} ${description}`;
-    if (modelProse.includes("[character-card-id:") || [...identity.byId.keys()].some((characterId) => modelProse.includes(characterId))) {
-      fail("Relationship labels and perspectives must use natural names and must not contain character-card IDs.");
-    }
-    const existing = existingByPair.get(key);
-    if (!relationshipValuesMatch(existing, normalized)) {
-      const issue = relationship.state === "defined" ? descriptionIssue(description, pair, identity) : null;
-      if (issue) fail(`Relationship snapshot description ${issue}.`);
-      const describedParticipants = mentionedCharacterIds(prose, identity);
-      if ([...describedParticipants].some((characterId) => characterId !== pair.characterAId && characterId !== pair.characterBId)) {
-        fail("Relationship snapshot description names a character outside its referenced pair.");
-      }
-      if (evidenceParticipants.size === 2 && !samePairMembers(pair, evidenceParticipants)) {
-        fail("Changed relationship pair contradicts the two explicit participants in the completed evidence.");
-      }
-    }
-    return normalized;
-  });
-
-  for (const existing of existingRelationships) {
-    const pair = trackingPair(existing?.characterAId, existing?.characterBId);
-    if (!pairs.has(pairKey(pair))) {
-      fail("Relationship Tracker result omitted a pair from the existing relationship snapshot.");
-    }
-  }
-
-  relationships.sort((left, right) =>
-    compareIds(left.characterAId, right.characterAId) || compareIds(left.characterBId, right.characterBId));
-  return relationships;
-}
-
 function normalizeAutomaticDeltaEntry(inputRelationship, identity) {
   const relationship = requireRecord(inputRelationship, "Each automatic relationship update");
   requireExactKeys(relationship, MODEL_RELATIONSHIP_KEYS, "Each automatic relationship update");
@@ -610,29 +522,6 @@ export function buildRunDiagnostics(relationships, existingRelationships, stored
     proposedUpdates,
     savedUpdates,
     ignoredLockedUpdates,
-  };
-}
-
-export async function applyValidatedAutomaticSnapshot(repository, chatId, resultData, {
-  allowedCharacters,
-  existingRelationships,
-  stateRevision,
-  evidenceText = "",
-}) {
-  const relationships = normalizeAutomaticRelationshipResult(
-    resultData,
-    allowedCharacters,
-    existingRelationships,
-    { evidenceText },
-  );
-  const storedState = await repository.applyAutomaticSnapshot(chatId, relationships, {
-    expectedStateRevision: stateRevision,
-    stalePolicy: "skip",
-  });
-  return {
-    relationships,
-    storedState,
-    diagnostics: buildRunDiagnostics(relationships, existingRelationships, storedState),
   };
 }
 

@@ -1,0 +1,500 @@
+[
+  {
+    "id": "familiar",
+    "label": "Familiar",
+    "level": 1,
+    "type": "class",
+    "class": "wizard",
+    "text": "A creature bound to you by pact serves as your helper in spellcasting. You gain a familiar."
+  },
+  {
+    "id": "counterspell-wizard",
+    "label": "Counterspell",
+    "level": 1,
+    "type": "class",
+    "class": "wizard",
+    "text": "Reaction. Trigger: a creature Casts a Spell, and you have that same spell prepared. Seeing its manifestations, you expend your prepared copy (losing the slot just as if you had cast it) and try to counteract the casting. This feat has the trait of your spellcasting tradition (arcane, divine, occult or primal)."
+  },
+  {
+    "id": "reach-spell-wizard",
+    "label": "Reach Spell",
+    "level": 1,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
+  },
+  {
+    "id": "spellbook-prodigy",
+    "label": "Spellbook Prodigy",
+    "level": 1,
+    "type": "class",
+    "class": "wizard",
+    "prerequisites": {
+      "text": "trained in Arcana",
+      "skill": {
+        "id": "arcana",
+        "rank": "trained"
+      }
+    },
+    "grants": {
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["magical-shorthand"]
+          }
+        ]
+      }
+    },
+    "text": "Adding spells to your spellbook comes easily to you. You gain the Magical Shorthand skill feat without meeting its prerequisites, and a critical failure when you Learn a Spell counts as an ordinary failure."
+  },
+  {
+    "id": "widen-spell-wizard",
+    "label": "Widen Spell",
+    "level": 1,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged. A cone or line of 15 feet or less gains 5 feet of length, and a longer one gains 10 feet."
+  },
+  {
+    "id": "cantrip-expansion-wizard",
+    "label": "Cantrip Expansion",
+    "level": 2,
+    "type": "class",
+    "class": "wizard",
+    "text": "Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
+  },
+  {
+    "id": "conceal-spell-wizard",
+    "label": "Conceal Spell",
+    "level": 2,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "1 action. If your next action is to Cast a Spell, that spell gains the subtle trait. The runes, sparks and other signs of casting stay hidden, but only the casting is covered, not the result: onlookers can still see a ray leave you or watch you vanish."
+  },
+  {
+    "id": "energy-ablation",
+    "label": "Energy Ablation",
+    "level": 2,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "1 action. Turn part of a destructive spell's force into a barrier around you. Cast a Spell next that deals energy damage (acid, cold, electricity, fire, force, sonic, vitality or void), and you resist one energy type of your choice by an amount equal to the spell's rank, until your next turn ends. The resistance applies even when the spell ends up dealing no damage."
+  },
+  {
+    "id": "enhanced-familiar-wizard",
+    "label": "Enhanced Familiar",
+    "level": 2,
+    "type": "class",
+    "class": "wizard",
+    "prerequisites": {
+      "text": "a familiar",
+      "feat": "familiar"
+    },
+    "text": "You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number. A wizard whose arcane thesis is improved familiar attunement counts four as the base, before that thesis adds its extras."
+  },
+  {
+    "id": "nonlethal-spell",
+    "label": "Nonlethal Spell",
+    "level": 2,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "1 action. Soften an offensive spell. Your next action must Cast a Spell that does damage and has neither the death nor the void trait; that spell gains the nonlethal trait."
+  },
+  {
+    "id": "bespell-strikes",
+    "label": "Bespell Strikes",
+    "level": 4,
+    "type": "class",
+    "class": "wizard",
+    "text": "Free action, once per turn. Requirement: your latest action was to cast a spell that isn't a cantrip. Channel the spell's leftover energy into a weapon you wield or an unarmed attack. Until your turn ends, it deals 1d6 extra force damage and gains the arcane trait. Should the spell have dealt another damage type, the Strike deals that type instead (your choice among them if it dealt several)."
+  },
+  {
+    "id": "call-wizardly-tools",
+    "label": "Call Wizardly Tools",
+    "level": 4,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["teleportation"],
+    "prerequisites": {
+      "text": "arcane bond"
+    },
+    "text": "1 action. Your bonded item or spellbook is magically tied to you and can always be recalled. It teleports to you, landing in your hand if one is free and at your feet otherwise. It must be within 1 mile and weigh 1 Bulk or less."
+  },
+  {
+    "id": "linked-focus",
+    "label": "Linked Focus",
+    "level": 4,
+    "type": "class",
+    "class": "wizard",
+    "prerequisites": {
+      "text": "arcane bond, arcane school",
+      "subclass": {
+        "field": "wizard_school",
+        "is": ["ars-grammatica", "battle-magic", "boundary", "civic-wizardry", "mentalism", "protean-form"]
+      }
+    },
+    "text": "Your bonded item is tied to the source of your school spells. Once a day, when Draining Bonded Item for one of your school's curriculum spells, you regain 1 Focus Point as well."
+  },
+  {
+    "id": "spell-protection-array",
+    "label": "Spell Protection Array",
+    "level": 4,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["arcane"],
+    "text": "1 action. You draw a glowing circle of runes in a 5-foot burst within 30 feet. Creatures inside get a +1 status bonus on saves against magic. It lasts until your next turn ends; Sustaining it extends this to at most 1 minute."
+  },
+  {
+    "id": "convincing-illusion",
+    "label": "Convincing Illusion",
+    "level": 6,
+    "type": "class",
+    "class": "wizard",
+    "prerequisites": {
+      "text": "expert in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "expert"
+      }
+    },
+    "text": "Reaction. Trigger: an illusion spell you cast is questioned by a creature whose Perception check or Will save to disbelieve gets a plain success, not a critical one. Requirement: you are within 30 feet of that creature and the illusion. Roll Deception against its Perception DC. On a success, it fails to disbelieve."
+  },
+  {
+    "id": "explosive-arrival",
+    "label": "Explosive Arrival",
+    "level": 6,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "Free action. If a summon spell is your next action, the creature arrives in a burst of runes that deals 1d4 fire damage per spell rank to every creature in a 10-foot emanation around it. A summoned creature with the acid, cold, electricity, sonic or spirit trait lets you choose that damage type instead."
+  },
+  {
+    "id": "irresistible-magic",
+    "label": "Irresistible Magic",
+    "level": 6,
+    "type": "class",
+    "class": "wizard",
+    "text": "You have studied how to get past the defenses that dragons, extraplanar beings and similar powerful creatures hold against magic. A creature with a status bonus to saves against magic has that bonus lowered by 1 against your spells."
+  },
+  {
+    "id": "split-slot",
+    "label": "Split Slot",
+    "level": 6,
+    "type": "class",
+    "class": "wizard",
+    "text": "In daily preparations, pick one slot at least 1 rank below your highest and prepare two different spells in it. You choose which of the two to cast when you use the slot. Once you pick, the other spell fades as if never prepared, so you can't use it with Drain Bonded Item."
+  },
+  {
+    "id": "steady-spellcasting-wizard",
+    "label": "Steady Spellcasting",
+    "level": 6,
+    "type": "class",
+    "class": "wizard",
+    "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+  },
+  {
+    "id": "advanced-school-spell",
+    "label": "Advanced School Spell",
+    "level": 8,
+    "type": "class",
+    "class": "wizard",
+    "focusPoints": 1,
+    "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3.",
+    "options": [
+      {
+        "id": "ars-grammatica",
+        "label": "Ars Grammatica",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "ars-grammatica"
+        },
+        "spells": ["rune-of-observation"]
+      },
+      {
+        "id": "battle-magic",
+        "label": "Battle Magic",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "battle-magic"
+        },
+        "spells": ["energy-absorption"]
+      },
+      {
+        "id": "boundary",
+        "label": "The Boundary",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "boundary"
+        },
+        "spells": ["spiral-of-horrors"]
+      },
+      {
+        "id": "civic-wizardry",
+        "label": "Civic Wizardry",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "civic-wizardry"
+        },
+        "spells": ["community-restoration"]
+      },
+      {
+        "id": "mentalism",
+        "label": "Mentalism",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "mentalism"
+        },
+        "spells": ["invisibility-cloak"]
+      },
+      {
+        "id": "protean-form",
+        "label": "Protean Form",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "protean-form"
+        },
+        "spells": ["shifting-form"]
+      },
+      {
+        "id": "unified-magical-theory",
+        "label": "Unified Magical Theory",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "unified-magical-theory"
+        },
+        "spells": ["interdisciplinary-incantation"]
+      }
+    ]
+  },
+  {
+    "id": "bond-conservation",
+    "label": "Bond Conservation",
+    "level": 8,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "prerequisites": {
+      "text": "arcane bond"
+    },
+    "text": "1 action. Requirement: your last action was to Cast a Spell by using Drain Bonded Item. You carefully save part of the bonded item's energy and gain one more use of Drain Bonded Item. It must cast a spell at least 2 ranks lower than the previous one, and you lose it if you haven't used it by the end of your next turn."
+  },
+  {
+    "id": "form-retention",
+    "label": "Form Retention",
+    "level": 8,
+    "type": "class",
+    "class": "wizard",
+    "text": "A polymorph spell that lasts 1 minute and gives you a battle form can be prepared in a slot 2 ranks higher than usual. It gains none of the benefits of heightening, but lasts up to 10 minutes. For example, animal form prepared in a 4th-rank slot is cast as a 2nd-rank spell lasting up to 10 minutes. If the spell could be Dismissed, it still can."
+  },
+  {
+    "id": "knowledge-is-power-wizard",
+    "label": "Knowledge is Power",
+    "level": 8,
+    "type": "class",
+    "class": "wizard",
+    "text": "Your book learning about a creature lets you bend your magic against it. A critical success on a Recall Knowledge check about a creature lets you use what you learned: the creature takes a -1 circumstance penalty to AC and saves, applying either to your next attack against it or to the next spell you cast that it must resist. It suffers the same penalty on its next attack roll against you, or the DC of an effect it makes you save against. Allies you tell share the benefit. Unused, it ends after 1 minute."
+  },
+  {
+    "id": "overwhelming-energy-wizard",
+    "label": "Overwhelming Energy",
+    "level": 10,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "1 action. Your next action must Cast a Spell. A target's energy resistance counts as lower against that spell by your level. That covers all of the spell's damage, persistent damage and damage from an ongoing effect of the spell included, such as the wall made by wall of fire. Immunities are not affected."
+  },
+  {
+    "id": "quickened-casting-wizard",
+    "label": "Quickened Casting",
+    "level": 10,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
+  },
+  {
+    "id": "scroll-adept",
+    "label": "Scroll Adept",
+    "level": 10,
+    "type": "class",
+    "class": "wizard",
+    "text": "In daily preparations, you can write two temporary scrolls of arcane spells from your spellbook. The scrolls must be of different ranks, each at least 2 ranks below your highest-rank spell. They turn non-magical at your next preparations and are worth nothing if sold. Anyone holding one with a free hand can Cast the Spell from it if it is on their list, using their own spell attack and DC. With master spell DC you can make three, and with legendary, four."
+  },
+  {
+    "id": "clever-counterspell",
+    "label": "Clever Counterspell",
+    "level": 12,
+    "type": "class",
+    "class": "wizard",
+    "prerequisites": {
+      "text": "Counterspell, Quick Recognition",
+      "feat": ["counterspell-wizard", "quick-recognition"]
+    },
+    "text": "You apply your prepared spells inventively to counter a far wider range of magic. Counterspell no longer needs the very spell the foe casts prepared: it is enough that the spell is in your spellbook. You must still expend a prepared spell, and it needs a trait in common with the spell being countered, not counting concentrate, manipulate or its tradition. The GM may also allow an opposed or otherwise fitting spell, such as a cold spell against fireball."
+  },
+  {
+    "id": "forcible-energy",
+    "label": "Forcible Energy",
+    "level": 12,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "1 action. You shape the energy of a spell so that foes stay vulnerable to it. Your next action must Cast a Spell dealing acid, cold, electricity, fire or sonic damage. Choose one creature it damaged: that creature gains weakness 5 to that type until your next turn ends. A spell with several of those types lets you choose which. A creature resistant or immune to the chosen type is unaffected."
+  },
+  {
+    "id": "keen-magical-detection",
+    "label": "Keen Magical Detection",
+    "level": 12,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["fortune"],
+    "text": "Your senses catch magical danger early. When you use the Detect Magic exploration activity, roll initiative twice and take the better result, provided at least one enemy in range of your detect magic has a magical effect or item."
+  },
+  {
+    "id": "magic-sense",
+    "label": "Magic Sense",
+    "level": 12,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["arcane", "detection"],
+    "text": "You feel magic around you with a sixth sense. You perceive magic auras in your field of vision as though always using a 1st-rank detect magic. When you Seek, you also gain the effects of a 3rd-rank detect magic on what you see. A free action at the start or end of your turn switches this sense off or on."
+  },
+  {
+    "id": "bonded-focus",
+    "label": "Bonded Focus",
+    "level": 14,
+    "type": "class",
+    "class": "wizard",
+    "prerequisites": {
+      "text": "arcane bond"
+    },
+    "text": "Whenever you Refocus while your bonded item is with you, your focus pool refills completely. Your tie to the item deepens the pool. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
+  },
+  {
+    "id": "reflect-spell-wizard",
+    "label": "Reflect Spell",
+    "level": 14,
+    "type": "class",
+    "class": "wizard",
+    "prerequisites": {
+      "text": "Counterspell",
+      "feat": "counterspell-wizard"
+    },
+    "text": "If your Counterspell succeeds in counteracting a spell with targets or an area, you may turn its effect back on whoever cast it. The reflected spell affects only the original caster, even if it is an area spell or would normally affect several creatures. The caster still gets the usual save, and any other defenses, against the reflected effect."
+  },
+  {
+    "id": "secondary-detonation-array",
+    "label": "Secondary Detonation Array",
+    "level": 14,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["spellshape"],
+    "text": "1 action. You divert energy from a spell into an unstable rune array. Next, Cast a Spell that does damage, covers an area and has no duration; a glowing circle then appears in a 5-foot burst inside that area, and at the start of your next turn it detonates. Each creature in it takes 1d6 force damage per spell rank unless a basic Reflex save, set by your spell DC, lessens it. Should the spell have done damage of another type, the circle deals that type instead (your choice if there were several)."
+  },
+  {
+    "id": "superior-bond",
+    "label": "Superior Bond",
+    "level": 14,
+    "type": "class",
+    "class": "wizard",
+    "prerequisites": {
+      "text": "arcane bond"
+    },
+    "text": "When you draw on your bonded item, you can leave some energy in it for later. You get one more use of Drain Bonded Item each day, usable only to cast a spell at least 2 ranks below your highest-rank wizard slot."
+  },
+  {
+    "id": "effortless-concentration-wizard",
+    "label": "Effortless Concentration",
+    "level": 16,
+    "type": "class",
+    "class": "wizard",
+    "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+  },
+  {
+    "id": "scintillating-spell",
+    "label": "Scintillating Spell",
+    "level": 16,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["light", "spellshape"],
+    "text": "1 action. Your magic bursts into dazzling color. Only a spell cast as your next action takes the effect, and only one that requires a Reflex save, has no duration and lacks the darkness trait; besides its other effects, it erupts in lights. Anyone who fails the save is dazzled for 1 round, and anyone who critically fails is blinded for 1 round."
+  },
+  {
+    "id": "spell-tinker",
+    "label": "Spell Tinker",
+    "level": 16,
+    "type": "class",
+    "class": "wizard",
+    "text": "2 actions. After you cast a spell on only yourself that has several effects to choose from (resist energy, or a polymorph with several forms), you can change the choice you made, such as picking another damage type. You can't if the spell's benefit is already used up, if the first choice would leave any lasting effect after the switch (a consumable item already used, or healing), or if the result would exceed what the base spell offers. The GM decides what it applies to."
+  },
+  {
+    "id": "infinite-possibilities",
+    "label": "Infinite Possibilities",
+    "level": 18,
+    "type": "class",
+    "class": "wizard",
+    "text": "Once in daily preparations, you can leave a slot unprepared, holding all its possibilities open. From it you can cast any spell in your spellbook that is at least 2 ranks below the slot, and the spell acts in every way as a spell 2 ranks below the slot. No spell is prepared in the slot until you cast one."
+  },
+  {
+    "id": "reprepare-spell",
+    "label": "Reprepare Spell",
+    "level": 18,
+    "type": "class",
+    "class": "wizard",
+    "text": "Spend 10 minutes to prepare again a spell you already cast today, getting its slot back. The spell must be 4th rank or lower and have no duration, and you can reprepare the same spell repeatedly in a day. With the spell substitution thesis, you can instead prepare a different durationless spell in a used slot. You can substitute that slot again, but until your next daily preparations it holds only spells with no duration."
+  },
+  {
+    "id": "second-thoughts",
+    "label": "Second Thoughts",
+    "level": 18,
+    "type": "class",
+    "class": "wizard",
+    "traits": ["mental"],
+    "text": "Reaction. Trigger: a creature you target alone with a mental spell critically succeeds at its Will save. Try the same deception on someone else. Cast that Spell a second time at a different target, with no extra slot spent. This must happen by the end of your next turn, and the second casting can't be repeated this way."
+  },
+  {
+    "id": "archwizards-might",
+    "label": "Archwizard's Might",
+    "level": 20,
+    "type": "class",
+    "class": "wizard",
+    "prerequisites": {
+      "text": "archwizard's spellcraft"
+    },
+    "grants": {
+      "sets": {
+        "slots_10_max": 2
+      }
+    },
+    "text": "You have mastered the greatest arcane secrets. You gain one more 10th-rank spell slot, which the sheet adds."
+  },
+  {
+    "id": "spell-combination",
+    "label": "Spell Combination",
+    "level": 20,
+    "type": "class",
+    "class": "wizard",
+    "text": "You can fuse two spells into one casting. One slot of each rank you can cast, except 1st and 2nd (and not cantrips), becomes a combination slot. In daily preparations, a combination slot can hold two spells, each at least 2 ranks below the slot, and each either aimed at one creature or object or able to be. Both must resolve the same way: both need a ranged spell attack, or the same type of save, or both affect automatically. The combined spell hits one target only, even if the parts would hit several, obeys every restriction of either part, and uses the shorter range. Resolve it as one spell with both effects: if the target succeeds at the save, it gets the success result of each, and on a critical failure the critical failure result of both."
+  },
+  {
+    "id": "spell-mastery",
+    "label": "Spell Mastery",
+    "level": 20,
+    "type": "class",
+    "class": "wizard",
+    "text": "You have mastered four spells so well that you can cast them unprepared. Pick four spells of 9th rank or lower from your spellbook, each of a different rank. They are prepared automatically at daily preparations, and each gets its own extra slot. Spending 1 week of downtime studying your spellbook lets you retrain which four."
+  },
+  {
+    "id": "spellshape-mastery",
+    "label": "Spellshape Mastery",
+    "level": 20,
+    "type": "class",
+    "class": "wizard",
+    "text": "You reshape spells as easily as you cast them. Your spellshape single actions become free actions."
+  }
+]

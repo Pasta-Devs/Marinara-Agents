@@ -70,7 +70,7 @@ folder owns one area.
 | Folder         | Owns                                                                                                                                                                                                                                                                                                                       | Files (`.ts`)                                                                                                                                                                                                                                           |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | top level      | Engine registration, runtime services, settings, route composition, shared errors and helpers                                                                                                                                                                                                                              | `server-entry`, `runtime`, `package-runtime`, `routes`, `settings`, `default-config`, `service-error`, `ltm-utils`                                                                                                                                      |
-| `routes/`      | HTTP handlers, one file per area, and the helpers they share (`shared`)                                                                                                                                                                                                                                                    | `notes`, `drafts`, `imports`, `maintenance`, `settings`, `shared`                                                                                                                                                                                       |
+| `routes/`      | HTTP handlers, one file per area, the helpers they share (`shared`), and `router`, which serves them through the Engine's `api.registerRoutes` on standard Request and Response                                                                                                                                            | `notes`, `drafts`, `imports`, `maintenance`, `settings`, `shared`, `router`                                                                                                                                                                             |
 | `persistence/` | vault storage, atomic writes, the vault lock, mutation journals, index state, the activity index, per-section source contributions, retention, backup and restore                                                                                                                                                          | `storage`, `mutation-transaction`, `atomic-json`, `paths`, `vault-lock`, `vault-snapshot`, `stored-note`, `index-state`, `index-quarantine`, `retention`, `backup-restore`, `restore-recovery`, `activity-index`, `section-contributions`, `story-time` |
 | `recall/`      | chunking, keyword, BM25, graph and embedding indexes, ranking, budget, the recall prompt, generation injection, injection receipts and usage                                                                                                                                                                               | `chunking`, `bm25`, `keyword-extract`, `keyword-index`, `hangul-lexical`, `graph`, `metadata-index`, `ranking`, `budget`, `prompt`, `prompt-text`, `retrieval`, `rebuild`, `embedding-adapter`, `generation-injection`, `usage`                         |
 | `extraction/`  | evidence-unit extraction, validation and compilation, source processing and hashes, candidate reconciliation, extraction settings                                                                                                                                                                                          | `evidence-unit-extraction`, `evidence-unit-validation`, `evidence-unit-compiler`, `structured-summary-normalizer`, `source-extraction`, `source-processing`, `source-hash`, `dedup`, `candidate-reconciliation`, `scoped-targets`, `extraction-config`  |
@@ -90,7 +90,14 @@ checks import direction.
 
 ## Durable State
 
-The package data root is `long-term-memory/`:
+The package data root is the `long-term-memory/` folder inside the package's own folder, `package-data/long-term-memory/`
+in the Engine's data folder. Every read and write goes through the Engine's `api.files` (Capability API 1.866;
+`persistence/package-files.ts` wraps it), with paths relative to the package's folder, so the server imports no
+`node:fs`. Only files exist there: a folder appears with its first file. At activation, before anything reads the
+memory, `maintenance/legacy-adoption.ts` has the Engine copy the data folder's `long-term-memory/`, where 1.7.0 and
+older kept it, into this root once (`files.adoptLegacyFolder`). The Engine checks every copy and leaves the old folder
+as it was; a copy that fails its check stops activation, so the package never starts without the memory. Restore
+staging and repair backups sit beside the root, inside the package's folder.
 
 ```text
 vault/{sources,timeline,characters,relationships,scenes,world,threads,tone}/
@@ -226,7 +233,8 @@ Recall reuses the parsed recall index while the index-state revision, the
 `recall.json` file identity and the stop words are unchanged. Each package
 mutation bumps the revision under the vault lock and `invalidateLtmVaultSnapshot`
 drops the cached index, so a mutation or repair is never served stale. The cached
-index is used only while the index state is clean. Each process's first recall
+index is used only while the index state is clean. The integrity check clears a dirty flag, as that load does, when
+the indexed text still matches the vault. Each process's first recall
 checks the whole vault, which catches notes edited outside the package before it
 started. Notes edited outside the package while it runs, or by a second process
 on the same vault, are seen after a restart or that process's next mutation. A

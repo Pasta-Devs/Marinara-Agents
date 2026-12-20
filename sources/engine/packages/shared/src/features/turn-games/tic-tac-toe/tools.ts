@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tic-Tac-Toe — model-facing move tool
-// ──────────────────────────────────────────────
 // NOT registered in the global tool registry. The runner injects this only on
 // a bot seat's turn (scoped per active game). The human never uses it — the
 // board UI posts moves to the REST endpoint directly.

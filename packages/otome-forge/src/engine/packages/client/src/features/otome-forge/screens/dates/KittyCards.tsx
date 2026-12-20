@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Kitty Cards (0.35.0). Our version of Love and Deep Space's Kitty Cards, played on a date with the love
+// Otome Hearth: Kitty Cards. Our version of Love and Deep Space's Kitty Cards, played on a date with the love
 // interest picked in Dates: kittens into cups, 2 × a card's value in a cup of its own colour, its value in a white one,
 // nothing in another colour's, and one cheat moment in his own way. A game makes no model call and paints nothing: the
 // rules are SH/kitty.ts (pure, seeded per game), his lines are his own pack's written ahead or the catalog's, and the
 // cards are the package's own kittens. With images on, the value-5 cards show the protagonist's and the love
 // interests' painted kittens (GET /play's `kittens`, SH/kitty.ts kittenCards); Paint our kittens is the tap that pays
 // for them while Ask before painting or prompt review holds them, and Try again repaints a failed one (the Album's
-// Repaint, 0.36.0, paints a painted one again). The intro's "How {name} plays" says what his cheat does in this game
-// (0.36.0; his bible's style sentence is the Claw Machine's).
-// ──────────────────────────────────────────────
+// Repaint paints a painted one again). The intro's "How {name} plays" says what his cheat does in this game
+// (his bible's style sentence is the Claw Machine's).
 // Play: pick a card in her hand, then a cup (the cups it would score in light up), or Draw. His turn plays after a
 // short pause. His cheat moment comes before his move (SH/kitty.ts cheatDue) and changes only the game. Every control
 // is a button with a visible label, so it all plays by keyboard; reduced motion stops the animations, never the timers.
@@ -105,7 +103,7 @@ const PAUSE_MS = 900;
 const LOOK_AWAY_MS = 5000;
 const BUBBLE_MS = 3400;
 
-// ── Names, lines and copy (literal keys, so the locale validator sees each one) ──
+// Names, lines and copy (literal keys, so the locale validator sees each one)
 
 const COLOUR_KEYS: Record<KittyCupColour, string> = {
   rose: "ui.otomeForge.kitty.colourRose",
@@ -184,7 +182,7 @@ const CHEAT_NOTES: Record<ClawCheat, readonly [string, string]> = {
   steady: ["ui.otomeForge.kitty.noteSteady", "ui.otomeForge.kitty.noteSteady"],
 };
 
-// ── The cards ──
+// The cards
 
 interface Face {
   url: string;
@@ -260,7 +258,7 @@ function CardArt({ card, face }: { card: KittyCard; face: Face }) {
 /** A face-down card (his hand, the pile, a trade). */
 const CardBack = () => <span className="of-kitty-back" aria-hidden="true" />;
 
-// ── The game ──
+// The game
 
 type Moment =
   | { kind: "nudge"; cups: [number, number]; until: number }
@@ -404,7 +402,7 @@ function KittyTable({ li, accent, seed, first, cheat, lines, rupture, faces, onD
   };
   const tell = (parts: string[]) => setAnnounce(parts.filter(Boolean).join(" "));
 
-  // ── Moves ──
+  // Moves
 
   const pickCard = (card: KittyCard) => {
     const current = tableRef.current;
@@ -445,7 +443,7 @@ function KittyTable({ li, accent, seed, first, cheat, lines, rupture, faces, onD
     tell([describe("partner", game, move, next), turnNote(next)]);
   };
 
-  // ── His cheat moment ──
+  // His cheat moment
 
   const beginMoment = () => {
     const current = tableRef.current;
@@ -590,7 +588,7 @@ function KittyTable({ li, accent, seed, first, cheat, lines, rupture, faces, onD
   const act = useRef({ beginMoment, partnerTurn, expire, say, show });
   act.current = { beginMoment, partnerTurn, expire, say, show };
 
-  // ── Its rhythm ──
+  // Its rhythm
 
   // The opening: his start line (during a rupture, one cold line and nothing else), and whose turn it is.
   const started = useRef(false);
@@ -659,7 +657,7 @@ function KittyTable({ li, accent, seed, first, cheat, lines, rupture, faces, onD
     return () => clearTimeout(timer);
   }, [bubble]);
 
-  // ── The table ──
+  // The table
 
   const { game, selected, moment } = table;
   const points = score(game);
@@ -962,7 +960,7 @@ function KittyTable({ li, accent, seed, first, cheat, lines, rupture, faces, onD
   );
 }
 
-// ── The screen ──
+// The screen
 
 type Phase =
   | { kind: "intro" }
@@ -1340,9 +1338,9 @@ export function KittyCards({ runKey, view, li, onExit }: ActivityScreenProps) {
   );
 }
 
-// ── Styles: theme/styles.ts otomeForgeStyles() adds KITTY_RULES after CLAW_RULES, whose classes this reuses (the
+// Styles: theme/styles.ts otomeForgeStyles() adds KITTY_RULES after CLAW_RULES, whose classes this reuses (the
 // partner's bubble, the intro and the end screen). The page is also `.of-claw`, so it is play under the Engine's
-// ambient setting as the Claw is; under the system's reduced motion nothing animates (MOTION_RULES). ──
+// ambient setting as the Claw is; under the system's reduced motion nothing animates (MOTION_RULES).
 
 const R = ".of-root";
 

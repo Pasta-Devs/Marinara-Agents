@@ -1,8 +1,7 @@
-import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /**
  * Talkativeness: use generated schedule personality traits to shape reply behavior.
  *
- * Generated schedules (from slurp-conversation-schedule-generation.ts) include:
+ * Generated schedules (from slp-conversation-schedule-generation.ts) include:
  * - talkativeness (0-100): how chatty/verbose this Creator is
  * - inactivityThresholdMinutes (15-360): how long before they "wander off" from a conversation
  *
@@ -57,47 +56,4 @@ export function allowMultiBubbleSplit(talkativeness: number, mood: number): bool
 
   // Medium talkativeness = split when mood is good
   return mood >= 0;
-}
-
-/**
- * Typing speed multiplier based on talkativeness.
- *
- * Chatty people type faster (thoughts flow easily).
- * Terse people type slower (more deliberate, choosing words carefully).
- */
-export function talkativenessTypingMultiplier(talkativeness: number): number {
-  // 0 talkativeness = 0.5x speed (very slow, deliberate)
-  // 50 talkativeness = 1.0x speed (normal)
-  // 100 talkativeness = 1.5x speed (rapid-fire typing)
-  return 0.5 + (talkativeness / 100) * 1.0;
-}
-
-/**
- * Has the fan been inactive long enough that Creator "wanders off"?
- *
- * If fan hasn't replied within the inactivity threshold, Creator stops
- * extending their availability and reverts to schedule-based replies.
- *
- * @param lastFanMessageAt ISO timestamp of fan's most recent message
- * @param inactivityThresholdMinutes From generated schedule
- * @param now Current time
- */
-export function hasConversationGoneIdle(
-  lastFanMessageAt: string | null,
-  inactivityThresholdMinutes: number,
-  now: Date = slurpWorldNow(),
-): boolean {
-  if (!lastFanMessageAt) return true;
-
-  const idleMinutes = (now.getTime() - Date.parse(lastFanMessageAt)) / 60_000;
-  return idleMinutes >= inactivityThresholdMinutes;
-}
-
-/**
- * Describe talkativeness tier for debug/display.
- */
-export function describeTalkativeness(talkativeness: number): string {
-  if (talkativeness < 30) return "terse";
-  if (talkativeness < 70) return "balanced";
-  return "chatty";
 }

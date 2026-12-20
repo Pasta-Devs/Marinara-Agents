@@ -1,10 +1,10 @@
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpDiscoveryTagNameSchema } from "../../modules/requests/slp-request-schemas.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { listSlurpTrendViews } from "./slp-trends-service.js";
 
-export async function slpDiscoveryRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpDiscoveryRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   // What is trending on Slurp right now, for Discover (docs/TRENDS.md).
   app.get("/slurp/trends", async () => ({ items: await listSlurpTrendViews(app.db) }));
@@ -20,35 +20,34 @@ export async function slpDiscoveryRoutes(app: FastifyInstance, deps: SlpRouteDep
     return noodle.replaceDiscoveryTag(body.data.tag, null);
   });
 
-  app.get<{
-    Querystring: {
+  app.get("/slurp/eligible-accounts", async (req) => {
+    const query = req.query as {
       limit?: string;
       offset?: string;
       search?: string;
       kind?: string;
       includeAccountId?: string;
     };
-  }>("/slurp/eligible-accounts", async (req, reply) => {
     const [publicAccounts, noodlerAccounts] = await Promise.all([
       noodle.listEligibleSources(),
       noodle.listNoodlerAccounts(),
     ]);
     const linkedIds = new Set(noodlerAccounts.map((account) => `${account.sourceKind}:${account.sourceEntityId}`));
-    const search = (req.query.search ?? "").trim().toLocaleLowerCase();
-    const kind = req.query.kind === "character" || req.query.kind === "persona" ? req.query.kind : null;
+    const search = (query.search ?? "").trim().toLocaleLowerCase();
+    const kind = query.kind === "character" || query.kind === "persona" ? query.kind : null;
     const eligibleAccounts = publicAccounts.filter(
       (account) =>
         (account.kind === "persona" || account.kind === "character") &&
         (!kind || account.kind === kind) &&
-        (!linkedIds.has(`${account.kind}:${account.entityId}`) || account.id === req.query.includeAccountId),
+        (!linkedIds.has(`${account.kind}:${account.entityId}`) || account.id === query.includeAccountId),
     );
     const filteredAccounts = search
       ? eligibleAccounts.filter((account) =>
           `${account.displayName} ${account.handle} ${account.bio}`.toLocaleLowerCase().includes(search),
         )
       : eligibleAccounts;
-    const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 20));
-    const offset = Math.max(0, Number(req.query.offset) || 0);
+    const limit = Math.max(1, Math.min(100, Number(query.limit) || 20));
+    const offset = Math.max(0, Number(query.offset) || 0);
     return {
       items: filteredAccounts.slice(offset, offset + limit),
       limit,

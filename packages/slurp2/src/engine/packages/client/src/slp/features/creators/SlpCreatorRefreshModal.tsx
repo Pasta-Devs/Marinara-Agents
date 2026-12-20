@@ -9,7 +9,7 @@ import { countSlurpRefreshOutcomes } from "./slp-refresh-batch";
 import type { SlpBackstagePageProps } from "../backstage/slp-backstage-contract";
 import { Checkbox } from "../../../components/ui/Checkbox";
 
-/** Create posts now: pick Creators and access; the run goes on in Pulse (task B). */
+/** Create posts now: pick Creators and access; the run goes on in Pulse. */
 export function SlpCreatorRefreshModal(page: SlpBackstagePageProps) {
   const {
     t,
@@ -119,7 +119,7 @@ export function SlpCreatorRefreshModal(page: SlpBackstagePageProps) {
             type="button"
             disabled={refreshAccountIds.size === 0}
             onClick={() => {
-              // B: "Generate" is a Pulse task. The modal closes at once; Pulse shows the run and each
+              // "Generate" is a Pulse task. The modal closes at once; Pulse shows the run and each
               // Creator's post, a toast says how it went.
               const accountIds = [...refreshAccountIds];
               setRefreshModalOpen(false);

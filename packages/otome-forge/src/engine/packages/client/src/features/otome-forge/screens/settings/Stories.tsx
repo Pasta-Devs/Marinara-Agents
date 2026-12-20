@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge Settings → Stories: the way to the active story's cast (the forge's cast list and each bible) and to
+// Otome Hearth Settings → Stories: the way to the active story's cast (the forge's cast list and each bible) and to
 // Your stories. OtomeForgeView leaves out a section with nowhere to lead: the cast without a story, and either one when
 // Settings' Back already leads to its screen.
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import { BookHeart, UsersRound } from "lucide-react";
 import { Section } from "../setup/parts";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: stage gates, rupture and repair (plan M2b "Stage logic", "Rupture"; design "Arcs", "Angst as state")
-// ──────────────────────────────────────────────
+// Otome Hearth: stage gates, rupture and repair
 // The game owns the stage. A route chapter `route-<li>-<s>` opens once his affection reaches the stage's level and no
 // rupture stands (SH/arcs.ts routeStatus). His stage moves from s−1 to s only when that chapter's gate node (its last)
 // is first read to its end: the read counts the beat, moves the stage, adds every secret revealed by then to

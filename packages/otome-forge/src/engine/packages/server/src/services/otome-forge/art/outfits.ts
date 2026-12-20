@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the art of items won on Wish (plan M4 "First open", §1.8): Memory, Moment and Snapshot illustrations, every look, and a couple set's
+// Otome Hearth: the art of items won on Wish: Memory, Moment and Snapshot illustrations, every look, and a couple set's
 // pair portrait
-// ──────────────────────────────────────────────
 // An item's art is painted once, on its first open (S/items/open.ts), and only under the player's image settings: with
 // an image connection; waiting for the tap while Ask before painting is on or the player reviews image prompts (the
 // Engine's reviewImagePromptsBeforeSend); with the world's image rating and an adult tag for every person (the rating
@@ -17,9 +15,9 @@
 //   the likeness reference. her-look5, her-look4: the protagonist's.
 // - date4: its place with nobody in it, painted as a scene's place is (#2303; a 5★ date's is its banner's art).
 // A look's image, once ready, is added to its wearer's `outfits` (the kit's outfit shape), which is what makes it
-// wearable; his faces for it are painted when he wears it (S/routes/wardrobe.ts, through M2b's expressions).
-// Home cuts out his worn look and its ready faces lazily, on the next Home read (S/art/cutout.ts queueCutouts, plan M3
-// "Cut-outs"), so a new look needs no cut-out call here.
+// wearable; his faces for it are painted when he wears it (S/routes/wardrobe.ts, through the expressions).
+// Home cuts out his worn look and its ready faces lazily, on the next Home read (S/art/cutout.ts queueCutouts), so a
+// new look needs no cut-out call here.
 // A banner's featured 5★ and the banner share one picture (S/wish/banners.ts): an open while the banner's art paints
 // waits for it rather than paying again, and whichever of the two is painted first becomes the other's art too, in
 // the same paint slot, so the other's paint queued behind it finds its record replaced and pays for nothing.
@@ -35,11 +33,18 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { isLookKind, itemIdOf, type Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { OtomeForgeError } from "../http.js";
+import { parseAltFormItemId } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
+import {
+  bannerKey,
+  isLookKind,
+  itemIdOf,
+  parseBannerKey,
+  type Item,
+} from "../../../../../client/src/features/otome-forge/shared/wish.js";
+import { OtomeForgeError, notFound, noConnection, conflict, locked } from "../http.js";
 import { bannerId, itemId, playerId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
-import { STATE_LIMITS, keepNewest, normalizeState, readRun } from "../schemas/state.js";
+import { STATE_LIMITS, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeBanner, normalizeItem } from "../schemas/wish.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -67,6 +72,7 @@ import {
   type PaintOwner,
 } from "./paint.js";
 import {
+  type CaptionedPrompt,
   type CgPerson,
   type ImagePrompt,
   LOOK_SIZE,
@@ -75,6 +81,7 @@ import {
   lookPrompt,
   memoryArtBrief,
   placePrompt,
+  withCaptionLines,
 } from "../prompts.js";
 
 export interface ItemArtDeps extends ArtDeps {
@@ -90,8 +97,6 @@ export interface ItemPaintOptions {
 
 const ERROR_MAX = 300;
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const noConnection = () => new OtomeForgeError(503, "This world has no image connection.", "no-connection");
 const itemTarget = (runId: string, id: string) => runDocTarget("item", itemId(runId, id));
 /** The live-paint owner of an item's art. */
 export const itemArtOwner = (id: string): PaintOwner => `item:${id}`;
@@ -128,7 +133,7 @@ export function itemArtView(runId: string, item: Pick<Item, "id" | "art" | "bann
 }
 
 /**
- * A featured 5★'s painted picture becomes its banner's art too, so the banner never pays for it again — and (0.24.0) a
+ * A featured 5★'s painted picture becomes its banner's art too, so the banner never pays for it again — and a
  * repaint of it replaces the banner's copy of the picture it painted over. Never throws: the item's own art is saved
  * already, and its image must stay.
  */
@@ -174,11 +179,12 @@ export function outfitOf(item: Item): Outfit | null {
     url: art.url,
     ...(art.ref ? { ref: art.ref } : {}),
     at: art.at,
+    ...(item.look.keepLikeness === false ? { keepLikeness: false } : {}),
   };
 }
 
 /**
- * Adds a painted look to its wearer's `outfits` (the wardrobe can wear it from then on), and (0.24.0) keeps that entry
+ * Adds a painted look to its wearer's `outfits` (the wardrobe can wear it from then on), and keeps that entry
  * on the picture a repaint of the look now shows. With `repoint`, only an entry already there is moved: a repaint of a
  * look's picture elsewhere (its banner's) never makes a look the player has not opened wearable. Resolves the wearer's
  * document as saved or as it stands, or null when the look is not painted or the run is gone.
@@ -195,7 +201,15 @@ export async function addOutfit(
   const add = <T extends { outfits: Outfit[] }>(current: T) => {
     const at = current.outfits.findIndex((entry) => entry.id === outfit.id);
     if (at < 0) return repoint ? undefined : { ...current, outfits: [...current.outfits, outfit] };
-    if (current.outfits[at].url === outfit.url) return undefined;
+    const existing = current.outfits[at]!;
+    if (
+      existing.url === outfit.url &&
+      existing.name === outfit.name &&
+      existing.outfitLine === outfit.outfitLine &&
+      existing.keepLikeness === outfit.keepLikeness
+    ) {
+      return undefined;
+    }
     const outfits = [...current.outfits];
     outfits[at] = outfit;
     return { ...current, outfits };
@@ -207,9 +221,66 @@ export async function addOutfit(
   return saved?.value ?? null;
 }
 
-// ── Prompts ──
+/**
+ * Dresses the featured love interest and protagonist (in memory only, never written) in the 5★ outfits belonging to a
+ * Memory's banner so its key image wears the banner's 5★ looks instead of whatever they currently wear at home:
+ * - `memories-<n>`: `his-wardrobe-<n>-f` (for its love interest) and `my-wardrobe-<n>-f` (for the protagonist).
+ * - `welcome-<n>`: `welcome-<n>-f2` (the newcomer's 5★ look).
+ * Each look uses its painted picture when available (cut out for free by `outfitCutouts`); while unpainted it still
+ * supplies the 5★ `outfitLine` with an empty `url` so `cgSubjects` sends the likeness avatar rather than a worn look.
+ */
+export async function dressForMemoryBanner<T extends Pick<RunDocuments, "units" | "player">>(
+  store: Pick<ArtDeps["store"], "readDoc">,
+  runId: string,
+  item: Pick<Item, "kind" | "banner">,
+  run: T,
+): Promise<T> {
+  if (item.kind !== "memory5") return run;
+  const parsed = parseBannerKey(item.banner);
+  if (!parsed) return run;
+  const hisId =
+    parsed.kind === "memories"
+      ? itemIdOf(bannerKey("his-wardrobe", parsed.rotation), "f")
+      : parsed.kind === "welcome"
+        ? itemIdOf(item.banner, "f2")
+        : null;
+  const herId = parsed.kind === "memories" ? itemIdOf(bannerKey("my-wardrobe", parsed.rotation), "f") : null;
+  if (!hisId && !herId) return run;
+  const [hisLook, herLook] = await Promise.all([
+    hisId ? readItem({ store }, runId, hisId) : null,
+    herId ? readItem({ store }, runId, herId) : null,
+  ]);
+  const bannerOutfit = (lookItem: Item | null): Outfit | null => {
+    if (!lookItem || !isLookKind(lookItem.kind) || !lookItem.look) return null;
+    return (
+      outfitOf(lookItem) ?? {
+        id: lookItem.id,
+        name: lookItem.look.name,
+        outfitLine: lookItem.look.outfitLine,
+        url: "",
+        at: lookItem.createdAt,
+        ...(lookItem.look.keepLikeness === false ? { keepLikeness: false } : {}),
+      }
+    );
+  };
+  const wear = <P extends { outfits: Outfit[]; wornOutfit?: string }>(person: P, outfit: Outfit): P => ({
+    ...person,
+    outfits: [...person.outfits.filter((entry) => entry.id !== outfit.id), outfit],
+    wornOutfit: outfit.id,
+  });
+  const hisOutfit = hisLook?.kind === "his-look5" && hisLook.li ? bannerOutfit(hisLook) : null;
+  const herOutfit = herLook?.kind === "her-look5" ? bannerOutfit(herLook) : null;
+  if (!hisOutfit && !herOutfit) return run;
+  return {
+    ...run,
+    units: hisOutfit ? run.units.map((unit) => (unit.id === hisLook!.li ? wear(unit, hisOutfit) : unit)) : run.units,
+    player: herOutfit ? wear(run.player, herOutfit) : run.player,
+  };
+}
 
-interface BuiltArt extends ImagePrompt {
+// Prompts
+
+interface BuiltArt extends CaptionedPrompt {
   world: World;
   /** Paints the image with the built prompt (one paid call, uploaded to the gallery). */
   paint(connectionId: string, debugMode: boolean): Promise<PaintedImage>;
@@ -271,8 +342,10 @@ async function buildItemArt(
           ],
         }
       : item.cg!;
-    // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
-    const subjects = await outfitCutouts(deps, runId, cgSubjects(cg.cast, li ? [li] : run.units, run.player));
+    // A 5★ Memory wears its rotation's (or welcome banner's) 5★ outfits rather than whatever LI/MC currently wear.
+    const dressed = privateScene ? run : await dressForMemoryBanner(deps.store, runId, item, run);
+    // Each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
+    const subjects = await outfitCutouts(deps, runId, cgSubjects(cg.cast, li ? [li] : dressed.units, dressed.player));
     // Collectible illustrations stay clothed (at most Suggestive), independently of a later Character Story, a
     // Memory's cover too (#2467).
     const brief = privateScene ? cg.brief : memoryArtBrief(item.cg, item.title);
@@ -299,6 +372,7 @@ async function buildItemArt(
           units: cgReferences(subjects).units,
           prompt: prompt.prompt,
           negativePrompt: prompt.negativePrompt,
+          characterPrompts: prompt.characterPrompts,
           ...SCENE_SIZE,
           debugMode: debug,
         });
@@ -308,24 +382,53 @@ async function buildItemArt(
   const wearer = lookWearer(item);
   if (!wearer) throw notFound("love interest");
   const subject = await readSubject(deps, runId, run.world, wearer, debugMode);
+  // #2646: an alternate form paints a single figure from its own visualDescription:
+  // - keepLikeness === false drops both the likeness reference and base identityLine;
+  // - keepLikeness === true with a reference portrait omits base identityLine so original/disguised traits do not clash
+  //   with the alternate form's description and cause image models to draw two figures side by side.
+  const isAltForm = parseAltFormItemId(item.id) !== null;
+  const keepLikeness = item.look!.keepLikeness !== false;
+  const hasReference = keepLikeness && Boolean(subject.image.cardId || subject.image.portrait);
   const prompt = lookPrompt(
-    { ...subject, outfitLine: item.look!.outfitLine, world: run.world, style, matte: true },
+    {
+      ...subject,
+      ...(isAltForm ? { alternateForm: true } : {}),
+      ...(isAltForm && hasReference ? { identityLine: "" } : {}),
+      ...(keepLikeness ? {} : { identityLine: "", noLikenessReference: true }),
+      outfitLine: item.look!.outfitLine,
+      world: run.world,
+      style,
+      matte: true,
+    },
     edited,
   );
   return {
     ...prompt,
     world: run.world,
-    paint: (connectionId, debug) =>
-      images.generateOutfit({
-        connectionId,
-        name: subject.name,
-        // The likeness, never a look he wears: the card or persona avatar, else the base portrait.
-        unit: { ...subject.image, outfits: [], who: subject.name },
-        prompt: prompt.prompt,
-        negativePrompt: prompt.negativePrompt,
-        ...LOOK_SIZE,
-        debugMode: debug,
-      }),
+    paint: keepLikeness
+      ? (connectionId, debug) =>
+          images.generateOutfit({
+            connectionId,
+            name: subject.name,
+            // The likeness, never a look he wears: the card or persona avatar, else the base portrait.
+            unit: { ...subject.image, outfits: [], who: subject.name },
+            prompt: prompt.prompt,
+            negativePrompt: prompt.negativePrompt,
+            ...LOOK_SIZE,
+            debugMode: debug,
+          })
+      : async (connectionId, debug) => {
+          const name = item.look!.name || subject.name;
+          const image = await images.generateImage({
+            connectionId,
+            name,
+            prompt: prompt.prompt,
+            negativePrompt: prompt.negativePrompt,
+            ...LOOK_SIZE,
+            debugMode: debug,
+          });
+          return images.uploadToGallery({ image, name, prompt: prompt.prompt });
+        },
   };
 }
 
@@ -337,13 +440,12 @@ export async function itemArtPrompt(
   edited: Partial<ImagePrompt> = {},
   debugMode = false,
 ): Promise<ImagePrompt> {
-  const { prompt, negativePrompt } = await buildItemArt(deps, runId, item, edited, debugMode);
-  return { prompt, negativePrompt };
+  return withCaptionLines(await buildItemArt(deps, runId, item, edited, debugMode));
 }
 
-// ── Painting ──
+// Painting
 
-const readItem = (deps: Pick<ArtDeps, "store">, runId: string, id: string) =>
+const readItem = (deps: { store: Pick<ArtDeps["store"], "readDoc"> }, runId: string, id: string) =>
   deps.store.readDoc(itemId(runId, id), normalizeItem).then((item) => (item?.id ? item : null));
 
 /** Paints the item's art, which the caller has marked pending at `at`, in the connection's lane. */
@@ -382,7 +484,7 @@ async function paintItem(
       ]);
       if (!current || !world || current.art?.state !== "pending" || current.art.at !== at) return "gone";
       // Its banner's art (the same picture) is painted: it is this item's art too, and nothing more is paid for.
-      // 0.24.0: unless it is the very picture this repaint replaces, which the pending record still shows.
+      // Unless it is the very picture this repaint replaces, which the pending record still shows.
       if (banner?.key === item.banner && banner.art?.state === "ready" && !samePicture(banner.art, current.art)) {
         await save(banner.art);
         return "gone";
@@ -391,8 +493,12 @@ async function paintItem(
       if (!consent && world.images.ask) return "waiting-consent";
       return "paint";
     },
-    // Built now, so the rating and everyone's looks are the ones in force at the paid call.
-    paint: async () => (await buildItemArt(deps, runId, item, edited ?? {}, debugMode)).paint(connectionId, debugMode),
+    // Built now, so the rating, latest look description, and everyone's looks are the ones in force at the paid call.
+    paint: async () =>
+      (await buildItemArt(deps, runId, (await readItem(deps, runId, item.id)) ?? item, edited ?? {}, debugMode)).paint(
+        connectionId,
+        debugMode,
+      ),
     save,
   });
   const saved = await readItem(deps, runId, item.id);
@@ -400,7 +506,7 @@ async function paintItem(
     // The wearer's entry moves to the new picture before the old one is released: the Engine refuses to delete an image
     // a document still holds, so releasing first would leave the replaced picture in the gallery.
     await addOutfit(deps, runId, saved);
-    // 0.24.0: a repaint replaces the picture it painted over; only a gallery image of ours is deleted.
+    // A repaint replaces the picture it painted over; only a gallery image of ours is deleted.
     await releaseReplacedImage(deps, replaced, saved.art);
   }
   return left;
@@ -453,9 +559,92 @@ export async function queueItemArt(
   }
 }
 
+/** #2646: latest repaint request queued while an active paint of `${runId}|${itemId}` is still settling. */
+const trailingRepaints = new Map<string, { deps: ItemArtDeps; options: ItemPaintOptions }>();
+
+/**
+ * #2646: schedules a background repaint of an item whose visual description or likeness setting changed (keeping any
+ * existing picture on screen until the new one lands, or holding for consent under Ask before painting / prompt review).
+ * If images are currently disconnected, records the owed repaint (`waiting-consent` with kept picture) so reconnecting
+ * preserves it. If a paint is already live, queues one trailing repaint once it settles so newer edits are never lost.
+ */
+export async function requeueItemArt(
+  deps: ItemArtDeps,
+  runId: string,
+  item: Item,
+  { debugMode, review }: ItemPaintOptions,
+): Promise<Paint | null> {
+  if (!hasArt(item)) return itemArtView(runId, item);
+  if (!item.art) return queueItemArt(deps, runId, item, { debugMode, review });
+  const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
+  if (!world) throw notFound("Otome Hearth story");
+  const connectionId = world.images.connectionId;
+  if (!connectionId) {
+    const at = new Date().toISOString();
+    const held = await updateIfChanged(deps.store, itemTarget(runId, item.id), normalizeItem, (current) =>
+      current.id
+        ? { ...current, art: withKeptPicture({ state: "waiting-consent", at }, current.art ?? undefined) }
+        : undefined,
+    );
+    return itemArtView(runId, held?.value ?? item);
+  }
+  if (!activeOf(deps)()) return itemArtView(runId, item);
+  const owner = itemArtOwner(item.id);
+  const release = startPaint(runId, owner);
+  if (!release) {
+    const key = `${runId}|${item.id}`;
+    const alreadyWaiting = trailingRepaints.has(key);
+    trailingRepaints.set(key, { deps, options: { debugMode, review } });
+    if (!alreadyWaiting) {
+      void paintSettled(runId, owner).then(async () => {
+        const queued = trailingRepaints.get(key);
+        trailingRepaints.delete(key);
+        if (!queued || !activeOf(queued.deps)()) return;
+        const latest = await readItem(queued.deps, runId, item.id);
+        if (!latest || !hasArt(latest)) return;
+        await requeueItemArt(queued.deps, runId, latest, queued.options).catch((error: unknown) =>
+          queued.deps.runtime.logger.warn(
+            "[otome-forge] trailing repaint for item %s stopped: %s",
+            item.id,
+            error instanceof Error ? error.message : String(error),
+          ),
+        );
+      });
+    }
+    return itemArtView(runId, (await readItem(deps, runId, item.id)) ?? item);
+  }
+  let handed = false;
+  try {
+    const wait = world.images.ask || review === true;
+    const at = new Date().toISOString();
+    const claimed = await updateIfChanged(deps.store, itemTarget(runId, item.id), normalizeItem, (current) => {
+      if (!current.id) return undefined;
+      const next: Paint = wait
+        ? withKeptPicture({ state: "waiting-consent", at }, current.art ?? undefined)
+        : repainting(current.art, at);
+      return { ...current, art: next };
+    });
+    if (!claimed) throw notFound("item");
+    if (!claimed.changed || wait) return itemArtView(runId, claimed.value);
+    handed = true;
+    void paintItem(deps, runId, claimed.value, at, connectionId, { debugMode, consent: false })
+      .catch((error: unknown) =>
+        deps.runtime.logger.warn(
+          "[otome-forge] repainting item %s stopped: %s",
+          item.id,
+          error instanceof Error ? error.message : String(error),
+        ),
+      )
+      .finally(release);
+    return claimed.value.art;
+  } finally {
+    if (!handed) release();
+  }
+}
+
 /**
  * POST /runs/:run/items/:item/art: the tap that paints an owned item's art now (Ask's consent, a reviewed prompt, or
- * Retry), or (0.24.0) repaints a ready one. Waits for the paint and resolves the record as left; a tap while it paints
+ * Retry), or repaints a ready one. Waits for the paint and resolves the record as left; a tap while it paints
  * waits for that paint, so no tap pays twice. A repainted look's picture is its `outfits` entry's too.
  */
 export async function paintItemNow(
@@ -472,7 +661,7 @@ export async function paintItemNow(
   };
   // The banner's art is the same picture: a tap while it paints waits for it, and pays only if it did not land.
   const first = await read();
-  // Only a picture that was already painted when the tap began is one the tap repaints (0.24.0). One that lands while the
+  // Only a picture that was already painted when the tap began is one the tap repaints. One that lands while the
   // tap waits for it — the banner's shared paint above — is the tap's answer, so adopting it is what keeps a tap from
   // paying twice for the same picture.
   const painted = first.art?.state === "ready";
@@ -506,7 +695,7 @@ export async function paintItemNow(
   );
 }
 
-// ── A couple set's pair portrait ──
+// A couple set's pair portrait
 
 /** The last failed pair portrait per `${runId}|${hers}`, until one is painted (never stored). */
 const pairFailures = new Map<string, Paint>();
@@ -535,11 +724,11 @@ async function readPair(deps: ArtDeps, runId: string, hers: string) {
   if (!his) throw notFound("couple set");
   const owned = new Set(run.state.owned.items);
   if (!owned.has(her.id) || !owned.has(his.id)) {
-    throw new OtomeForgeError(409, "Both looks of the couple set are needed first.", "locked");
+    throw locked("Both looks of the couple set are needed first.");
   }
   const herOutfit = outfitOf(her);
   const hisOutfit = outfitOf(his);
-  if (!herOutfit || !hisOutfit) throw new OtomeForgeError(409, "Both looks need painting first.", "conflict");
+  if (!herOutfit || !hisOutfit) throw conflict("Both looks need painting first.");
   const unit = run.units.find((candidate) => candidate.id === his.li);
   if (!unit) throw notFound("love interest");
   return { run, her, his, unit, herOutfit, hisOutfit };
@@ -558,7 +747,7 @@ async function buildPair(deps: ArtDeps, runId: string, hers: string, edited: Par
       identityLine: unit.identityLine || unit.bible?.look.identityLine || "",
       outfitLine: hisOutfit.outfitLine,
       presentation: unit.bible?.look.presentation ?? "person",
-      // Each reference is the pair look itself, so it dresses them (0.36.5, cgPrompt).
+      // Each reference is the pair look itself, so it dresses them (cgPrompt).
       outfitPictured: true,
     },
     {
@@ -585,8 +774,8 @@ async function buildPair(deps: ArtDeps, runId: string, hers: string, edited: Par
     edited,
   );
   // One reference each, the pair's looks (each painted from its wearer's likeness): with his card's full body beside
-  // his look, the model got two standing pictures of him and merged bodies (2026-11-03). Each look goes cut out of its
-  // backdrop, as a scene's people do (0.36.7, art/cg.ts loadedCutouts, for the paint and its prompt review alike); one
+  // his look, the model got two standing pictures of him and merged bodies. Each look goes cut out of its
+  // backdrop, as a scene's people do (art/cg.ts loadedCutouts, for the paint and its prompt review alike); one
   // that cannot be cut is sent as painted, since the look is what this portrait shows. A look that does not load
   // stops the paint: the labels say each picture is them in this outfit.
   const cutoutOf = await loadedCutouts(deps, runId, [
@@ -610,8 +799,7 @@ export async function pairPrompt(
   hers: string,
   edited: Partial<ImagePrompt> = {},
 ): Promise<ImagePrompt> {
-  const { prompt, negativePrompt } = await buildPair(deps, runId, hers, edited);
-  return { prompt, negativePrompt };
+  return withCaptionLines(await buildPair(deps, runId, hers, edited));
 }
 
 /**
@@ -660,11 +848,11 @@ export async function paintPairNow(
         painted = await paintSlot(connectionId, async () => {
           if (!activeOf(deps)()) throw new Error("Otome Hearth stopped before painting");
           // Built now, so the run, both looks, the rating (and its 18+ gate) and the connection are the ones in force
-          // once it leaves the queue behind other paints. Building waits for the looks' free cut-outs (0.36.7), as a
+          // once it leaves the queue behind other paints. Building waits for the looks' free cut-outs, as a
           // scene paint waits for its people's; a connection changed during that wait paints on the one it started on.
           const built = await buildPair(deps, runId, hers, edited);
           if (built.run.world.images.connectionId !== connectionId) {
-            throw new OtomeForgeError(409, "The image connection changed before painting; try again.", "conflict");
+            throw conflict("The image connection changed before painting; try again.");
           }
           const image = await images.generateBannerArt({
             connectionId,
@@ -672,6 +860,7 @@ export async function paintPairNow(
             units: built.units,
             prompt: built.prompt,
             negativePrompt: built.negativePrompt,
+            characterPrompts: built.characterPrompts,
             ...SCENE_SIZE,
             debugMode,
           });

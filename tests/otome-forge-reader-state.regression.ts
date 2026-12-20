@@ -1,10 +1,10 @@
-// Otome Forge's reader (M2a, C/lib/reader-state.ts): a beat's lines with the picked option spliced in, the choice
+// Otome Hearth's reader (C/lib/reader-state.ts): a beat's lines with the picked option spliced in, the choice
 // waiting at its line, first play kept on a resumed read and offered again on a replay, skip-read stopping at the first
 // line not read before (or a choice), Ease off cutting the beat at its aftermath (keeping a pick at the cut, as the
 // server's canon does), and who is on stage with which face.
-// M2b: a Confrontation played as a beat of stances (its mainline indexes what the server counts), each line's ref (the
+// A Confrontation played as a beat of stances (its mainline indexes what the server counts), each line's ref (the
 // favourite and the voice cache key, new for every rewrite), a place's picture found by its name, and a route chapter
-// held by a rupture. 0.21.1: a key image is on screen from its line until the scene moves to another place.
+// held by a rupture. A key image is on screen from its line until the scene moves to another place.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { voiceCacheKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/audio.ts";
@@ -12,8 +12,13 @@ import {
   buildTimeline,
   cgOnLine,
   confrontationBeat,
+  formatBacklogText,
   initialPicks,
+  lineAddress,
+  lineAt,
+  lineEditOf,
   lineRef,
+  lineSpeakers,
   placeEntry,
   readerBeat,
   readyUrl,
@@ -23,6 +28,7 @@ import {
   openingNode,
   skipTarget,
   stageLooks,
+  speakerPick,
   sumGrants,
   voiceOf,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/reader-state.ts";
@@ -415,6 +421,73 @@ test("each line's ref names its version of the beat, so a rewrite never replays 
   assert.equal(voiceCacheKey("r-key", lineRef(timeline, 1, "main-1/0r1")), "otome-forge:r-key:main-1/0r1/1");
 });
 
+test("#2924: Edit lines finds each line where it is saved, offers the cast and the scene's speakers, and sends only changes", () => {
+  const picked = beat({ choiceCanon: { "choice-1": "option-1" } });
+  const timeline = buildTimeline(picked, initialPicks(picked, false), "Mira");
+  const addresses = timeline.lines.map((_, index) => lineAddress(timeline, index));
+  assert.deepEqual(addresses, [
+    { at: 0 },
+    { at: 1 },
+    null,
+    { choice: "choice-1", option: "option-1", at: 0 },
+    { at: 2 },
+    { at: 3 },
+  ]);
+  assert.equal(lineAddress(buildTimeline(beat({ easedOff: { at: 1 } }), {}, "Mira"), 2), null, "the aftermath");
+  timeline.lines.forEach((line, index) => {
+    if (addresses[index]) assert.equal(lineAt(picked, addresses[index]!), line.segment, `line ${index}`);
+  });
+
+  const lines = [...picked.segments, { speaker: "Ilvar", text: "A first name." }, { speaker: "Porter", text: "Bags?" }];
+  const speakers = lineSpeakers("Mira", [...LIS, { name: "Sage" }, { name: " Mira " }], lines);
+  assert.deepEqual(speakers, ["Mira", "Ilvar Thorne", "Cassian", "Sage", "Porter"], "each once; a first name is his");
+  assert.deepEqual(
+    [...picked.segments, lines[4]!, lines[5]!, { speaker: "", text: "Hm.", thought: true }].map((line) =>
+      speakerPick(line, speakers),
+    ),
+    ["narration", "say:1", "think:0", "say:1", "say:1", "say:4", "think:0"],
+  );
+
+  const [rain, ilvar, mira] = picked.segments;
+  assert.equal(lineEditOf(ilvar!, { at: 1 }, "say:1", " You came back. ", speakers), null, "nothing changed");
+  assert.deepEqual(
+    lineEditOf(ilvar!, { at: 1 }, "say:1", "You came home.", speakers),
+    { at: 1, speaker: "Ilvar Thorne", text: "You came home.", thought: false },
+    "new words keep the speaker as written",
+  );
+  assert.deepEqual(lineEditOf(picked.segments[3]!, { at: 3 }, "think:1", "Stay.", speakers), {
+    at: 3,
+    speaker: "Ilvar",
+    text: "Stay.",
+    thought: true,
+  });
+  assert.deepEqual(lineEditOf(ilvar!, { at: 1 }, "say:2", "You came back.", speakers), {
+    at: 1,
+    speaker: "Cassian",
+    text: "You came back.",
+    thought: false,
+  });
+  assert.deepEqual(lineEditOf(mira!, { at: 2 }, "narration", "She shouldn't have.", speakers), {
+    at: 2,
+    speaker: "",
+    text: "She shouldn't have.",
+    thought: false,
+  });
+  assert.deepEqual(
+    lineEditOf({ speaker: "", text: "Hm.", thought: true }, { at: 4 }, "say:0", "Hm.", speakers),
+    { at: 4, speaker: "Mira", text: "Hm.", thought: false },
+    "her unnamed thought said aloud is hers by name",
+  );
+  assert.deepEqual(lineEditOf(rain!, { choice: "choice-1", option: "option-2", at: 0 }, "say:4", "Rain.", speakers), {
+    choice: "choice-1",
+    option: "option-2",
+    at: 0,
+    speaker: "Porter",
+    text: "Rain.",
+    thought: false,
+  });
+});
+
 test("a place's picture is found by its name, and only a ready paint has one", () => {
   const places = [
     { name: "The Observation Room", tags: "dome", art: { state: "ready" as const, at: "", url: "/gallery/1.png" } },
@@ -520,4 +593,39 @@ test("#2509: the stage keeps the chapter's last scene looks until this scene's a
   // Another chapter's (main-10 is not main-1), or no read yet: Home looks.
   assert.equal(stageLooks(answered("run-a:main-10/0r0", { kai: suit }), "run-a:main-1/0r0", prefix), undefined);
   assert.equal(stageLooks(null, "run-a:main-1/0r0", prefix), undefined);
+});
+
+test("formatBacklogText formats narration, speakers, thoughts and aftermath as plain text", () => {
+  const formatted = formatBacklogText(
+    [
+      { line: { kind: "segment", main: 0, segment: { speaker: "", text: "Rain taps the glass." } } },
+      { line: { kind: "segment", main: 1, segment: { speaker: "Ilvar Thorne", text: "You're late." } } },
+      {
+        line: {
+          kind: "segment",
+          main: 2,
+          segment: { speaker: "Ilvar Thorne", text: "She looks tired.", thought: true },
+        },
+      },
+      { line: { kind: "segment", main: 3, segment: { speaker: "Mira", text: "Only by five minutes." } } },
+      { line: { kind: "segment", main: 4, segment: { speaker: "Mira", text: "He noticed.", thought: true } } },
+      { line: { kind: "segment", main: 5, segment: { speaker: "Baker", text: "Fresh loaves!" } } },
+      { line: { kind: "aftermath", main: 6, segment: { speaker: "", text: "" } } },
+    ],
+    LIS,
+    "Mira",
+    { aftermath: "The moment passes.", yourThought: "Your thought", thinking: "thinking" },
+  );
+  assert.equal(
+    formatted,
+    [
+      "Rain taps the glass.",
+      "Ilvar Thorne: You're late.",
+      "Ilvar Thorne (thinking): She looks tired.",
+      "Mira: Only by five minutes.",
+      "Your thought: He noticed.",
+      "Baker: Fresh loaves!",
+      "The moment passes.",
+    ].join("\n\n"),
+  );
 });

@@ -1,0 +1,92 @@
+packages/conversation-calls/src/engine/packages/server/src/routes/conversation-calls.routes.ts node:path
+packages/conversation-calls/src/engine/packages/server/src/services/conversation/call-character-videos.service.ts node:crypto
+packages/gacha-forge/src/animation-server.mjs node:crypto
+packages/gacha-forge/src/combat-voices-server.mjs node:crypto
+packages/gacha-forge/src/formation-migration-server.mjs node:crypto
+packages/gacha-forge/src/preforge-art-server.mjs node:async_hooks
+packages/gacha-forge/src/proactive-messages-server.mjs node:crypto
+packages/hierarchical-maps/src/engine/packages/server/src/services/spatial-context/owner-turn.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/rejected-suggestions.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/extraction/scoped-targets.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/extraction/source-processing.ts node:crypto node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/extraction/structured-summary-normalizer.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/chat-scope.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/identity-repair.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/note-fork-repair.ts node:crypto node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/subject-catalog.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/subject-identity.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/subject-matching.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/legacy-source-quarantine.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/maintenance.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/index-quarantine.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/mutation-transaction.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/paths.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/restore-recovery.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/retention.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/storage.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/vault-lock.ts node:async_hooks node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/vault-snapshot.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/chunking.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/generation-injection.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/rebuild-job.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/rebuild.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/recall/usage.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/services/intake.ts node:crypto
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/settings.ts node:path node:util
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/auto-import-job.ts node:path
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts node:crypto node:path node:util
+packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/source-identity.ts node:crypto
+packages/memory-nag/src/engine/packages/server/src/services/memory-nag/vault.ts node:crypto
+packages/noodle/src/engine/packages/server/src/services/noodle/noodle-public-images.service.ts node:fs node:path node:url
+packages/noodle/src/engine/packages/server/src/services/noodle/noodle-public-profiles.service.ts node:path
+packages/noodle/src/engine/packages/server/src/services/noodle/noodle-public-support.ts node:path
+packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts node:crypto
+packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts node:async_hooks
+packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/on-matte.ts node:zlib
+packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/lines.ts node:crypto
+packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/recall-index.ts node:crypto
+packages/otome-forge/src/engine/packages/server/src/services/otome-forge/state/relationship.ts node:crypto
+packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/growth.ts node:util
+packages/quartermaster/server.mjs node:fs/promises node:os node:path node:url
+packages/saucelings/src/engine/packages/server/src/services/saucelings/care-profile.ts node:crypto
+packages/saucelings/src/engine/packages/server/src/services/saucelings/store.ts node:crypto
+packages/slurp2/src/engine/packages/server/src/slp/base/host/slp-wardrobe-host.ts node:crypto
+packages/slurp2/src/engine/packages/server/src/slp/base/identity/slp-avatar.ts node:path
+packages/slurp2/src/engine/packages/server/src/slp/base/identity/slp-source-revision.ts node:crypto
+packages/slurp2/src/engine/packages/server/src/slp/base/identity/slp-source.ts node:crypto
+packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-vision.ts node:path
+packages/slurp2/src/engine/packages/server/src/slp/base/model/slp-generation-hours.ts node:async_hooks
+packages/slurp2/src/engine/packages/server/src/slp/base/model/slp-provider-retry.ts node:dns/promises node:net
+packages/slurp2/src/engine/packages/server/src/slp/data/creators/slp-canon-anchor-storage.ts node:crypto
+packages/slurp2/src/engine/packages/server/src/slp/data/creators/slp-source-resolve.ts node:crypto
+packages/slurp2/src/engine/packages/server/src/slp/features/ads/slp-ads-routes.ts node:path
+packages/slurp2/src/engine/packages/server/src/slp/features/ads/slp-garnish-image.ts node:path
+packages/slurp2/src/engine/packages/server/src/slp/features/ads/slp-garnish-lorebook.ts node:crypto
+packages/slurp2/src/engine/packages/server/src/slp/features/creators/slp-public-profiles-service.ts node:path
+packages/slurp2/src/engine/packages/server/src/slp/features/feed/slp-feed-post-routes.ts node:path
+packages/slurp2/src/engine/packages/server/src/slp/features/media/slp-media-reuse-service.ts node:path
+packages/slurp2/src/engine/packages/server/src/slp/features/media/slp-media-routes.ts node:path
+packages/slurp2/src/engine/packages/server/src/slp/modules/continuity/slp-continuity-rules.ts node:crypto
+packages/slurp2/src/engine/packages/server/src/slp/modules/creators/slp-appearance-profile.ts node:crypto
+packages/slurp2/src/engine/packages/server/src/slp/modules/creators/slp-public-support.ts node:path
+packages/slurp2/src/engine/packages/server/src/slp/modules/maintenance/slp-backup.ts node:buffer node:zlib
+packages/slurp2/src/engine/packages/server/src/slp/modules/world/events/slp-story-packs.ts node:crypto
+sources/engine/packages/server/src/config/runtime-config.ts node:fs node:path node:url
+sources/engine/packages/server/src/routes/generate/generate-route-utils.ts node:util
+sources/engine/packages/server/src/services/game/asset-manifest.service.ts node:fs node:path
+sources/engine/packages/server/src/services/game/game-asset-generation.ts node:crypto node:fs node:path
+sources/engine/packages/server/src/services/game/sprite.service.ts node:fs node:path
+sources/engine/packages/server/src/services/import/import-timestamps.ts node:fs
+sources/engine/packages/server/src/services/lorebook/lorebook-images.ts node:crypto node:fs node:fs/promises node:path
+sources/engine/packages/server/src/services/lorebook/regex-timeout.ts node:vm
+sources/engine/packages/server/src/services/storage/chats.storage.ts node:fs node:path
+sources/engine/packages/server/src/utils/app-folder.ts node:fs node:path
+sources/engine/packages/server/src/utils/crypto.ts node:crypto node:fs node:path
+sources/engine/packages/server/src/utils/security.ts node:crypto node:dns node:path node:zlib
+sources/forge-kit/audio-prompts.mjs node:crypto
+sources/forge-kit/engine-local-auth.mjs node:fs node:os node:path
+sources/forge-kit/story-cancel-server.mjs node:async_hooks
+sources/forge-kit/story-expressions-server.mjs node:async_hooks
+sources/forge-kit/story-memory.mjs node:crypto
+sources/forge-kit/time-zone-server.mjs node:async_hooks
+sources/host-runtime-overlay/packages/server/src/services/image/gallery-file-lifecycle.ts node:fs node:path

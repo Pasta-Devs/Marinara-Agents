@@ -1,5 +1,4 @@
 import type { Root } from "react-dom/client";
-import type { MemoryNagSettings, MemoryNagVault } from "../../../../shared/src/features/agents/memory-nag/schema.js";
 
 export type {
   MemoryNagMemory,
@@ -18,9 +17,25 @@ export type MemoryNagConnection = {
   provider?: string;
 };
 
+export type MemoryNagConnectionPickerOptions = {
+  kind?: "chat" | "image" | "video" | "audio" | "decision" | "all";
+  value?: string | null;
+  title?: string;
+  defaultLabel?: string;
+  includeDefault?: boolean;
+  includeLocalSidecar?: boolean;
+};
+
+export type MemoryNagConnectionPickerResult = { status: "selected"; value: string | null } | { status: "cancelled" };
+
+export type MemoryNagClientUi = {
+  pickConnection?: (options?: MemoryNagConnectionPickerOptions) => Promise<MemoryNagConnectionPickerResult>;
+};
+
 export type CapabilityProps = {
   package?: { name?: string; version?: string };
   localization?: MemoryNagLocalizationContext;
+  ui?: MemoryNagClientUi;
   chatId?: string | null;
   chatMode?: "conversation" | "roleplay" | "game" | null;
   mobileCompact?: boolean;
@@ -54,5 +69,3 @@ export type MemoryNagScanProgress = {
   done: boolean;
   checkpointMessageId: string | null;
 };
-
-export type MemoryNagSettingsResponse = MemoryNagVault & { settings: MemoryNagSettings };

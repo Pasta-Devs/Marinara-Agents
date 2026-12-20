@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge Settings → Tracker: the period tracker, for anyone who has periods (plan M6). Off by default, kept only
+// Otome Hearth Settings → Tracker: the period tracker, for anyone who has periods. Off by default, kept only
 // in this browser, with what reaches the model said plainly, an export to move it, and one-click Delete all.
-// ──────────────────────────────────────────────
 // The tracker belongs to this device, not to a story: nothing here is saved to a package document. Every change is made
 // to the tracker as stored now and the screen follows other tabs (C/screens/home/HomeScreen.tsx useCycle), so a Delete
 // all or a mode chosen elsewhere is never overwritten. Its copy is the agreed wording, word for word
@@ -9,7 +7,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Flower2, HandHeart, Heart, ShieldCheck, Trash2, Upload, X } from "lucide-react";
-import { useConnections } from "../../hooks/use-engine-resources";
+import { useCareConnection } from "../../components/CaringMessage";
 import {
   CYCLE_LENGTH,
   cycleToday,
@@ -74,7 +72,7 @@ export function DeleteCycleData({ onDeleted }: { onDeleted?: () => void }) {
 export function TrackerSettings({ run }: { run: RunView | null }) {
   const { t, i18n } = useTranslation();
   const { timeZone } = useOtomeProps();
-  const connections = useConnections();
+  const careConnection = useCareConnection(run?.world ?? null);
   const language = i18n.resolvedLanguage ?? "en";
   const today = localDay(timeZone, new Date(useMinute()));
   const { cycle, update, reload } = useCycle();
@@ -115,11 +113,6 @@ export function TrackerSettings({ run }: { run: RunView | null }) {
   const formatDay = (dayKey: string) =>
     new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${dayKey}T00:00:00Z`));
 
-  // The care note uses the story's chat connection, else its story connection.
-  const careConnectionId = run ? (run.world.connections.chat ?? run.world.connections.narration) : "";
-  const careConnection =
-    connections.text.find((connection) => connection.id === careConnectionId)?.name ??
-    t("ui.otomeForge.tracker.connectionUnknown");
   const modes: readonly Choice<CycleMode>[] = [
     {
       value: "send-today",

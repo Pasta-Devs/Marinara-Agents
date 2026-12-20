@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Noodle Prompt Context
-// ──────────────────────────────────────────────
 import {
   PROFESSOR_MARI_ID,
   type ChatMode,

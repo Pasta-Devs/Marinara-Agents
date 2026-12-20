@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Album's Cards (#2151): every card of the Tarot deck, the cards drawn at Tarot night, in Arcana
 // order, then by love interest in cast order, each drawn with Tarot night's own face (components/TarotCard.tsx
 // TarotFace: the painted picture once it is ready, our gold emblem until then). A card of the love interest, or of the
@@ -7,7 +6,6 @@
 // reads itself again meanwhile); one held for consent, failed or stopped offers Paint it or Try painting it again with
 // its cost, through Tarot night's own paint tap (hooks/use-items tarotPaintTarget, with the Engine's prompt review),
 // held in place while its tap runs. Without an image connection there are no paint controls.
-// ──────────────────────────────────────────────
 // Route: GET /runs/:run/album's `cards` (S/routes/album.ts); a tap POSTs /runs/:run/art/tarot {li, card}.
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -71,7 +69,7 @@ export function CardGrid({ runKey, view, cards, actions, onView }: CardGridProps
         const error = target ? actions.errors[target.id] : undefined;
         const titleId = `${id}-${card.key}`;
         const consent = card.art.state === "waiting-consent";
-        // 0.24.0: a painted card can be painted again; its picture stays until the new one is saved.
+        // A painted card can be painted again; its picture stays until the new one is saved.
         const repaint = !!url && card.art.state === "ready";
         return (
           <li key={card.key} className="of-album-card">

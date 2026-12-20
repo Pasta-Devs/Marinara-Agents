@@ -1,11 +1,12 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Wish routes (plan M4 "Routes")
-// ──────────────────────────────────────────────
+// Otome Hearth: the Wish routes
 // GET  /runs/:run/wish                                   → WishView: the current banners, Echoes, exact pity, the
-//                                                          kinds still missing, `creating`, and each Memory Selector
+//                                                          kinds still missing, `creating`, each Memory Selector,
+//                                                          and (#2584) `welcome`: the newcomer whose welcome banner
+//                                                          is still to be written, and whether it is being written
 // POST /runs/:run/wish/open {reviewImagePrompts?}         → WishOpenResult {wish, failed}: creates the current
 //                                                          rotation's missing banners (one P20 call each; their art
-//                                                          paints up to 3 images, or waits for the tap)
+//                                                          paints up to 3 images, or waits for the tap), then
+//                                                          (#2584) an owed welcome banner (one P20 call, one image)
 // POST /runs/:run/wish/pull {banner, count, requestId?}   → WishPullResponse {results, starlight, pity}; one state write,
 //                                                          never a model call; 409 `insufficient` rolls nothing
 // POST /runs/:run/wish/art {banner, prompt?, negativePrompt?} → {art}; paints a banner's art now (the tap, or Retry)
@@ -13,10 +14,13 @@
 // POST /runs/:run/selector/:li {item}                     → SelectorResult {item, selector}; 409 `locked` below level 10
 // Creating a banner may fail per kind with 503 `no-connection`, 422 `declined` or 502 `bad-format` (reported in
 // `failed`; open again to retry). Echoes are pulled through the same route, on the same pity.
+// #2584: a welcome banner is written by itself once the chapter that brings its newcomer in is planned
+// (S/routes/story.ts), in the background lane; until that job has written it (it waits for an idle connection, its call
+// failed, or the story is from before) it stays owed and the open writes it, reported in `failed` as kind "welcome"
+// when that fails. An open leaves it alone while the job is writing it: `welcome.creating` says so.
 import { z } from "zod";
 import { PULL_COUNTS, isItemId } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   liParam,
   parseBody,
@@ -24,9 +28,11 @@ import {
   runParam,
   type OtomeRouter,
   type RouteDeps,
+  notFound,
 } from "../http.js";
 import { bannerArtPromptFor, openWish, paintBannerArtNow, wishView } from "../wish/banners.js";
 import { claimSelector, pullWish } from "../wish/pull.js";
+import { CG_PEOPLE_MAX } from "../prompts.js";
 
 const PROMPT_MAX = 4000;
 const BannerRef = { banner: z.string().min(1).max(80) };
@@ -38,9 +44,14 @@ const PullBody = z.object({
     .regex(/^[A-Za-z0-9_-]{8,80}$/)
     .optional(),
 });
+// #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
+// withCaptionLines), so it has room for the shared prompt and one caption each.
 const ArtBody = z.object({
   ...BannerRef,
-  prompt: z.string().max(PROMPT_MAX).optional(),
+  prompt: z
+    .string()
+    .max(PROMPT_MAX * (1 + CG_PEOPLE_MAX))
+    .optional(),
   negativePrompt: z.string().max(PROMPT_MAX).optional(),
 });
 const ArtPromptBody = z.object(BannerRef);
@@ -110,7 +121,7 @@ export function registerWishRoutes(
       const { item } = parseBody(SelectorBody, request.body);
       const { runId } = runParam(request);
       const li = liParam(request);
-      if (!isItemId(item)) throw new OtomeForgeError(404, "No such Memory of theirs.", "not-found");
+      if (!isItemId(item)) throw notFound("Memory of theirs");
       return claimSelector(deps, runId, li, item);
     }),
   );

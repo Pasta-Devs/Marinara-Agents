@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Home's numbers and words shared by both bundles (plan M3 "Home server", P15, P16)
-// ──────────────────────────────────────────────
+// Otome Hearth: Home's numbers and words shared by both bundles (P15, P16)
 // Pure TypeScript. The server writes line packs and notes by these counts and limits (S/home), checks Your thoughts… by
 // THOUGHTS_MAX and reads the time of day with timeOfDayOf; the client picks a tap line by the same zones and times of
 // day (C/lib/tap-mood.ts, which also holds the catalog's fallback lines until his own pack exists), and counts the
@@ -32,14 +30,25 @@ export const LINE_COUNTS = {
   comfort: 8,
   claw: { cheer: 4, cheat: 3, win: 3, miss: 3, plush: 3 },
   /**
-   * Kitty Cards (0.35.0): start (as a game begins), good (she fills a cup of its own colour), cheat (his cheat moment),
+   * Kitty Cards: start (as a game begins), good (she fills a cup of its own colour), cheat (his cheat moment),
    * caught (a cheat found out, either way), win (she wins), lose (he wins).
    */
   kitty: { start: 2, good: 3, cheat: 3, caught: 2, win: 3, lose: 3 },
+  /**
+   * Pinball: start (as a game begins), turn (his ball next), cheer (her ball scoring big), good (after her good
+   * ball), proud (after his own good ball), oops (his ball drained), win (she wins), lose (he wins), draw (a tie).
+   */
+  pinball: { start: 2, turn: 2, cheer: 2, good: 3, proud: 2, oops: 2, win: 3, lose: 3, draw: 2 },
+  /**
+   * Cook together (#2722): start (as they begin), hit (a step she gets right), miss (a step that goes wrong), burnt,
+   * fine and delicious (how the dish comes out).
+   */
+  cook: { start: 2, hit: 3, miss: 3, burnt: 2, fine: 2, delicious: 2 },
 } as const;
 export type ClawLineKind = keyof (typeof LINE_COUNTS)["claw"];
-export const CLAW_LINE_KINDS = Object.keys(LINE_COUNTS.claw) as ClawLineKind[];
 export type KittyLineKind = keyof (typeof LINE_COUNTS)["kitty"];
+export type PinballLineKind = keyof (typeof LINE_COUNTS)["pinball"];
+export type CookLineKind = keyof (typeof LINE_COUNTS)["cook"];
 
 /** A pre-written line is this many words or fewer. */
 export const LINE_WORDS_MAX = 14;
@@ -109,7 +118,7 @@ export function sentenceCount(text: string): number {
 }
 
 /**
- * English words that diagnose, prescribe or guess about the body (the comfort rule, plan §1.7). P27's reply that uses
+ * English words that diagnose, prescribe or guess about the body (the comfort rule). P27's reply that uses
  * one gets the repair turn, and a pre-written comfort line that uses one is never shown or sent as comfort (S/care,
  * C/lib/tap-mood.ts comfortPool). The comfort rule in the prompts covers every language; this catches the common
  * English slips.

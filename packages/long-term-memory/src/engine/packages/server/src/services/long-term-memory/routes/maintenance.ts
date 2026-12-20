@@ -1,4 +1,3 @@
-import { readFile, stat } from "node:fs/promises";
 import { z } from "zod";
 import {
   ltmAiCheckPreviewRequestSchema,
@@ -23,10 +22,16 @@ import {
   ltmRelationshipLinksPreviewResponseSchema,
   ltmRepairRequestSchema,
   ltmRepairResponseSchema,
+  ltmSectionTidyApplyRequestSchema,
+  ltmSectionTidyApplyResponseSchema,
+  ltmSectionTidyPreviewRequestSchema,
+  ltmSectionTidyPreviewResponseSchema,
   ltmStatusResponseSchema,
   ltmTidyApplyRequestSchema,
   ltmTidyApplyResponseSchema,
+  ltmTidyPreviewRequestSchema,
   ltmTidyPreviewResponseSchema,
+  ltmTidyFilterSchema,
   ltmStoryDatesApplyRequestSchema,
   ltmStoryDatesApplyResponseSchema,
   ltmStoryDatesPreviewResponseSchema,
@@ -34,6 +39,7 @@ import {
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { clearLtmDebugLog, exportLtmDebugLog, readLtmDebugLog } from "../maintenance/debug-log.js";
 import { isEnoent } from "../ltm-utils.js";
+import { readText, statPath } from "../persistence/package-files.js";
 import { checkLongTermMemoryIntegrity, repairLongTermMemory } from "../maintenance/maintenance.js";
 import { applyLtmNoteForkRepair, previewLtmNoteForkRepair } from "../identity/note-fork-repair.js";
 import {
@@ -54,6 +60,7 @@ import {
   scopeLtmDuplicatePeople,
 } from "../maintenance/duplicate-people.js";
 import { applyLtmTidy, previewLtmTidy, scopeLtmTidy } from "../maintenance/tidy.js";
+import { applyLtmSectionTidy, previewLtmSectionTidy } from "../maintenance/tidy-sections.js";
 import { applyLtmStoryDates, previewLtmStoryDates, scopeLtmStoryDates } from "../maintenance/story-dates.js";
 import { getLtmGlobalSettings } from "../settings.js";
 import { ltmModeForChatMode, normalizeLtmChatCharacterIds, resolveChatLtmScope } from "../identity/chat-scope.js";
@@ -80,9 +87,10 @@ import {
   previewLongTermMemoryBackup,
   replaceLongTermMemoryData,
 } from "../persistence/backup-restore.js";
-import type { FastifyInstance } from "fastify";
+import type { LtmRouter } from "./router.js";
 import {
   MAINTENANCE_BODY_LIMIT_BYTES,
+  NOTE_BODY_LIMIT_BYTES,
   IDENTITY_REPAIR_BODY_LIMIT_BYTES,
   BACKUP_BODY_LIMIT_BYTES,
   routeError,
@@ -93,6 +101,23 @@ const noteEventsQuery = z
   .object({
     noteId: ltmNoteIdSchema,
     limit: z.coerce.number().int().min(1).max(20).default(5),
+  })
+  .strict();
+// Tidy's count takes the preview's `scope` as JSON, since a GET has no body.
+const tidyScopeQuery = z
+  .object({
+    scope: z
+      .string()
+      .transform((raw, context) => {
+        try {
+          return JSON.parse(raw) as unknown;
+        } catch {
+          context.addIssue({ code: z.ZodIssueCode.custom, message: "scope must be JSON." });
+          return z.NEVER;
+        }
+      })
+      .pipe(ltmTidyFilterSchema)
+      .optional(),
   })
   .strict();
 const debugQuery = z
@@ -122,20 +147,20 @@ async function resolveAiCheckConnection(root: string) {
   }
 }
 
-export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRouteRuntime) {
+export function registerMaintenanceRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
   const { root, storage, draftStore } = runtime;
   app.get("/status", async () => {
     await storage.initializeLtmStore();
     const dirs = getLongTermMemoryDirectories(root);
-    const events = await stat(dirs.eventLog).then(
-      (info) => ({ logAvailable: true, bytes: info.size }),
+    const events = await statPath(dirs.eventLog).then(
+      (info) => (info ? { logAvailable: true, bytes: info.size } : { logAvailable: false, bytes: 0 }),
       () => ({ logAvailable: false, bytes: 0 }),
     );
     const [summary, pendingDrafts, state, indexResult, embeddingAdapter] = await Promise.all([
       readLtmNoteSummary(root),
       draftStore.listDrafts({ status: "pending" }),
       readLtmIndexState(root),
-      readFile(longTermMemoryRecallIndexPath(root), "utf8")
+      readText(longTermMemoryRecallIndexPath(root))
         .then((value) => ({
           index: parseLtmRecallIndex(JSON.parse(value)),
           corrupt: false,
@@ -197,12 +222,12 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       },
     });
   });
-  app.get<{ Querystring: unknown }>("/debug-log", async (request, reply) => {
+  app.get("/debug-log", async (request, reply) => {
     const parsed = debugQuery.safeParse(request.query);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
     return { events: await readLtmDebugLog(parsed.data, root) };
   });
-  app.get<{ Querystring: unknown }>("/events", async (request, reply) => {
+  app.get("/events", async (request, reply) => {
     const parsed = noteEventsQuery.safeParse(request.query);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
     return {
@@ -251,7 +276,7 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       return undefined;
     }
   };
-  app.get<{ Params: { chatId: string } }>("/last-injection/:chatId", async (request) => {
+  app.get("/last-injection/:chatId", async (request) => {
     const [receipt, observedAttempt, availableCount] = await Promise.all([
       readLongTermMemoryInjectionReceipt(request.params.chatId, root),
       readLongTermMemoryAttempt(request.params.chatId, root),
@@ -317,7 +342,7 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       .header("content-disposition", `attachment; filename=\"long-term-memory-${Date.now()}.json\"`)
       .send(await exportLongTermMemoryData(root)),
   );
-  app.post<{ Body: unknown }>("/backup/preview", { bodyLimit: BACKUP_BODY_LIMIT_BYTES }, async (request, reply) => {
+  app.post("/backup/preview", { bodyLimit: BACKUP_BODY_LIMIT_BYTES }, async (request, reply) => {
     try {
       return await previewLongTermMemoryBackup(request.body, root);
     } catch (error) {
@@ -325,7 +350,7 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.post<{ Body: unknown }>("/backup/import", { bodyLimit: BACKUP_BODY_LIMIT_BYTES }, async (request, reply) => {
+  app.post("/backup/import", { bodyLimit: BACKUP_BODY_LIMIT_BYTES }, async (request, reply) => {
     try {
       return await replaceLongTermMemoryData(parseLongTermMemoryBackup(request.body), root);
     } catch (error) {
@@ -336,104 +361,79 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
   app.delete("/data", async () => deleteAllLongTermMemoryData(root));
   app.post("/rebuild", async () => rebuildLongTermMemoryIndexes({ root }));
   app.get("/integrity", async () => ltmIntegrityResponseSchema.parse(await checkLongTermMemoryIntegrity(root)));
-  app.post<{ Body: unknown }>("/repair", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request) => {
+  app.post("/repair", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request) => {
     const body = ltmRepairRequestSchema.parse(request.body);
     return ltmRepairResponseSchema.parse(await repairLongTermMemory(body.actions, root));
   });
-  app.post<{ Body: unknown }>(
-    "/identity-repair/preview",
-    { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      try {
-        const body = ltmIdentityRepairPreviewRequestSchema.parse(request.body ?? {}),
-          catalog = await loadTrustedLtmSubjectCatalog(body.scope, root);
-        return ltmIdentityRepairPreviewResponseSchema.parse(
-          previewLtmIdentityRepairs(catalog, body.scope, undefined, body.canonicalNoteIds),
-        );
-      } catch (error) {
-        if (error instanceof LtmIdentityRepairError)
-          return reply.status(error.statusCode).send({
-            error: error.message,
-            code: error.code,
-          });
-        throw error;
-      }
-    },
-  );
-  app.post<{ Body: unknown }>(
-    "/identity-repair/apply",
-    { bodyLimit: IDENTITY_REPAIR_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      const body = ltmIdentityRepairApplyRequestSchema.parse(request.body ?? {});
-      try {
-        return ltmIdentityRepairApplyResponseSchema.parse(
-          await applyLtmIdentityRepairs(body, {
-            root,
-            loadCatalog: () => loadTrustedLtmSubjectCatalog(body.scope, root),
-          }),
-        );
-      } catch (error) {
-        const result = routeError(error, "Failed to repair long-term memory identities");
-        return reply.status(result.statusCode).send(result.body);
-      }
-    },
-  );
-  app.post<{ Body: unknown }>(
-    "/fork-repair/preview",
-    { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      try {
-        return ltmNoteForkPreviewResponseSchema.parse(
-          await previewLtmNoteForkRepair(ltmNoteForkPreviewRequestSchema.parse(request.body ?? {}), { root }),
-        );
-      } catch (error) {
-        const result = routeError(error, "Could not preview long-term memory fork repair");
-        return reply.status(result.statusCode).send(result.body);
-      }
-    },
-  );
-  app.post<{ Body: unknown }>(
-    "/fork-repair/apply",
-    { bodyLimit: IDENTITY_REPAIR_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      try {
-        return ltmNoteForkApplyResponseSchema.parse(
-          await applyLtmNoteForkRepair(ltmNoteForkApplyRequestSchema.parse(request.body ?? {}), { root }),
-        );
-      } catch (error) {
-        const result = routeError(error, "Could not apply long-term memory fork repair");
-        return reply.status(result.statusCode).send(result.body);
-      }
-    },
-  );
-  // Tidy with AI: the extraction model proposes duplicate, covered or placeholder memories; nothing changes until apply.
-  app.post<{ Body: unknown }>("/tidy/preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    const close = () => {
-      if (request.raw.aborted) abort();
-    };
-    request.raw.once("aborted", abort);
-    request.raw.once("close", close);
+  app.post("/identity-repair/preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
     try {
-      const cursor = ltmAiCheckPreviewRequestSchema.parse(request.body ?? {});
+      const body = ltmIdentityRepairPreviewRequestSchema.parse(request.body ?? {}),
+        catalog = await loadTrustedLtmSubjectCatalog(body.scope, root);
+      return ltmIdentityRepairPreviewResponseSchema.parse(
+        previewLtmIdentityRepairs(catalog, body.scope, undefined, body.canonicalNoteIds),
+      );
+    } catch (error) {
+      if (error instanceof LtmIdentityRepairError)
+        return reply.status(error.statusCode).send({
+          error: error.message,
+          code: error.code,
+        });
+      throw error;
+    }
+  });
+  app.post("/identity-repair/apply", { bodyLimit: IDENTITY_REPAIR_BODY_LIMIT_BYTES }, async (request, reply) => {
+    const body = ltmIdentityRepairApplyRequestSchema.parse(request.body ?? {});
+    try {
+      return ltmIdentityRepairApplyResponseSchema.parse(
+        await applyLtmIdentityRepairs(body, {
+          root,
+          loadCatalog: () => loadTrustedLtmSubjectCatalog(body.scope, root),
+        }),
+      );
+    } catch (error) {
+      const result = routeError(error, "Failed to repair long-term memory identities");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
+  app.post("/fork-repair/preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    try {
+      return ltmNoteForkPreviewResponseSchema.parse(
+        await previewLtmNoteForkRepair(ltmNoteForkPreviewRequestSchema.parse(request.body ?? {}), { root }),
+      );
+    } catch (error) {
+      const result = routeError(error, "Could not preview long-term memory fork repair");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
+  app.post("/fork-repair/apply", { bodyLimit: IDENTITY_REPAIR_BODY_LIMIT_BYTES }, async (request, reply) => {
+    try {
+      return ltmNoteForkApplyResponseSchema.parse(
+        await applyLtmNoteForkRepair(ltmNoteForkApplyRequestSchema.parse(request.body ?? {}), { root }),
+      );
+    } catch (error) {
+      const result = routeError(error, "Could not apply long-term memory fork repair");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
+  // Tidy with AI: the extraction model proposes duplicate, covered or placeholder memories; nothing changes until apply.
+  app.post("/tidy/preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    try {
+      const body = ltmTidyPreviewRequestSchema.parse(request.body ?? {});
       const extractionConfig = await getLtmExtractionConfig(root);
       const languageModel = await resolvePackageLanguageModel({ connectionId: extractionConfig.connectionId });
       return ltmTidyPreviewResponseSchema.parse(
-        await previewLtmTidy({ root, storage, languageModel, signal: controller.signal, ...cursor }),
+        await previewLtmTidy({ root, storage, languageModel, signal: request.signal, ...body }),
       );
     } catch (error) {
       const result = routeError(error, "Could not preview Tidy with AI");
       return reply.status(result.statusCode).send(result.body);
-    } finally {
-      request.raw.off("aborted", abort);
-      request.raw.off("close", close);
     }
   });
-  app.get("/tidy/scope", async (_request, reply) => {
+  app.get("/tidy/scope", async (request, reply) => {
     try {
+      const { scope } = tidyScopeQuery.parse(request.query ?? {});
       return ltmAiCheckScopeResponseSchema.parse({
-        ...(await scopeLtmTidy({ storage })),
+        ...(await scopeLtmTidy({ storage, scope })),
         ...(await resolveAiCheckConnection(root)),
       });
     } catch (error) {
@@ -441,44 +441,66 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.post<{ Body: unknown }>("/tidy/apply", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+  app.post("/tidy/apply", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
     try {
       const body = ltmTidyApplyRequestSchema.parse(request.body ?? {});
-      return ltmTidyApplyResponseSchema.parse(await applyLtmTidy({ root, storage, noteIds: body.noteIds }));
+      return ltmTidyApplyResponseSchema.parse(
+        await applyLtmTidy({ root, storage, noteIds: body.noteIds, scope: body.scope }),
+      );
     } catch (error) {
       const result = routeError(error, "Could not apply Tidy with AI");
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  // Find story dates: Engine dates for chat pieces, and the dates and time jumps the model finds in their text, each
-  // checked against that text. Nothing changes until apply.
-  app.post<{ Body: unknown }>(
-    "/story-dates/preview",
-    { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
+  // Tidy sections: the extraction model rewrites one character memory's sections; nothing changes until apply.
+  app.post("/tidy-sections/preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    try {
+      const body = ltmSectionTidyPreviewRequestSchema.parse(request.body ?? {});
+      const extractionConfig = await getLtmExtractionConfig(root);
+      const languageModel = await resolvePackageLanguageModel({ connectionId: extractionConfig.connectionId });
+      return ltmSectionTidyPreviewResponseSchema.parse(
+        await previewLtmSectionTidy({
+          root,
+          storage,
+          noteId: body.noteId,
+          languageModel,
+          signal: request.signal,
+        }),
+      );
+    } catch (error) {
+      const result = routeError(error, "Could not preview Tidy sections");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
+  app.post(
+    "/tidy-sections/apply",
+    // The rewritten sections can be as long as a Vault section edit, so apply takes the note edit's limit.
+    { bodyLimit: NOTE_BODY_LIMIT_BYTES },
     async (request, reply) => {
-      const controller = new AbortController();
-      const abort = () => controller.abort();
-      const close = () => {
-        if (request.raw.aborted) abort();
-      };
-      request.raw.once("aborted", abort);
-      request.raw.once("close", close);
       try {
-        const cursor = ltmAiCheckPreviewRequestSchema.parse(request.body ?? {});
-        const extractionConfig = await getLtmExtractionConfig(root);
-        const languageModel = await resolvePackageLanguageModel({ connectionId: extractionConfig.connectionId });
-        return ltmStoryDatesPreviewResponseSchema.parse(
-          await previewLtmStoryDates({ root, storage, languageModel, signal: controller.signal, ...cursor }),
-        );
+        const body = ltmSectionTidyApplyRequestSchema.parse(request.body ?? {});
+        return ltmSectionTidyApplyResponseSchema.parse(await applyLtmSectionTidy({ root, storage, ...body }));
       } catch (error) {
-        const result = routeError(error, "Could not preview Find story dates");
+        const result = routeError(error, "Could not apply Tidy sections");
         return reply.status(result.statusCode).send(result.body);
-      } finally {
-        request.raw.off("aborted", abort);
-        request.raw.off("close", close);
       }
     },
   );
+  // Find story dates: Engine dates for chat pieces, and the dates and time jumps the model finds in their text, each
+  // checked against that text. Nothing changes until apply.
+  app.post("/story-dates/preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    try {
+      const cursor = ltmAiCheckPreviewRequestSchema.parse(request.body ?? {});
+      const extractionConfig = await getLtmExtractionConfig(root);
+      const languageModel = await resolvePackageLanguageModel({ connectionId: extractionConfig.connectionId });
+      return ltmStoryDatesPreviewResponseSchema.parse(
+        await previewLtmStoryDates({ root, storage, languageModel, signal: request.signal, ...cursor }),
+      );
+    } catch (error) {
+      const result = routeError(error, "Could not preview Find story dates");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
   app.get("/story-dates/scope", async (_request, reply) => {
     try {
       return ltmStoryDatesScopeResponseSchema.parse({
@@ -490,41 +512,27 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.post<{ Body: unknown }>(
-    "/story-dates/apply",
-    { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      try {
-        const body = ltmStoryDatesApplyRequestSchema.parse(request.body ?? {});
-        return ltmStoryDatesApplyResponseSchema.parse(await applyLtmStoryDates({ root, storage, rows: body.rows }));
-      } catch (error) {
-        const result = routeError(error, "Could not apply Find story dates");
-        return reply.status(result.statusCode).send(result.body);
-      }
-    },
-  );
+  app.post("/story-dates/apply", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    try {
+      const body = ltmStoryDatesApplyRequestSchema.parse(request.body ?? {});
+      return ltmStoryDatesApplyResponseSchema.parse(await applyLtmStoryDates({ root, storage, rows: body.rows }));
+    } catch (error) {
+      const result = routeError(error, "Could not apply Find story dates");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
   // Link older relationships: names match without the model; the extraction model proposes the rest. Apply only adds links.
-  app.post<{ Body: unknown }>("/links/preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    const close = () => {
-      if (request.raw.aborted) abort();
-    };
-    request.raw.once("aborted", abort);
-    request.raw.once("close", close);
+  app.post("/links/preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
     try {
       const cursor = ltmAiCheckPreviewRequestSchema.parse(request.body ?? {});
       const extractionConfig = await getLtmExtractionConfig(root);
       const languageModel = await resolvePackageLanguageModel({ connectionId: extractionConfig.connectionId });
       return ltmRelationshipLinksPreviewResponseSchema.parse(
-        await previewLtmRelationshipLinks({ root, storage, languageModel, signal: controller.signal, ...cursor }),
+        await previewLtmRelationshipLinks({ root, storage, languageModel, signal: request.signal, ...cursor }),
       );
     } catch (error) {
       const result = routeError(error, "Could not preview relationship links");
       return reply.status(result.statusCode).send(result.body);
-    } finally {
-      request.raw.off("aborted", abort);
-      request.raw.off("close", close);
     }
   });
   app.get("/links/scope", async (_request, reply) => {
@@ -538,7 +546,7 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.post<{ Body: unknown }>("/links/apply", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+  app.post("/links/apply", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
     try {
       const body = ltmRelationshipLinksApplyRequestSchema.parse(request.body ?? {});
       return ltmRelationshipLinksApplyResponseSchema.parse(
@@ -549,33 +557,19 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       return reply.status(result.statusCode).send(result.body);
     }
   }); // Find duplicate people: the extraction model proposes groups; apply merges ticked groups as identity repair does.
-  app.post<{ Body: unknown }>(
-    "/people/preview",
-    { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      const controller = new AbortController();
-      const abort = () => controller.abort();
-      const close = () => {
-        if (request.raw.aborted) abort();
-      };
-      request.raw.once("aborted", abort);
-      request.raw.once("close", close);
-      try {
-        const cursor = ltmAiCheckPreviewRequestSchema.parse(request.body ?? {});
-        const extractionConfig = await getLtmExtractionConfig(root);
-        const languageModel = await resolvePackageLanguageModel({ connectionId: extractionConfig.connectionId });
-        return ltmDuplicatePeoplePreviewResponseSchema.parse(
-          await previewLtmDuplicatePeople({ root, storage, languageModel, signal: controller.signal, ...cursor }),
-        );
-      } catch (error) {
-        const result = routeError(error, "Could not look for duplicate people");
-        return reply.status(result.statusCode).send(result.body);
-      } finally {
-        request.raw.off("aborted", abort);
-        request.raw.off("close", close);
-      }
-    },
-  );
+  app.post("/people/preview", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+    try {
+      const cursor = ltmAiCheckPreviewRequestSchema.parse(request.body ?? {});
+      const extractionConfig = await getLtmExtractionConfig(root);
+      const languageModel = await resolvePackageLanguageModel({ connectionId: extractionConfig.connectionId });
+      return ltmDuplicatePeoplePreviewResponseSchema.parse(
+        await previewLtmDuplicatePeople({ root, storage, languageModel, signal: request.signal, ...cursor }),
+      );
+    } catch (error) {
+      const result = routeError(error, "Could not look for duplicate people");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
   app.get("/people/scope", async (_request, reply) => {
     try {
       return ltmAiCheckScopeResponseSchema.parse({
@@ -587,7 +581,7 @@ export function registerMaintenanceRoutes(app: FastifyInstance, runtime: LtmRout
       return reply.status(result.statusCode).send(result.body);
     }
   });
-  app.post<{ Body: unknown }>("/people/apply", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
+  app.post("/people/apply", { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES }, async (request, reply) => {
     try {
       const body = ltmDuplicatePeopleApplyRequestSchema.parse(request.body ?? {});
       return ltmDuplicatePeopleApplyResponseSchema.parse(

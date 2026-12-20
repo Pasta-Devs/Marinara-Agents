@@ -29,7 +29,7 @@ export const SLP_BACKSTAGE_EXTENSION_SECTIONS: readonly SlpBackstageSection[] = 
 
 /**
  * Overview is the only hub. The Posting, Stories and World landing pages and the separate Backup
- * page were removed in 0.2.74; saved navigation that names one falls back to its section's page.
+ * page are gone; saved navigation that names one falls back to its section's page.
  */
 export const SLP_BACKSTAGE_TARGETS = [
   "overview",

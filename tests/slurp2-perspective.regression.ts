@@ -1,6 +1,6 @@
 /**
- * P + Q (2026-09-28): viewpoint words per image-model family, the device filter, one copy of each
- * appearance trait, the "Enhance image prompts" budget row, and the two ad picture formats.
+ * Viewpoint words per image-model family, the device filter, one copy of each appearance trait, the
+ * "Enhance image prompts" budget row, and the two ad picture formats.
  * PERSPECTIVE-RESEARCH.md holds the research behind the phrase tables.
  */
 import assert from "node:assert/strict";
@@ -119,7 +119,7 @@ assert.equal(
   "A prompt without Slurp's viewpoint.",
 );
 
-// 7. Each appearance trait once, on the prod prompt shapes of 2026-09-28 (88 of 102 had it twice).
+// 7. Each appearance trait once, on the prod prompt shapes (88 of 102 had it twice).
 // Invented Creators; the structure is the prod one.
 const look =
   "Short curly auburn hair, tan skin, hazel eyes framed by long lashes. He's on the stockier side with broad shoulders he's grown proud of. Stands about 182 cm. Dresses in flannel and thinks his roommate's neon phase is funny. Freckled nose and a square jaw.";
@@ -201,7 +201,7 @@ assert.equal(
   null,
   "switched off in the budget, no rewrite",
 );
-// V: the budget mode "Off" stops it too (it keeps its own limit, but it is still Slurp's AI).
+// The budget mode "Off" stops it too (it keeps its own limit, but it is still Slurp's AI).
 assert.equal(
   spendSlurpModelBudget({ ...budget, mode: "off" }, readSlurpModelBudgetLedger(null), "image_prompt"),
   null,

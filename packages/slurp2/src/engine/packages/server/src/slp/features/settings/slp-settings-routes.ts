@@ -17,7 +17,7 @@ import {
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { z } from "zod";
 import { SLP_EXTRAS_OFFER_ORDER } from "../../../../../shared/src/slp/slp-extras-offer.js";
@@ -55,9 +55,12 @@ const slurpPromptResultPreviewSchema = slurpPromptPreviewSchema.extend({
   direction: z.string().trim().max(2000).optional(),
 });
 
-export async function slpSettingsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpSettingsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   app.get("/settings", async () => noodle.getSlurpSettings());
+  app.get("/settings/generation-time-zone", async () => ({
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }));
   // How the last read of Long-Term Memory's recall went, so the panel can say why no memories arrive.
   app.get("/settings/memory-status", async () => ({ status: lastSlurpMemoryStatus() }));
 
@@ -139,7 +142,7 @@ export async function slpSettingsRoutes(app: FastifyInstance, deps: SlpRouteDeps
   });
   // The shipped values, so Settings can show what differs and reset one section.
   // Normalized, like every stored value: the raw constant lacks the built-in instructions the
-  // normalizer adds, so a fresh install read "1 setting differs" (R1-125).
+  // normalizer adds, so a fresh install read "1 setting differs".
   // "Posts per day" is shown sized for today's Creators, like the stored value an untouched one reads as.
   app.get("/settings/defaults", async () => ({
     ...normalizeSlurpSettings(null),
@@ -151,7 +154,7 @@ export async function slpSettingsRoutes(app: FastifyInstance, deps: SlpRouteDeps
     return noodle.updateSlurpSettings(body.data);
   });
   // The Creator count sizes every limit the player did not set; Settings shows the sized numbers.
-  // Pulse (task C) shows today's use against the day's limit, so the sized limit and the mode come too.
+  // Pulse shows today's use against the day's limit, so the sized limit and the mode come too.
   app.get("/model-budget/usage", async () => {
     const usage = {
       ...(await getSlurpModelBudgetLedger(app.db)),

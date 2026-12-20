@@ -83,7 +83,6 @@ assert.match(panel, /autoPostingImagesEnabled: imagesEnabled/u, "The wizard must
 const basicSetup = slurp2Source(
   join(root, "packages/slurp2/src/engine/packages/client/src/slp/features/onboarding/SlpBasicSetup.tsx"),
 );
-assert.doesNotMatch(panel, /type Intro =|LAST_INTRO/u, "the first run has no intro slides");
 assert.match(basicSetup, /say\.hello1[\s\S]*?say\.cost/u, "the Basic screen discloses the AI cost first");
 assert.doesNotMatch(
   panel,
@@ -122,7 +121,7 @@ assert.match(
   /const viewingOwnCreator = profile\.sourceAccountId === viewerAccount\?\.entityId/u,
   "Profile ownership must follow the active persona",
 );
-// Step 3.1 (user): no refresh action; the feed refetches itself (30 s poll + focus, see
+// No refresh action; the feed refetches itself (30 s poll + focus, see
 // slurp2-step3.1-shell-polish) and new posts wait behind the "New posts" pill.
 assert.doesNotMatch(home, /onRefresh=/u, "The timeline has no manual refresh action");
 assert.doesNotMatch(creatorCard, /\brepost|Repeat2/iu, "Slurp creator cards must not expose repost actions");

@@ -2,7 +2,7 @@
 // - Typed phrases are split at commas, semicolons and line breaks, unquoted and kept once (Story Writer's rule).
 // - With none, the banned-phrases line is the built-in one; with some, they follow the built-in list, quoted, in every
 //   prompt that writes story or a character's words: scenes, messages and caring messages.
-// - 2026-11-23: the built-in sentence patterns ("not X, but Y" and the like) are banned in narration only, last.
+// - The built-in sentence patterns ("not X, but Y" and the like) are banned in narration only, last.
 // - POST /runs/:run/settings saves them as typed (trimmed), refuses a list over its limit, and an empty one clears it.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -50,6 +50,8 @@ test("with none of their own, the line is the one before; with some, it ends wit
     bannedPhrasesRule(OWN),
     `- Never use these overused phrases or patterns: ${BANNED_PHRASES.join("; ")}; "wet heat"; "slick folds"; "tell me to stop".${narration}`,
   );
+  // #2714: one already on the built-in list, in any case, is sent once.
+  assert.equal(bannedPhrasesRule(`OZONE, ${OWN}, Jaw Working`), bannedPhrasesRule(OWN));
   // #2513: two constructions nobody says on the spot are banned everywhere, with the built-in phrases, named as
   // patterns, never as lines; each once in the line.
   assert.ok(

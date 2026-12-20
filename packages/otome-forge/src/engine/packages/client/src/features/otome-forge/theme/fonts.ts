@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the package's fonts as data: URIs (the Engine's CSP allows only `font-src 'self' data:`)
-// ──────────────────────────────────────────────
+// Otome Hearth: the package's fonts as data: URIs (the Engine's CSP allows only `font-src 'self' data:`)
 // Source: Google Fonts' CSS2 API, https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600
 // &family=Nunito+Sans:wght@400;700&family=Caveat:wght@500 — its latin and latin-ext woff2 subsets from fonts.gstatic.com,
 // kept unchanged in packages/otome-forge/fonts beside OFL.txt. Nunito Sans is one variable file for both weights.

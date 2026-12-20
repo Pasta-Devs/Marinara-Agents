@@ -1,4 +1,4 @@
-// ── The floating panel ───────────────────────────────────────────────────────
+// The floating panel
 // Ported from the Beholder extension's host shim. The extension injected this
 // panel into its host and had to fight for a place on screen; here the host
 // mounts us. Desktop keeps the extension's movable workspace behavior inside the
@@ -93,22 +93,6 @@ const BH_WINDOW_MIN_SCALE = 0.24;
 // because a scrollbar costs less than text nobody can read.
 const BH_CONTENT_MIN_SCALE = 0.85;
 const BH_WINDOW_MAX_SCALE = 1.35;
-const BH_THEME_VARIABLES = [
-  "--background",
-  "--foreground",
-  "--card",
-  "--border",
-  "--accent",
-  "--primary",
-  "--ring",
-  "--muted",
-  "--muted-foreground",
-  "--popover",
-  "--font-sans",
-  "--marinara-app-accent-solid",
-  "--marinara-app-accent-static",
-  "--marinara-chat-chrome-accent",
-];
 
 const clampWindowValue = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
 
@@ -431,8 +415,8 @@ BH.dock = {
     panel.classList.remove("bh-collapsed");
     this.syncHostLayer();
     BH.syncToggles();
-    // The note box lives beside the chat input, not in the panel, so it comes and goes
-    // with the panel rather than sitting there when Beholder is closed.
+    // The note box comes and goes with the panel rather than sitting there when
+    // Beholder is closed.
     BH.notebox.mount();
     // Once per browser, and only with the panel actually on screen, so the note has
     // something to point at.

@@ -23,7 +23,7 @@
  * A variation supplies an **axis to differ along**, never a concrete scene. "Somewhere other than
  * where you usually post" lets the character's own life answer; "at a train station" would
  * overwrite it.
- * That is what keeps this from fighting the character card, and it is the maintainer's brief:
+ * That is what keeps this from fighting the character card, and it is the brief:
  * the same person, a different part of their life.
  *
  * Variations rotate rather than being drawn at random, so consecutive posts cannot land on the same
@@ -44,7 +44,7 @@ import { slurpWeightedPick } from "./slp-weighted.js";
  * they usually are, doing something unremarkable, by themselves and fine about it.
 
  */
-// 0.2.75: the pools grew. With six places at these weights, seven Creators posting in one evening
+// The pools grew. With six places at these weights, seven Creators posting in one evening
 // shared "somewhere other than where this creator usually posts from" in 7 of 14 posts, so the
 // most common entries lost weight to the new ones.
 const PLACE_WEIGHTS = [16, 5, 12, 9, 18, 12, 8, 5, 5, 4, 6, 4, 7, 5] as const;
@@ -60,7 +60,7 @@ const PLACES = [
   "in their usual place, but from an angle they have never shown before",
   // Was "in the middle of a small, ordinary change to their space". Every Creator landed on it once
   // in six posts, the model read it as moving house, and post-history continuity kept the move
-  // going forever. Life events belong to arcs (`slurp-project.ts`), never to an angle.
+  // going forever. Life events belong to arcs (`slp-project.ts`), never to an angle.
   "in their usual place, with something small out of order",
   "near a window, working with whatever daylight there is",
   "somewhere with a view they like",

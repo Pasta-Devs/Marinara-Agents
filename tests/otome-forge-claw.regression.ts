@@ -1,8 +1,8 @@
-// Otome Forge's Claw Machine (M5): the finish route accepts only this machine's prizes (the six series plushes and the
+// Otome Hearth's Claw Machine: the finish route accepts only this machine's prizes (the six series plushes and the
 // partner's own, each once, at most seven), pays every round even when nothing was caught, within the day's activity
 // caps, and pays a round once however often (or however concurrently) its finish is sent; the shelf counts, a first
 // plush of his is a timeline entry with his plush line; the play view, where his plush wears his look or its Home
-// cut-out (M3), his claw and cold lines come with it (so the machine never reads Home's lines route, which queues a
+// cut-out, his claw and cold lines come with it (so the machine never reads Home's lines route, which queues a
 // missing pack's write), and nothing is asked for; each round is his private memory, titled private, and costs no
 // model call, in the route or in memory upkeep, with a model and an image client that throw, and playing with one love
 // interest never evicts another's rounds; a name of any length never drops a round. The rules are pure and
@@ -450,7 +450,7 @@ test("his plush wears his look, or its cut-out once Home has made it, and the pl
   const cut = "/api/global-gallery/file/kai-cut.png";
   await setCutouts({ [look]: { state: "ready", at: "2026-10-28T09:00:00.000Z", url: cut, ref: "global-gallery:k1" } });
   assert.equal(await plushOf(KAI), cut);
-  // A look he wears at home (M4's Wardrobe) dresses his plush as it dresses Home, and its own cut-out once ready.
+  // A look he wears at home (the Wardrobe) dresses his plush as it dresses Home, and its own cut-out once ready.
   const worn = "/api/global-gallery/file/kai-coat.png";
   const wornCut = "/api/global-gallery/file/kai-coat-cut.png";
   await t.store.mutateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({

@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { z } from "zod";
 import {
   SLP_STEERING_MOODS,
@@ -46,7 +46,7 @@ const spiceChips = z.array(z.string().trim().min(1).max(SLP_SPICE_CHIP_MAX)).max
  * above it, and which of the player's tastes they lean into.
  */
 async function creatorSpice(
-  db: FastifyInstance["db"],
+  db: SlpRouter["db"],
   account: Pick<SlpAccount, "id"> & { settings: { strategy?: unknown } },
   source: Pick<SlpAccount, "kind" | "entityId"> | null,
 ) {
@@ -60,7 +60,7 @@ async function creatorSpice(
   return {
     level: slpSpiceStepOf(spice.level),
     own: Boolean(own),
-    // The Slurp-wide level, for "Use Slurp-wide (…)" (0.3.17).
+    // The Slurp-wide level, for "Use Slurp-wide (…)".
     inherited: slpSpiceStepOf(guidance.defaults.level || SLURP_BUILT_IN_EXPLICIT_LEVEL),
     max: spice.spice.max,
     leans: spice.spice.tastes
@@ -73,7 +73,7 @@ async function creatorSpice(
  * The player's steering for one Creator: what is going on in their life, how often they post,
  * and one-off ideas for the next posts. Managed-only, like the Creator settings around it.
  */
-export async function slpSteeringRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpSteeringRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { noodle } = deps;
   const creatorId = async (req: { params: unknown }) => {
     const { id } = req.params as { id: string };
@@ -108,9 +108,9 @@ export async function slpSteeringRoutes(app: FastifyInstance, deps: SlpRouteDeps
         push: topics.optional(),
         avoid: topics.optional(),
         pace: z.enum(SLP_STEERING_PACES).optional(),
-        /** Polyamory (0.3.5): monogamous, polyamorous, or null = from their card. */
+        /** Polyamory: monogamous, polyamorous, or null = from their card. */
         relationshipStyle: z.enum(SLP_RELATIONSHIP_STYLES).nullable().optional(),
-        /** Romance with other Creators (0.3.17): never, or only with these. */
+        /** Romance with other Creators: never, or only with these. */
         romance: z
           .object({
             off: z.boolean(),

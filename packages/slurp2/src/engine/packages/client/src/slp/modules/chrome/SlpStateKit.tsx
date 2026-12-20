@@ -8,7 +8,7 @@ import { SlpTwinkle } from "../sparkle/SlpSparkle";
 import { SlpButton } from "./SlpButton";
 import { SlpSheet, SlpSheetItem } from "./SlpSheet";
 
-// The state kit (design language §7): a wait looks like the content it waits for, a failure says what
+// The state kit: a wait looks like the content it waits for, a failure says what
 // failed and offers Try again, and an empty list says what to do next.
 
 /** After this long a wait says so, so a slow Engine never looks frozen. */

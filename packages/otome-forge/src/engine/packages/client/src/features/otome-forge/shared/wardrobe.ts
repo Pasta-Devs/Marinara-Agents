@@ -1,12 +1,13 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Wardrobe and the Album (plan M4 "Items, wardrobe and album server"): their numbers and wire shapes
-// ──────────────────────────────────────────────
+// Otome Hearth: the Wardrobe and the Album: their numbers and wire shapes
 // Pure TypeScript shared by both bundles (S/routes/{items,wardrobe,album}.ts answer with these shapes). Everyone
 // starts in their base look (his setup portrait, her persona portrait); every other look is an item won on Wish, worn
 // once it is painted. A her-look5 names the his-look5 it pairs with as a couple set (SH/wish.ts `coupleWith`).
 // Showing a love interest one of her looks pays affection once per look and love interest (SH/economy.ts showHim,
 // within the day's activity cap). A love interest may be any gender: the client names them or uses their pronouns.
+// #2677: a base look's card offers Repaint where Your cast offers it (standardRepaint),
+// and sends it to Your cast's art route (standardLookTarget).
 import type { Favorite, LiId, Noticed, Outfit, Paint, SoundtrackTrack, TimelineEntry } from "./api-types";
+import type { CostumeId } from "./costumes";
 import type { Face, MusicMood } from "./faces";
 import type { KittenView } from "./kitty";
 import type { GiftId, OwnedFigurineView } from "./shop";
@@ -38,8 +39,8 @@ export interface ChapterWardrobe {
 
 /** #2509: beside the everyday look, at most this many of someone's owned looks of each rarity, chosen at random. */
 export const SCENE_LOOKS: Record<Rarity, number> = { 3: 3, 4: 2, 5: 1 };
-/** #2509: the most looks a chapter offers one person: the everyday look and SCENE_LOOKS. */
-export const SCENE_OFFERED_MAX = 1 + SCENE_LOOKS[3] + SCENE_LOOKS[4] + SCENE_LOOKS[5];
+/** #2509, #2646: the most looks a chapter offers one person: everyday, SCENE_LOOKS, Underwear, and an alternate form. */
+export const SCENE_OFFERED_MAX = 3 + SCENE_LOOKS[3] + SCENE_LOOKS[4] + SCENE_LOOKS[5];
 
 /** P19: what a love interest says on noticing her new look, at most this many words. */
 export const NOTICED_WORDS_MAX = 20;
@@ -91,8 +92,17 @@ export interface LookView {
   story?: { key: string } | null;
   /** Her looks: the love interests already shown it, whose first Show paid its affection. */
   shownTo?: LiId[];
-  /** 0.21.0: won from Wish and not looked at yet (a dot by it until it is clicked). */
+  /** Won from Wish and not looked at yet (a dot by it until it is clicked). */
   new?: true;
+  /**
+   * #2583: the costume this look is (SH/costumes.ts). Until its first open has written its look, `name` is "" and it has
+   * no `description`: the client names it by this.
+   */
+  costume?: CostumeId;
+  /** #2646: true when this look is a love interest's alternate form from their bible. */
+  alternateForm?: true;
+  /** #2646: true while an AI-created alternate form stays hidden behind a spoiler card in the Wardrobe. */
+  spoilered?: true;
 }
 
 /**
@@ -142,8 +152,68 @@ export interface WardrobeGrant {
   affection: number;
 }
 
-/** POST /runs/:run/wardrobe/show {li, look}: his one line about her look (P24), and its face. */
+/** One love interest's reaction when the protagonist shows them a look (P24). */
+export interface ShowReaction {
+  li: LiId;
+  line: string;
+  face?: Face;
+}
+
+/** Pause between consecutive love-interest voice lines during a Wardrobe Show Off. */
+export const SHOW_GAP_MS = 350;
+
+export type ShowSpeakOutcome = "spoken" | "silent" | "stopped" | "failed";
+
+export interface ShowVoicePlayer {
+  wouldSpeak: (index: number) => boolean;
+  speak: (index: number) => Promise<ShowSpeakOutcome>;
+  sleep: (ms: number) => Promise<void>;
+  onIndex: (index: number) => void;
+}
+
+export interface ShowPlaybackRun {
+  done: Promise<number>;
+  cancel: () => void;
+}
+
+/**
+ * Plays voiced Show Off reactions sequentially from `from` through `count - 1`.
+ * Advances only after a line finishes speaking ("spoken"), so non-voiced reading stays on the current reaction and
+ * manual stops/jumps halt auto-advance cleanly.
+ */
+export function playShowReactions(count: number, from: number, player: ShowVoicePlayer): ShowPlaybackRun {
+  let cancelled = false;
+  let wake: (outcome: "stopped") => void = () => undefined;
+  const stop = new Promise<"stopped">((resolve) => {
+    wake = resolve;
+  });
+  const done = (async (): Promise<number> => {
+    for (let index = Math.max(0, from); index < count; index += 1) {
+      if (cancelled) return index;
+      player.onIndex(index);
+      if (!player.wouldSpeak(index)) return index;
+      const outcome = await Promise.race([player.speak(index), stop]);
+      if (cancelled || outcome !== "spoken") return index;
+      if (index + 1 < count) {
+        const waited = await Promise.race([player.sleep(SHOW_GAP_MS).then(() => "ok" as const), stop]);
+        if (cancelled || waited === "stopped") return index;
+      }
+    }
+    return count;
+  })();
+  return {
+    done,
+    cancel: () => {
+      cancelled = true;
+      wake("stopped");
+    },
+  };
+}
+
+/** POST /runs/:run/wardrobe/show {look, li?}: each shown love interest's line about her look (P24), and its face. */
 export interface ShowResult {
+  reactions: ShowReaction[];
+  /** First reaction's line and face, kept for single-LI callers. */
   line: string;
   face?: Face;
   grants: WardrobeGrant[];
@@ -151,7 +221,7 @@ export interface ShowResult {
 
 /**
  * An image the Album keeps: a story CG once seen, a Memory's CG once painted, a couple set's pair portrait, a sticker,
- * (#2087) a Photo Shoot photo, (#2151) a Tarot card's painted picture or (0.36.0) a Kitty Cards kitten.
+ * (#2087) a Photo Shoot photo, (#2151) a Tarot card's painted picture or a Kitty Cards kitten.
  */
 export interface AlbumImage {
   key: string;
@@ -197,7 +267,7 @@ export interface AlbumCard {
 /** An owned Memory, Moment or Snapshot, with how far its story has been read (null: it has none, or not yet). */
 export interface AlbumMemory extends ItemView {
   read: "unread" | "in-progress" | "done" | null;
-  /** 0.21.0: won from Wish and not looked at yet (a dot by it until it is opened). */
+  /** Won from Wish and not looked at yet (a dot by it until it is opened). */
   new?: true;
 }
 
@@ -224,7 +294,7 @@ export interface AlbumView {
   /** #2151: the Tarot deck's drawn cards in Arcana order, then by love interest in cast order. */
   cards: AlbumCard[];
   /**
-   * 0.36.0: Kitty Cards' painted kittens, hers then the cast's, only those painted and cut out (GET /play's own, each
+   * Kitty Cards' painted kittens, hers then the cast's, only those painted and cut out (GET /play's own, each
    * with a `url`); `art` is `pending` while the Album's Repaint paints one again. None with images off.
    */
   kittens: KittenView[];
@@ -252,3 +322,20 @@ export function wardrobeWorking(wardrobe: WardrobeView | undefined): boolean {
       !!wardrobe.figurines?.some((figurine) => figurine.art?.state === "pending" || figurine.cutting))
   );
 }
+
+/**
+ * #2677: the Repaint a base look's card offers, where Your cast offers that look's: with images on, once its portrait
+ * is painted. "retry" after a repaint that failed or stopped (its portrait stays, and the card says it did not finish);
+ * null while it paints (the card says Painting…), before any portrait, without images, and for every other look.
+ */
+export function standardRepaint(
+  look: Pick<LookView, "id" | "url" | "art">,
+  images: boolean,
+): "repaint" | "retry" | null {
+  if (look.id !== BASE_LOOK || !look.url || !images || look.art?.state === "pending") return null;
+  return look.art?.state === "failed" || look.art?.state === "stopped" ? "retry" : "repaint";
+}
+
+/** #2677: the art route's target for someone's base look (S/routes/setup.ts), as Your cast's Repaint sends it. */
+export const standardLookTarget = (owner: WardrobeOwner) =>
+  ({ kind: "look", owner: owner === "me" ? "player" : `li:${owner}` }) as const;

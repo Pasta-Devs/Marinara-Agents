@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the five faces (plan M2b "Expressions"), and the art service the beat writer calls
-// ──────────────────────────────────────────────
+// Otome Hearth: the five faces, and the art service the beat writer calls
 // The kit's createForgeStoryExpressions paints, for each love interest who speaks in a beat, his five faces (SH/faces.ts:
 // tender, flustered, cold, hurt, angry) as edits of his look, in the background and in the image connection's low
 // lane, so places, CGs and taps go first; a new story's (the forge's, #2448) take the high lane, so each love interest's
@@ -8,23 +6,24 @@
 // marked pending before its first paid image and each face is filed as it lands; a failed set, or one a restart left
 // pending, is never repainted until expressions are turned on again after it (images.expressionsSince), and then only
 // its missing faces; turning expressions off parks the set as stopped before the next paid call. Only love interests
-// get faces in R1, so the cast holds no protagonist. Every face carries the world's image rating and an adult tag (S/prompts.ts expressionPrompt).
+// get faces, so the cast holds no protagonist. Every face carries the world's image rating and an adult tag (S/prompts.ts expressionPrompt).
 //
 // The kit builds one paint per unit; its client is made per run here, so each face's prompt reads that run's world
 // (rating, style) right before the call. createOtomeArt is created once per activation: queueExpressions after each
 // beat is served, queueScenePaints for a beat's places and CG once written and prepareSceneCg for a CG still without
 // a record once served (art/cg.ts), dispose on teardown, after which nothing more is paid for. queueStickers (#2044, art/stickers.ts) runs
 // each run's sticker chain from GET /runs/:run.
-// 0.47.1: Repaint expressions is told once its set is scheduled (`started`), so its route answers then and the five
+// Repaint expressions is told once its set is scheduled (`started`), so its route answers then and the five
 // faces paint on in the background; the set is live as `faces:<li>` (S/art/paint.ts startPaint) until it settles, and
 // facesView shows Your cast its replacement painting, stopped by a restart, or failed.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createForgeStoryExpressions, type ForgeStoryExpressions } from "@forge-kit/story-expressions-server.mjs";
+import { isRecord } from "@helper-kit/readers";
 import type { Beat, Paint, Unit, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { FACE_LOOKS, FACES, type Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { OTOME_FORGE_PACKAGE_ID, runDocTarget, stateId, unitId, worldId } from "../ids.js";
-import { OtomeForgeError } from "../http.js";
-import { isRecord, wornLookUrl } from "../schemas/common.js";
+import { OtomeForgeError, liNotFound, conflict } from "../http.js";
+import { wornLookUrl } from "../schemas/common.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeState, readCastUnits, readFriendUnits } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -41,7 +40,8 @@ import {
   type PaintLane,
 } from "./paint.js";
 import { paintBeatPlaces, type PaintOptions } from "./places.js";
-import { type ImagePrompt, LOOK_SIZE, expressionPrompt } from "../prompts.js";
+import { type ImagePrompt, LOOK_SIZE, expressionPrompt, lookMatteHex } from "../prompts.js";
+import { onMatte } from "./on-matte.js";
 import { queueStickers, type StickerQueueOptions } from "./stickers.js";
 
 export type ExpressionPrompts = Partial<Record<Face, ImagePrompt>>;
@@ -52,11 +52,11 @@ export async function expressionPromptsFor(deps: ArtDeps, runId: string, li: str
     deps.store.readDoc(worldId(runId), normalizeWorld),
     deps.store.readDoc(unitId(runId, li), normalizeUnit),
   ]);
-  if (!world || !unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  if (!world || !unit) throw liNotFound();
   if (!world.images.connectionId) throw new OtomeForgeError(503, "Choose an image connection first.", "no-connection");
-  if (!world.images.expressions) throw new OtomeForgeError(409, "Turn expressions on first.", "conflict");
+  if (!world.images.expressions) throw conflict("Turn expressions on first.");
   const base = baseOf(unit);
-  if (!base || !engineArtPath(base)) throw new OtomeForgeError(409, "Paint this look first.", "conflict");
+  if (!base || !engineArtPath(base)) throw conflict("Paint this look first.");
   const style = await worldStyle(imagesOf(deps), world.images);
   return {
     base,
@@ -71,7 +71,7 @@ export type ExpressionBeat = Pick<Beat, "segments" | "choices">;
 
 export interface OtomeArt {
   /**
-   * Explicitly replaces the current look's five faces, preserving its usable set until completion. `started` (0.47.1)
+   * Explicitly replaces the current look's five faces, preserving its usable set until completion. `started`
    * is told once the set is scheduled, before any paid image.
    */
   repaintExpressions(
@@ -116,7 +116,7 @@ export interface OtomeArt {
   queueStickers?(runId: string, options: Omit<StickerQueueOptions, "active">): Promise<void>;
   /** A beat replaced by a rewrite or removed: deletes its CG's gallery image unless the album keeps it. */
   releaseBeatArt(runId: string, beat: Pick<Beat, "cg">): Promise<void>;
-  /** False once torn down: an item's paint (M4, S/art/outfits.ts) still waiting in its lane stops before its paid call. */
+  /** False once torn down: an item's paint (S/art/outfits.ts) still waiting in its lane stops before its paid call. */
   active(): boolean;
   /** Package teardown: queued faces and scene paints stop before their paid call. */
   dispose(): void;
@@ -126,19 +126,23 @@ interface ExpressionRun {
   world: World;
 }
 
-/** The base a love interest's faces are painted on: the look he wears (M4), else his portrait. */
+/** The base a love interest's faces are painted on: the look he wears, else his portrait. */
 const baseOf = (unit: Pick<Unit, "portrait" | "outfits" | "wornOutfit"> | null | undefined) =>
   unit ? wornLookUrl(unit) : "";
 
+/** What he wears in the look at `base`: that outfit's line, else his own (his portrait). */
+const outfitLineOf = (unit: Pick<Unit, "outfits" | "outfitLine">, base: string) =>
+  unit.outfits.find((outfit) => outfit.url === base)?.outfitLine ?? unit.outfitLine;
+
 /**
- * 0.47.1: a Repaint expressions the kit ended before it wrote a replacement set (the base could not be read, the
+ * A Repaint expressions the kit ended before it wrote a replacement set (the base could not be read, the
  * connection or the setting was gone, the look changed), by `${runId}|${li}`, with the look it was asked for. Kept in
  * this process until his next Repaint expressions starts: a restart forgets it, as it forgets the paint itself.
  */
 const unstarted = new Map<string, { base: string; paint: Paint }>();
 
 /**
- * 0.47.1: Repaint expressions for his current look as Your cast shows it: pending while it is live here (from before
+ * Repaint expressions for his current look as Your cast shows it: pending while it is live here (from before
  * the kit writes its replacement set), or was live when `unit` began to be read (`wasLive`), `stopped` once a restart
  * left that set pending or the kit ended it before it started, `stopped` or `failed` with the reason once it did not
  * land, or undefined when none was asked or it landed (the kit's record keeps the replacement only until then).
@@ -205,9 +209,10 @@ export function createOtomeArt(deps: ArtDeps): OtomeArt {
         if (!world) throw new Error("the story was deleted");
         const style = await worldStyle(images, world.images);
         const unit = normalizeUnit(request.unit);
+        const base = String(request.base ?? "");
         const { prompt, negativePrompt } = expressionPrompt({
           unit,
-          base: String(request.base ?? ""),
+          base,
           face: request.expression as Face,
           world,
           style,
@@ -221,7 +226,13 @@ export function createOtomeArt(deps: ArtDeps): OtomeArt {
           width: Number(request.width) || LOOK_SIZE.width,
           height: Number(request.height) || LOOK_SIZE.height,
           debugMode: request.debugMode === true,
-          referenceImages: [String(request.referenceImage)],
+          // #2669: a look the model returned see-through goes to the edit on its matte, so the face keeps a backdrop
+          // its cut-out clears; NovelAI V5's transparency tags (#2654) keep the reference see-through.
+          referenceImages: [
+            style.transparent
+              ? String(request.referenceImage)
+              : onMatte(String(request.referenceImage), lookMatteHex(outfitLineOf(unit, base), unit.identityLine)),
+          ],
         });
         return { ...image };
       },
@@ -291,14 +302,13 @@ export function createOtomeArt(deps: ArtDeps): OtomeArt {
 
   return {
     async repaintExpressions(runId, li, options) {
-      if (disposed) throw new OtomeForgeError(409, "The art service has stopped.", "conflict");
+      if (disposed) throw conflict("The art service has stopped.");
       const preview = await expressionPromptsFor(deps, runId, li);
       if (options.base !== undefined && options.base !== preview.base)
-        throw new OtomeForgeError(409, "The current look changed. Review its expressions again.", "conflict");
+        throw conflict("The current look changed. Review its expressions again.");
       debugMode.set(runId, options.debugMode);
       const pending = expressionsOf(runId).repaint(runId, unitId(runId, li), preview.base, options.prompts);
-      if (!pending)
-        throw new OtomeForgeError(409, "This character's expressions are already being painted.", "conflict");
+      if (!pending) throw conflict("This character's expressions are already being painted.");
       const key = `${runId}|${li}`;
       unstarted.delete(key);
       // A set the kit ended before writing its replacement is kept for facesView before the set stops being live, so

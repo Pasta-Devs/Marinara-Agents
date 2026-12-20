@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's app dialog store, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // The Engine renders the one dialog renderer. A copy of this store in a package was invisible to it, so packages had
 // to render their own; this file is stacked over that module, so `useDialogStore` is `__MARINARA_HOST__.stores.dialog`.
 // Packages open dialogs through lib/app-dialogs.ts, which is the Engine's module too.

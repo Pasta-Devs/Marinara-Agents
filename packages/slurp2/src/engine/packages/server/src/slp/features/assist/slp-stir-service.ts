@@ -1,5 +1,5 @@
 /**
- * Stir (W): plans, plays and the Stir tab, over the one action layer.
+ * Stir: plans, plays and the Stir tab, over the one action layer.
  *
  * - `planSlpStir`: plain words → one model call (the AI budget's "Plans" row) → steps, each checked
  *   against the action schemas and previewed. Nothing runs.
@@ -100,7 +100,7 @@ const slpStirStepRef = (value: unknown): Record<string, string> | undefined => {
 };
 
 /**
- * The pages the other personas run (0.3.11): one persona's Stir never lists, steers or undoes them, and
+ * The pages the other personas run: one persona's Stir never lists, steers or undoes them, and
  * never shows a couple, collab or rivalry one of them is in. Empty without a persona (a Support plan).
  */
 export async function readSlpStirHidden(db: DB, own?: (account: Account) => boolean): Promise<Set<string>> {
@@ -163,7 +163,7 @@ export const SLP_STIR_OFF = "Stir is switched off in Backstage.";
 
 /**
  * Plain words → a previewed plan. One model call; nothing in the world changes. The player's own
- * request never spends the AI budget (0.3.6); a Creator's DM proposal (`world`) is on the "Plans" row.
+ * request never spends the AI budget; a Creator's DM proposal (`world`) is on the "Plans" row.
  */
 export async function planSlpStir(
   db: DB,
@@ -190,7 +190,7 @@ export async function planSlpStir(
     listSlurpBrandCatalog(db),
     readSlurpStirPlays(db),
   ]);
-  // Another persona's pages, and every tie and drama they are in, stay out of this plan (0.3.11).
+  // Another persona's pages, and every tie and drama they are in, stay out of this plan.
   const hidden = new Set(
     own ? accounts.filter((account) => !slurpRunsItself(account) && !own(account)).map((account) => account.id) : [],
   );
@@ -225,7 +225,7 @@ export async function planSlpStir(
     buildSlpStirPlanMessages({
       text: request.text,
       creators: accounts
-        // Another persona's pages are not this persona's to plan with (0.3.11).
+        // Another persona's pages are not this persona's to plan with.
         .filter((account) => !slurpIsCouplePage(account) && (!own || slurpRunsItself(account) || own(account)))
         .map((account) => ({
           id: account.id,
@@ -307,7 +307,7 @@ export async function playSlpStir(
 export async function undoSlpStirPlay(
   db: DB,
   id: string,
-  /** The persona asking: another persona's play is not theirs to take back (0.3.11). */
+  /** The persona asking: another persona's play is not theirs to take back. */
   personaId?: string,
 ): Promise<SlpAssistOutcome<{ play: SlpStirPlay; kept: number }>> {
   const claimed = await mutateSlurpStirPlays<SlurpStoredStirPlay | "gone" | "cant">(db, (plays) => {
@@ -343,7 +343,7 @@ export async function undoSlpStirPlay(
 
 /**
  * Everything the Stir tab shows, in one read. `own` marks the pages this persona runs; another
- * persona's pages, their couples, collabs, rivalries and plays are left out (0.3.11).
+ * persona's pages, their couples, collabs, rivalries and plays are left out.
  */
 export async function readSlpStirView(
   db: DB,
@@ -448,7 +448,7 @@ export async function readSlpStirView(
     dismissed,
   };
   const shownPlays = plays.slice(0, 12);
-  // Step 1 (Stir follows through): the collabs the shown plays started or pushed, finished ones too,
+  // Stir follows through: the collabs the shown plays started or pushed, finished ones too,
   // so a row can say how it went and open the joint post while it exists.
   const playedIds = new Set(
     shownPlays.flatMap((play) =>

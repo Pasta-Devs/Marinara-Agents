@@ -1,11 +1,16 @@
-import type { FastifyRequest, FastifyReply } from "fastify";
 import type { SlpCreatorPostMediaUpload } from "../media/slp-media.js";
+import type { SlpReply, SlpRequest } from "./slp-web-routes.js";
 import { trySlurpWrite } from "../locking/slp-operation-lock.js";
 import { isAllowedImageBuffer, safeFetch } from "../../../utils/security.js";
 import { logger } from "../../../lib/logger.js";
 import { z } from "zod";
 
 const SLP_CREATOR_MEDIA_MAX_BYTES = 20 * 1024 * 1024;
+/**
+ * The body limit for a route that takes a picture upload: the 20 MB picture and room for the form's other fields.
+ * formData() reads the whole body before the picture's own size is known, so this is what bounds the read.
+ */
+export const SLP_MEDIA_UPLOAD_BODY_LIMIT = SLP_CREATOR_MEDIA_MAX_BYTES + 1024 * 1024;
 
 class SlpCreatorMediaRequestError extends Error {
   constructor(
@@ -17,41 +22,39 @@ class SlpCreatorMediaRequestError extends Error {
 }
 
 export async function readCreatorMultipart(
-  req: FastifyRequest,
+  req: SlpRequest,
 ): Promise<{ payload: unknown; media: SlpCreatorPostMediaUpload }> {
   let payload: unknown;
   let media: SlpCreatorPostMediaUpload | null = null;
-  for await (const part of req.parts({
-    limits: { fileSize: SLP_CREATOR_MEDIA_MAX_BYTES, files: 1 },
-  })) {
-    if (part.type === "field") {
-      if (part.fieldname === "payload") {
+  let form: FormData;
+  try {
+    form = await req.web.formData();
+  } catch (error) {
+    // The Engine holds the upload to the route's body limit; past it the read fails with 413.
+    const tooLarge = (error as { statusCode?: number }).statusCode === 413;
+    throw new SlpCreatorMediaRequestError(
+      tooLarge ? "Slurp image is too large." : "Failed to read the uploaded image.",
+      tooLarge ? 413 : 400,
+    );
+  }
+  for (const [name, value] of form) {
+    if (typeof value === "string") {
+      if (name === "payload") {
         try {
-          payload = JSON.parse(String(part.value));
+          payload = JSON.parse(value);
         } catch {
           throw new SlpCreatorMediaRequestError("The image request payload is invalid.", 400);
         }
       }
       continue;
     }
-    if (part.fieldname !== "file" || media) {
-      part.file.resume();
+    if (name !== "file" || media) {
       throw new SlpCreatorMediaRequestError("Upload one image in the file field.", 400);
     }
-    const write = await trySlurpWrite(async () => {
-      try {
-        return await part.toBuffer();
-      } catch (error) {
-        const truncated = (part.file as typeof part.file & { truncated?: boolean }).truncated === true;
-        const tooLarge = truncated || (error as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE";
-        throw new SlpCreatorMediaRequestError(
-          tooLarge ? "Slurp image is too large." : "Failed to read the uploaded image.",
-          tooLarge ? 413 : 400,
-        );
-      }
-    });
+    if (value.size > SLP_CREATOR_MEDIA_MAX_BYTES)
+      throw new SlpCreatorMediaRequestError("Slurp image is too large.", 413);
+    const write = await trySlurpWrite(async () => Buffer.from(await value.arrayBuffer()));
     if (!write.acquired) {
-      part.file.resume();
       throw new SlpCreatorMediaRequestError("Slurp data cleanup is in progress.", 409);
     }
     const buffer = write.value;
@@ -123,7 +126,7 @@ export async function decodeCreatorMediaRequest<
   WithMediaSchema extends z.ZodTypeAny,
   WithoutMediaSchema extends z.ZodTypeAny,
 >(
-  req: FastifyRequest,
+  req: SlpRequest,
   schemas: { withMedia: WithMediaSchema; withoutMedia: WithoutMediaSchema },
 ): Promise<DecodedCreatorMediaRequest<z.output<WithMediaSchema> | z.output<WithoutMediaSchema>>> {
   let payload: unknown = req.body;
@@ -150,12 +153,10 @@ export async function decodeCreatorMediaRequest<
   return parsed.success ? { success: true, data: parsed.data, media } : { success: false, error: parsed.error };
 }
 
-export function sendCreatorMediaError(reply: FastifyReply, error: unknown) {
-  const tooLarge = (error as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE";
-  const statusCode = tooLarge ? 413 : error instanceof SlpCreatorMediaRequestError ? error.statusCode : 500;
+export function sendCreatorMediaError(reply: SlpReply, error: unknown) {
+  const statusCode = error instanceof SlpCreatorMediaRequestError ? error.statusCode : 500;
   if (statusCode === 500) logger.error(error, "[slurp] Image request failed");
-  return reply.code(statusCode).send({
-    error:
-      statusCode === 500 ? "Image request failed." : tooLarge ? "Slurp image is too large." : (error as Error).message,
-  });
+  return reply
+    .code(statusCode)
+    .send({ error: statusCode === 500 ? "Image request failed." : (error as Error).message });
 }

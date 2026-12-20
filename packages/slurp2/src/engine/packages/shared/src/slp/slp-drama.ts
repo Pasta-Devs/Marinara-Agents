@@ -43,7 +43,6 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 const spice = z.number().int().min(0).max(3);
 
 export const SLP_DRAMA_CHANNELS = ["post", "dm", "comment", "notification", "money"] as const;
-export type SlpDramaChannel = (typeof SLP_DRAMA_CHANNELS)[number];
 export const SLP_RELATIONS_TO_PLAYER = ["partner", "ex", "roommate", "friend", "crush"] as const;
 export type SlpRelationToPlayer = (typeof SLP_RELATIONS_TO_PLAYER)[number];
 export const SLP_DRAMA_TIE_KINDS = ["friend", "roommate", "coworker", "ex", "rival", "couple", "collab"] as const;
@@ -161,7 +160,6 @@ export const slpDramaChoiceSchema = z
     timeoutDays: z.number().int().min(1).max(14).default(2),
   })
   .strict();
-export type SlpDramaChoice = z.infer<typeof slpDramaChoiceSchema>;
 
 export const slpDramaStageSchema = z
   .object({
@@ -175,7 +173,6 @@ export const slpDramaStageSchema = z
     outcomes: z.array(slpDramaOutcomeSchema).max(6).default([]),
   })
   .strict();
-export type SlpDramaStage = z.infer<typeof slpDramaStageSchema>;
 
 const common = {
   id: key,
@@ -282,7 +279,6 @@ export const slpDramaSchema = z
   });
 export type SlpDrama = z.infer<typeof slpDramaSchema>;
 
-// ---------------------------------------------------------------------------------------------
 // Settings (Backstage › Drama)
 
 export const SLP_DRAMA_LEVELS = ["calm", "lively", "soap"] as const;

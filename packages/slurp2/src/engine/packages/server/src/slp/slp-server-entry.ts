@@ -1,9 +1,10 @@
+import { setSlpWardrobeRuntime, type SlpWardrobeRuntime } from "./base/host/slp-wardrobe-host.js";
 import { slpDeepDetailsRoutes } from "./features/feed/slp-deep-details-routes.js";
 import { slpCanonAnchorRoutes } from "./features/feed/slp-canon-anchor-routes.js";
 import type { SceneOriginProvider } from "@marinara-engine/shared";
 import { createSlpSceneOriginProvider } from "./features/messages/scenes/slp-roleplay-scene-origin.js";
 import { setSlpScenesAvailable } from "./base/host/slp-scene-host.js";
-import type { FastifyInstance, FastifyPluginAsync, InjectOptions } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { createSlpRouteHost } from "./features/viewer/slp-route-host.js";
 import { createSlpViewerContext } from "./features/viewer/slp-viewer-context.js";
 import { slpMediaRoutes } from "./features/media/slp-media-routes.js";
@@ -57,11 +58,14 @@ import { startSlurpAutopurgeScheduler } from "./features/maintenance/slp-autopur
 import { buildSlurpChatContext, type SlurpChatContextRequest } from "./features/creators/slp-chat-context.js";
 import type { CapabilityIntegrationHost } from "@marinara-engine/shared";
 import { setSlurpGenerationIntegrations } from "./base/host/slp-generation-integrations.js";
+import { adoptSlurpLegacyFolders, setSlpEngineMedia, setSlpPackageFiles } from "./base/host/slp-package-files.js";
+import { createSlpRouter, type SlpRouter } from "./base/host/slp-web-routes.js";
+import type { HostPackageFileApi } from "../lib/host-runtime.js";
 
 const lifecycle = createSlurpActivationLifecycle();
 
 /** Every Slurp HTTP route. Shared handles and mutable route state are created once, here. */
-export async function mountSlpRoutes(app: FastifyInstance) {
+export async function mountSlpRoutes(app: SlpRouter) {
   await loadSlurpWorldClock(app.db);
   const noodle = createSlurpStorage(app.db);
   const population = createSlurpPopulationStorage(app.db);
@@ -72,7 +76,7 @@ export async function mountSlpRoutes(app: FastifyInstance) {
     noodle,
     messages,
     population,
-    ...createSlpViewerContext(app, host, population.countFollowersForCreators),
+    ...createSlpViewerContext(host, population.countFollowersForCreators),
   };
   await slpSettingsRoutes(app, deps);
   await slpAudienceRoutes(app, deps);
@@ -112,21 +116,17 @@ export async function activate({
   package: installed,
 }: {
   app: FastifyInstance;
-  /** The installed package; its manifest's permissions say whether Professor Mari may act (J2). */
+  /** The installed package; its manifest's permissions say whether Professor Mari may act. */
   package?: { manifest?: { permissions?: readonly string[] } };
-  api: {
+  /** Capability API 1.866 to 1.868: Slurp's own folder, the Engine's pictures and routes on standard requests. */
+  api: HostPackageFileApi & {
     registerService<T>(key: string, service: T): () => void | Promise<void>;
     registerPromptContext?(
       contributor: (request: SlurpChatContextRequest) => Promise<string | null>,
     ): () => void | Promise<void>;
-    registerPrivilegedRoutes(
-      routes: FastifyPluginAsync,
-      options: { prefix: string },
-    ): Promise<() => void | Promise<void>>;
-    runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>;
     /** Capability API 1.66 with the `scenes` permission: DM threads become scene origins. */
     registerSceneOrigin?(provider: SceneOriginProvider): () => void | Promise<void>;
-    runtime?: { integrations?: CapabilityIntegrationHost };
+    runtime?: SlpWardrobeRuntime & { integrations?: CapabilityIntegrationHost };
   };
 }) {
   return lifecycle.activate(async (addTeardown) => {
@@ -136,6 +136,14 @@ export async function activate({
         "[slurp2] This Marinara Engine does not provide Capability API 1.31 generation integrations. Update the Engine to 2.4.6 or newer.",
       );
     }
+    const { files, media, registerRoutes } = api;
+    if (!files || !media || !registerRoutes) {
+      throw new Error(
+        "[slurp2] This Marinara Engine does not give packages their own folder, its pictures and routes on standard requests (Capability API 1.868). Update the Engine.",
+      );
+    }
+    setSlpWardrobeRuntime(api.runtime);
+    addTeardown(() => setSlpWardrobeRuntime(undefined));
     setSlurpGenerationIntegrations(integrations);
     addTeardown(() => setSlurpGenerationIntegrations(undefined));
     // Every `slurp2_*` table lives in this bundle alone. The host image knows only the legacy
@@ -153,23 +161,25 @@ export async function activate({
       );
     }
     await registerTables(Object.values(slurpSchema));
+    // Before anything reads a picture or a checkpoint: copy the old folders into Slurp's own folder. A copy that
+    // fails its check throws here, so Slurp does not start without its files, and the old folders stay as they were.
+    await adoptSlurpLegacyFolders(files);
+    setSlpPackageFiles(files);
+    addTeardown(() => setSlpPackageFiles(undefined));
+    setSlpEngineMedia(media);
+    addTeardown(() => setSlpEngineMedia(undefined));
 
     // No legacy migration runs here. Every slurp2 install starts empty, and a legacy Slurp may
     // be installed alongside this one — its rows are not ours to read, move, or rewrite.
-    const noodle = createSlurpStorage(app.db);
-    const population = createSlurpPopulationStorage(app.db);
     const messagesStorage = createSlurpMessagesStorage(app.db);
     await messagesStorage.recoverPendingPayments();
     // Slurp Support has one thread per Creator; older data (and restored backups) kept its lines in
     // persona chats. Idempotent, so it runs on every start.
     await migrateSlurpSupportThreads(app.db);
-    // Capability routes are registered through the host's revocable privileged route slots.
-    // Noodle's existing plugin creates storage adapters while it registers, so expose only the
-    // host database on the otherwise constrained collector.
-    const routes: FastifyPluginAsync = async (router) => {
-      await mountSlpRoutes(Object.assign(router, { db: app.db, noodle }) as FastifyInstance);
-    };
-    addTeardown(await api.registerPrivilegedRoutes(routes, { prefix: "/api/slurp2" }));
+    // Routes on standard requests and responses (Capability API 1.868), through the host's revocable route slots.
+    const router = createSlpRouter(app.db);
+    await mountSlpRoutes(router);
+    addTeardown(await registerRoutes(router.routes, { prefix: "/api/slurp2" }));
     addTeardown(
       api.registerService("slurp2:backup", {
         pause: async <T>(run: () => Promise<T>) => run(),
@@ -202,7 +212,9 @@ export async function activate({
     addTeardown(() => firstPostQueue.stop());
     startSlpAutoPostScheduler(app, addTeardown);
     startCreatorFanActivityScheduler(app, addTeardown);
-    startSlpRefreshScheduler(app, addTeardown, api.runInternalRoute);
+    const refresh = router.routes.find((route) => route.method === "POST" && route.path === "/refresh");
+    if (!refresh) throw new Error("Slurp's refresh route is missing");
+    startSlpRefreshScheduler(app, addTeardown, refresh.handler);
     startSlurpMessageScheduler(app, addTeardown);
     startSlurpPaymentRecoveryScheduler(app, addTeardown);
     startSlurpFollowUpScheduler(app, addTeardown);

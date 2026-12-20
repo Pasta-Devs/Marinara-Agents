@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Quick Connection Switcher — inline dropdown
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Link, Dices, Check } from "lucide-react";

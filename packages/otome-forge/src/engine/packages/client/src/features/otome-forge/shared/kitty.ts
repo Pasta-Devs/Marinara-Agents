@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Kitty Cards' rules, numbers and wire shapes, shared by both bundles (0.35.0)
-// ──────────────────────────────────────────────
+// Otome Hearth: Kitty Cards' rules, numbers and wire shapes, shared by both bundles
 // Our version of Love and Deep Space's Kitty Cards: the Normal mode and his cheat, played on a date with one love
 // interest. Pure TypeScript, and nothing in a game calls a model: the client plays it (C/screens/dates/KittyCards.tsx)
 // with his pre-written lines, and the server pays it (S/minigames/kitty.ts), trusting the result within the day's caps.
@@ -237,7 +235,7 @@ export function partnerMove(game: KittyGame, seed: number): KittyMove {
   return { kind: "play", card: pick.card, cup: pick.cup };
 }
 
-// ── His cheat ──
+// His cheat
 
 /** The two filled cups whose kittens swapped gain him the most over her, or null when no swap gains him anything. */
 export function nudgeSwap(game: Pick<KittyGame, "cups">): [number, number] | null {
@@ -344,7 +342,7 @@ export function takeBack(game: KittyGame): KittyGame {
   };
 }
 
-// ── The finish ──
+// The finish
 
 export type KittyResult = "win" | "lose" | "draw";
 
@@ -391,7 +389,7 @@ export interface KittyFinishResult {
   starlight: number;
 }
 
-// ── Their painted kittens ──
+// Their painted kittens
 
 /** Whose painted kitten: the protagonist's, or a love interest's. */
 export type KittenOwner = "player" | LiId;
@@ -400,7 +398,7 @@ export type KittenOwner = "player" | LiId;
  * One painted kitten as GET /runs/:run/play shows it (S/art/kittens.ts), with images on only. `url`: the kitten once it
  * is painted and cut out (the painted picture when its cut-out failed). Until then `art` is its paint as the client
  * should see it: `waiting-consent` (Paint our kittens), `pending` (painting, or being cut out), `failed` or `stopped`
- * (Try again); neither while it waits for its turn to be claimed. 0.36.0: while the Album's Repaint paints one again,
+ * (Try again); neither while it waits for its turn to be claimed. While the Album's Repaint paints one again,
  * `url` stays the picture it paints over and `art` is `pending` until the new one is cut out. The Album lists those with
  * a `url` (AlbumView.kittens).
  */

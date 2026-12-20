@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: Kitty Cards' pre-made cards (0.35.0): each card's kitten art and its breed
-// ──────────────────────────────────────────────
+// Otome Hearth: Kitty Cards' pre-made cards: each card's kitten art and its breed
 // Each of the 20 cards is a transparent WebP kitten of its own breed, shipped in the package
 // (packages/otome-forge/kitty/<card>.webp) and served by the Engine as a package asset (scripts/build-feature-packages.mjs
 // `contributions.assets.paths`). The breed is the card's accessible name; a card a painted kitten takes

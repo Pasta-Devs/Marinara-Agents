@@ -1,34 +1,36 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what P15 (line pack) and P16 (message of the day) send back, and its checks (plan M3 "Home server")
-// ──────────────────────────────────────────────
-// The prompts are in S/prompts.ts. Here: the reply shapes, and the two checks the repair turn names (S/home/lines.ts,
-// S/home/note.ts, and the care note's S/care/care-note.ts): English wording about the protagonist's absence, and a
-// question mark in any script.
+// Otome Hearth: what P15 (line pack) and P16 (message of the day) send back, and its checks
+// The prompts are in S/prompts.ts. Here: the reply shapes, and the check the repair turn names (S/home/lines.ts,
+// S/home/note.ts, and the care note's S/care/care-note.ts): a question mark in any script.
 import { z, type ZodType } from "zod";
-import type { KittyLines } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type {
+  CookLines,
+  KittyLines,
+  PinballLines,
+} from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { NOTE_TEXT_MAX, type TimeOfDay } from "../../../../../client/src/features/otome-forge/shared/home.js";
-
-/**
- * English wording that speaks about the protagonist's absence: a reply that uses it gets the repair turn. The prompt
- * rule covers every language; this catches the common English slips.
- */
-const ABSENCE =
-  /\b(?:where (?:have|were) you|welcome back|you(?:['’]re| are) back|(?:you )?came back|been (?:a while|ages|so long|too long|forever)|long time no|(?:have )?missed you|you(?:['’]ve| have) been (?:gone|away)|finally (?:here|back)|left me waiting)\b/i;
-
-export function mentionsAbsence(text: string): boolean {
-  return ABSENCE.test(text);
-}
 
 /** A question mark in any script P15 and P16 may write: neither the note nor a line asks one. */
 export const QUESTION_MARK = /[?？¿؟]/u;
 
-// ── P15's reply: the line pack (the prompt: S/prompts.ts linePackMessages) ──
+// P15's reply: the line pack (the prompt: S/prompts.ts linePackMessages)
 
 const line = z.string().max(400);
 const lines = z.array(line).max(16);
 const times = z.object({ morning: lines, day: lines, night: lines });
 const claw = z.object({ cheer: lines, cheat: lines, win: lines, miss: lines, plush: lines });
 const kitty = z.object({ start: lines, good: lines, cheat: lines, caught: lines, win: lines, lose: lines });
+const pinball = z.object({
+  start: lines,
+  turn: lines,
+  cheer: lines,
+  good: lines,
+  proud: lines,
+  oops: lines,
+  win: lines,
+  lose: lines,
+  draw: lines,
+});
+const cook = z.object({ start: lines, hit: lines, miss: lines, burnt: lines, fine: lines, delicious: lines });
 
 type Times = Record<TimeOfDay, string[]>;
 
@@ -44,8 +46,12 @@ export interface LinePackReply {
   cold: string[];
   comfort?: string[] | null;
   claw?: { cheer: string[]; cheat: string[]; win: string[]; miss: string[]; plush: string[] } | null;
-  /** 0.35.0: Kitty Cards' lines, written with the claw lines. */
+  /** Kitty Cards' lines, written with the claw lines. */
   kitty?: KittyLines | null;
+  /** Pinball's lines, written with the claw lines. */
+  pinball?: PinballLines | null;
+  /** #2722: Cook together's lines, written with the claw lines. */
+  cook?: CookLines | null;
 }
 
 export const LinePackReplySchema: ZodType<LinePackReply> = z.object({
@@ -56,16 +62,27 @@ export const LinePackReplySchema: ZodType<LinePackReply> = z.object({
   comfort: lines.nullable().optional(),
   claw: claw.nullable().optional(),
   kitty: kitty.nullable().optional(),
+  pinball: pinball.nullable().optional(),
+  cook: cook.nullable().optional(),
 });
 
-/** 0.35.0: the Kitty Cards lines alone, for a fixed pack written before them (S/home/lines.ts writeKittyLines). */
-export interface KittyLinesReply {
-  kitty: KittyLines;
+/**
+ * One game's lines alone, for a fixed pack written before them (S/home/lines.ts writeGameLines): Kitty Cards',
+ * Pinball's or Cook together's (#2722). The job asks for one; the others are absent.
+ */
+export interface GameLinesReply {
+  kitty?: KittyLines;
+  pinball?: PinballLines;
+  cook?: CookLines;
 }
 
-export const KittyLinesReplySchema: ZodType<KittyLinesReply> = z.object({ kitty });
+export const GameLinesReplySchema: ZodType<GameLinesReply> = z.object({
+  kitty: kitty.optional(),
+  pinball: pinball.optional(),
+  cook: cook.optional(),
+});
 
-// ── P16's reply: the message of the day (the prompt: S/prompts.ts noteMessages) ──
+// P16's reply: the message of the day (the prompt: S/prompts.ts noteMessages)
 
 export interface NoteReply {
   text: string;

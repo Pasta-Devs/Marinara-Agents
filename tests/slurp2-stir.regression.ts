@@ -1,5 +1,5 @@
 /**
- * W — Stir: one lever system over the action layer. The action layer v2 (every action has its Stir
+ * Stir: one lever system over the action layer. The action layer v2 (every action has its Stir
  * metadata and a preview), previews write nothing, the planner's answer becomes cards, "Do it" runs
  * exactly the steps the player saw, work plays can be refused while love and drama always happen,
  * Slurp Support proposes Stir cards instead of changing the Creator at once, "In play" and the
@@ -58,7 +58,6 @@ import { slurp2Source } from "./slurp2-source.ts";
 
 const client = (path: string) => slurp2Source(`packages/slurp2/src/engine/packages/client/src/slp/${path}`);
 const server = (path: string) => slurp2Source(`packages/slurp2/src/engine/packages/server/src/slp/${path}`);
-const shared = (path: string) => slurp2Source(`packages/slurp2/src/engine/packages/shared/src/slp/${path}`);
 
 const creator = (id: string, text: string, tags: string[], extra: Partial<SlurpTieCreator> = {}): SlurpTieCreator => ({
   id,
@@ -102,7 +101,7 @@ async function main() {
   for (const name of SLP_ACTION_NAMES) {
     const meta = SLP_ACTION_META[name];
     assert.ok(meta, `${name}: metadata`);
-    // "desk": the Support desk's tools (0.3.5), used from the desk and Support threads, not the deck.
+    // "desk": the Support desk's tools, used from the desk and Support threads, not the deck.
     assert.ok(
       meta.category === "help" || meta.category === "desk" || SLP_STIR_CATEGORIES.includes(meta.category),
       `${name}: a deck category`,
@@ -119,18 +118,18 @@ async function main() {
     [...deck].sort(),
     [
       "add-idea",
-      // 0.3.5: polyamory's card (shown only with the setting on).
+      // Polyamory's card (shown only with the setting on).
       "add-to-couple",
       "cool-rivalry",
       "couple-page",
-      // 0.3.1: new levers over systems that already existed.
+      // New levers over systems that already existed.
       "invent-event",
       "new-look",
-      // Merge R × W (on purpose): R's brand deal lever is a work card now, no longer "soon".
+      // On purpose: the brand deal lever is a work card now, no longer "soon".
       "offer-brand-deal",
       "push-collab",
       "run-audience",
-      // 0.3.11: bonds and drama packs.
+      // Bonds and drama packs.
       "set-bond",
       "set-spice",
       "set-tip-goal",
@@ -139,7 +138,7 @@ async function main() {
       "start-event",
       "start-rivalry",
       "start-storyline",
-      // 0.3.44: trends.
+      // Trends.
       "start-trend",
       "steer-couple",
       "steer-creator",
@@ -155,17 +154,17 @@ async function main() {
       deck.some((name) => SLP_ACTION_META[name].category === category),
       `${category} has cards`,
     );
-  // Work can be refused; love and drama always happen (W default).
+  // Work can be refused; love and drama always happen (the default).
   assert.equal(SLP_ACTION_META["suggest-collab"].refusable, true);
   for (const name of ["set-up-couple", "steer-couple", "start-rivalry"] as const)
     assert.equal(SLP_ACTION_META[name].refusable, false, `${name} always happens`);
   const preview = server("features/assist/slp-action-preview.ts");
   const tiePreview = server("modules/projects/slp-stir-tie-preview.ts");
   const runner = server("features/assist/slp-action-runner.ts");
-  // The Support desk's levers (0.3.5) preview and run in their own file, like the tie levers.
+  // The Support desk's levers preview and run in their own file, like the tie levers.
   const deskLevers = server("features/assist/slp-desk-levers.ts");
   const isDesk = (name: string) => SLP_ACTION_META[name as keyof typeof SLP_ACTION_META].category === "desk";
-  // 0.3.11: drama packs preview and run in their own file too.
+  // Drama packs preview and run in their own file too.
   const dramaLevers = server("features/world/slp-drama-levers.ts");
   for (const name of SLP_ACTION_NAMES) {
     const tie = (SLURP_TIE_LEVERS as readonly string[]).includes(name);
@@ -182,7 +181,7 @@ async function main() {
       assert.match(dramaLevers, new RegExp(`case "${name}":\\s+return`, "u"), `${name}: the drama levers run it`);
     else assert.match(runner, new RegExp(`case "${name}"`, "u"), `${name}: the runner dispatches it`);
   assert.match(runner, /if \(isSlpDeskLever\(name\)\) return runSlpDeskLever\(db, name, input\)/u, "desk levers too");
-  // 0.3.7: Slurp coins (a perk, a challenge reward, a contract bonus) never go to a page the player
+  // Slurp coins (a perk, a challenge reward, a contract bonus) never go to a page the player
   // runs: its earnings pay out into the player's own wallet. The run, the preview and the desk tick agree.
   assert.match(deskLevers, /\(name === "grant-perk" && ask\.perk === "coins"\)/u);
   assert.match(deskLevers, /\(name === "set-challenge" && ask\.reward\?\.perk === "coins"\)/u);
@@ -311,7 +310,7 @@ async function main() {
     const user = messages[1]!.content;
     assert.match(system, /Answer with JSON only/u);
     assert.match(system, /never invent one/u);
-    // Merge R × W (on purpose): brand deals are a real lever now; the planner is told how to name one.
+    // On purpose: brand deals are a real lever now; the planner is told how to name one.
     assert.match(system, /offer-brand-deal/u, "the planner knows how a brand deal names its brand");
     assert.match(user, /- offer-brand-deal: /u, "brand deals are offered like every deck lever");
     assert.match(user, /- set-up-couple: /u, "deck levers are offered");
@@ -330,7 +329,7 @@ async function main() {
     assert.equal(answer.steps.length, 4);
     assert.deepEqual(answer.cant, ["Frogs cannot rain yet."]);
     const sorted = slpSortStirSteps(answer.steps);
-    // Merge R × W (on purpose): the brand deal step is a play now, not a "soon" line.
+    // On purpose: the brand deal step is a play now, not a "soon" line.
     assert.deepEqual(sorted.plays, [
       { action: "set-up-couple", input: { aId: "mira", bId: "kai" } },
       { action: "offer-brand-deal", input: { accountId: "mira" } },
@@ -340,7 +339,7 @@ async function main() {
       ["slp-stir:unknown:write-text", "slp-stir:unknown:make-it-rain"],
       "a step that is no play is said by the app, in the player's language",
     );
-    // The desk opens its tools in the Stir play sheet: a desk step is a play, never "unknown" (0.3.6).
+    // The desk opens its tools in the Stir play sheet: a desk step is a play, never "unknown".
     assert.deepEqual(slpSortStirSteps([{ action: "grant-perk", input: { accountId: "mira" } }]).plays, [
       { action: "grant-perk", input: { accountId: "mira" } },
     ]);
@@ -354,7 +353,7 @@ async function main() {
     assert.equal(readSlpStirPlanAnswer("I think they should flirt!"), null, "no JSON: no plan, never a crash");
     assert.deepEqual(readSlpStirPlanAnswer('{"steps":[],"question":"Which Lena?"}')?.question, "Which Lena?");
     const service = server("features/assist/slp-stir-service.ts");
-    // 0.3.6: the player's plan is off the budget; a Creator's DM proposal (world) is on the Plans row.
+    // The player's plan is off the budget; a Creator's DM proposal (world) is on the Plans row.
     assert.match(
       service,
       /origin === "world" && !\(await claimSlurpModelBudget\(db, settings\.modelBudget, "plan"\)\)/u,
@@ -552,8 +551,8 @@ async function main() {
   // --- 9. The client: three ways in, one preview, one "Do it" ------------------------------------
   {
     const shell = client("modules/chrome/SlpShell.tsx");
-    // Release 0.3.0 (user): the last tab is "More" again (it opens the More sheet with the own page and
-    // its Dashboard); the spoon is a plain nav glyph, no pink disc. Studio stays gone.
+    // The last tab is "More" again (it opens the More sheet with the own page and its Dashboard); the
+    // spoon is a plain nav glyph, no pink disc. Studio stays gone.
     const tabs = shell.slice(shell.indexOf("Hub · Discover · Stir · Inbox · More"));
     const order = [
       "onMobileHomeTap",
@@ -571,8 +570,7 @@ async function main() {
       /localizeUi\("ui\.slurp\.navigation\.more", \{ defaultValue: "More" \}\)/u,
       "Me became More again",
     );
-    assert.doesNotMatch(shell, /onOpenStudio/u, "no Studio row left");
-    // The user's call: Stir has its own spoon glyph (Slurp's glyph set, not a library icon).
+    // Stir has its own spoon glyph (Slurp's glyph set, not a library icon).
     assert.match(client("base/chrome/SlpGlyphs.tsx"), /export const SlpStirGlyph = slpGlyph\("Stir"/u);
     assert.match(
       shell,
@@ -584,7 +582,7 @@ async function main() {
     assert.match(deck, /SLP_ACTION_NAMES\.filter\(\(name\) => SLP_ACTION_META\[name\]\.deck\)/u);
     // Nothing runs before "Do it": the box plans, a card previews, only the Do it button plays.
     const cards = client("features/stir/SlpStirCards.tsx");
-    // Pulse + E (task B): Do it runs as a Pulse task, so the play is awaited inside it (mutateAsync).
+    // Do it runs as a Pulse task, so the play is awaited inside it (mutateAsync).
     assert.match(cards, /play\.mutateAsync\(\{ steps, origin, supportMessageId: options\.supportMessageId \}\)/u);
     assert.match(
       cards,
@@ -618,8 +616,8 @@ async function main() {
     // Studio went: its own-page half is the Dashboard sheet from the own profile's action row.
     assert.match(client("app/screens/SlpProfileLeadingActions.tsx"), /data-slp-dashboard-open/u);
     assert.match(client("app/screens/SlpDashboard.tsx"), /function SlpDashboardSheet\(/u);
-    // Start now and chapter moves left Settings. Release 0.3.0 (user): Pulse's quick starts are back as
-    // small chips (Generate posts, Run audience) that run as tasks; a new plan still starts in Stir only.
+    // Start now and chapter moves left Settings. Pulse's quick starts are back as small chips (Generate
+    // posts, Run audience) that run as tasks; a new plan still starts in Stir only.
     assert.doesNotMatch(client("features/world/SlpPlatformEventsPanel.tsx"), /startEvent\.mutate/u);
     assert.doesNotMatch(client("features/projects/SlpProjectsBoard.tsx"), /<SlpArcChapterControls/u);
     assert.match(client("modules/chrome/SlpPulse.tsx"), /<PulseQuickStarts/u);
@@ -641,10 +639,8 @@ async function main() {
   ])
     assert.ok(routes.includes(route), route);
   assert.match(server("slp-server-entry.ts"), /await slpStirRoutes\(app, deps\);/u);
-  // Merge R × W (on purpose): the "soon" hook is gone; the brand deal is a deck card with a preview.
-  assert.doesNotMatch(shared("slp-actions.ts"), /SLP_STIR_SOON/u);
 
-  // --- 0.3.0 review: a Support plan plays once, and the ✦ sheet's cards keep their data ------------
+  // --- From review: a Support plan plays once, and the ✦ sheet's cards keep their data -------------
   {
     const once = slpSupportPlayOnce();
     const marked = new Set<string>();

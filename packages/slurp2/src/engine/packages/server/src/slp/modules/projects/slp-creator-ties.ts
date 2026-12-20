@@ -17,7 +17,7 @@
  *   post is written in that Creator's voice and shows on both pages.
  * - **Money.** A collab post's income is split 50/50 unless the two agreed otherwise in-story (a DM
  *   between the two pages can set `hostShare`).
- * - **Work, not life (U).** A collab is announced before it drops, tagged both ways and brings fans
+ * - **Work, not life.** A collab is announced before it drops, tagged both ways and brings fans
  *   across (`slp-collab-work.ts`). A couple may also make a real collab; it is still work.
  * - **The player steers.** Push a request through, block a pair for good, suggest a pairing, or cool
  *   a rivalry down. Blocked pairs are never asked again until unblocked.
@@ -44,7 +44,7 @@ const PLAYER_ANSWER_DAYS = 4;
 export const SLURP_TIE_PLAN_STALE_DAYS = 5;
 const MAX_OPEN_COLLABS = 3;
 const MAX_ACTIVE_RIVALRIES = 2;
-// Pace (slice I, user: ties ≈ 4 % of posts, was 1.5 %): a pair rests a week between collabs, and
+// Pace (ties ≈ 4 % of posts, was 1.5 %): a pair rests a week between collabs, and
 // a rivalry pair ten days; the world looks for a collab / a rivalry in about half / a quarter of its windows.
 const COLLAB_REST_DAYS = 7;
 const RIVAL_REST_DAYS = 10;
@@ -67,11 +67,11 @@ export type SlurpTieCreator = {
   cardPartners?: readonly string[];
   /** For bonds (`slp-creator-bonds.ts`): everyone the card names, with how they relate (canon anchors). */
   cardPeople?: readonly { name: string; relation: string }[];
-  /** Creators this one is family with by an active family bond (R3): never an automatic couple. */
+  /** Creators this one is family with by an active family bond: never an automatic couple. */
   kin?: readonly string[];
-  /** Polyamory (0.3.5): their steering's relationship style, else poly words on their card. */
+  /** Polyamory: their steering's relationship style, else poly words on their card. */
   poly?: boolean;
-  /** The player's romance setting for them (0.3.17): never, or only with some Creators. */
+  /** The player's romance setting for them: never, or only with some Creators. */
   romance?: SlpCreatorRomance;
 };
 
@@ -95,14 +95,14 @@ export type SlurpCollab = {
   postId: string | null;
   postedAt: string | null;
   decline: SlurpCollabDecline | null;
-  /** The partner posted their own side of it (slice I: both pages post about a collab, like real people). */
+  /** The partner posted their own side of it (both pages post about a collab, like real people). */
   echoed?: boolean;
-  /** The host announced it (U: a collab is announced, then drops); the joint post waits for `dropAt`. */
+  /** The host announced it (a collab is announced, then drops); the joint post waits for `dropAt`. */
   announcedAt?: string | null;
   dropAt?: string | null;
-  /** Planned in their DMs as a spicy shoot together (U): the joint post is that shoot. */
+  /** Planned in their DMs as a spicy shoot together: the joint post is that shoot. */
   shoot?: boolean;
-  /** Fans who came across once it was up: to the host, to the partner (U). */
+  /** Fans who came across once it was up: to the host, to the partner. */
   crossover?: { host: number; partner: number };
 };
 
@@ -135,7 +135,7 @@ export const SLURP_NO_TIES: SlurpCreatorTies = { collabs: [], rivalries: [], blo
 
 export const slurpPairKey = (a: string, b: string) => [a, b].sort().join("|");
 
-// ─── Fit ────────────────────────────────────────────────────────────────────────────────────────
+// Fit
 
 /** A card that rules collabs out: "never shares the spotlight", "does not do collabs". */
 const COLLAB_TOPIC =
@@ -199,7 +199,7 @@ export function slurpRivalryFits(from: SlurpTieCreator, to: SlurpTieCreator): bo
   return niche.tags.length + niche.interests.length > 0;
 }
 
-// ─── Money ──────────────────────────────────────────────────────────────────────────────────────
+// Money
 
 /** What a collab post earns, split: the partner gets their share rounded down, the host the rest. */
 export function slurpCollabIncomeParts(amount: number, hostShare: number): { host: number; partner: number } {
@@ -208,7 +208,7 @@ export function slurpCollabIncomeParts(amount: number, hostShare: number): { hos
   return { host: whole - partner, partner };
 }
 
-// ─── Storage shape ──────────────────────────────────────────────────────────────────────────────
+// Storage shape
 
 const COLLAB_STATUSES: readonly SlurpCollabStatus[] = ["asked", "agreed", "planned", "posted", "declined", "blocked"];
 const DECLINES: readonly SlurpCollabDecline[] = ["busy", "offBrand", "noCollabs", "noAnswer", "player"];
@@ -242,7 +242,7 @@ export function readSlurpCreatorTies(raw: unknown): SlurpCreatorTies {
         postedAt: date(item.postedAt),
         decline: DECLINES.includes(item.decline as SlurpCollabDecline) ? (item.decline as SlurpCollabDecline) : null,
         ...(item.echoed === true ? { echoed: true } : {}),
-        // U: collabs agreed before announcements existed have neither and announce first.
+        // Collabs agreed before announcements existed have neither and announce first.
         ...(date(item.announcedAt) ? { announcedAt: date(item.announcedAt), dropAt: date(item.dropAt) } : {}),
         ...(item.shoot === true ? { shoot: true } : {}),
         ...(() => {
@@ -325,7 +325,7 @@ function trim(ties: SlurpCreatorTies): SlurpCreatorTies {
   };
 }
 
-// ─── The world clock ────────────────────────────────────────────────────────────────────────────
+// The world clock
 
 const RIVAL_CAUSES = [
   "posted the same idea a day after you did",
@@ -542,7 +542,7 @@ function newCollab(
   };
 }
 
-// ─── The player's steering ──────────────────────────────────────────────────────────────────────
+// The player's steering
 
 export type SlurpTieError = "notFound" | "notOpen" | "sameCreator" | "noHost" | "busy";
 
@@ -677,7 +677,7 @@ export function slurpCoolRivalry(ties: SlurpCreatorTies, id: string, at: Date): 
 }
 
 /**
- * The player starts a rivalry (Stir, W): drama always happens, the cards only colour it (a Creator
+ * The player starts a rivalry (Stir): drama always happens, the cards only colour it (a Creator
  * with no fire in them keeps it petty). The one who starts it must be a Creator Slurp posts for, so
  * someone writes the shade; a pair already at it is refused.
  */
@@ -729,7 +729,7 @@ function update(ties: SlurpCreatorTies, id: string, patch: Partial<SlurpCollab>)
   return { ...ties, collabs: ties.collabs.map((collab) => (collab.id === id ? { ...collab, ...patch } : collab)) };
 }
 
-// ─── Posts ──────────────────────────────────────────────────────────────────────────────────────
+// Posts
 
 /** The host's next ordinary slot took the collab. */
 export function slurpPlanCollab(ties: SlurpCreatorTies, id: string, at: Date): SlurpCreatorTies {
@@ -762,7 +762,7 @@ export function slurpPostIncomeParts(
   amount: number,
 ): { creatorId: string; amount: number }[] {
   const stamp = readSlurpTieStamp(post.metadata);
-  // The joint collab post splits. A couple keeps separate incomes (U, user: collab = work, couple =
+  // The joint collab post splits. A couple keeps separate incomes (collab = work, couple =
   // life): new couple posts are never joint; an old joint couple post (before U) keeps its split, so
   // nothing changes for posts already up. A shared page pays that page, whose earnings go half to each
   // (`slurpCouplePageSplit`). The partner's own side (`echo`) and the announcement are one page's.

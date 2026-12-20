@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { slurpViewerImageOnCooldown } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-messaging.js";
 
-// Redesign step 6.5: player-set cooldowns (picture wait in chat, a Creator's time away, Creator
-// replies per day) and the step 6 follow-ups (one-tap cancel + Undo on profile and Discover, the
-// persona's name on the Wallet card, a calm refill clock time).
+// Player-set cooldowns (picture wait in chat, a Creator's time away, Creator replies per day)
+// and the Wallet follow-ups (one-tap cancel + Undo on profile and Discover, the persona's name
+// on the Wallet card, a calm refill clock time).
 const engine = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages");
 const client = (path: string) => readFileSync(join(engine, "client/src/slp", path), "utf8");
 const server = (path: string) => readFileSync(join(engine, "server/src/slp", path), "utf8");
@@ -28,7 +28,7 @@ assert.equal(slurpViewerImageOnCooldown([], 180, now), false);
 const mediaRoutes = server("features/messages/slp-messages-media-routes.ts");
 assert.match(
   mediaRoutes,
-  // Step 7: the helper now returns when the wait ends, so the 429 can say "Draw again at 4:30 PM".
+  // The helper now returns when the wait ends, so the 429 can say "Draw again at 4:30 PM".
   /messagesViewerImageCooldownMinutes;\s+const readyAt =\s+cooldownMinutes > 0\s*\? slurpViewerImageReadyAt\(await messages\.listMessages\(thread\.id(?:, [\d_]+)?\), cooldownMinutes\)\s*: null;[\s\S]*?if \(readyAt\) return reply\.code\(429\)/u,
   "the route reads the setting and answers 429 only through the helper",
 );
@@ -110,7 +110,7 @@ for (const lang of ["en", "de", "ko", "pl"]) {
     assert.ok(strings[key]?.trim(), `${lang}: ${key}`);
 }
 
-// ── Step 6 follow-ups ──
+// ── Wallet follow-ups ──
 // 1. Profile and Discover cancel in one tap with the same Undo toast as the Wallet.
 const toastHelper = client("modules/chrome/slp-subscription-toast.ts");
 assert.match(toastHelper, /action: \{\s+label: localizeUi\("ui\.slurp\.wallet\.undo"/u);
@@ -124,7 +124,7 @@ for (const [name, source] of [
   assert.match(source, /showSlpSubscriptionCancelledToast\(\{/u, `${name}: Undo toast`);
   assert.match(
     source,
-    // Step 7: Discover names its resume (it also backs the card's Resume button).
+    // Discover names its resume (it also backs the card's Resume button).
     /onUndo: (?:\(\) =>\s+Promise\.resolve\(onToggleSubscription\([^)]+, false\)\)|resume \})/u,
     `${name}: Undo resumes`,
   );

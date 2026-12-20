@@ -24,6 +24,7 @@ export function SlpMessageDeepDetails({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const label = (key: string, defaultValue: string) => t(key, { defaultValue });
   const query = useQuery({
     queryKey: [...messageKeys.root(), "deep-details", messageId, personaId],
     queryFn: () =>
@@ -78,19 +79,36 @@ export function SlpMessageDeepDetails({
                 />
               </div>
 
-              <Section title="Why this reply" step={1}>
+              <Section title={label("ui.slurp.deepDetails.section.whyThisReply", "Why this reply")} step={1}>
                 <Rows
                   rows={[
-                    ["Relationship", `${chat.rapport.tier} (${chat.rapport.score})`],
-                    ["Subscribed", chat.subscribed ? "yes" : "no"],
-                    ["Message request", chat.request ? "yes" : null],
-                    ["Direction", chat.direction],
-                    ["Stance", chat.stance ? `${chat.stance.warmth} · ${chat.stance.latitude}` : null],
-                    ["Pictures", chat.stance ? chat.stance.imageMode : null],
-                    ["Posture", chat.relationship?.posture ?? null],
-                    ["Heat", chat.relationship?.adultLevel ?? null],
-                    ["Feeling", chat.creator?.emotion ?? null],
-                    ["Intent", chat.creator?.intent ?? null],
+                    [
+                      label("ui.slurp.deepDetails.row.relationship", "Relationship"),
+                      `${chat.rapport.tier} (${chat.rapport.score})`,
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.subscribed", "Subscribed"),
+                      chat.subscribed
+                        ? label("ui.slurp.deepDetails.value.yes", "yes")
+                        : label("ui.slurp.deepDetails.value.no", "no"),
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.messageRequest", "Message request"),
+                      chat.request ? label("ui.slurp.deepDetails.value.yes", "yes") : null,
+                    ],
+                    [label("ui.slurp.deepDetails.row.direction", "Direction"), chat.direction],
+                    [
+                      label("ui.slurp.deepDetails.row.stance", "Stance"),
+                      chat.stance ? `${chat.stance.warmth} · ${chat.stance.latitude}` : null,
+                    ],
+                    [
+                      label("ui.slurp.deepDetails.row.pictures", "Pictures"),
+                      chat.stance ? chat.stance.imageMode : null,
+                    ],
+                    [label("ui.slurp.deepDetails.row.posture", "Posture"), chat.relationship?.posture ?? null],
+                    [label("ui.slurp.deepDetails.row.heat", "Heat"), chat.relationship?.adultLevel ?? null],
+                    [label("ui.slurp.deepDetails.row.feeling", "Feeling"), chat.creator?.emotion ?? null],
+                    [label("ui.slurp.deepDetails.row.intent", "Intent"), chat.creator?.intent ?? null],
                   ]}
                 />
                 {chat.stance && chat.stance.evidence.length > 0 && (
@@ -105,34 +123,44 @@ export function SlpMessageDeepDetails({
                 )}
               </Section>
 
-              <Section title="Memories" step={2}>
+              <Section title={label("ui.slurp.deepDetails.section.memories", "Memories")} step={2}>
                 {chat.memories.length > 0 ? (
                   <Rows rows={chat.memories.map((memory, index) => [`${index + 1} · ${memory.tier}`, memory.text])} />
                 ) : (
-                  <p className="text-xs text-[var(--muted-foreground)]">None yet when this reply was written.</p>
+                  <p className="text-xs text-[var(--muted-foreground)]">
+                    {label("ui.slurp.deepDetails.noMemories", "None yet when this reply was written.")}
+                  </p>
                 )}
               </Section>
 
               {chat.lore && (
-                <Section title="Lore" step={3}>
+                <Section title={label("ui.slurp.deepDetails.section.lore", "Lore")} step={3}>
                   {!chat.lore.enabled ? (
                     <p className="text-xs text-[var(--muted-foreground)]">
-                      Lorebook context is off in Settings, so no lorebook was read.
+                      {label(
+                        "ui.slurp.deepDetails.loreOff",
+                        "Lorebook context is off in Settings, so no lorebook was read.",
+                      )}
                     </p>
                   ) : chat.lore.included.length + chat.lore.skipped.length === 0 ? (
                     <p className="text-xs text-[var(--muted-foreground)]">
-                      No entry matched. Entries need the Slurp generation trigger, and a book bound to this Creator's
-                      character or persona, or a global one.
+                      {label(
+                        "ui.slurp.deepDetails.loreNoMatch",
+                        "No entry matched. Entries need the Slurp generation trigger, and a book bound to this Creator's character or persona, or a global one.",
+                      )}
                     </p>
                   ) : (
                     <Rows
                       rows={[
                         ...chat.lore.included.map((entry, index): [string, string] => [
-                          `${index + 1} · used`,
+                          t("ui.slurp.deepDetails.loreUsed", { defaultValue: "{{number}} · used", number: index + 1 }),
                           entry.book ? `${entry.name} · ${entry.book}` : entry.name,
                         ]),
                         ...chat.lore.skipped.map((entry, index): [string, string] => [
-                          `${index + 1} · no room`,
+                          t("ui.slurp.deepDetails.loreNoRoom", {
+                            defaultValue: "{{number}} · no room",
+                            number: index + 1,
+                          }),
                           entry.book ? `${entry.name} · ${entry.book}` : entry.name,
                         ]),
                       ]}
@@ -141,26 +169,35 @@ export function SlpMessageDeepDetails({
                 </Section>
               )}
 
-              <Section title="Writing model" step={chat.lore ? 4 : 3}>
+              <Section
+                title={label("ui.slurp.deepDetails.section.writingModel", "Writing model")}
+                step={chat.lore ? 4 : 3}
+              >
                 <Rows
                   rows={[
-                    ["Provider", details.model.provider],
-                    ["Model", details.model.model],
-                    ["Connection", details.model.connectionName ?? null],
-                    ["Temperature", details.model.temperature?.toString() ?? null],
-                    ["Top P", details.model.topP?.toString() ?? null],
-                    ["Max tokens", details.model.maxTokens?.toString() ?? null],
+                    [label("ui.slurp.deepDetails.row.provider", "Provider"), details.model.provider],
+                    [label("ui.slurp.deepDetails.row.model", "Model"), details.model.model],
+                    [label("ui.slurp.deepDetails.row.connection", "Connection"), details.model.connectionName ?? null],
+                    [
+                      label("ui.slurp.deepDetails.row.temperature", "Temperature"),
+                      details.model.temperature?.toString() ?? null,
+                    ],
+                    [label("ui.slurp.deepDetails.row.topP", "Top P"), details.model.topP?.toString() ?? null],
+                    [
+                      label("ui.slurp.deepDetails.row.maxTokens", "Max tokens"),
+                      details.model.maxTokens?.toString() ?? null,
+                    ],
                   ]}
                 />
               </Section>
 
               <Section
-                title="Writing prompt"
+                title={label("ui.slurp.deepDetails.section.writingPrompt", "Writing prompt")}
                 step={chat.lore ? 5 : 4}
                 action={
                   <CopyButton
                     value={details.messages.map((m) => `# ${m.role}\n${m.content}`).join("\n\n")}
-                    label="Copy prompt"
+                    label={label("ui.slurp.deepDetails.copyPrompt", "Copy prompt")}
                   />
                 }
               >
@@ -171,8 +208,8 @@ export function SlpMessageDeepDetails({
                 </div>
               </Section>
 
-              <Section title="The answer" step={chat.lore ? 6 : 5}>
-                <Block label="Raw response" text={details.rawResponse} />
+              <Section title={label("ui.slurp.deepDetails.section.theAnswer", "The answer")} step={chat.lore ? 6 : 5}>
+                <Block label={label("ui.slurp.deepDetails.rawResponse", "Raw response")} text={details.rawResponse} />
               </Section>
             </>
           )}

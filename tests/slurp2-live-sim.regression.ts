@@ -1,5 +1,5 @@
 /**
- * Live shows v3, slice 1: the code-only simulation that runs a show while nobody watches.
+ * Live shows v3: the code-only simulation that runs a show while nobody watches.
  * It must be seeded (same show, same story), keep to the Creator's spice level, and book money exactly.
  */
 import assert from "node:assert/strict";
@@ -32,6 +32,7 @@ import {
 } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-live-picture.ts";
 import { slpLiveApplyPrivate } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-live-private.ts";
 import { slpExtensionFromLegacy } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-extensions.ts";
+import { slurp2Source } from "./slurp2-source";
 
 // The menu follows the spice level: no strip items for a clean Creator, all of them for an explicit one.
 const clean = slpLiveMenuFor("none").map((item) => item.id);
@@ -420,5 +421,13 @@ assert.equal(
   normalizeSlpLiveSettings({ goals: { c1: [{ target: 5, text: " Dance " }] } }).goals.c1?.[0]?.text,
   "Dance",
 );
+
+// A live picture is written as soon as it is drawn, before the show saves the entry that names it: a failed write is a
+// failed picture, never a saved entry with no file. The branches that keep no entry remove the file again.
+const livePicture = slurp2Source(
+  "packages/slurp2/src/engine/packages/server/src/slp/features/live/slp-live-picture.ts",
+);
+assert.match(livePicture, /await staged\.promote\(\);\s*return \{ mediaPath, compensate:/u);
+assert.doesNotMatch(livePicture, /path\.promote\(\)/u, "nothing writes the picture after its entry is saved");
 
 console.log("slurp2 live sim: ok");

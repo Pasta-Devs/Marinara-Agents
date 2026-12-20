@@ -22,7 +22,6 @@ import {
   type SlpDramaBeat,
   type SlpDramaLevel,
   type SlpDramaOutcome,
-  type SlpDramaRole,
   type SlpRelationToPlayer,
 } from "../../../../../../shared/src/slp/slp-drama.js";
 import {
@@ -60,7 +59,7 @@ export type SlpDramaCreator = {
   tags: readonly string[];
   joinedAt: string;
   followers: number;
-  /** The player's romance setting (0.3.17). */
+  /** The player's romance setting. */
   romance?: { off: boolean; only: string[] };
   /** What is true for them now (story state and ties), for `requires`, `lacks` and `when`. */
   storyTags?: readonly string[];
@@ -151,7 +150,7 @@ export type SlpDramaState = {
   startWindow: number | null;
   /** The player asked Stir to start this drama now: the next tick tries it first, past the level's cap. */
   requested?: string | null;
-  /** Who the player picked for the requested drama's first role (0.3.11), when they picked one. */
+  /** Who the player picked for the requested drama's first role, when they picked one. */
   requestedLead?: string | null;
 };
 export const SLP_EMPTY_DRAMA_STATE: SlpDramaState = {
@@ -242,7 +241,7 @@ export const slpDramaStopOutcomes = (storyline: SlpStoryline, stage: string): Sl
   const tag = storyline.stages.find((entry) => entry.key === stage)?.condition?.tag;
   return tag ? [{ kind: "remove-creator-fact", tag }] : [];
 };
-// ─── Jobs ───────────────────────────────────────────────────────────────────────────────────────
+// Jobs
 
 function job(
   beat: SlpDramaBeat,
@@ -287,7 +286,7 @@ function job(
   };
 }
 
-// ─── One tick ───────────────────────────────────────────────────────────────────────────────────
+// One tick
 
 export function slpAdvanceDrama(
   state: SlpDramaState,
@@ -705,7 +704,7 @@ export function slpAdvanceDrama(
   };
 }
 
-// ─── The player's answer, and the planner's pick ────────────────────────────────────────────────
+// The player's answer, and the planner's pick
 
 /** The player answered a choice: the next tick moves on with it. Unknown or settled: unchanged. */
 export function slpAnswerDramaChoice(

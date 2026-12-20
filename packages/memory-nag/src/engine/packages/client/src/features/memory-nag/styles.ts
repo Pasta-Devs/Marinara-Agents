@@ -105,6 +105,55 @@ export const MEMORY_NAG_STYLES = `
   font-size: 0.75rem;
 }
 
+.mn-picker-trigger {
+  appearance: none;
+  display: flex;
+  min-height: 2.25rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.5rem;
+  text-align: left;
+  font-size: 0.6875rem;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .mn-picker-trigger {
+    min-height: 2.75rem;
+  }
+}
+
+.mn-picker-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.mn-picker-trigger:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.mn-picker-value {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mn-picker-hint {
+  color: var(--muted-foreground);
+  font-size: 0.625rem;
+}
+
+.mn-picker-chevron {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
 .mn-number-input {
   height: 2.25rem;
   min-height: 2.25rem;
@@ -192,10 +241,6 @@ export const MEMORY_NAG_STYLES = `
   box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.2);
 }
 
-.mn-prompt-modal {
-  width: min(64rem, calc(100vw - 2rem));
-}
-
 .mn-expanded-prompt {
   min-height: min(70vh, 42rem);
   resize: vertical;
@@ -203,10 +248,6 @@ export const MEMORY_NAG_STYLES = `
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.75rem;
   line-height: 1.55;
-}
-
-.mn-macro-modal {
-  width: min(30rem, calc(100vw - 2rem));
 }
 
 .mn-macro-list {
@@ -222,12 +263,6 @@ export const MEMORY_NAG_STYLES = `
   padding: 0.45rem 0.55rem;
   color: var(--foreground);
   font-size: 0.7rem;
-}
-
-.mn-icon-button {
-  height: 1.75rem;
-  width: 1.75rem;
-  padding: 0;
 }
 
 .mn-muted {
@@ -252,72 +287,6 @@ export const MEMORY_NAG_STYLES = `
 
 .mn-actions-end {
   justify-content: flex-end;
-}
-
-.mn-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
-}
-
-.mn-overlay::before {
-  position: absolute;
-  inset: 0;
-  background: rgb(0 0 0 / 55%);
-  backdrop-filter: blur(2px);
-  content: "";
-}
-
-.mn-modal {
-  position: relative;
-  display: flex;
-  width: min(48rem, 100%);
-  max-height: min(85dvh, 52rem);
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--marinara-chat-chrome-panel-border);
-  border-radius: 0.75rem;
-  background: var(--marinara-chat-chrome-panel-bg);
-  color: var(--marinara-chat-chrome-panel-text);
-  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 40%);
-  backdrop-filter: blur(12px);
-}
-
-.mn-progress-modal {
-  width: min(30rem, 100%);
-}
-
-.mn-modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-bottom: 1px solid var(--marinara-chat-chrome-panel-divider);
-  padding: 0.625rem 0.75rem;
-  color: var(--marinara-chat-chrome-panel-title);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1rem;
-}
-
-.mn-modal-title {
-  min-width: 0;
-  color: var(--marinara-chat-chrome-panel-title);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1rem;
-}
-
-.mn-modal-body {
-  min-height: 0;
-  overflow: auto;
-  padding: 1rem 1.25rem;
-  scrollbar-color: var(--marinara-chat-chrome-panel-scrollbar) transparent;
-  scrollbar-width: thin;
 }
 
 .mn-modal-close {
@@ -777,23 +746,6 @@ export const MEMORY_NAG_STYLES = `
 @media (max-width: 640px) {
   .mn-grid {
     grid-template-columns: 1fr;
-  }
-
-  .mn-overlay {
-    align-items: stretch;
-    padding: 0;
-  }
-
-  .mn-modal {
-    width: 100%;
-    height: 100%;
-    max-height: none;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .mn-modal-body {
-    padding: 0.75rem;
   }
 
   .mn-popover {

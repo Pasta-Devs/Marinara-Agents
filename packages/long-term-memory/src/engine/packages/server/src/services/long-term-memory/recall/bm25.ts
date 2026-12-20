@@ -128,7 +128,7 @@ export function searchLtmBm25(
   } = {},
 ) {
   if (index.chunkCount === 0) return [];
-  // Issue #1438 (CodeRabbit): name aliases are not counted in document length, so an
+  // Issue #1438: name aliases are not counted in document length, so an
   // index whose chunks hold only bare one-syllable names has postings at zero average
   // length. Normalize against 1 there; every other index keeps its own average.
   const avgDocLength = index.avgDocLength || 1;
@@ -164,7 +164,7 @@ export function searchLtmBm25(
   const referenceEntries = presentEntries.sort((left, right) => right.idf - left.idf).slice(0, 8);
   const referenceScore = referenceEntries.reduce((total, { idf }) => total + idf, 0);
 
-  // Issue #1264 (CodeRabbit): summing every present term let a chunk that only shares
+  // Issue #1264: summing every present term let a chunk that only shares
   // common words reach the reference. Each chunk instead keeps its 16 strongest term
   // contributions, so a memory matching a ninth-ranked term still scores.
   const contributions = new Map<string, number[]>();

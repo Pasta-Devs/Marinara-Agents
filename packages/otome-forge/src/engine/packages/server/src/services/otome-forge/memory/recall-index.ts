@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: long-term recall (0.19.0), each earlier chapter's original summary found again by meaning
-// ──────────────────────────────────────────────
+// Otome Hearth: long-term recall, each earlier chapter's original summary found again by meaning
 // The timeline (S/memory/timeline.ts) condenses everything before the newest main chapter's entry into one head, again
 // and again, so on a long story its opening is condensed three or four times over. Each chapter's original summary is
 // still saved (the kit's detail record, savedStory's `summaries`). This indexes those summaries by meaning, so a
@@ -9,8 +7,8 @@
 // - The index, `${R}:recall` (kind "recall", one per story), holds every timeline chapter's summary (a storyline chapter,
 //   his side, a Character Story; never a date, which is never in the timeline) as vectors: the summary cut into pieces
 //   of about RECALL_CHUNK_WORDS words (the built-in MiniLM reads about 256 tokens), each a base64 Float32Array, with a
-//   fingerprint of the summary's text, so a rewritten summary is indexed again. The pieces only choose: a prompt
-//   recalls a chapter's whole summary, and a chapter scores its best piece's similarity. The index is no memory source
+//   fingerprint of the summary's text, so a rewritten summary is indexed again. A prompt can carry the best matched piece when
+//   the whole summary would not fit. Marked public facts have separate vectors. The index is no memory source
 //   and no prompt reads it.
 // - Its model is the story's Memory recall embeddings (Settings → Connections, `connections.embeddings`): the Engine's
 //   built-in local MiniLM by default (runtime.embeddingsFor(null)), or the embedding source of one of the player's
@@ -24,11 +22,20 @@
 // - Status: indexing while a job waits or runs; failed, with its error (no embedding model, or an embed call that threw
 //   or gave no vectors), which waits for Retry (foreground admission, as the memory's own Retry) or the next memory
 //   upkeep, never for a story being opened; otherwise ready, with how many of the summaries are indexed.
-// - Choosing (`choose`, a chapter's plan): the query's pieces are embedded and averaged, each candidate scores its best
-//   piece, and the best RECALL_MAX at RECALL_MIN_SIMILARITY or more are chosen. No index, an index of another model, or
-//   no vectors chooses none, and the prompt is as it would be without this. Debug mode logs each candidate's score.
+// - Choosing (`choose`, a chapter's plan, and #2615 P17 and the group chat's by their newest messages): the query's
+//   pieces are embedded and averaged, each candidate scores its best piece, and the best at RECALL_MIN_SIMILARITY or
+//   more are chosen, each with its score, closest first: RECALL_MAX of them, or (`max`, every candidate) as many as the
+//   caller fits in its room (#2615: earlier chapters, and P17's and the group chat's
+//   small memories, have no count of their own, only the tenth of the memory size recalled by meaning, SH/memory.ts
+//   memoryBudget's `recall`). No index, an index of another model, or no vectors chooses none, and the prompt is as it
+//   would be without this. Debug mode logs each candidate's score.
+// - #2676 (memory by place, tied to recall by meaning and within its room): a choice may
+//   give a candidate a bonus (`boost`), added to its similarity before the floor and the order, which debug mode logs
+//   with the score. A plan gives PLACE_RECALL_BONUS to an earlier chapter set at one of its chapter's planned places
+//   (S/story/canon.ts recallText `places`); what it chose still goes only as far as recall's room holds.
 // - #2430, the small memories: every `chat` memory source (a Messages conversation, the group chat's too, a Snapshot, a
-//   Read Him set, a Claw round, a Tarot reading, a Kitty Cards game; S/memory/sources.ts) is indexed beside the chapter
+//   Read Him set, a Claw round, a Tarot reading, a Kitty Cards game, and #2572 a letter left at her home and a Cook
+//   together round; S/memory/sources.ts) is indexed beside the chapter
 //   summaries, by its text as written (P18 and the games already write it as a short memory), in the same map under its
 //   own source key, so it is fingerprinted, rebuilt and let go of the same way: one whose source is gone is dropped by
 //   the next job. The recall pool (S/memory/memory.ts) chooses among the ones its prompt may know, so the index decides
@@ -37,26 +44,45 @@
 // A deleted story keeps no index: it is a run document (RUN_DOC_KINDS), and a job's write for a story gone is refused or
 // removed again.
 import { createHash } from "node:crypto";
-import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
+import { forgeRecallQuery, type ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import type { CapabilityEmbeddingHost, CapabilityRuntimeHost } from "@marinara-engine/shared";
+import { isRecord } from "@helper-kit/readers";
 import type { RecallIndexStatus } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { BackgroundQueue } from "../background-queue.js";
-import { isItemStoryKey, memoryId, recallId, runDocTarget, worldId } from "../ids.js";
-import { isRecord } from "../schemas/common.js";
+import { memoryId, recallId, runDocTarget, worldId } from "../ids.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
-import { savedStory } from "./timeline.js";
+import { publicEvents } from "./public.js";
+import { inTimeline, savedStory } from "./timeline.js";
 
 /** The words in a piece the index embeds: the built-in MiniLM reads about 256 tokens, some 190 words. */
 export const RECALL_CHUNK_WORDS = 180;
-/** The most earlier chapters one chapter recalls in detail (the maintainer's). */
+/**
+ * The most a choice returns by default: #2430's small memories a scene or a plan chooses by
+ * meaning, in the pool's own room. #2615: earlier chapters, and P17's and the group chat's small memories, take as many
+ * as fit the tenth of the memory size recalled by meaning instead (RECALLED_MAX).
+ */
 export const RECALL_MAX = 3;
+/**
+ * #2615: the most earlier chapters a chapter saves (`recalled`, S/schemas/story.ts). No fixed count: the
+ * room decides (a tenth of the memory size, at most 3,000 tokens), and a chapter in detail takes at least 7 tokens for
+ * its heading alone ("# Chapter 1 in detail: ", a title and a summary), so no list that fits the room is longer than
+ * about 430. A choice of earlier chapters asks for every candidate close enough (`max`), never this.
+ */
+export const RECALLED_MAX = 500;
 /**
  * The least similarity (cosine, best piece) a chapter needs to be recalled. Measured on the built-in MiniLM over a
  * harbour story's summaries: a chapter about what the query is about scored 0.50–0.69, the same story's other chapters
  * 0.25–0.45 (they share its names and places), and a query about nothing in it at most 0.38.
  */
 export const RECALL_MIN_SIMILARITY = 0.45;
+/**
+ * #2676: what an earlier chapter set at one of the chapter's planned places adds to its similarity (see the header).
+ * By the measures above, it lifts a chapter of the same story at the same place (0.35–0.45) past RECALL_MIN_SIMILARITY,
+ * and puts an on-topic chapter at that place ahead of an equally on-topic one elsewhere. A chapter at another place
+ * gets nothing, so it never brings one in that meaning alone would not.
+ */
+export const PLACE_RECALL_BONUS = 0.1;
 /**
  * #2430: how far above the mean similarity of the small memories offered one must score to be recalled. Measured on the
  * built-in MiniLM over 37 short memories of one couple: a message or scene about what a memory is about put it 0.09–0.40
@@ -65,6 +91,47 @@ export const RECALL_MIN_SIMILARITY = 0.45;
  * couple gave unrelated memories up to 0.58, a short message gave the right one as little as 0.15.
  */
 export const MEMORY_RECALL_MARGIN = 0.15;
+/**
+ * #2430: the longest a prompt waits for its query's vectors before it goes on without what they would choose, as the
+ * kit's own recall never holds a generation up for more than 1.5 s (forgeQueryVectors).
+ */
+export const MEMORY_QUERY_MS = 1500;
+
+/**
+ * #2430, #2615: a prompt's wait for its query's vectors, MEMORY_QUERY_MS from when it asks, shared by everything it
+ * chooses by meaning: P17 and the group chat choose their earlier chapters and their small memories under one, so a
+ * reply never waits twice. `signal` aborts once it passes (or `signal` given does); `by` races a choice against it,
+ * since the built-in model loads and embeds without heeding the signal (as the kit's forgeQueryVectors races it). A
+ * plan's choice of earlier chapters waits under one too (S/story/canon.ts recallText), so a slow embedder never holds
+ * the plan up. Timed by setTimeout, unref'd as AbortSignal.timeout's timer is, so a test's mocked clock runs it.
+ */
+export interface QueryDeadline {
+  signal: AbortSignal;
+  /** What `choosing` chose by the deadline; none once it passed. */
+  by<T>(choosing: Promise<T[]>): Promise<T[]>;
+}
+
+export function queryDeadline(signal?: AbortSignal): QueryDeadline {
+  const timeout = new AbortController();
+  const passed = new Promise<[]>((resolve) => {
+    const timer = setTimeout(() => {
+      timeout.abort(new DOMException("The recall query's vectors took too long.", "TimeoutError"));
+      resolve([]);
+    }, MEMORY_QUERY_MS);
+    timer.unref?.();
+  });
+  return {
+    signal: signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal,
+    by: (choosing) => Promise.race([choosing, passed]),
+  };
+}
+
+/** #2430, #2615: what a recall query (the kit's) is about, as one text to embed: its plan and cues, else its window. */
+export function recallQueryText(query: unknown): string {
+  const { cues, plan, window } = forgeRecallQuery(query);
+  return [...new Set([plan, ...cues])].filter(Boolean).join("\n") || window;
+}
+
 /** The Engine's caps on one embed call (capability-embedding.service.ts). */
 export const EMBED_TEXTS_MAX = 128;
 export const EMBED_CHARACTERS_MAX = 200_000;
@@ -133,7 +200,21 @@ const dot = (a: Float32Array, b: Float32Array) => {
 
 /** A chapter's similarity to the query: its best piece's (see the header); -1 when no piece is of the query's model. */
 export function chapterScore(query: Float32Array, pieces: readonly Float32Array[]): number {
-  return Math.max(-1, ...pieces.filter((piece) => piece.length === query.length).map((piece) => dot(query, piece)));
+  return bestPiece(query, pieces).score;
+}
+
+function bestPiece(query: Float32Array, pieces: readonly Float32Array[]) {
+  let score = -1;
+  let index = 0;
+  for (const [at, piece] of pieces.entries()) {
+    if (piece.length !== query.length) continue;
+    const similarity = dot(query, piece);
+    if (similarity > score) {
+      score = similarity;
+      index = at;
+    }
+  }
+  return { score, ...(pieces.length > 1 ? { piece: index } : {}) };
 }
 
 /** `pieces` cut into embed calls of at most EMBED_TEXTS_MAX texts and EMBED_CHARACTERS_MAX characters, in order. */
@@ -192,19 +273,12 @@ export function normalizeRecallIndex(data: unknown): RecallIndexDoc {
   };
 }
 
-/** Whether a source key (JSON [kind, id]) is a timeline chapter's: a storyline chapter or his side, or a Character Story. */
-function inTimeline(key: string): boolean {
-  try {
-    const [kind, id] = JSON.parse(key) as unknown[];
-    return kind === "chapter" || (kind === "character-story" && typeof id === "string" && isItemStoryKey(id));
-  } catch {
-    return false;
-  }
-}
-
 /** The summaries the index holds (see the header), by source key, from the saved memory document's data. */
 export const indexedSummaries = (memory: unknown) =>
   new Map([...savedStory(memory).summaries].filter(([key]) => inTimeline(key)));
+
+/** Public lines share a chapter's indexing status, with a separate vector and fingerprint. */
+export const publicKey = (key: string) => "public:" + key;
 
 /** #2430: a small memory's source key, and its text as the index holds it and the recall pool sends it. */
 export const memoryKey = (id: string) => JSON.stringify(["chat", id]);
@@ -233,7 +307,7 @@ export async function embeddingHost(
 }
 
 /** The texts' unit vectors, or null when the call gave none for any of them (or vectors of different sizes). */
-async function embedAll(
+export async function embedAll(
   host: CapabilityEmbeddingHost,
   texts: string[],
   inputType: "query" | "document",
@@ -282,6 +356,11 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
       readSources?.(runId) ?? [],
     ]);
     const texts = new Map<string, string>(summaries ?? []);
+    // Score public events separately. A private disclosure in the same chapter must not trigger a recall.
+    for (const [key, text] of summaries ?? []) {
+      const events = publicEvents(text);
+      if (events) texts.set(publicKey(key), events);
+    }
     for (const source of sources) {
       if (source.kind === "chat" && memoryText(source)) texts.set(memoryKey(source.id), memoryText(source));
     }
@@ -383,7 +462,14 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
       const { world, summaries, index } = await read(runId);
       const connectionId = world?.connections.embeddings ?? null;
       const entries = index && index.connectionId === connectionId ? index.chapters : {};
-      const indexed = [...summaries].filter(([key, text]) => entries[key]?.fingerprint === fingerprintOf(text)).length;
+      const records = [...summaries].filter(([key]) => !key.startsWith("public:"));
+      const indexed = records.filter(([key, text]) => {
+        const events = summaries.get(publicKey(key));
+        return (
+          entries[key]?.fingerprint === fingerprintOf(text) &&
+          (!events || entries[publicKey(key)]?.fingerprint === fingerprintOf(events))
+        );
+      }).length;
       const key = jobKey(runId);
       const failure = index?.failure;
       // A failure whose upkeep only waits for background admission stays the failure, with its Retry (as memory's).
@@ -392,16 +478,18 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
       return {
         phase,
         indexed,
-        total: summaries.size,
+        total: records.length,
         ...(phase === "failed" && failure ? { message: failure } : {}),
         choosable: !!embeddingsForOf(runtime),
       };
     },
 
     /**
-     * The candidates to recall for `query` (see the header), best first; [] without an index of the story's model or
-     * vectors for the query. With `margin` (#2430's small memories), each needs that much above the mean score of the
-     * candidates indexed, instead of RECALL_MIN_SIMILARITY. Never throws: a prompt goes on without them.
+     * The candidates to recall for `query` (see the header), best first, each with its `score`; [] without an index of
+     * the story's model or vectors for the query. With `margin` (#2430's small memories), each needs that much above the
+     * mean score of the candidates indexed, instead of RECALL_MIN_SIMILARITY. At most `max` (RECALL_MAX when none is
+     * given). #2676: `boost` adds to a candidate's score before both (see the header). Never throws: a prompt goes on
+     * without them.
      */
     async choose<T extends RecallCandidate>(
       runId: string,
@@ -412,6 +500,8 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         debugMode = false,
         label,
         margin,
+        max = RECALL_MAX,
+        boost,
       }: {
         query: string;
         candidates: readonly T[];
@@ -419,8 +509,10 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         debugMode?: boolean;
         label: string;
         margin?: number;
+        max?: number;
+        boost?: (candidate: T) => number;
       },
-    ): Promise<T[]> {
+    ): Promise<Array<T & { score?: number; piece?: number }>> {
       const pieces = recallChunks(query).slice(0, EMBED_TEXTS_MAX);
       if (!candidates.length || !pieces.length) return [];
       try {
@@ -442,34 +534,40 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         const sum = vectors?.reduce((total, vector) => total.map((value, at) => value + vector[at]!));
         const mean = sum && unitVector(Array.from(sum));
         if (!mean) return [];
-        const scored = indexed.map(({ candidate, entry }) => ({
-          candidate,
-          score: chapterScore(mean, entry.vectors.map(unpackVector)),
-        }));
+        const scored = indexed.map(({ candidate, entry }) => {
+          const bonus = boost?.(candidate) ?? 0;
+          const match = bestPiece(mean, entry.vectors.map(unpackVector));
+          return { candidate, bonus, ...match, score: match.score + bonus };
+        });
         scored.sort((a, b) => b.score - a.score);
         const least =
           margin === undefined
             ? RECALL_MIN_SIMILARITY
             : scored.reduce((total, { score }) => total + score, 0) / scored.length + margin;
-        const chosen = scored.filter(({ score }) => score >= least).slice(0, RECALL_MAX);
+        const chosen = scored.filter(({ score }) => score >= least).slice(0, max);
         const debug = debugMode || runtime.isDebugAgentsEnabled();
         if (debug || runtime.logger.isLevelEnabled?.("debug") !== false) {
           runtime.logger.debugOverride(
             debug,
             "[debug/otome-forge/%s] Recalled by meaning (at most %d, similarity at least %s): %s",
             label,
-            RECALL_MAX,
+            max,
             Math.round(least * 1000) / 1000,
             JSON.stringify(
-              scored.map(({ candidate, score }) => ({
+              scored.map(({ candidate, bonus, score }) => ({
                 title: candidate.title,
                 score: Math.round(score * 1000) / 1000,
+                ...(bonus ? { bonus } : {}),
                 recalled: chosen.some((entry) => entry.candidate === candidate),
               })),
             ),
           );
         }
-        return chosen.map(({ candidate }) => candidate);
+        return chosen.map(({ candidate, score, piece }) => ({
+          ...candidate,
+          score,
+          ...(piece === undefined ? {} : { piece }),
+        }));
       } catch (error) {
         runtime.logger.warn("[otome-forge] Recall: %s", messageOf(error));
         return [];

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: the toys (0.34.0), through the Engine's one Intiface Central connection
-// ──────────────────────────────────────────────
+// Otome Hearth: the toys, through the Engine's one Intiface Central connection
 // api.runtime.integrations.haptics (Capability API 1.341, the `network` permission): status, connect and one command at
 // a time. The Engine plays a pattern once, so the loop is Otome's: every CYCLE_MS it sends each cue again to the toys it
 // is for, each command lasting about one cycle, so the toys go quiet within a cycle of the loop ending.
@@ -10,7 +8,7 @@
 //   names. A stop cue stops the toy it names, or every toy.
 // - The client keeps the loop alive (keep, every few seconds) while its line or message is on screen; without it the
 //   loop ends after LEASE_MS, so a closed tab or a lost connection never leaves a toy running.
-// The maintainer's rules (2026-11-15): no cap on strength anywhere (the cue's 0–1 goes to the Engine as written), every
+// The rules: no cap on strength anywhere (the cue's 0–1 goes to the Engine as written), every
 // pattern loops, and Stop always works (stop() ends the loop and stops every toy, whatever started it).
 // ponytail: one loop per Engine, the last story to play wins, and the Engine's other users of Intiface (a chat's Haptic
 // agent, a call) replace each other's commands on a toy. The upgrade path is an Engine-side owner per device.

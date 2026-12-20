@@ -1,4 +1,4 @@
-// Otome Forge M4: items, the Wardrobe and the Album (S/items/*, S/art/outfits.ts, S/routes/{items,wardrobe,album}.ts).
+// Otome Hearth: items, the Wardrobe and the Album (S/items/*, S/art/outfits.ts, S/routes/{items,wardrobe,album}.ts).
 // Items are written straight into the store as Wish's banners write them (SH/wish.ts Item) and owned through the state;
 // paints run against the art fixture's image client, which counts paid calls, and model replies are scripted.
 import assert from "node:assert/strict";
@@ -6,6 +6,10 @@ import test from "node:test";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import type { PortraitRequest } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
+import {
+  SHOW_GAP_MS,
+  playShowReactions,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
 import {
   datePlacePaintable,
   type Item,
@@ -46,8 +50,10 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
+import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { artWorld, engineDeletes, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
+import { AGE_WORDS } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, MIR, SOL, at, beatReply, json } from "./fixtures/otome-forge-story.ts";
 
 const item = (id: string, changes: Partial<Item>): Item => ({
@@ -324,6 +330,48 @@ test("a Memory's first open paints its CG once and writes its Character Story on
   assert.equal(t.paid.length, 1, "a later open paints nothing");
 });
 
+test("first opening a marked Memory repairs an omitted scene once and accepts a quoted Veil without repair", async () => {
+  const { id } = ITEMS.memory;
+  const veil = "intimacy in the lamp room";
+  const corrected = storyPlan();
+  corrected.nodes[1] = { kind: "beat", guide: "Kai and Ines spend the night together.", cast: [KAI], sex: true };
+  for (const limited of [false, true]) {
+    const t = await itemsWorld(limited ? "r-veil-aaaaaa" : "r-repair-aaaaaa", {
+      heat: "explicit",
+      images: { connectionId: null },
+      replies: limited
+        ? [json(storyPlan({ limited: veil }))]
+        : [json(storyPlan({ limited: "Ines likes tea." })), json(corrected)],
+    });
+    await t.store.updateDoc(runDocTarget("item", itemId(t.runId, id)), normalizeItem, (memory) => ({
+      ...memory,
+      premise: "Kai and Ines spend their first night together in the lamp room.",
+      sex: true,
+    }));
+    if (!limited) {
+      await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+        ...player,
+        about: "Ines likes tea.",
+        bible: undefined,
+      }));
+    } else {
+      await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+        ...world,
+        content: { ...world.content, custom: [{ text: veil, level: "veil" }] },
+      }));
+    }
+    const opened = await t.open(id);
+    assert.equal(opened.status, 200, JSON.stringify(opened.body));
+    const chapter = await t.store.readDoc(chapterId(t.runId, itemStoryKey(id)), normalizeChapter);
+    assert.ok(chapter);
+    const marked = chapter.nodes.filter((node) => node.intimate).map((node) => node.i);
+    assert.deepEqual(marked, limited ? [] : [1]);
+    assert.equal(t.calls.length, limited ? 1 : 2);
+    assert.equal((await t.open(id)).status, 200);
+    assert.equal(t.calls.length, limited ? 1 : 2, "reopening the saved plan makes no calls");
+  }
+});
+
 test("an existing owned Snapshot paints its saved vignette once without rewriting its text, history or private memory", async () => {
   const t = await itemsWorld("r-snaplegacy-aaaaaa");
   const original = await t.stored(ITEMS.snapshot.id);
@@ -338,7 +386,7 @@ test("an existing owned Snapshot paints its saved vignette once without rewritin
   assert.equal(t.paid[0]!.method, "generateBannerArt");
   assert.ok(t.paid[0]!.request.prompt.includes(original.text!), "the legacy vignette remains the scene context");
   // Only its love interest and protagonist, and only who has a picture to send: this world's love interest has no
-  // card, portrait or look, so only her persona goes (2026-11-03), as its avatar: she has no outfit picture (0.36.5).
+  // card, portrait or look, so only her persona goes, as its avatar: she has no outfit picture.
   assert.deepEqual(
     t.paid[0]!.request.units,
     [{ kind: "character", personaId: "persona-ines", avatarOnly: true, who: "Ines" }],
@@ -393,7 +441,7 @@ test("#2303: a 4★ date's first open paints its place once, with nobody in it, 
   // The 5★'s picture is its banner's art (S/wish/banners.ts), so its own open pays for nothing.
   assert.equal((await t.open(date5.id)).status, 200);
   assert.equal(t.paid.length, 1);
-  // The client offers Paint it on the same terms the server paints: a 4★ with a named place, never a 5★ (Dottore).
+  // The client offers Paint it on the same terms the server paints: a 4★ with a named place, never a 5★.
   assert.deepEqual(
     [
       datePlacePaintable(date4),
@@ -449,7 +497,7 @@ test("new Snapshot artwork uses its English brief and only the reward's own char
   assert.ok(request.negativePrompt.includes(negative), "reviewed Snapshot negatives are not shortened either");
   assert.ok(!request.prompt.includes("SNAP-KAI"), "new artwork uses its planned English brief");
   assert.equal(request.units?.length, 2);
-  // 0.36.5: each person's one picture is the outfit they wear, here his painted base look.
+  // Each person's one picture is the outfit they wear, here his painted base look.
   assert.ok(
     request.units?.some((unit) => unit.avatarPath === "/kai.png.cut.png"),
     "cut out of its backdrop",
@@ -582,7 +630,7 @@ test("a four-star Moment paints once on concurrent first opens and remains a pla
   assert.equal(memory.read, "unread");
   assert.equal(memory.cg, undefined, "no private art brief leaks to the client");
   assert.equal((await t.open(original.id)).body.art.url, saved.art!.url);
-  // 0.24.0: a tap on the painted illustration repaints it (one more image), and the picture it painted over goes.
+  // A tap on the painted illustration repaints it (one more image), and the picture it painted over goes.
   const tap = await t.call("POST", "/runs/:run/items/:item/art", {}, { item: original.id });
   assert.equal(tap.body.art.state, "ready");
   assert.notEqual(tap.body.art.url, saved.art!.url);
@@ -624,9 +672,37 @@ test("four-star Moment art respects consent, prompt review and explicit failed-p
     const request = t.paid[1]!.request;
     assert.ok(request.prompt.startsWith("REVIEWED MOMENT"), "the reviewed text reaches painting");
     assert.match(request.prompt, /(?:^|, )clothed(?:,|$)/);
-    assert.ok(request.negativePrompt.includes("child") && request.negativePrompt.includes("nudity"));
+    assert.ok(request.negativePrompt.includes("nudity"));
+    assert.doesNotMatch(request.negativePrompt, AGE_WORDS);
     assert.deepEqual(t.calls, []);
   }
+});
+
+test("a marked Moment repairs a jump to the aftermath without making a planning call", async () => {
+  const { id } = ITEMS.moment;
+  const repaired = beatReply();
+  for (const segment of repaired.segments.slice(0, 2)) segment.intimate = segment.text;
+  const t = await itemsWorld("r-moment-aaaaaa", {
+    heat: "explicit",
+    images: { connectionId: null },
+    replies: [json(beatReply({ segments: [{ speaker: "", text: "The next morning." }] })), json(repaired)],
+  });
+  await t.store.updateDoc(runDocTarget("item", itemId(t.runId, id)), normalizeItem, (moment) => ({
+    ...moment,
+    sex: true,
+    premise: "They spend the night together after the storm.",
+  }));
+  const opened = await t.open(id);
+  assert.equal(opened.status, 200);
+  assert.equal(t.calls.length, 0);
+  const scene = () => t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: itemStoryKey(id), i: "0" });
+  const result = await scene();
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.match(t.calls[0]!.messages.at(-1)!.content, /The plan calls for sex/);
+  assert.match(t.calls[1]!.messages.at(-1)!.content, /at least two segments/);
+  assert.doesNotMatch(JSON.stringify(result.body), /"intimate"|The next morning/);
+  assert.equal((await scene()).status, 200);
+  assert.equal(t.calls.length, 2);
 });
 
 test("a Character Story plays privately, and an already-read four-star Moment gains art without replay or new charges", async () => {
@@ -671,7 +747,7 @@ test("a Character Story plays privately, and an already-read four-star Moment ga
   const story = sources.find((source) => source.id === key);
   assert.ok(story, "the finished Moment is canon");
   assert.equal(story.kind, "character-story", "a side story of his, as GF's Character Story");
-  // The fixture's scene has Kai speak in it, so he appears in her Moment and may recall it too (0.8.5 cameos).
+  // The fixture's scene has Kai speak in it, so he appears in her Moment and may recall it too (cameos).
   assert.deepEqual(story.audience, [MIR, KAI], "Mireille, and Kai who speaks in it");
   const snapshot = sources.find((source) => source.content.includes("SNAP-KAI"));
   assert.ok(snapshot, "the owned Snapshot is canon");
@@ -761,10 +837,11 @@ test("Ask before painting and prompt review hold a first open's paint for the ta
   assert.equal(edited.body.art.state, "ready");
   const sent = t.outfitCalls[1]!;
   assert.ok(sent.prompt.startsWith("MY OWN WORDS") && sent.prompt.includes("safe for work"));
-  assert.ok(sent.negativePrompt.includes("child"), "the adult negatives stay");
+  assert.ok(sent.negativePrompt.includes("nudity, nsfw, sexual content"), "the rating negatives stay");
+  assert.doesNotMatch(sent.negativePrompt, AGE_WORDS, "#2739: no negative names an age");
   assert.equal(sent.unit.personaId, "persona-ines", "her persona keeps her likeness");
 
-  // 0.24.0: repainting a painted look costs one more image, and the wardrobe's entry follows the new picture, so
+  // Repainting a painted look costs one more image, and the wardrobe's entry follows the new picture, so
   // wearing it never shows the one the repaint replaced.
   // Deleting answers as the Engine does: a picture a stored document still holds is refused (409), as on a real run.
   t.deps.images = {
@@ -1016,8 +1093,8 @@ test("Wear at home: his new look gets its faces, her new look is noticed once (P
   );
 });
 
-test("Show {{name}}: a line each time on the Messages connection, and +5 affection once per look and love interest, within the day's cap", async () => {
-  const lines = ["You chose amber on purpose.", "Again? It still suits you.", "The lamp approves.", "Hm."];
+test("Show {{name}}: saves the reaction on the Messages connection, replays without regenerating, and grants +5 once per look and love interest within the day's cap", async () => {
+  const lines = ["You chose amber on purpose.", "The lamp approves.", "Hm."];
   const t = await itemsWorld("r-m4bshow-aaaaaa", {
     images: { connectionId: null },
     heat: "fade",
@@ -1033,20 +1110,28 @@ test("Show {{name}}: a line each time on the Messages connection, and +5 affecti
   const first = await show(KAI);
   assert.equal(first.status, 200, JSON.stringify(first.body));
   assert.deepEqual(first.body, {
+    reactions: [{ li: KAI, line: "You chose amber on purpose.", face: "flustered" }],
     line: "You chose amber on purpose.",
     face: "flustered",
     grants: [{ source: "show-him", li: KAI, affection: 5 }],
   });
   assert.equal(t.calls[0]!.connectionId, "conn-messages", "on the Messages connection");
   const second = await show(KAI);
-  assert.deepEqual(second.body, { line: "Again? It still suits you.", grants: [] }, "an unknown face is dropped");
+  assert.equal(t.calls.length, 1, "re-showing replays the saved reaction with no second model call");
+  assert.deepEqual(second.body, {
+    reactions: [{ li: KAI, line: "You chose amber on purpose.", face: "flustered" }],
+    line: "You chose amber on purpose.",
+    face: "flustered",
+    grants: [],
+  });
   let state = await t.state();
   assert.equal(state.lis[KAI]!.points, 5, "paid once");
   assert.ok(state.lis[KAI]!.firsts["show:my-wardrobe-0-f"]);
 
   const [x, y] = await Promise.all([show(MIR), show(MIR)]);
   assert.equal(x.body.line, y.body.line, "two Shows at once share one call");
-  assert.equal(t.calls.length, 3);
+  assert.equal(x.body.face, undefined, "an unknown face is dropped");
+  assert.equal(t.calls.length, 2);
   assert.equal([...x.body.grants, ...y.body.grants].length, 1, "and one grant");
 
   await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (current) => ({
@@ -1057,6 +1142,13 @@ test("Show {{name}}: a line each time on the Messages connection, and +5 affecti
   assert.deepEqual(capped.body.grants, [], "the day's cap took it");
   state = await t.state();
   assert.equal(state.lis[SOL]!.firsts["show:my-wardrobe-0-f"], undefined, "so it stays owed to a later Show");
+  const wardrobeAfter = (await t.call("GET", "/runs/:run/wardrobe")).body;
+  const herLookView = wardrobeAfter.me.find((entry: { id: string }) => entry.id === ITEMS.herLook.id);
+  assert.deepEqual(
+    [...herLookView.shownTo].sort(),
+    [KAI, MIR, SOL].sort(),
+    "even a capped love interest counts as shown once their reaction is saved",
+  );
 
   const [system] = t.calls[0]!.messages.map((message) => message.content);
   assert.ok(system!.includes(forgeKnowledgeBoundary), "P24 carries the knowledge boundary");
@@ -1066,6 +1158,199 @@ test("Show {{name}}: a line each time on the Messages connection, and +5 affecti
   assert.equal((await show(KAI, ITEMS.hisLook.id)).status, 400, "only her looks are shown");
   assert.equal((await show("li-nobody-zz99")).status, 404);
   assert.equal((await show(KAI, ITEMS.unowned.id)).status, 409);
+});
+
+test("#2661 / #2665: Show off without li generates missing love interests in one call, counts even when capped, and replays saved reactions without regenerating", async () => {
+  const castReply = (suffix: string) =>
+    json({
+      lines: [
+        // Deliberately out of cast order and using a name fallback for Sol to verify normalization.
+        { li: "Sol", text: `Warm light ${suffix}.`, face: "tender" },
+        { li: KAI, text: `Amber again ${suffix}.`, face: "flustered" },
+        { li: MIR, text: `Turn once more ${suffix}.`, face: "smug" },
+      ],
+    });
+  const t = await itemsWorld("r-m4bshow2-bbbbbb", {
+    images: { connectionId: null },
+    heat: "fade",
+    // First reply omits Sol so normalizeShowAll's repair turn is exercised on the opening Show.
+    replies: [
+      json({
+        lines: [
+          { li: KAI, text: "Amber again one." },
+          { li: MIR, text: "Turn once more one." },
+        ],
+      }),
+      castReply("one"),
+    ],
+  });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    connections: { ...world.connections, chat: "conn-messages" },
+  }));
+  // Sol starts at the daily affection cap, so Kai and Mireille earn +5 while Sol stays owed for a later Show.
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (current) => ({
+    ...current,
+    daily: { dayKey: forgeDayKey(Date.now()), starlight: 0, affection: { [SOL]: 300 } },
+  }));
+
+  const [first, concurrent] = await Promise.all([
+    t.call("POST", "/runs/:run/wardrobe/show", { look: ITEMS.herLook.id }),
+    t.call("POST", "/runs/:run/wardrobe/show", { look: ITEMS.herLook.id }),
+  ]);
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+  assert.equal(
+    t.calls.length,
+    2,
+    "one initial call plus one repair turn when Sol was missing, shared by concurrent Shows",
+  );
+  assert.equal(t.calls[0]!.connectionId, "conn-messages", "runs on the Messages connection");
+  const [system, user] = t.calls[0]!.messages.map((message) => message.content);
+  assert.ok(system!.includes(forgeKnowledgeBoundary), "multi-LI P24 carries the knowledge boundary");
+  assert.ok(system!.includes("fade to black"), "multi-LI P24 carries the chat contract");
+  assert.ok(user!.includes(KAI) && user!.includes(MIR) && user!.includes(SOL), "prompt lists every love interest");
+
+  const expectedReactions = [
+    { li: KAI, line: "Amber again one.", face: "flustered" },
+    { li: MIR, line: "Turn once more one." },
+    { li: SOL, line: "Warm light one.", face: "tender" },
+  ];
+  assert.deepEqual(first.body.reactions, expectedReactions, "normalized into cast order with unknown face dropped");
+  assert.deepEqual(concurrent.body.reactions, expectedReactions, "concurrent Show receives the same reactions");
+  assert.equal(first.body.line, "Amber again one.");
+  assert.equal(first.body.face, "flustered");
+  assert.deepEqual(
+    [...first.body.grants, ...concurrent.body.grants],
+    [
+      { source: "show-him", li: KAI, affection: 5 },
+      { source: "show-him", li: MIR, affection: 5 },
+    ],
+    "grants +5 once per uncapped love interest across concurrent calls",
+  );
+  let state = await t.state();
+  assert.equal(state.lis[KAI]!.points, 5);
+  assert.equal(state.lis[MIR]!.points, 5);
+  assert.equal(state.lis[SOL]!.points, 0);
+  assert.ok(state.lis[KAI]!.firsts["show:my-wardrobe-0-f"]);
+  assert.ok(state.lis[MIR]!.firsts["show:my-wardrobe-0-f"]);
+  assert.equal(state.lis[SOL]!.firsts["show:my-wardrobe-0-f"], undefined, "capped love interest stays owed");
+
+  // Wardrobe immediately marks the outfit as shown to every love interest even though Sol was capped.
+  const wardrobe = (await t.call("GET", "/runs/:run/wardrobe")).body;
+  const shownLook = wardrobe.me.find((entry: { id: string }) => entry.id === ITEMS.herLook.id);
+  assert.deepEqual([...shownLook.shownTo].sort(), [KAI, MIR, SOL].sort());
+
+  // Once Sol's daily cap clears, re-opening Show off replays the exact saved reactions with ZERO model calls and pays Sol.
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (current) => ({
+    ...current,
+    daily: { dayKey: forgeDayKey(Date.now()), starlight: 0, affection: {} },
+  }));
+  const again = await t.call("POST", "/runs/:run/wardrobe/show", { look: ITEMS.herLook.id });
+  assert.equal(again.status, 200);
+  assert.equal(t.calls.length, 2, "re-opening an already-shown outfit makes no model call");
+  assert.deepEqual(again.body.reactions, expectedReactions, "replays what the love interests already said");
+  assert.deepEqual(again.body.grants, [{ source: "show-him", li: SOL, affection: 5 }]);
+  state = await t.state();
+  assert.equal(state.lis[KAI]!.points, 5);
+  assert.equal(state.lis[MIR]!.points, 5);
+  assert.equal(state.lis[SOL]!.points, 5);
+
+  // If one love interest does not have a saved reaction yet (e.g. a newcomer), only that missing love interest is generated.
+  const partial = await itemsWorld("r-m4bshow3-cccccc", {
+    images: { connectionId: null },
+    replies: [json({ text: "Sol sees it for the first time.", face: "tender" })],
+  });
+  await partial.store.updateDoc(
+    runDocTarget("item", itemId(partial.runId, ITEMS.herLook.id)),
+    normalizeItem,
+    (item) => ({
+      ...item,
+      shownReactions: {
+        [KAI]: { line: "Saved Kai line.", face: "cold" },
+        [MIR]: { line: "Saved Mireille line." },
+      },
+    }),
+  );
+  const filled = await partial.call("POST", "/runs/:run/wardrobe/show", { look: ITEMS.herLook.id });
+  assert.equal(filled.status, 200);
+  assert.equal(partial.calls.length, 1, "only generates for the one missing love interest");
+  assert.deepEqual(filled.body.reactions, [
+    { li: KAI, line: "Saved Kai line.", face: "cold" },
+    { li: MIR, line: "Saved Mireille line." },
+    { li: SOL, line: "Sol sees it for the first time.", face: "tender" },
+  ]);
+  const replayed = await partial.call("POST", "/runs/:run/wardrobe/show", { look: ITEMS.herLook.id });
+  assert.equal(partial.calls.length, 1, "subsequent open replays all three with zero model calls");
+  assert.deepEqual(replayed.body.reactions, filled.body.reactions);
+
+  // normalizeItem preserves valid shownReactions and drops damaged entries individually.
+  const normalized = normalizeItem({
+    id: ITEMS.herLook.id,
+    kind: "her-look5",
+    banner: "my-wardrobe-0",
+    li: KAI,
+    title: "Starlit Gown",
+    art: null,
+    story: null,
+    createdAt: "2026-12-07T00:00:00.000Z",
+    shownReactions: {
+      [KAI]: { line: "Kept.", face: "tender" },
+      [MIR]: { line: "   " },
+      [SOL]: { line: "Bad face dropped.", face: "smug" },
+    },
+  });
+  assert.deepEqual(normalized.shownReactions, {
+    [KAI]: { line: "Kept.", face: "tender" },
+    [SOL]: { line: "Bad face dropped." },
+  });
+
+  // Sequential voice playback plays every reaction in order, pauses between lines, and stops on cancel or silent mode.
+  const events: string[] = [];
+  const full = playShowReactions(3, 0, {
+    onIndex: (index) => events.push(`show:${index}`),
+    wouldSpeak: () => true,
+    speak: async (index) => {
+      events.push(`speak:${index}`);
+      return "spoken";
+    },
+    sleep: async (ms) => {
+      events.push(`sleep:${ms}`);
+    },
+  });
+  assert.equal(await full.done, 3);
+  assert.deepEqual(events, [
+    "show:0",
+    "speak:0",
+    `sleep:${SHOW_GAP_MS}`,
+    "show:1",
+    "speak:1",
+    `sleep:${SHOW_GAP_MS}`,
+    "show:2",
+    "speak:2",
+  ]);
+
+  const silentEvents: string[] = [];
+  const silent = playShowReactions(3, 0, {
+    onIndex: (index) => silentEvents.push(`show:${index}`),
+    wouldSpeak: () => false,
+    speak: async () => "silent",
+    sleep: async () => undefined,
+  });
+  assert.equal(await silent.done, 0, "voices off stays on the first reaction for manual reading");
+  assert.deepEqual(silentEvents, ["show:0"]);
+
+  const stoppedEvents: string[] = [];
+  const halted = playShowReactions(3, 0, {
+    onIndex: (index) => stoppedEvents.push(`show:${index}`),
+    wouldSpeak: () => true,
+    speak: async (index) => {
+      stoppedEvents.push(`speak:${index}`);
+      return index === 1 ? "stopped" : "spoken";
+    },
+    sleep: async () => undefined,
+  });
+  assert.equal(await halted.done, 1, "stopping playback halts auto-advance on the active reaction");
+  assert.deepEqual(stoppedEvents, ["show:0", "speak:0", "show:1", "speak:1"]);
 });
 
 test("a couple set completes once on the Love Timeline, and its pair portrait paints once", async () => {
@@ -1322,7 +1607,7 @@ test("the Album lists only what is unlocked: owned Memories, seen and painted CG
     lis: {
       ...state.lis,
       [KAI]: { ...state.lis[KAI]!, revealed: ["north-light"] },
-      // Read Him (M5) taught two of Sol's mask tells, the last one first.
+      // Read Him taught two of Sol's mask tells, the last one first.
       [SOL]: { ...state.lis[SOL]!, tellsLearned: [2, 0] },
     },
     album: {

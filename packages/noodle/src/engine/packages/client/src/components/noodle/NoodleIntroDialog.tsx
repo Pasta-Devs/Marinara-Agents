@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Noodle: first-run explainer
 // Noodle looks like a social app, so people open it expecting one and wonder why the
 // timeline stays quiet. Three lines on the first visit, then never again.
-// ──────────────────────────────────────────────
 import { RefreshCw, Sparkles, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Modal } from "../ui/Modal";

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 2,
+  "capabilityApi": {
+    "major": 1,
+    "minor": 876
+  },
+  "builtAgainst": {
+    "engineVersion": "2.5.3",
+    "engineCommit": "fa6755b8e76c9a435ebb6cfd533ca064ede53016"
+  },
+  "id": "ruleset-2e-remaster-orc",
+  "name": "2e Remaster (ORC)",
+  "version": "0.9.0",
+  "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track; the 8-hour rest and Refocus; the core book's ancestries, heritages, backgrounds and classes, with its ancestry, general, skill and class feats and its spells, focus spells and rituals; its weapons, armor, shields and gear with Armor Class and class kits; a guided builder that makes a character at any level from 1 to 20; and fights by the 2e rules: three actions and a reaction a turn, every weapon a Strike against Armor Class with the multiple attack penalty, conditions with values, and Grapple, Shove, Trip, Escape and Demoralize, with shields, class features such as Reactive Strike and Hunt Prey, 61 spells of ranks up to 5 cast from the spells a character ticks as prepared, and dying with recovery checks, First Aid and hero points. This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+  "engine": {
+    "min": "2.5.2",
+    "maxExclusive": "4.0.0"
+  },
+  "kind": [
+    "ruleset"
+  ],
+  "entrypoints": {},
+  "contributions": {
+    "assets": {
+      "paths": [
+        "ruleset.json",
+        "catalogs/advancement.json",
+        "catalogs/ancestries.json",
+        "catalogs/armor.json",
+        "catalogs/backgrounds.json",
+        "catalogs/classes.json",
+        "catalogs/feats.json",
+        "catalogs/gear.json",
+        "catalogs/heritages.json",
+        "catalogs/spells.json",
+        "catalogs/weapons.json"
+      ]
+    }
+  },
+  "files": [
+    {
+      "path": "ruleset.json",
+      "sha256": "70d276e684f27cca8d762d8b733d6834157b069e41f85b6863c6a9fe888d61b6",
+      "bytes": 432501
+    },
+    {
+      "path": "catalogs/advancement.json",
+      "sha256": "76fae5b445e363bcb4ef0b1117d03dd19abefe7414a34fc90c741e0fc6b23a70",
+      "bytes": 183572
+    },
+    {
+      "path": "catalogs/ancestries.json",
+      "sha256": "9fab481b87e20e55976019ff371f436b8f6023d385b3e203b1af1ec6f0779e05",
+      "bytes": 9706
+    },
+    {
+      "path": "catalogs/armor.json",
+      "sha256": "bc60808e2e1daaa90a745f9abacb8abb6751ad06b4902104c0cef6a0b8fbc426",
+      "bytes": 15013
+    },
+    {
+      "path": "catalogs/backgrounds.json",
+      "sha256": "1f28623eae4b781fe0c78837d2340bcebdbcb6415f808ea141ddc433a7bcc123",
+      "bytes": 64281
+    },
+    {
+      "path": "catalogs/classes.json",
+      "sha256": "757fe1a6fc004fd0f45d4cf77c0315e4af83e3a776ee8811af5dc3fdf8c73afa",
+      "bytes": 28781
+    },
+    {
+      "path": "catalogs/feats.json",
+      "sha256": "ab56dae477ded28c2da4c73bd6dee44f5d914617b2d383a9e93cb15062d6f227",
+      "bytes": 1042975
+    },
+    {
+      "path": "catalogs/gear.json",
+      "sha256": "52dfa729f3073c04cc60b4c44c018c0c8863293aaf3d2fe0d0f69f2ee5b53c6f",
+      "bytes": 50129
+    },
+    {
+      "path": "catalogs/heritages.json",
+      "sha256": "7ac3ea51c3fb27c85fa7d38a84be6fb6d911a46d91223a5407b2956b1b7a1fa3",
+      "bytes": 33696
+    },
+    {
+      "path": "catalogs/spells.json",
+      "sha256": "6ce01ee8ecbe2abd903a67fd284b01026a3d1601e679f4deda90ea9d2387232a",
+      "bytes": 679423
+    },
+    {
+      "path": "catalogs/weapons.json",
+      "sha256": "6710580cbfba9d277b00a96880558906bba9d4a2710c4297fade59e7bc2595b5",
+      "bytes": 84751
+    }
+  ],
+  "permissions": [],
+  "restartRequired": false
+}

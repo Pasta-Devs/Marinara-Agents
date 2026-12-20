@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the scene art routes (plan M2b "Art routes"): places, story CGs and their unlock
-// ──────────────────────────────────────────────
+// Otome Hearth: the scene art routes: places, story CGs and their unlock
 // GET  /runs/:run/art/scene?key&i                          → SceneArt: the beat's places and CG with their paints, and
 //                                                            each love interest's ready faces (the reader polls it
 //                                                            while something is painting); in his 5★ look's
 //                                                            first-wear scene, him in that look (`looks`; #2509:
 //                                                            in any scene, the look it dresses him in), and
 //                                                            `lookComing` while that look paints or is cut out;
-//                                                            0.20.0: its recurring side speakers' sprites (`sides`)
+//                                                            its recurring side speakers' sprites (`sides`)
 // POST /runs/:run/art/place {place, prompt?, negativePrompt?} → {place, world}; paints that place now (the tap)
 // POST /runs/:run/art/place/background {place, url}        → {place, world}; #2147: a background from the Engine's
 //                                                            library as that place's picture, painting nothing
@@ -19,18 +17,18 @@
 //                                                            protagonist's five stickers start (#2044, once)
 // POST /runs/:run/art/sticker {sticker, prompt?, negativePrompt?} → {art}; paints that sticker now (the tap)
 // POST /runs/:run/art/sticker/prompt {sticker}             → {prompt, negativePrompt}
-// POST /runs/:run/art/kitten {owner, repaint?, prompt?, negativePrompt?} → {art}; 0.35.0: paints that Kitty Cards
+// POST /runs/:run/art/kitten {owner, repaint?, prompt?, negativePrompt?} → {art}; paints that Kitty Cards
 //                                                            kitten now (`player` or a love interest's id,
-//                                                            S/art/kittens.ts); 0.36.0: `repaint`, the Album's
+//                                                            S/art/kittens.ts); `repaint`, the Album's
 //                                                            Repaint, paints a painted one again
 // POST /runs/:run/art/kitten/prompt {owner}                → {prompt, negativePrompt}
-// POST /runs/:run/art/side {key, repaint?, prompt?, negativePrompt?} → {art}; 0.20.0: paints that side character's sprite now
+// POST /runs/:run/art/side {key, repaint?, prompt?, negativePrompt?} → {art}; paints that side character's sprite now
 // POST /runs/:run/art/side/prompt {key}                    → {prompt, negativePrompt} (S/art/side-sprites.ts)
 // A tap is the consent Ask before painting waits for, and the Retry for a failed or stopped paint: it waits for the
 // paint and answers with the record as left (`ready`, or `failed` with Retry). A tap on a ready image changes nothing,
 // and a second tap while one paints waits for that same paint, so no tap pays twice. An edited prompt keeps its
 // rating and adult tags. Automatic paints start from the beat writer (OtomeArt.queueScenePaints), never from here.
-// The looks' own art routes are M1's (routes/setup.ts).
+// The looks' own art routes are in routes/setup.ts.
 // A his-look5's first-wear scene (`story-<item>`, S/items/character-story.ts) is about that look, so he stands in it
 // there instead of the look he wears on Home, on every read of it, also after he wears another: its image (the item's
 // own art, so it shows the moment it is painted) cut out like every stage picture (free), and its faces only when a
@@ -57,8 +55,17 @@ import { kittenPromptFor, paintKittenNow } from "../art/kittens.js";
 import { STICKER_ID } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { chooseBackground, paintPlaceNow, placePromptFor, readPlace, withPlaceViews } from "../art/places.js";
 import { paintSideNow, sidePromptFor } from "../art/side-sprites.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type OtomeRequest, type RegisterRoutes } from "../http.js";
+import {
+  debugModeOf,
+  parseBody,
+  runParam,
+  type OtomeRequest,
+  type RegisterRoutes,
+  runNotFound,
+  notFound,
+} from "../http.js";
 import { isChapterKey, isItemStoryKey } from "../ids.js";
+import { CG_PEOPLE_MAX } from "../prompts.js";
 import { readItem } from "../items/open.js";
 import { wornLookUrl } from "../schemas/common.js";
 import { cleanedFaces, facesComing, readRun, readyCutout, stageArtUrls } from "../schemas/state.js";
@@ -67,8 +74,8 @@ import type { OtomeStore } from "../store.js";
 import { readBeat, readChapter } from "../story/canon.js";
 import { beatLooks, dressed, lookOf } from "../story/scene-looks.js";
 import { BASE_LOOK } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
-import { namesPerson, sceneSides } from "../story/side-cast.js";
-import { SIDE_NAME_MAX } from "../schemas/side-cast.js";
+import { namesPerson, refreshSideLook, sceneSides } from "../story/side-cast.js";
+import { SIDE_NAME_MAX, canonicalSideKey } from "../schemas/side-cast.js";
 
 const PROMPT_MAX = 4000;
 const BEAT_MAX = 99;
@@ -81,7 +88,16 @@ const PlaceBody = z.object({ place: z.string().min(1).max(120), ...Edited });
 const PlacePromptBody = z.object({ place: z.string().min(1).max(120) });
 const BackgroundBody = z.object({ place: z.string().min(1).max(120), url: z.string().min(1).max(2000) });
 const BeatRef = { key: z.string().min(1).max(120), i: z.number().int().min(0).max(BEAT_MAX) };
-const CgBody = z.object({ ...BeatRef, ...Edited });
+// A key image's reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts cgPrompt
+// showCaptions), so it has room for the shared prompt and one caption each.
+const CgBody = z.object({
+  ...BeatRef,
+  ...Edited,
+  prompt: z
+    .string()
+    .max(PROMPT_MAX * (1 + CG_PEOPLE_MAX))
+    .optional(),
+});
 const CgRefBody = z.object(BeatRef);
 const StickerRef = { sticker: z.string().regex(STICKER_ID) };
 const StickerBody = z.object({ ...StickerRef, ...Edited });
@@ -96,14 +112,12 @@ const SideBody = z.object({ ...SideRef, repaint: z.boolean().optional(), ...Edit
 const SideRefBody = z.object(SideRef);
 const NoFields = z.object({});
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-
 /** A beat named by `key` and `i`, or a 404 (a malformed one names no beat). */
 function beatRef(key: unknown, i: unknown): { key: string; i: number } {
   const index = typeof i === "string" && /^\d{1,2}$/.test(i) ? Number(i) : i;
-  if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+  if (!isChapterKey(key)) throw notFound("chapter");
   if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index > BEAT_MAX) {
-    throw new OtomeForgeError(404, "No such beat.", "not-found");
+    throw notFound("beat");
   }
   return { key, i: index };
 }
@@ -134,7 +148,7 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
         readChapter(store, runId, key),
       ]);
       if (!run) throw runNotFound();
-      if (!beat) throw new OtomeForgeError(404, "No such beat.", "not-found");
+      if (!beat) throw notFound("beat");
       // The look this scene is about once painted (a look's outfit id is its item's), on him while he does not wear it.
       const painted = item && outfitOf(item);
       const firstWear = (unit: Unit) =>
@@ -275,7 +289,7 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
       const body = parseBody(CgRefBody, request.body);
       const { runId } = runParam(request);
       const { key, i } = beatRef(body.key, body.i);
-      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i);
+      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i, {}, debugModeOf(request));
       return { prompt, negativePrompt };
     }),
   );
@@ -338,7 +352,10 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
     "/runs/:run/art/side",
     handle(async (request) => {
       const body = parseBody(SideBody, request.body);
-      const art = await paintSideNow(deps, runParam(request).runId, body.key, {
+      const key = canonicalSideKey(body.key);
+      // A look written before canon names is written again before this tap paints (S/story/side-cast.ts).
+      await refreshSideLook(deps, runParam(request).runId, key, debugModeOf(request));
+      const art = await paintSideNow(deps, runParam(request).runId, key, {
         debugMode: debugModeOf(request),
         edited: { prompt: body.prompt, negativePrompt: body.negativePrompt },
         repaint: body.repaint,
@@ -350,7 +367,9 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/side/prompt",
     handle(async (request) => {
-      const { key } = parseBody(SideRefBody, request.body);
+      const key = canonicalSideKey(parseBody(SideRefBody, request.body).key);
+      // The reviewed prompt is the one the paint will send, so an old look is written again first here too.
+      await refreshSideLook(deps, runParam(request).runId, key, debugModeOf(request));
       const { prompt, negativePrompt } = await sidePromptFor(deps, runParam(request).runId, key);
       return { prompt, negativePrompt };
     }),

@@ -1,8 +1,8 @@
 /**
  * Reading and writing the post guidance blob. The shape and the precedence rules live in
- * `slurp-post-guidance.ts`, which stays free of the database so they can be tested.
+ * `slp-post-guidance.ts`, which stays free of the database so they can be tested.
  *
- * One blob under the `slurp2.` namespace, exactly like `slurp-image-connections.ts`, so the backup
+ * One blob under the `slurp2.` namespace, exactly like `slp-image-connections.ts`, so the backup
  * export picks the key up without being told about it.
  */
 import type { DB } from "../../../db/connection.js";
@@ -23,7 +23,6 @@ import {
 } from "../../../../../shared/src/slp/slp-spice.js";
 
 const KEY = "slurp2.post-guidance";
-export const SLURP_POST_GUIDANCE_KEY = KEY;
 
 const defaults = (): SlurpPostGuidance => ({ defaults: { public: "", locked: "" }, creators: {} });
 
@@ -41,12 +40,8 @@ export async function saveSlurpPostGuidance(db: DB, value: SlurpPostGuidance): P
   await createAppSettingsStorage(db).set(KEY, JSON.stringify(sanitizeSlurpPostGuidance(value)));
 }
 
-export async function clearSlurpPostGuidance(db: DB): Promise<void> {
-  await createAppSettingsStorage(db).remove(KEY);
-}
-
 // One JSON blob behind two concurrent PATCHes loses the earlier write, exactly as in
-// slurp-image-connections.ts. ponytail: in-process queue; needs a row lock if Engine ever runs
+// slp-image-connections.ts. ponytail: in-process queue; needs a row lock if Engine ever runs
 // more than one process.
 let updateQueue: Promise<unknown> = Promise.resolve();
 

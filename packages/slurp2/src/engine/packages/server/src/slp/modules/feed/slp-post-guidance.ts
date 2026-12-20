@@ -6,7 +6,7 @@
  * was supposed to advertise. The two now carry their own direction.
  *
  * This half is the shape and the precedence, with no database behind it, so the rules can be run
- * in a test. `slurp-post-guidance.storage.ts` holds the reading and writing.
+ * in a test. `slp-post-guidance-storage.ts` holds the reading and writing.
  *
  * An empty string means "use the text one level up", which is why nothing here is defaulted to the
  * built-in copy: a Creator must be able to fall back to the global value, and the global value
@@ -83,9 +83,6 @@ export const SLURP_BUILT_IN_POST_GUIDANCE: Omit<SlurpPostGuidanceEntry, "level">
   locked:
     "This post is the premium continuation for someone who already subscribed or paid to unlock it. Deliver the promised extra value immediately through greater intimacy, candor, access, detail, or exclusivity that fits who you are and what led here; do not give them another sales pitch or another layer of artificial withholding. It must feel more personal, revealing, or substantial than a public post, at the level this Creator offers, and end as a satisfying payoff rather than a preview.",
 };
-
-const emptyEntry = (): SlurpPostGuidanceEntry => ({ public: "", locked: "", menu: "", level: "" });
-const defaults = (): SlurpPostGuidance => ({ defaults: emptyEntry(), creators: {} });
 
 function readText(value: unknown): string {
   return typeof value === "string" ? value.slice(0, SLURP_POST_GUIDANCE_MAX_LENGTH) : "";
@@ -165,7 +162,7 @@ export function slurpPostSexualLevel(input: {
 
 /**
  * The most anything public shows (posts, teasers, Stories anyone can see, a profile picture or cover):
- * one step under the Creator, and never nudity (slice I, user: an Explicit Creator's public posts stop
+ * one step under the Creator, and never nudity (an Explicit Creator's public posts stop
  * at a tease; nudity goes behind the lock).
  */
 export function slurpPublicSexualLevel(level: SlurpExplicitLevel): SlurpExplicitLevel {

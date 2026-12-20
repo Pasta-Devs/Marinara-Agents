@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the exact pity count ("5★ in 23"), shared by a banner kind's current banner and its Echoes. The
+// Otome Hearth: the exact pity count ("5★ in 23"), shared by a banner kind's current banner and its Echoes. The
 // numbers are the server's (SH/wish.ts pityView): the pull that is certain to be a 5★, and the 4★ likewise.
-// ──────────────────────────────────────────────
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { FOUR_STAR_EVERY, HARD_PITY, type PityView } from "../../shared/wish";

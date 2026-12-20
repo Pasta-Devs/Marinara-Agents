@@ -221,7 +221,7 @@
     },
     "persona-stats": {
       "section": "trackers",
-      "tagline": "Hunger, energy and hygiene.",
+      "tagline": "Status bars, pools and outfit.",
       "iconPath": "../../store/icons/persona-stats.webp",
       "bannerPath": "../../store/banners/persona-stats.webp",
       "bannerSmallPath": "../../store/banners/persona-stats-1200.webp"
@@ -232,6 +232,13 @@
       "iconPath": "../../store/icons/poker.webp",
       "bannerPath": "../../store/banners/poker.webp",
       "bannerSmallPath": "../../store/banners/poker-1200.webp"
+    },
+    "procedural-music": {
+      "section": "media",
+      "tagline": "A soundtrack that plays itself.",
+      "iconPath": "../../store/icons/procedural-music.webp",
+      "bannerPath": "../../store/banners/procedural-music.webp",
+      "bannerSmallPath": "../../store/banners/procedural-music-1200.webp"
     },
     "prose-guardian": {
       "section": "writing",

@@ -1,10 +1,10 @@
 /**
- * Brands and their products in Backstage (R). A brand holds products; each product is an ad in the
+ * Brands and their products in Backstage. A brand holds products; each product is an ad in the
  * garnish pool (its pitch, price feel, spice fit and look), so the feed, Discover and brand deals
  * read them with no second list. Pictures come as a data URL: an upload or a picture the assist drew.
  */
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { newId } from "../../../utils/id-generator.js";
 import {
   garnishAdBrandId,
@@ -52,7 +52,7 @@ export async function listSlurpBrands(pool: SlpRouteDeps["ads"]["pool"]) {
   }));
 }
 
-export async function slpBrandsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpBrandsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { pool } = deps.ads;
   const findBrand = async (id: string) =>
     (await pool.listBrands(SLURP_GARNISH_PLATFORM)).find((brand) => brand.id === id) ?? null;
@@ -71,7 +71,7 @@ export async function slpBrandsRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
       platform: SLURP_GARNISH_PLATFORM,
       origin: "user",
       createdAt: slurpWorldNow().toISOString(),
-      logoUrl: logo ? storeGarnishPicture(id, logo) : null,
+      logoUrl: logo ? await storeGarnishPicture(id, logo) : null,
     };
     return pool.saveBrand(brand);
   });
@@ -91,10 +91,10 @@ export async function slpBrandsRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
       ...(enabled === undefined
         ? {}
         : { disabledAt: enabled ? null : (brand.disabledAt ?? slurpWorldNow().toISOString()) }),
-      ...(logo === undefined ? {} : { logoUrl: logo ? storeGarnishPicture(brand.id, logo) : null }),
+      ...(logo === undefined ? {} : { logoUrl: logo ? await storeGarnishPicture(brand.id, logo) : null }),
     };
     const saved = await pool.saveBrand(next);
-    if (logo !== undefined) unlinkGarnishAdImage(brand.id, brand.logoUrl);
+    if (logo !== undefined) await unlinkGarnishAdImage(brand.id, brand.logoUrl);
     return saved;
   });
 
@@ -103,11 +103,11 @@ export async function slpBrandsRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
     if (!brand) return { ok: true };
     const removed = await pool.removeBrand(brand.id);
     for (const ad of removed) {
-      unlinkGarnishAdImage(ad.id, ad.imageUrl);
-      unlinkGarnishAdImage(ad.id, ad.wideImageUrl);
+      await unlinkGarnishAdImage(ad.id, ad.imageUrl);
+      await unlinkGarnishAdImage(ad.id, ad.wideImageUrl);
     }
     // A shipped brand is only switched off, so it keeps its logo.
-    if (brand.origin !== "builtin") unlinkGarnishAdImage(brand.id, brand.logoUrl);
+    if (brand.origin !== "builtin") await unlinkGarnishAdImage(brand.id, brand.logoUrl);
     return { ok: true, disabled: brand.origin === "builtin" };
   });
 
@@ -130,7 +130,7 @@ export async function slpBrandsRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
       ...(look ? { look } : {}),
       origin: "user",
       createdAt: slurpWorldNow().toISOString(),
-      imageUrl: image ? storeGarnishPicture(id, image) : null,
+      imageUrl: image ? await storeGarnishPicture(id, image) : null,
     };
     return pool.add(ad);
   });
@@ -145,11 +145,11 @@ export async function slpBrandsRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
     const { id } = req.params as { id: string };
     const ad = (await pool.listAll(SLURP_GARNISH_PLATFORM)).find((row) => row.id === id);
     if (!ad) return reply.code(404).send({ error: "Not Found" });
-    const url = parsed.data.image ? storeGarnishPicture(id, parsed.data.image) : null;
+    const url = parsed.data.image ? await storeGarnishPicture(id, parsed.data.image) : null;
     const updated = await pool.update(id, { imageUrl: url, wideImageUrl: null });
     // Only files Slurp stored resolve here (shipped ads carry no picture), so this never deletes a link.
-    unlinkGarnishAdImage(id, ad.imageUrl);
-    unlinkGarnishAdImage(id, ad.wideImageUrl);
+    await unlinkGarnishAdImage(id, ad.imageUrl);
+    await unlinkGarnishAdImage(id, ad.wideImageUrl);
     return updated;
   });
 }

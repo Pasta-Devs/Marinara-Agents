@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Tells journal. What she has learned to read in each love interest (the small things that give
+// Otome Hearth: the Tells journal. What she has learned to read in each love interest (the small things that give
 // their mask away), in her own hand. Only tells she has learned are listed; the rest stay hidden. Release 2 grows it
 // into each one's Dossier.
-// ──────────────────────────────────────────────
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "../../components/Avatar";

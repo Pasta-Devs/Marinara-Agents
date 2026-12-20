@@ -14,7 +14,7 @@ import { type SlurpSettings } from "../../modules/settings/slp-settings.js";
 import { createPromptOverridesStorage } from "../../../services/storage/prompt-overrides.storage.js";
 import { canCreateGeneratedSlpInteraction } from "../../modules/feed/slp-interaction-policy.js";
 import { type ConnectionAdmissionMode } from "../../../services/generation/connection-admission.js";
-import { normalizeSlpHandle } from "../../base/identity/slp-handle.js";
+import { normalizeHandle as normalizeSlpHandle } from "@social-kit/handle";
 import { normalizeSlpImagePrompt } from "../../base/media/slp-image-prompt.js";
 import { slurpLeastRecentGalleryImage } from "../../base/media/slp-generated-media-policy.js";
 import { canGenerateSlpActivityForAccountKind } from "../../modules/prompting/slp-prompt.js";
@@ -31,9 +31,9 @@ import {
   mentionedAccountMetadata,
   mentionedCharacterAccounts,
   noodleDigestAccountLabel,
-  parseStringArray,
   sinceHoursIso,
 } from "../../modules/creators/slp-public-support.js";
+import { parseStringArray } from "@helper-kit/readers";
 
 type ImageConnection = NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;
 
@@ -373,57 +373,4 @@ export async function persistGeneratedSlpActivity(input: {
     committedCounts,
     committedCount: committedCounts.posts + committedCounts.interactions + committedCounts.follows,
   };
-}
-
-export async function commitGeneratedSlpActivity(input: {
-  db: DB;
-  generated: SlpGeneratedRefresh;
-  selectedParticipants: SlpAccount[];
-  personaAccount: SlpAccount | null;
-  settings: SlurpSettings;
-  runId: string;
-  result: string;
-  recalledPostIds: string[];
-  preparedMedia: PreparedGeneratedSlpMedia;
-  rejectedActivityCount: number;
-}) {
-  try {
-    for (const media of input.preparedMedia.stagedMedia) media.file.promote();
-    return await input.db.transaction(async (tx) => {
-      const noodle = createSlurpStorage(tx);
-      const persisted = await persistGeneratedSlpActivity({
-        noodle,
-        characterGallery: createCharacterGalleryStorage(tx),
-        generated: input.generated,
-        selectedParticipants: input.selectedParticipants,
-        personaAccount: input.personaAccount,
-        settings: input.settings,
-        runId: input.runId,
-        recalledPostIds: input.recalledPostIds,
-        preparedMedia: input.preparedMedia,
-      });
-      const candidateCount =
-        input.generated.posts.length + input.generated.interactions.length + input.generated.follows.length;
-      if (persisted.committedCount === 0) {
-        throw new Error(
-          `Timeline generation produced no activity that could be committed (0 committed; ${input.rejectedActivityCount + candidateCount} rejected).`,
-        );
-      }
-      const completedRun = await noodle.finishRefreshRun(input.runId, {
-        status: "completed",
-        result: JSON.stringify({
-          response: input.result,
-          activityCounts: {
-            ...persisted.committedCounts,
-            rejected: input.rejectedActivityCount + Math.max(0, candidateCount - persisted.committedCount),
-          },
-        }),
-      });
-      if (!completedRun) throw new Error("Slurp refresh run disappeared during activity commit.");
-      return persisted;
-    });
-  } catch (error) {
-    for (const media of input.preparedMedia.stagedMedia) media.file.compensate();
-    throw error;
-  }
 }

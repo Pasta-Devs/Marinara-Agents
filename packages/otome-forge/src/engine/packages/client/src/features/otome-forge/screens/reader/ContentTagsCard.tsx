@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a dark chapter opens with its content tags. Nothing is written until the player begins, and Ease off
+// Otome Hearth: a dark chapter opens with its content tags. Nothing is written until the player begins, and Ease off
 // is offered for any moment after.
-// ──────────────────────────────────────────────
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Feather, Undo2 } from "lucide-react";

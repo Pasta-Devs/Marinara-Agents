@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: bond stories (0.23.0)
-// ──────────────────────────────────────────────
+// Otome Hearth: bond stories
 // POST /runs/:run/bond/:li writes the story of the bond rank he stands at (C/shared/bond.ts), once, on the tap: a canon
 // Character Story of his (`story-bond-<li>-<level>`, no new chapter regex) whose heart is that rank's reveal, planned by
 // bondPlanMessages in the post-confession register. Playing it is what opens the next rank (bondRankOf counts the played
@@ -8,6 +6,11 @@
 // Canon, unlike an extra story (#2025): kept in the ledger, written to the timeline and recall like any Character Story,
 // and its reveal joins his bible (S/bond.ts fillBondReveals, read on the next scene). It pays its beats as a side story
 // does, and nothing more (S/state/rewards.ts PAYS_BEATS).
+// #2615: its plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the rank's
+// focus, its reveal, him, and how the previous chapter ended, among those every scene of it may know (shared, or his
+// own), and saves them (`recalled`), so each of its scenes sends exactly those. #2676:
+// once the plan names its places, one the story has been to chooses them again, and that list is saved when it differs
+// (S/story/canon.ts recallAtPlaces).
 import type { Chapter, LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   bondRankAt,
@@ -16,9 +19,10 @@ import {
   type BondRank,
 } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { LAST_STAGE } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { bondRankOf } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, locked, conflict } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { BondPlanSchema, STORY_PLAN_TOKENS, type BondPlanReply } from "../items/replies.js";
 import { fillBondReveals } from "../bond.js";
@@ -27,10 +31,7 @@ import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { sideStoryNodes, type StoryPlanContext } from "../items/character-story.js";
 import { clean, planLedger, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
-import { recallText } from "../story/canon.js";
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-const locked = (message: string) => new OtomeForgeError(409, message, "locked");
+import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
 
 /**
  * The bond plan's reply as a bond story, or the first rule it breaks: a side story's nodes and tags (sideStoryNodes),
@@ -88,7 +89,7 @@ export async function ensureBondStory(
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const unit = run.units.find((candidate) => candidate.id === li && candidate.bible);
   const liState = run.state.lis[li];
   if (!unit || !liState) throw notFound("love interest");
@@ -113,14 +114,23 @@ export async function ensureBondStory(
     if (!nowState || nowState.stage < LAST_STAGE) throw locked(`Bond ranks open after ${unit.name}'s finale.`);
     if (bondStoriesPlayed(now.state.chapters, li) > played)
       throw locked(`${unit.name} has moved on: open the next bond rank instead.`);
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "narration",
       cast: [li],
+      // #2643: continues his own character chapters (his previous bond story, Character Story or route finale in full,
+      // his own last Character Story if different, and his earlier character chapters prioritized in recall).
+      continues: { story: li },
+      lastStory: true,
       query: { plan: unit.bible?.want ?? "", speakers: [unit.name] },
+      // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
+      // it may know (shared, or his own), saved below for its scenes.
+      recallFor: { li },
+      chooseBy: [rank.focus, reveal, unit.name],
       signal,
       debugMode,
-    });
-    const context = { units: now.units, state: now.state, world: now.world, li, key };
+    };
+    const memory = await recallText(deps, runId, recallOptions);
+    const context = { units: now.units, state: now.state, world: now.world, li, key, sex: sexHandoff(now.world) };
     const { value, connectionId } = await generateJson(deps, {
       runId,
       job: "narration",
@@ -150,6 +160,14 @@ export async function ensureBondStory(
       ReturnType<typeof normalizeBondPlan>,
       string
     >;
+    // #2676: its scenes recall by its places too (S/story/canon.ts recallAtPlaces).
+    const placed = await recallAtPlaces(
+      deps,
+      runId,
+      recallOptions,
+      memory,
+      plan.nodes.map((node) => node.place),
+    );
     const chapter: Chapter = {
       key,
       kind: "story",
@@ -158,6 +176,7 @@ export async function ensureBondStory(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
+      ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     };
     // One another request saved first wins.
     return (

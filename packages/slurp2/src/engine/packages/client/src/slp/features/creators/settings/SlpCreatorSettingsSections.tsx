@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { showConfirmDialog } from "../../../../lib/app-dialogs";
 import { errorMessage } from "../../../modules/settings/slp-backstage-format";
 import { Field, SettingsGroup, Toggle } from "../../../modules/settings/SlpSettingsControls";
+import { Select } from "../../../../components/ui/Select";
 import { useUpdateCreatorFanActivity } from "../../audience/slp-audience-contract";
 import { useUpdateCreatorAutoPosting } from "../../feed/slp-feed-contract";
 import {
@@ -317,37 +318,39 @@ export function SlpCreatorAudienceSection({ creator }: SlpCreatorSettingsSection
   return (
     <SettingsGroup title={t("ui.noodle.noodlerfanactivity.creatorTitle")}>
       <Field label={t("ui.noodle.noodlerfanactivity.creatorMode")}>
-        <select
+        <Select
+          label={t("ui.noodle.noodlerfanactivity.creatorMode")}
           disabled={updateFanActivity.isPending}
           value={mode}
-          onChange={(event) =>
+          onChange={(next) =>
             updateFanActivity.mutate(
               {
                 accountId: creator.id,
-                fanActivity:
-                  event.target.value === "inherit" ? null : { ...fanActivity, enabled: event.target.value === "on" },
+                fanActivity: next === "inherit" ? null : { ...fanActivity, enabled: next === "on" },
               },
               { onError: (error) => toast.error(errorMessage(error)) },
             )
           }
           className={selectClass}
-        >
-          {/* "Use global defaults" is meaningless without saying what that resolves to right now,
-              which used to mean leaving the Creator to go and look. */}
-          <option value="inherit">
-            {globalSettings
-              ? t("ui.noodle.noodlerfanactivity.inheritResolved", {
-                  value: t(
-                    globalSettings.fanActivityEnabled
-                      ? "ui.noodle.noodlerfanactivity.on"
-                      : "ui.noodle.noodlerfanactivity.off",
-                  ),
-                })
-              : t("ui.noodle.noodlerfanactivity.inherit")}
-          </option>
-          <option value="on">{t("ui.noodle.noodlerfanactivity.on")}</option>
-          <option value="off">{t("ui.noodle.noodlerfanactivity.off")}</option>
-        </select>
+          options={[
+            {
+              value: "inherit",
+              // "Use global defaults" is meaningless without saying what that resolves to right now,
+              // which used to mean leaving the Creator to go and look.
+              label: globalSettings
+                ? t("ui.noodle.noodlerfanactivity.inheritResolved", {
+                    value: t(
+                      globalSettings.fanActivityEnabled
+                        ? "ui.noodle.noodlerfanactivity.on"
+                        : "ui.noodle.noodlerfanactivity.off",
+                    ),
+                  })
+                : t("ui.noodle.noodlerfanactivity.inherit"),
+            },
+            { value: "on", label: t("ui.noodle.noodlerfanactivity.on") },
+            { value: "off", label: t("ui.noodle.noodlerfanactivity.off") },
+          ]}
+        />
       </Field>
       {/* The mix Fan Types replaced: shown only while it still differs from the defaults. */}
       {fanActivity &&
@@ -451,7 +454,8 @@ export function SlpCreatorImagesSection({ creator, active }: SlpCreatorSettingsS
         label={t("ui.slurp.settings.creators.imageConnection")}
         detail={t("ui.slurp.settings.creators.imageConnectionDetail")}
       >
-        <select
+        <Select
+          label={t("ui.slurp.settings.creators.imageConnection")}
           disabled={
             imageSettingsQuery.isLoading ||
             imageSettingsQuery.isError ||
@@ -460,21 +464,21 @@ export function SlpCreatorImagesSection({ creator, active }: SlpCreatorSettingsS
             updateImages.isPending
           }
           value={imageSettingsQuery.data?.creatorConnectionIds[creator.id] ?? ""}
-          onChange={(event) =>
+          onChange={(connectionId) =>
             updateImages.mutate(
-              { creatorId: creator.id, connectionId: event.target.value || null },
+              { creatorId: creator.id, connectionId: connectionId || null },
               { onError: (error) => toast.error(errorMessage(error)) },
             )
           }
           className={selectClass}
-        >
-          <option value="">{t("ui.slurp.settings.creators.inheritImageConnection")}</option>
-          {imageConnections.map((connection) => (
-            <option key={connection.id} value={connection.id}>
-              {connection.name ?? connection.model ?? connection.id}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: t("ui.slurp.settings.creators.inheritImageConnection") },
+            ...imageConnections.map((connection) => ({
+              value: connection.id,
+              label: connection.name ?? connection.model ?? connection.id,
+            })),
+          ]}
+        />
       </Field>
       <Field
         label={t("ui.slurp.settings.creators.imageStyle", { defaultValue: "Image style" })}
@@ -482,29 +486,28 @@ export function SlpCreatorImagesSection({ creator, active }: SlpCreatorSettingsS
           defaultValue: "Use the global style or choose a style for this Creator.",
         })}
       >
-        <select
+        <Select
+          label={t("ui.slurp.settings.creators.imageStyle", { defaultValue: "Image style" })}
           disabled={styleProfilesQuery.isLoading || styleProfilesQuery.isError || updateImages.isPending}
           value={imageSettingsQuery.data?.creatorStyleProfileIds[creator.id] ?? ""}
-          onChange={(event) =>
+          onChange={(styleProfileId) =>
             updateImages.mutate(
-              { creatorId: creator.id, styleProfileId: event.target.value || null },
+              { creatorId: creator.id, styleProfileId: styleProfileId || null },
               { onError: (error) => toast.error(errorMessage(error)) },
             )
           }
           className={selectClass}
-        >
-          <option value="">
-            {t("ui.slurp.settings.creators.inheritImageStyle", { defaultValue: "Use global default" })}
-          </option>
-          {(styleProfilesQuery.data ?? []).map((profile) => (
-            <option key={profile.id} value={profile.id}>
-              {profile.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            {
+              value: "",
+              label: t("ui.slurp.settings.creators.inheritImageStyle", { defaultValue: "Use global default" }),
+            },
+            ...(styleProfilesQuery.data ?? []).map((profile) => ({ value: profile.id, label: profile.name })),
+          ]}
+        />
       </Field>
       {creator.sourceAccountId && settings && (
-        // 0.3.5 (player report): a model that learned a known character draws them from the name.
+        // Player report: a model that learned a known character draws them from the name.
         <Toggle
           settingKey="creatorImageNames"
           label={t("ui.slurp.settings.creators.imageName", { defaultValue: "The image model knows this character" })}
@@ -549,23 +552,24 @@ export function SlpCreatorImagesSection({ creator, active }: SlpCreatorSettingsS
           label={t("ui.slurp.settings.creators.imageInstructions")}
           detail={t("ui.slurp.settings.creators.imageInstructionsDetail")}
         >
-          <select
+          <Select
+            label={t("ui.slurp.settings.creators.imageInstructions")}
             disabled={updateSettings.isPending}
             value={String(settings.characterImageInstructions[creator.sourceAccountId] ?? "engine")}
-            onChange={(event) => {
+            onChange={(next) => {
               const characterId = creator.sourceAccountId!;
               const { [characterId]: _previous, ...rest } = settings.characterImageInstructions;
               updateSettings.mutate({
-                characterImageInstructions:
-                  event.target.value === "engine" ? rest : { ...rest, [characterId]: event.target.value === "true" },
+                characterImageInstructions: next === "engine" ? rest : { ...rest, [characterId]: next === "true" },
               });
             }}
             className={selectClass}
-          >
-            <option value="engine">{t("ui.slurp.settings.creators.imageInstructionsEngine")}</option>
-            <option value="true">{t("ui.slurp.settings.creators.imageInstructionsOn")}</option>
-            <option value="false">{t("ui.slurp.settings.creators.imageInstructionsOff")}</option>
-          </select>
+            options={[
+              { value: "engine", label: t("ui.slurp.settings.creators.imageInstructionsEngine") },
+              { value: "true", label: t("ui.slurp.settings.creators.imageInstructionsOn") },
+              { value: "false", label: t("ui.slurp.settings.creators.imageInstructionsOff") },
+            ]}
+          />
         </Field>
       )}
     </SettingsGroup>
@@ -649,7 +653,7 @@ export function SlpCreatorDangerSection({ creator, onClose }: SlpCreatorSettings
       });
       if (!confirmed) return;
       // Awaited, not per-call `mutate` callbacks: the list refetch removes this Creator and unmounts
-      // this section before they ran, so the toast never showed and the modal spun (0.3.0 report B).
+      // this section before they ran, so the toast never showed and the modal spun (report B).
       await deleteCreator.mutateAsync(creator.id);
       toast.success(t("ui.slurp.settings.creators.deleted", { name: creator.displayName }));
       onClose();

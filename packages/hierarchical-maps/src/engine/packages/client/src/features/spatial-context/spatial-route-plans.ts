@@ -1,5 +1,4 @@
 import type { SpatialContextDefinition, SpatialDestinationRelation, SpatialLocation } from "@marinara-engine/shared";
-import { clearPendingSpatialTransition } from "./pending-spatial-transitions";
 
 export interface SpatialRouteStep {
   locationId: string;
@@ -93,9 +92,4 @@ export function findSpatialRoute(
     }
   }
   return null;
-}
-
-/** Compatibility helper for editor cleanup; it clears the one pending transition. */
-export function cancelSpatialRoute(chatId: string): void {
-  clearPendingSpatialTransition(chatId);
 }

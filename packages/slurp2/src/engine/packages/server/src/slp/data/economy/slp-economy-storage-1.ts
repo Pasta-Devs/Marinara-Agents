@@ -28,29 +28,14 @@ export function createEconomyStorage1(context: SlurpStorageContext) {
   const {
     db,
     settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
     economyFrom,
     compensate,
     writeWallet,
     restoreSetting,
     restoreWallet,
     enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
     creditEarningsNow,
     getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
   } = context;
   const storage = {
     /**
@@ -64,7 +49,7 @@ export function createEconomyStorage1(context: SlurpStorageContext) {
     async subscribe(viewerAccountId: string, creatorAccountId: string): Promise<SlpAccountSubscription | null> {
       if (viewerAccountId === creatorAccountId) return null;
       const settings = await this.getSettings();
-      // Only events running for this Creator move the charge (R1-112).
+      // Only events running for this Creator move the charge.
       const influenceStory = await this.platformInfluenceStory(creatorAccountId);
       return enqueueFinancial(async () => {
         const viewer = await this.getViewer(viewerAccountId);
@@ -134,7 +119,7 @@ export function createEconomyStorage1(context: SlurpStorageContext) {
 
         // Renewing an existing subscription whose paid period has run out. A running event must
         // not change what an existing subscription costs, so this path never sees a modifier:
-        // plan §1 keeps a subscription renewing at its agreed price.
+        // a subscription keeps renewing at its agreed price.
         if (existing[0] && settings.walletEnabled && existingWallet) {
           const charged = spend(existingWallet, "subscribe", basePrice, at, creatorAccountId, undefined, {
             viewerAccountId,

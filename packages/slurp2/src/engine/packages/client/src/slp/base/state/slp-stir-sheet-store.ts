@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { SlpStirOrigin, SlpStirPlan, SlpStirPlanRequest } from "../../../../../shared/src/slp/slp-stir.js";
 
 /**
- * The Stir ✦ sheet (W), openable from anywhere: a profile, a post's ⋯, Creator tools, a storyline in
+ * The Stir ✦ sheet, openable from anywhere: a profile, a post's ⋯, Creator tools, a storyline in
  * Creator settings, a suggestion. A store, like the Creator settings modal, because the doors live in
  * different trees (and different features). Nothing is persisted.
  */
@@ -18,11 +18,11 @@ export const useSlpStirSheet = create<{
 }));
 export const openSlpStir = (target: SlpStirTarget) => useSlpStirSheet.getState().open(target);
 
-/** The Stir tab (W) as a sheet over the page it was opened from; any other move closes it (slp-home-state). */
+/** The Stir tab as a sheet over the page it was opened from; any other move closes it (slp-home-state). */
 export const useSlpStirDeck = create<{ open: boolean }>(() => ({ open: false }));
 
 /**
- * A plan that came back after the player left the box (task B: planning never holds them there).
+ * A plan that came back after the player left the box (planning never holds them there).
  * Pulse's "Open" and the toast show it in one sheet the app keeps mounted.
  */
 export type SlpStirReadyPlan = {

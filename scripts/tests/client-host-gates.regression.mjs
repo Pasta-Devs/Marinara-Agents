@@ -56,7 +56,10 @@ gates(
 gates("uno", input("stores/uno-game.store.ts"));
 
 // Guardrail 2 refusals.
-const vendoredUi = relative(workingDir, join(repoRoot, "sources/engine/packages/client/src/stores/ui.store.ts"));
+const vendoredUiPath = join(temporary, "vendored/packages/client/src/stores/ui.store.ts");
+await mkdir(dirname(vendoredUiPath), { recursive: true });
+await writeFile(vendoredUiPath, "export const useUIStore = {}; // a vendored copy\n");
+const vendoredUi = relative(workingDir, vendoredUiPath);
 assert.throws(
   () => gates("tic-tac-toe", vendoredUi),
   /tic-tac-toe client: bundles a copy of the Engine's stores\/ui\.store\.ts; only the sources\/host-client-overlay adapter may/u,

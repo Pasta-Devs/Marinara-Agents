@@ -9,6 +9,7 @@ import type {
   SlpCreatorViewerScope,
 } from "../../../../../shared/src/slp/slp-social.types.js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import type { ImagePromptOverride } from "../../../components/ui/ImagePromptReviewModal.js";
 import { api } from "../../../lib/api-client.js";
 import { useSlurpUIStore } from "../../base/state/slp-package-store.js";
@@ -36,7 +37,7 @@ const profilePostTime = (item: SlurpProfilePost) =>
   Date.parse(("managed" in item ? item.managed : item.viewerPost).createdAt);
 
 /**
- * A background poll reads page one only and keeps the older posts it already has (R1-041: an open
+ * A background poll reads page one only and keeps the older posts it already has (an open
  * profile re-downloaded the whole history every 30 s). Page one decides everything newer than its
  * oldest post, so a post that left it is gone; older cached posts stay.
  */
@@ -207,7 +208,7 @@ export function useConfirmCreatorImagePrompts() {
       ]),
   });
 }
-/** Closing the picture review without drawing ends the wait on the server (R1-047). */
+/** Closing the picture review without drawing ends the wait on the server. */
 export function useCancelCreatorImagePrompts() {
   const qc = useQueryClient();
   return useMutation({
@@ -244,14 +245,20 @@ function imageFileExtension(contentType: string): string {
   return "jpg";
 }
 export function useLoadCreatorPostImage() {
+  const { t } = useTranslation();
   return useMutation({
     mutationFn: async ({ imageUrl }: { imageUrl: string }) => {
       const url = new URL(imageUrl, window.location.origin);
       if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/")) {
-        throw new Error("This post image is not stored by Marinara.");
+        throw new Error(
+          t("ui.slurp.post.imageNotStored", { defaultValue: "This post image is not stored by Marinara." }),
+        );
       }
       const response = await api.raw(`${url.pathname.slice(4)}${url.search}`);
-      if (!response.ok) throw new Error("Could not load this post image for editing.");
+      if (!response.ok)
+        throw new Error(
+          t("ui.slurp.post.imageEditLoadError", { defaultValue: "Could not load this post image for editing." }),
+        );
       const blob = await response.blob();
       const extension = imageFileExtension(blob.type);
       return new File([blob], `noodler-post.${extension}`, {
@@ -261,7 +268,7 @@ export function useLoadCreatorPostImage() {
     },
   });
 }
-/** A profile card holds the owner copy of a post, the fan copy, or both; either id is the post (R1-022). */
+/** A profile card holds the owner copy of a post, the fan copy, or both; either id is the post. */
 export const slpProfilePostId = (item: SlurpProfilePost) => ("managed" in item ? item.managed.id : item.viewerPost.id);
 export function useUpdateCreatorPost() {
   const qc = useQueryClient();
@@ -272,7 +279,7 @@ export function useUpdateCreatorPost() {
       qc.setQueriesData<SlurpProfilePost[]>({ queryKey: slpKeys.noodlerPosts(input.accountId) }, (current) =>
         current?.map((item) => ("managed" in item && item.managed.id === post.id ? { ...item, managed: post } : item)),
       );
-      // A card that holds only the fan copy is refetched instead (R1-022).
+      // A card that holds only the fan copy is refetched instead.
       markSlpProfilePostsStale();
       void qc.invalidateQueries({ queryKey: slpKeys.noodlerPosts(input.accountId) });
       return qc.invalidateQueries({ queryKey: slpKeys.slpCreatorViewers() });
@@ -303,7 +310,7 @@ export function useReplaceCreatorPostImage() {
       qc.setQueriesData<SlurpProfilePost[]>({ queryKey: slpKeys.noodlerPosts(input.accountId) }, (current) =>
         current?.map((item) => ("managed" in item && item.managed.id === post.id ? { ...item, managed: post } : item)),
       );
-      // A card that holds only the fan copy is refetched instead (R1-022).
+      // A card that holds only the fan copy is refetched instead.
       markSlpProfilePostsStale();
       void qc.invalidateQueries({ queryKey: slpKeys.noodlerPosts(input.accountId) });
       return qc.invalidateQueries({ queryKey: slpKeys.slpCreatorViewers() });

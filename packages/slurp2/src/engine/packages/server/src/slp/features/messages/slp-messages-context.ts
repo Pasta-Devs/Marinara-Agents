@@ -3,13 +3,13 @@ import type { SlurpMessagesStorage } from "../../data/messages/slp-messages-stor
 import type { SlurpMessage } from "../../data/messages/slp-messages-storage-types.js";
 import { resolveSlurpCreatorAvailability } from "../../modules/creators/slp-creator-schedule-context.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { SLURP_SUPPORT_ACCOUNT_ID } from "../../../../../shared/src/slp/slp-support.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /** Storage handles and access checks shared by every message route. Created once per mount. */
 export function createSlpMessagesContext(
-  app: FastifyInstance,
+  app: SlpRouter,
   slurp: SlpMessagesStorageDependencies["slurp"],
   messages: SlpMessagesStorageDependencies["messages"],
 ) {

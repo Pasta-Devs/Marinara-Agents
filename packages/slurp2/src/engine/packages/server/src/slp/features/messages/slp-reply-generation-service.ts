@@ -45,7 +45,6 @@ import {
 } from "../feed/slp-feed-contract.js";
 import { slpResponseFormat } from "../../base/prompting/slp-response-format.js";
 import { resolveSlurpCreatorScheduleContext } from "../creators/slp-creators-contract.js";
-import { createChatsStorage } from "../../../services/storage/chats.storage.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { SLURP_PLATFORM_CONTEXT } from "../../modules/prompting/slp-prompt.js";
 import { resolveCreatorCharacterCanon } from "../../data/creators/slp-source-resolve.js";
@@ -92,9 +91,9 @@ export function buildCreatorReplyMessages(input: {
   characterCanon?: string;
   /** The flavour brief (see `slp-creator-flavour.ts`); replaces the card dump when present. */
   flavourBrief?: string;
-  /** The Creator's private content menu. See `slurp-post-guidance.ts`. */
+  /** The Creator's private content menu. See `slp-post-guidance.ts`. */
   contentMenu?: string;
-  /** Holidays and site events running today. See `slurp-platform-events.ts`. */
+  /** Holidays and site events running today. See `slp-platform-events.ts`. */
   platformEvents?: string | null;
   promptBlocks?: SlurpPromptBlockOverrides;
   promptInstructions?: SlurpReusablePromptInstruction[];
@@ -177,7 +176,7 @@ export function buildCreatorReplyMessages(input: {
     viewer: {
       displayName: protect(input.viewer.displayName),
       handle: protect(input.viewer.handle),
-      // Holds DM lines since R8, so it is redacted like the comment itself.
+      // Holds DM lines, so it is redacted like the comment itself.
       relationship: protect(input.relationship ?? "no history with this creator yet"),
     },
     viewerComment: protect(input.parent.content) || (input.parent.imageUrl ? "[image reply]" : ""),
@@ -335,7 +334,7 @@ export async function generateCreatorReply(input: {
  * Deliberately short. A reply is one or two sentences, and a paragraph of history would dominate
  * the comment it is answering.
  */
-/** DM lines a comment reply remembers (R8): enough for "we talked about this", not a transcript. */
+/** DM lines a comment reply remembers: enough for "we talked about this", not a transcript. */
 const DM_GIST_MESSAGES = 6;
 const DM_GIST_CHARS = 160;
 
@@ -375,7 +374,7 @@ async function describeCommenterRelationship(
 }
 
 /**
- * R8: someone the Creator talks to in DMs is not a stranger in the comments. Their rapport and the
+ * Someone the Creator talks to in DMs is not a stranger in the comments. Their rapport and the
  * last few DM lines, or nothing when they never wrote. A DM read failure costs the context, not the reply.
  */
 async function describeCommenterDms(

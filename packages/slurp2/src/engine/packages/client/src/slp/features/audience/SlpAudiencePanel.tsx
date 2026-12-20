@@ -19,6 +19,7 @@ import { AmbientProfilesPanel } from "./SlpAmbientProfilesPanel";
 import { openSlpCreatorSettings } from "../creators/slp-creators-contract";
 import { Checkbox } from "../../../components/ui/Checkbox";
 import { Spinner } from "../../../components/ui/Spinner";
+import { Select } from "../../../components/ui/Select";
 
 /** Audience: crowd scale, tone, fan types, the reaction bank and simulation tuning. */
 export function SlpAudiencePanel(page: SlpBackstagePageProps) {
@@ -339,32 +340,30 @@ export function SlpAudiencePanel(page: SlpBackstagePageProps) {
                             {t("ui.slurp.settings.audience.alreadyCreator")}
                           </button>
                         )}
-                        <select
-                          aria-label={t("ui.slurp.settings.audience.characterFanType", {
+                        <Select
+                          label={t("ui.slurp.settings.audience.characterFanType", {
                             defaultValue: "Fan Type for {{name}}",
                             name: character.name,
                           })}
                           disabled={!enabled}
                           value={typeof value === "string" ? value : ""}
-                          onChange={(event) =>
+                          onChange={(fanType) =>
                             void update("audienceCharacters", {
                               ...settings.audienceCharacters,
-                              [character.id]: event.target.value || true,
+                              [character.id]: fanType || true,
                             })
                           }
                           className="min-h-9 max-w-44 rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-surface)] px-2 text-xs disabled:opacity-50"
-                        >
-                          <option value="">
-                            {t("ui.slurp.settings.audience.automatic", { defaultValue: "Automatic" })}
-                          </option>
-                          {settings.fanTypes
-                            .filter((type) => type.enabled)
-                            .map((type) => (
-                              <option key={type.id} value={type.id}>
-                                {type.name}
-                              </option>
-                            ))}
-                        </select>
+                          options={[
+                            {
+                              value: "",
+                              label: t("ui.slurp.settings.audience.automatic", { defaultValue: "Automatic" }),
+                            },
+                            ...settings.fanTypes
+                              .filter((type) => type.enabled)
+                              .map((type) => ({ value: type.id, label: type.name })),
+                          ]}
+                        />
                       </div>
                     );
                   })}
@@ -491,7 +490,7 @@ export function SlpAudiencePanel(page: SlpBackstagePageProps) {
             settingKey="fanActivityRunsPerDay"
             label={t("ui.slurp.settings.audience.runsPerDay")}
             detail={
-              // The "Comment threads" AI budget caps the runs; say so instead of capping silently (R1-104).
+              // The "Comment threads" AI budget caps the runs; say so instead of capping silently.
               settings.fanActivityRunsPerDay > effectiveBudget.jobs.thread.maxPerDay
                 ? t("ui.slurp.settings.audience.runsPerDayCapped", {
                     count: effectiveBudget.jobs.thread.maxPerDay,

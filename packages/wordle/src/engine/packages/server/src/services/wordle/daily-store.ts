@@ -1,9 +1,9 @@
-// ──────────────────────────────────────────────
 // Wordle: each chat's daily results, kept in package storage
-// ──────────────────────────────────────────────
 // One document per chat holds every seat's board for each day. The engine
 // wrapper in server-entry.ts writes a seat's board after every accepted guess,
 // so the record comes from the server's own game, never from the browser.
+
+import { isRecord } from "@helper-kit/readers";
 
 const PACKAGE_ID = "wordle";
 const KIND = "wordle-chat";
@@ -71,10 +71,6 @@ export interface WordleDaily {
 }
 
 type DayResults = Record<string, WordleDayResult>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function documentId(chatId: string): string {
   return `wordle-chat:${chatId}`;

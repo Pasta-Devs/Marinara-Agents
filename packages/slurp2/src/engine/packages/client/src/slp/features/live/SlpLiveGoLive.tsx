@@ -15,7 +15,7 @@ const LENGTHS = [15, 30, 60];
 export type SlpLiveHostChoice = { id: string; name: string; avatarUrl: string | null; own: boolean };
 
 /**
- * Go live (LIVE-V3-PLAN.md "The player hosts"). Without `hosts` the player hosts as their persona's own
+ * Go live. Without `hosts` the player hosts as their persona's own
  * Creator; with `hosts` (Stir) they pick their own Creator or a Creator to play.
  */
 export function SlpLiveGoLive({

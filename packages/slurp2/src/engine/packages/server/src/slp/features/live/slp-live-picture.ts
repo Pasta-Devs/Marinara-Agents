@@ -14,7 +14,7 @@ import { generateCreatorPostImage } from "../media/slp-media-contract.js";
 import { withSlurpLiveShow } from "./slp-live-lock.js";
 
 /**
- * Takes a live picture when one is due (LIVE-V3-PLAN.md "Pictures"). Marks the show as shooting at once, then
+ * Takes a live picture when one is due. Marks the show as shooting at once, then
  * draws in the background; the stage keeps the last picture until this one lands. Only called while
  * somebody watches (from a beat), so nobody pays for pictures of an empty room.
  */
@@ -46,17 +46,16 @@ export async function shootSlurpLivePicture(db: DB, showId: string, at: number, 
     // A newer shot (after this one went stale) keeps its own mark.
     if (show.state.shooting === at) show.state.shooting = null;
     if (!path || show.endedAt) {
-      path?.compensate();
+      await path?.compensate();
       await storage.save(show.id, { state: show.state });
       return;
     }
     show.state.pictures = [...(show.state.pictures ?? []), { at: at + (Date.now() - t0), path: path.mediaPath }];
-    // Saved first: a failed save must not leave a promoted file that nothing points to.
-    await storage.save(show.id, { state: show.state }).catch((error: unknown) => {
-      path.compensate();
+    // The file is already written: a failed save removes it, so no file is left that nothing points to.
+    await storage.save(show.id, { state: show.state }).catch(async (error: unknown) => {
+      await path.compensate();
       throw error;
     });
-    path.promote();
   });
 }
 
@@ -90,8 +89,12 @@ async function drawLivePicture(db: DB, creatorId: string, scene: string) {
   });
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string" || !image.stagedMedia) {
-    image.stagedMedia?.compensate();
+    await image.stagedMedia?.compensate();
     return null;
   }
-  return { mediaPath, promote: () => image.stagedMedia?.promote(), compensate: () => image.stagedMedia?.compensate() };
+  const staged = image.stagedMedia;
+  // Written before the show saves an entry that names it, so every saved picture has its file. A failed write is a
+  // failed picture; a show that does not keep the picture removes the file again.
+  await staged.promote();
+  return { mediaPath, compensate: () => staged.compensate() };
 }

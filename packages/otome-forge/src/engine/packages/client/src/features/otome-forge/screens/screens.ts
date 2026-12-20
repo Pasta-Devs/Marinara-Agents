@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the screens OtomeForgeView routes between, with each one's name (its icon: screen-icons.ts)
-// ──────────────────────────────────────────────
+// Otome Hearth: the screens OtomeForgeView routes between, with each one's name (its icon: screen-icons.ts)
 export type ScreenId =
   | "picker"
   | "setup"
   | "forge"
   | "bible"
   | "home"
+  | "hearth"
   | "story"
   | "reader"
   | "dates"
@@ -17,6 +16,7 @@ export type ScreenId =
   | "photo-shoot"
   | "claw"
   | "kitty"
+  | "pinball"
   | "wish"
   | "wardrobe"
   | "album"
@@ -31,6 +31,7 @@ export type DockScreen = (typeof DOCK_SCREENS)[number];
 /** Screens inside a run, which show the Starlight counter and his chip. */
 export const RUN_SCREENS: ReadonlySet<ScreenId> = new Set([
   "home",
+  "hearth",
   "story",
   "dates",
   "read-him",
@@ -40,6 +41,7 @@ export const RUN_SCREENS: ReadonlySet<ScreenId> = new Set([
   "photo-shoot",
   "claw",
   "kitty",
+  "pinball",
   "wish",
   "wardrobe",
   "album",
@@ -63,6 +65,8 @@ export const SCREEN_NAME_KEYS: Record<ScreenId, string> = {
   forge: "ui.otomeForge.common.screenForge",
   bible: "ui.otomeForge.common.screenBible",
   home: "ui.otomeForge.common.screenHome",
+  // #2542: her own home, opened by Home's door once a love interest stands at affection rank 10.
+  hearth: "ui.otomeForge.common.screenHearth",
   story: "ui.otomeForge.common.screenStory",
   reader: "ui.otomeForge.common.screenReader",
   // #2429: shown as "Games"; "Dates" now names only the dates won in Wish. The id and key stay "dates".
@@ -74,6 +78,7 @@ export const SCREEN_NAME_KEYS: Record<ScreenId, string> = {
   "photo-shoot": "ui.otomeForge.common.screenPhotoShoot",
   claw: "ui.otomeForge.common.screenClaw",
   kitty: "ui.otomeForge.kitty.title",
+  pinball: "ui.otomeForge.pinball.title",
   wish: "ui.otomeForge.common.screenWish",
   wardrobe: "ui.otomeForge.common.screenWardrobe",
   album: "ui.otomeForge.common.screenAlbum",

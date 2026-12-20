@@ -15,34 +15,43 @@ import {
   UserRound,
 } from "lucide-react";
 import { SlpHeartGlyph, SlpLockGlyph, SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
+import { SlpCoinText, SlurpCoinAmount } from "../../modules/coin/SlpCoin";
 import { SlpSegment } from "../../modules/chrome/SlpButton";
-import { SlurpPromptDebugPanel, useDismissablePopover } from "./SlpMessageInsightParts";
-export { SlurpPromptDebugPanel, useDismissablePopover };
+import { SlurpPromptDebugPanel } from "./SlpMessageInsightParts";
+export { SlurpPromptDebugPanel };
 import type { SlurpRapport, SlurpFanRelationship } from "./slp-messages-contract";
+import { DivergingBar, Field, Meter, PanelSection, StatusRow, Stepper } from "./SlpDetailsParts";
 import {
-  bandWord,
-  DivergingBar,
-  Field,
-  humanizeValue,
-  Meter,
   moodWord,
-  PanelSection,
-  StatusRow,
-  Stepper,
-} from "./SlpDetailsParts";
+  slpAdultLevelHint,
+  slpDetailFieldName,
+  slpDetailValue,
+  slpEnergyLine,
+  slpEscalationBlock,
+  slpOverviewText,
+  slpPictureBlock,
+  slpStandingLine,
+  type SlpDetailField,
+  type SlpOverviewText,
+} from "./slp-message-details-text";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 const ADULT_LEVELS = ["ordinary", "suggestive", "provocative", "intimate", "explicit"] as const;
-const ADULT_LEVEL_HINT: Record<string, string> = {
-  ordinary: "Ordinary conversation. Nothing adult is on the table here yet.",
-  suggestive: "Flirting and innuendo. Hints, but not more than that.",
-  provocative: "Openly forward. Says it plainly.",
-  intimate: "Explicitly intimate, and personal about it.",
-  explicit: "No limit beyond the ones the Creator sets.",
-};
+// Where a sentence shows an editable control ("Creator state updated <time>."), so the sentence stays one key.
+const SLOT = "\u0000";
+function withControl(sentence: string, control: ReactNode) {
+  const [before, after = ""] = sentence.split(SLOT);
+  return (
+    <>
+      {before}
+      {control}
+      {after}
+    </>
+  );
+}
 
 export function SlurpRapportBadge({ rapport, ownsCreator }: { rapport: SlurpRapport; ownsCreator: boolean }) {
   const { t: localizeUi } = useUiTranslation();
@@ -146,29 +155,6 @@ export function SlurpTierDoors({ tier }: { tier: SlurpRapport["tier"] }) {
   );
 }
 
-const ESCALATION_BLOCK_TEXT: Record<
-  Exclude<NonNullable<NonNullable<SlurpFanRelationship["escalation"]>["blockedBy"]>, "top">,
-  string
-> = {
-  falling: "Comfort or desire has dropped below this step, so it is easing back one.",
-  respect: "Not thinking well enough of this fan yet.",
-  resentment: "Holding a grudge against this fan.",
-  posture: "Gone guarded with this fan.",
-  comfort: "Not comfortable enough with this fan yet.",
-  desire: "Not wanting more from this conversation right now.",
-};
-
-const PICTURE_BLOCK_TEXT: Record<NonNullable<NonNullable<SlurpFanRelationship["pictures"]>["blockedBy"]>, string> = {
-  support: "Slurp Support's chat never gets pictures.",
-  cooling_off: "Taking space from this conversation.",
-  images_off: "This Creator's Images switch is off.",
-  stance: "Not warm enough toward this fan for a picture yet.",
-  energy: "Too tired for a picture right now.",
-  posture: "Guarded with this fan right now.",
-  comfort: "Not comfortable enough with this fan for a spicy picture.",
-  respect: "Not thinking well enough of this fan for a spicy picture.",
-};
-
 export function SlurpRelationshipPanel({
   relationship,
   threadId,
@@ -196,13 +182,23 @@ export function SlurpRelationshipPanel({
     }
   };
   const { t: localizeUi } = useUiTranslation();
+  const text = (name: SlpOverviewText, values?: Record<string, unknown>) => slpOverviewText(localizeUi, name, values);
+  /** An editable figure's id and its shown label, for the parts' `field` and `label`. */
+  const figure = (field: SlpDetailField) => ({ field, label: slpDetailFieldName(localizeUi, field) });
   const { creatorState, threadState, availability } = relationship;
   const cooling = Boolean(relationship.coolUntil && relationship.coolUntil > slurpWorldNow().toISOString());
   const mood = relationship.mood ?? 0;
-  // The server's verdicts (R1-012). "top" is not a block: there is simply no step left.
+  const signedMood = mood > 0 ? `+${mood}` : String(mood);
+  const moodName = slpDetailValue(localizeUi, "mood", moodWord(mood));
+  const tierName = slpDetailValue(localizeUi, "tier", relationship.tier);
+  const adultLevelName = slpDetailValue(localizeUi, "adultLevel", threadState.adultLevel);
+  const adultLevelStep = (step: string) => slpDetailValue(localizeUi, "adultLevel", step);
+  const coins = <SlurpCoinAmount amount={relationship.spentCoins} />;
+  // The server's verdicts. "top" is not a block: there is simply no step left.
   const riseBlock = relationship.escalation?.blockedBy ?? null;
-  const blockedBy = riseBlock && riseBlock !== "top" ? ESCALATION_BLOCK_TEXT[riseBlock] : null;
+  const blockedBy = slpEscalationBlock(localizeUi, riseBlock === "top" ? null : riseBlock);
   const pictures = relationship.pictures ?? { mode: relationship.imageMode, blockedBy: null };
+  const pictureBlock = slpPictureBlock(localizeUi, pictures.blockedBy);
   const modifiers = creatorState.modifiers ?? [];
   // Her partner (You two above) is no fan: the fan tier and its ladder say nothing about them.
   const partnered = Boolean(relationship.couple && relationship.couple.stage !== "split");
@@ -217,27 +213,23 @@ export function SlurpRelationshipPanel({
       <header className="shrink-0 border-b border-[var(--noodle-divider)] p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-xs font-semibold text-[var(--slurp-muted)]">Conversation overview</h2>
-            {!partnered && (
-              <p className="mt-0.5 text-xl font-extrabold capitalize leading-[26px]">
-                {humanizeValue(relationship.tier)}
-              </p>
-            )}
+            <h2 className="text-xs font-semibold text-[var(--slurp-muted)]">{text("title")}</h2>
+            {!partnered && <p className="mt-0.5 text-xl font-extrabold capitalize leading-[26px]">{tierName}</p>}
             <p className="mt-0.5 text-xs text-[var(--slurp-muted)]">
               {advanced
-                ? `Rapport ${relationship.score}/100 · mood ${mood > 0 ? `+${mood}` : mood}`
-                : `Where you stand with them · ${moodWord(mood)} right now`}
+                ? text("advancedLine", { score: relationship.score, mood: signedMood })
+                : slpStandingLine(localizeUi, mood)}
             </p>
           </div>
           {/* Both words are on screen, one selected. A single button that swapped its own label
               left it ambiguous whether it named the current mode or the one it would switch to. */}
           <SlpSegment
-            label="Detail level"
+            label={text("detailLevel")}
             value={advanced ? "advanced" : "basic"}
             onChange={(value) => setAdvanced(value === "advanced")}
             options={[
-              { value: "basic", label: "Basic" },
-              { value: "advanced", label: "Advanced" },
+              { value: "basic", label: text("basic") },
+              { value: "advanced", label: text("advanced") },
             ]}
             className="shrink-0"
           />
@@ -249,7 +241,7 @@ export function SlurpRelationshipPanel({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={relationship.score}
-          aria-valuetext={humanizeValue(relationship.tier)}
+          aria-valuetext={tierName}
         >
           <SlurpTierLadder tier={relationship.tier as SlurpRapport["tier"]} />
         </div>
@@ -260,33 +252,25 @@ export function SlurpRelationshipPanel({
           <div className="flex flex-col">
             <PanelSection
               icon={MessageCircle}
-              title="Creator right now"
-              summary={`${humanizeValue(creatorState.emotion)} · ${bandWord(creatorState.energy)} energy`}
+              title={text("creatorNow")}
+              summary={slpEnergyLine(localizeUi, creatorState.emotion, creatorState.energy)}
               defaultOpen
             >
               <div className="grid grid-cols-2 gap-2">
-                <Field label="Emotion" value={humanizeValue(creatorState.emotion)} />
-                <Field label="Intent" value={humanizeValue(creatorState.intent)} />
+                <Field {...figure("Emotion")} value={slpDetailValue(localizeUi, "emotion", creatorState.emotion)} />
+                <Field {...figure("Intent")} value={slpDetailValue(localizeUi, "intent", creatorState.intent)} />
               </div>
-              <Meter label="Energy" value={creatorState.energy} hint="Effort available for replies and pictures." />
-              <Meter
-                label="Arousal"
-                value={creatorState.arousal}
-                tone="warning"
-                hint="Sexual attention. It is never permission on its own."
-              />
-              <Meter label="Emotion intensity" value={creatorState.emotionIntensity} />
-              <Meter
-                label="Exposure"
-                value={creatorState.exposure}
-                tone="warning"
-                hint="How far out on a limb the Creator is in public. It fades overnight."
-              />
+              <Meter {...figure("Energy")} value={creatorState.energy} hint={text("energyHint")} />
+              <Meter {...figure("Arousal")} value={creatorState.arousal} tone="warning" hint={text("arousalHint")} />
+              <Meter {...figure("Emotion intensity")} value={creatorState.emotionIntensity} />
+              <Meter {...figure("Exposure")} value={creatorState.exposure} tone="warning" hint={text("exposureHint")} />
               <div>
-                <p className="mb-1 text-[0.7rem] text-[var(--muted-foreground)]">True right now ({modifiers.length})</p>
-                <SlpEditableDetail label="True right now">
+                <p className="mb-1 text-[0.7rem] text-[var(--muted-foreground)]">
+                  {text("trueNowCount", { number: modifiers.length })}
+                </p>
+                <SlpEditableDetail {...figure("True right now")}>
                   {modifiers.length === 0 ? (
-                    <p className="text-[0.68rem] text-[var(--muted-foreground)]">Nothing in particular today.</p>
+                    <p className="text-[0.68rem] text-[var(--muted-foreground)]">{text("nothingToday")}</p>
                   ) : (
                     <ul className="flex flex-wrap gap-1.5">
                       {modifiers.map((modifier) => (
@@ -295,7 +279,7 @@ export function SlurpRelationshipPanel({
                           title={modifier.source || undefined}
                           className="rounded-full bg-[color-mix(in_srgb,var(--noodle-accent)_15%,transparent)] px-2 py-0.5 text-[0.65rem] font-bold text-[var(--noodle-accent-foreground)]"
                         >
-                          {humanizeValue(modifier.kind)}
+                          {slpDetailValue(localizeUi, "modifier", modifier.kind)}
                         </li>
                       ))}
                     </ul>
@@ -306,69 +290,69 @@ export function SlurpRelationshipPanel({
 
             <PanelSection
               icon={SlpSparkleGlyph}
-              title="This conversation"
-              summary={`${humanizeValue(threadState.posture)} · ${humanizeValue(threadState.adultLevel)}`}
+              title={text("thisConversation")}
+              summary={`${slpDetailValue(localizeUi, "posture", threadState.posture)} · ${adultLevelName}`}
               defaultOpen
             >
               <DivergingBar
-                label="Mood"
+                {...figure("Mood")}
                 value={mood}
                 max={100}
-                negativeLabel="Cold"
-                positiveLabel="Warm"
-                reading={`${mood > 0 ? `+${mood}` : mood} · ${humanizeValue(moodWord(mood))}`}
+                negativeLabel={slpDetailValue(localizeUi, "mood", "cold")}
+                positiveLabel={slpDetailValue(localizeUi, "mood", "warm")}
+                reading={`${signedMood} · ${moodName}`}
               />
-              <Stepper steps={ADULT_LEVELS} current={threadState.adultLevel} label="Adult level" />
+              <Stepper
+                {...figure("Adult level")}
+                steps={ADULT_LEVELS}
+                current={threadState.adultLevel}
+                stepName={adultLevelStep}
+              />
               <p className="text-[0.65rem] leading-snug text-[var(--muted-foreground)]">
-                {ADULT_LEVEL_HINT[threadState.adultLevel]} It rises one step at a time and never skips.
+                {slpAdultLevelHint(localizeUi, threadState.adultLevel)} {text("adultLevelRises")}
               </p>
               <div className="grid grid-cols-2 gap-2">
-                <Field label="Posture" value={humanizeValue(threadState.posture)} />
-                <Field label="Strikes" value={String(relationship.strikes)} />
+                <Field {...figure("Posture")} value={slpDetailValue(localizeUi, "posture", threadState.posture)} />
+                <Field {...figure("Strikes")} value={String(relationship.strikes)} />
               </div>
-              <Meter label="Conversation desire" value={threadState.threadDesire} tone="warning" />
-              <Meter label="Familiarity" value={threadState.familiarity} />
+              <Meter {...figure("Conversation desire")} value={threadState.threadDesire} tone="warning" />
+              <Meter {...figure("Familiarity")} value={threadState.familiarity} />
             </PanelSection>
 
             <PanelSection
               icon={ShieldCheck}
-              title="Boundaries and trust"
-              summary={blockedBy ? "Escalation blocked" : "Escalation allowed"}
+              title={text("boundaries")}
+              summary={blockedBy ? text("escalationBlocked") : text("escalationAllowed")}
               defaultOpen={Boolean(blockedBy) || cooling}
             >
               <StatusRow
                 icon={ShieldCheck}
                 tone={blockedBy ? "serious" : "good"}
-                title={blockedBy ? "Adult escalation blocked" : "Adult escalation allowed"}
-                detail={
-                  blockedBy ??
-                  (riseBlock === "top"
-                    ? "Already at the top step."
-                    : "Comfort, respect and posture all clear the bar the Creator sets.")
-                }
+                title={blockedBy ? text("adultEscalationBlocked") : text("adultEscalationAllowed")}
+                detail={blockedBy ?? (riseBlock === "top" ? text("atTop") : text("barCleared"))}
               />
               {cooling && (
                 <StatusRow
                   icon={SlpLockGlyph}
                   tone="warning"
-                  title="Taking space from this conversation"
-                  detail="No answer until the cool-off ends."
+                  title={text("takingSpace")}
+                  detail={text("noAnswerUntil")}
                 />
               )}
-              <Field label="Cool-off until" value={relationship.coolUntil ?? "Not cooling off"} />
+              <Field {...figure("Cool-off until")} value={relationship.coolUntil ?? text("notCooling")} />
               <Meter
-                label="Sexual comfort"
+                {...figure("Sexual comfort")}
                 value={threadState.sexualComfort}
                 tone={threadState.sexualComfort < 36 ? "serious" : "accent"}
               />
               <Meter
-                label="Respect"
+                {...figure("Respect")}
                 value={threadState.respect}
                 tone={threadState.respect < 36 ? "serious" : "accent"}
               />
-              <Meter label="Emotional trust" value={threadState.emotionalTrust} />
+              <Meter {...figure("Emotional trust")} value={threadState.emotionalTrust} />
               <Meter
-                label="Resentment"
+                {...figure("Resentment")}
                 value={threadState.resentment}
                 tone={threadState.resentment > 60 ? "serious" : "warning"}
               />
@@ -376,15 +360,19 @@ export function SlurpRelationshipPanel({
 
             <PanelSection
               icon={BriefcaseBusiness}
-              title="Rapport breakdown"
-              summary={`${relationship.score}/100 · ${relationship.spentCoins} coins`}
+              title={text("rapportBreakdown")}
+              summary={
+                <>
+                  {relationship.score}/100 · {coins}
+                </>
+              }
             >
               <div className="grid grid-cols-2 gap-2">
-                <Field label="Tier" value={humanizeValue(relationship.tier)} />
-                <Field label="Spent" value={`${relationship.spentCoins} coins`} />
+                <Field {...figure("Tier")} value={tierName} />
+                <Field {...figure("Spent")} value={coins} />
               </div>
               {relationship.contributions.length === 0 ? (
-                <p className="text-[0.68rem] text-[var(--muted-foreground)]">Nothing has moved the score yet.</p>
+                <p className="text-[0.68rem] text-[var(--muted-foreground)]">{text("nothingMoved")}</p>
               ) : (
                 <div className="space-y-2">
                   {[...relationship.contributions]
@@ -392,7 +380,7 @@ export function SlurpRelationshipPanel({
                     .map((entry) => (
                       <DivergingBar
                         key={entry.key}
-                        fieldKey={`contribution:${entry.key}`}
+                        field={`contribution:${entry.key}`}
                         label={entry.detail}
                         value={entry.points}
                         max={Math.max(...relationship.contributions.map((row) => Math.abs(row.points)), 1)}
@@ -402,31 +390,40 @@ export function SlurpRelationshipPanel({
               )}
             </PanelSection>
 
-            <PanelSection icon={Activity} title="Context" summary={availability.online ? "Available" : "Away"}>
+            <PanelSection
+              icon={Activity}
+              title={text("context")}
+              summary={availability.online ? text("available") : text("away")}
+            >
               <div className="grid grid-cols-2 gap-2">
-                <Field label="Availability" value={availability.online ? "Available" : "Away"} />
-                <Field label="Activity" value={availability.activity ?? "Nothing recorded"} />
+                <Field {...figure("Availability")} value={availability.online ? text("available") : text("away")} />
+                <Field {...figure("Activity")} value={availability.activity ?? text("nothingRecorded")} />
                 {(editable || (availability.minutesUntilOnline !== null && !availability.online)) && (
                   <Field
-                    label="Back in"
+                    {...figure("Back in")}
                     value={
                       (availability.minutesUntilOnline ?? 0) < 60
-                        ? `~${Math.round(availability.minutesUntilOnline ?? 0)}min`
-                        : `~${Math.round((availability.minutesUntilOnline ?? 0) / 60)}hr`
+                        ? text("backInMinutes", { minutes: Math.round(availability.minutesUntilOnline ?? 0) })
+                        : text("backInHours", { hours: Math.round((availability.minutesUntilOnline ?? 0) / 60) })
                     }
                   />
                 )}
-                <Field label="Audience tone" value={humanizeValue(relationship.audienceTone)} />
                 <Field
-                  label="Pictures"
-                  value={pictures.mode === "none" ? "Not now" : humanizeValue(pictures.mode)}
-                  hint={pictures.blockedBy ? PICTURE_BLOCK_TEXT[pictures.blockedBy] : undefined}
+                  {...figure("Audience tone")}
+                  value={slpDetailValue(localizeUi, "audienceTone", relationship.audienceTone)}
+                />
+                <Field
+                  {...figure("Pictures")}
+                  value={
+                    pictures.mode === "none" ? text("notNow") : slpDetailValue(localizeUi, "pictures", pictures.mode)
+                  }
+                  hint={pictureBlock}
                 />
               </div>
-              <Field label="Day vibe" value={relationship.dayVibe ?? "An ordinary day"} />
+              <Field {...figure("Day vibe")} value={relationship.dayVibe ?? text("ordinaryDay")} />
             </PanelSection>
 
-            <PanelSection icon={Search} title="Exact values" summary="Every figure, as text">
+            <PanelSection icon={Search} title={text("exactValues")} summary={text("everyFigure")}>
               <dl className="grid grid-cols-2 gap-x-3 gap-y-1 tabular-nums">
                 {(
                   [
@@ -443,7 +440,7 @@ export function SlurpRelationshipPanel({
                     ["Resentment", String(threadState.resentment)],
                     ["Conversation desire", String(threadState.threadDesire)],
                     ["Strikes", String(relationship.strikes)],
-                    ["Spent", `${relationship.spentCoins} coins`],
+                    ["Spent", coins],
                   ] as const
                 ).map(([term, value]) => (
                   <div
@@ -453,18 +450,22 @@ export function SlurpRelationshipPanel({
                       editable && "flex-col",
                     )}
                   >
-                    <dt className="text-[var(--muted-foreground)]">{term}</dt>
+                    <dt className="text-[var(--muted-foreground)]">{slpDetailFieldName(localizeUi, term)}</dt>
                     <dd className="min-w-0 flex-1 text-right font-bold">
-                      <SlpEditableDetail label={term}>{value}</SlpEditableDetail>
+                      <SlpEditableDetail {...figure(term)}>{value}</SlpEditableDetail>
                     </dd>
                   </div>
                 ))}
               </dl>
               <p className="text-[0.65rem] text-[var(--muted-foreground)]">
-                Creator state updated{" "}
-                <SlpEditableDetail label="Creator updated at">{creatorState.updatedAt}</SlpEditableDetail>. Conversation
-                state updated{" "}
-                <SlpEditableDetail label="Conversation updated at">{threadState.updatedAt}</SlpEditableDetail>.
+                {withControl(
+                  text("creatorUpdated", { time: SLOT }),
+                  <SlpEditableDetail {...figure("Creator updated at")}>{creatorState.updatedAt}</SlpEditableDetail>,
+                )}{" "}
+                {withControl(
+                  text("threadUpdated", { time: SLOT }),
+                  <SlpEditableDetail {...figure("Conversation updated at")}>{threadState.updatedAt}</SlpEditableDetail>,
+                )}
               </p>
             </PanelSection>
             <Toggle
@@ -479,42 +480,40 @@ export function SlurpRelationshipPanel({
           </div>
         ) : (
           <div className="flex flex-col">
-            <PanelSection icon={SlpSparkleGlyph} title="Right now" summary={humanizeValue(moodWord(mood))} defaultOpen>
+            <PanelSection icon={SlpSparkleGlyph} title={text("rightNow")} summary={moodName} defaultOpen>
               <DivergingBar
-                label="How this conversation is going"
+                label={text("howItIsGoing")}
                 value={mood}
                 max={100}
-                negativeLabel="Cold"
-                positiveLabel="Warm"
-                reading={humanizeValue(moodWord(mood))}
+                negativeLabel={slpDetailValue(localizeUi, "mood", "cold")}
+                positiveLabel={slpDetailValue(localizeUi, "mood", "warm")}
+                reading={moodName}
               />
               {cooling ? (
                 <StatusRow
                   icon={SlpLockGlyph}
                   tone="warning"
-                  title="Taking space from this conversation"
-                  detail="Give them some time. They will pick it back up afterwards."
+                  title={text("takingSpace")}
+                  detail={text("giveThemTime")}
                 />
               ) : (
                 <StatusRow
                   icon={availability.online ? Check : Activity}
                   tone={availability.online ? "good" : "accent"}
-                  title={availability.online ? "Around right now" : "Away right now"}
-                  detail={
-                    availability.activity ?? (availability.online ? undefined : "They will answer when they are back.")
-                  }
+                  title={availability.online ? text("aroundNow") : text("awayNow")}
+                  detail={availability.activity ?? (availability.online ? undefined : text("answerWhenBack"))}
                 />
               )}
               {(modifiers.length > 0 || relationship.dayVibe) && (
                 <div>
-                  <p className="mb-1 text-[0.7rem] text-[var(--muted-foreground)]">What is going on for them today</p>
+                  <p className="mb-1 text-[0.7rem] text-[var(--muted-foreground)]">{text("goingOnToday")}</p>
                   <ul className="flex flex-wrap gap-1.5">
                     {modifiers.map((modifier) => (
                       <li
                         key={`${modifier.kind}-${modifier.until}`}
                         className="rounded-full bg-[color-mix(in_srgb,var(--noodle-accent)_15%,transparent)] px-2 py-0.5 text-[0.65rem] font-bold text-[var(--noodle-accent-foreground)]"
                       >
-                        {humanizeValue(modifier.kind)}
+                        {slpDetailValue(localizeUi, "modifier", modifier.kind)}
                       </li>
                     ))}
                   </ul>
@@ -528,92 +527,73 @@ export function SlurpRelationshipPanel({
             </PanelSection>
 
             {partnered ? (
-              <PanelSection
-                icon={SlpHeartGlyph}
-                title="Between you two"
-                summary={humanizeValue(threadState.adultLevel)}
-                defaultOpen
-              >
-                <Meter label="How close you are" value={threadState.familiarity} />
-                <Meter label="Trust" value={threadState.emotionalTrust} />
-                <Meter label="Desire" value={threadState.threadDesire} tone="warning" />
-                <Meter label="Comfort" value={threadState.sexualComfort} tone="accent" />
+              <PanelSection icon={SlpHeartGlyph} title={text("betweenYouTwo")} summary={adultLevelName} defaultOpen>
+                <Meter label={text("howClose")} value={threadState.familiarity} />
+                <Meter label={text("trust")} value={threadState.emotionalTrust} />
+                <Meter label={text("desire")} value={threadState.threadDesire} tone="warning" />
+                <Meter label={text("comfort")} value={threadState.sexualComfort} tone="accent" />
                 {threadState.resentment > 0 && (
                   <Meter
-                    label="Still hurt"
+                    label={text("stillHurt")}
                     value={threadState.resentment}
                     tone={threadState.resentment > 40 ? "serious" : "warning"}
-                    hint="It fades when you talk it out."
+                    hint={text("fadesWhenTalked")}
                   />
                 )}
                 <StatusRow
                   icon={SlpHeartGlyph}
                   tone="good"
-                  title="Nothing is for sale between you"
-                  detail="Pictures to you are free, and as far as the page goes anywhere."
+                  title={text("nothingForSale")}
+                  detail={text("picturesFree")}
                 />
               </PanelSection>
             ) : (
               <>
-                <PanelSection
-                  icon={ShieldCheck}
-                  title="What can happen here"
-                  summary={humanizeValue(threadState.adultLevel)}
-                  defaultOpen
-                >
-                  <Stepper steps={ADULT_LEVELS} current={threadState.adultLevel} label="How far this has got" />
+                <PanelSection icon={ShieldCheck} title={text("whatCanHappen")} summary={adultLevelName} defaultOpen>
+                  <Stepper
+                    steps={ADULT_LEVELS}
+                    current={threadState.adultLevel}
+                    label={text("howFar")}
+                    stepName={adultLevelStep}
+                  />
                   <p className="text-[0.68rem] leading-snug text-[var(--muted-foreground)]">
-                    {ADULT_LEVEL_HINT[threadState.adultLevel]}
+                    {slpAdultLevelHint(localizeUi, threadState.adultLevel)}
                   </p>
                   <StatusRow
                     icon={blockedBy ? SlpLockGlyph : SlpHeartGlyph}
                     tone={blockedBy ? "warning" : "good"}
-                    title={
-                      blockedBy
-                        ? "This is as far as it goes for now"
-                        : riseBlock === "top"
-                          ? "This has gone as far as it goes"
-                          : "There is room for this to go further"
-                    }
-                    detail={
-                      blockedBy
-                        ? `${blockedBy} It moves when that does, and it never skips a step.`
-                        : "It rises a step at a time, and only while you are somebody the Creator wants and thinks well of."
-                    }
+                    title={blockedBy ? text("asFarForNow") : riseBlock === "top" ? text("goneAsFar") : text("roomToGo")}
+                    detail={blockedBy ? `${blockedBy} ${text("movesWhenThatDoes")}` : text("risesWhileWanted")}
                   />
                   <StatusRow
                     icon={Palette}
                     tone={pictures.mode === "none" ? "accent" : "good"}
-                    title={pictures.mode === "none" ? "Not sending pictures right now" : "Open to sending pictures"}
+                    title={pictures.mode === "none" ? text("notSendingPictures") : text("openToPictures")}
                     detail={
                       pictures.blockedBy
-                        ? PICTURE_BLOCK_TEXT[pictures.blockedBy]
+                        ? pictureBlock
                         : pictures.mode === "none"
-                          ? "This changes as the conversation warms up."
-                          : "Sends one if the conversation calls for it."
+                          ? text("changesAsWarms")
+                          : text("sendsIfCalled")
                     }
                   />
                 </PanelSection>
 
                 <PanelSection
                   icon={BriefcaseBusiness}
-                  title="Between you"
-                  summary={`${relationship.spentCoins} coins spent`}
+                  title={text("betweenYou")}
+                  summary={<SlpCoinText>{text("coinsSpent", { amount: relationship.spentCoins })}</SlpCoinText>}
                 >
                   <div className="grid grid-cols-2 gap-2">
-                    <Field
-                      label="Where you stand"
-                      value={humanizeValue(relationship.tier)}
-                      hint="It moves with time, conversation and what you have spent."
-                    />
-                    <Field label="Spent with them" value={`${relationship.spentCoins} coins`} />
+                    <Field label={text("whereYouStand")} value={tierName} hint={text("standHint")} />
+                    <Field label={text("spentWithThem")} value={coins} />
                   </div>
                   {relationship.strikes > 0 && (
                     <StatusRow
                       icon={SlpLockGlyph}
                       tone="warning"
-                      title={`${relationship.strikes} strike${relationship.strikes === 1 ? "" : "s"} on this conversation`}
-                      detail="Two inside a fortnight and they stop answering for good."
+                      title={text("strikes", { count: relationship.strikes })}
+                      detail={text("twoStrikes")}
                     />
                   )}
                 </PanelSection>

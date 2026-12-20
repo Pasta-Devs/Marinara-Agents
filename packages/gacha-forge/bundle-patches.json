@@ -2332,6 +2332,122 @@
               "replace": "var oy=[{version:null,fixed:[\"Pictures paint and the Engine's connections, characters and lorebooks load when Marinara was installed with its Android app: Gacha Forge's requests to the Engine on the same device now carry the app's local secret.\"]},{version:\"1.27.6\",fixed:["
             }
           ]
+        },
+        {
+          "version": "1.27.8",
+          "commits": [],
+          "edits": [
+            {
+              "find": "function Wd(",
+              "replace": "",
+              "replaceFrom": "src/chat-place-client.mjs",
+              "sourceId": "chat-place-client"
+            },
+            {
+              "find": "_renderBrowser(){wireForgeUnitMessages(this);",
+              "replace": "_renderBrowser(){const forgeChatPlace=captureForgeChatPlace(this);wireForgeUnitMessages(this);"
+            },
+            {
+              "find": "Wd(this._root,{quiet:!!this._forgeChatQuietRefresh,",
+              "replace": "Wd(this._root,{quiet:!!this._forgeChatQuietRefresh||forgeChatPlaceKept(this,forgeChatPlace),"
+            },
+            {
+              "find": "onDraft:S=>{this._chatDraft=String(S||\"\")}}),",
+              "replace": "onDraft:S=>{this._chatDraft=String(S||\"\")}}),keepForgeChatPlace(this,forgeChatPlace),"
+            },
+            {
+              "find": "ds=\"1.27.7\"",
+              "replace": "ds=\"1.27.8\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,fixed:[\"An open conversation keeps your place when Home updates around it, for example when a Vigor point comes in: it no longer jumps to the newest message or moves your typing focus to the text box. It also stays on the newest message when the screen changes size.\"]},{version:\"1.27.7\",fixed:["
+            }
+          ]
+        },
+        {
+          "version": "1.27.9",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.27.8\"",
+              "replace": "ds=\"1.27.9\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,fixed:[\"Maintenance rebuild: code comments were tidied and a helper nothing called was removed. Gacha Forge plays exactly as before.\"]},{version:\"1.27.8\",fixed:["
+            }
+          ]
+        },
+        {
+          "version": "1.27.10",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.27.9\"",
+              "replace": "ds=\"1.27.10\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,fixed:[\"Maintenance rebuild: Gacha Forge's server makes its ids with the standard web function instead of a Node.js one. Gacha Forge plays exactly as before.\"]},{version:\"1.27.9\",fixed:["
+            }
+          ]
+        },
+        {
+          "version": "1.27.11",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.27.10\"",
+              "replace": "ds=\"1.27.11\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,fixed:[\"Maintenance rebuild: story memory makes its ids with the standard web function instead of a Node.js one. Gacha Forge plays exactly as before.\"]},{version:\"1.27.10\",fixed:["
+            }
+          ]
+        },
+        {
+          "version": "1.28.0",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.27.11\"",
+              "replace": "ds=\"1.28.0\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,changed:[\"Banner animations and combat voice lines now live in Gacha Forge's own folder in Marinara's data folder. The first start after the update copies them there and leaves the old folder as it was.\"]},{version:\"1.27.11\",fixed:["
+            }
+          ]
+        },
+        {
+          "version": "1.29.0",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.28.0\"",
+              "replace": "ds=\"1.29.0\""
+            },
+            {
+              "find": "var oy=[{version:null,changed:[",
+              "replace": "var oy=[{version:null,fixed:[\"Maintenance rebuild: Gacha Forge's server now answers through Marinara's standard web routes. Gacha Forge plays exactly as before.\"]},{version:\"1.28.0\",changed:["
+            }
+          ]
+        },
+        {
+          "version": "1.29.1",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.29.0\"",
+              "replace": "ds=\"1.29.1\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,fixed:[\"The newest message stays in view when the chat changes size.\"]},{version:\"1.29.0\",fixed:["
+            }
+          ]
         }
       ]
     },
@@ -4156,6 +4272,68 @@
               "find": "let response=await fetch(Po(qo())+\"/api/connections\",{headers:{accept:\"application/json\"},",
               "replace": "let response=await fetch(Po(qo())+\"/api/connections\",{headers:forgeEngineLocalHeaders(Po(qo()),{accept:\"application/json\"}),",
               "reason": "The story memory's connection read carries the Android local secret"
+            }
+          ]
+        },
+        {
+          "version": "1.28.0",
+          "commits": [],
+          "edits": [
+            {
+              "find": "var rb=[",
+              "replaceFrom": "src/package-files-server.mjs",
+              "sourceId": "package-files-server"
+            },
+            {
+              "find": "async function lT(e){let{api:t,package:n}=e,",
+              "replace": "async function lT(e){await forgeAdoptPackageFiles(e.api);let{api:t,package:n}=e,"
+            },
+            {
+              "find": "const forgeBannerAnimations=createForgeBannerAnimations({dataDir:e.dataDir,",
+              "replace": "const forgeBannerAnimations=createForgeBannerAnimations({files:t.files,"
+            },
+            {
+              "find": "const forgeCombatVoices=createForgeCombatVoices({dataDir:e.dataDir,",
+              "replace": "const forgeCombatVoices=createForgeCombatVoices({files:t.files,"
+            },
+            {
+              "find": "s.post(\"/banner-animation\",async p=>forgeBannerAnimations.generate(p?.body||{}));s.get(\"/banner-animation/file/:world/:filename\",(p,reply)=>forgeBannerAnimations.serve(p,reply));",
+              "replace": "s.post(\"/banner-animation\",async p=>forgeBannerAnimations.generate(p?.body||{}));"
+            },
+            {
+              "find": "s.post(\"/combat-voices/fail\",p=>forgeCombatVoices.fail(p?.body||{}));s.get(\"/combat-voices/file/:world/:filename\",(p,reply)=>forgeCombatVoices.serve(p,reply));",
+              "replace": "s.post(\"/combat-voices/fail\",p=>forgeCombatVoices.fail(p?.body||{}));"
+            },
+            {
+              "find": "await t.registerPrivilegedRoutes(",
+              "replace": "await t.registerRoutes([{method:\"GET\",path:\"/banner-animation/file/:world/:filename\",handler:(request,{params})=>forgeBannerAnimations.serve(request,params)},{method:\"GET\",path:\"/combat-voices/file/:world/:filename\",handler:(request,{params})=>forgeCombatVoices.serve(request,params)}],{prefix:P0});await t.registerPrivilegedRoutes("
+            }
+          ]
+        },
+        {
+          "version": "1.29.0",
+          "commits": [],
+          "edits": [
+            {
+              "find": "var rb=[",
+              "replaceFrom": "src/web-routes-server.mjs",
+              "sourceId": "web-routes-server",
+              "reason": "Paste the route collector that hands each Fastify-style handler a web route's parsed body and query"
+            },
+            {
+              "find": "await t.registerRoutes([{method:\"GET\",path:\"/banner-animation/file/:world/:filename\"",
+              "replace": "const forgeRoutes=[{method:\"GET\",path:\"/banner-animation/file/:world/:filename\"",
+              "reason": "The two file routes start the one list every route goes into"
+            },
+            {
+              "find": "],{prefix:P0});await t.registerPrivilegedRoutes(async s=>{s=forgeFormationRoutes(",
+              "replace": "];await(async s=>{s=forgeFormationRoutes(",
+              "reason": "The JSON routes register on the collector instead of a Fastify instance, through the same time-zone and formation wrappers (Capability API 1.868)"
+            },
+            {
+              "find": "},{prefix:P0});return()=>{forgeProactiveMessages?.dispose();",
+              "replace": "})(forgeWebRouteCollector(forgeRoutes));await t.registerRoutes(forgeRoutes,{prefix:P0});return()=>{forgeProactiveMessages?.dispose();",
+              "reason": "Every route, the file routes and the JSON routes, goes to api.registerRoutes in one call"
             }
           ]
         }

@@ -1,6 +1,6 @@
 // The Slurp logo, inlined as a data URI so the header never depends on the package-asset route.
 // A URL into that route only resolves while the Engine lists this exact package as installed and
-// ready; 0.0.1 pointed it at Slurp Legacy's package and showed a broken image without it.
+// ready; an early release pointed it at Slurp Legacy's package and showed a broken image without it.
 //
 // Generated from `packages/slurp2/slurp2-logo.png` (byte-identical to Slurp Legacy's
 // `slurp-logo.png`), which stays the source of truth. Regenerate with:

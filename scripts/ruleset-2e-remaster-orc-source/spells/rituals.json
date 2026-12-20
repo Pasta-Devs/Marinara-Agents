@@ -1,0 +1,154 @@
+[
+  {
+    "id": "animate-object",
+    "label": "Animate Object",
+    "kind": "ritual",
+    "rank": 2,
+    "traits": ["uncommon"],
+    "text": "Cast: 1 day. Cost: rare oils (below). 1 secondary caster. Checks: Arcana (expert), then Crafting. Range 10 feet; one object. It becomes an animated object of its kind (a broom, an animated broom). Creature levels by ritual rank, with cost in gp: 2nd: -1 or 0 (15), 1 (60); 3rd: 2 (105), 3 (180); 4th: 4 (300), 5 (480); 5th: 6 (750), 7 (1,080); 6th: 8 (1,500), 9 (2,100); 7th: 10 (3,000), 11 (4,200); 8th: 12 (6,000), 13 (9,000); 9th: 14 (13,500), 15 (19,500); 10th: 16 (30,000), 17 (45,000). Critical success: it is animated; 4 or more levels below you, it can be your minion (2 actions when commanded; commanding is one action with the auditory and concentrate traits; four minions at most). If not, it pursues one simple command you give it, deaf to later orders. Success: as critical success, but a non-minion stays put and attacks anyone who attacks it or tries to move or take it. Failure: nothing is animated. Critical failure: it is animated, goes berserk and tries to destroy you."
+  },
+  {
+    "id": "consecrate",
+    "label": "Consecrate",
+    "kind": "ritual",
+    "rank": 2,
+    "traits": ["consecration", "uncommon"],
+    "text": "Cast: 3 days. Cost: offerings and rare incense worth 20 gp × the rank. 2 secondary casters of your religion. Checks: Religion, then Crafting and Performance. Range 40 feet; area a 40-foot-radius burst around a fixed altar, shrine or fixture of your patron. Duration: 1 year. There your patron's worshippers get a +1 status bonus to saves, attack rolls, skill checks and Perception checks, and creatures anathema to it take a -1 status penalty to them. If its sanctification must be holy or unholy, so is the site; if it may be either, you may make it either. Its worshippers' Strikes there gain that trait. Critical success: it lasts 10 years, or its radius doubles; with divine favor, sometimes more. Success: it works. Failure: it fails. Critical failure: your angered patron sends a sign of displeasure, and the site can't be consecrated for 1 year at least. Heightened (7th): the site also has planar seal, sparing your patron's worshippers' teleportation; cost 200 gp × the rank."
+  },
+  {
+    "id": "create-undead",
+    "label": "Create Undead",
+    "kind": "ritual",
+    "rank": 2,
+    "traits": ["uncommon", "unholy"],
+    "text": "Cast: 1 day. Cost: black onyx (below). 1 secondary caster. Checks: Arcana, Occultism or Religion (expert), then Religion. Range 10 feet; one dead creature. It rises as an undead. Each kind of undead has its own version, rare for rare undead; some, like liches, can't be made this way. Levels by ritual rank, with cost in gp: 2nd: -1 or 0 (15), 1 (60); 3rd: 2 (105), 3 (180); 4th: 4 (300), 5 (480); 5th: 6 (750), 7 (1,080); 6th: 8 (1,500), 9 (2,100); 7th: 10 (3,000), 11 (4,200); 8th: 12 (6,000), 13 (9,000); 9th: 14 (13,500), 15 (19,500); 10th: 16 (30,000), 17 (45,000). Critical success: it rises; 4 or more levels below you, it can be your minion. If not, a thinking one is helpful to you, though still vile, and a mindless one pursues one simple command, deaf to later ones. Success: as critical success, but a thinking non-minion is only friendly, and a mindless one roams the area, ignoring you unless attacked. Failure: nothing. Critical failure: it rises hating you and tries to destroy you."
+  },
+  {
+    "id": "geas",
+    "label": "Geas",
+    "kind": "ritual",
+    "rank": 3,
+    "traits": ["curse", "mental", "uncommon"],
+    "text": "Cast: 1 day. 1 secondary caster. Checks: Arcana, Occultism or Religion (expert), then Society or Legal Lore. Range 10 feet; one creature of level up to double the rank. Duration: see text. A magic rule binds a willing target to do or shun an act. A geas to act is usually conditional; an unconditional one needn't be all it does, but outranks leisure. It lasts as long as the target agreed. Kept from obeying, the target is sickened 1, worsening by 1 a day in a row to sickened 4, ending only when it obeys. Only mighty magic like wish frees a willing target. Critical success: it works, with a +1 status bonus to skill checks directly serving it (GM's call). Success: it works. Failure: nothing. Critical failure: it binds you instead, as unwilling. Heightened (5th): an unwilling target that fails a Will save is bound up to 1 week; cleanse affliction or wish counteracts it; dodging obedience by contrivance still sickens it. (7th): up to 1 year. (9th): any duration, even unlimited."
+  },
+  {
+    "id": "rune-trap",
+    "label": "Rune Trap",
+    "kind": "ritual",
+    "rank": 3,
+    "traits": ["uncommon"],
+    "text": "Cast: 1 hour. Cost: pigments and oils worth 5 gp × the stored spell's rank. 1 secondary caster. Checks: Arcana, Nature, Occultism or Religion (expert) per the stored spell's tradition, then Crafting. Range touch; one object or a 10-by-10-foot area. As part of the ritual you cast a harmful spell into a rune: 3 actions or fewer, hostile, and targeting one creature or with an area. Set a password, a trigger or both. A creature that moves, opens or touches the object or enters the area sets it off unless it says the password or doesn't fit the trigger; the spell, whose traits the rune takes, targets it or centers on it. Perception to notice and Thievery to disable are against your spell DC, and need training. You can Dismiss it while you see it. Critical success: +2 circumstance bonus to those DCs. Success: the rune is made. Failure: no rune. Critical failure: backfire, 4d6 force damage per rank of its spell to you, the secondary caster and everyone within 10 feet of the area."
+  },
+  {
+    "id": "atone",
+    "label": "Atone",
+    "kind": "ritual",
+    "rank": 4,
+    "traits": ["uncommon"],
+    "text": "Cast: 1 day. Cost: offerings and rare incense worth 20 gp × the target's level. 1 secondary caster, the target. Checks: Religion (expert), or Nature for a druid, then the same skill. Range 10 feet; another creature of up to 8th level of your patron or philosophy. You help a truly repentant creature atone for its misdeeds; if it isn't truly sorry, the result is a critical failure. Critical success: it is forgiven, regaining your patron's favor and lost abilities after a quest the patron sets to fit the misdeeds (1 month or more in downtime), and for 1 month divine warnings precede any act anathema to your patron. Success: as critical success, without the warning. Failure: no forgiveness yet; later atone rituals for the same misdeeds cost half and give a +4 circumstance bonus to every check. Critical failure: your offended patron casts it out of the faith for good, barring a more direct intervention. Heightened (+1): level limit 2 higher, base cost 20 gp more."
+  },
+  {
+    "id": "blight",
+    "label": "Blight",
+    "kind": "ritual",
+    "rank": 4,
+    "traits": ["plant", "uncommon", "void"],
+    "text": "Cast: 1 day. 1 secondary caster. Checks: Nature (expert), then Survival. Area a circle of 1/2-mile radius centered on you. Duration: 1 year. Plants in the area wither and stunt, bringing the dangers of failing plant life and smaller harvests on farms. Cast where plant growth is in effect, it tries to counteract that instead. Critical success: the area's harvest is ruined, or halved across a radius of up to 1 mile. Success: the harvest is halved. Failure: no effect. Critical failure: the plants change in an unexpected way the GM picks, usually as far from what you wanted as possible (richer crops, say)."
+  },
+  {
+    "id": "plant-growth",
+    "label": "Plant Growth",
+    "kind": "ritual",
+    "rank": 4,
+    "traits": ["plant", "uncommon", "vitality", "wood"],
+    "text": "Cast: 1 day. 1 secondary caster. Checks: Nature (expert), then Farming Lore or Survival. Area a circle of 1/2-mile radius centered on you. Duration: 1 year. Plants in the area grow healthier and bear more, with the benefits that brings and larger harvests on farms. Cast where blight is in effect, it tries to counteract that instead. Critical success: the harvest doubles, or the area grows to a 1-mile radius. Success: the harvest grows by a third. Failure: no effect. Critical failure: the plants change in an unexpected way the GM picks, usually as far from what you wanted as possible (a blighted crop, say)."
+  },
+  {
+    "id": "call-spirit",
+    "label": "Call Spirit",
+    "kind": "ritual",
+    "rank": 5,
+    "traits": ["spirit", "uncommon"],
+    "text": "Cast: 1 hour. Cost: 50 gp of rare candles and incense. 1 secondary caster. Checks: Occultism or Religion (expert), then the other one. Duration: up to 10 minutes. You part the veil and call a spirit from its rest; you must name it and offer something tied to it (a belonging, a garment, a piece of its corpse). An unwilling spirit can try a Will save to refuse, at a DC 2 lower if you never met it in life; on its critical success, a trickster spirit Impersonates it. Either way a wispy form of the one you called appears, and you can ask it one question each minute; it may answer as it likes or not at all. If the spirit isn't in the afterlife (it's undead, say), every result but a critical failure counts as a failure. Critical success: it is unusually helpful, and even with good reason to lie it takes a -2 circumstance penalty to Deception checks. Success: the spirit comes. Failure: none comes. Critical failure: evil spirits appear and attack."
+  },
+  {
+    "id": "planar-servitor",
+    "label": "Planar Servitor",
+    "kind": "ritual",
+    "rank": 5,
+    "traits": ["uncommon"],
+    "text": "Cast: 1 day. Cost: incense and offerings worth 2 gp × the rank × the servitor's level, plus payment. 2 secondary casters. Checks: Religion (expert), then Diplomacy. Your patron or another divine power sends a servitor it picks, of level up to double the rank. The secondary casters state the help needed and why; a task suiting the power may earn a circumstance bonus to their checks or make them critical successes. Calling without good cause is a critical failure. The servitor wants pay fit to the task's length and danger: at least a consumable of its level, often a permanent item of its level for it to fight. You may instead name a native of the power's realm you know, within the limit; it may name its price. Critical success: half pay; one you name likely comes unless busy. Success: a servitor comes. Failure: none. Critical failure: the offended power sends a sign of displeasure or a servitor to scold or attack you, and may strip divine powers from those who took part until they atone."
+  },
+  {
+    "id": "resurrect",
+    "label": "Resurrect",
+    "kind": "ritual",
+    "rank": 5,
+    "traits": ["healing", "uncommon"],
+    "text": "Cast: 1 day. Cost: gems worth 75 gp × the target's level. 2 secondary casters. Checks: Religion (expert), then Medicine and Society. Range 10 feet; one creature of up to 10th level dead under a year, body present, mostly whole. If the powers of death claim it or it won't return, it fails, which you learn before paying. Critical success: it lives with full HP and the spells and pool points it had; a +1 status bonus to attack rolls, Perception, saves and skill checks for 1 week. Success: it lives at 1 HP, no spells or pool points, drained 1, clumsy 1 and enfeebled 1 for 1 week (no cure). It keeps old lasting afflictions. Failure: nothing. Critical failure: a dire fate. Heightened (level, gp per level): 6th 12, 125; 7th 14, 200, dead under 10 years, any scrap of body, 4 secondary casters at least half its level; 8th as 7th, 16, 300; 9th 18, 600, dead under 100 years, no body if you know its name and once touched it, no conditions, 8 casters; 10th as 9th, 20, 1,000, any time, 16 casters."
+  },
+  {
+    "id": "awaken-animal",
+    "label": "Awaken Animal",
+    "kind": "ritual",
+    "rank": 6,
+    "traits": ["mental", "uncommon"],
+    "text": "Cast: 1 day. Cost: herbs, by the animal's level: -1 or 0, 3 gp; 1, 12; 2, 21; 3, 36; 4, 60; 5, 96; 6, 150; 7, 216; 8, 300; 9, 420; 10, 600; 11, 840; 12, 1,200; 13, 1,800; 14, 2,700; 15, 3,900; 16, 6,000; 17, 9,000 gp. 3 secondary casters. Checks: Nature (master), then any Lore, Society and Survival. Range 10 feet; one animal of level up to 9 at 6th rank, 11 at 7th, 13 at 8th, 15 at 9th or 17 at 10th. You give the animal a mind, making it a beast; if it was an animal companion or minion, it can't serve as one any more. Critical success: its Intelligence, Wisdom and Charisma modifiers each rise to +2 if lower, and it is helpful to you for waking it. Success: they rise to +0 if lower, and it is friendly to you for waking it. Failure: nothing happens. Critical failure: it wakes with a pure animal hatred for you; the modifiers rise to -2 if lower, and it is hostile and tries to destroy you."
+  },
+  {
+    "id": "binding-circle",
+    "label": "Binding Circle",
+    "kind": "ritual",
+    "rank": 6,
+    "traits": ["uncommon"],
+    "text": "Cast: 1 day. Cost: warding-circle materials worth 2 gp × the rank × the creature's level. 3 secondary casters. Checks: Arcana or Occultism (master), then Diplomacy or Intimidation, and the other of Arcana and Occultism. Range interplanar; one extraplanar creature of level up to double the rank. Duration: varies. You call the creature into your circle to strike a bargain, usually a task for pay; one that won't talk at all can try a Will save to stay home. Pay runs from a consumable of its level for a short, simple task to a permanent item of its level or more to fight for you; some want other things, even your soul. A fourth secondary caster can draw a ward (Crafting, same DC) that keeps it from attacking or leaving during talks, until you turn hostile or the ward breaks. Critical success: it comes, and you can hold it from home up to a day. Success: it comes, free to leave, so be brief. Failure: none comes. Critical failure: something foul comes, unbound, and tries to destroy you."
+  },
+  {
+    "id": "commune",
+    "label": "Commune",
+    "kind": "ritual",
+    "rank": 6,
+    "traits": ["prediction", "uncommon"],
+    "text": "Cast: 1 day. Cost: rare incense worth 150 gp. 1 secondary caster. Checks: Nature, Occultism or Religion (master), then the same skill. Duration: up to 10 minutes. An unknown, mighty being answers up to seven yes-or-no questions in one word (yes, no, likely, unknown), serving its own ends and maybe lying. The skill picks it. Nature: primal spirits who know the animals, beasts, fey, fungi, plants, land and resources within 3 miles. Occultism: elementals, forgotten spirits, monitors and other planar or strange beings who know lost lore, the planes and secrets. Religion: celestials, fiends and other divine beings who know their gods and those gods' spheres. Critical success: a stronger being near your interests, maybe your patron, answers; it won't lie, though it may not know, and may use up to five words when clarity matters. Success: you get answers. Failure: no fitting being answers. Critical failure: the vastness of the cosmos leaves you stupefied 4 for 1 week; nothing removes it."
+  },
+  {
+    "id": "primal-call",
+    "label": "Primal Call",
+    "kind": "ritual",
+    "rank": 6,
+    "traits": ["uncommon"],
+    "text": "Cast: 1 day. Cost: faerie-circle materials worth 1 gp × the ritual's rank × the creature's level. 4 secondary casters. Checks: Nature (master), then Crafting, Diplomacy and Survival. Range 100 miles; one animal, beast, fey, fungus or plant, for as long as the deal runs. It works as planar servitor (level up to double the ritual's rank, payment, degrees of success), but you lay out a faerie circle and call such a creature from up to 100 miles away instead of a deity's servitor."
+  },
+  {
+    "id": "collective-memories",
+    "label": "Collective Memories",
+    "kind": "ritual",
+    "rank": 7,
+    "traits": ["uncommon"],
+    "text": "Cast: 1 day. Cost: rare incense worth 300 gp. 2 secondary casters. Checks: Occultism (master), then Performance and Society. You reach into what other mortals remember, know and tell of an important person, place or thing. With the subject present, your primary check's result is one degree better; with only vague knowledge of it going in, one degree worse; both at once cancel out. Critical success: for 1 hour afterward you sift memories that mostly hang together, with sound, useful knowledge standing out from false recollection and tall tales. Success: for 1 hour afterward you gather leads worth following, still patchy or cryptic, likely in several clashing versions, as mortal memory goes. Failure: you learn no useful legends. Critical failure: the flood swamps you; for 1 week you can't perceive or react to the present beyond breathing, sleeping and other bare needs. Afterward you can retrain a skill into a Lore on the subject as if you had spent that week retraining."
+  },
+  {
+    "id": "planar-displacement",
+    "label": "Planar Displacement",
+    "kind": "ritual",
+    "rank": 7,
+    "traits": ["teleportation", "uncommon"],
+    "text": "Cast: 1 day. Cost: 500 gp of purified chalk, precious metals and rare incense. Requirement: a planar key for the destination plane, as the locus. 2 secondary casters. Checks: Arcana, Nature, Occultism or Religion (master), one that can Recall Knowledge about the destination, then Lore about that plane, and Survival. Range 20 feet; area a 20-foot burst. You draw a circle then shift every creature in the area to another plane. A secondary caster can wait at the exact destination; if it succeeds at its check and you get a success, the ritual is a critical success. Critical success: you arrive where one target (your pick) last was on that plane, or at random if none has been. For 1 minute the circle stays open, and any creature it carried can go back with a single action (concentrate). Success: as critical success, but 1d10×25 miles off target. Failure: it fails. Critical failure: it fails, and the GM decides whether you reach the wrong plane or can't travel between planes for 1 week."
+  },
+  {
+    "id": "control-weather",
+    "label": "Control Weather",
+    "kind": "ritual",
+    "rank": 8,
+    "traits": ["uncommon"],
+    "text": "Cast: 1 day. 1 secondary caster. Checks: Nature (master), then Survival. Area a circle of 2-mile radius centered on you. Duration: 4d12 hours. You set the weather calm and ordinary for the season, or pick up to two effects from the season's list, though you can't steer details like a tornado's path or where lightning falls. Spring: drizzle, downpour, heat, extreme heat, hail. Summer: drizzle, heat, sleet, thunderstorm, hurricane, tornado. Autumn: fog, mild heat, cold weather, sleet. Winter: thaw, mild cold, extreme cold, blizzard. Critical success: as you want, and you can widen the area (up to a 5-mile radius) or lengthen it (any number of extra d12 hours, up to 16d12). Success: as you want. Failure: no change. Critical failure: an unexpected change the GM picks, usually far from your wish (a storm when you wanted sun). Heightened (9th): out-of-season and clashing weather (extreme cold with a hurricane, say): another season's calm weather, or effects from any season's list."
+  },
+  {
+    "id": "wish",
+    "label": "Wish",
+    "kind": "ritual",
+    "rank": 10,
+    "traits": ["rare"],
+    "text": "Cast: 1 day. Cost: 100,000 gp in all of a marquise-cut gem, fine ash and magically imbued pigments. 2 secondary casters. Checks: Arcana, Nature, Occultism or Religion (legendary), then Crafting and Diplomacy. Range 10 feet; one creature. You rework reality to grant the target's deepest desire, which it states aloud as the ritual starts and as it ends. It can be anything, from great wealth or a certain spell or ritual cast to a kingdom's fall or godhood. A wish may draw deities or other mighty beings to meddle or try to undo it; none can simply reverse it, but they can respond, say by sending servitors to take the new riches. Critical success: granted, no catch. Success: granted with unmeant side effects (riches taken from a known criminal, rival gods angered). Failure: nothing, or so thin a granting the target is never satisfied. Critical failure: a cruel, usually ironic granting (sealed in a buried vault of riches, made a god in an unreachable demiplane), as the GM decides."
+  }
+]

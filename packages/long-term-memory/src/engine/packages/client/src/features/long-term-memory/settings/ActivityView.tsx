@@ -85,7 +85,7 @@ const debugStatusLabelKeys: Record<DebugOperationStatus, string> = {
   incomplete: "ui.longTermMemory.activityview.noCompletionRecorded",
 };
 
-// D23: a timeline step reports its own lifecycle verb. A recorded start step inside a
+// A timeline step reports its own lifecycle verb. A recorded start step inside a
 // completed operation reads "Started", not the whole-operation "Running"; the stale
 // threshold and "No completion recorded" wording stay whole-operation only.
 const timelineStatusLabelKeys: Record<DebugOperationStatus, string> = {
@@ -115,7 +115,7 @@ const actionLabelKeys: Record<string, string> = {
   mutations_selected: "ui.longTermMemory.activityview.actionApplyDraft",
 };
 
-// D20: known runtime count/weight names render as readable labels instead of humanized
+// Known runtime count/weight names render as readable labels instead of humanized
 // camelCase. Unknown keys keep the humanized fallback, so new server counters stay legible.
 const weightLabelKeys: Record<string, string> = {
   semanticWeight: "ui.longTermMemory.memorysettings.meaningMatch",
@@ -297,7 +297,7 @@ function summarizeCounts(events: LtmDebugEvent[], localizeUi: LtmTranslationFunc
         }),
       ),
   );
-  // D21: one separator for operation metadata and count parts; the locale supplies it.
+  // One separator for operation metadata and count parts; the locale supplies it.
   return summary.join(localizeUi("ui.longTermMemory.activityview.metaSeparator"));
 }
 
@@ -534,7 +534,7 @@ function operationHasProblems(operation: DebugOperation) {
   );
 }
 
-// D31: match only explicit memory-id references in the structured log records — extraction
+// Match only explicit memory-id references in the structured log records — extraction
 // source ids, produced target-note ids and recall selected/rejected candidate ids. Prose,
 // titles, partial id strings and Recent-changes events are not evidence of a debug
 // operation, and apply operations log change/mutation ids, so `mutationIds` is not consulted.
@@ -633,7 +633,7 @@ export default function ActivityView({
   const refreshRef = useRef<HTMLButtonElement>(null);
   const exportRef = useRef<HTMLButtonElement>(null);
   const clearRef = useRef<HTMLButtonElement>(null);
-  // D06: the initiating toolbar control keeps focus across the action and the host
+  // The initiating toolbar control keeps focus across the action and the host
   // confirmation flow instead of stranding focus on a dismissed dialog.
   const restoreFocus = (ref: { current: HTMLButtonElement | null }) =>
     requestAnimationFrame(() => ref.current?.focus({ preventScroll: true }));
@@ -657,7 +657,7 @@ export default function ActivityView({
   const [selectedOperationId, setSelectedOperationId] = useState<string | null>(null);
   const [activePane, setActivePane] = useState<LtmWorkspacePane>("navigator");
   const [limit, setLimit] = useState(200);
-  // D31: a memory handoff opens the navigator filtered to that memory and with nothing
+  // A memory handoff opens the navigator filtered to that memory and with nothing
   // selected, whether or not a previous Debug selection existed.
   const [memoryFilterId, setMemoryFilterId] = useState<string | null>(openActivityMemoryId ?? null);
   useEffect(() => {

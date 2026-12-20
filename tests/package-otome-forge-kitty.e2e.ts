@@ -1,4 +1,4 @@
-// Otome Hearth's Kitty Cards (0.35.0) in the Engine's Home tab, with /api/otome-forge/** stubbed and the package's own
+// Otome Hearth's Kitty Cards in the Engine's Home tab, with /api/otome-forge/** stubbed and the package's own
 // card art served by the Engine. Each game is dealt from a seed the test picks (the page's next 32-bit random number),
 // and played by one rule on her side (her card and cup that score most, else a draw), so the test plays the same game
 // in Node with the shared rules (SH/kitty.ts) and knows every move, his cheat moment and the final score before the
@@ -6,7 +6,7 @@
 // caught by Gotcha!, a lost answer retried with the same game and paid once; then a freeze, an extra, a calculate and a
 // steady moment, one game each, every one sent in the finish; with images on, the painted kittens on the value-5
 // cards and Paint our kittens, the tap that pays for one held by Ask before painting; and at phone width, her hand
-// drawn up to 10 cards stays inside the page, and one paint failure shared by every kitten shows once. 0.36.0: the
+// drawn up to 10 cards stays inside the page, and one paint failure shared by every kitten shows once. The
 // intro's "How Kai Ardent plays" says what his cheat does in Kitty Cards, never his bible's Claw Machine sentence.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-kitty.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
@@ -39,7 +39,7 @@ const engineRoot = process.env.MARINARA_ENGINE_ROOT;
 if (!engineRoot) throw new Error("Set MARINARA_ENGINE_ROOT to a compatible Engine checkout");
 const appVersion = JSON.parse(readFileSync(resolve(engineRoot, "package.json"), "utf8")).version;
 const packageVersion = JSON.parse(readFileSync(resolve("packages/otome-forge/manifest.json"), "utf8")).version;
-/** The intro's "How Kai Ardent plays" for each cheat (0.36.0). */
+/** The intro's "How Kai Ardent plays" for each cheat. */
 const STYLE: Record<ClawCheat, string> = {
   nudge: "Kai Ardent might swap two cups while you look away. Tap Gotcha! in time to catch it.",
   freeze:
@@ -480,7 +480,7 @@ test("Otome Hearth Kitty Cards from Dates: a whole game, his nudge caught, the l
     await activities
       .locator(".of-activity")
       .evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.activity)),
-  ).toEqual(["read-him", "read-me", "tarot", "photo-shoot", "kitty", "claw"]);
+  ).toEqual(["read-him", "read-me", "tarot", "photo-shoot", "kitty", "pinball", "claw"]);
   const card = root.locator('.of-activity[data-activity="kitty"]');
   await expect(card.getByRole("heading", { name: "Kitty Cards with Kai Ardent" })).toBeVisible();
   await expect(card).toContainText("+20 Starlight a game, +20 more for a win · +30 affection");

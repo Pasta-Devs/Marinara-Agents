@@ -1,4 +1,4 @@
-// Stir's Creator pickers (release 0.3.0, user): the list rule, pure, so a test can run it.
+// Stir's Creator pickers: the list rule, pure, so a test can run it.
 export type SlpChipCreator = { id: string; name: string; avatarUrl: string | null };
 
 /** Above this many Creators the chips get a "Find a Creator" field. */

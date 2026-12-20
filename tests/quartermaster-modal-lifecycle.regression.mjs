@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
+import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
+// The first part of the client bundle (scripts/build-quartermaster-package.mjs). Without the Engine's namespace,
+// openHostModal hands back null and every dialog draws Quartermaster's own shell.
+const hostControlsSource = await readFile(new URL("../sources/helper-kit/host-controls.js", import.meta.url), "utf8");
 const elements = [];
 const timers = [];
 const revoked = [];
@@ -49,6 +53,7 @@ const QM = {
 const context = vm.createContext({
   QM,
   QM_OWNER_ID: "persona",
+  qmAccessModeShows: (mode) => mode === "userShown" || mode === "agentShown",
   QM_COLOR_SUCCESS: "green",
   QM_COLOR_SUCCESS_FG: "white",
   Error,
@@ -58,6 +63,7 @@ const context = vm.createContext({
   URL: { createObjectURL: () => "blob:inventory", revokeObjectURL: (url) => revoked.push(url) },
   setTimeout: (callback) => timers.push(callback),
 });
+vm.runInContext(hostControlsSource, context);
 for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js"]) {
   vm.runInContext(await readFile(new URL(`../packages/quartermaster/src/${source}`, import.meta.url), "utf8"), context);
 }
@@ -114,9 +120,9 @@ for (const change of ["none", "reopen", "chat", "reset"]) {
         settle = () => (reject ? fail(new Error("Confirmation failed")) : resolve({ summary: "saved" }));
       });
     dock._renderWardrobeBuilderContent = () => renders++;
-    dock._wardrobeSummary = null;
-    dock._wardrobeError = null;
-    dock._wardrobeViewState = "preview";
+    const run = { sheet: dock._wardrobeCurrentSheet(), viewState: "preview", hiddenChoices: {}, summary: null };
+    dock._wardrobeRuns.set(run.sheet, run);
+    dock._wardrobeRun = run;
     const button = element();
     const pending = dock._submitWardrobeConfirm(button);
     if (change === "reopen") dock._closeWardrobeBuilder();
@@ -124,17 +130,30 @@ for (const change of ["none", "reopen", "chat", "reset"]) {
     if (change === "reset") dock._resetCachedNodes();
     settle();
     await pending;
+    // The answer always lands on its own run; only the window still showing it repaints.
     const current = change === "none";
-    assert.equal(dock._wardrobeSummary, current && !reject ? "saved" : null, `${change}: confirmation summary`);
-    assert.equal(
-      dock._wardrobeError,
-      current && reject ? "Confirmation failed" : null,
-      `${change}: confirmation error`,
-    );
-    assert.equal(dock._wardrobeViewState, current && reject ? "error" : "preview");
+    assert.equal(run.summary, reject ? null : "saved", `${change}: confirmation summary`);
+    assert.equal(run.error ?? null, reject ? "Confirmation failed" : null, `${change}: confirmation error`);
+    assert.equal(run.viewState, reject ? "error" : "preview");
     assert.equal(button.disabled, !(current && reject));
     assert.equal(renders, current ? 1 : 0);
   }
+}
+
+// A review left open while the chat changed is never added to the new chat.
+{
+  QM.state.chatId = "chat-a";
+  const run = { sheet: dock._wardrobeCurrentSheet(), viewState: "preview", hiddenChoices: {}, summary: null };
+  dock._wardrobeRuns.set(run.sheet, run);
+  dock._wardrobeRun = run;
+  let confirmed = 0;
+  QM.state.confirmWardrobe = async () => confirmed++;
+  QM.state.chatId = "chat-b";
+  await dock._submitWardrobeConfirm(element());
+  assert.equal(confirmed, 0, "nothing is sent for another chat");
+  assert.equal(dock._wardrobeRuns.get(run.sheet), run, "it waits for its own chat");
+  dock._wardrobeRuns.clear();
+  dock._wardrobeRun = null;
 }
 
 const resetRemoved = [];
@@ -232,6 +251,81 @@ await test("image connection checks cannot overwrite a later dialog", async () =
 });
 
 const stateSource = await readFile(new URL("../packages/quartermaster/src/05-state.js", import.meta.url), "utf8");
+await test("only a conflict that changed the avatar leaves a separate warning", async () => {
+  const api = {};
+  const warnings = [];
+  const ctx = vm.createContext({ QM: api });
+  vm.runInContext(stateSource, ctx);
+  ctx.qmShowToast = (text) => warnings.push(text);
+  api.state.chatId = "current";
+  for (const avatarUpdated of [false, true]) {
+    const error = Object.assign(new Error(avatarUpdated ? "Check avatar" : "Reload"), {
+      status: 409,
+      body: { avatarUpdated },
+    });
+    const result = await api.state._mutate(Promise.reject(error));
+    assert.equal(result.error, error.message);
+  }
+  assert.deepEqual(warnings, ["Check avatar"]);
+  const conflict = Object.assign(new Error("Check avatar"), { status: 409, body: { avatarUpdated: true } });
+  const pending = api.state._mutate(Promise.reject(conflict));
+  api.state.chatId = "different";
+  api.state.error = "current error";
+  assert.equal(await pending, undefined);
+  assert.equal(api.state.error, "current error");
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[1], /previous chat.*avatar/u);
+});
+
+await test("background changes stay bounded and leave the avatar warning its full time after the first frame", async () => {
+  const api = {};
+  const frames = [];
+  const timeouts = [];
+  const stack = new Set();
+  const ctx = vm.createContext({
+    QM: api,
+    requestAnimationFrame: (show) => frames.push(show),
+    setTimeout: (run, delay) => timeouts.push({ run, delay }),
+  });
+  vm.runInContext(stateSource, ctx);
+  ctx.document = {
+    createElement() {
+      const toast = element();
+      toast.classList = new Set();
+      toast.classList.remove = toast.classList.delete;
+      toast.remove = () => stack.delete(toast);
+      return toast;
+    },
+  };
+  ctx.qmEnsureToastStack = () => ({ appendChild: (node) => stack.add(node) });
+
+  api.state.chatId = "first";
+  const conflict = Object.assign(new Error("Check avatar"), { status: 409, body: { avatarUpdated: true } });
+  const pending = api.state._mutate(Promise.reject(conflict));
+  api.state.chatId = "second";
+  await pending;
+  const [warning] = stack;
+  assert.match(warning.textContent, /previous chat.*avatar/u);
+  for (let i = 0; i < 20; i++) {
+    ctx.qmEnqueueChangeToasts({ addedItems: [{ name: `Hat ${i}` }], updatedItems: [], removedItems: [] });
+  }
+  assert.equal(stack.size, 6, "at most one full turn of pending toasts");
+  assert.equal(frames.length, 1);
+  assert.equal(timeouts.length, 0, "a suspended tab cannot dismiss the unseen warning");
+  frames.shift()();
+  assert.ok(stack.has(warning));
+  assert.equal([...stack].at(-1).textContent, "Hat 19 added to inventory");
+  for (const toast of stack) assert.ok(toast.classList.has("qm-toast-visible"));
+  assert.equal(timeouts.length, stack.size);
+  for (const timer of timeouts.splice(0)) {
+    assert.equal(timer.delay, 4000);
+    timer.run();
+  }
+  assert.ok(warning.classList.has("qm-toast-leaving"));
+  for (const timer of timeouts) timer.run();
+  assert.equal(stack.size, 0);
+});
+
 await test("generated images use their own upload result and cannot close a later dialog", async () => {
   const stateContext = vm.createContext({ QM });
   vm.runInContext(stateSource, stateContext);
@@ -1000,8 +1094,8 @@ await test("every slot has bundled icon art that exists", async () => {
 
 // ── server.mjs through its real entry point ─────────────────────────────────
 // activate() against a stand-in Engine: in-memory documents, chats and one
-// persona, with the routes, agent service and narrator feed it registers
-// captured so tests drive exactly what the Engine would.
+// persona, api.files in a temporary folder, with the routes, agent service and
+// narrator feed it registers captured so tests drive exactly what the Engine would.
 async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
   const { activate } = await import(new URL("../packages/quartermaster/server.mjs", import.meta.url));
   const docs = new Map();
@@ -1067,43 +1161,39 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
       narrator = fn;
       return () => {};
     },
-    async registerPrivilegedRoutes(register) {
-      const routes = {};
-      for (const method of ["get", "post", "patch", "put", "delete"]) {
-        routes[method] = (path, handler) => handlers.set(`${method.toUpperCase()} ${path}`, handler);
-      }
-      await register(routes);
+    async registerRoutes(routes) {
+      for (const route of routes) handlers.set(`${route.method} ${route.path}`, route.handler);
       return () => {};
+    },
+    // The persona avatar copy has its own case in quartermaster-engine-local-auth.
+    media: {
+      async saveChatAvatar() {
+        throw new Error("No chat avatar is saved in these tests");
+      },
+      async removeChatAvatar() {
+        return false;
+      },
     },
   };
   const dataDir = await mkdtemp(join(tmpdir(), "qm-server-"));
-  await activate({ api, dataDir });
+  api.files = createPackageFiles(dataDir, { packageId: "quartermaster" });
+  await activate({ api });
 
+  // A JSON answer's body is parsed; any other is its bytes.
   const call = async (method, path, { params = {}, body } = {}) => {
-    const reply = {
-      statusCode: 200,
-      status(code) {
-        this.statusCode = code;
-        return this;
-      },
-      send(payload) {
-        return { statusCode: this.statusCode, body: payload };
-      },
-      header() {
-        return this;
-      },
-      type() {
-        return this;
-      },
+    const init = body === undefined ? { method } : { method, body: JSON.stringify(body) };
+    const response = await handlers.get(`${method} ${path}`)(new Request("http://127.0.0.1/", init), { params });
+    const json = /^application\/json\b/u.test(response.headers.get("Content-Type") ?? "");
+    return {
+      statusCode: response.status,
+      body: json ? await response.json() : Buffer.from(await response.arrayBuffer()),
     };
-    const result = await handlers.get(`${method} ${path}`)({ params, body }, reply);
-    return result && "statusCode" in result && "body" in result ? result : { statusCode: 200, body: result };
   };
   const inv = (chatId) => ({ chatId, ownerId: "persona" });
   const image = (chatId, itemId) => ({ ...inv(chatId), itemId });
   const server = {
     llmCalls,
-    itemsDir: join(dataDir, "gallery", "quartermaster", "items"),
+    itemsDir: join(packageFilesRoot(dataDir, "quartermaster"), "items"),
     dataDir,
     uploadImage: (chatId, itemId, bytes, source) =>
       call("POST", "/inventory/:chatId/:ownerId/items/:itemId/image", {
@@ -1157,9 +1247,11 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
     exportSheet: async (chatId) =>
       (await call("GET", "/inventory/:chatId/:ownerId/export", { params: inv(chatId) })).body,
     importSheet: (chatId, body) => call("POST", "/inventory/:chatId/:ownerId/import", { params: inv(chatId), body }),
-    agentContext: (chatId) => agent.prepareContext({ context: { chatId, chatMode: "roleplay" } }),
-    agentTurn: (chatId, data) =>
+    prepare: (chatId) => agent.prepareContext({ context: { chatId, chatMode: "roleplay" } }),
+    agentContext: async (chatId) => (await server.prepare(chatId)).inventory,
+    agentTurn: async (chatId, data, preparedContext) =>
       agent.finalizeResult({
+        preparedContext: preparedContext === undefined ? await server.prepare(chatId) : preparedContext,
         context: { chatId, chatMode: "roleplay" },
         result: { success: true, data: { addItem: [], updateItem: [], removeItem: [], equipOutfit: null, ...data } },
       }),
@@ -1270,6 +1362,75 @@ await test("a worn hidden item can be taken off by the agent, but not otherwise 
   assert.equal(after.location, "bag");
   assert.equal(after.hidden, true);
   assert.doesNotMatch(await server.agentContext("chat-2"), /Cloak/);
+});
+
+await test("the tracker reads tags sent back with their brackets", async () => {
+  const server = await startServer();
+  await server.seed("brackets", [
+    { name: "Hat", defaultSlot: "head", location: "equipped:head" },
+    { name: "Rope", location: "bag" },
+  ]);
+  await server.saveOutfit("brackets", { name: "Hat Only" });
+  await server.unequipAll("brackets");
+  await server.agentTurn("brackets", { updateItem: [{ target: "[2]", description: "frayed" }], equipOutfit: "[a]" });
+  assert.equal((await server.item("brackets", "Rope")).description, "frayed");
+  assert.equal((await server.item("brackets", "Hat")).location, "equipped:head", "the bracketed outfit is worn");
+  await server.agentTurn("brackets", { removeItem: [" [1] "] });
+  assert.equal(await server.item("brackets", "Hat"), undefined, "removed by its bracketed tag");
+});
+
+await test("a tag names what the tracker was shown, even after the dock changed the sheet", async () => {
+  const server = await startServer();
+  const items = await server.seed("shown", [
+    { name: "Apple", location: "bag" },
+    { name: "Bread", location: "bag" },
+    { name: "Cheese", location: "bag" },
+  ]);
+  const first = await server.prepare("shown");
+  assert.match(JSON.stringify(first), /\[2\] Bread/);
+  assert.ok(!JSON.stringify(first).includes(items.Bread.id));
+  // The user deletes Apple while the model is answering, so Bread and Cheese move up a place.
+  await server.deleteItem("shown", items.Apple.id);
+  const second = await server.prepare("shown");
+  await server.agentTurn("shown", { updateItem: [{ target: 2, description: "stale" }], removeItem: [1] }, first);
+  assert.equal((await server.item("shown", "Bread")).description, "stale", "[2] is still Bread");
+  assert.notEqual((await server.item("shown", "Cheese"))?.description, "stale");
+  assert.ok(await server.item("shown", "Cheese"), "[1] was Apple, already gone, so nothing else is removed");
+  await server.agentTurn("shown", { updateItem: [{ target: "[2]", description: "fresh" }] }, second);
+  assert.equal((await server.item("shown", "Cheese")).description, "fresh");
+  await server.agentTurn("shown", { removeItem: ["[1]"] }, null);
+  assert.ok(await server.item("shown", "Bread"), "no positional fallback without a prepared turn");
+});
+
+await test("a malformed tag cannot combine two positions or turn a number expression into an item tag", async () => {
+  const server = await startServer();
+  const chat = "malformed";
+  await server.seed(
+    chat,
+    Array.from({ length: 12 }, (_, i) => ({ name: "Item " + (i + 1) })),
+  );
+  await server.agentTurn(chat, { removeItem: ["[1] [2]", "1e1", [1], "[2"] });
+  assert.equal((await server.get(chat)).items.length, 12);
+  await server.agentTurn(chat, { removeItem: [" [ 2 ] "] });
+  assert.equal(await server.item(chat, "Item 2"), undefined);
+});
+
+await test("an overlapping request cannot redirect a tag after an outfit is hidden", async () => {
+  const server = await startServer();
+  const chat = "looks";
+  await server.seed(chat, [{ name: "Boots", defaultSlot: "feet", location: "equipped:feet" }]);
+  await server.saveOutfit(chat, { name: "Road" });
+  await server.saveOutfit(chat, { name: "Town" });
+  await server.unequipAll(chat);
+  const first = await server.prepare(chat);
+  const road = (await server.get(chat)).outfits.find((outfit) => outfit.name === "Road");
+  await server.patchOutfit(chat, road.id, { hidden: true });
+  const second = await server.prepare(chat);
+  assert.match(second.inventory, /\[A\] Town/);
+  await server.agentTurn(chat, { equipOutfit: "[a]" }, first);
+  assert.equal((await server.item(chat, "Boots")).location, "bag");
+  await server.agentTurn(chat, { equipOutfit: "[a]" }, second);
+  assert.equal((await server.item(chat, "Boots")).location, "equipped:feet");
 });
 
 await test("an outfit equips its hidden pieces, whoever equips it, and swapping it takes them off", async () => {
@@ -1670,8 +1831,8 @@ await test("uploads get safe, numbered filenames, and × deletes the file it sho
     "???": "item.png",
     Apple: "apple (1).png",
   });
-  assert.deepEqual((await readdir(join(server.dataDir, "gallery", "quartermaster"))).sort(), ["items"]);
-  assert.deepEqual((await readdir(server.dataDir)).sort(), ["gallery"]);
+  assert.deepEqual((await readdir(packageFilesRoot(server.dataDir, "quartermaster"))).sort(), [".marinara", "items"]);
+  assert.deepEqual((await readdir(server.dataDir)).sort(), ["package-data"]);
   for (const name of names) assert.equal(await server.image("chat-1", items[name].id), name);
 
   // × deletes the saved file; the item then shows its name match.
@@ -1824,6 +1985,7 @@ await test("image details label the file, offer Unlink only for a saved one, and
     },
     setTimeout,
   });
+  vm.runInContext(hostControlsSource, uiContext);
   vm.runInContext(
     await readFile(new URL("../packages/quartermaster/src/10-dock.js", import.meta.url), "utf8"),
     uiContext,
@@ -1930,7 +2092,13 @@ await test("image details label the file, offer Unlink only for a saved one, and
   // doesn't name, and a choice still loading never opens afterwards.
   const subscribers = [];
   const apple = { id: "item-a", name: "Apple", imageFile: "apple.png", imageSource: "uploaded", location: "bag" };
-  Object.assign(api, { smallInput: () => node(), defaultSlotSelect: () => node(), descriptionTextarea: () => node() });
+  Object.assign(api, {
+    smallInput: () => node(),
+    defaultSlotSelect: () => node(),
+    descriptionTextarea: () => node(),
+    // Without the Engine's namespace QM.hostControl hands back the native control.
+    hostControl: (native) => native,
+  });
   api.state.items = [apple];
   api.state.subscribe = (listener) => {
     subscribers.push(listener);
@@ -1941,7 +2109,8 @@ await test("image details label the file, offer Unlink only for a saved one, and
   const noImage = () => Promise.resolve({ file: null, source: null, savedFile: null });
   answers.push(noImage());
   ui._openItemEditor(apple);
-  const [, imageRow, removeChoice] = ui.itemEditorBackdrop.children[0].children;
+  // The dock's own shell: backdrop, then panel, then header and fields.
+  const [, imageRow, removeChoice] = ui.root.children.at(-1).children[0].children;
   const corner = () => imageRow.children[0].children.at(-1);
   answers.push(Promise.resolve({ file: "apple.png", source: "uploaded", savedFile: "apple.png", deletable: true }));
   await corner().listeners.click();
@@ -2016,6 +2185,7 @@ await test("the pending popup opens for new changes, stays shut once deferred, a
       buttons.push(button);
       return button;
     },
+    hostControl: (native) => native,
     state: {
       chatId: "chat-a",
       hiddenItemAccess: "userHidden",
@@ -2039,6 +2209,7 @@ await test("the pending popup opens for new changes, stays shut once deferred, a
     qmAccessModeShows: (mode) => mode === "userShown" || mode === "agentShown",
     document: { createElement: () => node(), body, addEventListener() {}, removeEventListener() {} },
   });
+  vm.runInContext(hostControlsSource, popupContext);
   vm.runInContext(
     await readFile(new URL("../packages/quartermaster/src/13-pending.js", import.meta.url), "utf8"),
     popupContext,
@@ -2105,4 +2276,314 @@ await test("the pending popup opens for new changes, stays shut once deferred, a
   api.state.pendingHiddenChanges = [];
   api.state._notify();
   assert.equal(popup.backdrop, null);
+});
+
+await test("only one outfit counts as worn when several match what is equipped", async () => {
+  const server = await startServer();
+  const chat = "chat-active";
+  const wear = (name, slot) => server.addItem(chat, { name, location: `equipped:${slot}`, defaultSlot: slot });
+  // The outfit the server counts as worn, as the appearance macro names it.
+  const worn = async () => {
+    const text = server.appearance(chat);
+    return ["Light", "Full", "Twin"].find((name) => text.includes(name)) ?? null;
+  };
+  await server.settings(chat, { appearanceFeedMode: "outfitName" });
+  const outfitId = async (name) => (await server.get(chat)).outfits.find((outfit) => outfit.name === name).id;
+
+  await wear("Boots", "feet");
+  await wear("Shirt", "head");
+  await server.saveOutfit(chat, { name: "Light" });
+  const coat = (await wear("Coat", "back")).body.items.find((item) => item.name === "Coat");
+  await server.saveOutfit(chat, { name: "Full" });
+  await server.saveOutfit(chat, { name: "Twin" });
+
+  // All three match; Light covers fewer slots, and Twin was the last one saved.
+  assert.equal(await worn(), "Twin");
+  await server.equipOutfit(chat, await outfitId("Full"));
+  assert.equal(await worn(), "Full", "of two outfits made of the same items, the one equipped by name");
+  await server.equipOutfit(chat, await outfitId("Light"));
+  assert.equal(await worn(), "Light");
+  // The coat goes back on: the outfits that include it describe what is worn better.
+  await server.patchItem(chat, coat.id, { location: "equipped:back" });
+  assert.equal(await worn(), "Full");
+  // The order is kept when the newest choice stops matching: of Full and
+  // Twin, the one chosen more recently still wins.
+  await server.equipOutfit(chat, await outfitId("Twin"));
+  await server.equipOutfit(chat, await outfitId("Light"));
+  await server.patchItem(chat, coat.id, { location: "equipped:back" });
+  assert.equal(await worn(), "Twin");
+  await server.equipOutfit(chat, await outfitId("Full"));
+
+  // The dock marks the same single outfit.
+  const sheet = await server.get(chat);
+  const before = { items: QM.state.items, outfits: QM.state.outfits };
+  Object.assign(QM.state, { items: sheet.items, outfits: sheet.outfits });
+  try {
+    const marked = sheet.outfits.filter((outfit) => QM.state.activeOutfit() === outfit);
+    assert.deepEqual(
+      marked.map((outfit) => outfit.name),
+      ["Full"],
+    );
+  } finally {
+    Object.assign(QM.state, before);
+  }
+});
+
+await test("a wardrobe asked for before the dock closed is still there to review", async () => {
+  QM.state.chatId = "chat-a";
+  dock.isOpenFlag = true;
+  dock.wardrobeBuilderBackdrop = null;
+  dock._renderWardrobeBuilderContent = () => {};
+  let opened = 0;
+  const realOpen = dock._openWardrobeBuilder;
+  dock._openWardrobeBuilder = () => opened++;
+  let settle;
+  QM.state.hiddenItemAccess = "userHidden";
+  QM.state.generateWardrobe = () => new Promise((resolve) => (settle = resolve));
+  const realDialog = dock._openDialog;
+  try {
+    dock._wardrobeRuns.clear();
+    dock._wardrobeRun = null;
+    const sheetA = dock._wardrobeCurrentSheet();
+    const pending = dock._submitWardrobeGeneration();
+    dock.close(); // the user shuts the dock while the model is still working
+    // The user moves to chat B, whose hidden items show, and opens Build Wardrobe there.
+    QM.state.chatId = "chat-b";
+    QM.state.hiddenItemAccess = "userShown";
+    dock._openDialog = () => ({ remove() {} });
+    realOpen.call(dock);
+    assert.equal(dock._wardrobeRun, null, "chat B gets an empty form");
+    dock._closeWardrobeBuilder();
+    settle({
+      proposal: { items: [], outfits: [{ name: "Road" }] },
+      hiddenMatches: [{ itemId: "tights" }],
+    });
+    await pending;
+    const runA = dock._wardrobeRuns.get(sheetA);
+    assert.equal(runA.proposal.outfits[0].name, "Road", "chat A's reply is kept");
+    assert.deepEqual(
+      { ...runA.hiddenChoices.tights },
+      { action: "skip", show: false },
+      "Show starts from chat A's setting, not chat B's",
+    );
+    assert.equal(opened, 0, "nothing opens over a closed dock");
+
+    dock._resumeWardrobe();
+    assert.equal(opened, 0, "another chat does not get this chat's wardrobe");
+    QM.state.chatId = "chat-a";
+    dock._resumeWardrobe();
+    assert.equal(opened, 1, "the review opens when the dock next opens on that sheet");
+
+    // With the dock open and only the window closed, the review opens by itself.
+    dock.isOpenFlag = true;
+    const second = dock._submitWardrobeGeneration();
+    dock._closeWardrobeBuilder();
+    settle({ proposal: { items: [], outfits: [] } });
+    await second;
+    assert.equal(opened, 2);
+
+    // Cancel is the end of it.
+    dock._discardWardrobe();
+    dock._resumeWardrobe();
+    assert.equal(opened, 2);
+  } finally {
+    dock._openWardrobeBuilder = realOpen;
+    dock._openDialog = realDialog;
+    dock.isOpenFlag = false;
+  }
+});
+
+await test("each dialog opens in the Engine's Modal, or in its own shell on an Engine without one", async () => {
+  /** A DOM node that keeps its children and parent, so removing a dialog shows. */
+  const node = (text = "") => ({
+    textContent: text,
+    style: {},
+    listeners: {},
+    children: [],
+    parentNode: null,
+    get firstChild() {
+      return this.children[0] ?? null;
+    },
+    append(...nodes) {
+      for (const child of nodes) this.appendChild(child);
+    },
+    appendChild(child) {
+      child.remove();
+      child.parentNode = this;
+      this.children.push(child);
+      return child;
+    },
+    replaceChildren(...nodes) {
+      for (const child of this.children) child.parentNode = null;
+      this.children = [];
+      this.append(...nodes);
+    },
+    remove() {
+      if (!this.parentNode) return;
+      this.parentNode.children = this.parentNode.children.filter((child) => child !== this);
+      this.parentNode = null;
+    },
+    setAttribute() {},
+    addEventListener(name, handler) {
+      this.listeners[name] = handler;
+    },
+  });
+  const keyListeners = new Set();
+  const body = node();
+  const document = {
+    body,
+    createElement: () => node(),
+    createTextNode: (text) => node(text),
+    createElementNS: () => node(),
+    addEventListener: (name, handler) => name === "keydown" && keyListeners.add(handler),
+    removeEventListener: (name, handler) => name === "keydown" && keyListeners.delete(handler),
+  };
+  const pressEscape = () => [...keyListeners].forEach((handler) => handler({ key: "Escape", target: body }));
+
+  // The Engine's React, recording what each root renders.
+  const roots = [];
+  const react = { createElement: (type, props) => ({ type, props }) };
+  const reactDom = {
+    createRoot(container) {
+      const root = { container, rendered: null, unmounted: false };
+      root.render = (element) => (root.rendered = element);
+      root.unmount = () => (root.unmounted = true);
+      roots.push(root);
+      return root;
+    },
+  };
+  const Modal = function Modal() {};
+  const host = { version: 1, modules: { react, "react-dom/client": reactDom }, components: { Modal } };
+
+  const markedSeen = [];
+  const api = {
+    button: (label) => node(label),
+    smallInput: () => node(),
+    textNode: (text) => node(text),
+    hostControl: (native) => native,
+    defaultSlotSelect: () => node(),
+    descriptionTextarea: () => node(),
+    state: {
+      chatId: "chat-a",
+      items: [],
+      pendingHiddenChanges: [],
+      subscribe: () => () => {},
+      markPendingSeen: (ids) => markedSeen.push(...ids),
+    },
+  };
+  const dialogContext = vm.createContext({
+    QM: api,
+    QM_OWNER_ID: "persona",
+    QM_COLOR_DANGER: "red",
+    QM_COLOR_DANGER_FG: "white",
+    QM_COLOR_SUCCESS: "green",
+    QM_COLOR_SUCCESS_FG: "white",
+    QM_COLOR_WARNING: "orange",
+    qmInEngineLayer: () => false,
+    qmLocationLabel: (location) => location,
+    qmAccessModeShows: () => false,
+    window: { localStorage: { getItem: () => null } },
+    document,
+  });
+  vm.runInContext(hostControlsSource, dialogContext);
+  for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js", "13-pending.js"]) {
+    const url = new URL(`../packages/quartermaster/src/${source}`, import.meta.url);
+    vm.runInContext(await readFile(url, "utf8"), dialogContext);
+  }
+  const dock = api.dock;
+  dock.root = node();
+  // What each dialog holds is tested above; here only its shell matters.
+  Object.assign(dock, {
+    _buildItemImageControl: () => node(),
+    _fillItemImageDetails: async () => {},
+    _buildOutfitPortraitControl: () => node(),
+    _buildAddItemForm: () => node("Add Item form"),
+    _renderWardrobeBuilderContent() {},
+    _renderImageGenContent() {},
+    _checkImageGenConnections() {},
+  });
+  let pendingIds = 0;
+  const fields = { name: "Amulet", description: "old", quantity: 1, location: "bag" };
+  const dialogs = [
+    [
+      "Edit Item",
+      "max-w-xs",
+      "itemEditorBackdrop",
+      () => dock._openItemEditor({ id: "item-a", name: "Apple", location: "bag" }),
+    ],
+    [
+      "Edit Outfit",
+      "max-w-xs",
+      "outfitEditorBackdrop",
+      () => dock._openOutfitEditor({ id: "outfit-a", name: "Armor" }),
+    ],
+    ["Save Current Outfit", "max-w-xs", "saveOutfitBackdrop", () => dock._openSaveOutfitModal()],
+    ["Add Item", "max-w-sm", "addItemBackdrop", () => dock._openAddItemModal()],
+    ["Build Wardrobe", "max-w-sm", "wardrobeBuilderBackdrop", () => dock._openWardrobeBuilder()],
+    [
+      "Add item image",
+      "max-w-sm",
+      "imageGenBackdrop",
+      () => dock._openImageGenModal({ kind: "item", subjectId: "item-a" }),
+    ],
+    [
+      "Add outfit portrait",
+      "max-w-sm",
+      "imageGenBackdrop",
+      () => dock._openImageGenModal({ kind: "outfit", subjectId: "outfit-a" }),
+    ],
+    [
+      "Pending Item Changes",
+      "max-w-md",
+      "backdrop",
+      () => {
+        const id = `pending-${++pendingIds}`;
+        api.state.pendingHiddenChanges = [
+          { id, itemId: "item-a", before: fields, after: { ...fields, description: "new" } },
+        ];
+        api.pendingPopup.sync();
+      },
+    ],
+  ];
+
+  for (const [title, width, key, open] of dialogs) {
+    const owner = key === "backdrop" ? api.pendingPopup : dock;
+    const parent = key === "backdrop" ? body : dock.root;
+
+    // The Engine's Modal: its close button, Escape and a press outside it all call onClose.
+    dialogContext.__MARINARA_HOST__ = host;
+    const rootsBefore = roots.length;
+    open();
+    assert.equal(roots.length, rootsBefore + 1, `${title}: one Modal`);
+    const root = roots.at(-1);
+    assert.equal(root.rendered.type, Modal, `${title}: renders the Engine's Modal`);
+    const { children, onClose, ...props } = root.rendered.props;
+    assert.deepEqual(props, { title, width, open: true }, `${title}: the Modal's title and width`);
+    const modalBody = node();
+    children.props.ref(modalBody);
+    assert.ok(modalBody.firstChild.children.length > 0, `${title}: the Modal holds the dialog's own content`);
+    assert.deepEqual(parent.children, [], `${title}: no shell of its own`);
+    assert.equal(keyListeners.size, 0, `${title}: the Modal handles Escape`);
+    onClose();
+    assert.equal(owner[key], null, `${title}: onClose closes it`);
+    assert.ok(root.unmounted, `${title}: and unmounts the Modal`);
+    assert.deepEqual(modalBody.children, [], `${title}: taking the content out first`);
+
+    // No Modal (an Engine before 2.5.1): the dialog's own shell, closed by Escape or by its × button.
+    dialogContext.__MARINARA_HOST__ = undefined;
+    for (const way of ["Escape", "×"]) {
+      open();
+      assert.equal(roots.length, rootsBefore + 1, `${title}: no Modal without the namespace`);
+      const [shell] = parent.children;
+      const [header] = shell.children[0].children;
+      assert.equal(header.children[0].textContent, title, `${title}: its own heading`);
+      assert.equal(keyListeners.size, 1, `${title}: listens for Escape`);
+      if (way === "Escape") pressEscape();
+      else header.children.at(-1).listeners.click();
+      assert.equal(owner[key], null, `${title}: ${way} closes it`);
+      assert.deepEqual(parent.children, [], `${title}: ${way} removes the shell`);
+      assert.equal(keyListeners.size, 0, `${title}: ${way} stops listening for Escape`);
+    }
+  }
+  assert.equal(markedSeen.length, 3, "each way of closing the popup leaves its change in the dock");
 });

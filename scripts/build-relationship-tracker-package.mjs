@@ -1,8 +1,9 @@
 // Build the Relationship Tracker package: re-derive its manifest hashes and
 // English locale from the committed sources, write a reproducible artifact
 // zip, and update the catalog family. client.js is generated from this package's
-// src/client.js.template and canonical UI English catalog; the remaining
-// payloads are committed runtime modules maintained inside this package.
+// src/client.js.template, its canonical UI English catalog and the helper kit's
+// host-controls.js; the remaining payloads are committed runtime modules
+// maintained inside this package.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
@@ -20,15 +21,37 @@ const artifactsDir = join(repoRoot, "artifacts");
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
 const uiEnglish = JSON.parse(await readFile(join(packageRoot, "src/locales/en.json"), "utf8"));
-for (const key of ["ui.relationshipTracker.open", "ui.relationshipTracker.close"]) {
+for (const key of [
+  "ui.relationshipTracker.open",
+  "ui.relationshipTracker.close",
+  "ui.relationshipTracker.web.relationshipLine",
+  "ui.relationshipTracker.web.perceptionLine",
+  "ui.relationshipTracker.web.unnamedRelationship",
+  "ui.relationshipTracker.web.unnamedPerception",
+  "ui.relationshipTracker.web.unsavedSwitch",
+]) {
   if (typeof uiEnglish[key] !== "string" || !uiEnglish[key].trim()) throw new Error(`Missing UI English: ${key}`);
 }
 const clientTemplate = await readFile(join(packageRoot, "src/client.js.template"), "utf8");
 const uiPlaceholder = "__RELATIONSHIP_TRACKER_UI_ENGLISH__";
 if (clientTemplate.split(uiPlaceholder).length !== 2) throw new Error("Expected one client UI English placeholder");
+// sources/helper-kit/host-controls.js goes inside the client's scope: the view renders the Engine's Modal and
+// controls with it. CRLF from a Windows checkout is normalized so the bundle is the same everywhere.
+const hostControlsPlaceholder = "__RELATIONSHIP_TRACKER_HOST_CONTROLS__";
+if (clientTemplate.split(hostControlsPlaceholder).length !== 2)
+  throw new Error("Expected one host controls placeholder");
+const hostControlsSource = (await readFile(join(repoRoot, "sources/helper-kit/host-controls.js"), "utf8")).replace(
+  /\r\n/g,
+  "\n",
+);
 await writeFile(
   join(packageRoot, "client.js"),
-  clientTemplate.replace(uiPlaceholder, () => JSON.stringify(uiEnglish)),
+  clientTemplate
+    .replace(uiPlaceholder, () => JSON.stringify(uiEnglish))
+    .replace(
+      hostControlsPlaceholder,
+      () => `// ===== sources/helper-kit/host-controls.js =====\n${hostControlsSource}`,
+    ),
 );
 
 const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));

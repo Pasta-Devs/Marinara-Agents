@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import {
   ltmExtractionDraftSchema,
   ltmResolveSubjectIdentityRequestSchema,
@@ -189,7 +187,7 @@ export async function resolveLtmSubjectIdentityReview(
         // The draft gets its own id. Reusing the rejected-suggestion id collides with a recovery
         // draft that a newer extraction superseded, or that was already accepted, and permanently
         // blocked re-resolving the same re-extracted candidate.
-        const draftId = randomUUID();
+        const draftId = globalThis.crypto.randomUUID();
         draft = ltmExtractionDraftSchema.parse({
           id: draftId,
           operationId: draftId,

@@ -2104,9 +2104,11 @@ test("Audio selectors accept real stored flags and preserve unavailable choices 
       contentType: "application/json",
     });
   } finally {
+    // Engine #9957 moved Home to one button in the top bar; a short timeout keeps cleanup from using the test's time.
     await page
-      .getByRole("tab", { name: "Home", exact: true })
-      .click()
+      .locator('[data-component="TopBar"]')
+      .getByRole("button", { name: "Home", exact: true })
+      .click({ timeout: 5_000 })
       .catch(() => {});
     for (const id of ids) await page.request.delete(`/api/connections/${id}`).catch(() => {});
   }
@@ -2185,9 +2187,11 @@ test("Shipped audio requests pass the real Engine route and reuse a local provid
       contentType: "application/json",
     });
   } finally {
+    // Engine #9957 moved Home to one button in the top bar; a short timeout keeps cleanup from using the test's time.
     await page
-      .getByRole("tab", { name: "Home", exact: true })
-      .click()
+      .locator('[data-component="TopBar"]')
+      .getByRole("button", { name: "Home", exact: true })
+      .click({ timeout: 5_000 })
       .catch(() => {});
     if (connectionId) await page.request.delete(`/api/connections/${connectionId}`);
     await new Promise<void>((resolve, reject) => provider.close((error) => (error ? reject(error) : resolve())));

@@ -15,7 +15,7 @@ import {
 import { normalizeCreatorSeenAt } from "../../modules/feed/slp-viewer-unseen.js";
 import { compareCreatorPostSortKeysDescending, isCreatorPostAfterCursor } from "../../modules/feed/slp-post-page.js";
 import { IMAGE_RETRY_SCAN_LIMIT } from "../host/slp-storage-constants.js";
-import { parseRecord } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { slpCreatorPostPageCondition } from "../host/slp-storage-queries.js";
 import type {
   SlpCreatorPostPageOptions,
@@ -27,33 +27,7 @@ import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 import { slurpTrendLabelOf, slurpTrendQuoteOf } from "../../modules/discovery/slp-trends.js";
 
 export function createFeedPostStorage1(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, mutateCreatorStateNow } = context;
   const storage = {
     async listPosts(options: { limit?: number; since?: string } = {}): Promise<SlpPost[]> {
       const limit = Math.max(1, Math.min(300, Math.floor(options.limit ?? 120)));
@@ -117,7 +91,7 @@ export function createFeedPostStorage1(context: SlurpStorageContext) {
         if (!accountIds.has(row.authorAccountId) || !imageClaimIsAvailable(row, at)) continue;
         const metadata = parseRecord(row.metadata);
         // A deferred picture (the connection was busy when the reserve drew) is still owed: it
-        // retries like a failed one, or it said "Drawing the picture…" forever (R1-046).
+        // retries like a failed one, or it said "Drawing the picture…" forever.
         if (
           metadata.imagePendingReview === true ||
           (metadata.imageGenerationFailed !== true && metadata.imageGenerationDeferred !== true)

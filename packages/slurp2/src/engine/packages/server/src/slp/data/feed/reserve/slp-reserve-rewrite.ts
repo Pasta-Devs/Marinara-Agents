@@ -7,7 +7,7 @@ import type { DB } from "../../../../db/connection.js";
 import { and, eq } from "../../../../db/file-query.js";
 import { slpCreatorPreparedPosts, slurpContentOpportunities } from "../../../../db/schema/slurp.js";
 import { unlinkCreatorMedia } from "../../../base/media/slp-media.js";
-import { parseRecord } from "../../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { slurpPlanRewritable, slurpPreparedRewriteCost } from "../../../modules/feed/slp-prepared-rewrite.js";
 import { findSlurpOpportunityBySlot } from "../slp-opportunity-storage.js";
 import { listOpenSlurpCampaignStages } from "../slp-campaign-storage.js";
@@ -71,7 +71,7 @@ export async function rewriteSlurpPreparedPosts(
     });
     if (!reset) continue;
     rewritten += 1;
-    unlinkCreatorMedia(String(parseRecord(row.payload.metadata).noodlerMediaPath ?? "") || null);
+    await unlinkCreatorMedia(String(parseRecord(row.payload.metadata).noodlerMediaPath ?? "") || null);
     // The slot is planned again under the new steering, unless its plan carries a reason of its own.
     const plan = await findSlurpOpportunityBySlot(db, row.id);
     if (plan && slurpPlanRewritable(plan, claimed.has(plan.id)))

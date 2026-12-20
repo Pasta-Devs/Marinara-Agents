@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the personality quiz routes (#2174)
-// ──────────────────────────────────────────────
 // GET  /runs/:run/quiz                        → QuizView: the statements the player can see, open and answered, with
 //                                               each love interest's answers; queues what is missing in the background
 // POST /runs/:run/quiz/answer {statement, answer} → QuizView: the answer kept (the first is final), and a refill queued

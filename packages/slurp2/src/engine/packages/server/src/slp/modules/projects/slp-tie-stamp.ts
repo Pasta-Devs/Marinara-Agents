@@ -32,7 +32,7 @@ export type SlurpTieStamp = {
   echo?: boolean;
   /** A collab's announcement ("collab with @kai drops Friday"): the host's post alone, no split. */
   announce?: boolean;
-  /** A collab the two planned as a spicy shoot together in their DMs (U). */
+  /** A collab the two planned as a spicy shoot together in their DMs. */
   shoot?: boolean;
   /** A couple post about a secret relationship with the player: the fans do not know who it is. */
   secret?: boolean;

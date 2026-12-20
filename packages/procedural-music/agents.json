@@ -1,0 +1,22 @@
+[
+  {
+    "id": "procedural-music",
+    "name": "Procedural Music",
+    "description": "A music player that composes its own soundtrack instead of playing files. Music DJ picks its mood, energy, tension, tempo, mode and palette, and Game Mode moves it through combat and calm scenes; every chat gets its own seeded melody. Enable the music player in Settings → General and choose Procedural as the music source. Add Music DJ as a Command and an Agent in Chat Settings → Agents → Commands/Misc Agents/Music DJ to let it pick the mood for Conversation, Roleplay, and Game modes.",
+    "author": "Pasta Devs",
+    "phase": "post_processing",
+    "enabledByDefault": false,
+    "category": "misc",
+    "runtimeDisabled": true,
+    "libraryHidden": true,
+    "modeAllowlist": [
+      "conversation",
+      "roleplay",
+      "game"
+    ],
+    "defaultTools": [],
+    "defaultSettings": {},
+    "defaultPromptTemplate": "",
+    "execution": "feature"
+  }
+]

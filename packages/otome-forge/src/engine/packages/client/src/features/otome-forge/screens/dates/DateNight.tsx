@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a date (plan M5; #2303, dates won from Wish). Who's coming, and what she wears; the date's scenes in the
+// Otome Hearth: a date (#2303, dates won from Wish). Who's coming, and what she wears; the date's scenes in the
 // reader (one choice each, scored in secret against what they like); then how it went: what landed with them, their
 // last words, what it earned, and a keepsake that paints only when the player asks for it.
-// ──────────────────────────────────────────────
 // #2303: Date Night is no longer started. A date is won on Wish's Dates banner (an item: its title, premise, place and
 // scenes) and opened here from Wish, or from the Album's Dates tab, as `{item}`; an earlier date, of either kind, is
 // opened as `{key}` to go on with it or count it. For a won date the player picks whom to take: one love interest or
@@ -15,9 +13,10 @@
 // also offers Bring a gift; the gift is spent when the date is planned, and the ending names it.
 // #2424: a date he asked her on in Messages opens as `{invite}` at its looks step (it is only him, and he chooses the
 // place and what they do): Begin plans it (POST /dates/invited), which accepts his invitation, and Back leaves.
+// #2933: a date she planned (Album → Dates) opens here as `{key}`, as an earlier date does.
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   Check,
@@ -42,7 +41,7 @@ import { DeclinedPanel } from "../../components/DeclinedPanel";
 import { Dialog } from "../../components/Dialog";
 import { GIFT_NAME_KEYS, GiftArt } from "../../components/GiftArt";
 import { PromptReviewDialog, type ImagePrompt } from "../../components/PromptReviewDialog";
-import { cancelStoryWork, runPath } from "../../hooks/use-reader";
+import { PLAN_POLL_MS, cancelStoryWork, runPath, storyQueryKey } from "../../hooks/use-reader";
 import { patchRun, runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
 import { useOtomeProps } from "../../props";
@@ -68,17 +67,50 @@ import { datesQueryKey, shopQueryKey, wardrobeQueryKey } from "../../hooks/use-i
 import { PLACE_NAME_KEYS } from "./PlacePicker";
 import { WaitQuiz } from "../story/PersonalityQuiz";
 
+/** A saved invitation registers the story, wears her look and spends the gift. */
+export function refreshPlannedDate(queryClient: QueryClient, runKey: string) {
+  for (const key of [storyQueryKey, wardrobeQueryKey, shopQueryKey, runQueryKey]) {
+    void queryClient.invalidateQueries({ queryKey: key(runKey) });
+  }
+}
+
+/** Follow invitations across screens, including one already in progress when the player opens this run. */
+export function DatePlanWatcher({ view }: { view: RunView }) {
+  useDates(view.runKey, view);
+  return null;
+}
+
 /** GET /runs/:run/dates: the dates won from Wish with their playthroughs, and every date not counted yet or counted. */
-export function useDates(runKey: string) {
+export function useDates(runKey: string, watch?: RunView) {
   const otome = useOtomeApi();
-  return useQuery({
-    queryKey: datesQueryKey(runKey),
-    queryFn: () => otome.get<DatesView>(`${runPath(runKey)}/dates`),
+  const queryClient = useQueryClient();
+  const queryKey = datesQueryKey(runKey);
+  return useQuery<DatesView>({
+    queryKey,
+    // The watcher starts on the run's pending flag or a submission in this tab. An idle Home never reads Dates.
+    enabled: (query) => !watch || !!watch.datePlanning || query.state.data?.plan?.state === "planning",
+    queryFn: async () => {
+      const planning =
+        queryClient.getQueryData<DatesView>(queryKey)?.plan?.state === "planning" ||
+        queryClient.getQueryData<RunView>(runQueryKey(runKey))?.datePlanning;
+      const dates = await otome.get<DatesView>(`${runPath(runKey)}/dates`);
+      // The background plan registers the story and spends its gift only when it finishes.
+      if (planning && dates.plan?.state !== "planning") {
+        refreshPlannedDate(queryClient, runKey);
+      }
+      return dates;
+    },
     // A plan left mid-write can still finish on the server, so a list cached earlier may miss that date.
     refetchOnMount: "always",
-    // 0.34.8: a won date's place painting in the background (Album → Dates, Paint it) is read again until it lands.
+    // Only the run's watcher polls plans. Place art only needs polling while a Dates view is open.
     refetchInterval: (query) =>
-      query.state.data?.pulled?.some(({ item }) => item.art?.state === "pending") ? 4_000 : false,
+      (
+        watch
+          ? query.state.data?.plan?.state === "planning"
+          : query.state.data?.pulled?.some(({ item }) => item.art?.state === "pending")
+      )
+        ? PLAN_POLL_MS
+        : false,
   });
 }
 
@@ -199,10 +231,7 @@ export function DateNight({
   }, [herWorn]);
   // #2128: the gifts she can bring (owned, and offered under the story's Heat), and the one picked while she has it.
   const [gift, setGift] = useState<GiftId | null>(null);
-  const gifts = giftsFor(view.world.content).flatMap((id) => {
-    const count = wardrobe.data?.gifts?.[id] ?? 0;
-    return count > 0 ? [{ id, count }] : [];
-  });
+  const gifts = giftsToBring(view.world.content, wardrobe.data?.gifts);
   const given = gifts.some((entry) => entry.id === gift) ? gift : null;
 
   const pulled = "item" in open ? (dates.data?.pulled.find((entry) => entry.item.id === open.item) ?? null) : null;
@@ -631,7 +660,7 @@ function CompanyPicker({ view, playedBy, held, value, onChange }: CompanyPickerP
   const id = useId();
   return (
     // A group with a heading, not a fieldset: Safari keeps a legend on the card's top border in a flex fieldset
-    // (.of-section), with the glass painted above it (0.34.8).
+    // (.of-section), with the glass painted above it.
     <div
       role="group"
       className="of-section of-glass of-partners"
@@ -755,6 +784,17 @@ export function PlaysList({
       </ul>
     </section>
   );
+}
+
+/** #2128: the gifts she can bring (owned, and offered under the story's Heat), each with how many she has. */
+export function giftsToBring(
+  content: RunView["world"]["content"],
+  owned: Partial<Record<GiftId, number>> | undefined,
+): Array<{ id: GiftId; count: number }> {
+  return giftsFor(content).flatMap((id) => {
+    const count = owned?.[id] ?? 0;
+    return count > 0 ? [{ id, count }] : [];
+  });
 }
 
 interface GiftPickerProps {
@@ -1002,7 +1042,7 @@ function DateEnding({
         <p className="of-eyebrow">
           {mend
             ? t("ui.otomeForge.dateNight.makeItRight")
-            : date.item
+            : date.item || date.planned
               ? t("ui.otomeForge.dateNight.pulledTitle")
               : t("ui.otomeForge.dateNight.title")}{" "}
           · {date.placeName || t(PLACE_NAME_KEYS[date.place], { name: partner.name })}

@@ -43,7 +43,8 @@ import {
 import { readCreatorAccountMediaPath, readCreatorAvatarMediaPath } from "../../base/identity/slp-avatar.js";
 import { NOODLER_MEDIA_PREFIX, unlinkCreatorMedia } from "../../base/media/slp-media.js";
 import { slurpUploadedMessageMediaPaths } from "../../modules/messages/slp-messaging.js";
-import { nextAvailablePublicHandle, parseRecord } from "../../modules/records/slp-storage-model.js";
+import { nextAvailablePublicHandle } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
 import { newId, now } from "../../../utils/id-generator.js";
 import {
@@ -51,7 +52,6 @@ import {
   minimizeCreatorSourceSnapshot,
 } from "../../base/identity/slp-source.js";
 import { resolveCreatorImageAppearance, resolveCreatorSourceSnapshot } from "./slp-source-resolve.js";
-import { withoutHiddenAmbientAccounts } from "../audience/slp-ambient-profiles.js";
 import { isSlurpCharacterFanAccount } from "../../../../../shared/src/slp/slp-audience-characters.js";
 import { slurpViewerSettingsKey } from "../host/slp-storage-constants.js";
 import {
@@ -70,40 +70,13 @@ import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.j
 import { mapAccount } from "../host/slp-storage-mappers.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
-import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 const stageProfilesCache = new WeakMap<
   object,
   { key: string; at: number; value: Promise<SlurpManagedStageProfile[]> }
 >();
 
 export function createCreatorsStorage3(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, characters, enqueueFinancial } = context;
   const storage = {
     async listNoodlerAccounts(options: { includeHidden?: boolean } = {}): Promise<SlurpAccount[]> {
       const rows = await db
@@ -183,7 +156,7 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
           : [];
       const interactionIds = interactionRows.map((interaction) => interaction.id);
       // The player's chat uploads live in the shared messages folder, not the Creator's, so the
-      // folder removal after this delete does not reach them (R1-061).
+      // folder removal after this delete does not reach them.
       const uploadedMessageMedia: string[] = [];
       await db.transaction(async (tx) => {
         if (postIds.length > 0) {
@@ -256,14 +229,14 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
         await tx.delete(slpAccounts).where(and(eq(slpAccounts.id, id), eq(slpAccounts.platform, "slurp")));
         await tx._fileStore.flush();
       });
-      for (const mediaPath of uploadedMessageMedia) unlinkCreatorMedia(mediaPath);
+      for (const mediaPath of uploadedMessageMedia) await unlinkCreatorMedia(mediaPath);
       await this.clearWardrobe(id);
       return existing;
     },
     /**
      * Every Creator's stage profile. It resolves each Creator's source card, so the feed, the Creators
      * poll and many routes paid for it on every request; it is kept until an account, character or
-     * persona is written, and at most 15 s for the schedule status, which ages with time (0.3.6).
+     * persona is written, and at most 15 s for the schedule status, which ages with time.
      */
     async listNoodlerStageProfiles(): Promise<SlurpManagedStageProfile[]> {
       const store = (db as { _fileStore?: { getTableWriteGeneration?: (table: string) => number } })._fileStore;
@@ -280,8 +253,8 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
       return value;
     },
     async buildNoodlerStageProfiles(): Promise<SlurpManagedStageProfile[]> {
-      // A character in the audience has its own fan row with no source; it is not a Creator (0.3.0
-      // report B: it showed as a second Creator with an appearance nobody could extract).
+      // A character in the audience has its own fan row with no source; it is not a Creator (report B:
+      // it showed as a second Creator with an appearance nobody could extract).
       const accounts = (await this.listNoodlerAccounts()).filter(
         (account) => !isSlurpViewerActorAccount(account) && !isSlurpCharacterFanAccount(account),
       );
@@ -408,7 +381,7 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
           gender: stageProfile.gender,
           tags: stageProfile.tags,
         },
-        // "Enable images for new creators" applies to every new Creator, not only the wizard's (R1-123).
+        // "Enable images for new creators" applies to every new Creator, not only the wizard's.
         scheduler: {
           autoPosting: {
             ...defaultAutoPostingSettings(),

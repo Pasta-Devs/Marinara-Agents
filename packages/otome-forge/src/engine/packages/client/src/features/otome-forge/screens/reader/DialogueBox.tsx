@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the dialogue box (the bottom of the stage, frosted). A name plate in the speaker's accent colour; the
+// Otome Hearth: the dialogue box (the bottom of the stage, frosted). A name plate in the speaker's accent colour; the
 // protagonist's thoughts in pale italics; a love interest's rare thought line set apart in his colour; narration
 // plain. A line types itself out (whole under reduced motion); the Next button, or a tap, shows it whole first. While
 // a story CG's pan hides the box (`paused`), its line waits, and types from the top once the box is back (#2051).
 // Screen readers get the whole line at once, never the typing. A line too long for the box follows its typing, so
 // the newest words stay in view and a line typed out ends on its last row; once the line is whole, the box scrolls
 // from there.
-// ──────────────────────────────────────────────
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, CloudMoon } from "lucide-react";

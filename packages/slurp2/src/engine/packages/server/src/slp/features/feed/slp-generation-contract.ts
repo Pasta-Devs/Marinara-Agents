@@ -10,7 +10,7 @@ import type { FormattedCreatorGenerationRequest } from "./slp-post-prompt.js";
 import type { SlpCreatorManagedPost } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { SlpWardrobeScene } from "../../../../../shared/src/slp/slp-wardrobe.js";
 import type { SlurpVisualBrief } from "../../base/media/slp-visual-brief.js";
-import type { StagedGalleryImage } from "../../../services/image/image-generation.js";
+import type { SlpStagedMedia } from "../../base/media/slp-media.js";
 import type { SlpImagePromptReviewItem } from "../media/slp-media-contract.js";
 
 export type GeneratedCreatorPostResult = {
@@ -32,7 +32,7 @@ export type PreparedCreatorPostResult = {
   visualBrief: SlurpVisualBrief | null;
   imageBrief: string | null;
   providerPrompt: string | null;
-  stagedMedia?: StagedGalleryImage | null;
+  stagedMedia?: SlpStagedMedia | null;
 };
 
 type GenerationConnection = NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;
@@ -51,7 +51,7 @@ export type SlpCreatorPostGenerationInput = {
   publicationTime?: Date;
   /** False keeps the Story rotation out: "Create posts now" asks for feed posts, not Stories. */
   allowStory?: boolean;
-  /** A slot held for a teased drop: the drop wins over the player's idea, which waits for the next slot (U). */
+  /** A slot held for a teased drop: the drop wins over the player's idea, which waits for the next slot. */
   heldDrop?: boolean;
   /** Preview calls use the supplied draft without changing saved settings. */
   promptBlocks?: SlurpPromptBlockOverrides;
@@ -61,4 +61,7 @@ export type SlpCreatorPostGenerationInput = {
   /** Skip continuity writes when `prepareOnly` is used for a settings preview. */
   previewOnly?: boolean;
   skipImagePromptPreview?: boolean;
+  wardrobeLookId?: string;
 };
+
+export class SlpGuidedLookUnavailable extends Error {}

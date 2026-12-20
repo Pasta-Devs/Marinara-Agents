@@ -1,5 +1,5 @@
 /**
- * 0.3.1 — Stir's Undo leaves the world whole, and the plays and suggestions are honest:
+ * Stir's Undo leaves the world whole, and the plays and suggestions are honest:
  * - a tie Undo refuses when the world moved on (a partner with someone new, a page opened since, a
  *   collab already planned), keeps a couple's page, and blocks a pair again that the play unblocked;
  * - push-collab, cool-rivalry and opening a shared page can be taken back;

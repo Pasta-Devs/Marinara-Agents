@@ -53,7 +53,7 @@ import {
 import { newId, now } from "../../../utils/id-generator.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import { slurpDramaStageFactor } from "../world/slp-drama-storage.js";
-import { pruneSlpRefreshRuns } from "../../base/host/slp-refresh-run-retention.js";
+import { pruneRefreshRuns as pruneSlpRefreshRuns } from "@social-kit/refresh-run-retention";
 import { enqueueSlurpFinancial } from "../../base/host/slp-financial-queue.js";
 import {
   addSlurpModifier,
@@ -64,13 +64,12 @@ import {
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { SLURP_SETTINGS_KEY, SLURP_CREATOR_STATE_KEY, slurpViewerSettingsKey } from "./slp-storage-constants.js";
 import {
-  parseRecord,
   normalizeSlpAccountSettings,
-  parseStringArray,
   normalizeHandle,
   nextAvailablePublicHandle,
   isToggleInteractionType,
 } from "../../modules/records/slp-storage-model.js";
+import { parseRecord, parseStringArray } from "@helper-kit/readers";
 import type {
   AccountRow,
   DeleteStoredInteractionCommand,
@@ -166,7 +165,7 @@ export function createSlurpStorageContext(db: DB) {
     }
   };
 
-  /** The economy the current Slurp settings describe, for the pure rules in `slurp-wallet.ts`. */
+  /** The economy the current Slurp settings describe, for the pure rules in `slp-wallet.ts`. */
   const economyFrom = (settings: SlurpSettings): SlurpEconomy => ({
     ...SLURP_DEFAULT_ECONOMY,
     unlockCost: settings.walletUnlockCost,
@@ -292,12 +291,12 @@ export function createSlurpStorageContext(db: DB) {
       return;
     }
     const settings = normalizeSlurpSettings(await settingsStore.get(SLURP_SETTINGS_KEY));
-    // Fan money is platform money (0.3.7): a real payment stands for the crowd, less Slurp's fee. A
+    // Fan money is platform money: a real payment stands for the crowd, less Slurp's fee. A
     // brand's fee is already priced on the shown audience, so it is not scaled again.
     // The mood reads the payment itself: dollars would make every small unlock feel like being paid well.
     const paidCoins = amount;
     if (kind !== "sponsor") amount = slurpPlatformEarnings(amount, settings.simulationTuning.economy.crowdWeight);
-    // Storyline effects and platform events aimed at this Creator both move earnings (R1-112).
+    // Storyline effects and platform events aimed at this Creator both move earnings.
     // ponytail: no tags here, so a date-only event aimed at tags misses; occurrences carry tag targets.
     const occurrences = readSlpOccurrences(await settingsStore.get(SLP_STORY_OCCURRENCES_KEY));
     amount = Math.floor(

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: the toys on the client (0.34.0): what plays now, the remote in Messages, and Stop
-// ──────────────────────────────────────────────
+// Otome Hearth: the toys on the client: what plays now, the remote in Messages, and Stop
 // The server's loop plays the cues (S/haptics.ts); this keeps it alive while what started it is on screen (a line in the
 // reader, a message of his while he holds the remote), every KEEP_MS, and lets it go otherwise: without a keep the
 // server ends it by itself, so a closed tab never leaves a toy running.
@@ -197,7 +195,7 @@ export class OtomeHapticsController {
   }
 }
 
-// ── React ──
+// React
 
 const OtomeHapticsContext = createContext<OtomeHapticsController | null>(null);
 

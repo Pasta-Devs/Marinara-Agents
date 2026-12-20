@@ -1,7 +1,7 @@
 /**
  * Tip goals: the thing a Creator asks their audience for.
  *
- * Pure, like `slurp-wallet.ts`, `slurp-earnings.ts`, and `slurp-milestones.ts` beside it.
+ * Pure, like `slp-wallet.ts`, `slp-earnings.ts`, and `slp-milestones.ts` beside it.
  *
  * A milestone is a goal the player aims at. A tip goal is a goal the player shows *other people*,
  * which is a different job: it gives the audience a reason to tip and turns a balance into a
@@ -31,7 +31,7 @@ export type SlurpGoal = {
   /** Lifetime earnings when the goal opened. Progress is measured from here. */
   startLifetime: number;
   startedAt: string;
-  /** Target and start in platform dollars (0.3.7), like the earnings they are measured against. */
+  /** Target and start in platform dollars, like the earnings they are measured against. */
   platform?: true;
 };
 
@@ -56,7 +56,7 @@ export function readSlurpGoal(raw: string | null): SlurpGoal | null {
     const target = intOrNull(parsed.target);
     const startLifetime = intOrNull(parsed.startLifetime);
     if (typeof parsed.label !== "string" || !parsed.label.trim()) return null;
-    // A goal converted from coins (0.3.7) may sit above the limit for new goals; it keeps its full target.
+    // A goal converted from coins may sit above the limit for new goals; it keeps its full target.
     const maxTarget = SLURP_GOAL_MAX_TARGET * SLURP_EARNINGS_LEGACY_SCALE;
     if (target === null || target < SLURP_GOAL_MIN_TARGET || target > maxTarget) return null;
     if (startLifetime === null || startLifetime < 0) return null;

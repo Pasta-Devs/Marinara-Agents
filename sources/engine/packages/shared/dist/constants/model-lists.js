@@ -55,7 +55,7 @@ export function isXaiAutoReasoningModel(model) {
     const normalized = model.toLowerCase().replace(/^x-ai\//, "");
     return normalized.startsWith("grok-4-1-fast");
 }
-// ── OpenAI (from #model_openai_select) ──
+// OpenAI (from #model_openai_select)
 export const OPENAI_MODELS = [
     // GPT-5.6
     { id: "gpt-5.6", name: "gpt-5.6 (alias for gpt-5.6-sol)", context: 1050000, maxOutput: 128000 },
@@ -159,7 +159,7 @@ export const OPENAI_MODELS = [
     { id: "babbage-002", name: "babbage-002", context: 16384, maxOutput: 4096 },
     { id: "davinci-002", name: "davinci-002", context: 16384, maxOutput: 4096 },
 ];
-// ── Anthropic / Claude (from #model_claude_select) ──
+// Anthropic / Claude (from #model_claude_select)
 export const ANTHROPIC_MODELS = [
     { id: "claude-opus-5", name: "claude-opus-5", context: 1000000, maxOutput: 128000 },
     { id: "claude-sonnet-5", name: "claude-sonnet-5", context: 1000000, maxOutput: 128000 },
@@ -191,7 +191,7 @@ export const ANTHROPIC_MODELS = [
     { id: "claude-3-opus-20240229", name: "claude-3-opus-20240229", context: 200000, maxOutput: 4096 },
     { id: "claude-3-haiku-20240307", name: "claude-3-haiku-20240307", context: 200000, maxOutput: 4096 },
 ];
-// ── Claude (Subscription via Claude Agent SDK) ──
+// Claude (Subscription via Claude Agent SDK)
 // Models reachable through the local `claude` CLI auth (Pro / Max). Anthropic
 // gates which model IDs are available per plan tier; the SDK surfaces a clear
 // error if the signed-in plan can't run the requested model. We keep this list
@@ -209,7 +209,7 @@ export const CLAUDE_SUBSCRIPTION_MODELS = [
     { id: "claude-sonnet-4-5", name: "Claude Sonnet 4.5", context: 1000000, maxOutput: 16000 },
     { id: "claude-haiku-4-5", name: "Claude Haiku 4.5", context: 200000, maxOutput: 64000 },
 ];
-// ── OpenAI (ChatGPT login via Codex auth) ──
+// OpenAI (ChatGPT login via Codex auth)
 // The ChatGPT-backed Codex endpoint can return an account-specific model
 // catalog when authenticated. This curated fallback keeps the selector useful
 // before the user has run `codex login`.
@@ -228,7 +228,7 @@ export const OPENAI_CHATGPT_MODELS = [
     { id: "gpt-4o", name: "GPT-4o", context: 128000, maxOutput: 16384 },
     { id: "chatgpt-4o-latest", name: "ChatGPT 4o Latest", context: 128000, maxOutput: 16384 },
 ];
-// ── Google AI Studio (from #model_google_select) ──
+// Google AI Studio (from #model_google_select)
 export const GOOGLE_MODELS = [
     // Gemini 3.6
     { id: "gemini-3.6-flash", name: "gemini-3.6-flash", context: 1000000, maxOutput: 65536 },
@@ -354,9 +354,9 @@ export const GOOGLE_MODELS = [
     // Robotics-ER
     { id: "gemini-robotics-er-1.5-preview", name: "gemini-robotics-er-1.5-preview", context: 1000000, maxOutput: 8192 },
 ];
-// ── MistralAI (loaded dynamically from API in SillyTavern — no static list) ──
+// MistralAI (loaded dynamically from API in SillyTavern — no static list)
 export const MISTRAL_MODELS = [];
-// ── Cohere (from #model_cohere_select) ──
+// Cohere (from #model_cohere_select)
 export const COHERE_MODELS = [
     // Command A family
     { id: "command-a-plus-08-2025", name: "command-a-plus-08-2025", context: 128000, maxOutput: 64000 },
@@ -382,9 +382,9 @@ export const COHERE_MODELS = [
     { id: "command-light-nightly", name: "command-light-nightly", context: 4096, maxOutput: 4096 },
     { id: "command-nightly", name: "command-nightly", context: 128000, maxOutput: 4096 },
 ];
-// ── OpenRouter (loaded dynamically from API in SillyTavern — no static list) ──
+// OpenRouter (loaded dynamically from API in SillyTavern — no static list)
 export const OPENROUTER_MODELS = [];
-// ── xAI / Grok (OpenAI-compatible API) ──
+// xAI / Grok (OpenAI-compatible API)
 export const XAI_MODELS = [
     // Grok 4.5 launched July 8, 2026. The launch post gives the API ID; xAI's
     // current Grok text family uses a 1M context window in the model docs.
@@ -410,12 +410,12 @@ export const XAI_MODELS = [
     { id: "grok-code-fast-1-0825", name: "Grok Code Fast 1 0825", context: 256000, maxOutput: 0 },
     { id: "grok-code-fast-1-0831", name: "Grok Code Fast 1 0831", context: 256000, maxOutput: 0 },
 ];
-// ── Grok CLI (Subscription via local Grok Build auth) ──
+// Grok CLI (Subscription via local Grok Build auth)
 // Account-tier availability is discovered from the installed CLI with
 // `grok models`. Keep this empty so Marinara does not hand the CLI stale API
 // aliases such as `grok-build-latest` that some Grok CLI installs reject.
 export const GROK_SUBSCRIPTION_MODELS = [];
-// ── Additional providers with static lists in SillyTavern ──
+// Additional providers with static lists in SillyTavern
 // Groq (from #model_groq_select)
 export const GROQ_MODELS = [
     { id: "qwen/qwen3-32b", name: "qwen/qwen3-32b", context: 128000, maxOutput: 8192 },
@@ -904,7 +904,7 @@ export function inferImageSource(model, baseUrl) {
     // OpenAI-compatible fallback (works for most proxies)
     return "openai";
 }
-// ── Provider → Model map ──
+// Provider → Model map
 export const MODEL_LISTS = {
     openai: OPENAI_MODELS,
     openai_chatgpt: OPENAI_CHATGPT_MODELS,

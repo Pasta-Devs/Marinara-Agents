@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Photo Shoot (#2087). One page: a place the story painted, what the two of you wear, and an
 // expression and a pose for each of you, then Take picture: one photo of you posing for the camera together, kept in
 // the Album and taped into his note on Home. No model call anywhere, so the player picks his expression and pose too.
-// ──────────────────────────────────────────────
 // Routes (S/routes/dates.ts): POST /runs/:run/photos/prompt (prompt review) and POST /runs/:run/photos {id, ...setup}.
 // Take picture follows the story's image settings as the keepsake does: a confirm under Ask before painting, then the
 // prompt review when the Engine asks for it, then one POST. A tap's photo id is kept through a failure or a lost answer,
@@ -452,7 +450,7 @@ export function PhotoShoot({ runKey, view, li: picked }: ActivityScreenProps) {
                 {error}
               </p>
             ) : null}
-            <CostHint images={1} note={t("ui.otomeForge.photoShoot.noCalls")} />
+            <CostHint images={1} note={t("ui.otomeForge.photoShoot.promptCall")} />
             <button
               ref={takeRef}
               type="button"
@@ -498,7 +496,7 @@ export function PhotoShoot({ runKey, view, li: picked }: ActivityScreenProps) {
           }
         >
           <p className="of-body">{t("ui.otomeForge.photoShoot.askText", { name: partner.name })}</p>
-          <CostHint images={1} note={t("ui.otomeForge.photoShoot.noCalls")} />
+          <CostHint images={1} note={t("ui.otomeForge.photoShoot.promptCall")} />
         </Dialog>
       ) : null}
       {review ? (

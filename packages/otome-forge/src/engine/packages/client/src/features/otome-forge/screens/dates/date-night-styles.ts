@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Date Night's rules for the one stylesheet (theme/styles.ts lists DATE_NIGHT_RULES with the others)
-// ──────────────────────────────────────────────
+// Otome Hearth: Date Night's rules for the one stylesheet (theme/styles.ts lists DATE_NIGHT_RULES with the others)
 // Scoped under `.of-root`, on the look's tokens. Places wear their scene's mood gradient (`.of-mood`, READER_RULES),
 // so the screen needs no image; a place the story painted wears its picture over it. The cards are `.of-date-place`,
-// apart from M2b's `.of-place` (the reader's painted backdrop layer). Layout is one column at phone width (390 px): two place cards a row, the two looks
+// apart from `.of-place` (the reader's painted backdrop layer). Layout is one column at phone width (390 px): two place cards a row, the two looks
 // side by side, a gift's cards (#2128) as many a row as fit. Every animation stops under prefers-reduced-motion
 // (MOTION_RULES).
 import { PALETTE } from "../../theme/tokens";
@@ -29,10 +27,10 @@ ${R} .of-places {
   min-width: 0;
 }
 ${R} .of-date-place {
-  position: relative; isolation: isolate; overflow: clip; display: flex; flex-direction: column; gap: 4px;
+  position: relative; top: 0; isolation: isolate; overflow: clip; display: flex; flex-direction: column; gap: 4px;
   min-height: 128px; padding: 12px 12px 12px; border-radius: 20px; cursor: pointer; color: var(--of-text);
   border: 1px solid var(--of-border); box-shadow: inset 0 1px 0 var(--of-highlight);
-  transition: transform 420ms var(--of-ease), box-shadow 420ms var(--of-ease), border-color 420ms var(--of-ease);
+  transition: top 420ms var(--of-ease), box-shadow 420ms var(--of-ease), border-color 420ms var(--of-ease);
 }
 ${R} .of-date-place > .of-mood { z-index: -2; opacity: 0.9; }
 /* Each place glows in its own colour over its scene: blue water, lantern light, a sunset, the stars. */
@@ -51,7 +49,10 @@ ${R} .of-date-place[data-place="seaside"] { --of-place-glow: rgb(255 168 140 / 0
 ${R} .of-date-place[data-place="cafe"] { --of-place-glow: rgb(196 150 118 / 0.44); }
 ${R} .of-date-place[data-place="fairground"] { --of-place-glow: rgb(255 120 190 / 0.46); }
 ${R} .of-date-place[data-place="partner-choice"] { --of-place-glow: rgb(230 201 138 / 0.55); }
-${R} .of-date-place:hover { transform: translateY(-2px); box-shadow: 0 12px 26px var(--of-glow-soft); }
+/* The lift moves \`top\`, not \`transform\` (#2814): while a card's transform moved, WebKit gave every card after it a
+   layer of its own, hundreds in a story with many places. On a phone, the card under the finger lifts as a tap opens
+   the list. */
+${R} .of-date-place:hover { top: -2px; box-shadow: 0 12px 26px var(--of-glow-soft); }
 ${R} .of-date-place:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 3px; }
 ${R} .of-date-place[data-checked="true"] {
   border-color: ${PALETTE.champagne};
@@ -70,6 +71,14 @@ ${R} .of-places-story { grid-column: 1 / -1; margin: 6px 2px 0; }
 ${R} .of-place-icon {
   display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; margin-bottom: auto;
   color: var(--of-champagne-text);
+}
+/* A story can have hundreds of places. Their icons skip the glass blur and take its solid surface, because each blur
+   costs WebKit a graphics layer: 400 of them reloaded the page on an iPhone. They skip glass's drop shadow too (#2814):
+   it reached past the card into the next one, so once a card above them took a layer of its own (a checked card's glow,
+   as "they choose" is when an invitation opens the plan), WebKit gave every one of them a layer as well. */
+${R} .of-date-place[data-place="story"] .of-place-icon {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--of-surface-solid);
+  box-shadow: inset 0 1px 0 var(--of-highlight);
 }
 ${R} .of-place-name {
   font-family: var(--of-font-display); font-weight: 600; font-size: 1.12rem; line-height: 1.08; overflow-wrap: anywhere;
@@ -114,7 +123,7 @@ ${R} .of-look-name svg { color: var(--of-champagne-text); }
 ${R} .of-looks-note { display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }
 
 /* #2128: Bring a gift: small cards in a row (No gift first), ringed like a look when picked. */
-/* 0.34.8: Take them along and the Dates hub's pick share the gifts' title row, icon beside the words. */
+/* Take them along and the Dates hub's pick share the gifts' title row, icon beside the words. */
 ${R} .of-date-gifts .of-section-title, ${R} .of-partners .of-section-title { display: flex; align-items: center; gap: 8px; }
 ${R} .of-date-gifts .of-section-title svg, ${R} .of-partners .of-section-title svg { flex: none; color: var(--of-champagne-text); }
 ${R} .of-date-gift-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; }
@@ -169,6 +178,9 @@ ${R} .of-date-memory-text { display: flex; flex-direction: column; gap: 1px; fle
 ${R} .of-date-memory-title {
   font-family: var(--of-font-display); font-weight: 600; font-size: 1.06rem; line-height: 1.1; overflow-wrap: anywhere;
 }
+/* #2933: Album → Dates stacks Invite on a date (its hint under it) above its lists. */
+${R} .of-album-dates { display: flex; flex-direction: column; gap: 12px; }
+${R} .of-album-date-invite { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 /* Album → Dates (#2303): a card's picture and text side by side, then its badge and button in a row below, so the
    text keeps the card's width on a phone instead of being squeezed beside the buttons. */
 ${R} .of-album-date {

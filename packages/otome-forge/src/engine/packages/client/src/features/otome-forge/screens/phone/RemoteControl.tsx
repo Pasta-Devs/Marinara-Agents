@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth Messages: hand him the remote of her toys (0.34.0), in his thread's header
-// ──────────────────────────────────────────────
+// Otome Hearth Messages: hand him the remote of her toys, in his thread's header
 // For 15, 30 or 60 minutes (hooks/use-otome-haptics.ts REMOTE_MINUTES). While he holds it, her messages tell the server
 // so, and his replies may drive the toys (each cue loops until his next one or Stop). Take it back ends it at once and
 // stops what his messages started; it also ends by itself.

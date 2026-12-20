@@ -16,6 +16,7 @@ import { SectionTitle } from "../../modules/settings/SlpSettingsControls";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { Checkbox } from "../../../components/ui/Checkbox";
+import { Select } from "../../../components/ui/Select";
 
 const fieldClass =
   "min-h-11 w-full min-w-0 rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] sm:text-sm";
@@ -65,7 +66,7 @@ export function SlurpPlatformEventsSettings({
   events: SlurpPlatformEvent[];
   saving: boolean;
   onSave: (events: SlurpPlatformEvent[]) => Promise<boolean>;
-  /** W: "Start now" left Settings; this opens the Stir tab, where the event card starts it. */
+  /** "Start now" left Settings; this opens the Stir tab, where the event card starts it. */
   onStartInStir?: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -163,18 +164,18 @@ export function SlurpPlatformEventsSettings({
         </label>
         <label className="grid gap-1 text-xs font-semibold">
           {t("ui.slurp.settings.events.automation", { defaultValue: "Automation" })}
-          <select
+          <Select
+            label={t("ui.slurp.settings.events.automation", { defaultValue: "Automation" })}
             value={draft.automation}
-            onChange={(event) =>
-              setDraft({ ...draft, automation: event.target.value as SlurpPlatformEvent["automation"] })
-            }
+            onChange={(automation) => setDraft({ ...draft, automation })}
             className={fieldClass}
-          >
-            <option value="inherit">{t("ui.slurp.settings.events.automationInherit")}</option>
-            <option value="manual">{t("ui.slurp.settings.events.automationManual")}</option>
-            <option value="suggest">{t("ui.slurp.settings.events.automationSuggest")}</option>
-            <option value="auto">{t("ui.slurp.settings.events.automationAuto")}</option>
-          </select>
+            options={[
+              { value: "inherit", label: t("ui.slurp.settings.events.automationInherit") },
+              { value: "manual", label: t("ui.slurp.settings.events.automationManual") },
+              { value: "suggest", label: t("ui.slurp.settings.events.automationSuggest") },
+              { value: "auto", label: t("ui.slurp.settings.events.automationAuto") },
+            ]}
+          />
         </label>
       </div>
       <fieldset className="space-y-3 rounded-lg bg-[var(--slurp-canvas)] p-3">
@@ -183,10 +184,10 @@ export function SlurpPlatformEventsSettings({
         </legend>
         <label className="grid gap-1 text-xs font-semibold">
           {t("ui.slurp.settings.events.trigger", { defaultValue: "Activation rule" })}
-          <select
-            value={draft.activation.kind}
-            onChange={(event) => {
-              const kind = event.target.value;
+          <Select
+            label={t("ui.slurp.settings.events.trigger", { defaultValue: "Activation rule" })}
+            value={draft.activation.kind as string}
+            onChange={(kind) => {
               setDraft({
                 ...draft,
                 activation:
@@ -196,13 +197,19 @@ export function SlurpPlatformEventsSettings({
               });
             }}
             className={fieldClass}
-          >
-            <option value="annual">{t("ui.slurp.settings.events.activation.annual")}</option>
-            <option value="manual">{t("ui.slurp.settings.events.activation.manual")}</option>
-            {!(["annual", "manual"] as string[]).includes(draft.activation.kind) && (
-              <option value={draft.activation.kind}>{t("ui.slurp.settings.events.activation.advanced")}</option>
-            )}
-          </select>
+            options={[
+              { value: "annual", label: t("ui.slurp.settings.events.activation.annual") },
+              { value: "manual", label: t("ui.slurp.settings.events.activation.manual") },
+              ...(["annual", "manual"].includes(draft.activation.kind)
+                ? []
+                : [
+                    {
+                      value: draft.activation.kind as string,
+                      label: t("ui.slurp.settings.events.activation.advanced"),
+                    },
+                  ]),
+            ]}
+          />
         </label>
         {draft.activation.kind === "annual" && (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -260,22 +267,24 @@ export function SlurpPlatformEventsSettings({
         </legend>
         <label className="grid gap-1 text-xs font-semibold">
           {t("ui.slurp.settings.events.target", { defaultValue: "Creators" })}
-          <select
-            value={draft.target.kind}
-            onChange={(event) =>
+          <Select
+            label={t("ui.slurp.settings.events.target", { defaultValue: "Creators" })}
+            value={draft.target.kind as string}
+            onChange={(kind) =>
               setDraft({
                 ...draft,
-                target: event.target.value === "random" ? { kind: "random", min: 1, max: 3 } : { kind: "all" },
+                target: kind === "random" ? { kind: "random", min: 1, max: 3 } : { kind: "all" },
               })
             }
             className={fieldClass}
-          >
-            <option value="all">{t("ui.slurp.settings.events.targetAll")}</option>
-            <option value="random">{t("ui.slurp.settings.events.targetRandom")}</option>
-            {!(["all", "random"] as string[]).includes(draft.target.kind) && (
-              <option value={draft.target.kind}>{t("ui.slurp.settings.events.targetAdvanced")}</option>
-            )}
-          </select>
+            options={[
+              { value: "all", label: t("ui.slurp.settings.events.targetAll") },
+              { value: "random", label: t("ui.slurp.settings.events.targetRandom") },
+              ...(["all", "random"].includes(draft.target.kind)
+                ? []
+                : [{ value: draft.target.kind as string, label: t("ui.slurp.settings.events.targetAdvanced") }]),
+            ]}
+          />
         </label>
         {draft.target.kind === "random" && (
           <p className="text-xs text-[var(--slurp-muted)]">
@@ -387,7 +396,7 @@ export function SlurpPlatformEventsSettings({
                       {eventWhen(item, t, i18n.language)}
                     </span>
                   </button>
-                  {/* W: starting an event is a story lever, so it lives in Stir (World); the rules stay here. */}
+                  {/* Starting an event is a story lever, so it lives in Stir (World); the rules stay here. */}
                   {item.activation.kind === "manual" && item.enabled && onStartInStir && (
                     <button
                       type="button"

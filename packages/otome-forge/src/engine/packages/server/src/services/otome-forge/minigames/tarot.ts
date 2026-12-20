@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: Tarot night (#2151), a sixth Dates activity: three cards of the Major Arcana, as Past, Present and
 // Future, read with one love interest
-// ──────────────────────────────────────────────
 // A reading is `${R}:tarot:<id>` (TAROT_READING_ID). The player picks three of 22 face-down cards; the server shuffles
 // the Arcana (crypto) and takes the cards at the picked places, each upright or reversed by an even chance (drawCards).
 // One model call (the story connection, foreground lane) writes the whole reading in the world's language:
@@ -27,7 +25,7 @@
 // interest's scene card, their notebook and what stands between them as their own reader may know it (ownView), the
 // story memory as their own reader may know it (recallText, reader: them), and THE ROAD AHEAD for the Future card
 // (roadAhead, the only Tarot code that reads arcs).
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
@@ -69,8 +67,8 @@ import { updateIfChanged } from "../art/paint.js";
 import { claimDeckCards, readDeck, deckView } from "../art/tarot-deck.js";
 import type { ItemArtDeps } from "../art/outfits.js";
 import { generateJson, readOrGenerate } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
-import { mainChapterNumber, runDocTarget, stateId, worldId } from "../ids.js";
+import { runNotFound, liNotFound, notFound, badRequest, conflict } from "../http.js";
+import { mainChapterNumber, runDocTarget, stateId, token, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import {
   STATE_LIMITS,
@@ -105,7 +103,7 @@ export const FIRST_TAROT = "tarot";
 export const FIRST_TAROT_TIMELINE = "first-tarot";
 const TEXT_MAX = 1200;
 
-// ── The reading document ──
+// The reading document
 
 export interface TarotReadingChoice {
   /** The protagonist's reading of the card, in their voice. */
@@ -150,12 +148,9 @@ export const tarotReadingId = (runId: string, id: string) => `${runId}:tarot:${i
 /** The `{id, kind, name}` a reading is saved with ("tarot" is one of RUN_DOC_KINDS, so deleting a run sweeps it). */
 export const tarotTarget = (runId: string, id: string) => runDocTarget("tarot", tarotReadingId(runId, id));
 
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** `tr-<Date.now base36>-<6 [a-z0-9]>` (SH/tarot.ts TAROT_READING_ID). */
 export function newTarotReadingId(now = Date.now()): string {
-  let token = "";
-  for (let index = 0; index < 6; index += 1) token += ALPHABET[randomInt(ALPHABET.length)];
-  return `tr-${Math.max(0, Math.trunc(now)).toString(36)}-${token}`;
+  return `tr-${Math.max(0, Math.trunc(now)).toString(36)}-${token(6)}`;
 }
 
 const text = (max = TEXT_MAX) => z.string().max(max);
@@ -266,7 +261,7 @@ export function toReadingView(reading: TarotReading): TarotReadingView {
   };
 }
 
-// ── The draw ──
+// The draw
 
 /**
  * The cards at the places the player picked, from a fresh shuffle of the 22 (Fisher–Yates with `random(max)`, an int
@@ -284,7 +279,7 @@ export function drawCards(
   return picks.map((pick) => ({ card: deck[pick]!, reversed: random(2) === 1 }));
 }
 
-// ── The reply ──
+// The reply
 
 export interface TarotReplyLine {
   line: string;
@@ -367,7 +362,7 @@ export function checkTarotReply(reply: TarotReply, mode: TarotMode): TarotReply 
   return { context, opening, cards, closing };
 }
 
-// ── What the Future card may hint at ──
+// What the Future card may hint at
 
 /** The latest main chapter completed (0 for none): the next one is the story's next step. */
 function latestMain(state: RunState): number {
@@ -418,10 +413,7 @@ export interface TarotDeps extends ItemArtDeps {
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
-const readingNotFound = () => new OtomeForgeError(404, "No such Tarot reading.", "not-found");
-const badRequest = (what: string) => new OtomeForgeError(400, `Invalid request: ${what}`, "bad-request");
+const invalidRequest = (what: string) => badRequest(`Invalid request: ${what}`);
 
 /**
  * The love interest a reading is with: the one check on them for the view and the start (404 for one the run does not
@@ -430,7 +422,7 @@ const badRequest = (what: string) => new OtomeForgeError(400, `Invalid request: 
 export function tarotPartner(run: RunDocuments, li: LiId): Unit {
   const unit = run.units.find((entry) => entry.id === li);
   if (!unit || !run.state.lis[li]) throw liNotFound();
-  if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
+  if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
   return unit;
 }
 
@@ -451,7 +443,7 @@ export function checkPicks(picks: readonly number[]): number[] {
     picks.length === TAROT_CARDS &&
     picks.every((pick) => Number.isInteger(pick) && pick >= 0 && pick < ARCANA.length) &&
     new Set(picks).size === picks.length;
-  if (!valid) throw badRequest(`pick ${TAROT_CARDS} different cards`);
+  if (!valid) throw invalidRequest(`pick ${TAROT_CARDS} different cards`);
   return [...picks];
 }
 
@@ -611,16 +603,16 @@ export async function answerTarot(
   if (open) await assertFreeToDate(deps.store, runId, open.li);
   // An answer given before writes nothing.
   const saved = await updateIfChanged(deps.store, target, normalizeReading, (current) => {
-    if (!current) throw readingNotFound();
-    if (current.mode !== "you-read") throw badRequest("only a reading of their cards is answered");
-    if (!current.cards[card]?.readings?.[pick]) throw badRequest("no such card or reading");
+    if (!current) throw notFound("Tarot reading");
+    if (current.mode !== "you-read") throw invalidRequest("only a reading of their cards is answered");
+    if (!current.cards[card]?.readings?.[pick]) throw invalidRequest("no such card or reading");
     if (current.answers[card]) return undefined;
     const answers = [...current.answers];
     answers[card] = { pick, at };
     return { ...current, answers };
   });
   const answer = saved?.value && answerOf(saved.value, card);
-  if (!answer) throw readingNotFound();
+  if (!answer) throw notFound("Tarot reading");
   return answer;
 }
 
@@ -683,14 +675,14 @@ export async function finishTarot(
 ): Promise<TarotFinishResult> {
   const target = tarotTarget(runId, id);
   const reading = await deps.store.readDoc(target.id, normalizeReading);
-  if (!reading) throw readingNotFound();
+  if (!reading) throw notFound("Tarot reading");
   if (reading.finished) {
     const state = await deps.store.readDoc(stateId(runId), normalizeState);
     return { grants: reading.finished.grants, starlight: state?.wallet.starlight ?? 0 };
   }
   // An answer, once given, never changes: every card answered now stays answered for the write below.
   if (reading.mode === "you-read" && reading.answers.some((answer) => answer === null)) {
-    throw new OtomeForgeError(409, "Read every card before finishing.", "conflict");
+    throw conflict("Read every card before finishing.");
   }
   const at = new Date().toISOString();
   // Set by the write that was saved (updateDoc applies the change again after a stale revision). What was done
@@ -713,7 +705,7 @@ export async function finishTarot(
   // Then the reading: finished, with what it paid. A failure here is retried by the next finish, which the state's
   // mark keeps from paying again.
   await updateIfChanged(deps.store, target, normalizeReading, (current) => {
-    if (!current) throw readingNotFound();
+    if (!current) throw notFound("Tarot reading");
     finishedNow = !current.finished;
     return current.finished ? undefined : { ...current, finished: { at, grants } };
   });
@@ -734,7 +726,7 @@ export async function readTarot(deps: Pick<TarotDeps, "store">, runId: string, l
   return { open: open ? toReadingView(open) : null, deck: deckView(runId, deck, li) };
 }
 
-// ── Private memory ──
+// Private memory
 
 /** What they remember of a finished reading: who read whose cards, the question, each card and the closing. English. */
 export function tarotMemoryText(reading: TarotReading): string {

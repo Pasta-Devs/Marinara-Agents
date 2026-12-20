@@ -12,10 +12,7 @@ import {
   CALL_MIC_VAD_INTERVAL_MS,
   createCallMicSegmenter,
 } from "../packages/conversation-calls/src/engine/packages/client/src/lib/call-mic-segmenter.ts";
-import {
-  readCallUpload,
-  type CallUploadPart,
-} from "../packages/conversation-calls/src/engine/packages/server/src/services/conversation/call-upload.ts";
+import { readCallUpload } from "../packages/conversation-calls/src/engine/packages/server/src/services/conversation/call-upload.ts";
 
 const LOUD = 0.05;
 const QUIET = 0.004;
@@ -76,6 +73,23 @@ async function main() {
       CALL_MIC_MIN_PEAK_RMS: 0.022,
     },
   );
+
+  // A thinking pause ends a short open-mic turn, but not a longer one or a held button.
+  for (const [silence, expected] of [
+    [1000, "end"],
+    [6000, "wait"],
+    [Infinity, "wait"],
+  ] as const) {
+    const mic = createCallMicSegmenter(silence);
+    mic.check(LOUD, 0, null);
+    let step;
+    for (let now = 120; now <= 4200; now += 120) {
+      step = mic.check(QUIET, now, 0).step;
+      if (step === "end") break;
+    }
+    assert.equal(step, expected);
+    assert.equal(mic.check(LOUD, CALL_MIC_MAX_SEGMENT_MS, 0).step, "split");
+  }
 
   // Speech with 1 and 2 second pauses is one clip, which ends 3 seconds after the last speech.
   {
@@ -143,31 +157,15 @@ async function main() {
     assert.equal(segmenter.check(LOUD, 120, 0).speechConfirmed, true);
   }
 
-  // Uploads: @fastify/multipart yields parts in the order they were sent, and a field sent after the file
-  // may not have arrived yet when the file has been read. This stand-in yields the same way. The Calls
-  // client sends its fields after the file, so reading them as soon as the file is read (what req.file()
-  // did) missed them, and Local Whisper speech failed as provider-native audio.
-  function multipart(
-    parts: Array<{ field: string; value: unknown } | { file: string }>,
-  ): AsyncIterable<CallUploadPart & { fields: Record<string, { value: unknown }> }> {
-    const body: Record<string, { value: unknown }> = {};
-    return (async function* () {
-      for (const part of parts) {
-        if ("field" in part) {
-          body[part.field] = { value: part.value };
-          yield { type: "field" as const, fieldname: part.field, value: part.value, fields: body };
-        } else {
-          yield {
-            type: "file" as const,
-            filename: part.file,
-            mimetype: "audio/wav",
-            fields: body,
-            file: { resume: () => undefined },
-            toBuffer: async () => Buffer.from(part.file),
-          };
-        }
-      }
-    })();
+  // Uploads: the Calls client sends its fields after the file. Reading the fields as soon as the file was read missed
+  // them, and Local Whisper speech failed as provider-native audio. The route reads the whole form first.
+  function upload(parts: Array<{ field: string; value: string } | { file: string }>) {
+    const form = new FormData();
+    for (const part of parts) {
+      if ("field" in part) form.append(part.field, part.value);
+      else form.append("file", new File([part.file], part.file, { type: "audio/wav" }));
+    }
+    return form;
   }
   const fileFirst = [
     { file: "call-audio.wav" },
@@ -175,54 +173,23 @@ async function main() {
     { field: "nativePreferred", value: "false" },
     { field: "transcriptionMode", value: "local_whisper" },
   ];
-  {
-    let fieldsSeenWithFile: Record<string, { value: unknown }> | undefined;
-    for await (const part of multipart(fileFirst)) {
-      if (part.type !== "file") continue;
-      await part.toBuffer();
-      fieldsSeenWithFile = { ...part.fields };
-      break;
-    }
-    assert.equal(fieldsSeenWithFile?.transcriptionMode, undefined, "the stand-in reproduces the race");
-  }
   for (const order of [fileFirst, [...fileFirst.slice(1), fileFirst[0]!]]) {
-    const upload = await readCallUpload(multipart(order));
-    assert.equal(upload?.buffer.toString(), "call-audio.wav");
-    assert.equal(upload?.filename, "call-audio.wav");
-    assert.equal(upload?.mimetype, "audio/wav");
-    assert.equal(upload?.fields.transcriptionMode?.value, "local_whisper", "fields are read in any order");
-    assert.equal(upload?.fields.kind?.value, "audio");
-    assert.equal(upload?.fields.nativePreferred?.value, "false");
+    const read = await readCallUpload(upload(order));
+    assert.equal(read?.buffer.toString(), "call-audio.wav");
+    assert.equal(read?.filename, "call-audio.wav");
+    assert.equal(read?.mimetype, "audio/wav");
+    assert.equal(read?.fields.transcriptionMode?.value, "local_whisper", "fields are read in any order");
+    assert.equal(read?.fields.kind?.value, "audio");
+    assert.equal(read?.fields.nativePreferred?.value, "false");
   }
   {
-    const upload = await readCallUpload(
-      multipart([{ file: "first" }, { file: "second" }, { field: "data", value: { json: true } }]),
+    const read = await readCallUpload(
+      upload([{ file: "first" }, { file: "second" }, { field: "name", value: "Ding" }]),
     );
-    assert.equal(upload?.buffer.toString(), "first", "only the first file is used");
-    assert.equal(upload?.fields.data, undefined, "only text fields are kept");
+    assert.equal(read?.buffer.toString(), "first", "only the first file is used");
+    assert.equal(read?.fields.name?.value, "Ding");
   }
-  assert.equal(await readCallUpload(multipart([{ field: "kind", value: "audio" }])), null);
-
-  // The media route reads every part before using a field, and the built package ships that.
-  const routes = await readFile(
-    new URL(
-      "../packages/conversation-calls/src/engine/packages/server/src/routes/conversation-calls.routes.ts",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  const mediaRoute = routes.slice(routes.indexOf('app.post<{ Params: { id: string } }>("/:id/media"'));
-  assert.match(
-    mediaRoute,
-    /^[\s\S]{0,1200}readCallUpload\(\s*req\.parts\(\{ limits: \{ fileSize: MAX_AUDIO_UPLOAD_BYTES, files: 1, fields: 16 \} \}\)/u,
-  );
-  assert.doesNotMatch(mediaRoute.slice(0, mediaRoute.indexOf("app.post", 10)), /req\.file\(/u);
-  // Minified names may contain "$".
-  const server = await readFile(new URL("../packages/conversation-calls/server.mjs", import.meta.url), "utf8");
-  assert.ok(
-    /\.parts\(\{limits:\{fileSize:[\w$]+,files:1,fields:16\}\}\)/u.test(server),
-    "the built server.mjs reads every part",
-  );
+  assert.equal(await readCallUpload(upload([{ field: "kind", value: "audio" }])), null);
 
   const client = await readFile(new URL("../packages/conversation-calls/client.js", import.meta.url), "utf8");
   assert.ok(

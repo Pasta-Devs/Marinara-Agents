@@ -1,4 +1,4 @@
-// Otome Forge: an LI's accent colour, the colour of his name plate and the glow behind his art. The pick is a detail,
+// Otome Hearth: an LI's accent colour, the colour of his name plate and the glow behind his art. The pick is a detail,
 // not an average: the most vivid hue a look carries (an earring, the eyes) wins over everything else, coloured pixels
 // vote by chroma squared so a small bright thing outbids a big dull one, and the chroma backdrop a look is painted on
 // (green, magenta or cyan, S/art/prompts.ts MATTES) is recognised by being both a matte hue and most of the picture,

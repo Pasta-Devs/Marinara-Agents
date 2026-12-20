@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Love Timeline. Every dated first with each love interest (Snapshots and couple sets among them) and
+// Otome Hearth: the Love Timeline. Every dated first with each love interest (Snapshots and couple sets among them) and
 // each Moment and Memory won (#1947), oldest first, so it reads as the story so far; the pills narrow it to one of them.
 // A Snapshot, Moment or Memory says what it is and opens in the Album.
-// ──────────────────────────────────────────────
 import { useId, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarHeart } from "lucide-react";

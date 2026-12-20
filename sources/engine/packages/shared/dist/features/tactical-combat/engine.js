@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — pure engine
-// ──────────────────────────────────────────────
 // Fire Emblem / FFT style grid battle over the classic `Combatant` model.
 // Every function is pure: state in → new state out, never throwing on bad
 // input (illegal actions return `{ ok: false, error }`). All randomness flows
@@ -42,7 +40,7 @@ function normalizeEnvironment(value) {
 function normalizeFormation(value) {
     return value && FORMATIONS.includes(value) ? value : "line";
 }
-// ── Unit construction ──
+// Unit construction
 function combatantToUnit(c, side, isBoss) {
     const skills = (c.skills ?? []).map((s) => ({ ...s }));
     // Class fixes reach + movement bonus once at creation; both are STORED on the
@@ -121,7 +119,7 @@ export function createTacticalCombat(party, enemies, opts) {
     };
     return state;
 }
-// ── Lookups ──
+// Lookups
 export function getUnit(state, id) {
     return state.units.find((u) => u.id === id);
 }
@@ -131,7 +129,7 @@ function aliveUnits(state, side) {
 function occupantAt(state, x, y, exceptId) {
     return state.units.find((u) => u.hp > 0 && u.x === x && u.y === y && u.id !== exceptId);
 }
-// ── Movement ──
+// Movement
 /**
  * Dijkstra over terrain move-costs. Can pass THROUGH living allies but never
  * enemies or impassable terrain, and cannot END on an occupied tile. Always
@@ -201,7 +199,7 @@ function canReach(state, unit, to) {
         return true;
     return getMovementRange(state, unit.id).some((c) => c.x === to.x && c.y === to.y);
 }
-// ── Targeting ──
+// Targeting
 /** Enemy-side unit ids within basic-attack range from `fromTile` (or the unit's tile). */
 export function getTargetsInRange(state, unitId, fromTile) {
     const unit = getUnit(state, unitId);
@@ -216,7 +214,7 @@ export function getTargetsInRange(state, unitId, fromTile) {
     })
         .map((t) => t.id);
 }
-// ── Forecast ──
+// Forecast
 function forecastFrom(state, attacker, defender, from, opts = {}) {
     // Temporarily view the attacker as standing on `from` for terrain-independent math
     // (attacker terrain doesn't affect its own outgoing hit/damage, so position only
@@ -364,7 +362,7 @@ function skillReady(unit, skill) {
 function findSkill(unit, skillName) {
     return unit.skills.find((s) => s.name.toLowerCase() === skillName.toLowerCase());
 }
-// ── Core action application (shared by player + AI) ──
+// Core action application (shared by player + AI)
 /**
  * Apply a single unit action (move+act flow) with NO legality pre-checks beyond
  * the essentials — used internally by both player `applyAction` and the AI.
@@ -498,7 +496,7 @@ function performUnitAction(state, unit, action, events) {
             return;
     }
 }
-// ── Round management ──
+// Round management
 function tickRound(state, events) {
     for (const u of state.units) {
         if (u.hp <= 0) {
@@ -559,7 +557,7 @@ export function isTerminal(state) {
         return true;
     return aliveUnits(state, "party").length === 0 || aliveUnits(state, "enemy").length === 0;
 }
-// ── Player-facing action entry point ──
+// Player-facing action entry point
 // The battle log is UI-only (never read back by engine logic), but the full
 // state round-trips through the server, whose request schema bounds the log
 // array. Cap it well under that envelope so a marathon battle can never grow
@@ -707,7 +705,7 @@ export function applyAction(state, action) {
     appendLog(next, events);
     return { ok: true, state: next, events };
 }
-// ── Summary ──
+// Summary
 /** Post-battle summary in the EXACT classic `CombatSummary` shape (drives GM narration). */
 export function buildTacticalSummary(state) {
     const outcome = state.outcome === "fled" ? "flee" : state.outcome === "defeat" ? "defeat" : "victory";

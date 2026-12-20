@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Conversation Calls
-// ──────────────────────────────────────────────
 import { and, desc, eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { conversationCallMessages, conversationCallSessions, conversationCallSounds } from "../../db/schema/index.js";
@@ -205,10 +202,14 @@ export function createConversationCallsStorage(db: DB) {
       return this.getSession(id);
     },
 
-    async createMessage(input: CreateCallMessageInput) {
+    /**
+     * `whileActive` saves the message only while its call is active, reading the status in the same write (a
+     * transaction, which the write that ends the call waits for): a call that ended meanwhile saves nothing (null).
+     */
+    async createMessage(input: CreateCallMessageInput, options: { whileActive?: boolean } = {}) {
       const id = newId();
       const timestamp = input.createdAt ?? now();
-      await db.insert(conversationCallMessages).values({
+      const row = {
         id,
         callId: input.callId,
         chatId: input.chatId,
@@ -219,7 +220,21 @@ export function createConversationCallsStorage(db: DB) {
         content: input.content,
         extra: JSON.stringify(input.extra ?? {}),
         createdAt: timestamp,
-      });
+      };
+      if (!options.whileActive) {
+        await db.insert(conversationCallMessages).values(row);
+      } else {
+        const saved = await db.transaction(async (tx) => {
+          const [session] = await tx
+            .select({ status: conversationCallSessions.status })
+            .from(conversationCallSessions)
+            .where(eq(conversationCallSessions.id, input.callId));
+          if (session?.status !== "active") return false;
+          await tx.insert(conversationCallMessages).values(row);
+          return true;
+        });
+        if (!saved) return null;
+      }
       return this.getMessage(id);
     },
 

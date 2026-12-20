@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  LTM_KEYWORD_MAX_LENGTH,
   ltmIdentifierSchema,
   ltmImportanceSchema,
   ltmIsoTimestampSchema,
@@ -30,7 +31,7 @@ export const ltmMemoryChunkSchema = z
     modes: z.array(ltmModeSchema).min(1).max(8),
     scope: ltmScopeSchema,
     tags: z.array(ltmIdentifierSchema).max(100),
-    keywords: z.array(z.string().trim().min(1).max(80)).max(30),
+    keywords: z.array(z.string().trim().min(1).max(LTM_KEYWORD_MAX_LENGTH)).max(30),
     salience: z.number().finite().min(0).max(1).optional(),
     confidence: z.number().finite().min(0).max(1).optional(),
     importance: ltmImportanceSchema.optional(),
@@ -64,7 +65,7 @@ export const ltmEmbeddingIndexSchema = z
     dimension: z.number().int().min(1).nullable(),
     embeddedChunkCount: z.number().int().min(0),
     chunks: z.array(ltmEmbeddingIndexEntrySchema),
-    /** Optional for pre-Phase 10 generations. New generations index entries by chunk ID. */
+    /** Optional for older generations. New generations index entries by chunk ID. */
     byChunkId: z.record(z.string().min(1).max(240), z.number().int().min(0)).optional(),
   })
   .strict()
@@ -354,20 +355,14 @@ export const ltmRepairResponseSchema = z
   .strict();
 export type LtmIndexHealth = z.infer<typeof ltmIndexHealthSchema>;
 export type LtmMemoryChunk = z.infer<typeof ltmMemoryChunkSchema>;
-export type LtmEmbeddingIndexEntry = z.infer<typeof ltmEmbeddingIndexEntrySchema>;
-export type LtmEmbeddingIndex = z.infer<typeof ltmEmbeddingIndexSchema>;
 export type LtmBm25Posting = z.infer<typeof ltmBm25PostingSchema>;
 export type LtmBm25Index = z.infer<typeof ltmBm25IndexSchema>;
-export type LtmGraphEdge = z.infer<typeof ltmGraphEdgeSchema>;
 export type LtmGraphIndex = z.infer<typeof ltmGraphIndexSchema>;
 export type LtmKeywordIndex = z.infer<typeof ltmKeywordIndexSchema>;
 export type LtmMetadataIndex = z.infer<typeof ltmMetadataIndexSchema>;
-export type LtmIndexRebuildState = z.infer<typeof ltmIndexRebuildStateSchema>;
 export type LtmIndexState = z.infer<typeof ltmIndexStateSchema>;
 export type LtmStatusResponse = z.infer<typeof ltmStatusResponseSchema>;
 export type LtmIntegrityIssue = z.infer<typeof ltmIntegrityIssueSchema>;
 export type LtmIntegrityResponse = z.infer<typeof ltmIntegrityResponseSchema>;
 export type LtmRepairAction = z.infer<typeof ltmRepairActionSchema>;
-export type LtmRepairRequest = z.infer<typeof ltmRepairRequestSchema>;
-export type LtmRepairActionResult = z.infer<typeof ltmRepairActionResultSchema>;
 export type LtmRepairResponse = z.infer<typeof ltmRepairResponseSchema>;

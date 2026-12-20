@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import { normalizeMemoryNagSettings } from "../../../../shared/src/features/agents/memory-nag/schema.js";
 import { loadMemoryNagParticipants } from "./participants.js";
@@ -127,7 +126,7 @@ export const memoryNagRoutes: FastifyPluginAsync = async (app) => {
         memories: [
           ...current.memories,
           {
-            id: randomUUID(),
+            id: globalThis.crypto.randomUUID(),
             text,
             characterIds,
             status: "active",

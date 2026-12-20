@@ -1,11 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the period tracker's arithmetic (plan M6), for anyone who has periods. Pure: no storage, no DOM.
-// ──────────────────────────────────────────────
+// Otome Hearth: the period tracker's arithmetic, for anyone who has periods. Pure: no storage, no DOM.
 // What the player logs stays in this browser (C/lib/cycle-storage.ts). A prompt only ever receives `careLine`: one
 // templated line about today, never the history. "Late" is never computed: a predicted start that passes without a
 // logged one simply gives way to the next prediction. With `irregular` on, nothing is predicted and only logged starts
 // count. Day keys are local dates ("YYYY-MM-DD") in the conversation's time zone (C/lib/tap-mood.ts localDay); the
 // arithmetic below treats them as plain calendar dates, so no clock or zone can shift a day.
+
+import { isRecord } from "@helper-kit/readers";
 
 export const CYCLE_LENGTH = { min: 21, max: 45, fallback: 28 } as const;
 export const PERIOD_LENGTH = { min: 2, max: 8, fallback: 5 } as const;
@@ -47,7 +47,7 @@ export function defaultCycle(): CycleData {
   };
 }
 
-// ── Day keys ──
+// Day keys
 
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/u;
 const MS_PER_DAY = 86_400_000;
@@ -78,10 +78,7 @@ export function addDays(dayKey: string, days: number): string {
   return dayKeyOf(dayNumber(dayKey) + days);
 }
 
-// ── Reading stored or imported data, field by field ──
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
+// Reading stored or imported data, field by field
 
 function wholeIn(value: unknown, { min, max, fallback }: { min: number; max: number; fallback: number }): number {
   return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
@@ -119,7 +116,7 @@ export function removeStart(data: CycleData, dayKey: string): CycleData {
   return data.starts.includes(dayKey) ? { ...data, starts: data.starts.filter((start) => start !== dayKey) } : data;
 }
 
-// ── Today and the calendar ──
+// Today and the calendar
 
 /** The newest logged start on or before `today`, as a day number, or null. */
 function lastStart(data: CycleData, today: number): number | null {
@@ -191,7 +188,7 @@ export function nextPredictedStart(data: CycleData, todayKey: string): string | 
   return next === null ? null : dayKeyOf(next);
 }
 
-// ── The care line: the only thing about the cycle a prompt may ever receive ──
+// The care line: the only thing about the cycle a prompt may ever receive
 
 export interface CareProtagonist {
   name: string;
@@ -235,8 +232,8 @@ export function isCareLine(line: unknown, protagonist: CareProtagonist): boolean
 }
 
 /**
- * How a caring message is voiced (M2b's OtomeAudioController.speak): with no `cacheKey`, so its audio never lands in
- * the Engine's audio cache (plan §1.9).
+ * How a caring message is voiced (OtomeAudioController.speak): with no `cacheKey`, so its audio never lands in
+ * the Engine's audio cache.
  */
 export function careSpeakOptions(): { cache: false } {
   return { cache: false };

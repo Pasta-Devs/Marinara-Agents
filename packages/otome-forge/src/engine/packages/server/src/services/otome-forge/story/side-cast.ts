@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: side characters who come back (0.20.0): who spoke, who qualifies, their look, and when their sprite is
+// Otome Hearth: side characters who come back: who spoke, who qualifies, their look, and when their sprite is
 // painted
-// ──────────────────────────────────────────────
 // A side character is a named speaker who is neither a love interest nor the protagonist: the reader shows their line as
 // "other" (C/lib/reader-state.ts voiceOf), and here a name that names a love interest or the protagonist in any way
 // S/names.ts knows (a title, an honorific, a first name) is left out too, as is a speaker that is several people or no
@@ -15,11 +13,15 @@
 //   name's core words (titles, articles and honorifics dropped, S/names.ts nameKey) among the player's cards that are
 //   not a love interest's. Two cards that match are namesakes, and neither is guessed. Cards are read only while the
 //   toggle is on, for someone with nothing written or painted yet, once per person in this process.
-// - Their look (not for a card): one structured call on the Planning connection, on the background lane (one job per
+// - Their look (not for a card with an Appearance; a card without one gets a look too): one structured call on the
+//   Messages connection, on the background lane (one job per
 //   person, the queue's key), once they qualify: English visual-only tags (identityLine, outfitLine, presentation) from
-//   the setting and the scenes they spoke in (bounded, SIDE_SCENES_MAX), with canon for a canon character of an
-//   existing world (S/prompts.ts sideLookMessages). It is kept once written; one that failed waits SIDE_LOOK_RETRY_MS
-//   before the next tend queues it again. Then their sprite is claimed (S/art/side-sprites.ts queueSideSprite).
+//   the setting and the scenes they spoke in (bounded, SIDE_SCENES_MAX). A known character of an existing world gets
+//   their canonical look, the scenes deciding only their clothes, and `canon`, their name with its work for
+//   the sprite prompt (S/prompts.ts sideLookMessages), and `child`. It is kept once written; one that failed
+//   waits SIDE_LOOK_RETRY_MS before the next tend queues it again. Then their sprite is claimed (S/art/side-sprites.ts
+//   queueSideSprite). A look written before 0.59.0 has no `child`: it is written again only on the reader's next
+//   paint tap or prompt review (refreshSideLook), never in the background.
 // Nothing here calls a model, reads a card or paints while the toggle is off or the world has no image connection.
 // ponytail: the card checks and the look's cool-down live in this process only (as the quiz's do); a restart checks
 // cards once more and may try a failed look again. The upgrade path is a job document.
@@ -47,17 +49,19 @@ import { runDocTarget, sideCastId, worldId } from "../ids.js";
 import { nameCore, nameKey } from "../names.js";
 import { sideLookMessages } from "../prompts.js";
 import {
+  CANON_MAX,
   SIDE_CHAPTERS_MAX,
   SIDE_NAME_MAX,
   normalizeSideCast,
   qualifies,
   type SideCast,
+  type SideLook,
   type SidePerson,
 } from "../schemas/side-cast.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeBeat } from "../schemas/story.js";
 import { normalizeWorld } from "../schemas/world.js";
-import { listCardNames } from "../setup/cast.js";
+import { listCardNames, readCard } from "../setup/cast.js";
 
 export interface SideCastDeps extends SideSpriteDeps {
   /** The package's background lane; without it no look is written. */
@@ -259,23 +263,29 @@ export function backfillSideCast(deps: SideCastDeps, runId: string): Promise<voi
   return pass;
 }
 
-// ── Engine cards ──
+// Engine cards
 
 /** The one card whose name's core words are `key`, or null for none or namesakes (see the header). */
 export function matchCard(key: string, cards: ReadonlyArray<{ id: string; name: string }>): string | null {
-  const found = cards.filter((card) => nameKey(card.name) === key);
+  const target = nameKey(key);
+  if (!target) return null;
+  const found = cards.filter((card) => nameKey(card.name) === target);
   return found.length === 1 ? found[0]!.id : null;
 }
 
 /** People already checked against the cards in this process, `${runId}|${key}`. */
 const checked = new Set<string>();
 
-// ── Their look ──
+// Their look
 
 const LookReplySchema = z.object({
   identityLine: z.string(),
   outfitLine: z.string(),
   presentation: z.string(),
+  // Optional (or null), so a reply that leaves it out needs no repair turn: it is "" then.
+  canon: z.string().nullish(),
+  // A model may answer "true" in quotes; anything but true is not a child.
+  child: z.union([z.boolean(), z.string()]).nullish(),
 });
 type LookReply = z.infer<typeof LookReplySchema>;
 
@@ -287,7 +297,9 @@ function normalizeLook(reply: LookReply): LookReply | string {
   const identityLine = clipLine(reply.identityLine);
   if (!identityLine) return "identityLine must not be empty";
   const presentation = PRESENTATIONS[reply.presentation.trim().toLowerCase()] ?? "person";
-  return { identityLine, outfitLine: clipLine(reply.outfitLine), presentation };
+  const canon = (reply.canon ?? "").replace(/\s+/gu, " ").trim().slice(0, CANON_MAX).trim();
+  const child = String(reply.child).trim().toLowerCase() === "true";
+  return { identityLine, outfitLine: clipLine(reply.outfitLine), presentation, canon, child };
 }
 
 /**
@@ -323,21 +335,35 @@ export async function sideScenes(
 }
 
 /**
+ * Their card's Appearance, which stands in for a written look; "" for no card, a card gone, or a card without
+ * one, who gets a look written as anyone else does (their sprite then shows nobody in particular without it).
+ */
+export async function cardAppearance(deps: Pick<SideCastDeps, "runtime">, person: SidePerson): Promise<string> {
+  return person.cardId ? ((await readCard(deps.runtime, person.cardId))?.appearance.trim() ?? "") : "";
+}
+
+/** A look written before 0.59.0, which has no `child` (nor `canon` before 0.50.0): refreshSideLook writes it again. */
+const outdated = (person: SidePerson) => !!person.look && person.look.child === undefined;
+
+/**
  * The look job: one call that writes a qualifying person's look, kept only while they still have none (see the
- * header). Returns at once when there is nothing to write (the toggle turned off, a card, a look written meanwhile).
+ * header), or with `rewrite` while theirs is outdated. Returns at once when there is nothing to write (the toggle
+ * turned off, a card, a look written meanwhile).
  */
 export async function writeSideLook(
   deps: SideCastDeps,
   runId: string,
   key: string,
-  { connectionId, debugMode }: { connectionId: string; debugMode: boolean },
+  { connectionId, debugMode, rewrite = false }: { connectionId: string; debugMode: boolean; rewrite?: boolean },
 ): Promise<void> {
   const [world, sides] = await Promise.all([
     deps.store.readDoc(worldId(runId), normalizeWorld),
     deps.store.readDoc(sideCastId(runId), normalizeSideCast),
   ]);
   const person = sides?.people[key];
-  if (!world || !spritesOn(world) || !person || person.look || person.cardId || !qualifies(person)) return;
+  const owed = (someone: SidePerson) => !someone.look || (rewrite && outdated(someone));
+  if (!world || !spritesOn(world) || !person || !owed(person) || !qualifies(person)) return;
+  if (await cardAppearance(deps, person)) return;
   const { value } = await generateJson(deps, {
     runId,
     job: "chat",
@@ -347,16 +373,66 @@ export async function writeSideLook(
     normalize: normalizeLook,
     maxTokens: 600,
     debugMode,
-    lane: "background",
+    // A rewrite runs while the reader waits on their tap, in the run's foreground queue (refreshSideLook).
+    lane: rewrite ? "foreground" : "background",
     connectionId,
   });
   const at = new Date().toISOString();
   await updateIfChanged(deps.store, sidesTarget(runId), normalizeSideCast, (current) => {
     const now = current.people[key];
-    if (!now || now.look || now.cardId) return undefined;
-    const look = { ...value, presentation: value.presentation as Presentation, at };
+    if (!now || !owed(now)) return undefined;
+    const look: SideLook = {
+      identityLine: value.identityLine,
+      outfitLine: value.outfitLine,
+      presentation: value.presentation as Presentation,
+      canon: value.canon ?? "",
+      child: value.child === true,
+      at,
+    };
     return { ...current, people: { ...current.people, [key]: { ...now, look } } };
   });
+}
+
+/** Rewrites under way, `${runId}|${key}`: a second tap waits for the first rather than paying again. */
+// ponytail: in this process only (as the card checks are); two processes could each rewrite once, and the
+// revision-checked write keeps the later. The upgrade path is a job document.
+const refreshing = new Map<string, Promise<void>>();
+
+/**
+ * A side character's look written before canon names (or before `child`) is written again on the
+ * reader's paint tap (Repaint, Retry, Ask's consent) or prompt review, so a known character gets their canonical look
+ * and is named in their sprite's prompt, and a child is painted as one. A card without an Appearance, painted
+ * before it got a look, gets its first look the same way. Only on a tap, on the foreground lane but not behind the
+ * story's scene writing (as the setup and wardrobe taps are), never in the background, so no story pays for every
+ * side character at once. A rewrite that fails keeps the old look, and the paint goes on with it.
+ */
+export function refreshSideLook(deps: SideCastDeps, runId: string, key: string, debugMode: boolean): Promise<void> {
+  const job = `${runId}|${key}`;
+  const running = refreshing.get(job);
+  if (running) return running;
+  const refresh = (async () => {
+    const [world, sides] = await Promise.all([
+      deps.store.readDoc(worldId(runId), normalizeWorld),
+      deps.store.readDoc(sideCastId(runId), normalizeSideCast),
+    ]);
+    const person = sides?.people[key];
+    // An outdated look, or none for a card without an Appearance; a card's own Appearance needs neither.
+    if (!person || (person.look ? !outdated(person) : !person.cardId) || (await cardAppearance(deps, person))) return;
+    // The standalone art calls run on the Messages connection, as tendSideCast's look jobs do.
+    const connectionId = resolveConnectionId(world, "chat");
+    if (!connectionId) return;
+    await writeSideLook(deps, runId, key, { connectionId, debugMode, rewrite: true });
+  })()
+    .catch((error: unknown) => {
+      deps.runtime.logger.warn(
+        "[otome-forge] The look of side character %s was not written again: %s",
+        key,
+        error instanceof Error ? error.message : String(error),
+      );
+    })
+    .finally(() => refreshing.delete(job));
+  refreshing.set(job, refresh);
+  return refresh;
 }
 
 /** Look jobs that failed, and when (the cool-down). */
@@ -425,11 +501,11 @@ export async function tendSideCast(deps: SideCastDeps, runId: string, mode: Side
           )?.value ?? sides;
       }
     }
-    // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10), not Planning.
+    // The standalone art calls run on the Messages connection, not Planning.
     const connectionId = resolveConnectionId(run.world, "chat");
     for (const person of people()) {
       if (!qualifies(person) || person.art) continue;
-      if (person.cardId || person.look) await queueSideSprite(deps, runId, person.key, mode);
+      if (person.look || (await cardAppearance(deps, person))) await queueSideSprite(deps, runId, person.key, mode);
       else if (connectionId) queueSideLook(deps, runId, person.key, connectionId, mode);
     }
     await queueSideCutouts(deps, runId, people());

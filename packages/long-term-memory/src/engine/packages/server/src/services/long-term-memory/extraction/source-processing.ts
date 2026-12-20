@@ -271,6 +271,11 @@ export async function prepareLongTermMemorySource(options: PrepareOptions): Prom
   }
   if (!options.languageModel)
     throw new LtmServiceError("No language model available for source note extraction", 400, "ltm_model_configuration");
+  // Earlier pieces' characters may still wait in Review, so they join the vault's for this piece's names: a first name
+  // then relates to the one full name it is part of (two fail closed) instead of creating a character of its own.
+  const listedSubjects = options.previousPiece
+    ? [...options.previousPiece.characters, ...options.previousPiece.relationships]
+    : [];
   const result = await extractLongTermMemoryFromSourceNote({
     noteId: options.sourceNote.id,
     languageModel: options.languageModel,
@@ -283,7 +288,20 @@ export async function prepareLongTermMemorySource(options: PrepareOptions): Prom
     signal: options.signal,
     root: options.root,
     chatId: options.chatId,
-    trustedSubjectCatalog: await loadTrustedLtmSubjectCatalog(scope, options.root),
+    trustedSubjectCatalog: await loadTrustedLtmSubjectCatalog(
+      scope,
+      options.root,
+      listedSubjects.length
+        ? [
+            ...new Map(
+              [...(await new LongTermMemoryStorage(options.root).listNotes()), ...listedSubjects].map((note) => [
+                note.id,
+                note,
+              ]),
+            ).values(),
+          ]
+        : undefined,
+    ),
     previousPiece: options.previousPiece,
   });
   throwIfAborted(options.signal);
@@ -320,28 +338,47 @@ async function batchCandidateNotes(
   return [...candidates.values()];
 }
 
+/** Listed threads carry their whole text, so fewer are listed than characters or relationships. */
+const LISTED_THREAD_LIMIT = 20;
+
 /**
- * The events and still-open threads the previous chat piece extracted, found by their link back to its source note.
+ * The events the previous chat piece extracted, and the still-open threads, characters and relationships every
+ * earlier piece (`chainSourceIds`) extracted, found by their link back to the piece's source note, so a later piece can
+ * close a thread any earlier piece opened. A thread an earlier piece resolved, even in a pending draft, is not active.
  * Only notes this piece may link to or update are listed, so a listed id never fails scope resolution.
- * ponytail: the list is not capped; each piece's own output keeps it small. Cap per kind if a chat ever grows it.
+ * ponytail: events are not capped; one piece's output keeps them small. Threads are listed whole, so only the newest
+ * LISTED_THREAD_LIMIT are returned; an older open thread is not offered for closing. To offer more, list older
+ * threads by title only. Characters and relationships accumulate over the chain and are all returned, because identity
+ * matching needs every one to keep a shared first name unmatched; the prompt lists the newest LISTED_MEMORY_LIMIT of
+ * each kind. World and tone memories are returned for existingWorld and existingTone, which cap them with the vault's.
+ * Like a listed thread or event, a pending character a later piece updates must be approved before that update.
  */
 async function previousPieceContext(
   previous: NonNullable<ImportedSourceItem["previousPiece"]>,
+  chainSourceIds: ReadonlySet<string>,
   scope: LtmScope,
   storage: LongTermMemoryStorage,
   overlay: ReadonlyMap<string, LtmNote>,
   committedNotes: BatchCommittedNotes,
 ): Promise<LtmPreviousPieceContext> {
-  const fromPrevious = (await batchCandidateNotes(storage, overlay, committedNotes)).filter(
-    (note) =>
-      note.status === "active" &&
-      canUpdateLtmScopedTarget(note.scope, scope) &&
-      note.links.some((link) => link.relation === "extracted_from" && link.target === previous.sourceNoteId),
+  const usable = (await batchCandidateNotes(storage, overlay, committedNotes)).filter(
+    (note) => note.status === "active" && canUpdateLtmScopedTarget(note.scope, scope),
   );
+  const extractedFrom = (note: LtmNote, sourceIds: ReadonlySet<string>) =>
+    note.links.some((link) => link.relation === "extracted_from" && sourceIds.has(link.target));
+  const fromPrevious = usable.filter((note) => extractedFrom(note, new Set([previous.sourceNoteId])));
+  const newestFromChain = (type: "character" | "relationship" | "thread" | "world" | "tone") =>
+    usable
+      .filter((note) => note.type === type && extractedFrom(note, chainSourceIds))
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || left.id.localeCompare(right.id));
   return {
     tail: previous.tail,
     events: fromPrevious.filter((note) => note.type === "timeline_event"),
-    threads: fromPrevious.filter((note) => note.type === "thread"),
+    threads: newestFromChain("thread").slice(0, LISTED_THREAD_LIMIT),
+    characters: newestFromChain("character"),
+    relationships: newestFromChain("relationship"),
+    world: newestFromChain("world"),
+    tone: newestFromChain("tone"),
   };
 }
 
@@ -711,6 +748,18 @@ export async function processLongTermMemorySourceBatch(options: {
     const before = item.previousPiece ? indexBySourceNote.get(item.previousPiece.sourceNoteId) : undefined;
     if (before !== undefined && before !== index && !followers.has(before)) followers.set(before, index);
   });
+  // The source notes of every earlier piece of an item's chat in this batch, back to the first or to one an earlier
+  // import read.
+  const chainSourceIds = (item: ImportedSourceItem) => {
+    const ids = new Set<string>();
+    for (
+      let previous = item.previousPiece;
+      previous && !ids.has(previous.sourceNoteId);
+      previous = options.items[indexBySourceNote.get(previous.sourceNoteId) ?? -1]?.previousPiece
+    )
+      ids.add(previous.sourceNoteId);
+    return ids;
+  };
   const followerIndexes = new Set(followers.values());
   const heads = options.items.flatMap((_, index) => (followerIndexes.has(index) ? [] : [index]));
   let next = 0;
@@ -748,6 +797,7 @@ export async function processLongTermMemorySourceBatch(options: {
                 previousPiece: item.previousPiece
                   ? await previousPieceContext(
                       item.previousPiece,
+                      chainSourceIds(item),
                       item.note.destinationScope ?? item.note.scope,
                       storage,
                       overlay,

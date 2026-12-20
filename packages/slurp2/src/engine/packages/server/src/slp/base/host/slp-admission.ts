@@ -8,6 +8,7 @@
  */
 const ADMISSION_ERROR_NAMES = new Set([
   "BackgroundConnectionBusyError",
+  "SlpGenerationHoursClosedError",
   "ConnectionAttemptRejectedError",
   "ConnectionAttemptFinalizationError",
 ]);
@@ -23,7 +24,7 @@ export function slpIsAdmissionFailure(error: unknown): boolean {
 
 /** The connection is taken by foreground work right now. */
 export function slpIsBackgroundBusy(error: unknown): boolean {
-  return errorName(error) === "BackgroundConnectionBusyError";
+  return ["BackgroundConnectionBusyError", "SlpGenerationHoursClosedError"].includes(errorName(error));
 }
 
 /** An attempt rejected before provider work, with its cause. */

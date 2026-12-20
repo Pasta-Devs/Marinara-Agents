@@ -282,7 +282,7 @@ const tipCreator = slurp.slice(
   slurp.indexOf("async spendCoins(", slurp.indexOf("async tipCreator(")),
 );
 const profileTipRoute = profileRoute.slice(
-  // Slice 12 moved operation routes from /noodler/* to /slurp/* (persisted media URLs stayed).
+  // Operation routes moved from /noodler/* to /slurp/* (persisted media URLs stayed).
   profileRoute.indexOf('app.post("/slurp/accounts/:id/tip"'),
   profileRoute.indexOf('app.put("/slurp/accounts/:id/subscription-price"'),
 );

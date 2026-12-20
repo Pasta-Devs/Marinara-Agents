@@ -27,7 +27,7 @@ export function useSlpBackstageController(
   const host = useSlpBackstageHostState(props);
   const { section, target } = host;
   const draft = useSlpSettingsDraft({ section, target });
-  const { settings, save, restore } = draft;
+  const { settings, save } = draft;
 
   const creators = useSlpCreatorsBackstageState({
     section,

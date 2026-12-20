@@ -5,7 +5,7 @@ import {
 import { slurpShownSubscribers } from "../../../../../shared/src/slp/slp-reach.js";
 import { recordSlurpTasteSignal } from "../../data/creators/slp-spice-storage.js";
 import { type SlpCreatorSubscriber } from "../../../../../shared/src/slp/slp-social.types.js";
-import { randomInt } from "node:crypto";
+import { randomInt } from "@helper-kit/random";
 import {
   slpCanAffordGamble,
   slpGambleUnlockPrice,
@@ -25,7 +25,7 @@ import { readSlurpClosedCouplePageIds } from "../projects/slp-projects-contract.
 import { createSlurpPopulationStorage } from "../../data/audience/slp-audience-storage-funnel.js";
 import { SLURP_NAMED_CAST_LIMIT } from "../../../../../shared/src/slp/slp-population.js";
 import { slpCreatorUnlockPriceFromMetadata } from "../../modules/economy/slp-prices.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slpCreatorPageCursorSchema, SLP_CREATOR_FEED_PAGE_SIZE } from "../../modules/requests/slp-request-schemas.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { markSlurpExtrasReached } from "../../data/settings/slp-extras-offer-storage.js";
@@ -50,7 +50,7 @@ const slpCreatorSubscriberPageQuerySchema = slpCreatorPageCursorSchema.and(
     limit: z.coerce.number().int().min(1).max(SLP_CREATOR_FEED_PAGE_SIZE).default(SLP_CREATOR_FEED_PAGE_SIZE),
   }),
 );
-export async function slpWalletRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpWalletRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { buildViewerContext, buildViewerShell, characters, creatorBelongsToViewer, noodle, resolveViewerPersona } =
     deps;
   /**
@@ -74,7 +74,7 @@ export async function slpWalletRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
       ...wallet,
       cheatsEnabled: process.env.NODE_ENV === "development" && process.env.CHEATS_ENABLED === "true",
       refillFloor: settings.walletStipendFloor,
-      // No refill to wait for when the Wallet or the refill (floor 0) is off (R1-092).
+      // No refill to wait for when the Wallet or the refill (floor 0) is off.
       nextRefillAt: settings.walletEnabled && settings.walletStipendFloor > 0 ? nextRefillAt.toISOString() : null,
       refillAvailable:
         settings.walletEnabled && wallet.stipendOn !== today && wallet.coins < settings.walletStipendFloor,
@@ -199,7 +199,7 @@ export async function slpWalletRoutes(app: FastifyInstance, deps: SlpRouteDeps) 
     return { price: await noodle.getCreatorSubscriptionPrice(id) };
   });
 
-  app.get("/slurp/viewer-wallets", async (_req, reply) => {
+  app.get("/slurp/viewer-wallets", async (_req) => {
     const personas = await characters.listPersonas();
     return noodle.listViewerWallets(personas.map((persona) => persona.id));
   });

@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { isRecord, parseRecord } from "@helper-kit/readers";
 import { api } from "../lib/api-client";
 import { engineResourceKeys } from "../lib/story-writer/engine-library";
 import type { PromptCharacter, PromptLoreEntry } from "../lib/story-writer/prompt";
@@ -37,10 +38,6 @@ const EMPTY_CONNECTIONS: ConnectionOption[] = [];
 const EMPTY_ITEMS: PickerItem[] = [];
 const EMPTY_FONTS: string[] = [];
 
-function isRecord(value: unknown): value is Row {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -68,7 +65,7 @@ function isNotFound(error: unknown): boolean {
   return isRecord(error) && error.status === 404;
 }
 
-// ── Connections ──
+// Connections
 
 /** The `maxTokens` saved in a connection's default parameters (a JSON string in storage). */
 export function readSavedMaxTokens(defaultParameters: unknown): number | null {
@@ -138,7 +135,7 @@ export function resolveDefaultConnectionId(connections: ConnectionOption[], pref
   return (connections.find((connection) => connection.isDefault) ?? connections[0])?.id ?? null;
 }
 
-// ── Characters ──
+// Characters
 
 async function fetchCharacterItems(): Promise<PickerItem[]> {
   const items: PickerItem[] = [];
@@ -178,7 +175,7 @@ export function useCharacterOptions(): { items: PickerItem[]; isLoading: boolean
   return { items: query.data ?? EMPTY_ITEMS, isLoading: query.isLoading };
 }
 
-// ── Personas (one cached list serves both the picker and the prompt) ──
+// Personas (one cached list serves both the picker and the prompt)
 
 async function fetchPersonaRows(): Promise<Row[]> {
   return rowsOf(await api.get<unknown>("/characters/personas/list"));
@@ -205,9 +202,10 @@ export function usePersonaOptions(): { items: PickerItem[]; isLoading: boolean }
   return { items: query.data ?? EMPTY_ITEMS, isLoading: query.isLoading };
 }
 
-// ── Lorebooks ──
+// Lorebooks
 
-export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean } {
+/** `loaded`: the list came back, so a lorebook missing from it no longer exists (or is hidden from the library). */
+export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean; loaded: boolean } {
   const { t } = useTranslation();
   const query = useQuery({
     queryKey: engineResourceKeys.lorebooks,
@@ -228,10 +226,23 @@ export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean 
       })
       .sort(byName);
   }, [rows, t]);
-  return { items, isLoading: query.isLoading };
+  return { items, isLoading: query.isLoading, loaded: !!rows };
 }
 
-// ── Fonts ──
+/**
+ * Keeps the lorebook ids that still exist, once the list has come back; until then every id (#2567). A deleted
+ * lorebook kept in a profile could never be unticked under Cast & world again.
+ */
+export function useKnownLorebooks(): (lorebookIds: string[]) => string[] {
+  const { items, loaded } = useLorebookOptions();
+  return useMemo(() => {
+    if (!loaded) return (lorebookIds) => lorebookIds;
+    const known = new Set(items.map((item) => item.id));
+    return (lorebookIds) => lorebookIds.filter((lorebookId) => known.has(lorebookId));
+  }, [items, loaded]);
+}
+
+// Fonts
 
 /** The Engine's custom font families; the app has already registered their faces in document.fonts. */
 export function useFontFamilies(): string[] {
@@ -246,22 +257,11 @@ export function useFontFamilies(): string[] {
   return query.data ?? EMPTY_FONTS;
 }
 
-// ── Prompt data (read at generation time) ──
-
-function parseCharacterData(value: unknown): Row {
-  if (isRecord(value)) return value;
-  if (typeof value !== "string") return {};
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
+// Prompt data (read at generation time)
 
 function toPromptCharacter(row: unknown): PromptCharacter | null {
   if (!isRecord(row)) return null;
-  const data = parseCharacterData(row.data);
+  const data = parseRecord(row.data);
   const extensions = isRecord(data.extensions) ? data.extensions : {};
   const name = text(data.name).trim() || text(row.name).trim();
   if (!name) return null;

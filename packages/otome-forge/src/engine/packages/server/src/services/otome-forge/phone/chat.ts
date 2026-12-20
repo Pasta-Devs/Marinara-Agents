@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: phone threads (plan M3 "Phone server", design: Phone, Private memory)
-// ──────────────────────────────────────────────
+// Otome Hearth: phone threads
 // One private thread per love interest, `${R}:chat:${li}`, in the shape the kit's forgeChatHistoryPage reads:
 //   messages     every message, oldest first: {id, who: "player" | "li", text, sticker?, at, quote?}
 //   sessions     the closed conversations in order; session n covers `count` messages from `start`, and holds what he
@@ -11,10 +9,14 @@
 // A thread is private: only its own love interest's prompts read it, and its closed sessions reach memory only with
 // `audience: [li]` (S/phone/memory.ts phoneMemorySources). His replies (P17) recall as his own reader, and read the
 // ledger lines and his grievances and disclosures his own reader may know (S/prompts.ts ownView), so another love
-// interest's route, repair or date chapter never reaches him here.
+// interest's route, repair or date chapter never reaches him here. #2615: what the newest messages bring back by
+// meaning (older small memories, and earlier chapters he may know, ranked together within a tenth of the memory size)
+// follows the cached part (S/story/canon.ts recallText `apart`). #2674 and #2673: from
+// the same view he also gets his newest relationship lines and his open promises and plans with her (ownView); a
+// friend's thread gets neither.
 //
 // Send (P17) and close (P18) each hold the thread's one write in flight (the kit's withForgeChatSend): a second while
-// one runs is a 409 `busy`, and forgeChatReplyBusy shows it on the history page. 0.47.1: a close holds it only while it
+// one runs is a 409 `busy`, and forgeChatReplyBusy shows it on the history page. A close holds it only while it
 // is accepted; its summary runs in the background, and while the thread's `closing` mark says it is remembered, a send
 // is a 409 `busy` too (S/phone/memory.ts), and so is a message he would write first (writeFirstIn), so nothing joins a
 // conversation once it is being remembered. Her next message after a close that failed clears its mark: the next close
@@ -47,10 +49,11 @@
 // other waits for the player's Paint. ponytail: a message he writes first is written by a job with no request to say
 // whether the player reviews image prompts, so its selfie waits for Paint; the upgrade path is the heartbeat passing
 // its review mode to the jobs.
-import { randomBytes } from "node:crypto";
 import { forgeChatHistoryPage, forgeChatReplyBusy, withForgeChatSend } from "@forge-kit/chat-continuity-server.mjs";
 import { forgeChatRecallQuery } from "@forge-kit/story-memory-integration.mjs";
 import { z, type ZodType } from "zod";
+import { randomHex } from "@helper-kit/random";
+import { isRecord } from "@helper-kit/readers";
 import type {
   LiId,
   LiState,
@@ -79,9 +82,10 @@ import { imageConnectionFor } from "../art/image-client.js";
 import { sendableStickers, stickerBook, stickerLookup } from "../art/stickers.js";
 import { generateJson, runForeground, type GenerationDeps } from "../generation.js";
 import type { OtomeHaptics } from "../haptics.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, conflict, badRequest, locked, busy } from "../http.js";
 import { chatId, isLiId, runDocTarget, stateId, worldId } from "../ids.js";
-import { PaintSchema, isRecord, readFields, validItems } from "../schemas/common.js";
+import type { RecallIndex } from "../memory/recall-index.js";
+import { PaintSchema, readFields, validItems } from "../schemas/common.js";
 import { HapticCuesSchema } from "../schemas/story.js";
 import { defaultLiState, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -89,11 +93,13 @@ import type { OtomeStore } from "../store.js";
 import { applyFriendHurts } from "../state/friends.js";
 import { applyMessageHurts, type MessageHurt } from "../state/relationship.js";
 import { listArcs } from "../story/arc.js";
-import { recallText, type StoryMemory } from "../story/canon.js";
+import { fitConversation, retainedHistory } from "./history.js";
+import { recallText, tagAt, type StoryMemory } from "../story/canon.js";
+import { pinballStandings } from "../minigames/pinball.js";
 import { chatReplyMessages, ownView, type ChatFriend } from "../prompts.js";
 import { ChatReplySchema, HIS_NOTES_KEPT, normalizeChatReply, type ChatReply, type ReplyStickers } from "./replies.js";
 
-// ── The thread document (its wire shapes are in SH/api-types.ts) ──
+// The thread document (its wire shapes are in SH/api-types.ts)
 
 /** The `{id, kind, name}` his thread is created with. */
 export const chatTarget = (runId: string, li: LiId) => runDocTarget("chat", chatId(runId, li));
@@ -163,7 +169,7 @@ const SessionSchema: ZodType<PhoneSession> = z.object({
   affection: SESSION_DISPLAY.affection.optional(),
 });
 
-/** 0.47.1: the close being remembered (S/phone/memory.ts); one that fails this schema reads as none. */
+/** The close being remembered (S/phone/memory.ts); one that fails this schema reads as none. */
 const ClosingSchema: ZodType<PhoneClosing> = z.object({
   start: z.number().int().min(0),
   end: z.number().int().min(1),
@@ -223,10 +229,10 @@ export function archivedCount(thread: Pick<PhoneThread, "messages" | "sessions">
 /** The open conversation's messages. */
 export const openMessages = (thread: PhoneThread) => thread.messages.slice(archivedCount(thread));
 
-/** 0.47.1: its open conversation is being remembered right now (a close that failed is not). */
+/** Its open conversation is being remembered right now (a close that failed is not). */
 export const remembering = (thread: Pick<PhoneThread, "closing"> | null) => !!thread?.closing && !thread.closing.error;
 
-/** 0.47.1: what the list row and the history page say of Close and remember (SH/api-types.ts PhoneCloseView). */
+/** What the list row and the history page say of Close and remember (SH/api-types.ts PhoneCloseView). */
 export function closeView(thread: Pick<PhoneThread, "closing" | "sessions">): PhoneCloseView {
   const newest = thread.sessions.at(-1);
   return {
@@ -249,21 +255,20 @@ export const sessionSourceId = (li: LiId, session: Pick<PhoneSession, "start">) 
 export const readThread = (store: Pick<OtomeStore, "readDoc">, runId: string, li: LiId) =>
   store.readDoc(chatId(runId, li), normalizeThread);
 
-export const newMessageId = (now = Date.now()) => `m-${now.toString(36)}-${randomBytes(4).toString("hex")}`;
+export const newMessageId = (now = Date.now()) => `m-${now.toString(36)}-${randomHex(4)}`;
 
 const later = (a: string | null, b: string) => (a && Date.parse(a) >= Date.parse(b) ? a : b);
 
-// ── Loading and saving ──
+// Loading and saving
 
 export interface PhoneDeps extends GenerationDeps {
   store: OtomeStore;
   memory?: StoryMemory;
-  /** 0.34.0: the toys (S/haptics.ts), whose connected list his reply's prompt names while he holds the remote. */
+  /** #2615: long-term recall's index, which P17 and the group chat choose earlier chapters by (see the header). */
+  recall?: Pick<RecallIndex, "choose">;
+  /** The toys (S/haptics.ts), whose connected list his reply's prompt names while he holds the remote. */
   haptics?: Pick<OtomeHaptics, "devicesText">;
 }
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
-export const conflict = (message: string) => new OtomeForgeError(409, message, "conflict");
 
 /** The run and his unit, or a 404; with `forged`, a 409 while the world is still being forged. */
 export async function loadThreadRun(
@@ -346,10 +351,10 @@ export async function saveThread(
 export async function inThreadLock<T>(runId: string, li: LiId, operation: () => Promise<T>): Promise<T> {
   const result = await withForgeChatSend(runId, li, async () => ({ done: true as const, value: await operation() }));
   if ("done" in result) return result.value;
-  throw new OtomeForgeError(409, "A reply in this thread is still being written.", "busy");
+  throw busy("A reply in this thread is still being written.");
 }
 
-// ── Reading ──
+// Reading
 
 /**
  * GET /runs/:run/phone: each love interest's thread in cast order, with its last message and unread count (the route
@@ -426,7 +431,7 @@ export async function saveSeen(deps: Pick<PhoneDeps, "store">, runId: string, ke
   });
 }
 
-// ── Sending ──
+// Sending
 
 export interface SendInput {
   text?: string;
@@ -439,7 +444,7 @@ export interface SendInput {
   /** Answer the messages still waiting for his reply (after one failed) without a new message. */
   retry?: boolean;
   /**
-   * 0.34.0: he holds the remote of her toys for about this many more minutes (the client keeps it): his reply may drive
+   * He holds the remote of her toys for about this many more minutes (the client keeps it): his reply may drive
    * them. Read only while the story's haptics are on.
    */
   remote?: number;
@@ -528,26 +533,30 @@ async function writeReply(
     (dating && inviteWaiting(thread))
   ) {
     // `locked`, not `conflict`: nothing was written, so the invitation job may try the next one (S/phone/invite.ts).
-    throw new OtomeForgeError(409, "He holds a grievance with her, or an invitation of his still waits.", "locked");
+    throw locked("He holds a grievance with her, or an invitation of his still waits.");
   }
   // A date invitation is his whole message: it never also asks her out to clear the air.
   const invite = !dating && inviteOffered(friendState ? friendInviteState(friendState) : run.state.lis[li]!, thread);
-  // 0.34.0: only her reply while he holds the remote, never a message he writes first, may drive her toys. Never a
+  // Only her reply while he holds the remote, never a message he writes first, may drive her toys. Never a
   // friend's (#2458).
   const remote = !first && !friend && heldFor && hapticsOn(run.world) ? Math.round(heldFor) : 0;
   const tail = openMessages(thread).slice(-TAIL_MESSAGES);
-  const memories = thread.sessions.slice(-LISTED_SESSIONS);
-  const story = await recallText(deps, runId, {
+  const sessions = thread.sessions
+    .slice(-LISTED_SESSIONS)
+    .map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) }));
+  const recalled = await recallText(deps, runId, {
     job: "chat",
     reader: li,
-    // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation.
+    // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation;
+    // #2615: so do the earlier chapters chosen by meaning.
     apart: true,
     query: forgeChatRecallQuery(tail, { speakers: [unit.name, run.player.name] }),
-    listed: memories.map((session) => sessionSourceId(li, session)),
+    listedAt: (size) => retainedHistory(sessions, size).map((session) => sessionSourceId(li, session)),
     debugMode,
   });
-  const { liState, offscreen, bondPlayed } = friend
-    ? { liState: defaultLiState(), offscreen: "", bondPlayed: 0 }
+  const { story, memories } = fitConversation(recalled, sessions);
+  const { liState, offscreen, bondPlayed, relationshipLines, promises } = friend
+    ? { liState: defaultLiState(), offscreen: "", bondPlayed: 0, relationshipLines: [], promises: [] }
     : ownView(run.state, li);
   const stickers = replyStickers(runId, run, li);
   const { value } = await generateJson(deps, {
@@ -561,19 +570,23 @@ async function writeReply(
       liState,
       bondPlayed,
       tail,
+      // #2571: each says where it falls among the main chapters, as every other memory in the prompt does.
       memories,
       story: story.text,
       recalls: story.recalls?.text ?? "",
       offscreen,
+      relationshipLines,
+      promises,
       first,
       stickers,
       invite,
       reason,
       ...(remote ? { remote, toys: deps.haptics?.devicesText() ?? "" } : {}),
       ...(friend ? { friend } : {}),
+      pinball: pinballStandings(run.state, run.units, run.player.name),
     }),
     memory: story,
-    // A conversation's replies come minutes apart, so the five-minute cache, at a cheaper write, carries it (0.20.2).
+    // A conversation's replies come minutes apart, so the five-minute cache, at a cheaper write, carries it.
     cacheTtl: "5m",
     schema: ChatReplySchema,
     normalize: (raw) =>
@@ -774,7 +787,7 @@ export async function writeFirstMessage(
 
 /**
  * writeFirstMessage's rule for thread `key` (the group chat's squabbles too, S/phone/group.ts): a 409 `busy` while its
- * conversation is being remembered (0.47.1), null when the open conversation waits on her message; otherwise what
+ * conversation is being remembered, null when the open conversation waits on her message; otherwise what
  * `write` wrote, appended only while the thread still ends where it was read.
  */
 export async function writeFirstIn<T>(
@@ -850,13 +863,13 @@ export async function sendIn(
     if (remembering(thread)) throw stillRemembering();
     return answered([message], await answer());
   }
-  // 0.47.1: nothing new goes in, or is answered, while the last conversation is remembered.
+  // Nothing new goes in, or is answered, while the last conversation is remembered.
   if (remembering(thread)) throw stillRemembering();
   if (input.retry) return answered([], await answer());
   const text = (input.text ?? "").trim();
-  if (!text && !input.sticker) throw new OtomeForgeError(400, "Write a message or pick a sticker.", "bad-request");
+  if (!text && !input.sticker) throw badRequest("Write a message or pick a sticker.");
   if (input.sticker && !stickers().includes(input.sticker))
-    throw new OtomeForgeError(400, "That sticker is not one you can send here.", "bad-request");
+    throw badRequest("That sticker is not one you can send here.");
   const quote = input.quote?.trim();
   const message: PhoneMessage = {
     id: input.id ?? newMessageId(),
@@ -876,8 +889,7 @@ export async function sendIn(
   return answered([message], await answer());
 }
 
-const stillRemembering = () =>
-  new OtomeForgeError(409, "The last conversation in this thread is still being remembered.", "busy");
+const stillRemembering = () => busy("The last conversation in this thread is still being remembered.");
 
 /** The send's result: what it saved, then the reply, and (#2424) whose grievance with her the reply opened. */
 const answered = (before: PhoneMessage[], { messages, hurt, held }: Answered): PhoneSendResult => ({

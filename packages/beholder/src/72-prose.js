@@ -1,4 +1,4 @@
-// ── Is this prose something Beholder can read? ──────────────────────────────
+// Is this prose something Beholder can read?
 //
 // Beholder is a small model that anchors on a passage's POINT OF VIEW. Several
 // characters in a scene is what it is for — keeping their things apart is trained and

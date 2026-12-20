@@ -1,11 +1,11 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "inventory-tracker",
   "name": "Inventory Tracker",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Keeps track of your money, gear, and what you're carrying. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
   "engine": {
-    "min": "2.4.3",
+    "min": "2.5.3",
     "maxExclusive": "4.0.0"
   },
   "kind": [
@@ -17,8 +17,8 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "930bba3eae1b5b4c403a777ca10ee894fe5c43044bf5e72e3dac428667975c21",
-      "bytes": 3240
+      "sha256": "8afd26a62bca77d6953217e6b8799658881c929e11a08f3f44eeee2449b8614e",
+      "bytes": 3064
     }
   ],
   "permissions": [
@@ -28,5 +28,13 @@
     "storage",
     "ui"
   ],
-  "restartRequired": false
+  "restartRequired": false,
+  "capabilityApi": {
+    "major": 1,
+    "minor": 852
+  },
+  "builtAgainst": {
+    "engineVersion": "2.5.3",
+    "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
+  }
 }

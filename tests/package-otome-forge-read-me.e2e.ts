@@ -84,7 +84,7 @@ function createReadMeStub({ answered = [], notebook = [], capped = false }: Stub
       images: { connectionId: null, rating: "sfw", ask: false, expressions: true },
       connections: { narration: "conn-text" },
       forge: { phase: "ready", steps: [] },
-      // Voices on (Settings → Audio, M2b), so the guesses and reactions are voiced through the Engine's voice service.
+      // Voices on (Settings → Audio), so the guesses and reactions are voiced through the Engine's voice service.
       audio: { tts: true },
     },
     player: {
@@ -378,8 +378,8 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
   // Dates lists Read Me beside Read Kai Ardent, with its pay (more for each guess spot on or close) and its one call.
   await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
   const activities = root.getByRole("list", { name: "Things to do with Kai Ardent" });
-  // #2303: no Date Night among them; the Photo Shoot waits for an image connection.
-  await expect(activities.getByRole("button", { name: /^Play: / })).toHaveCount(5);
+  // #2303: no Date Night among them; the Photo Shoot waits for an image connection (six to play with Pinball).
+  await expect(activities.getByRole("button", { name: /^Play: / })).toHaveCount(6);
   const card = root.locator('.of-activity[data-activity="read-me"]');
   await expect(card.getByRole("heading", { name: "Let Kai Ardent read you" })).toBeVisible();
   await expect(card).toContainText(
@@ -390,8 +390,8 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
     await activities
       .locator(".of-activity")
       .evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.activity)),
-  ).toEqual(["read-him", "read-me", "tarot", "photo-shoot", "kitty", "claw"]);
-  // Without an image connection the Photo Shoot is shown as unavailable: the five Play buttons above stand.
+  ).toEqual(["read-him", "read-me", "tarot", "photo-shoot", "kitty", "pinball", "claw"]);
+  // Without an image connection the Photo Shoot is shown as unavailable: the six Play buttons above stand.
   await expect(activities.locator('.of-activity[data-activity="photo-shoot"]')).toContainText(
     "Needs an image connection",
   );
@@ -411,6 +411,10 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
   await page.screenshot({ path: testInfo.outputPath("02-intro.png"), fullPage: true });
 
   await recordSpeech(page);
+  const made: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/tts/speak")) made.push(request.postDataJSON()?.text);
+  });
   await root.getByRole("button", { name: "Begin", exact: true }).click();
   const tell = root.getByRole("button", { name: "Tell Kai Ardent" });
   const words = root.getByRole("textbox", { name: "In your own words (optional)" });
@@ -428,6 +432,8 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
   await expect(pressed(root)).toHaveCount(0);
   await expect(words).toHaveAttribute("maxlength", "200");
   await heard(page, `${SET}:0`);
+  // The guesses still to come are made ahead while this one plays, so each starts as it opens.
+  await expect.poll(() => made).toEqual(GUESSES.map((guess) => guess.line));
   await page.keyboard.press("1");
   await expect(root.getByRole("button", { name: "Spot on" })).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: testInfo.outputPath("03-guess.png") });

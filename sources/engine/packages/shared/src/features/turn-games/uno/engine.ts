@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // UNO — deterministic engine (server-authoritative)
-// ──────────────────────────────────────────────
 // Pure functions over UnoState. The single source of truth for legality, turn
 // order, and win conditions. The LLM only proposes moves (validated here) and
 // narrates the engine-confirmed result; it never enforces rules or shuffles.
@@ -26,7 +24,7 @@ import {
   type UnoState,
 } from "./types.js";
 
-// ── small helpers ───────────────────────────────────────────────────────────
+// small helpers
 
 function clone(state: UnoState): UnoState {
   return JSON.parse(JSON.stringify(state)) as UnoState;
@@ -140,7 +138,7 @@ function refreshUnoVuln(state: UnoState, seatId: string): void {
   state.mustCallUno[seatId] = len === 1 && state.config.unoPenalty > 0;
 }
 
-// ── 7-0 effects ──────────────────────────────────────────────────────────────
+// 7-0 effects
 
 function applySevenSwap(state: UnoState, seatId: string, targetId: string, events: GameEvent[]): void {
   const a = state.hands[seatId];
@@ -171,7 +169,7 @@ function applyZeroRotate(state: UnoState, events: GameEvent[]): void {
   events.push({ type: "zero_rotate", message: `Everyone passes their hand in the play direction (0 played).` });
 }
 
-// ── card effect + turn advancement ────────────────────────────────────────────
+// card effect + turn advancement
 
 function applyCardEffectAndAdvance(
   state: UnoState,
@@ -326,7 +324,7 @@ function resolvePlay(
   );
 }
 
-// ── per-move handlers (operate on the already-cloned state) ───────────────────
+// per-move handlers (operate on the already-cloned state)
 
 function handlePlay(
   state: UnoState,
@@ -519,7 +517,7 @@ function handleDeclareUno(state: UnoState, seatId: string, events: GameEvent[]):
   return { ok: true, state, events };
 }
 
-// ── legal-move enumeration ────────────────────────────────────────────────────
+// legal-move enumeration
 
 const ALL_COLORS: readonly UnoColor[] = ["red", "yellow", "green", "blue"];
 
@@ -606,7 +604,7 @@ function enumerateLegalMoves(state: UnoState, seatId: string): UnoMove[] {
   return moves;
 }
 
-// ── fallback bot AI (never stalls; reasonable heuristics) ─────────────────────
+// fallback bot AI (never stalls; reasonable heuristics)
 
 function colorCounts(hand: UnoCard[]): Record<UnoColor, number> {
   const counts: Record<UnoColor, number> = { red: 0, yellow: 0, green: 0, blue: 0 };
@@ -697,7 +695,7 @@ function pickFallback(state: UnoState, seatId: string): UnoMove {
   return moves.find((m) => m.type === "draw") ?? { type: "draw" };
 }
 
-// ── prompt + view builders ────────────────────────────────────────────────────
+// prompt + view builders
 
 function buildBoardSummary(state: UnoState, seatId: string): string {
   const hand = state.hands[seatId] ?? [];
@@ -827,7 +825,7 @@ function buildParticipantSummary(state: UnoState, seatId: string): string {
   return lines.join("\n");
 }
 
-// ── the engine object ──────────────────────────────────────────────────────────
+// the engine object
 
 export const unoEngine: TurnGameEngine<UnoState, UnoMove, UnoConfig, UnoPublicView> = {
   gameType: "uno",

@@ -1,0 +1,236 @@
+[
+  {
+    "id": "ancestral-longevity",
+    "label": "Ancestral Longevity",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "prerequisites": {
+      "text": "at least 100 years old"
+    },
+    "text": "Each time you make your daily preparations you can recall a lifetime of experience and become trained in one skill of your choice until you next prepare. The training is temporary, so it can't meet a prerequisite for a skill increase or a permanent option such as a feat."
+  },
+  {
+    "id": "elven-lore",
+    "label": "Elven Lore",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "elven_lore_arcana",
+            "what": "skills",
+            "count": 1,
+            "from": ["arcana"],
+            "onDuplicate": "replace"
+          },
+          {
+            "id": "elven_lore_nature",
+            "what": "skills",
+            "count": 1,
+            "from": ["nature"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Elf Lore",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ],
+    "text": "You become trained in Arcana and Nature, picking another skill in place of any you were already trained in. You also gain a Lore skill, Elf Lore, as the Additional Lore feat gives."
+  },
+  {
+    "id": "elven-weapon-familiarity",
+    "label": "Elven Weapon Familiarity",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "rows": [
+      {
+        "list": "features",
+        "values": {
+          "name": "Elf weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the elf trait, longbows, composite longbows, rapiers, shortbows and composite shortbows count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+        }
+      }
+    ],
+    "text": "You can use uncommon weapons with the elf trait. For proficiency, elf weapons, longbows, composite longbows, rapiers, shortbows and composite shortbows count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with any of them also applies its critical specialization effect."
+  },
+  {
+    "id": "forlorn",
+    "label": "Forlorn",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "text": "You get a +1 circumstance bonus to saving throws against emotion effects, and a success on such a save becomes a critical success."
+  },
+  {
+    "id": "nimble-elf",
+    "label": "Nimble Elf",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "text": "Your Speed rises by 5 feet."
+  },
+  {
+    "id": "otherworldly-magic",
+    "label": "Otherworldly Magic",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "text": "Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. Add the cantrip you pick to the Spells list by hand."
+  },
+  {
+    "id": "unwavering-mien",
+    "label": "Unwavering Mien",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "text": "When a mental effect lasting at least 2 rounds affects you, you can make its duration 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
+  },
+  {
+    "id": "ageless-patience",
+    "label": "Ageless Patience",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "text": "You can spend twice the normal time on a Perception or skill check that takes 1 action or longer (twice as long exploring, or in downtime). Doing so gives a +2 circumstance bonus, and a natural 1 no longer lowers the degree of success: you get a critical failure only by missing the DC by 10. The GM can refuse when delay defeats the purpose, such as with an impatient negotiator."
+  },
+  {
+    "id": "ancestral-suspicion",
+    "label": "Ancestral Suspicion",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "text": "You get a +2 circumstance bonus to saving throws against effects that would put you under another's control (such as dominate), and to Sense Motive Perception checks to tell whether a creature is under such an effect. A success on such a save becomes a critical success."
+  },
+  {
+    "id": "martial-experience",
+    "label": "Martial Experience",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "later": [
+      {
+        "level": 11,
+        "rows": [
+          {
+            "list": "training",
+            "values": {
+              "name": "All weapons",
+              "rank": "trained"
+            }
+          }
+        ]
+      }
+    ],
+    "text": "When you wield a weapon you aren't proficient with, your level is your proficiency bonus. From 11th level you are trained in all weapons."
+  },
+  {
+    "id": "elf-step",
+    "label": "Elf Step",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "text": "1 action. Step 5 feet twice."
+  },
+  {
+    "id": "expert-longevity",
+    "label": "Expert Longevity",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "prerequisites": {
+      "text": "Ancestral Longevity",
+      "feat": "ancestral-longevity"
+    },
+    "text": "When you choose the skill Ancestral Longevity trains, you can also pick a skill you are trained in and become expert in it until that effect ends. When Ancestral Longevity and this feat expire, you can retrain one skill increase, which must make you trained in the first skill or expert in the second."
+  },
+  {
+    "id": "otherworldly-acumen",
+    "label": "Otherworldly Acumen",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "prerequisites": {
+      "text": "at least one innate spell from an elf ancestry feat"
+    },
+    "text": "Choose a common 2nd-rank spell from the same tradition as an innate spell an elf ancestry feat gave you (arcane if you have Otherworldly Magic). You cast it once per day as an innate spell of that tradition. By spending 1 day of downtime you can change it to another common 2nd-rank spell of that tradition."
+  },
+  {
+    "id": "tree-climber",
+    "label": "Tree Climber",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "text": "You gain a climb Speed of 10 feet."
+  },
+  {
+    "id": "avenge-ally",
+    "label": "Avenge Ally",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf", "fortune"],
+    "text": "1 action, once every 10 minutes. Requirement: an ally with the dying condition is within 30 feet. Make a Strike, rolling the attack twice and using the higher result."
+  },
+  {
+    "id": "universal-longevity",
+    "label": "Universal Longevity",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "prerequisites": {
+      "text": "Expert Longevity",
+      "feat": "expert-longevity"
+    },
+    "text": "1 action, once per day. You reflect on your life and change the skill you chose with Ancestral Longevity, and the one you chose with Expert Longevity if you have that feat."
+  },
+  {
+    "id": "magic-rider",
+    "label": "Magic Rider",
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "elf",
+    "traits": ["elf"],
+    "text": "When a teleportation spell that moves more than one person targets you, it can carry one more person than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
+  }
+]

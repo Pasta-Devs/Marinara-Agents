@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
 // Poker (No-Limit Texas Hold'em) — State, Moves, Config
-// ──────────────────────────────────────────────
 
 import { z } from "zod";
 import type { GameEvent } from "../engine.types.js";
 import type { Card } from "./deck.js";
 
-// ── Config ───────────────────────────────────────────────────────────────────
+// Config
 
 export interface PokerConfig {
   /** Chips each seat starts (and re-buys, if ever added) with. */
@@ -70,7 +68,7 @@ export const POKER_MIN_PLAYERS = 2;
 export const POKER_MAX_PLAYERS = 8;
 export const POKER_LOG_CAP = 30;
 
-// ── Moves ────────────────────────────────────────────────────────────────────
+// Moves
 
 export type PokerMove =
   | { type: "fold" }
@@ -95,7 +93,7 @@ export const pokerMoveSchema: z.ZodType<PokerMove> = z.discriminatedUnion("type"
   z.object({ type: z.literal("next_hand") }),
 ]);
 
-// ── State ────────────────────────────────────────────────────────────────────
+// State
 
 export type PokerStatus = "active" | "hand_over" | "finished";
 export type PokerStreet = "preflop" | "flop" | "turn" | "river";
@@ -143,14 +141,14 @@ export interface PokerState {
   /** Current blinds (may have escalated from config via `blindIncreaseEveryHands`). */
   blinds: { smallBlind: number; bigBlind: number };
 
-  // ── per-hand fields (reset by setup / dealNewHand) ──
+  // per-hand fields (reset by setup / dealNewHand)
   holeCards: Record<string, Card[]>;
   community: Card[];
   street: PokerStreet;
   /** Cards consumed so far from this hand's derived deck (see `seed` above). */
   deckCursor: number;
 
-  // ── betting (per-street unless noted) ──
+  // betting (per-street unless noted)
   /** This street's bet-so-far per seat. Reset to {} at the start of each street. */
   currentBets: Record<string, number>;
   /** This HAND's total committed per seat (all streets) — the source for side-pot math. */
@@ -186,7 +184,7 @@ export interface PokerState {
   log: GameEvent[];
 }
 
-// ── Public (per-viewer) view rendered by the client board ───────────────────
+// Public (per-viewer) view rendered by the client board
 
 export interface PokerPublicSeat {
   seatId: string;

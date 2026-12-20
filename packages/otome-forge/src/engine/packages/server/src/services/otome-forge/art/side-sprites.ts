@@ -1,14 +1,14 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: a recurring side character's sprite (0.20.0)
-// ──────────────────────────────────────────────
+// Otome Hearth: a recurring side character's sprite
 // One paid image per side character who qualifies (S/story/side-cast.ts), only while Settings → Images "Side character
 // sprites" is on and the world has an image connection: their look painted full body on its chroma matte with
 // lookPrompt, as a love interest's look is (S/art/paint.ts), then cut out of it by the free cut-out queue
 // (S/art/cutout.ts, the record kept on that person). One neutral picture: no face is ever painted for it.
 // - Whose look: theirs as the look call wrote it, or for an Engine card the card's own Appearance (read at the paid
-//   call) in place of the look call, drawn as the card's likeness: the image client sends the card's Full Body →
-//   Neutral sprite and its avatar as references (S/art/image-client.ts likeness), and a card whose pictures exist but
-//   none loads stops before the paid call (MissingLikenessError), saved as failed with Retry.
+//   call) in place of the look call, drawn as the card's likeness: the image client sends one reference, the card's
+//   Full Body → Neutral sprite, else its avatar (S/art/image-client.ts likeness, `oneLikeness`: #2982, two pictures of
+//   two forms were painted as two figures), and a card whose pictures exist but none loads stops before the paid call
+//   (MissingLikenessError), saved as failed with Retry. A card without an Appearance gets the look call too, and is
+//   drawn from that look with the card's likeness. Every sprite is framed as one figure (lookPrompt `singleFigure`).
 // - Its record is `person.art`, with the item art's rules for paid work (S/art/outfits.ts, S/art/figurine.ts): claimed
 //   once, `pending` (or `waiting-consent` under Ask before painting or the Engine's prompt review) in one
 //   revision-checked write of `${R}:sides`; checked again right before the paid call (still the record this paint
@@ -24,10 +24,10 @@ import type {
   Presentation,
   SideSpriteView,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { OtomeForgeError } from "../http.js";
+import { notFound, conflict, locked, noConnection } from "../http.js";
 import { runDocTarget, sideCastId, worldId } from "../ids.js";
 import { type ImagePrompt, LOOK_SIZE, lookPrompt } from "../prompts.js";
-import { normalizeSideCast, qualifies, type SideCast, type SidePerson } from "../schemas/side-cast.js";
+import { normalizeSideCast, qualifies, type SideCast, type SideLook, type SidePerson } from "../schemas/side-cast.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { readCard } from "../setup/cast.js";
 import { cutoutView, queueCutouts, type CutoutClient } from "./cutout.js";
@@ -64,7 +64,6 @@ export interface SideSpriteMode {
 /** The live-paint owner of a side character's sprite. */
 export const sideOwner = (key: string): PaintOwner => `side:${key}`;
 
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const sidesTarget = (runId: string) => runDocTarget("sides", sideCastId(runId));
 const activeOf = (deps: SideSpriteDeps) => () => !deps.art || deps.art.active();
 const readSides = (deps: Pick<SideSpriteDeps, "store">, runId: string) =>
@@ -125,27 +124,39 @@ async function spriteSubject(
   identityLine: string;
   outfitLine: string;
   presentation: Presentation;
+  /** A known character's name with their work, which lookPrompt names them by. */
+  canon?: string;
+  /** A child, painted safe for work (lookPrompt). */
+  child?: boolean;
   image: ImageSubject;
 }> {
   if (person.cardId) {
     const card = await readCard(deps.runtime, person.cardId);
+    const likeness: ImageSubject = { kind: "character", cardId: person.cardId, who: person.name, oneLikeness: true };
+    // A card without an Appearance is drawn from the look written for them (S/story/side-cast.ts), with the
+    // card's picture as their likeness. Before, its prompt described nobody, so its sprite showed someone else.
+    if (!card?.appearance.trim() && person.look) return { ...lookSubject(person.name, person.look), image: likeness };
     return {
       name: person.name,
       identityLine: card?.appearance ?? "",
       outfitLine: "",
       presentation: presentationOf(person.voice),
-      image: { kind: "character", cardId: person.cardId, who: person.name },
+      image: likeness,
     };
   }
-  if (!person.look) throw new OtomeForgeError(409, `${person.name}'s look is not written yet.`, "conflict");
-  return {
-    name: person.name,
-    identityLine: person.look.identityLine,
-    outfitLine: person.look.outfitLine,
-    presentation: person.look.presentation,
-    image: { kind: "character" },
-  };
+  if (!person.look) throw conflict(`${person.name}'s look is not written yet.`);
+  return { ...lookSubject(person.name, person.look), image: { kind: "character" } };
 }
+
+/** The prompt's side of a written look. */
+const lookSubject = (name: string, look: SideLook) => ({
+  name,
+  identityLine: look.identityLine,
+  outfitLine: look.outfitLine,
+  presentation: look.presentation,
+  ...(look.canon ? { canon: look.canon } : {}),
+  ...(look.child ? { child: true } : {}),
+});
 
 /** The prompt and the paid call for their sprite, from the documents as they are now. */
 async function buildSprite(deps: SideSpriteDeps, runId: string, key: string, edited: Partial<ImagePrompt>) {
@@ -159,7 +170,7 @@ async function buildSprite(deps: SideSpriteDeps, runId: string, key: string, edi
   const subject = await spriteSubject(deps, person);
   const images = imagesOf(deps);
   const style = await worldStyle(images, world.images);
-  const prompt = lookPrompt({ ...subject, world, style, matte: true }, edited);
+  const prompt = lookPrompt({ ...subject, world, style, matte: true, singleFigure: true }, edited);
   return {
     ...prompt,
     paint: (connectionId: string, debugMode: boolean) =>
@@ -315,17 +326,17 @@ export async function paintSideNow(
       const person = sides?.people[key];
       if (!person || !qualifies(person)) throw notFound("side character");
       if (!world.images.sideSprites) {
-        throw new OtomeForgeError(409, "Side character sprites are off in Settings → Images.", "locked");
+        throw locked("Side character sprites are off in Settings → Images.");
       }
       if (person.art?.state === "ready" && !repaint) {
         await queueSideCutouts(deps, runId, [person]);
         return person.art;
       }
       if (!person.cardId && !person.look) {
-        throw new OtomeForgeError(409, `${person.name}'s look is not written yet.`, "conflict");
+        throw conflict(`${person.name}'s look is not written yet.`);
       }
       const connectionId = world.images.connectionId;
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claimed = await updateIfChanged(
         deps.store,

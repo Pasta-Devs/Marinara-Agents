@@ -1,15 +1,17 @@
-// ──────────────────────────────────────────────
-// Otome Forge: arcs (plan §1.11 "Stages", M2b "Arcs"). Each love interest's six stages, what opens the next one, and the
+// Otome Hearth: arcs. Each love interest's six stages, what opens the next one, and the
 // Confrontation's numbers
-// ──────────────────────────────────────────────
 // Pure TypeScript shared by both bundles. A love interest starts at stage 1 (Mask). Each later stage is opened by a free
 // route chapter, which unlocks at an affection level; the stage itself moves only when that chapter's gate node is
 // first read to its end (S/state/stages.ts). An open rupture keeps his route chapters locked until a repair chapter
 // is read. Nothing unlocked is ever taken back. A regression pins every number here
 // (tests/otome-forge-stages.regression.ts), so a change is always on purpose. `name` is an id: the client labels a
 // stage through its own literal map of ui.otomeForge.* keys; `balance` is English prompt text, never localized.
-import type { LiId } from "./api-types";
-import { levelOf } from "./economy";
+import type { Chapter, LiId } from "./api-types";
+import { bondRankOf, levelOf } from "./economy";
+
+/** A pending plan needs a nonempty target. The saved chapter uses an empty lead, as the prologue does. */
+export const SOLO_PLAN_TARGET = "solo";
+export const isSoloMain = (chapter: Pick<Chapter, "kind" | "lead">) => chapter.kind === "main" && chapter.lead === "";
 
 export const FIRST_STAGE = 1;
 export const LAST_STAGE = 6;
@@ -50,6 +52,18 @@ export function stageRow(stage: number): StageRow {
   return STAGES[index]!;
 }
 
+/** His next route chapter holds him at its unlock level until its last scene. No route remains after the finale. */
+export function routeLevelCap(stage: number): number | null {
+  const current = stageRow(stage).stage;
+  return current < LAST_STAGE ? stageRow(current + 1).unlockLevel : null;
+}
+
+/** All earned points count again as soon as the stage advances, up to the next route chapter or bond story. */
+export function affectionLevel({ stage, points }: { stage: number; points: number }, played = 0): number {
+  const cap = routeLevelCap(stage);
+  return cap === null ? bondRankOf(points, true, played) : Math.min(levelOf(points), cap);
+}
+
 /** How many nodes a route chapter has (its gate is the last), and a repair chapter (its last resolves the rupture). */
 export const ROUTE_NODES_MIN = 4;
 export const ROUTE_NODES_MAX = 6;
@@ -83,7 +97,7 @@ export const routeChapterKey = (li: LiId, stage: number) => `route-${li}-${stage
 export const repairChapterKey = (li: LiId, n: number) => `repair-${li}-${n}`;
 
 /**
- * Where his arc stands (plan M2b "Stage logic"): his stage, and the route chapter for the next one, unlocked once his
+ * Where his arc stands: his stage, and the route chapter for the next one, unlocked once his
  * affection level reaches the stage's level and no rupture stands.
  */
 export function routeStatus(
@@ -110,7 +124,7 @@ export function routeStatus(
   };
 }
 
-// ── His side (#2155): one big moment retold from the love interest's point of view, once per story arc each ──
+// His side (#2155): one big moment retold from the love interest's point of view, once per story arc each
 
 /**
  * The big moments a love interest's side may retell (S/story/his-side.ts): a route gate that moved his stage, a climax
@@ -138,7 +152,7 @@ export interface HisSideEntry {
   reading: boolean;
 }
 
-// ── The Confrontation (a story node): three rounds of Press, Hold, Yield or Reveal ──
+// The Confrontation (a story node): three rounds of Press, Hold, Yield or Reveal
 
 export const STANCES = ["press", "hold", "yield", "reveal"] as const;
 export type Stance = (typeof STANCES)[number];
@@ -175,7 +189,7 @@ export const WALKOUT_RUPTURE_TRUST = -2;
 /** #2156: the main chapters read to the end, after his grievance began, before his repair opens. */
 export const GRIEVANCE_SPACE_CHAPTERS = 2;
 
-// ── The Closer (#1938, a story node): the warm climax, three rounds of Reassure, Tease, Mirror or Ask ──
+// The Closer (#1938, a story node): the warm climax, three rounds of Reassure, Tease, Mirror or Ask
 
 export const CLOSER_MOVES = ["reassure", "tease", "mirror", "ask"] as const;
 export type CloserMove = (typeof CLOSER_MOVES)[number];
@@ -226,6 +240,9 @@ export const OWN_ANSWER_MAX = 280;
  */
 export const RIDDLE_CHOICE = "riddle";
 export const RIDDLE_ANSWER_MAX = 40;
+
+/** #2924: how long a line of a scene may be, as the scene writer's are (S/story/beats.ts) and Edit lines saves one. */
+export const LINE_TEXT_MAX = 4000;
 export const RIDDLE_QUESTION_MAX = 200;
 
 /**

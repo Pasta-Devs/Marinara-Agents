@@ -1,7 +1,7 @@
 /**
- * 7b-1 "more life, same people": life moments (fit filter, real signals, variety), new storylines
- * that only start where they fit, the other Agents' data in the flavour brief, and the question
- * about prepared posts after a steering change.
+ * "More life, same people": life moments (fit filter, real signals, variety), new storylines that
+ * only start where they fit, the other Agents' data in the flavour brief, and the question about
+ * prepared posts after a steering change.
  */
 import assert from "node:assert/strict";
 import {
@@ -430,7 +430,7 @@ assert.match(
 );
 assert.doesNotMatch(rewrite, /generateCreatorPost|completeSlurp/u, "no AI call from the route itself");
 
-// --- 7b-q: "Daily life" rate; the schedule and the card give the main beat -----------------------
+// --- "Daily life" rate; the schedule and the card give the main beat -----------------------
 const lifeAt = (
   creator: SlurpLifeCreator,
   id: string,

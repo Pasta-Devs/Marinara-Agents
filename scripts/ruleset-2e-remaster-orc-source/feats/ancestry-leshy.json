@@ -1,0 +1,255 @@
+[
+  {
+    "id": "grasping-reach",
+    "label": "Grasping Reach",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "Vines or tendrils brace your arms to stretch your reach. A melee weapon you hold in two hands that has no reach and deals at least 1d6 can be switched with an Interact action between a normal two-handed grip and an extended grasp. In the extended grasp it has 10-foot reach but its damage die is one step smaller."
+  },
+  {
+    "id": "harmlessly-cute",
+    "label": "Harmlessly Cute",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "grants": {
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["shameless-request"]
+          }
+        ]
+      }
+    },
+    "text": "You gain the Shameless Request skill feat, even without meeting its prerequisites, and a +1 circumstance bonus to initiative when you roll Deception for it."
+  },
+  {
+    "id": "leshy-lore",
+    "label": "Leshy Lore",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "leshy_lore_nature",
+            "what": "skills",
+            "count": 1,
+            "from": ["nature"],
+            "onDuplicate": "replace"
+          },
+          {
+            "id": "leshy_lore_stealth",
+            "what": "skills",
+            "count": 1,
+            "from": ["stealth"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Leshy Lore",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ],
+    "text": "You become trained in Nature and Stealth, picking another skill in place of any you were already trained in. You also gain a Lore skill, Leshy Lore, as the Additional Lore feat gives."
+  },
+  {
+    "id": "leshy-superstition",
+    "label": "Leshy Superstition",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "Reaction. Trigger: you are about to roll a save against a spell or magical effect. You get a +1 circumstance bonus to that save by focusing on a lucky object."
+  },
+  {
+    "id": "seedpod",
+    "label": "Seedpod",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "You have a ranged unarmed seedpod attack, 30-foot range increment, that deals 1d4 bludgeoning. On a critical hit the pod bursts into vegetation that gives the target a -10-foot circumstance penalty to Speed until the start of your next turn. Seedpods have no critical specialization effect."
+  },
+  {
+    "id": "shadow-of-the-wilds",
+    "label": "Shadow of the Wilds",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "Whenever you are outside an urban area, you count as Covering Tracks, whatever other exploration activity you chose."
+  },
+  {
+    "id": "undaunted",
+    "label": "Undaunted",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "You get a +1 circumstance bonus to saves against emotion effects, and a success on one becomes a critical success."
+  },
+  {
+    "id": "anchoring-roots",
+    "label": "Anchoring Roots",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "grants": {
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["steady-balance"]
+          }
+        ]
+      }
+    },
+    "text": "You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; you must be on solid ground): you root yourself in place. Until you next move, anyone trying to Reposition, Shove or Trip you has to beat a Fortitude or Reflex DC that is 2 higher (4 higher for a root leshy), and the same circumstance bonus applies to your saves against effects that push you or knock you prone. If a force moves you anyway, you go only half as far, because pulling free of the roots eats the rest."
+  },
+  {
+    "id": "leshy-glide",
+    "label": "Leshy Glide",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "prerequisites": {
+      "text": "Cat Fall or Leaf Leshy heritage",
+      "anyOf": {
+        "feat": "cat-fall",
+        "ancestry": "leshy-leaf"
+      }
+    },
+    "text": "1 action. You drift down, 5 feet lower and up to 25 feet forward. If you glide with at least 1 action each round and haven't landed, you stay in the air at the end of your turn."
+  },
+  {
+    "id": "ritual-reversion",
+    "label": "Ritual Reversion",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy", "polymorph", "primal"],
+    "text": "2 actions. You turn into an ordinary specimen of the plant or fungus you most resemble, as you looked before your spirit joined it. It works like one with plants, except that you stay Small and keep your senses."
+  },
+  {
+    "id": "speak-with-kindred",
+    "label": "Speak with Kindred",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "You can talk with plants and fungi, hear their answers, and use Diplomacy on them. You get a +2 circumstance bonus to Diplomacy with those of your own kind: mushrooms and fungi for a fungus leshy, gourds and melons for a gourd leshy, deciduous trees for a leaf leshy, climbing plants for a vine leshy."
+  },
+  {
+    "id": "bark-and-tendril",
+    "label": "Bark and Tendril",
+    "spells": ["entangling-flora", "oaken-resilience"],
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells."
+  },
+  {
+    "id": "lucky-keepsake",
+    "label": "Lucky Keepsake",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "prerequisites": {
+      "text": "Leshy Superstition",
+      "feat": "leshy-superstition"
+    },
+    "text": "Choose a keepsake: you get a +1 circumstance bonus to saves against spells and magical effects at all times, not only when you use Leshy Superstition. Lose the keepsake and you lose the bonus until you pick a new one, which takes about a week."
+  },
+  {
+    "id": "solar-rejuvenation",
+    "label": "Solar Rejuvenation",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "After resting outdoors for 10 minutes by day, you regain Hit Points equal to your Constitution modifier times half your level, on top of Treat Wounds. A leshy that doesn't live on sunlight needs a fitting place instead; a fungus leshy wants somewhere dark and damp with rotting plants."
+  },
+  {
+    "id": "thorned-seedpod",
+    "label": "Thorned Seedpod",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "prerequisites": {
+      "text": "Seedpod",
+      "feat": "seedpod"
+    },
+    "text": "When a seedpod Strike of yours is a critical hit, thorny vines also deal 1d4 persistent piercing damage."
+  },
+  {
+    "id": "call-of-the-wild-spirits",
+    "label": "Call of the Wild Spirits",
+    "spells": ["plant-form"],
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank."
+  },
+  {
+    "id": "cloak-of-poison",
+    "label": "Cloak of Poison",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy", "poison"],
+    "text": "2 actions, once per day. For 1 minute you exude a poisonous cloak: any creature that touches you, or hits you with an unarmed attack or a melee weapon lacking reach, takes 3d6 poison damage."
+  },
+  {
+    "id": "flourish-and-ruin",
+    "label": "Flourish and Ruin",
+    "spells": ["field-of-life", "tangling-creepers"],
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "Once per day each, you can cast field of life and tangling creepers as 6th-rank primal innate spells."
+  },
+  {
+    "id": "regrowth",
+    "label": "Regrowth",
+    "spells": ["regenerate"],
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "leshy",
+    "traits": ["leshy"],
+    "text": "Once per day you can cast regenerate as a 7th-rank primal innate spell, on yourself or an ally."
+  }
+]

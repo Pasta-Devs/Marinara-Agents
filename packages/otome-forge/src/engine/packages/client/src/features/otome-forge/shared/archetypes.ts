@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the six original archetypes a love interest can start from (design: Love Interests, setup step 3)
-// ──────────────────────────────────────────────
+// Otome Hearth: the six original archetypes a love interest can start from
 // Pure TypeScript shared by both bundles: the client's Cast step offers these ids (labelled through its own literal
 // map of ui.otomeForge.* keys), and the server's world-plan and bible prompts read the English name and seed. Seeds
 // are prompt text, never localized, and assume no gender: pronouns come from the player's pick for each character.

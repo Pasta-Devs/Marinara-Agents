@@ -1,18 +1,18 @@
-// ──────────────────────────────────────────────
 // Story Writer: Illustrate (a picture of a passage, painted by the Engine's image connection)
-// ──────────────────────────────────────────────
 // One text call to the story's own connection writes the picture prompt from the passage and the story's cast and
-// setting, and the story's prompt prefix goes in front of it. The writer reviews it when the Engine's "Expose media
-// prompts before sending" is on, and Story Writer's server paints it with the story's image connection (with the
-// pictures of the cast it names, unless the story turned that off) and keeps it in the Global Gallery and in the
-// chapter. Without an image connection nothing is sent, so nothing is paid for.
+// setting, following the story's illustration instructions, and the story's prompt prefix goes in front of it. The
+// writer reviews it when the Engine's "Expose media prompts before sending" is on, and Story Writer's server paints it
+// with the story's image connection (with the pictures of the cast it names, or else of those the passage names, unless
+// the story turned that off) and keeps it in the Global Gallery and in the chapter. Without an image connection nothing
+// is sent, so nothing is paid for.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { api, getApiErrorMessage } from "../lib/api-client";
-import { anchorText } from "../lib/story-writer/markdown";
+import { anchorIndex, anchorText, markdownBlocks } from "../lib/story-writer/markdown";
 import {
+  LIMITS,
   withPrefix,
   type IllustrationCreate,
   type StoryChapter,
@@ -173,7 +173,10 @@ export function useStoryIllustration(args: {
   useEffect(() => cancel, [storyId, cancel]);
 
   const paint = useCallback(
-    async (target: { chapterId: string; paragraph: number; anchor: string }, source: PassageAt | StoryIllustration) => {
+    async (
+      target: { chapterId: string; paragraph: number; anchor: string; passage: string },
+      source: PassageAt | StoryIllustration,
+    ) => {
       const {
         doc,
         connections,
@@ -276,6 +279,7 @@ export function useStoryIllustration(args: {
           prompt,
           paragraph: target.paragraph,
           anchor: target.anchor,
+          passage: target.passage.slice(0, LIMITS.illustrationPassage),
           ...(again ? { replace: again.id } : {}),
           ...(debugMode ? { debugMode: true } : {}),
         };
@@ -316,8 +320,11 @@ export function useStoryIllustration(args: {
     async (chapterId: string, illustrationId: string) => {
       const chapter = latest.current.doc.data?.chapters.find((item) => item.id === chapterId);
       const illustration = chapter?.illustrations.find((item) => item.id === illustrationId);
-      if (!illustration) return;
-      await paint({ chapterId, paragraph: illustration.paragraph, anchor: illustration.anchor }, illustration);
+      if (!chapter || !illustration) return;
+      // Its passage is the block it sits beside, which names the cast its references come from if its prompt does not.
+      const texts = markdownBlocks(chapter.text).map((block) => block.text);
+      const passage = texts[anchorIndex(texts, illustration.paragraph, illustration.anchor)] ?? "";
+      await paint({ chapterId, paragraph: illustration.paragraph, anchor: illustration.anchor, passage }, illustration);
     },
     [paint],
   );

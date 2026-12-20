@@ -1,4 +1,5 @@
 import { normalizeAvatarCrop, AvatarCrop } from "@marinara-engine/shared";
+import { parseRecord, parseStringArray } from "@helper-kit/readers";
 import { SLP_CLOTHING_STYLES, type SlpClothingStyle } from "../../../../../shared/src/slp/slp-gender.js";
 import { normalizeSlurpCreatorStrategy } from "../creators/slp-creator-strategy.js";
 import { SLURP_STAGE_FACT_MAX_LENGTH } from "../creators/slp-stage-profile-repair.js";
@@ -279,7 +280,7 @@ export type SlpCreatorPostPersistenceInput = {
   metadata?: Record<string, unknown>;
   imageUrl?: string | null;
   imagePrompt?: string | null;
-  /** The project this post was published into, and the chapter it was on. See `slurp-project.ts`. */
+  /** The project this post was published into, and the chapter it was on. See `slp-project.ts`. */
   projectId?: string | null;
   projectChapter?: string | null;
 };
@@ -296,19 +297,6 @@ export type SlpCreatorReplyClaimResult =
   | { status: "duplicate"; interaction: SlpInteraction | null }
   | { status: "exhausted" }
   | { status: "ineligible" };
-
-export function parseRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
 
 export function emptySlpAccountSettings(): SlurpSlpAccountSettings {
   return {
@@ -532,19 +520,6 @@ export function parseRefreshAttempts(value: unknown): SlpRefreshAttempt[] {
 
 export function parseSlpAvatarCrop(value: unknown): AvatarCrop | null {
   return normalizeAvatarCrop(value);
-}
-
-export function parseStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string" && item.length > 0);
-  if (typeof value !== "string") return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === "string" && item.length > 0)
-      : [];
-  } catch {
-    return [];
-  }
 }
 
 export function parseAuthorSnapshot(value: unknown): SlpAuthorSnapshot | null {

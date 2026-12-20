@@ -14,16 +14,16 @@ import { resolveSlurpTextConnection } from "../../../base/identity/slp-connectio
 import { generateCreatorStageProfileDraft } from "../slp-stage-profile-draft-service.js";
 import { getErrorMessage } from "../../../modules/creators/slp-public-support.js";
 import { logger } from "../../../../lib/logger.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../../viewer/slp-viewer-contract.js";
 
 /**
  * The Creator improvement-job runner. Created once; on creation it re-queues jobs a restart
  * interrupted.
  */
-export function createSlpImprovementJobs(app: FastifyInstance, deps: SlpRouteDeps) {
+export function createSlpImprovementJobs(app: SlpRouter, deps: SlpRouteDeps) {
   const { connections, noodle } = deps;
-  // ── Backstage Creator improvement workshop ──────────────────────────────
+  // Backstage Creator improvement workshop
   const improvementJobSchema = z.object({
     accountIds: z.array(z.string().trim().min(1)).min(1).max(50),
     mode: z.enum(["missing", "refresh", "prefill"]).default("missing"),
@@ -237,5 +237,3 @@ export function createSlpImprovementJobs(app: FastifyInstance, deps: SlpRouteDep
     processImprovementJob,
   };
 }
-
-export type SlpImprovementJobs = ReturnType<typeof createSlpImprovementJobs>;

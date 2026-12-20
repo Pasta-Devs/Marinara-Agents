@@ -21,6 +21,7 @@ import { labelKeys, localizedLabel, noteTypeLabel } from "../display-labels";
 import type { LongTermMemoryDestinationProps } from "../types";
 import { useLtmTranslation } from "../localization";
 import { type ScopeTargetChat } from "../scope-targets";
+import { Select } from "../../../components/ui/Select";
 import { sourceCheckboxClass } from "./source-shared";
 import type { SourceOperation } from "./source-shared";
 
@@ -259,43 +260,34 @@ export function SourceOperationWorkbench({
       </div>
       <label className="block space-y-1 text-xs font-medium text-[var(--muted-foreground)]">
         {localizeUi("ui.longTermMemory.sourceoperation.operation")}
-        <select
+        <Select
+          label={localizeUi("ui.longTermMemory.sourceoperation.operation")}
           value={operation}
-          onChange={(event) => {
-            setOperation(event.target.value as SourceOperation);
+          onChange={(next) => {
+            setOperation(next);
             resetPreview();
           }}
           className={inputClass}
-          data-ltm-source-operation-select
-        >
-          {(["copy", "move", "archive", "delete"] as const).map((value) => (
-            <option key={value} value={value}>
-              {localizeUi(`ui.longTermMemory.sourceoperation.${value}`)}
-            </option>
-          ))}
-        </select>
+          options={(["copy", "move", "archive", "delete"] as const).map((value) => ({
+            value,
+            label: localizeUi(`ui.longTermMemory.sourceoperation.${value}`),
+          }))}
+        />
       </label>
       {operation === "copy" || operation === "move" ? (
         <label className="block space-y-1 text-xs font-medium text-[var(--muted-foreground)]">
           {localizeUi("ui.longTermMemory.transferworkbench.destination")}
-          <select
-            value={destinationChatId}
-            onChange={(event) => {
-              setDestinationChatId(event.target.value);
+          <Select
+            label={localizeUi("ui.longTermMemory.transferworkbench.destination")}
+            placeholder={localizeUi("ui.longTermMemory.transferworkbench.chooseDestination")}
+            value={destinationChatId || null}
+            onChange={(chatId) => {
+              setDestinationChatId(chatId);
               resetPreview();
             }}
             className={inputClass}
-            data-ltm-source-operation-destination
-          >
-            <option value="" disabled>
-              {localizeUi("ui.longTermMemory.transferworkbench.chooseDestination")}
-            </option>
-            {destinations.map((chat) => (
-              <option key={chat.id} value={chat.id}>
-                {chat.label}
-              </option>
-            ))}
-          </select>
+            options={destinations.map((chat) => ({ value: chat.id, label: chat.label }))}
+          />
         </label>
       ) : null}
       <div className="space-y-2" data-ltm-linked-memory-selection>

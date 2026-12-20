@@ -26,6 +26,9 @@ export function useModalKeyboardNavigation<TDialog extends HTMLElement, TInitial
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusFrame = window.requestAnimationFrame(() => options.initialFocusRef.current?.focus());
     const handleKeyDown = (event: KeyboardEvent) => {
+      // A layer opened from this dialog, such as the host's dropdown, keeps its own Escape and Tab.
+      const activeLayer = document.activeElement?.closest('[aria-modal="true"]');
+      if (activeLayer && activeLayer !== options.dialogRef.current) return;
       if (event.key === "Escape" && !disabledRef.current) {
         event.preventDefault();
         onEscapeRef.current();

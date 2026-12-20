@@ -1,10 +1,13 @@
-// Otome Forge's economy and angst state (M2a): the pinned numbers; trust and tension in their ranges, capped per beat
-// and per chapter, also across a save; a grievance never closes in the beat that opened it, and closes only where its
-// node allows; a rupture never takes anything unlocked back, and moves to another rupture still owed instead of
-// closing; a pick applies once (first play only) and names whom it touched; reading pays each
-// beat and each chapter once; hostile first-play picks cost affection above the reached level's floor; a side-with
-// pick (#2046) gains uncapped and loses only above that floor, once; the daily caps follow the player's own
-// midnight in each zone; and Your thoughts… (#2127) survive a save, while a damaged or too long one reads as none.
+// Otome Hearth's economy and angst state: the pinned numbers; trust and tension in their ranges, capped per beat and
+// per chapter, also across a save; a grievance never closes in the beat that opened it, and closes only where its node
+// allows; a rupture never takes anything unlocked back, and moves to another rupture still owed instead of closing; a
+// pick applies once (first play only) and names whom it touched; reading pays each beat and each chapter once; hostile
+// first-play picks cost affection above the reached level's floor; a side-with pick (#2046) gains uncapped and loses
+// only above that floor, once; the daily caps follow the player's own midnight in each zone; a date's affection
+// (#2608) is never capped and never counts toward the day's; and Your thoughts… (#2127) survive a save, while a
+// damaged or too long one reads as none. Pinball pays by her score, once per game, and keeps the best scores every
+// love interest knows. #2673: a chapter's ledger saved on its last read keeps the promises the chapter summaries
+// recorded.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
@@ -31,6 +34,12 @@ import {
   applyTarot,
   type TarotReading,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/tarot.ts";
+import {
+  finishPinballGame,
+  pinballMemorySources,
+  pinballStandings,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/pinball.ts";
+import { pinballStarlight } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/pinball.ts";
 import {
   grant,
   readBeatToEnd,
@@ -76,6 +85,7 @@ test("the economy's numbers are pinned", () => {
       tenWishes: 1000,
       starlight: {
         beat: 30,
+        soloBeat: 50,
         chapter: 160,
         routeChapter: 300,
         date: 120,
@@ -84,15 +94,21 @@ test("the economy's numbers are pinned", () => {
         tarot: 40,
         clawRound: 20,
         clawPlush: 30,
-        // 0.35.0, the maintainer's: Kitty Cards pays like the Claw, and a win 20 more.
+        // Kitty Cards pays like the Claw, and a win 20 more.
         kittyGame: 20,
         kittyWin: 20,
+        // #2542: Cook together pays like Kitty Cards, and a delicious dish 20 more.
+        cookRound: 20,
+        cookDelicious: 20,
+        // Proposal: Pinball pays like Kitty Cards, and 10 more for every 5,000 points, up to 80 more.
+        pinballGame: 20,
+        pinballScore: 10,
       },
       activityCap: 300,
       perLevel: 300,
       levels: [1, 10],
       affection: {
-        // The maintainer's, 2026-11-13: 50, was 60.
+        // 50, was 60.
         foil: 50,
         date: 100,
         readHim: 40,
@@ -102,12 +118,14 @@ test("the economy's numbers are pinned", () => {
         tarot: 40,
         clawRound: 30,
         kittyGame: 30,
+        cookRound: 30,
+        pinballGame: 30,
         closeAndRemember: 5,
         showHim: 5,
       },
-      // The maintainer's, 2026-11-13: the Lead earns by the chapter's climax, none paying the tie (was 150 flat).
+      // The Lead earns by the chapter's climax, none paying the tie (was 150 flat).
       lead: { won: 150, tie: 100, lost: 50 },
-      // #2133: the maintainer lowered it from 300 (2026-11-06).
+      // #2133: lowered from 300.
       outsideCap: 150,
       sideWith: { backed: 30, passedOver: 10 },
       trust: [-3, 3],
@@ -123,6 +141,9 @@ test("the economy's numbers are pinned", () => {
         "tarot",
         "claw",
         "kitty",
+        "pinball",
+        // #2542: Cook together, an activity as Kitty Cards is.
+        "cook",
         "close-and-remember",
         "show-him",
       ],
@@ -133,7 +154,7 @@ test("the economy's numbers are pinned", () => {
     [0, 199, 200, 449, 450, 3599, 3600, 99_999, -50, Number.NaN].map(economy.levelOf),
     [1, 1, 2, 2, 3, 9, 10, 10, 1, 1],
   );
-  // Each level costs 50 more than the one before, from 200 for level 2 to 600 for level 10 (the maintainer's).
+  // Each level costs 50 more than the one before, from 200 for level 2 to 600 for level 10.
   assert.deepEqual(economy.LEVEL_COSTS, [200, 250, 300, 350, 400, 450, 500, 550, 600]);
   assert.equal(economy.MAX_LEVEL_POINTS, 3600);
 });
@@ -143,16 +164,18 @@ test("the public run projects current-level affection without exposing private r
   const player = normalizePlayer({});
   const unit = normalizeUnit({ id: KAI, name: "Kai", source: "archetype" });
   assert.ok(unit);
-  for (const [points, level, current, required] of [
-    [0, 1, 0, 200],
-    [199, 1, 199, 200],
-    [200, 2, 0, 250],
-    [449, 2, 249, 250],
-    [3599, 9, 599, 600],
-    [3600, 10, 600, 600],
-    [99_999, 10, 600, 600],
+  for (const [stage, points, level, current, required] of [
+    [1, 0, 1, 0, 200],
+    [1, 199, 1, 199, 200],
+    [1, 200, 2, 0, 250],
+    [1, 449, 2, 249, 250],
+    [1, 450, 3, 0, 300],
+    [1, 99_999, 3, 300, 300],
+    [5, 3599, 9, 599, 600],
+    [5, 3600, 10, 600, 600],
+    [5, 99_999, 10, 600, 600],
   ]) {
-    const state = normalizeState({ lis: { [KAI]: { points, trust: -2, tension: 3 } } });
+    const state = normalizeState({ lis: { [KAI]: { stage, points, trust: -2, tension: 3 } } });
     const before = structuredClone(state);
     const view = JSON.parse(JSON.stringify(toRunView("r-affection-abcdef", world, player, [unit], state)));
     assert.equal(view.lis[0].level, level);
@@ -365,10 +388,59 @@ const chapter = (changes: Partial<ReadChapter> = {}): ReadChapter => ({
   ...changes,
 });
 
+test("a solo choice keeps trust and tension changes without affection gains or losses", () => {
+  const before = fresh();
+  before.lis[MIR]!.points = 80;
+  const result = pick(
+    before,
+    [
+      { li: KAI, trust: 1, affection: 30 },
+      { li: MIR, trust: -1, tension: 1, affection: -10 },
+    ],
+    { i: 0, solo: true },
+  );
+  assert.deepEqual(result.affection, []);
+  assert.deepEqual(result.rememberedBy, [KAI, MIR]);
+  const { lis } = result.state;
+  assert.deepEqual([lis[KAI]!.points, lis[MIR]!.points], [0, 80]);
+  assert.deepEqual([lis[KAI]!.trust, lis[MIR]!.trust, lis[MIR]!.tension], [1, -1, 1]);
+});
+
+test("a main chapter without a lead pays 50 per scene once, keeps its ledger and never pays a stray foil", () => {
+  const solo = chapter({ lead: "" });
+  let state = fresh();
+  for (const { i } of solo.nodes) {
+    const read = readBeatToEnd(saved(state), solo, i, { at: AT, dayKey: DAY });
+    const final = i === solo.nodes.length - 1;
+    assert.deepEqual(read.grants, [
+      { source: "beat", starlight: 50 },
+      ...(final ? [{ source: "chapter", starlight: 160 }] : []),
+    ]);
+    assert.equal(read.chapterDone, final);
+    state = saved(read.state);
+    assert.deepEqual(readBeatToEnd(state, solo, i).grants, []);
+  }
+  assert.equal(state.wallet.starlight, 2000 + 3 * 50 + 160);
+  assert.deepEqual([state.lis[KAI]!.points, state.lis[MIR]!.points], [0, 0]);
+  assert.equal(state.lis[KAI]!.lastLead, fresh().lis[KAI]!.lastLead);
+  assert.equal(state.ledgers.relationship[0]!.line, solo.ledger.relationship[0]!.line);
+  const prologue = chapter({ key: "prologue", kind: "prologue", lead: "" });
+  assert.deepEqual(readBeatToEnd(fresh(), prologue, 0).grants, [{ source: "beat", starlight: 30 }]);
+});
+
 test("reading pays each beat once and the chapter once, saves its ledger and records the Lead", () => {
   const read = (state: RunState, i: number, of = chapter()) =>
     readBeatToEnd(saved(state), of, i, { at: AT, dayKey: DAY });
-  let outcome = read(fresh(), 0);
+  // #2673: a promise a chapter summary recorded stays when a chapter's ledger is saved.
+  const promise = {
+    id: "p1",
+    li: KAI,
+    line: "He promised her the bell.",
+    key: "main-1",
+    chapter: 1,
+    status: "open",
+  } as const;
+  let outcome = read({ ...fresh(), ledgers: { ...fresh().ledgers, promises: [promise] } }, 0);
   assert.deepEqual(outcome.grants, [{ source: "beat", starlight: 30 }]);
   assert.equal(outcome.state.wallet.starlight, 2030);
   // Read again, or out of order: nothing.
@@ -397,6 +469,7 @@ test("reading pays each beat once and the chapter once, saves its ledger and rec
     relationship: [{ key: "main-1", li: KAI, line: "He let her hold the lantern." }],
     conflicts: [{ id: "c1-1", li: KAI, type: "pride", status: "open", chapter: 1, key: "main-1" }],
     offscreen: [{ key: "main-1", li: MIR, line: "Mireille audits the vault." }],
+    promises: [promise],
   });
   assert.equal(read(done, 2).chapterDone, true);
   assert.deepEqual(read(done, 2).grants, []);
@@ -467,6 +540,73 @@ test("Tarot night (#2151) is an activity: its pay shares the day's caps with eve
   // Mireille still earns her affection; the day's Starlight is spent.
   const other = applyTarot(outcome.state, { ...reading, li: MIR }, { at: AT, dayKey: DAY });
   assert.deepEqual(other.grants, [{ source: "tarot", li: MIR, affection: economy.AFFECTION_EARNINGS.tarot }]);
+});
+
+test("Pinball (0.65.0) pays more the higher she scores, once per game, and keeps the best scores everyone knows", () => {
+  assert.deepEqual(
+    [0, 4_999, 5_000, 23_400, 40_000, 2_000_000].map(pinballStarlight),
+    [20, 20, 30, 60, 100, 100],
+    "20 a game, 10 more for every 5,000 points, up to 80 more",
+  );
+  const units = [
+    { id: KAI, name: "Kai" },
+    { id: MIR, name: "Mireille" },
+  ];
+  const at = { at: AT, dayKey: DAY };
+  const first = finishPinballGame(
+    fresh(),
+    { name: "Kai" },
+    { li: KAI, round: "p-a1-aaaaaa", me: 23_400, partner: 31_000 },
+    at,
+  );
+  assert.deepEqual(first.result.grants, [
+    { source: "pinball", starlight: 60 },
+    { source: "pinball", li: KAI, affection: economy.AFFECTION_EARNINGS.pinballGame },
+  ]);
+  // Sent again it is a replay: the same answer, nothing paid again; with someone else, a 409.
+  const again = finishPinballGame(
+    first.state,
+    { name: "Kai" },
+    { li: KAI, round: "p-a1-aaaaaa", me: 99_000, partner: 0 },
+    at,
+  );
+  assert.deepEqual([again.result.replay, again.result.grants, again.state], [true, first.result.grants, first.state]);
+  assert.throws(
+    () =>
+      finishPinballGame(first.state, { name: "Mireille" }, { li: MIR, round: "p-a1-aaaaaa", me: 1, partner: 1 }, at),
+    /someone else/u,
+  );
+  // A lower game keeps her best; Mireille gets her own. The line names everyone's best, highest first, and survives a
+  // save.
+  const second = finishPinballGame(
+    first.state,
+    { name: "Mireille" },
+    { li: MIR, round: "p-a2-bbbbbb", me: 9_000, partner: 12_500 },
+    at,
+  );
+  const state = saved(second.state);
+  assert.deepEqual(state.pinball?.best, { me: 23_400, lis: { [KAI]: 31_000, [MIR]: 12_500 } });
+  assert.equal(
+    pinballStandings(state, units, "Ines"),
+    "Everyone knows the best Pinball scores so far: Kai 31,000; Ines 23,400; Mireille 12,500.",
+  );
+  assert.equal(pinballStandings(fresh(), units, "Ines"), "", "no line before any game");
+  // A game where nobody scored still counts: both bests of 0 are named, once saved; Mireille never played.
+  const scoreless = saved(
+    finishPinballGame(fresh(), { name: "Kai" }, { li: KAI, round: "p-a3-cccccc", me: 0, partner: 0 }, at).state,
+  );
+  assert.equal(
+    pinballStandings(scoreless, units, "Ines"),
+    "Everyone knows the best Pinball scores so far: Ines 0; Kai 0.",
+  );
+  // Each game is its partner's own memory.
+  assert.deepEqual(
+    pinballMemorySources(state, "Ines").map((source) => [source.audience, source.content]),
+    [
+      [[KAI], "Ines and Kai played pinball together, taking turns. Kai won, 31,000 points to 23,400."],
+      [[MIR], "Ines and Mireille played pinball together, taking turns. Mireille won, 12,500 points to 9,000."],
+    ],
+  );
 });
 
 test("reward grants remain earning-only", () => {
@@ -569,7 +709,7 @@ test("affection loss preserves daily earning caps and unlocked progress, and com
   for (const key of ["stage", "revealed", "firsts", "lastLead"] as const) {
     assert.deepEqual(after.lis[KAI]![key], before.lis[KAI]![key], key);
   }
-  assert.deepEqual(grant(after, { source: "date", li: KAI, affection: 100, starlight: 120 }, DAY).granted, {
+  assert.deepEqual(grant(after, { source: "claw", li: KAI, affection: 30, starlight: 20 }, DAY).granted, {
     starlight: 0,
     affection: 0,
   });
@@ -605,9 +745,9 @@ test("daily caps follow the player's own midnight in each time zone", (t) => {
         state = result.state;
         return result.granted;
       });
-    const dates = [1, 2, 3, 4].map(() => earn({ source: "date", starlight: 120, li: KAI, affection: 100 }));
+    const rounds = [1, 2, 3, 4].map(() => earn({ source: "claw", starlight: 120, li: KAI, affection: 100 }));
     // Affection stops at the day's 150 (#2133), Starlight at its 300.
-    assert.deepEqual(dates, [
+    assert.deepEqual(rounds, [
       { starlight: 120, affection: 100 },
       { starlight: 120, affection: 50 },
       { starlight: 60, affection: 0 },
@@ -627,13 +767,32 @@ test("daily caps follow the player's own midnight in each time zone", (t) => {
     assert.equal(state.daily.dayKey, zone === "America/New_York" ? "2026-10-27" : "2026-10-28");
 
     now = late + 60 * 60 * 1000; // 00:30 in New York, a new day; 13:30 in Tokyo, the same day
-    const next = earn({ source: "date", starlight: 120, li: KAI, affection: 100 });
+    const next = earn({ source: "claw", starlight: 120, li: KAI, affection: 100 });
     assert.deepEqual(
       next,
       zone === "America/New_York" ? { starlight: 120, affection: 100 } : { starlight: 0, affection: 0 },
       zone,
     );
   }
+});
+
+test("#2608: a date's affection is never capped and leaves the games' cap alone; its Starlight still counts", () => {
+  // The games have used today's affection with Kai, and all but 50 of today's Starlight.
+  const capped = fresh();
+  capped.daily = {
+    dayKey: DAY,
+    starlight: economy.ACTIVITY_STARLIGHT_DAILY_CAP - 50,
+    affection: { [KAI]: economy.OUTSIDE_AFFECTION_DAILY_CAP },
+  };
+  const date = grant(capped, { source: "date", starlight: 120, li: KAI, affection: 100 }, DAY);
+  assert.deepEqual(date.granted, { starlight: 50, affection: 100 });
+  assert.equal(date.state.lis[KAI]!.points, 100);
+  assert.deepEqual(date.state.daily, { ...capped.daily, starlight: economy.ACTIVITY_STARLIGHT_DAILY_CAP });
+  // A date played first leaves all of the day's 150 to the games.
+  let state = grant(fresh(), { source: "date", li: MIR, affection: 100 }, DAY).state;
+  assert.deepEqual(state.daily.affection, {});
+  state = grant(state, { source: "claw", li: MIR, affection: 200 }, DAY).state;
+  assert.equal(state.lis[MIR]!.points, 100 + economy.OUTSIDE_AFFECTION_DAILY_CAP);
 });
 
 test("Side with (#2046): the one backed gains past the daily cap; one passed over never loses a level or a story", () => {

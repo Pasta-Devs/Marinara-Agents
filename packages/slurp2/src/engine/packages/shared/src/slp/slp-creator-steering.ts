@@ -24,7 +24,7 @@ export const SLP_STEERING_PACE_FACTOR: Record<SlpSteeringPace, number> = {
 };
 
 /**
- * How they do relationships (polyamory, 0.3.5). Null: read from their card (poly words there make them
+ * How they do relationships (polyamory). Null: read from their card (poly words there make them
  * polyamorous, else monogamous). Only matters while polyamory is on in Settings › Stir.
  */
 export const SLP_RELATIONSHIP_STYLES = ["mono", "poly"] as const;
@@ -40,10 +40,10 @@ export const SLP_STEERING_NUDGE_MAX = 160;
 export const SLP_STEERING_NUDGES_MAX = 6;
 
 export const SLP_ROMANCE_ONLY_MAX = 100;
-/** `never`: Creators they are never paired with (R4), and family (R3, filled from family bonds when read). */
+/** `never`: Creators they are never paired with, and family (filled from family bonds when read). */
 export type SlpCreatorRomance = { off: boolean; only: string[]; never?: string[] };
 
-/** Whether both Creators' romance settings allow the two of them together (0.3.17). */
+/** Whether both Creators' romance settings allow the two of them together. */
 export function slpRomanceAllows(
   a: { id: string; romance?: SlpCreatorRomance },
   b: { id: string; romance?: SlpCreatorRomance },
@@ -70,10 +70,10 @@ export type SlpCreatorSteering = {
   /** Where their life is ("just moved to Berlin", "exam season"). */
   lifePhase: string;
   mood: SlpSteeringMood | null;
-  /** Monogamous, polyamorous, or null = from their card (0.3.5). */
+  /** Monogamous, polyamorous, or null = from their card. */
   relationshipStyle: SlpRelationshipStyle | null;
   /**
-   * Romance with other Creators (0.3.17): `off` = never; `only` = just these Creators (empty = anyone
+   * Romance with other Creators: `off` = never; `only` = just these Creators (empty = anyone
    * who fits). The world, storylines and drama keep to it; the player's own Stir set-up may override.
    */
   romance: SlpCreatorRomance;

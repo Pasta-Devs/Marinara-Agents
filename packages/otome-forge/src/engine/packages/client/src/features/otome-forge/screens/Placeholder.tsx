@@ -1,6 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the screen shown when the one asked for cannot open (its story failed to load, or what it shows is gone)
-// ──────────────────────────────────────────────
+// Otome Hearth: the screen shown when the one asked for cannot open
+// (its story failed to load, or what it shows is gone)
 import { useTranslation } from "react-i18next";
 import { Heart } from "lucide-react";
 import { SCREEN_ICONS } from "./screen-icons";

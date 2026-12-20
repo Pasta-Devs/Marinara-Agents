@@ -19,18 +19,12 @@ import { createPromptOverridesStorage } from "../../../services/storage/prompt-o
 import { type ConnectionAdmissionMode } from "../../../services/generation/connection-admission.js";
 import { generateCreatorPostImage } from "./slp-images-service.js";
 import type { ReviewedSlpImagePrompt } from "./slp-public-images-service.js";
+import { REVIEWED_IMAGE_CLAIM_RENEW_MS, imageClaimLeaseUntil } from "@social-kit/image-generation";
 
 /**
  * Reviewed and retried Creator post images: claim a post that is waiting for its picture, draw it
  * through generateCreatorPostImage, and finalize or release the claim.
  */
-const REVIEWED_IMAGE_CLAIM_LEASE_MS = 2 * 60 * 1000;
-const REVIEWED_IMAGE_CLAIM_RENEW_MS = 30 * 1000;
-
-function imageClaimLeaseUntil() {
-  return new Date(Date.now() + REVIEWED_IMAGE_CLAIM_LEASE_MS).toISOString();
-}
-
 export function createCreatorSlpImagesService(db: DB) {
   const noodle = createSlurpStorage(db);
   const characters = createCharactersStorage(db);
@@ -53,7 +47,7 @@ export function createCreatorSlpImagesService(db: DB) {
     // a busy connection. The caller must not read these as a provider failure, or a healthy
     // system backs its own polling off while the user is simply using the connection.
     let deferred = 0;
-    // The two deferrals the player can act on, counted apart so a redraw can say which (R1-048).
+    // The two deferrals the player can act on, counted apart so a redraw can say which.
     let missingConnection = 0;
     let busy = 0;
     for (const promptOverride of input.prompts) {
@@ -113,6 +107,7 @@ export function createCreatorSlpImagesService(db: DB) {
           disclosureMode,
           postContent: claimed.content,
           draftPrompt: claimed.imagePrompt,
+          wardrobeImage: claimed.metadata.slurpWardrobeImage,
           settings,
           characters,
           promptOverrides,
@@ -122,7 +117,7 @@ export function createCreatorSlpImagesService(db: DB) {
           promptOverride,
           story,
           // A prompt the player sent "as written" from the redraw box stays as written when it is
-          // retried, by Try again or by the automatic pass (R1-055).
+          // retried, by Try again or by the automatic pass.
           retryStoredPrompt: input.retryStoredPrompt && claimed.metadata.imagePromptAsWritten !== true,
           admissionMode: input.admissionMode,
           onImageRun: slurpDeepDetailsImageRunRecorder(
@@ -168,7 +163,7 @@ export function createCreatorSlpImagesService(db: DB) {
       clearInterval(renewalTimer);
       await renewClaim();
       if (!claimOwned) {
-        image.stagedMedia?.compensate();
+        await image.stagedMedia?.compensate();
         continue;
       }
 
@@ -183,7 +178,7 @@ export function createCreatorSlpImagesService(db: DB) {
         fresh.sourceKind !== account.sourceKind ||
         fresh.sourceEntityId !== account.sourceEntityId
       ) {
-        image.stagedMedia?.compensate();
+        await image.stagedMedia?.compensate();
         await noodle.finalizePostImageClaim(claimed.id, claimToken, {
           imageUrl: null,
           imagePrompt: null,
@@ -195,18 +190,18 @@ export function createCreatorSlpImagesService(db: DB) {
         continue;
       }
       try {
-        image.stagedMedia?.promote();
+        await image.stagedMedia?.promote();
         const ok = await noodle.finalizePostImageClaim(claimed.id, claimToken, {
           imageUrl: slpCreatorPostMediaUrl(claimed.id),
           metadata: { ...image.metadata, ...(story ? { noodlerPostType: "story" } : {}) },
         });
         if (!ok) {
-          image.stagedMedia?.compensate();
+          await image.stagedMedia?.compensate();
           continue;
         }
         finalized += 1;
       } catch (error) {
-        image.stagedMedia?.compensate();
+        await image.stagedMedia?.compensate();
         try {
           await noodle.releasePostImageClaim(claimed.id, claimToken);
         } catch (releaseError) {
@@ -232,7 +227,7 @@ export function createCreatorSlpImagesService(db: DB) {
 
     /**
      * The player closed the picture review without drawing. The post stops waiting ("Drawing the
-     * picture…" forever, R1-047) and shows the failed slot with Try again; the automatic retry
+     * picture…" forever) and shows the failed slot with Try again; the automatic retry
      * leaves it alone, because the player chose not to draw it now.
      */
     async cancelReviewedImages(postIds: readonly string[]): Promise<number> {

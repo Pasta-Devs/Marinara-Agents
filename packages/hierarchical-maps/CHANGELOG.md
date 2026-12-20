@@ -1,3 +1,13 @@
+## 1.9.1 — 2026-12-18
+- The last three dropdowns that were still the browser's own are now the one Marinara Engine uses, like the editor's in 1.9.0: Prompt option and each location type's semantic base kind on the agent page, and Show in bar in the Story Location bar's options. On a phone they open as a sheet from the bottom. The choices and what they save are unchanged. (#2987)
+
+## 1.9.0 — 2026-12-17
+- The dropdowns in the map editor and the map library are now the one Marinara Engine uses: a list next to the field on a computer and a sheet from the bottom on a phone, with a search box once a list has eight choices or more. The agent page's Connection Override changes with them, because it is the same field as the editor's AI connection. This needs a Marinara Engine with capability API 1.865 or newer, which opens these dropdowns above the full-screen editor; an older Engine keeps the World Maps it has. (#2966)
+
+## 1.8.2 — 2026-12-15
+- A tidy-up ahead of Marinara Engine's native app: World Maps now uses the value checks every package shares instead of its own copies, and drops code nothing used. Maps, travel and the editor work as before.
+- A few icons are drawn slightly differently, because they now come from the newer icon set Marinara Engine ships.
+
 ## 1.8.1 — 2026-11-17
 - World Maps reads and saves its agent settings again when Marinara was installed with its Android app. Before, the Engine there refused those requests with "401: Android local authentication required", so map building could not find its connection and its settings were not saved. They now carry the app's local secret, as the `mari` command's do.
 

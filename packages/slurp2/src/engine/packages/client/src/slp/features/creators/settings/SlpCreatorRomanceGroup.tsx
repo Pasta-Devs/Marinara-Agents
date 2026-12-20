@@ -7,8 +7,8 @@ import { useSlurpCreatorSteering, useSlurpCreatorSteeringMutations } from "../sl
 import { Checkbox } from "../../../../components/ui/Checkbox";
 
 /**
- * Romance with other Creators (0.3.17): off, or only with the Creators picked here (none picked =
- * anyone who fits their card), and never with others (R4). The world, storylines and dramas keep to
+ * Romance with other Creators: off, or only with the Creators picked here (none picked =
+ * anyone who fits their card), and never with others. The world, storylines and dramas keep to
  * it; your own Stir set-up can still bring two together.
  */
 export function SlpCreatorRomanceGroup({

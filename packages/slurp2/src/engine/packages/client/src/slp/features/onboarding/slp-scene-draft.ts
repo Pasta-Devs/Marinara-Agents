@@ -241,7 +241,7 @@ export function slpSceneMomentFilled(
     case "bio":
       return Boolean(draft.bio.trim());
     case "look":
-      // An update (R6) asks until every field of the step is there, not just the first.
+      // An update asks until every field of the step is there, not just the first.
       return Boolean(draft.appearance.trim() && (!strict || draft.wardrobe.trim()));
     case "voice":
       return Boolean(draft.stagePersonality.trim());
@@ -325,7 +325,7 @@ export function slpSceneStageProfile(draft: SlpSceneDraft, disclosureMode: SlpId
 }
 
 /**
- * The limits moment as the strategy lines sign-ups wrote before 7b, or "" when nothing was said.
+ * The limits moment as the strategy lines older sign-ups wrote, or "" when nothing was said.
  * Kept as the one statement of that old format: the server moves such lines into the Creator's
  * spice (`slpSpiceFromStrategyText`). New sign-ups write `slpSceneSpicePatch` instead.
  */
@@ -433,7 +433,7 @@ export function slpSceneShootGuidance(kind: "avatar" | "banner", outfit: string,
 }
 
 /**
- * R6: an existing Creator's page as a scene draft, so the sign-up scene can fill in what it is
+ * An existing Creator's page as a scene draft, so the sign-up scene can fill in what it is
  * missing. Every field the page already has is locked: the scene asks about the empty ones only.
  */
 export function slpSceneUpdateState(

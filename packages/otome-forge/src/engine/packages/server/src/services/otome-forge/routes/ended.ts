@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: an ended story only opens to look at (#2459)
-// ──────────────────────────────────────────────
 // Once its epilogue is read to its end (`state.ended`), every POST under /runs/:run/ is a 409 `locked`, but for the
 // ones that play nothing and call no model: opening, deleting or cancelling the story, its settings and audio
 // settings, reading its scenes again (a scene not written yet is refused where it is served, S/story/beats.ts), marks
 // of what was seen, favourite lines, who Home shows, stopping the toys and deleting a photo. The Messages heartbeat
-// answers "disabled" (S/routes/phone.ts); opening Home, Games or the story starts no background work.
-import { OtomeForgeError, runParam, type OtomeRouter, type RouteHandler } from "../http.js";
+// answers "disabled" (S/routes/phone.ts); opening Home, Games or the story starts no background work. #2542: the
+// Hearth opens to look at too: its room, its letters and its scenes read again, and none of its POSTs.
+import { runParam, type OtomeRouter, type RouteHandler, locked } from "../http.js";
 import { stateId } from "../ids.js";
 import { normalizeState } from "../schemas/state.js";
 import type { OtomeStore } from "../store.js";
@@ -49,7 +48,7 @@ export function endedGuard(router: OtomeRouter, store: Pick<OtomeStore, "readDoc
           // A malformed run is the handler's own 404.
         }
         if (runId && (await runEnded(store, runId))) {
-          const ended = new OtomeForgeError(409, "This story has ended. It still opens to look at.", "locked");
+          const ended = locked("This story has ended. It still opens to look at.");
           return reply.status(ended.statusCode).send({ error: ended.message, code: ended.code });
         }
       }

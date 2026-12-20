@@ -26,11 +26,14 @@ const PROFILE_MAX_TOKENS = 900;
 const PHRASEBOOK_TIMEOUT_MS = 60_000;
 const PHRASEBOOK_MAX_TOKENS = 2000;
 
-export function parseRecord(value: unknown): Record<string, unknown> {
+/** A record as it is, or the record a JSON string holds, however many times it was encoded. Anything else reads as an
+ *  empty record. The helper kit's `parseRecord` decodes only once, so it reads a JSON string inside a JSON string as
+ *  empty. */
+export function parseNestedRecord(value: unknown): Record<string, unknown> {
   if (!value) return {};
   if (typeof value === "string") {
     try {
-      return parseRecord(JSON.parse(value));
+      return parseNestedRecord(JSON.parse(value));
     } catch {
       return {};
     }
@@ -57,9 +60,9 @@ function spoken(value: unknown, speaker: string, maxLen: number): string {
 
 /** Every card field that shows who the character is and how they talk, with {{char}} and {{user}} filled in. */
 function readCard(record: CapabilityCharacterRecord) {
-  const root = parseRecord(record.data);
-  const nested = parseRecord(root.data);
-  const extensions = parseRecord(nested.extensions ?? root.extensions);
+  const root = parseNestedRecord(record.data);
+  const nested = parseNestedRecord(root.data);
+  const extensions = parseNestedRecord(nested.extensions ?? root.extensions);
   const name = cleanText(nested.name ?? root.name, 80, record.comment || "Caretaker");
   const fill = (value: unknown, maxLen: number) =>
     typeof value === "string"
@@ -77,7 +80,7 @@ function readCard(record: CapabilityCharacterRecord) {
     scenario: field("scenario", 600),
     systemPrompt: field("system_prompt", 600),
     postHistory: field("post_history_instructions", 400),
-    depthPrompt: fill(parseRecord(extensions.depth_prompt).prompt, 400),
+    depthPrompt: fill(parseNestedRecord(extensions.depth_prompt).prompt, 400),
     // <START> only separates example chats; it tells the model nothing.
     dialogue: field("mes_example", 800)
       .replace(/<START>\s*/giu, "")
@@ -240,9 +243,9 @@ export function normalizeCareProfile(
   generatedByModel: boolean,
 ): SaucelingCareProfile {
   const base = neutralCareProfile(characterId, characterName, cardDigest);
-  const obj = parseRecord(raw);
-  const tendenciesObj = parseRecord(obj.tendencies);
-  const voiceObj = parseRecord(obj.voice);
+  const obj = parseNestedRecord(raw);
+  const tendenciesObj = parseNestedRecord(obj.tendencies);
+  const voiceObj = parseNestedRecord(obj.voice);
   // Only their own words: the house's would read as theirs in every line the model writes.
   const catchphrases = Array.isArray(voiceObj.catchphrases)
     ? voiceObj.catchphrases
@@ -337,7 +340,7 @@ export function normalizePhrasebook(
   characterName: string,
   moments: readonly SaucelingPhraseMoment[],
 ): Pick<SaucelingCareProfile["voice"], "phrases" | "signoffs"> {
-  const obj = parseRecord(raw);
+  const obj = parseNestedRecord(raw);
   const lines = (value: unknown, maxLen: number, fills: string[], max: number) =>
     Array.isArray(value)
       ? value
@@ -345,8 +348,8 @@ export function normalizePhrasebook(
           .filter((line) => line && [...line.matchAll(/\{(\w*)\}/gu)].every(([, key]) => fills.includes(key!)))
           .slice(0, max)
       : [];
-  const phrasesObj = parseRecord(obj.phrases);
-  const signoffsObj = parseRecord(obj.signoffs);
+  const phrasesObj = parseNestedRecord(obj.phrases);
+  const signoffsObj = parseNestedRecord(obj.signoffs);
   return {
     phrases: Object.fromEntries(
       moments

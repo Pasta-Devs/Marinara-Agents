@@ -1,17 +1,4 @@
-import { createHash as forgeCombatVoiceHash, randomUUID as forgeCombatVoiceUuid } from "node:crypto";
-import { constants as forgeCombatVoiceFlags } from "node:fs";
-import {
-  mkdir as forgeCombatVoiceMkdir,
-  lstat as forgeCombatVoiceLstat,
-  open as forgeCombatVoiceOpen,
-  opendir as forgeCombatVoiceOpendir,
-  writeFile as forgeCombatVoiceWrite,
-  rename as forgeCombatVoiceRename,
-  unlink as forgeCombatVoiceUnlink,
-  realpath as forgeCombatVoiceRealpath,
-  rm as forgeCombatVoiceRm,
-} from "node:fs/promises";
-import { join as forgeCombatVoiceJoin } from "node:path";
+import { createHash as forgeCombatVoiceHash } from "node:crypto";
 
 export const forgeCombatVoiceSlots = ["death", "kill", "ultimateA", "ultimateB"];
 const forgeCombatVoiceBytes = 512 * 1024;
@@ -61,8 +48,9 @@ function forgeCombatVoiceFormat(bytes) {
   return null;
 }
 
-// Text and paid synthesis reservations survive application and browser restarts.
-export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLines }) {
+// Text and paid synthesis reservations survive application and browser restarts. They live in the package's own folder
+// (api.files, Capability API 1.866), one folder per world: combat-voices/<world digest>/<key>.json and the clips.
+export function createForgeCombatVoices({ files, runtime, readUnit, generateLines }) {
   const mutations = new Map();
   const lineJobs = new Map();
   const epochs = new Map();
@@ -77,54 +65,24 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
       if (mutations.get(runId) === next) mutations.delete(runId);
     }
   };
-  const directory = async (world, create = false) => {
-    let path = await forgeCombatVoiceRealpath(dataDir);
-    for (const segment of ["capability-package-data", "gacha-forge", "combat-voices", world]) {
-      path = forgeCombatVoiceJoin(path, segment);
-      if (create)
-        await forgeCombatVoiceMkdir(path).catch((error) => {
-          if (error.code !== "EEXIST") throw error;
-        });
-      const stat = await forgeCombatVoiceLstat(path);
-      if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("Invalid combat voice directory");
-    }
-    return path;
-  };
+  const directory = (world) => `combat-voices/${world}`;
   const read = async (path) => {
-    const file = await forgeCombatVoiceOpen(
-      path,
-      forgeCombatVoiceFlags.O_RDONLY | forgeCombatVoiceFlags.O_NOFOLLOW,
-    ).catch((error) => {
-      if (error.code === "ENOENT") return null;
-      throw error;
-    });
-    if (!file) return null;
+    const stat = await files.stat(path);
+    if (!stat) return null;
+    if (stat.kind !== "file" || stat.size > 8192) throw new Error("Invalid combat voice record");
+    const text = await files.readText(path);
+    if (text === null) return null;
     try {
-      const stat = await file.stat();
-      if (!stat.isFile() || stat.size > 8192) throw new Error("Invalid combat voice record");
-      try {
-        const value = JSON.parse(await file.readFile("utf8"));
-        return value && typeof value === "object" && !Array.isArray(value) ? value : { state: "failed", invalid: true };
-      } catch {
-        return { state: "failed", invalid: true };
-      }
-    } finally {
-      await file.close();
+      const value = JSON.parse(text);
+      return value && typeof value === "object" && !Array.isArray(value) ? value : { state: "failed", invalid: true };
+    } catch {
+      return { state: "failed", invalid: true };
     }
   };
-  const write = async (folder, key, value) => {
-    const temporary = forgeCombatVoiceJoin(folder, `.${key}.${forgeCombatVoiceUuid()}.tmp`);
-    try {
-      await forgeCombatVoiceWrite(temporary, JSON.stringify(value), { flag: "wx", mode: 0o600 });
-      await forgeCombatVoiceRename(temporary, forgeCombatVoiceJoin(folder, `${key}.json`));
-    } finally {
-      await forgeCombatVoiceUnlink(temporary).catch(() => {});
-    }
-  };
+  const write = (folder, key, value) => files.write(`${folder}/${key}.json`, JSON.stringify(value));
   const context = async (body, extra = [], allowDisabled = false) => {
     if (
       disposed ||
-      !dataDir ||
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
@@ -176,21 +134,19 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
       !["wav", "ogg", "flac", "m4a", "webm", "mp3", "aac"].includes(record.ext)
     )
       return false;
-    const stat = await forgeCombatVoiceLstat(forgeCombatVoiceJoin(folder, `${record.mediaKey}.${record.ext}`)).catch(
-      () => null,
-    );
-    return !!stat?.isFile() && !stat.isSymbolicLink() && stat.size >= 12 && stat.size <= forgeCombatVoiceBytes;
+    const stat = await files.stat(`${folder}/${record.mediaKey}.${record.ext}`).catch(() => null);
+    return stat?.kind === "file" && stat.size >= 12 && stat.size <= forgeCombatVoiceBytes;
   };
   const retireUncommitted = async (folder, mediaKey, ext) => {
     try {
-      let count = 0;
-      for await (const entry of await forgeCombatVoiceOpendir(folder)) {
-        if (++count > 2048) return;
-        if (!/^[a-f0-9]{64}\.json$/u.test(entry.name)) continue;
-        const record = await read(forgeCombatVoiceJoin(folder, entry.name));
+      const entries = await files.list(`${folder}/`);
+      if (entries.length > 2048) return;
+      for (const entry of entries) {
+        if (!/^[a-f0-9]{64}\.json$/u.test(entry.path.slice(folder.length + 1))) continue;
+        const record = await read(entry.path);
         if (record?.invalid || (record?.mediaKey === mediaKey && record.ext === ext)) return;
       }
-      await forgeCombatVoiceUnlink(forgeCombatVoiceJoin(folder, `${mediaKey}.${ext}`));
+      await files.remove(`${folder}/${mediaKey}.${ext}`);
     } catch (error) {
       runtime?.logger?.warn(error, "[gacha-forge] Could not retire an uncommitted combat voice");
     }
@@ -211,8 +167,8 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
       let folder;
       const prepared = await mutate(ctx.body.runId, async () => {
         if (!current(ctx)) return { ok: false, error: "not-found" };
-        folder = await directory(ctx.world, true);
-        const record = await read(forgeCombatVoiceJoin(folder, `${ctx.unitKey}.json`));
+        folder = directory(ctx.world);
+        const record = await read(`${folder}/${ctx.unitKey}.json`);
         const lines = record?.state === "ready" && normalizeForgeCombatVoiceLines(record.lines);
         if (lines) return { ok: true, lines };
         if (record && ctx.body.retry !== true) return { ok: false, error: "combat-voices-failed", retry: true };
@@ -247,12 +203,12 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
     return job.promise;
   };
   const readySlot = async (ctx, slot) => {
-    const folder = await directory(ctx.world);
-    const record = await read(forgeCombatVoiceJoin(folder, `${ctx.unitKey}.json`));
+    const folder = directory(ctx.world);
+    const record = await read(`${folder}/${ctx.unitKey}.json`);
     const lines = record?.state === "ready" && normalizeForgeCombatVoiceLines(record.lines);
     if (!lines || !forgeCombatVoiceSlots.includes(slot)) return null;
     const key = clipKey(ctx, slot, lines[slot]);
-    return { folder, key, text: lines[slot], record: await read(forgeCombatVoiceJoin(folder, `${key}.json`)) };
+    return { folder, key, text: lines[slot], record: await read(`${folder}/${key}.json`) };
   };
   return {
     prepare(body) {
@@ -261,11 +217,11 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
         if (!ctx) return { ok: false, error: "combat-voices-off" };
         const result = await linesFor(ctx);
         if (!result.ok || !current(ctx)) return result.ok ? { ok: false, error: "not-found" } : result;
-        const folder = await directory(ctx.world);
+        const folder = directory(ctx.world);
         const clips = [];
         for (const slot of forgeCombatVoiceSlots) {
           const key = clipKey(ctx, slot, result.lines[slot]);
-          const record = await read(forgeCombatVoiceJoin(folder, `${key}.json`));
+          const record = await read(`${folder}/${key}.json`);
           const ready = await usable(folder, record);
           clips.push({
             slot,
@@ -288,10 +244,9 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
           if (await usable(saved.folder, saved.record)) return { ok: true, cached: true, url: url(ctx, saved.record) };
           if (saved.record && body.retry !== true) return { ok: false, error: "combat-voices-failed", retry: true };
           // ponytail: keep at most 2048 cache files per world; add explicit cache management if larger collections need it.
-          let count = 0;
-          for await (const _entry of await forgeCombatVoiceOpendir(saved.folder))
-            if (++count >= 2048) return { ok: false, error: "combat-voices-storage-full" };
-          const token = forgeCombatVoiceUuid();
+          if ((await files.list(`${saved.folder}/`)).length >= 2048)
+            return { ok: false, error: "combat-voices-storage-full" };
+          const token = globalThis.crypto.randomUUID();
           await write(saved.folder, saved.key, { state: "pending", token });
           return { ok: true, token, text: saved.text };
         });
@@ -317,13 +272,7 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
           if (!saved || saved.record?.state !== "pending" || saved.record.token !== body.token)
             return { ok: false, error: "stale-combat-voice" };
           const mediaKey = forgeCombatVoiceDigest(bytes);
-          const temporary = forgeCombatVoiceJoin(saved.folder, `.${mediaKey}.${forgeCombatVoiceUuid()}.tmp`);
-          try {
-            await forgeCombatVoiceWrite(temporary, bytes, { flag: "wx", mode: 0o600 });
-            await forgeCombatVoiceRename(temporary, forgeCombatVoiceJoin(saved.folder, `${mediaKey}.${format.ext}`));
-          } finally {
-            await forgeCombatVoiceUnlink(temporary).catch(() => {});
-          }
+          await files.write(`${saved.folder}/${mediaKey}.${format.ext}`, bytes);
           const record = { state: "ready", mediaKey, ...format };
           try {
             await write(saved.folder, saved.key, record);
@@ -346,34 +295,24 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
           if (!saved || saved.record?.token !== body.token || saved.record.state !== "pending")
             return { ok: false, error: "stale-combat-voice" };
           // A released token was never synthesized, so its slot is missing again and needs no paid retry.
-          if (body.released) await forgeCombatVoiceUnlink(forgeCombatVoiceJoin(saved.folder, `${saved.key}.json`));
+          if (body.released) await files.remove(`${saved.folder}/${saved.key}.json`);
           else await write(saved.folder, saved.key, { state: "failed" });
           return { ok: true };
         });
       });
     },
-    async serve(request, reply) {
-      const world = request.params?.world;
-      const filename = request.params?.filename;
+    // The route on standard Request and Response: the Engine's api.files.serve answers ranges, HEAD and 304.
+    async serve(request, { world, filename } = {}) {
       if (
         disposed ||
-        !dataDir ||
         !/^[a-f0-9]{64}$/u.test(world || "") ||
         !/^[a-f0-9]{64}\.(?:wav|ogg|flac|m4a|webm|mp3|aac)$/u.test(filename || "")
       )
-        return reply.code(404).send();
-      const folder = await directory(world).catch(() => null);
-      if (!folder) return reply.code(404).send();
-      const file = await forgeCombatVoiceOpen(
-        forgeCombatVoiceJoin(folder, filename),
-        forgeCombatVoiceFlags.O_RDONLY | forgeCombatVoiceFlags.O_NOFOLLOW,
-      ).catch(() => null);
-      if (!file) return reply.code(404).send();
-      const stat = await file.stat().catch(() => null);
-      if (!stat || !stat.isFile() || stat.size < 12 || stat.size > forgeCombatVoiceBytes) {
-        await file.close();
-        return reply.code(404).send();
-      }
+        return new Response(null, { status: 404 });
+      const path = `${directory(world)}/${filename}`;
+      const stat = await files.stat(path).catch(() => null);
+      if (stat?.kind !== "file" || stat.size < 12 || stat.size > forgeCombatVoiceBytes)
+        return new Response(null, { status: 404 });
       const types = {
         wav: "audio/wav",
         ogg: "audio/ogg",
@@ -383,27 +322,15 @@ export function createForgeCombatVoices({ dataDir, runtime, readUnit, generateLi
         mp3: "audio/mpeg",
         aac: "audio/aac",
       };
-      reply
-        .header("Content-Type", types[filename.split(".").at(-1)])
-        .header("X-Content-Type-Options", "nosniff")
-        .header("Cache-Control", "private, max-age=31536000, immutable")
-        .header("Content-Length", stat.size);
-      if (request.method === "HEAD") {
-        await file.close();
-        return reply.send();
-      }
-      return reply.send(file.createReadStream({ autoClose: true }));
+      return files.serve(path, request, {
+        contentType: types[filename.split(".").at(-1)],
+        cacheControl: "private, max-age=31536000, immutable",
+      });
     },
     async removeWorld(runId) {
       epochs.set(runId, epoch(runId) + 1);
       for (const job of lineJobs.values()) if (job.runId === runId) job.controller.abort();
-      await mutate(runId, async () => {
-        const folder = await directory(forgeCombatVoiceDigest(runId)).catch((error) => {
-          if (error.code === "ENOENT") return null;
-          throw error;
-        });
-        if (folder) await forgeCombatVoiceRm(folder, { recursive: true, force: true });
-      });
+      await mutate(runId, () => files.remove(directory(forgeCombatVoiceDigest(runId))));
     },
     dispose() {
       disposed = true;

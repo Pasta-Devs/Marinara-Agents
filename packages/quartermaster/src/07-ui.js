@@ -32,27 +32,6 @@ QM.textNode = function textNode(text) {
   return node;
 };
 
-// Centered — the Outfits/Equipped/Bag column headings sat flush left before
-// (the default for a block element), which read as misaligned against the
-// centered portrait ring between them. In the Equipped column the heading
-// sits in a grid alongside the Unequip All button (10-dock.js), which
-// centers it via a spacer column regardless of this text-align; here it
-// matters for Outfits/Bag, where the heading is the column's sole full-width
-// child.
-QM.sectionHeading = function sectionHeading(text) {
-  const heading = document.createElement("h3");
-  heading.textContent = text;
-  Object.assign(heading.style, {
-    margin: "0 0 6px",
-    fontSize: "12px",
-    textTransform: "uppercase",
-    letterSpacing: "0.04em",
-    color: "var(--muted-foreground, currentcolor)",
-    textAlign: "center",
-  });
-  return heading;
-};
-
 QM.smallInput = function smallInput(tag) {
   const el = document.createElement(tag);
   Object.assign(el.style, {
@@ -73,7 +52,8 @@ QM.smallInput = function smallInput(tag) {
   // the popup at least looks native-dark or native-light instead of always
   // light. Still an approximation (real per-variable popup theming isn't
   // reliably achievable across browsers), but a matching native scheme reads
-  // far less jarring than a fixed white box in a dark app.
+  // far less jarring than a fixed white box in a dark app. A select shows
+  // natively only on an Engine without host controls (QM.hostControl).
   if (tag === "select") {
     const isDark = document.documentElement.dataset.theme !== "light";
     el.style.colorScheme = isDark ? "dark" : "light";
@@ -150,4 +130,83 @@ QM.defaultSlotSelect = function defaultSlotSelect(item) {
   select.value = item.defaultSlot || "";
   select.addEventListener("change", () => QM.state.updateItem(item.id, { defaultSlot: select.value || null }));
   return select;
+};
+
+// A host control renders in this element. It unmounts the control when a
+// repaint drops the element from the page (the equipped section and the
+// dialogs are rebuilt or removed wholesale), and renders it again if the
+// element comes back.
+class QmHostControlElement extends HTMLElement {
+  connectedCallback() {
+    this.qmUnmount ??= this.qmRender?.() ?? null;
+  }
+
+  disconnectedCallback() {
+    this.qmUnmount?.();
+    this.qmUnmount = null;
+  }
+}
+const QM_HOST_CONTROL_TAG = "qm-host-control";
+
+// Shows the Engine's Select or Checkbox (mountHostControl) in place of a
+// native <select> or checkbox. The native control stays in the page, hidden,
+// and keeps the value: code goes on reading and setting its value, checked
+// state, options and disabled state and hearing its change event, and the
+// host control follows it. Returns the element to insert, which is the native
+// control itself on an Engine without host controls (before 2.5.3). `label`
+// names a select and titles its picker; `className` is a select's field look
+// (QM_DOCK_STYLE in 10-dock.js).
+QM.hostControl = function hostControl(native, label, className = "qm-host-select") {
+  if (!customElements.get(QM_HOST_CONTROL_TAG)) customElements.define(QM_HOST_CONTROL_TAG, QmHostControlElement);
+  const checkbox = native.type === "checkbox";
+  const key = checkbox ? "checked" : "value";
+  const holder = document.createElement(QM_HOST_CONTROL_TAG);
+  // React owns everything inside its root, so the native control sits beside it.
+  const island = document.createElement("span");
+  island.style.display = "contents";
+  const pick = (next) => {
+    native[key] = next;
+    native.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  holder.qmRender = () =>
+    mountHostControl(
+      island,
+      checkbox ? "Checkbox" : "Select",
+      checkbox
+        ? { checked: native.checked, disabled: native.disabled, onChange: (event) => pick(event.target.checked) }
+        : {
+            label,
+            className,
+            value: native.value,
+            disabled: native.disabled,
+            options: Array.from(native.options, (option) => ({ value: option.value, label: option.textContent })),
+            onChange: pick,
+          },
+    );
+  holder.qmUnmount = holder.qmRender();
+  if (!holder.qmUnmount) return native;
+
+  // A repaint setting the value, connections loading in, or a field turning
+  // disabled render the host control again.
+  const refresh = () => holder.qmUnmount && holder.qmRender();
+  const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(native), key);
+  Object.defineProperty(native, key, {
+    configurable: true,
+    get: () => property.get.call(native),
+    set: (next) => {
+      property.set.call(native, next);
+      refresh();
+    },
+  });
+  native.hidden = true;
+  new MutationObserver(refresh).observe(native, { attributes: true, childList: true, subtree: true });
+  if (checkbox) {
+    holder.style.display = "contents";
+  } else {
+    // The field takes the room the native select had.
+    holder.style.display = "block";
+    for (const name of ["flex", "minWidth", "marginTop"]) holder.style[name] = native.style[name];
+  }
+  holder.append(island, native);
+  return holder;
 };

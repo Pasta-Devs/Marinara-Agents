@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SlurpArcType } from "./slp-projects-contract";
 import { Checkbox } from "../../../components/ui/Checkbox";
+import { Select } from "../../../components/ui/Select";
 
 export function ArcLibraryDraftEditor({
   draft,
@@ -14,7 +15,6 @@ export function ArcLibraryDraftEditor({
   setReviewingGeneratedDraft,
   replace,
   busy,
-  library,
   tags,
 }: {
   draft: SlurpArcType;
@@ -278,18 +278,16 @@ export function ArcLibraryDraftEditor({
                     defaultValue: "Set the mood when this chapter starts.",
                   })}
                 >
-                  <select
+                  <Select
+                    label={t("ui.slurp.settings.arcLibrary.mood")}
                     value={chapter.mood ?? ""}
-                    onChange={(event) => setChapter(index, { mood: event.target.value || undefined })}
+                    onChange={(mood) => setChapter(index, { mood: mood || undefined })}
                     className={input}
-                  >
-                    <option value="">{t("ui.slurp.settings.arcLibrary.noMood")}</option>
-                    {ARC_MOODS.map((mood) => (
-                      <option key={mood} value={mood}>
-                        {mood.replace(/_/g, " ")}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: t("ui.slurp.settings.arcLibrary.noMood") },
+                      ...ARC_MOODS.map((mood) => ({ value: mood, label: mood.replace(/_/g, " ") })),
+                    ]}
+                  />
                 </Field>
                 <Field
                   label={t("ui.slurp.settings.arcLibrary.effects", { defaultValue: "Audience effects" })}

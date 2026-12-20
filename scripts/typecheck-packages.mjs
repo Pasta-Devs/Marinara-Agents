@@ -27,7 +27,8 @@
  *
  * ponytail: TS2304/TS2552, the missing-export family, TS2339 on the host adapters, relative TS2307 and all TS1xxx only.
  * Bare specifiers are skipped because the overlay installs no dependencies; widen once the merged tree typechecks
- * against an Engine.
+ * against an Engine. `@helper-kit` and `@social-kit` are the exception: they resolve to their folders as the feature
+ * build aliases them, so a name a package imports from a kit must exist there.
  *
  * With MARINARA_ENGINE_ROOT set to an Engine checkout with its dependencies installed, a package in STRICT_RUNS is also
  * checked with `--strict` against that Engine's node_modules, and every diagnostic fails the run. Without the Engine's
@@ -112,18 +113,19 @@ const engineRoot = process.env.MARINARA_ENGINE_ROOT ? resolve(process.env.MARINA
 if (engineRoot && !existsSync(join(engineRoot, "node_modules"))) {
   throw new Error(`MARINARA_ENGINE_ROOT has no node_modules; install the Engine's dependencies first: ${engineRoot}`);
 }
-const COMPILER_ARGS = [
-  "--noEmit",
-  "--skipLibCheck",
-  "--jsx",
-  "react-jsx",
-  "--target",
-  "es2022",
-  "--module",
-  "esnext",
-  "--moduleResolution",
-  "bundler",
-];
+const COMPILER_OPTIONS = {
+  noEmit: true,
+  skipLibCheck: true,
+  jsx: "react-jsx",
+  target: "es2022",
+  module: "esnext",
+  moduleResolution: "bundler",
+};
+// Aliased as the feature build aliases them (scripts/build-feature-packages.mjs).
+const KIT_PATHS = {
+  "@helper-kit/*": [join(repoRoot, "sources/helper-kit/*")],
+  "@social-kit/*": [join(repoRoot, "sources/social-kit/*")],
+};
 
 // Returns the compiler's output, or "" when it reports nothing. A compiler that ran and found errors exits with a
 // numeric code and prints them. No numeric code (ENOENT for a missing node_modules/.bin/tsc, a signal) or no output
@@ -176,7 +178,15 @@ async function checkPackage(id, report) {
     // Ambient declarations the overlays carry (`marinara:host`) join every run.
     const declarations = OVERLAY_ROOTS.flatMap((root) => sourceFiles(root).filter((file) => file.endsWith(".d.ts")));
 
-    const output = await runTsc([...COMPILER_ARGS, ...new Set([...declarations, ...files])], overlay);
+    await writeFile(
+      join(overlay, "names.tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { ...COMPILER_OPTIONS, paths: KIT_PATHS },
+        files: [...new Set([...declarations, ...files])],
+      }),
+    );
+    // Named relative to the overlay, so tsc reports files relative to it (the temp folder may be behind a symlink).
+    const output = await runTsc(["--project", "names.tsconfig.json"], overlay);
 
     const lines = [...new Set(output.split("\n"))];
     const found = [
@@ -218,16 +228,11 @@ async function checkPackage(id, report) {
           config,
           JSON.stringify({
             compilerOptions: {
-              noEmit: true,
-              skipLibCheck: true,
-              jsx: "react-jsx",
-              target: "es2022",
-              module: "esnext",
-              moduleResolution: "bundler",
+              ...COMPILER_OPTIONS,
               strict: true,
               types: ["node"],
               ...(run.lib.length ? { lib: run.lib } : {}),
-              paths: readHostModuleTypePaths(engineRoot),
+              paths: { ...readHostModuleTypePaths(engineRoot), ...KIT_PATHS },
             },
             files: runFiles,
           }),

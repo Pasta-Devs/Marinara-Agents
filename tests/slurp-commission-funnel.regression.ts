@@ -30,7 +30,6 @@ assert.match(
   /wallet\.coins < commission\.price\) return reply\.code\(402\)[\s\S]{0,400}?drawn = await generateSlurpCommissionImage/u,
   "commission accept must check the balance before drawing",
 );
-assert.match(routes, /messages\.deliverCommission\(/u);
 // The accept route holds the same per-commission in-flight guard as /deliver, so a double-click or
 // retry cannot draw the same commission twice before the storage write queue can serialize it.
 assert.match(routes, /commissionAcceptRequests\.has\(commission\.id\)/u);
@@ -144,6 +143,19 @@ assert.match(scheduler, /deliverDueSlurpCommissions\(app\.db\)/u);
 // A failed delivery refunds and closes in one step. Left `accepted` with a due date in the past,
 // the scheduler retried it — and refunded it — on every poll.
 assert.match(storage, /failed commission delivery[\s\S]{0,500}?set\(\{ state: "declined", deliverAt: null/u);
+
+// The picture is written right after it is drawn, before the fan is charged (accept) and before the delivery is saved
+// (deliver): a failed write must fail the request, never leave a paid commission without its picture.
+const commissionRoutes = slurp2Source(
+  "packages/slurp2/src/engine/packages/server/src/slp/features/messages/commissions/slp-commissions-routes.ts",
+);
+assert.equal(
+  commissionRoutes.match(
+    /drawn = await generateSlurpCommissionImage\([^;]*\);\s*(?:\/\/[^\n]*\s*)*if \(drawn !== "unavailable"\) await drawn\.promote\(\);/gu,
+  )?.length,
+  2,
+  "both commission routes write the picture before the charge or the delivery",
+);
 
 // Never instant, never so long the player forgets they ordered it.
 assert.equal(slurpCommissionDeliveryDelayMs({ price: 0, briefLength: 0 }), 5 * 60_000);

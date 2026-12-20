@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Connection Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 export const apiProviderSchema = z.enum([
     "openai",

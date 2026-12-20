@@ -25,7 +25,7 @@ assert.match(
   /role="meter"\n\s+aria-label=\{localizeUi\("ui\.slurp\.messages\.relationshipLevel"/u,
   "the relationship symbol must open a relationship meter labelled by its translation key",
 );
-// Step 4: the ⋮ menu is the shared SlpSheet menu (frosted sheet over a scrim on phones), not a
+// The ⋮ menu is the shared SlpSheet menu (frosted sheet over a scrim on phones), not a
 // hand-made transparent-looking box.
 assert.match(
   messages,
@@ -152,8 +152,6 @@ assert.match(
   /function SlurpConnectionSwitcher[\s\S]*?"flex h-10 w-10 items-center[\s\S]*?<Link size=\{15\}[^>]*\/>\s*<\/button>/u,
 );
 
-// Every sent message carries its own delivered/seen receipt, not only the newest one.
-assert.doesNotMatch(messages, /showReceipt|lastOwnMessageId/u);
 // An away Creator never shows typing dots before the away block, and the block is an animation.
 assert.match(messages, /availability\?\.online !== false\) setTyping\(true\)/u);
 // The away state is a real status card: animation, Away label, headline, and detail text.

@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 830
+    "minor": 867
   },
   "builtAgainst": {
-    "engineVersion": "2.5.2",
-    "engineCommit": "611557bc28a57e63dc634742f59f1769cc1c261c"
+    "engineVersion": "2.5.3",
+    "engineCommit": "6f22299d98c2c0e6a0f73d2c938dcb255ecf82b6"
   },
   "id": "noodle",
   "name": "Noodle",
-  "version": "1.5.19",
+  "version": "1.8.1",
   "description": "A pretend social network where your characters post, share photos, and talk about your chats. Install it, restart Marinara Engine when prompted, then open Home → Noodle.",
   "localizations": {
     "de": {
@@ -39,7 +39,7 @@
     }
   },
   "engine": {
-    "min": "2.5.2",
+    "min": "2.5.3",
     "maxExclusive": "4.0.0"
   },
   "kind": [
@@ -93,13 +93,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "e3a92b8fb979221eb6c4ff991be8ad88446db40a0391ecb86aaf8b174c4a6772",
-      "bytes": 533260
+      "sha256": "293c9b8138f7473b004657d730a01e9a7434486ed801ddf175a38613e961aae5",
+      "bytes": 533756
     },
     {
       "path": "client.js",
-      "sha256": "f395d52456b5e19af4fcd50949449ab775e165e7150082118bc925e8402fede1",
-      "bytes": 733953
+      "sha256": "71874344925c55807086997349ba2cdcad33c6cf55c8162f38ccfc67438cf038",
+      "bytes": 724899
     },
     {
       "path": "noodle-klusek.png",

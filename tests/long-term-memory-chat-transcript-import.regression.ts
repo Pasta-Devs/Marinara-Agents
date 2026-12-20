@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 type FixtureMessage = {
   id: string;
@@ -57,10 +58,17 @@ async function main() {
       sourcePackageDetails,
       importPackageInterop,
       transcriptPieces,
+      handHiddenRuns,
       loadChatStoryTimeSources,
       stampPieceStoryTime,
     },
-    { ltmImportSourceNotesResponseSchema, ltmInteropPreviewRequestSchema, ltmInteropPreviewResponseSchema },
+    {
+      ltmHandHiddenRunsResponseSchema,
+      ltmHandHiddenRunFullResponseSchema,
+      ltmImportSourceNotesResponseSchema,
+      ltmInteropPreviewRequestSchema,
+      ltmInteropPreviewResponseSchema,
+    },
     { LongTermMemoryStorage },
     { getLtmExtractionConfig, ltmExtractionConfigPath, updateLtmExtractionConfig },
     {
@@ -73,6 +81,7 @@ async function main() {
     },
     { readLtmDebugLog },
     { LongTermMemoryDraftStore },
+    { setLtmSourcesHidden },
   ] = await Promise.all([
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts"),
@@ -82,6 +91,7 @@ async function main() {
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/auto-import-job.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/debug-log.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/draft-store.ts"),
+    import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-sources.ts"),
   ]);
 
   const speaker = (row: FixtureMessage) => row.role;
@@ -113,8 +123,8 @@ async function main() {
   );
   assert.equal(
     pieces[0]?.content,
-    "user: Hello.\n\nassistant: Shown text.",
-    "the public content wins over agentContent's whispers and hidden messages are skipped",
+    "user: Hello.\n\nassistant: Hidden reply.\n\nassistant: Shown text.",
+    "the public content wins over agentContent's whispers and a message hidden from the AI is read like a visible one",
   );
   assert.ok(
     pieces.every((piece) => piece.content.length <= 24_000),
@@ -136,14 +146,14 @@ async function main() {
     ],
     "an imported piece's first message starts its piece again",
   );
-  short[1] = message("c", "s2", "user", "s2", { hiddenFromAI: true });
+  short[1] = message("c", "s2", "user", "s2", { hiddenFromAICharacterIds: ["character-kirei"] });
   assert.deepEqual(
     transcriptPieces(short, speaker, (id) => id === "s2").map(({ entryId, first, last }) => ({ entryId, first, last })),
     [
       { entryId: "s1", first: 1, last: 1 },
       { entryId: "s2", first: 3, last: 3 },
     ],
-    "a hidden first message still names the piece its next visible message starts",
+    "a skipped first message still names the piece its next readable message starts",
   );
   const detailedPieces = transcriptPieces(
     [
@@ -245,7 +255,7 @@ async function main() {
     "Long-Term Memory chat transcript import",
     async () => {
       releaseRuntime = configurePackageRuntime({
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         logger: { debug() {}, info() {}, warn() {}, error() {} },
         languageModels: {
           async resolveForRequest() {
@@ -376,6 +386,24 @@ async function main() {
         root,
       );
       assert.equal(branchPreview.samples.length, 1, "identical branch messages preview once per chat group");
+      // #2731: hiding the copy the list did not pick still hides the group's row, under the hidden copy's id.
+      const branchIds = async (hidden?: boolean) =>
+        (
+          await previewPackageInterop(
+            { source: "messages", sourceScope: { groupIds: ["group-branches"] }, limit: 100, hidden },
+            root,
+          )
+        ).samples.map((sample) => sample.sourceId);
+      const otherCopy = [`${branchChat.id}:messages:b1`, `${branchSiblingChat.id}:messages:b1-copy`].find(
+        (id) => id !== branchPreview.samples[0]!.sourceId,
+      )!;
+      assert.equal(await setLtmSourcesHidden(root, "messages", [otherCopy], true), 1);
+      assert.deepEqual(
+        [await branchIds(), await branchIds(true)],
+        [[], [otherCopy]],
+        "a hidden copy of an identical piece keeps the row on the Hidden tab",
+      );
+      assert.equal(await setLtmSourcesHidden(root, "messages", [otherCopy], false), 1);
 
       const diverged = (branchChatId?: string, extra: { cursor?: string; limit?: number } = {}) =>
         previewPackageInterop(
@@ -503,9 +531,23 @@ async function main() {
         hidden.samples.map(({ sourceId, status, freshness }) => ({ sourceId, status, freshness })),
         [
           { sourceId: "chat-roleplay:messages:r1", status: "imported", freshness: "source_updated" },
-          { sourceId: "chat-roleplay:messages:r5", status: "imported", freshness: "source_updated" },
+          { sourceId: "chat-roleplay:messages:r5", status: "imported", freshness: "current" },
         ],
-        "hiding an imported piece's first message keeps the piece under its name",
+        "hiding an imported piece's first message from the AI changes nothing: hidden messages are read",
+      );
+      roleplayMessages[3] = message(roleplayChat.id, "r5", "user", "z".repeat(23_900), {
+        hiddenFromAI: true,
+        visibilityManual: true,
+      });
+      assert.deepEqual(
+        (await previewPackageInterop({ source: "messages", chatId: roleplayChat.id, limit: 100 }, root)).samples.map(
+          ({ sourceId, status }) => ({ sourceId, status }),
+        ),
+        [
+          { sourceId: "chat-roleplay:messages:r1", status: "imported" },
+          { sourceId: "chat-roleplay:messages:r5", status: "imported" },
+        ],
+        "hiding an imported piece's first message by hand keeps the piece's id and leaves the hidden message out of the list, without a collision",
       );
 
       // A chat's second piece starts from the first piece's tail, events and open thread.
@@ -681,9 +723,237 @@ async function main() {
         "reusing the listed subjectId updates that thread instead of adding another",
       );
 
+      const noteIdOf = (mutation: any): string => mutation.noteId ?? mutation.note?.id;
+      // Threads: piece 1 opens two, piece 2 resolves one and piece 3 adds nothing. Piece 4 still sees the open one,
+      // though piece 3 did not touch it, and closes it; the resolved one is listed to no later piece.
+      respond = (prompt) => {
+        const thread = (subjectId: string, title: string, text: string, status = "active") =>
+          unit({ bucket: "thread", subjectId, sectionKey: "status", title, text, status });
+        const listed = (title: string) =>
+          prompt.previousPiece?.threads.find((item: { title: string }) => item.title === title)?.subjectId;
+        if (prompt.sourceText.includes("The bell rings twice")) {
+          return [
+            thread("bell_mystery", "Who rings the bell", "Nobody knows who rings the bell at night."),
+            thread("ferry_mystery", "Where the ferry went", "The ferry left without its pilot."),
+          ];
+        }
+        if (prompt.sourceText.includes("The ferry returns") && listed("Where the ferry went")) {
+          return [
+            thread(
+              listed("Where the ferry went"),
+              "Where the ferry went",
+              "The ferry came back on the tide.",
+              "resolved",
+            ),
+          ];
+        }
+        if (prompt.sourceText.includes("The ringer confesses") && listed("Who rings the bell")) {
+          return [
+            thread(listed("Who rings the bell"), "Who rings the bell", "The old keeper rang the bell.", "resolved"),
+          ];
+        }
+        return [];
+      };
+      const threadChat = "chat-thread-chain";
+      chats.push({ ...sealChat, id: threadChat });
+      messages.set(threadChat, [
+        message(threadChat, "b1", "user", `${"x".repeat(23_950)} The bell rings twice.`),
+        message(threadChat, "b2", "assistant", `${"y".repeat(23_950)} The ferry returns.`),
+        message(threadChat, "b3", "user", `${"z".repeat(23_950)} The fog lifts.`),
+        message(threadChat, "b4", "assistant", "The ringer confesses."),
+      ]);
+      prompts.length = 0;
+      const chained = (await importPackageInterop(
+        {
+          source: "messages",
+          chatId: threadChat,
+          sourceIds: ["b1", "b2", "b3", "b4"].map((id) => `${threadChat}:messages:${id}`),
+          destinationScope: { characterIds: ["character-kirei"] },
+          extract: true,
+          applyLowRisk: false,
+          limit: 100,
+        },
+        root,
+        new AbortController().signal,
+      )) as any;
+      assert.equal(chained.imported.length, 4, "the chat imports as four pieces");
+      const listedTitles = (index: number) =>
+        prompts[index].previousPiece.threads.map(({ title }: { title: string }) => title).sort();
+      assert.deepEqual(listedTitles(1), ["Where the ferry went", "Who rings the bell"], "piece 2 lists both threads");
+      assert.deepEqual(listedTitles(2), ["Who rings the bell"], "a thread piece 2 resolved is not listed to piece 3");
+      assert.deepEqual(
+        listedTitles(3),
+        ["Who rings the bell"],
+        "piece 4 lists the thread piece 1 opened, though piece 3 did not touch it",
+      );
+      const bellId = prompts[3].previousPiece.threads[0].id;
+      const fourthThreads = (chained.imported[3].draft?.mutations ?? []).filter((mutation: any) =>
+        noteIdOf(mutation)?.startsWith("thread_"),
+      );
+      assert.ok(
+        fourthThreads.length && fourthThreads.every((mutation: any) => noteIdOf(mutation) === bellId && !mutation.note),
+        `piece 4 closes the listed thread instead of opening another: ${JSON.stringify(fourthThreads)}`,
+      );
+      assert.ok(
+        fourthThreads.some((mutation: any) => mutation.status === "resolved" || mutation.patch?.status === "resolved"),
+        `piece 4 resolves the thread: ${JSON.stringify(fourthThreads)}`,
+      );
+
+      // Characters and relationships: piece 1 saves full names and piece 2 nothing. Piece 3 calls them by first
+      // name, and its units update piece 1's memories, still waiting in Review, instead of creating others. A first
+      // name two listed characters share binds to neither.
+      let secondMira = false;
+      respond = (prompt) => {
+        const from = { target: prompt.sourceNote.id, relation: "extracted_from" };
+        const character = (name: string, text: string) =>
+          unit({
+            bucket: "character_fact",
+            subjectId: name.toLowerCase().replace(/ /g, "_"),
+            sectionKey: "traits",
+            title: `${name} traits`,
+            text,
+            subjectNames: [name],
+            links: [from],
+          });
+        if (prompt.sourceText.includes("meets Tom Reed")) {
+          return [
+            character("Mira Vance", "Mira Vance is a lamplighter."),
+            character("Tom Reed", "Tom Reed guards the gate."),
+            ...(secondMira ? [character("Mira Holt", "Mira Holt is a ferrywoman.")] : []),
+            unit({
+              bucket: "relationship_state",
+              subjectId: "mira_vance_tom_reed",
+              sectionKey: "status",
+              title: "Mira Vance and Tom Reed",
+              text: "Mira Vance and Tom Reed trust each other.",
+              subjectNames: ["Mira Vance", "Tom Reed"],
+              links: [from],
+            }),
+          ];
+        }
+        if (!prompt.sourceText.includes("Mira lights")) return [];
+        return [
+          character("Mira", "Mira keeps one lamp lit all night."),
+          unit({
+            bucket: "relationship_state",
+            subjectId: "mira_tom",
+            sectionKey: "status",
+            title: "Mira and Tom",
+            text: "Mira and Tom share the night watch.",
+            subjectNames: ["Mira", "Tom"],
+            links: [from],
+          }),
+        ];
+      };
+      const importNamedPieces = (chatId: string) => {
+        chats.push({ ...sealChat, id: chatId });
+        messages.set(chatId, [
+          message(
+            chatId,
+            "m1",
+            "user",
+            `${secondMira ? "Mira Holt rows past. " : ""}${"x".repeat(23_900)} Mira Vance meets Tom Reed at the gate.`,
+          ),
+          message(chatId, "m2", "assistant", `${"y".repeat(23_950)} The night passes quietly.`),
+          message(chatId, "m3", "assistant", "Mira lights a lamp for Tom."),
+        ]);
+        prompts.length = 0;
+        return importPackageInterop(
+          {
+            source: "messages",
+            chatId,
+            sourceIds: ["m1", "m2", "m3"].map((id) => `${chatId}:messages:${id}`),
+            destinationScope: { chatId },
+            extract: true,
+            applyLowRisk: false,
+            limit: 100,
+          },
+          root,
+          new AbortController().signal,
+        ) as Promise<any>;
+      };
+      const named = await importNamedPieces("chat-names");
+      assert.equal(named.imported.length, 3, "the chat imports as three pieces");
+      const createdByFirst = named.imported[0].draft.mutations.filter((mutation: any) => mutation.note);
+      const idOf = (type: string, title: string) =>
+        createdByFirst.find((mutation: any) => mutation.note.type === type && mutation.note.title.startsWith(title))
+          ?.note.id;
+      const miraVance = idOf("character", "Mira Vance");
+      const relationship = createdByFirst.find((mutation: any) => mutation.note.type === "relationship")?.note.id;
+      assert.ok(miraVance && relationship, "piece 1 saves Mira Vance and her relationship with Tom Reed");
+      assert.deepEqual(
+        prompts[2].previousPiece.characters.map(({ id }: { id: string }) => id).sort(),
+        [miraVance, idOf("character", "Tom Reed")].sort(),
+        "piece 3 lists the characters piece 1 saved, though piece 2 saved none",
+      );
+      assert.deepEqual(
+        prompts[2].previousPiece.relationships.map(({ id }: { id: string }) => id),
+        [relationship],
+      );
+      // Issue #2733: piece 3 names Mira, so it sees what her memory already says; piece 2 names nobody and sees none.
+      assert.equal(
+        prompts[2].previousPiece.characters.find(({ id }: { id: string }) => id === miraVance)?.savedSections?.traits,
+        "- Mira Vance is a lamplighter.",
+        `piece 3 shows Mira Vance's saved traits: ${JSON.stringify(prompts[2].previousPiece.characters)}`,
+      );
+      assert.match(prompts[2].previousPiece.savedSectionsRule, /Add only facts that are new or changed/);
+      assert.ok(
+        prompts[1].previousPiece.characters.every((item: { savedSections?: unknown }) => !item.savedSections),
+        "a piece that names no listed character shows no saved sections",
+      );
+      const thirdMutations = named.imported[2].draft?.mutations ?? [];
+      assert.deepEqual(
+        thirdMutations
+          .filter((mutation: any) => mutation.note?.type === "character" || mutation.note?.type === "relationship")
+          .map(noteIdOf),
+        [],
+        `a first name creates no second character or relationship: ${JSON.stringify(thirdMutations)}`,
+      );
+      assert.deepEqual(
+        [...new Set(thirdMutations.map(noteIdOf))].filter((id) => id === miraVance || id === relationship).sort(),
+        [miraVance, relationship].sort(),
+        "the first name updates the full-name character and its relationship",
+      );
+
+      secondMira = true;
+      const shared = await importNamedPieces("chat-names-shared");
+      const sharedFirst = shared.imported[0].draft.mutations.filter(
+        (mutation: any) => mutation.note?.type === "character",
+      );
+      assert.equal(sharedFirst.length, 3, "piece 1 saves Mira Vance, Mira Holt and Tom Reed");
+      const miras = sharedFirst.filter((mutation: any) => mutation.note.title.startsWith("Mira")).map(noteIdOf);
+      assert.deepEqual(
+        prompts[2].previousPiece.characters
+          .map(({ id }: { id: string }) => id)
+          .filter((id: string) => miras.includes(id))
+          .sort(),
+        [...miras].sort(),
+        "piece 3 lists both Miras",
+      );
+      const sharedThird = shared.imported[2].draft?.mutations ?? [];
+      assert.deepEqual(
+        sharedThird.filter(
+          (mutation: any) =>
+            miras.includes(noteIdOf(mutation)) ||
+            mutation.note?.type === "character" ||
+            mutation.note?.type === "relationship",
+        ),
+        [],
+        `a first name two listed characters share binds to neither and creates nothing: ${JSON.stringify(sharedThird)}`,
+      );
+      assert.ok(
+        shared.imported[2].diagnostics.some(
+          (diagnostic: any) =>
+            diagnostic.code === "ambiguous_subject_identity" && diagnostic.details?.subjectNames?.includes("Mira"),
+        ),
+        `the shared first name goes to an identity choice: ${JSON.stringify(shared.imported[2].diagnostics)}`,
+      );
+
       // World and tone memories: a later piece lists the chat's existing ones, and reusing a listed subjectId grows
-      // that note instead of saving the same rule again. A different subjectId still creates a note.
-      let worldMode: "reuse" | "new" = "reuse";
+      // that note instead of saving the same rule again. A different subjectId still creates a note. With the first
+      // piece's draft still waiting in Review, the second piece lists and grows its memories all the same. A doubled
+      // full stop in unit text is made single; an ellipsis stays.
+      let worldMode: "reuse" | "new" | "pending" = "reuse";
       respond = (prompt) => {
         const from = { target: prompt.sourceNote.id, relation: "extracted_from" };
         if (prompt.sourceText.includes("The seal cracks")) {
@@ -693,7 +963,7 @@ async function main() {
               subjectId: "front_rule",
               sectionKey: "facts",
               title: "Rule of the Front",
-              text: "Nobody crosses the Front after dark.",
+              text: "Nobody crosses the Front . . . after dark.",
               links: [from],
             }),
             unit({
@@ -701,7 +971,7 @@ async function main() {
               subjectId: "dread",
               sectionKey: "observations",
               title: "Creeping Dread",
-              text: "The story keeps a creeping dread.",
+              text: "The story keeps a creeping dread...",
               links: [from],
             }),
           ];
@@ -710,10 +980,10 @@ async function main() {
         return [
           unit({
             bucket: "world_fact",
-            subjectId: worldMode === "reuse" ? listed.subjectId : "salt_roads",
+            subjectId: worldMode === "new" ? "salt_roads" : listed.subjectId,
             sectionKey: "facts",
-            title: worldMode === "reuse" ? "Rule of the Front" : "The Salt Roads",
-            text: worldMode === "reuse" ? "Patrols enforce the Front's curfew." : "The salt roads belong to the guild.",
+            title: worldMode === "new" ? "The Salt Roads" : "Rule of the Front",
+            text: worldMode === "new" ? "The salt roads belong to the guild." : "Patrols enforce the Front's curfew. .",
             links: [from],
           }),
           unit({
@@ -721,30 +991,68 @@ async function main() {
             subjectId: prompt.existingTone[0].subjectId,
             sectionKey: "observations",
             title: "Creeping Dread",
-            text: "The dread deepens near the Front.",
+            text: "The dread deepens near the Front..",
             links: [from],
           }),
         ];
       };
-      for (const mode of ["reuse", "new"] as const) {
+      for (const mode of ["reuse", "new", "pending"] as const) {
         worldMode = mode;
         const chatId = `chat-world-${mode}`;
         prompts.length = 0;
         // Its own store, so no other scenario's world or tone memories sit in the scope.
         const worldRoot = join(dataDir, `world-${mode}`, "long-term-memory");
-        await importPieces(chatId, `${mode}-1`, `${mode}-2`, true, worldRoot);
+        const worldImport = await importPieces(chatId, `${mode}-1`, `${mode}-2`, mode !== "pending", worldRoot);
         assert.equal("existingWorld" in prompts[0], false, "a scope with no world memories omits the list");
         assert.equal("existingTone" in prompts[0], false, "a scope with no tone memories omits the list");
         assert.deepEqual(
-          prompts[1].existingWorld.map((item: { title: string }) => item.title),
+          (prompts[1].existingWorld ?? []).map((item: { title: string }) => item.title),
           ["Rule of the Front"],
           "the second piece lists the world memory the first saved",
         );
         assert.deepEqual(
-          prompts[1].existingTone.map((item: { title: string }) => item.title),
+          (prompts[1].existingTone ?? []).map((item: { title: string }) => item.title),
           ["Creeping Dread"],
           "the second piece lists the tone memory the first saved",
         );
+        if (mode === "pending") {
+          const typed = (index: number) =>
+            (worldImport.imported[index].draft?.mutations ?? []).filter((mutation: any) =>
+              /^(world|tone)_/.test(noteIdOf(mutation) ?? ""),
+            );
+          const firstIds = typed(0)
+            .filter((mutation: any) => mutation.note)
+            .map(noteIdOf)
+            .sort();
+          assert.equal(firstIds.length, 2, "the first piece's draft creates one world and one tone memory");
+          const firstTone = typed(0).find((mutation: any) => mutation.note?.type === "tone");
+          assert.equal(
+            firstTone?.note.sections.profile?.text,
+            "Tone profile: The story keeps a creeping dread...",
+            "a tone profile ending in an ellipsis gets no extra full stop",
+          );
+          assert.equal(
+            (await new LongTermMemoryStorage(worldRoot).listNotes()).some((note) => /^(world|tone)_/.test(note.id)),
+            false,
+            "the first piece's memories are still waiting in Review",
+          );
+          const second = typed(1);
+          assert.deepEqual(
+            second.filter((mutation: any) => mutation.note),
+            [],
+            `the second piece creates no second world or tone memory: ${JSON.stringify(second)}`,
+          );
+          assert.deepEqual(
+            [...new Set(second.map(noteIdOf))].sort(),
+            firstIds,
+            "the second piece grows the first piece's pending world and tone memories",
+          );
+          assert.ok(
+            JSON.stringify(second).includes("near the Front.") && !JSON.stringify(second).includes("Front.."),
+            `a doubled full stop is made single: ${JSON.stringify(second)}`,
+          );
+          continue;
+        }
         const added = await new LongTermMemoryStorage(worldRoot).listNotes();
         const worlds = added.filter((note) => note.type === "world");
         const tones = added.filter((note) => note.type === "tone");
@@ -760,6 +1068,21 @@ async function main() {
           assert.ok(
             JSON.stringify(worlds[0]!.sections).includes("curfew"),
             "the reused world note carries the second piece's claim",
+          );
+          const worldText = JSON.stringify(worlds[0]!.sections);
+          assert.ok(worldText.includes("Front . . . after dark"), `a spaced ellipsis is unchanged: ${worldText}`);
+          assert.ok(
+            worldText.includes("curfew.") && !worldText.includes("curfew. ."),
+            `"word. ." compiles to "word.": ${worldText}`,
+          );
+          const toneText = JSON.stringify(tones[0]!.sections);
+          assert.ok(
+            toneText.includes("near the Front.") && !toneText.includes("Front.."),
+            `"word.." compiles to "word.": ${toneText}`,
+          );
+          assert.ok(
+            toneText.includes("creeping dread...") && !toneText.includes("dread...."),
+            `an ellipsis is unchanged: ${toneText}`,
           );
         }
       }
@@ -1109,6 +1432,15 @@ async function main() {
         message(autoChat.id, "u2", "assistant", "y".repeat(23_990)),
         message(autoChat.id, "u3", "user", "The tail is still being written."),
       ]);
+      // The package hands out no promise for a background run, so this polls the job. A run syncs each file it writes
+      // to disk, and with ten regressions in parallel one took 8.7 seconds, so the limit is clock time with room to
+      // spare, not a count of polls; a run that never ends still fails here.
+      const waitForAutoImport = async (chatId: string) => {
+        const deadline = Date.now() + 30_000;
+        while (isLtmAutoImportArmed(autoRoot, chatId) && Date.now() < deadline)
+          await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+        assert.equal(isLtmAutoImportArmed(autoRoot, chatId), false, "the background run finishes within 30 seconds");
+      };
       const autoImport = async (chatId: string) => {
         mock.timers.enable({ apis: ["setTimeout"] });
         try {
@@ -1117,9 +1449,7 @@ async function main() {
         } finally {
           mock.timers.reset();
         }
-        for (let tries = 0; isLtmAutoImportArmed(autoRoot, chatId) && tries < 500; tries += 1)
-          await new Promise((resolveWait) => setTimeout(resolveWait, 10));
-        assert.equal(isLtmAutoImportArmed(autoRoot, chatId), false, "the background run finishes");
+        await waitForAutoImport(chatId);
       };
       // Which summaries count as finished: a fixed range, a Game session, and a Conversation day or week once it has ended.
       const day = (offset: number) => {
@@ -1182,6 +1512,37 @@ async function main() {
       await autoImport(autoChat.id);
       assert.equal(prompts.length, 2, "a reply with nothing new makes no model call");
 
+      // #2731: a piece hidden from the Sources list is not imported in the background until it is shown again.
+      const hideChat = { ...roleplayChat, id: "chat-auto-hide", name: "Hide" };
+      chats.push(hideChat);
+      messages.set(hideChat.id, [
+        message(hideChat.id, "h1", "user", "x".repeat(23_990)),
+        message(hideChat.id, "h2", "assistant", "y".repeat(23_990)),
+        message(hideChat.id, "h3", "user", "The tail is still being written."),
+      ]);
+      const hideStatuses = async (hidden?: boolean) =>
+        (
+          await previewPackageInterop(
+            { source: "messages", chatId: hideChat.id, limit: 100, ...(hidden ? { hidden } : {}) },
+            autoRoot,
+          )
+        ).samples.map(({ sourceId, status }) => `${sourceId.replace(`${hideChat.id}:messages:`, "")} ${status}`);
+      assert.equal(await setLtmSourcesHidden(autoRoot, "messages", [`${hideChat.id}:messages:h1`], true), 1);
+      prompts.length = 0;
+      await autoImport(hideChat.id);
+      assert.deepEqual(
+        [prompts.length, await hideStatuses(), await hideStatuses(true)],
+        [1, ["h2 imported", "h3 pending"], ["h1 pending"]],
+        "background import reads the visible closed piece and leaves the hidden one alone",
+      );
+      assert.equal(await setLtmSourcesHidden(autoRoot, "messages", [`${hideChat.id}:messages:h1`], false), 1);
+      await autoImport(hideChat.id);
+      assert.deepEqual(
+        [prompts.length, await hideStatuses()],
+        [2, ["h1 imported", "h2 imported", "h3 pending"]],
+        "and imports it on the next reply once it is shown again",
+      );
+
       // "Newest messages to leave for later": a finished piece waits until that many newer messages follow it.
       await updateLtmExtractionConfig({ autoImportLeaveMessages: 2 }, autoRoot);
       const leaveChat = { ...roleplayChat, id: "chat-auto-leave", name: "Leave" };
@@ -1210,6 +1571,420 @@ async function main() {
         "and imports once two newer messages follow it",
       );
       await updateLtmExtractionConfig({ autoImportLeaveMessages: 0 }, autoRoot);
+
+      // #2531: messages a chat hid itself (a summary, a branch copy) are read like visible ones, so the first piece starts
+      // at message 1.
+      const summarisedChat = { ...roleplayChat, id: "chat-summarised", name: "Summarised" };
+      chats.push(summarisedChat);
+      messages.set(summarisedChat.id, [
+        ...Array.from({ length: 10 }, (_, index) =>
+          message(
+            summarisedChat.id,
+            `ss${index + 1}`,
+            index % 2 ? "assistant" : "user",
+            `Summarised line ${index + 1}.`,
+            {
+              hiddenFromAI: true,
+            },
+          ),
+        ),
+        message(summarisedChat.id, "ss11", "user", "Visible line 11."),
+      ]);
+      assert.deepEqual(
+        (
+          await previewPackageInterop({ source: "messages", chatId: summarisedChat.id, limit: 100 }, autoRoot)
+        ).samples.map(({ sourceId, messageRange }) => ({
+          sourceId,
+          first: messageRange?.first,
+          last: messageRange?.last,
+        })),
+        [{ sourceId: "chat-summarised:messages:ss1", first: 1, last: 11 }],
+        "messages 1-10 hidden without visibilityManual start the first piece at message 1",
+      );
+
+      // Messages the user hid by hand are left out of the preview: only the Hidden messages dialog lists them.
+      const handChat = { ...roleplayChat, id: "chat-hand-hidden", name: "Hand hidden" };
+      chats.push(handChat);
+      const handHidden = { hiddenFromAI: true, visibilityManual: true };
+      messages.set(handChat.id, [
+        message(handChat.id, "hh1", "user", "x".repeat(23_990)),
+        message(handChat.id, "hh2", "assistant", "Hand-hidden two.", handHidden),
+        message(handChat.id, "hh3", "user", "Hand-hidden three.", handHidden),
+        message(handChat.id, "hh4", "assistant", "Hand-hidden four.", handHidden),
+        message(handChat.id, "hh5", "user", "The tail is still being written."),
+      ]);
+      const handRows = async () =>
+        (await previewPackageInterop({ source: "messages", chatId: handChat.id, limit: 100 }, autoRoot)).samples;
+      assert.deepEqual(
+        (await handRows()).map(({ sourceId, messageRange }) => ({
+          sourceId,
+          first: messageRange?.first,
+          last: messageRange?.last,
+        })),
+        [
+          { sourceId: "chat-hand-hidden:messages:hh1", first: 1, last: 1 },
+          { sourceId: "chat-hand-hidden:messages:hh5", first: 5, last: 5 },
+        ],
+        "messages 2-4 hidden by hand are in no row",
+      );
+      assert.deepEqual(
+        (await previewPackageInterop({ source: "messages", chatId: handChat.id, limit: 100 }, autoRoot)).totals,
+        { matches: 2, ready: 2, imported: 0 },
+        "the totals do not count them",
+      );
+      prompts.length = 0;
+      await autoImport(handChat.id);
+      assert.deepEqual(
+        [prompts.length, (await handRows()).map(({ status }) => status)],
+        [1, ["imported", "pending"]],
+        "background import reads the closed piece 1 and leaves the hand-hidden messages unread",
+      );
+
+      // A hand-hidden piece imported earlier (by id, as the API still allows) stays out of the list and its notes
+      // are not reported as outdated: the source is still there, only the dialog shows it.
+      await importPackageInterop(
+        {
+          source: "messages",
+          chatId: handChat.id,
+          sourceIds: [`${handChat.id}:messages:hidden:hh2`],
+          extract: true,
+          limit: 100,
+        },
+        autoRoot,
+        new AbortController().signal,
+      );
+      const afterHiddenImport = await previewPackageInterop(
+        { source: "messages", chatId: handChat.id, limit: 100 },
+        autoRoot,
+      );
+      assert.deepEqual(
+        [
+          afterHiddenImport.samples.map(({ sourceId }) => sourceId),
+          afterHiddenImport.totals,
+          (afterHiddenImport.outdated ?? []).filter((note) => note.provenance?.sourceId === handChat.id),
+        ],
+        [["chat-hand-hidden:messages:hh1", "chat-hand-hidden:messages:hh5"], { matches: 2, ready: 1, imported: 1 }, []],
+        "an already imported hand-hidden piece is in no row, is not counted, and is not reported as outdated",
+      );
+
+      // Unhiding the run by hand brings its messages back as an ordinary piece.
+      const unhideChat = { ...roleplayChat, id: "chat-unhidden", name: "Unhidden" };
+      chats.push(unhideChat);
+      const unhideMessages = (extra: Record<string, unknown>) => [
+        message(unhideChat.id, "uh1", "user", "x".repeat(23_990)),
+        message(unhideChat.id, "uh2", "assistant", "Two.", extra),
+        message(unhideChat.id, "uh3", "user", "Three.", extra),
+        message(unhideChat.id, "uh4", "assistant", "The tail is still being written."),
+      ];
+      const unhideRows = async () =>
+        (await previewPackageInterop({ source: "messages", chatId: unhideChat.id, limit: 100 }, autoRoot)).samples.map(
+          ({ sourceId, status, messageRange }) => [sourceId, status, messageRange?.first, messageRange?.last],
+        );
+      messages.set(unhideChat.id, unhideMessages(handHidden));
+      assert.deepEqual(
+        await unhideRows(),
+        [
+          ["chat-unhidden:messages:uh1", "pending", 1, 1],
+          ["chat-unhidden:messages:uh4", "pending", 4, 4],
+        ],
+        "hand-hidden 2-3 are in no row",
+      );
+      messages.set(unhideChat.id, unhideMessages({}));
+      assert.deepEqual(
+        await unhideRows(),
+        [
+          ["chat-unhidden:messages:uh1", "pending", 1, 1],
+          ["chat-unhidden:messages:uh2", "pending", 2, 4],
+        ],
+        "once unhidden, messages 2-3 are an ordinary piece with the tail",
+      );
+
+      // A hidden piece holds one unbroken run: a readable message between two hand-hidden ones ends it, so 3-5 and 8-9
+      // around visible 6-7 are two pieces, never one "3-5, 8-9". Messages no piece reads (command-only) do not break a run.
+      const runChat = { ...roleplayChat, id: "chat-hidden-runs", name: "Hidden runs" };
+      chats.push(runChat);
+      messages.set(
+        runChat.id,
+        Array.from({ length: 11 }, (_, index) => {
+          const number = index + 1;
+          return message(
+            runChat.id,
+            `hr${number}`,
+            "user",
+            `Line ${number}.`,
+            number === 10
+              ? { commandOnly: true }
+              : number >= 3 && number <= 9 && number !== 6 && number !== 7
+                ? handHidden
+                : {},
+          );
+        }),
+      );
+      assert.deepEqual(
+        (await previewPackageInterop({ source: "messages", chatId: runChat.id, limit: 100 }, autoRoot)).samples.map(
+          ({ sourceId, messageRange }) => [sourceId, messageRange?.first, messageRange?.last],
+        ),
+        [["chat-hidden-runs:messages:hr1", 1, 11]],
+        "hand-hidden 3-5 and 8-9 around visible 6-7 are in no row, and the normal piece keeps its holes",
+      );
+
+      // The dialog's list of runs (GET /hand-hidden-messages/:chatId) holds the runs the preview leaves out, each whole, with the ids to unhide.
+      // The runs below are compared without their preview lines, which a case further down covers.
+      const bareRuns = async (chat: { id: string; characterIds: unknown }) =>
+        (await handHiddenRuns(autoRoot, chat)).map(({ messages: _lines, ...run }) => run);
+      assert.deepEqual(
+        ltmHandHiddenRunsResponseSchema
+          .parse({ runs: await handHiddenRuns(autoRoot, runChat) })
+          .runs.map(({ messages: _lines, ...run }) => run),
+        [
+          { first: 3, last: 5, messageIds: ["hr3", "hr4", "hr5"] },
+          { first: 8, last: 9, messageIds: ["hr8", "hr9"] },
+        ],
+        "the list shows the two runs the preview leaves out",
+      );
+      assert.deepEqual(await bareRuns(handChat), [{ first: 2, last: 4, messageIds: ["hh2", "hh3", "hh4"] }]);
+      const mixedChat = { ...roleplayChat, id: "chat-hidden-mixed", name: "Hidden mixed" };
+      chats.push(mixedChat);
+      const hiddenFromOne = { hiddenFromAICharacterIds: ["character-kirei"] };
+      messages.set(mixedChat.id, [
+        message(mixedChat.id, "hm1", "user", "Visible."),
+        message(mixedChat.id, "hm2", "user", "Hidden two.", handHidden),
+        message(mixedChat.id, "hm3", "user", "Command.", { commandOnly: true }),
+        message(mixedChat.id, "hm4", "user", "Hidden four.", handHidden),
+        message(mixedChat.id, "hm5", "user", "Hidden from one character.", hiddenFromOne),
+        message(mixedChat.id, "hm6", "user", "Hidden six.", handHidden),
+        message(mixedChat.id, "hm7", "user", "Hidden by hand and from one character.", {
+          ...handHidden,
+          ...hiddenFromOne,
+        }),
+        message(mixedChat.id, "hm8", "user", "Visible again."),
+        message(mixedChat.id, "hm9", "user", "Hidden nine.", handHidden),
+        message(mixedChat.id, "hm10", "user", "", handHidden),
+        message(mixedChat.id, "hm11", "user", ""),
+        message(mixedChat.id, "hm12", "user", "Hidden twelve.", handHidden),
+        message(mixedChat.id, "hm13", "user", "Visible once more."),
+        message(mixedChat.id, "hm14", "user", "", handHidden),
+      ]);
+      assert.deepEqual(
+        await bareRuns(mixedChat),
+        [
+          { first: 2, last: 7, messageIds: ["hm2", "hm4", "hm6", "hm7"] },
+          { first: 9, last: 12, messageIds: ["hm9", "hm10", "hm12"] },
+          { first: 14, last: 14, messageIds: ["hm14"] },
+        ],
+        "command-only, blank and partly hidden messages do not break a run, every hand-hidden message is listed (also a blank one, or one hidden from a character too), and a run of one blank message is listed",
+      );
+      const plainChat = { ...roleplayChat, id: "chat-no-hidden", name: "No hidden" };
+      chats.push(plainChat);
+      messages.set(plainChat.id, [message(plainChat.id, "pl1", "user", "Visible.")]);
+      assert.deepEqual(await bareRuns(plainChat), [], "a chat with no hand-hidden messages has none");
+
+      // Each run carries a preview line per message: its number, who sent it and its public text, cut at 280 characters
+      // with the whitespace collapsed. ?full=<first message id> returns that run alone and whole.
+      const previewChat = { ...roleplayChat, id: "chat-hidden-preview", name: "Hidden preview" };
+      chats.push(previewChat);
+      const hiddenLongText = `Start of it.\n\n${"word ".repeat(80)}End.`;
+      messages.set(previewChat.id, [
+        message(previewChat.id, "hp1", "user", "Visible."),
+        message(previewChat.id, "hp2", "user", "  Hello\n  there.  ", {
+          ...handHidden,
+          personaSnapshot: { name: "Aster" },
+        }),
+        message(previewChat.id, "hp3", "assistant", hiddenLongText, { ...handHidden }),
+        { ...message(previewChat.id, "hp4", "assistant", "", handHidden), agentContent: "Never shown." },
+        message(previewChat.id, "hp5", "user", "Visible again."),
+        message(previewChat.id, "hp6", "user", "Second run.", handHidden),
+      ]);
+      const collapsed = hiddenLongText.replace(/\s+/g, " ");
+      const previewRuns = ltmHandHiddenRunsResponseSchema.parse({
+        runs: await handHiddenRuns(autoRoot, previewChat),
+      }).runs;
+      assert.deepEqual(
+        previewRuns.map((run) => run.messages),
+        [
+          [
+            { number: 2, name: "Aster", text: "Hello there.", cut: false },
+            { number: 3, name: "Kirei", text: `${collapsed.slice(0, 280)}…`, cut: true },
+            { number: 4, name: "Kirei", text: "", cut: false },
+          ],
+          [{ number: 6, name: "User", text: "Second run.", cut: false }],
+        ],
+        "a user message shows its persona name, a character message the character's, a long one is cut, a blank one is empty",
+      );
+      const fullRuns = ltmHandHiddenRunFullResponseSchema.parse({
+        runs: await handHiddenRuns(autoRoot, previewChat, "hp2"),
+      }).runs;
+      assert.deepEqual(
+        fullRuns.map((run) => [run.messageIds, run.messages.map(({ text, cut }) => [text, cut])]),
+        [
+          [
+            ["hp2", "hp3", "hp4"],
+            [
+              ["Hello\n  there.", false],
+              [hiddenLongText, false],
+              ["", false],
+            ],
+          ],
+        ],
+        "?full= returns that run alone with each message whole and its line breaks kept, and never agentContent",
+      );
+      assert.deepEqual(await handHiddenRuns(autoRoot, previewChat, "no-such-message"), []);
+
+      // #2531: a branch's message piece is covered (#2498) when another chat of its group holds extracted pieces for every
+      // message of it inside the messages the two share. The branch shares 30 messages; the parent holds 1-20 and 21-41.
+      const coverParent = { ...roleplayChat, id: "chat-cover-parent", name: "Cover parent", groupId: "group-cover" };
+      const coverBranch = {
+        ...coverParent,
+        id: "chat-cover-branch",
+        name: "Cover branch",
+        metadata: { branchParentChatId: coverParent.id, branchMessageId: "cv30" },
+      };
+      chats.push(coverParent, coverBranch);
+      messages.set(coverBranch.id, [
+        message(coverBranch.id, "cv1", "user", "x".repeat(23_990)),
+        ...Array.from({ length: 39 }, (_, index) =>
+          message(
+            coverBranch.id,
+            `cv${index + 2}`,
+            index % 2 ? "user" : "assistant",
+            `Branch line ${index + 2}.`,
+            index === 3 ? handHidden : {},
+          ),
+        ),
+      ]);
+      const coverStorage = new LongTermMemoryStorage(autoRoot);
+      for (const range of ["1-20", "21-41"]) {
+        const id = `source_cover_parent_${range.replace("-", "_")}`;
+        await coverStorage.createNote({
+          id,
+          title: `Cover parent messages ${range}`,
+          type: "source",
+          status: "active",
+          modes: ["roleplay"],
+          scope: { chatId: coverParent.id, chatIds: [coverParent.id] },
+          tags: [],
+          keywords: [],
+          links: [],
+          sections: {
+            source: {
+              text: `Messages ${range} of the parent.`,
+              evidence: [`chat:${coverParent.id}`, `message_entry:message-${range}`, `message_range:${range}`],
+              updatedAt: "2026-10-27T00:00:00.000Z",
+            },
+          },
+          provenance: { kind: "chat_transcript", sourceId: coverParent.id, entryId: `message-${range}` },
+          createdAt: "2026-10-27T00:00:00.000Z",
+          updatedAt: "2026-10-27T00:00:00.000Z",
+          version: 1,
+        } as never);
+        // createNote leaves the fingerprint out; extraction sets it on an existing note.
+        await coverStorage.updateNote(id, {
+          extractionFingerprint: extractionFingerprintForLtmSourceNote((await coverStorage.getNote(id))!, {
+            extractionMode: "roleplay",
+          }),
+        } as never);
+      }
+      const coverRows = (
+        await previewPackageInterop(
+          { source: "messages", sourceScope: { groupIds: ["group-cover"] }, branchChatId: coverBranch.id, limit: 100 },
+          autoRoot,
+        )
+      ).samples.map(({ sourceId, status, messageRange }) => ({
+        sourceId,
+        status,
+        first: messageRange?.first,
+        last: messageRange?.last,
+      }));
+      assert.deepEqual(
+        coverRows,
+        [
+          { sourceId: "chat-cover-branch:messages:cv1", status: "covered", first: 1, last: 1 },
+          { sourceId: "chat-cover-branch:messages:cv2", status: "pending", first: 2, last: 40 },
+        ],
+        "a branch piece inside the parent's 1-20 is covered though its text differs; one reaching past message 30 is not; a hand-hidden message inside the covered range is in no row",
+      );
+
+      // The parent's piece 1-3 skipped its hand-hidden message 2, which the branch shows: that message was never read.
+      const skipParent = { ...coverParent, id: "chat-skip-parent", name: "Skip parent", groupId: "group-skip" };
+      const skipBranch = {
+        ...skipParent,
+        id: "chat-skip-branch",
+        name: "Skip branch",
+        metadata: { branchParentChatId: skipParent.id, branchMessageId: "sb3" },
+      };
+      chats.push(skipParent, skipBranch);
+      const skipRows = (chatId: string, prefix: string, second: Record<string, unknown>) =>
+        [1, 2, 3].map((number) =>
+          message(chatId, `${prefix}${number}`, "user", `Skip line ${number}.`, number === 2 ? second : {}),
+        );
+      messages.set(skipParent.id, skipRows(skipParent.id, "sp", handHidden));
+      messages.set(skipBranch.id, skipRows(skipBranch.id, "sb", {}));
+      await importPackageInterop(
+        {
+          source: "messages",
+          chatId: skipParent.id,
+          sourceIds: [`${skipParent.id}:messages:sp1`],
+          extract: true,
+          limit: 100,
+        },
+        autoRoot,
+        new AbortController().signal,
+      );
+      assert.deepEqual(
+        (
+          await previewPackageInterop(
+            { source: "messages", sourceScope: { groupIds: ["group-skip"] }, branchChatId: skipBranch.id, limit: 100 },
+            autoRoot,
+          )
+        ).samples
+          .filter(({ sourceId }) => sourceId.startsWith(`${skipBranch.id}:`))
+          .map(({ sourceId, status, messageRange }) => [sourceId, status, messageRange?.first, messageRange?.last]),
+        [[`${skipBranch.id}:messages:sb1`, "pending", 1, 3]],
+        "a chat with a hand-hidden message inside the row does not cover it",
+      );
+
+      // A message longer than a piece is cut into parts that share its number, so a number cannot say which part was
+      // read: no part is covered, and a covering chat's cut message does not count. The parent imports its first piece.
+      const longText = (tail: string) => `${"a".repeat(23_000)} ${tail.repeat(23_000)}`;
+      for (const [name, parentText, branchText, parts] of [
+        ["both", longText("b"), longText("c"), 2],
+        ["row", "Short.", longText("c"), 2],
+        ["covering", longText("b"), "Short.", 1],
+      ] as const) {
+        const parent = { ...coverParent, id: `chat-long-${name}`, name: `Long ${name}`, groupId: `group-long-${name}` };
+        const branch = {
+          ...parent,
+          id: `${parent.id}-branch`,
+          name: `Long ${name} branch`,
+          metadata: { branchParentChatId: parent.id, branchMessageId: `${name}-b1` },
+        };
+        chats.push(parent, branch);
+        messages.set(parent.id, [message(parent.id, `${name}-p1`, "user", parentText)]);
+        messages.set(branch.id, [message(branch.id, `${name}-b1`, "user", branchText)]);
+        await importPackageInterop(
+          {
+            source: "messages",
+            chatId: parent.id,
+            sourceIds: [`${parent.id}:messages:${name}-p1`],
+            extract: true,
+            limit: 100,
+          },
+          autoRoot,
+          new AbortController().signal,
+        );
+        const unread = (
+          await previewPackageInterop(
+            { source: "messages", sourceScope: { groupIds: [parent.groupId] }, branchChatId: branch.id, limit: 100 },
+            autoRoot,
+          )
+        ).samples.filter(({ sourceId }) => sourceId.startsWith(`${branch.id}:`));
+        // In "both", the branch's first part reads like the parent's, so it merges with the imported row and is not here.
+        assert.deepEqual(
+          unread.map(({ status }) => status),
+          Array.from({ length: name === "both" ? parts - 1 : parts }, () => "pending"),
+          `a split message is never covered by its number (${name})`,
+        );
+      }
 
       // A failing selection is not retried on every reply.
       const failingChat = { ...roleplayChat, id: "chat-auto-failing", name: "Failing" };
@@ -1245,8 +2020,7 @@ async function main() {
         } finally {
           mock.timers.reset();
         }
-        for (let tries = 0; isLtmAutoImportArmed(autoRoot, failingChat.id) && tries < 500; tries += 1)
-          await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+        await waitForAutoImport(failingChat.id);
       };
       await retryOnce();
       assert.equal(prompts.length, 2 * attempts, "Retry runs the failed selection again");
@@ -1587,6 +2361,107 @@ async function main() {
       respond = () => [];
       prompts.length = 0;
 
+      // "Save new memories to": chats that store the same destination write one shared memory, a chat with none keeps
+      // its own copy, and a piece imported before the destination changed keeps the destination its note stores.
+      const sharedDestination = { personaId: "persona-shared", personaIds: ["persona-shared"] };
+      const sharedOther = { personaId: "persona-other", personaIds: ["persona-other"] };
+      const destinationChat = (id: string, metadata: Record<string, unknown>) => {
+        const chat = { ...roleplayChat, id, name: id, metadata: { longTermMemoryChatMemories: "save", ...metadata } };
+        chats.push(chat);
+        messages.set(id, [
+          message(id, `${id}-1`, "user", `${"x".repeat(23_950)} Corwin Vale keeps the shared gate.`),
+          message(id, `${id}-2`, "user", "Tail."),
+        ]);
+        return chat;
+      };
+      respond = (prompt) => [
+        unit({
+          bucket: "world_fact",
+          subjectId: "shared_gate",
+          sectionKey: "facts",
+          title: "The shared gate",
+          text: "The shared gate opens at dawn and closes at dusk.",
+          links: [{ target: prompt.sourceNote.id, relation: "extracted_from" }],
+        }),
+        // A person with no character card: only a single chat or branch group can give them an identity.
+        ...(prompt.sourceText.includes("Corwin Vale")
+          ? [
+              unit({
+                bucket: "character_fact",
+                subjectId: "corwin_vale",
+                sectionKey: "role",
+                title: "Corwin Vale",
+                text: "Corwin Vale keeps the shared gate.",
+                subjectNames: ["Corwin Vale"],
+                links: [{ target: prompt.sourceNote.id, relation: "extracted_from" }],
+              }),
+            ]
+          : []),
+      ];
+      const sharedA = destinationChat("chat-destination-a", { longTermMemoryChatDestination: sharedDestination });
+      const sharedB = destinationChat("chat-destination-b", { longTermMemoryChatDestination: sharedDestination });
+      const ownCopy = destinationChat("chat-destination-none", {});
+      const invalid = destinationChat("chat-destination-invalid", { longTermMemoryChatDestination: {} });
+      const gateNotes = async () =>
+        (await new LongTermMemoryStorage(autoRoot).listNotes()).filter(
+          (note) => note.type !== "source" && note.title === "The shared gate",
+        );
+      await autoImport(sharedA.id);
+      await autoImport(sharedB.id);
+      assert.deepEqual(
+        (await gateNotes()).map((note) => note.destinationScope ?? note.scope),
+        [sharedDestination],
+        "two chats with the same destination write one memory scoped to it, and neither holds a private copy",
+      );
+      // The identity rule a Sources import to a character or persona follows: a destination wider than one chat or
+      // group cannot mint a person without a card, so that fact is dropped, not saved under a borrowed identity.
+      const corwinNotes = async () =>
+        (await new LongTermMemoryStorage(autoRoot).listNotes()).filter(
+          (note) => note.type !== "source" && note.subjects?.some((subject) => subject.key.includes("corwin_vale")),
+        );
+      assert.deepEqual(await corwinNotes(), [], "a shared destination mints no local character");
+      await autoImport(ownCopy.id);
+      await autoImport(invalid.id);
+      assert.deepEqual(
+        (await gateNotes()).map((note) => (note.destinationScope ?? note.scope).chatId ?? "shared").sort(),
+        ["shared", ownCopy.id, invalid.id].sort(),
+        "a chat with no stored destination, or an invalid one, still writes to the chat only",
+      );
+      assert.deepEqual(
+        (await corwinNotes())
+          .flatMap((note) => note.subjects.map((subject) => subject.key.replace(/_[0-9a-f]{12}(?=:|$)/gu, "")))
+          .sort(),
+        [
+          "local_character:chat_chat_destination_invalid:corwin_vale",
+          "local_character:chat_chat_destination_none:corwin_vale",
+        ],
+        "a chat-only import still gives that person an identity in its own chat",
+      );
+      const sourceDestinations = async (chatId: string) =>
+        (await new LongTermMemoryStorage(autoRoot).listNotes({ type: "source" }))
+          .filter((note) => note.provenance?.sourceId === chatId)
+          .map((note) => note.destinationScope);
+      assert.deepEqual(await sourceDestinations(sharedA.id), [sharedDestination]);
+      // The destination changes, then an imported piece is edited: it is read again where its note stores it.
+      chats[chats.indexOf(sharedA)] = {
+        ...sharedA,
+        metadata: { ...sharedA.metadata, longTermMemoryChatDestination: sharedOther },
+      };
+      messages.get(sharedA.id)![0]!.content = "z".repeat(23_990);
+      const eventsBefore = (await autoEvents(sharedA.id)).length;
+      await autoImport(sharedA.id);
+      const editedEvents = await autoEvents(sharedA.id);
+      assert.equal(editedEvents.length, eventsBefore + 1);
+      assert.equal(editedEvents.at(-1)?.status, "ok", "an imported piece does not conflict");
+      assert.equal(editedEvents.at(-1)?.counts?.imported, 1, "the edited piece is read again");
+      assert.deepEqual(
+        await sourceDestinations(sharedA.id),
+        [sharedDestination],
+        "it keeps the destination its source note stores",
+      );
+      respond = () => [];
+      prompts.length = 0;
+
       // A reading cut off by the model's output limit is unfinished, and its memories wait in Review. A later pass must
       // not read the same text again: that would replace the waiting draft with a second attempt.
       const cutChat = {
@@ -1631,8 +2506,7 @@ async function main() {
       } finally {
         mock.timers.reset();
       }
-      for (let tries = 0; isLtmAutoImportArmed(autoRoot, cutChat.id) && tries < 500; tries += 1)
-        await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+      await waitForAutoImport(cutChat.id);
       assert.equal(prompts.length, 1, "a later pass does not read the same text while its draft waits");
       assert.deepEqual(
         (await cutPending()).map((draft) => draft.id),
@@ -1804,8 +2678,7 @@ async function main() {
       } finally {
         mock.timers.reset();
       }
-      for (let tries = 0; isLtmAutoImportArmed(autoRoot, failingChat.id) && tries < 500; tries += 1)
-        await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+      await waitForAutoImport(failingChat.id);
       assert.equal(prompts.length, 0, "a run armed before the setting was turned off makes no model call");
       assert.equal((await autoEvents(failingChat.id)).length, failingEvents, "and logs nothing");
 

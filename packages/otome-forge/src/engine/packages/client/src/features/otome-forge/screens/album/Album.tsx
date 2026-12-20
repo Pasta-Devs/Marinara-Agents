@@ -1,17 +1,15 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Album. CGs (newest first: story CGs once seen, Memories' CGs once painted, pair portraits), chat
+// Otome Hearth: the Album. CGs (newest first: story CGs once seen, Memories' CGs once painted, pair portraits), chat
 // stickers (#2044: the protagonist's five and each love interest's unlocked ones, and (#2477) each friend's, cut out),
-// Kitty Cards' kittens (0.36.0: hers and each love interest's once painted and cut out, each to save or repaint), Photo
+// Kitty Cards' kittens (hers and each love interest's once painted and cut out, each to save or repaint), Photo
 // Shoot photos (#2087: newest first, square, each one viewed, saved or deleted), Tarot night's cards (#2151: each one
 // drawn, on its own card face, Cards.tsx), Memories (each one's Character Story or Moment to read, and Snapshots), the
 // Love Timeline, favourite lines, the soundtrack (the moods, then each begun chapter's theme), and the Tells journal.
 // Only what is unlocked is listed; every image saves to the device through the Engine. Everything reads without images
 // or audio: a Memory without art shows a quiet card in their colour, and a Tarot card without its picture our own
 // emblem.
-// 0.36.0: the tabs start from Memories, Dates and CGs, and it opens on Memories.
-// ──────────────────────────────────────────────
+// The tabs start from Memories, Dates and CGs, and it opens on Memories.
 // Route (S/routes/album.ts): GET /runs/:run/album → AlbumView. An unopened Memory is opened here as anywhere else.
-// 0.21.0: a Memory, Moment or Snapshot won from Wish and not looked at yet has a dot, and so does the Memories tab; opening
+// A Memory, Moment or Snapshot won from Wish and not looked at yet has a dot, and so does the Memories tab; opening
 // it (from Memories or the Love Timeline) lets it go (useMarkSeen).
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
@@ -73,7 +71,7 @@ import { Timeline } from "./Timeline";
 
 const POLL_MS = 3_000;
 
-// 0.36.0: Memories, Dates and CGs first; the Album opens on the first.
+// Memories, Dates and CGs first; the Album opens on the first.
 const ALBUM_TABS = [
   "memories",
   // #2303: the dates won from Wish, and Date Night's earlier evenings.
@@ -82,7 +80,7 @@ const ALBUM_TABS = [
   "hangouts",
   "cgs",
   "stickers",
-  // 0.36.0: Kitty Cards' painted kittens, beside the other cut-out art.
+  // Kitty Cards' painted kittens, beside the other cut-out art.
   "kittens",
   "photos",
   "cards",
@@ -145,7 +143,7 @@ interface AlbumProps {
   onOpenStory: (key: string) => void;
   /** #2303: opens a won date to plan, or an earlier evening, in the date screen. */
   onOpenDate: (open: DateOpen) => void;
-  /** The tab it opens on (#2303: the one left for a date); the first, Memories, by default (0.36.0). */
+  /** The tab it opens on (#2303: the one left for a date); the first, Memories, by default. */
   initialTab?: AlbumTab;
   onTabChange?: (tab: AlbumTab) => void;
   /** #2458: a friend's invitation to hang out, accepted in Messages: Hangouts opens its plan with them chosen. */
@@ -193,7 +191,7 @@ export function Album({
   const stickers = useStickerImages(view, album.data?.stickers ?? []);
   // Stubs and servers older than #2151's Album send no cards.
   const cards = useCardImages(view, album.data?.cards ?? []);
-  // Nor (0.36.0) kittens.
+  // Nor kittens.
   const kittens = useKittenImages(view, album.data?.kittens ?? []);
   const [memory, setMemory] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
@@ -332,7 +330,7 @@ export function Album({
         label={t("ui.otomeForge.album.tabsLabel")}
         labelOf={(name) => t(TAB_META[name].labelKey)}
         iconOf={(name) => TAB_META[name].Icon}
-        // A new Memory, Moment or Snapshot (0.21.0), and (#2303) a new date.
+        // A new Memory, Moment or Snapshot, and (#2303) a new date.
         fresh={
           new Set<AlbumTab>([
             ...(data.memories.some((item) => item.new) ? (["memories"] as const) : []),
@@ -659,7 +657,7 @@ function StickerGrid({
   );
 }
 
-/** 0.36.0: the Album's kittens titled "Ines as a kitten" (Kitty Cards' own words), each a viewer image (`kitten:<owner>`). */
+/** The Album's kittens titled "Ines as a kitten" (Kitty Cards' own words), each a viewer image (`kitten:<owner>`). */
 function useKittenImages(view: RunView, kittens: readonly KittenView[]) {
   const { t } = useTranslation();
   const tiles = kittens.flatMap((kitten) => {
@@ -679,7 +677,7 @@ function useKittenImages(view: RunView, kittens: readonly KittenView[]) {
 }
 
 /**
- * 0.36.0: Kitty Cards' kittens, hers then the cast's, cut out as stickers are: each opens the viewer to save it and
+ * Kitty Cards' kittens, hers then the cast's, cut out as stickers are: each opens the viewer to save it and
  * offers Repaint (1 image, through the prompt review when it is on). It stays shown while the new one paints and is cut
  * out, and after a failure, with its Repaint in place, disabled while it paints, so a refetch never takes the focus.
  * One waiting for its first paint is painted from Kitty Cards' Paint our kittens, not here.

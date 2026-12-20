@@ -30,10 +30,14 @@ export interface CallCommandHost {
   log: { debug(message: string, ...args: unknown[]): void; info(message: string, ...args: unknown[]): void };
 }
 
-export function parseRecord(value: unknown): Record<string, unknown> {
+/**
+ * A record, or the record a JSON string holds, also when that string holds JSON text again. The helper kit's
+ * parseRecord reads one level and would read such a twice-encoded value as an empty record.
+ */
+export function parseNestedRecord(value: unknown): Record<string, unknown> {
   if (typeof value === "string") {
     try {
-      return parseRecord(JSON.parse(value));
+      return parseNestedRecord(JSON.parse(value));
     } catch {
       return {};
     }
@@ -49,8 +53,8 @@ export async function ringCharacterCall(args: CallCommandArgs, host: CallCommand
   if (args.command.type !== "call") return false;
   if (args.chatMode !== "conversation") return true;
 
-  const metadata = parseRecord((await args.chats.getById(args.chatId))?.metadata);
-  if (metadata.characterCommands === false || parseRecord(metadata.conversationCommandToggles).call === false) {
+  const metadata = parseNestedRecord((await args.chats.getById(args.chatId))?.metadata);
+  if (metadata.characterCommands === false || parseNestedRecord(metadata.conversationCommandToggles).call === false) {
     host.log.debug("[calls] Ignored [call]: characters cannot call in chat %s", args.chatId);
     return true;
   }
@@ -103,7 +107,7 @@ export async function ringCharacterCall(args: CallCommandArgs, host: CallCommand
   if (session.status === "ringing") {
     args.sendRingingEvent({
       session,
-      reason: parseRecord(session.metadata).reason ?? null,
+      reason: parseNestedRecord(session.metadata).reason ?? null,
       characterId: session.initiatorCharacterId,
     });
     host.log.info("[calls] Character call ringing in chat %s", args.chatId);

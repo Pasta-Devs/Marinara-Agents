@@ -74,7 +74,7 @@ export type SlurpPostPromptInput = {
   /** `settings` carries the page's gender: pronouns, and what the clothing style `auto` means. */
   account: Pick<SlpAccount, "displayName" | "handle" | "bio"> & { settings?: unknown };
   stagePersonality: string;
-  /** The Creator's private content menu. See `slurp-post-guidance.ts`. */
+  /** The Creator's private content menu. See `slp-post-guidance.ts`. */
   contentMenu?: string;
   sourceCharacterContext: string;
   /** Who else the beat puts in this post, beyond their names (`resolveSlurpBeatCastContext`). */
@@ -108,13 +108,13 @@ export type SlurpPostPromptInput = {
   scheduleContext?: string;
   /** The rotating angle for this post. Absent when the player has directed the post themselves. */
   variationInstruction?: string;
-  /** From `slurp-post-stance.ts`: who this Creator is today. Absent when today is unremarkable. */
+  /** From `slp-post-stance.ts`: who this Creator is today. Absent when today is unremarkable. */
   conditionInstruction?: string;
-  /** From `slurp-platform-events.ts`: holidays and site events running today. Absent on a normal day. */
+  /** From `slp-platform-events.ts`: holidays and site events running today. Absent on a normal day. */
   eventInstruction?: string;
   /**
    * What this post is for, given who can read it: the resolved public or locked guidance from
-   * `slurp-post-guidance.ts`. Absent only for a caller that does not know the access yet.
+   * `slp-post-guidance.ts`. Absent only for a caller that does not know the access yet.
    */
   accessInstruction?: string;
   /** A locked post: the model also writes the teaser line non-subscribers read under the lock. */
@@ -270,13 +270,14 @@ export function buildSlurpPostBlocks(input: SlurpPostPromptInput): SlurpPromptBl
       kind: "context" as const,
       optional: true,
       // The closet expands `{{char}}` with the Creator's real name; a Hinted or Secret Creator's is redacted.
-      text: input.allowScenePlan
-        ? (protectCreatorGeneratedIdentity(
-            input.wardrobePrompt?.trim() ?? "",
-            input.disclosureMode,
-            input.publicIdentity,
-          ) ?? "")
-        : "",
+      text:
+        input.allowScenePlan || input.allowImagePrompt
+          ? (protectCreatorGeneratedIdentity(
+              input.wardrobePrompt?.trim() ?? "",
+              input.disclosureMode,
+              input.publicIdentity,
+            ) ?? "")
+          : "",
     },
     {
       id: "output",

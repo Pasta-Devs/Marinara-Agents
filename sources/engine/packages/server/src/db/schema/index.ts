@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Database Schema — Barrel Export
-// ──────────────────────────────────────────────
 export * from "./chats.js";
 export * from "./conversation-calls.js";
 export * from "./chat-presets.js";

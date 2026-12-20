@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Claw Machine. Six drops, taking turns with the love interest you picked: steer the claw (it swings
+// Otome Hearth: the Claw Machine. Six drops, taking turns with the love interest you picked: steer the claw (it swings
 // on its cable), drop it before the timer runs out, and cheer on their turns until they cheat in their own way. Every
 // plush won lines the shelf. A round makes no model call and paints no image: the plushies are drawn (a love
 // interest's own drawn once in the background, #1954), and the lines are the love interest's own pack written ahead,
 // or the catalog's until it exists. Both come with GET /play, never from GET .../lis/:li/lines, which queues a missing
 // pack's write (a model call).
-// ──────────────────────────────────────────────
 // The rules are C/lib/claw-physics.ts (pure, seeded per round). This screen runs them: one requestAnimationFrame loop
 // steps the claw and plays each drop's animation by writing CSS custom properties straight onto the glass, and React
 // renders only what changes between moments (the prizes, the turn, the meter, a line). Reduced motion resolves every
@@ -16,12 +14,12 @@
 //
 // POST /runs/:run/claw/finish {li, round, first, caught, cheered} pays the round once: the round id is made when the
 // round starts, so Try again after a lost answer sends the same round and is never paid twice.
-// His lines are voiced as Home's tap lines are (M2b's audio, with the kit's voice picking), while this screen's Sound is
+// His lines are voiced as Home's tap lines are (the story's audio, with the kit's voice picking), while this screen's Sound is
 // on; during a rupture they are Home's own cold lines, voiced under Home's ref so one clip serves both screens. Their
 // plush is the animal drawn for them (GET /play's `animal`), else their look, cut out once Home has made the cut-out
 // (GET /play's `plush`).
 // ponytail: his reactions show his base look (or initials); the ceiling is one face for every line, and the upgrade
-// path is M2b's painted faces (a win tender, a miss flustered).
+// path is his painted faces (a win tender, a miss flustered).
 // ponytail: this screen's Sound and Vibration toggles last for this screen only (the world's audio settings still apply
 // beneath them); the upgrade path is a saved preference beside Settings → Audio.
 import {
@@ -40,7 +38,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { host } from "marinara:host";
 import {
   ArrowDownToLine,
   ChevronLeft,
@@ -63,7 +60,7 @@ import {
 import { useOtomeApi } from "../../api";
 import { Avatar } from "../../components/Avatar";
 import { PlushArt, PlushShelf, usePlushName, withPlush, type PlushPictures } from "../../components/PlushShelf";
-import { useOtomeAudio } from "../../hooks/use-otome-audio";
+import { canVibrate, useGameFeedback } from "../../hooks/use-game-feedback";
 import { runPath, useReducedMotion } from "../../hooks/use-reader";
 import { patchRun, runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
@@ -107,7 +104,7 @@ import type { ClawLineKind } from "../../shared/home";
 import { useLineVoice } from "../home/NoteCard";
 import { playQueryKey, usePlay, type ActivityScreenProps } from "./DatesHub";
 
-// ── Sound and buzz ──
+// Sound and buzz
 
 type Cue = "latch" | "cloth" | "coin" | "cancel";
 const SFX: Record<Cue, string> = {
@@ -124,100 +121,21 @@ const BUZZ: Record<Cue | "cheer", number | number[]> = {
   cheer: 8,
 };
 
-interface HostAudioPlayer {
-  playSfx(tag: string, assets?: unknown): void;
-  setVolumes?(volumes: { music: number; sfx: number }): void;
-  unlock(): void;
-  dispose(): void;
-}
-interface HostAudio {
-  createPlayer(): HostAudioPlayer;
-  getAssetManifest?: () => Promise<{ assets?: unknown }>;
-}
-
-/** The Engine's audio service, when this Engine has it (Capability API 1.381). */
-function hostAudio(): HostAudio | null {
-  const services = (host as { services?: { audio?: Partial<HostAudio> } }).services;
-  const audio = services?.audio;
-  return audio && typeof audio.createPlayer === "function" ? (audio as HostAudio) : null;
-}
-
 interface Feedback {
   cue: (cue: Cue) => void;
   buzz: (kind: Cue | "cheer") => void;
 }
 
-/**
- * This screen's own player (disposed with it), the asset manifest it plays from, and the optional buzz. A cue plays at
- * the world's sound-effect volume and never while Settings → Audio mutes everything (read as it plays, so a change
- * there applies at once); the Engine's new player would otherwise play at its own default.
- */
+/** The machine's cues by name, through the shared game feedback (hooks/use-game-feedback.ts). */
 function useFeedback(sound: boolean, vibrate: boolean): Feedback {
-  const audio = useOtomeAudio();
-  const audioRef = useRef(audio);
-  audioRef.current = audio;
-  const player = useRef<HostAudioPlayer | null>(null);
-  const assets = useRef<unknown>(null);
-  useEffect(() => {
-    const audio = hostAudio();
-    if (!audio) return;
-    let live = true;
-    try {
-      player.current = audio.createPlayer();
-    } catch {
-      player.current = null;
-    }
-    void audio
-      .getAssetManifest?.()
-      .then((manifest) => {
-        if (live) assets.current = manifest?.assets ?? null;
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-      player.current?.dispose();
-      player.current = null;
-    };
-  }, []);
-  const soundRef = useRef(sound);
-  const vibrateRef = useRef(vibrate);
-  soundRef.current = sound;
-  vibrateRef.current = vibrate;
+  const feedback = useGameFeedback(sound, vibrate);
   return useMemo(
-    () => ({
-      cue: (cue) => {
-        const settings = audioRef.current?.audioSettings;
-        if (!soundRef.current || settings?.muted || (settings && settings.sfxVolume <= 0)) return;
-        try {
-          if (settings) player.current?.setVolumes?.({ music: 0, sfx: settings.sfxVolume });
-          player.current?.unlock();
-          player.current?.playSfx(SFX[cue], assets.current);
-        } catch {
-          // Sound is optional.
-        }
-      },
-      buzz: (kind) => {
-        if (!vibrateRef.current) return;
-        try {
-          navigator.vibrate?.(BUZZ[kind]);
-        } catch {
-          // So is the buzz.
-        }
-      },
-    }),
-    [],
+    () => ({ cue: (cue) => feedback.play(SFX[cue]), buzz: (kind) => feedback.buzz(BUZZ[kind]) }),
+    [feedback],
   );
 }
 
-const canVibrate = () => {
-  try {
-    return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
-  } catch {
-    return false;
-  }
-};
-
-// ── His lines ──
+// His lines
 
 // The catalog's lines until his own pack exists, as many as a pack holds (SH/home.ts LINE_COUNTS.claw). Written for
 // anyone: no pronouns, no question that waits for an answer. Literal keys, so the locale validator sees them.
@@ -260,7 +178,7 @@ const FAIL_KEYS: Record<NonNullable<DropOutcome["fail"]>, string> = {
   rim: "ui.otomeForge.claw.announceRim",
 };
 
-/** A pool's lines that say something. Kitty Cards (0.35.0) picks its lines the same way. */
+/** A pool's lines that say something. Kitty Cards picks its lines the same way. */
 export const usable = (pool: readonly string[] | undefined) => (pool ?? []).filter((line) => line.trim());
 
 /** His cold lines during a rupture (Home's), else the catalog's; Kitty Cards says one of them instead of its lines. */
@@ -287,7 +205,7 @@ function linePool(
   return keys.map((key) => t(key));
 }
 
-// ── A drop's animation ──
+// A drop's animation
 
 /** The glass is this wide for its height, so a sway in glass widths can be drawn as the cable's angle. */
 const GLASS_ASPECT = 0.95;
@@ -408,7 +326,7 @@ export function dropPose(anim: Pick<DropAnim, "from" | "outcome">, t: number): P
   return { x, cable, open, prize, cues, end };
 }
 
-// ── The cabinet (drawn; live in the game, still on the intro) ──
+// The cabinet (drawn; live in the game, still on the intro)
 
 interface CabinetProps {
   title: string;
@@ -531,7 +449,7 @@ function Cabinet({
   );
 }
 
-// ── The round ──
+// The round
 
 type Stage = "banner" | "aim" | "partner" | "drop" | "over";
 
@@ -1053,7 +971,7 @@ function ClawGame({
     actionRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // ── Controls ──
+  // Controls
 
   const { round, stage } = ui;
   const player = currentPlayer(round);
@@ -1473,7 +1391,7 @@ function ClawGame({
   );
 }
 
-// ── The screen ──
+// The screen
 
 type Phase =
   | { kind: "intro" }
@@ -1483,7 +1401,7 @@ type Phase =
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 /** `<prefix>-<time base36>-<6 [a-z0-9]>`: a Claw round's "c" (SH/claw.ts CLAW_ROUND_ID), a Kitty Cards game's "k". */
-export function newRoundId(prefix: "c" | "k" = "c"): string {
+export function newRoundId(prefix: "c" | "k" | "p" = "c"): string {
   const bytes = new Uint8Array(6);
   try {
     crypto.getRandomValues(bytes);

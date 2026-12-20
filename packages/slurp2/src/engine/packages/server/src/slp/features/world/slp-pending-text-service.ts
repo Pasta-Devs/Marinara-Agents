@@ -1,9 +1,10 @@
+import { slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hours.js";
 /**
  * Tier 2: rewriting what the world wrote from a template.
  *
- * The maintainer's rule is that unattended work never calls the model. So a commission brief, a
+ * The rule is that unattended work never calls the model. So a commission brief, a
  * question, or an opening message created by a background tick comes from the combinatorial bank
- * in `slurp-world-copy.ts`, deliberately vague — a template that fakes specificity about a post it
+ * in `slp-world-copy.ts`, deliberately vague — a template that fakes specificity about a post it
  * never read is worse than one that does not try.
  *
  * That vagueness is the cost of the rule, and this is where the cost is paid back. When the player
@@ -55,7 +56,6 @@ import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
 import { slurpPausedNow } from "../../data/settings/slp-pause-storage.js";
 
-import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 export type SlurpPendingKind = "commission" | "question" | "opener" | "delivery" | "desk";
 
 /** Rewritten per drain. Small: a long absence must not stall the first read behind a queue. */
@@ -193,7 +193,7 @@ function buildMessages(input: {
   ];
 }
 
-/** The line was answered as it stands (an AI fan's opener, task E), so a later rewrite must not change it. */
+/** The line was answered as it stands (an AI fan's opener), so a later rewrite must not change it. */
 export async function dropSlurpPendingText(db: DB, subjectId: string): Promise<void> {
   await db
     .delete(slurpPendingText)
@@ -366,11 +366,13 @@ export async function drainSlurpPendingText(
         .update(slurpPendingText)
         .set({ status: "running", attempts: String(attempts), claimedAt: new Date().toISOString() })
         .where(eq(slurpPendingText.id, id));
-      if (!(await claimSlurpModelBudget(db, settings.modelBudget, jobKind, undefined, paced ? undefined : false))) {
-        await db
+      const releaseClaim = () =>
+        db
           .update(slurpPendingText)
           .set({ status: "pending", attempts: String(attempts - 1), claimedAt: null })
           .where(eq(slurpPendingText.id, id));
+      if (!(await claimSlurpModelBudget(db, settings.modelBudget, jobKind, undefined, paced ? undefined : false))) {
+        await releaseClaim();
         break;
       }
       try {
@@ -451,6 +453,10 @@ export async function drainSlurpPendingText(
         }
         await db.delete(slurpPendingText).where(eq(slurpPendingText.id, id));
       } catch (error) {
+        if (slpIsGenerationHoursClosed(error)) {
+          await releaseClaim();
+          break;
+        }
         logger.warn(error, "[slurp-pending] Could not rewrite %s", id);
         await db
           .update(slurpPendingText)

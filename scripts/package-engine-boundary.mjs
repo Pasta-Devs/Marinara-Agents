@@ -1,8 +1,12 @@
 import { existsSync, realpathSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { dirname, extname, relative, resolve, sep } from "node:path";
+import { PUBLIC_HOST_CLIENT_PATHS } from "./client-host-gates.mjs";
 
 const sourceExtensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
+// The feature build copies the host client overlay and then the package's tree into one build root, so a package file
+// reaches an overlay adapter by a relative path into its own tree.
+const publicHostClientPaths = new Set(PUBLIC_HOST_CLIENT_PATHS.map((path) => `packages/client/src/${path}`));
 
 function isWithin(root, path) {
   const pathFromRoot = relative(root, path);
@@ -27,29 +31,39 @@ async function listSourceFiles(root) {
   return files;
 }
 
-function packageOwnedTargetExists(importer, specifier, sourceRoot) {
-  const unresolved = resolve(dirname(importer), specifier);
-  if (!isWithin(sourceRoot, unresolved)) return false;
-
-  const candidates = new Set([unresolved]);
-  const extension = extname(unresolved);
+/** The files a relative import may resolve to: the path itself, its other source extensions, or its index file. */
+function importCandidates(target) {
+  const candidates = new Set([target]);
+  const extension = extname(target);
   if (extension) {
-    const withoutExtension = unresolved.slice(0, -extension.length);
+    const withoutExtension = target.slice(0, -extension.length);
     for (const candidateExtension of sourceExtensions) candidates.add(`${withoutExtension}${candidateExtension}`);
   } else {
     for (const candidateExtension of sourceExtensions) {
-      candidates.add(`${unresolved}${candidateExtension}`);
-      candidates.add(resolve(unresolved, `index${candidateExtension}`));
+      candidates.add(`${target}${candidateExtension}`);
+      candidates.add(resolve(target, `index${candidateExtension}`));
     }
   }
-  return [...candidates].some((candidate) => {
+  return [...candidates];
+}
+
+function packageOwnedTargetExists(candidates, sourceRoot) {
+  return candidates.some((candidate) => {
     if (!existsSync(candidate)) return false;
     try {
-      return isWithin(realpathSync(sourceRoot), realpathSync(candidate));
+      return isWithin(sourceRoot, realpathSync(candidate));
     } catch {
       return false;
     }
   });
+}
+
+/** A public host client adapter the build takes from the overlay. A package file at that path is not one. */
+function publicHostClientTarget(candidates, sourceRoot) {
+  return (
+    !candidates.some((candidate) => existsSync(candidate)) &&
+    candidates.some((candidate) => publicHostClientPaths.has(relative(sourceRoot, candidate).split(sep).join("/")))
+  );
 }
 
 function importSpecifiers(source) {
@@ -64,13 +78,17 @@ function importSpecifiers(source) {
   return [...specifiers];
 }
 
-export async function findPackagePrivateEngineImports(sourceRoot) {
+export async function findPackagePrivateEngineImports(packageSourceRoot) {
+  // Source files are listed by their real paths, so the root is compared by its real path too.
+  const sourceRoot = realpathSync(packageSourceRoot);
   const imports = [];
   for (const file of await listSourceFiles(sourceRoot)) {
     const source = await readFile(file, "utf8");
     for (const specifier of importSpecifiers(source)) {
       if (!specifier.startsWith(".")) continue;
-      if (packageOwnedTargetExists(file, specifier, sourceRoot)) continue;
+      const target = resolve(dirname(file), specifier);
+      const candidates = isWithin(sourceRoot, target) ? importCandidates(target) : [];
+      if (packageOwnedTargetExists(candidates, sourceRoot) || publicHostClientTarget(candidates, sourceRoot)) continue;
       imports.push({
         source: relative(sourceRoot, file).split(sep).join("/"),
         specifier,
@@ -101,12 +119,22 @@ export async function readPackageEngineBoundary({ boundaryPath, displayName, cap
   return boundary;
 }
 
-export async function assertPackagePrivateImportBoundary({ sourceRoot, boundaryPath, displayName, capabilityApi }) {
+/** With `requireEmptyInventory`, the boundary file may not record a private import even when the source still has it. */
+export async function assertPackagePrivateImportBoundary({
+  sourceRoot,
+  boundaryPath,
+  displayName,
+  capabilityApi,
+  requireEmptyInventory = false,
+}) {
   const [boundary, actual] = await Promise.all([
     readPackageEngineBoundary({ boundaryPath, displayName, capabilityApi }),
     findPackagePrivateEngineImports(sourceRoot),
   ]);
   const expected = boundary.privateEngineImports;
+  if (requireEmptyInventory && expected.length > 0) {
+    throw new Error(`${displayName} must not record private Engine imports after package isolation`);
+  }
   const key = (entry) => `${entry.source}\0${entry.specifier}`;
   const actualKeys = new Set(actual.map(key));
   const expectedKeys = new Set(expected.map(key));

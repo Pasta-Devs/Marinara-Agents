@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -51,6 +52,28 @@ export function lockedActionProps(locked: boolean, reasonId?: string) {
   return locked ? ({ "aria-disabled": true, ...(reasonId ? { "aria-describedby": reasonId } : {}) } as const) : {};
 }
 
+/**
+ * How many tabs fit on one line of a place-kind tab row: all four once the row is `wideRem` wide, one at `narrowRem` or
+ * narrower, else two. The Engine's Tabs take a fixed column count, so this reads the row's width as the container
+ * query it replaced did.
+ */
+export function useTabColumns(row: HTMLElement | null, wideRem: number, narrowRem = 0) {
+  const [columns, setColumns] = useState(2);
+  useLayoutEffect(() => {
+    if (!row) return;
+    const measure = () => {
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const width = row.getBoundingClientRect().width / rem;
+      setColumns(width >= wideRem ? 4 : width > narrowRem ? 2 : 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [row, wideRem, narrowRem]);
+  return columns;
+}
+
 export const Button = forwardRef<
   HTMLButtonElement,
   ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -73,7 +96,8 @@ export const Button = forwardRef<
         type="button"
         data-ltm-control="button"
         className={`mari-chrome-control mari-chrome-control--small ${icon ? "mari-chrome-control--icon" : ""} ${props["aria-disabled"] ? "opacity-50" : ""} ${className}`}
-        style={style}
+        // The Engine's chrome control sets no size, so without this a chip takes its parent's body text size.
+        style={{ fontSize: "0.75rem", ...style }}
         {...props}
       >
         {children}
@@ -136,7 +160,8 @@ const chipToneClass: Record<ChipTone, string> = {
   neutral: "border border-[var(--border)] bg-[var(--secondary)]",
   // A place or other secondary fact: outlined, no fill.
   muted: "border border-[var(--border)] text-[var(--muted-foreground)]",
-  success: "border border-[var(--border)] bg-[var(--marinara-editor-accent)]/15",
+  // The accent tint is an inline style in Chip: the Engine stopped serving that fill class after 2.5.3.
+  success: "border border-[var(--border)]",
   warning: "border border-[var(--marinara-editor-border-strong)]",
   // Like danger but the text stays at full strength (a missing or invalid source).
   critical: "border border-[var(--destructive)]",
@@ -147,9 +172,20 @@ const chipToneClass: Record<ChipTone, string> = {
 export function Chip({
   tone = "neutral",
   className = "",
+  style,
   ...props
 }: HTMLAttributes<HTMLSpanElement> & { tone?: ChipTone }) {
-  return <span className={`rounded px-1.5 py-0.5 ${chipToneClass[tone]} ${className}`} {...props} />;
+  return (
+    <span
+      className={`rounded px-1.5 py-0.5 ${chipToneClass[tone]} ${className}`}
+      style={
+        tone === "success"
+          ? { background: "color-mix(in oklab, var(--marinara-editor-accent) 15%, transparent)", ...style }
+          : style
+      }
+      {...props}
+    />
+  );
 }
 
 /** "Global default" (with the value when there is one) beside a setting that follows the default for all chats. */
@@ -170,22 +206,34 @@ const REMOVABLE_FOCUSABLE =
   'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, a[href], [tabindex]:not([tabindex="-1"])';
 
 // Removing a chip unmounts its focused button, so focus moves to the chip now in its place, else
-// the previous chip, else the first control after the chip list.
+// the previous chip, else the first control after the chip list. That control is looked up after the re-render, so
+// a picker that takes the last chip's place gets focus, not the control that followed the list before. When onRemove
+// focuses a control itself (Clear linked memory focuses the link search), focus stays there.
 function removeAndKeepFocus(event: MouseEvent<HTMLButtonElement>, onRemove: () => void) {
   const button = event.currentTarget;
   const list = button.closest("[data-ltm-pill]")?.parentElement;
   if (!list) return onRemove();
   const index = [...list.querySelectorAll("[data-ltm-pill-remove]")].indexOf(button);
-  const after = [...document.querySelectorAll<HTMLElement>(REMOVABLE_FOCUSABLE)].find(
-    (element) =>
-      !list.contains(element) &&
-      Boolean(list.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-      element.getClientRects().length > 0,
-  );
+  // A live range keeps the place just after the list, even when the list unmounts with its last chip.
+  const afterList = document.createRange();
+  afterList.setStartAfter(list);
+  const focusedBefore = document.activeElement;
   onRemove();
   requestAnimationFrame(() => {
+    const focused = document.activeElement;
+    if (
+      focused !== focusedBefore &&
+      focused !== document.body &&
+      focused instanceof HTMLElement &&
+      focused.getClientRects().length > 0
+    )
+      return;
     const remaining = list.isConnected ? [...list.querySelectorAll<HTMLElement>("[data-ltm-pill-remove]")] : [];
-    const target = remaining[Math.min(index, remaining.length - 1)] ?? (after?.isConnected ? after : null);
+    const target =
+      remaining[Math.min(index, remaining.length - 1)] ??
+      [...document.querySelectorAll<HTMLElement>(REMOVABLE_FOCUSABLE)].find(
+        (element) => afterList.comparePoint(element, 0) === 1 && element.getClientRects().length > 0,
+      );
     target?.focus({ preventScroll: true });
   });
 }
@@ -218,7 +266,9 @@ export function RemovableChip({
     <span
       {...props}
       data-ltm-pill
-      className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-xs text-[var(--foreground)]"
+      className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-xs text-[var(--foreground)]"
+      // The chip keeps the room its remove button reaches into, so stacked chips' 44px targets never overlap.
+      style={{ marginBlock: "0.375rem", ...props.style }}
     >
       <span className="truncate">{children}</span>
       <button
@@ -231,6 +281,8 @@ export function RemovableChip({
         aria-label={removeLabel}
         title={removeLabel}
         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded leading-none hover:bg-[var(--accent)]${disabled ? " opacity-50" : ""}`}
+        // The 44px target reaches past the chip's edges instead of making the chip 44px tall.
+        style={{ marginBlock: "-0.375rem" }}
       >
         <X aria-hidden="true" size="0.75rem" />
       </button>
@@ -729,7 +781,7 @@ export const FOCUSABLE =
 /**
  * The one modal every confirmation and unsaved-changes prompt sits in. It exists only while it is open, so
  * nothing invisible can swallow a click; Esc calls `onCancel`, Tab stays inside, and closing returns focus
- * to the control that was focused when it opened (W7).
+ * to the control that was focused when it opened.
  */
 const PANEL_TINT = "color-mix(in srgb, var(--marinara-editor-surface-bg) 74%, var(--background) 26%)";
 const OPAQUE_PANEL = {

@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Otome Forge: her grievance with him (#2156): "I'm upset with him" in Routes, and his invitation to clear the air
-// ──────────────────────────────────────────────
+// Otome Hearth: her grievance with him (#2156): "I'm upset with him" in Routes, and his invitation to clear the air
 // - POST /runs/:run/routes/:li/upset {upset} (S/routes/arcs.ts): a flag on his state (LiState.upset), which the player
 //   sets or takes back at any time, in one revision-checked write. Telling him queues one message from him (P17 with
 //   reason "upset", S/phone/chat.ts writeFirstMessage) on the Messages connection, as the player's own request
 //   (foreground admission), inside the thread's lock so his thread shows him typing. A thread that is busy, is being
-//   remembered (0.47.1, S/phone/chat.ts writeFirstIn) or ends on her message waiting for his reply drops it with a log
+//   remembered (S/phone/chat.ts writeFirstIn) or ends on her message waiting for his reply drops it with a log
 //   line: his next reply knows anyway (S/prompts.ts upsetLine). Taking it back calls no model, and lets an invitation
 //   still waiting lapse.
 // - His invitation (S/phone/chat.ts inviteOffered) waits on his message: POST /runs/:run/phone/:li/invite {message,
@@ -27,7 +25,7 @@ import { clearAirOfKey, heldAgainst } from "../../../../../client/src/features/o
 import { friendAirOfKey, friendHeld } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import type { RunState } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { resolveConnectionId } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { OtomeForgeError, conflict, notFound, locked } from "../http.js";
 import { chapterId, runDocTarget, stateId, unitId } from "../ids.js";
 import { clearAirStoryChapter } from "../items/character-story.js";
 import { normalizeState } from "../schemas/state.js";
@@ -36,15 +34,7 @@ import { friendAirChapter } from "../story/friends.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import type { OtomeStore } from "../store.js";
-import {
-  chatTarget,
-  conflict,
-  inThreadLock,
-  loadThreadRun,
-  normalizeThread,
-  readThread,
-  writeFirstMessage,
-} from "./chat.js";
+import { chatTarget, inThreadLock, loadThreadRun, normalizeThread, readThread, writeFirstMessage } from "./chat.js";
 import type { DailyDeps } from "./daily.js";
 
 /** What POST .../routes/:li/upset did: whether she is upset with him now, and whether his answer is being written. */
@@ -52,8 +42,6 @@ export interface UpsetResult {
   upset: boolean;
   writing: boolean;
 }
-
-const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 
 /**
  * His thread with every invitation to clear the air still waiting set to `status` (`only`: that message's alone, of
@@ -268,8 +256,7 @@ export async function answerInvite(
         const friend = current.friends[li];
         if (friendly) {
           if (!friend) throw notFound("friend");
-          if (friendHeld(friend))
-            throw new OtomeForgeError(409, "They need space first: make it right on Story.", "locked");
+          if (friendHeld(friend)) throw locked("They need space first: make it right on Story.");
           lapsed = !friend.upset && !(friend.asked && Date.parse(friend.asked) >= Date.parse(invited.at));
           if (friend.upset && Date.parse(friend.upset.since) > Date.parse(invited.at)) lapsed = true;
           if (lapsed || !friend.upset) return current;
@@ -281,7 +268,7 @@ export async function answerInvite(
         const his = current.lis[li];
         if (!his) throw notFound("love interest");
         if (heldAgainst(his)) {
-          throw new OtomeForgeError(409, "They need space first: make it right in Routes.", "locked");
+          throw locked("They need space first: make it right in Routes.");
         }
         // An Accept sent again after its thread write failed: the scene already waits.
         lapsed = !his.upset && !(his.asked && Date.parse(his.asked) >= Date.parse(invited.at));

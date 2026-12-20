@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: a love interest's pre-written Home lines (plan M3 "Line packs", P15)
-// ──────────────────────────────────────────────
+// Otome Hearth: a love interest's pre-written Home lines (P15)
 // `unit.lines` holds one pack per stage (taps by zone and time of day, annoyed and cold lines) and one fixed pack
 // written with his first stage pack (rough-day comfort and the Claw Machine's lines). Taps never wait: the client
 // reads the pack once and plays lines from it, and until his own pack exists it plays the catalog's fallback lines.
@@ -24,10 +22,13 @@
 // The fixed pack carries the same stamp: its claw lines follow the rule (comfort keeps the care rule's warmth in any
 // world, so it always serves), and a fixed pack Home may not serve is written again in the call that rewrites the stage.
 //
-// Kitty Cards (0.35.0): a new fixed pack holds his kitty lines too. A fixed pack written before them is kept, and a
-// small job of its own (ensureKittyLines, queued by GET /play) writes only the kitty lines into it, under the content
-// its stamp stands for, so the pack's one stamp stays true of every line in it. It never touches comfort or claw.
+// Kitty Cards, Pinball and Cook together (#2722): a new fixed pack holds his lines for each game too.
+// A fixed pack written before a game's lines is kept, and a small job of its own (ensureGameLines, queued by GET /play
+// for Kitty Cards and Pinball, and by GET /hearth for Cook together, for its guests) writes only that game's lines into
+// it, under the content its stamp stands for, so the pack's one stamp stays true of every line in it. It never touches
+// comfort, claw or the other games' lines.
 import { createHash } from "node:crypto";
+import { isRecord } from "@helper-kit/readers";
 import type {
   ArcStageKey,
   FixedLines,
@@ -49,22 +50,21 @@ import {
 import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId, type GenerationDeps } from "../generation.js";
 import { runDocTarget, unitId } from "../ids.js";
-import { isRecord } from "../schemas/common.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import type { OtomeStore } from "../store.js";
 import { linePackMessages } from "../prompts.js";
 import {
-  KittyLinesReplySchema,
+  GameLinesReplySchema,
   LinePackReplySchema,
   QUESTION_MARK,
-  mentionsAbsence,
+  type GameLinesReply,
   type LinePackReply,
 } from "./replies.js";
 
 /**
- * What the reply itself needs: up to about ninety-five lines of fourteen words (an NSFW first pack), and the faces.
- * The kitty-only job asks the same: generation.ts raises any need to its OUTPUT_FLOOR anyway.
+ * What the reply itself needs: up to about a hundred and thirty lines of fourteen words (an NSFW first pack), and the
+ * faces. A one-game job asks the same: generation.ts raises any need to its OUTPUT_FLOOR anyway.
  */
 export const LINE_PACK_MAX_TOKENS = 4500;
 /** How long a love interest whose pack failed is left alone before another attempt. */
@@ -91,16 +91,16 @@ function pick(raw: readonly string[], count: number, label: string, { rhetorical
   for (const value of raw) {
     const text = cleanLine(value);
     const words = wordCount(text);
-    if (!text || words === 0 || words > LINE_WORDS_MAX || mentionsAbsence(text)) continue;
+    if (!text || words === 0 || words > LINE_WORDS_MAX) continue;
     if (!rhetorical && QUESTION_MARK.test(text)) continue;
     if (!kept.some((other) => other.toLocaleLowerCase() === text.toLocaleLowerCase())) kept.push(text);
   }
   return kept.length >= count
     ? kept.slice(0, count)
-    : `${label} needs ${count} distinct lines of ${LINE_WORDS_MAX} words or fewer that never mention the protagonist being away${rhetorical ? "" : " and never ask a question"} (got ${kept.length})`;
+    : `${label} needs ${count} distinct lines of ${LINE_WORDS_MAX} words or fewer${rhetorical ? "" : " that never ask a question"} (got ${kept.length})`;
 }
 
-/** Each kind's lines, `counts[kind]` of them (claw and kitty lines), or the first kind's problem. */
+/** Each kind's lines, `counts[kind]` of them (claw, kitty, pinball and cook lines), or the first kind's problem. */
 function pickKinds<K extends string>(
   raw: { readonly [P in K]?: readonly string[] } | null | undefined,
   counts: { readonly [P in K]: number },
@@ -174,7 +174,11 @@ export function normalizeLinePack(
   if (typeof claw === "string") return claw;
   const kitty = pickKinds(reply.kitty, LINE_COUNTS.kitty, "kitty");
   if (typeof kitty === "string") return kitty;
-  return { stage: pack, fixed: { comfort, claw, kitty, at, contract } };
+  const pinball = pickKinds(reply.pinball, LINE_COUNTS.pinball, "pinball");
+  if (typeof pinball === "string") return pinball;
+  const cook = pickKinds(reply.cook, LINE_COUNTS.cook, "cook");
+  if (typeof cook === "string") return cook;
+  return { stage: pack, fixed: { comfort, claw, kitty, pinball, cook, at, contract } };
 }
 
 /** An SFW stamp (or none, from before 0.14.0) serves in any world; an NSFW one only under its own settings (#2152). */
@@ -248,7 +252,9 @@ export interface LineDeps extends GenerationDeps {
 const failed = new Map<string, number>();
 /** Jobs a debug-mode request asked for again while they waited: they log their prompt when they run. */
 const debugWanted = new Set<string>();
-const jobKey = (runId: string, li: LiId, job: "lines" | "kitty") => `${unitId(runId, li)}#${job}`;
+/** The games whose lines a fixed pack written before them gains on its own (ensureGameLines). */
+export type GameLines = "kitty" | "pinball" | "cook";
+const jobKey = (runId: string, li: LiId, job: "lines" | GameLines) => `${unitId(runId, li)}#${job}`;
 
 /**
  * Queues one job on the background lane; true when it was queued now. Skipped within LINE_RETRY_MS of its failure; a
@@ -358,23 +364,32 @@ export async function writeLinePacks(
   });
 }
 
-// ── Kitty Cards' lines for a fixed pack written before them (0.35.0) ──
+// One game's lines for a fixed pack written before them (Kitty Cards, Pinball, Cook together #2722)
 
-/** True while his fixed pack may be served under these settings but holds no kitty lines (written before 0.35.0). */
-function needsKittyLines(unit: Pick<Unit, "lines">, content: ContentSettings): boolean {
+/** True while his fixed pack may be served under these settings but holds no lines for `game` (written before them). */
+function needsGameLines(unit: Pick<Unit, "lines">, content: ContentSettings, game: GameLines): boolean {
   const fixed = servableFixed(unit, content);
-  return !!fixed && !fixed.kitty;
+  return !!fixed && !fixed[game];
 }
 
+/** `game`'s lines from a reply, by their counts, or the first kind's problem. */
+const pickGame = (reply: GameLinesReply, game: GameLines) =>
+  game === "kitty"
+    ? pickKinds(reply.kitty, LINE_COUNTS.kitty, "kitty")
+    : game === "pinball"
+      ? pickKinds(reply.pinball, LINE_COUNTS.pinball, "pinball")
+      : pickKinds(reply.cook, LINE_COUNTS.cook, "cook");
+
 /**
- * Queues, as ensureLinePacks does and with the same cool-down, the write of each listed love interest's kitty lines
- * where his fixed pack lacks them; returns the ones queued. A love interest with no fixed pack Home may serve is left
- * to his line-pack job, which writes the kitty lines with the rest.
+ * Queues, as ensureLinePacks does and with the same cool-down, the write of each listed love interest's lines for
+ * `game` where his fixed pack lacks them; returns the ones queued. A love interest with no fixed pack Home may serve is
+ * left to his line-pack job, which writes every game's lines with the rest.
  */
-export async function ensureKittyLines(
+export async function ensureGameLines(
   deps: LineDeps,
   runId: string,
   lis: readonly LiId[],
+  game: GameLines,
   { debugMode }: { debugMode: boolean },
 ): Promise<LiId[]> {
   const { background } = deps;
@@ -384,60 +399,61 @@ export async function ensureKittyLines(
   if (!run || !connectionId) return [];
   return lis.filter((li) => {
     const unit = run.units.find((entry) => entry.id === li);
-    if (!unit?.bible || !run.state.lis[li] || !needsKittyLines(unit, run.world.content)) return false;
-    return queueJob(background, jobKey(runId, li, "kitty"), connectionId, debugMode, (debug) =>
-      writeKittyLines(deps, runId, li, { connectionId, debugMode: debug }),
+    if (!unit?.bible || !run.state.lis[li] || !needsGameLines(unit, run.world.content, game)) return false;
+    return queueJob(background, jobKey(runId, li, game), connectionId, debugMode, (debug) =>
+      writeGameLines(deps, runId, li, game, { connectionId, debugMode: debug }),
     );
   });
 }
 
 /**
- * The job: reads the run again and writes his kitty lines in one call, under the content his fixed pack's stamp
- * stands for (an SFW pack's are SFW in any world, #2152), then adds them to it, leaving comfort and claw as they are.
- * Does nothing when the run, the love interest or his bible is gone, or the pack has kitty lines or may not be served.
+ * The job: reads the run again and writes his lines for `game` in one call, under the content his fixed pack's stamp
+ * stands for (an SFW pack's are SFW in any world, #2152), then adds them to it, leaving the rest as it is. Does nothing
+ * when the run, the love interest or his bible is gone, or the pack has that game's lines or may not be served.
  */
-export async function writeKittyLines(
+export async function writeGameLines(
   deps: LineDeps,
   runId: string,
   li: LiId,
+  game: GameLines,
   { connectionId, debugMode }: { connectionId: string; debugMode: boolean },
 ): Promise<void> {
   const run = await readRun(deps.store, runId);
   const unit = run?.units.find((entry) => entry.id === li);
   const liState = run?.state.lis[li];
   const fixed = unit && run ? servableFixed(unit, run.world.content) : null;
-  if (!run || !unit?.bible || !liState || !fixed || fixed.kitty) return;
+  if (!run || !unit?.bible || !liState || !fixed || fixed[game]) return;
   // A pack that may be served is stamped "home" or for the world's own settings: "home" writes under the SFW contract.
   const content =
     (fixed.contract ?? "home") === "home" ? { ...run.world.content, heat: "sfw" as const } : run.world.content;
   const { value } = await generateJson(deps, {
     runId,
     job: "structured",
-    label: "kitty-lines",
+    label: `${game}-lines`,
     messages: linePackMessages({
       world: { ...run.world, content },
       player: run.player,
       unit,
       stage: liState.stage,
       withFixed: false,
-      kittyOnly: true,
+      only: game,
     }),
-    schema: KittyLinesReplySchema,
+    schema: GameLinesReplySchema,
     normalize: (reply) => {
-      const kitty = pickKinds(reply.kitty, LINE_COUNTS.kitty, "kitty");
-      return typeof kitty === "string" ? kitty : reply;
+      const lines = pickGame(reply, game);
+      return typeof lines === "string" ? lines : reply;
     },
     maxTokens: LINE_PACK_MAX_TOKENS,
     debugMode,
     lane: "background",
     connectionId,
   });
-  const kitty = pickKinds(value.kitty, LINE_COUNTS.kitty, "kitty");
-  if (typeof kitty === "string") return;
+  const lines = pickGame(value, game);
+  if (typeof lines === "string") return;
   await deps.store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
     const now = current.lines?.fixed;
-    // A pack that has kitty lines by now (a new P15 pack holds them) keeps its own.
-    if (!current.lines || !now || now.kitty) return current;
-    return { ...current, lines: { ...current.lines, fixed: { ...now, kitty } } };
+    // A pack that has this game's lines by now (a new P15 pack holds them) keeps its own.
+    if (!current.lines || !now || now[game]) return current;
+    return { ...current, lines: { ...current.lines, fixed: { ...now, [game]: lines } } };
   });
 }

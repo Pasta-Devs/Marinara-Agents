@@ -57,7 +57,7 @@ type SlurpModelBudgetUsage = SlurpModelBudgetLedger & {
   rewritingAll?: boolean;
 };
 
-/** Today's usage and the active Creator count that sizes every limit the player did not set (task F). */
+/** Today's usage and the active Creator count that sizes every limit the player did not set. */
 export function useSlurpModelBudgetUsage() {
   return useQuery({
     queryKey: ["slurp", "model-budget", "usage"],
@@ -160,7 +160,12 @@ export function SlurpAudienceConfigSettings({
     if (!file) return;
     try {
       const raw = JSON.parse(await file.text()) as Record<string, unknown>;
-      if (raw.version !== 1) throw new Error("Unsupported audience configuration version.");
+      if (raw.version !== 1)
+        throw new Error(
+          t("ui.slurp.settings.audienceConfig.unsupportedVersion", {
+            defaultValue: "Unsupported audience configuration version.",
+          }),
+        );
       const parsed = {
         simulationTuning: slurpSimulationTuningSchema.parse(raw.tuning),
         fanTypes: slurpFanTypesSchema.parse(raw.fanTypes),
@@ -173,7 +178,11 @@ export function SlurpAudienceConfigSettings({
           : t("ui.slurp.settings.audienceConfig.importError", { defaultValue: "Could not import that configuration." }),
       );
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Could not import that configuration.");
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : t("ui.slurp.settings.audienceConfig.importError", { defaultValue: "Could not import that configuration." }),
+      );
     } finally {
       if (uploadRef.current) uploadRef.current.value = "";
     }
@@ -261,7 +270,7 @@ export function SlurpAudienceConfigSettings({
         )}
       </section>
 
-      {/* 0.3.6: one switch, one slider, one toggle per area. What the player asks for never counts. */}
+      {/* One switch, one slider, one toggle per area. What the player asks for never counts. */}
       <SettingsGroup title={t("ui.slurp.settings.aiBudget.worldTitle", { defaultValue: "World AI" })}>
         <Field
           label={t("ui.slurp.settings.aiBudget.mode", { defaultValue: "When models may run" })}

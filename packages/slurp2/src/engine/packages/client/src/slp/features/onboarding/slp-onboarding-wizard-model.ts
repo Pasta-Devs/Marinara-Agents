@@ -85,7 +85,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
   const [outcomes, setOutcomes] = useState<SlpCreatorRefreshNowOutcome[]>([]);
   const [completion, setCompletion] = useState<CompletionKind | null>(null);
   const [executionId, setExecutionId] = useState("");
-  // A background sign-up's progress (0.3.11): how many of the batch are done.
+  // A background sign-up's progress: how many of the batch are done.
   const [signUpProgress, setSignUpProgress] = useState<{ done: number; total: number } | null>(null);
   const [firstPostsQueued, setFirstPostsQueued] = useState(false);
   const [providerConfirmationOpen, setProviderConfirmationOpen] = useState(false);
@@ -236,7 +236,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
         executionId,
       });
       finalizeOutcomes([...kept, ...result.outcomes], createFailures);
-    } catch (error) {
+    } catch {
       // The profiles still exist; only generation fell over, so they stay retryable.
       finalizeOutcomes([...kept, ...ids.map((accountId) => ({ accountId, status: "error" as const }))], createFailures);
     }
@@ -245,7 +245,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
     try {
       await updateSlurpSettings.mutateAsync({
         postsPerDay,
-        // F: the number shown is the sized one; only a change the player made fixes it.
+        // The number shown is the sized one; only a change the player made fixes it.
         postsPerDayCustom:
           settingsQuery.data?.postsPerDayCustom === true || postsPerDay !== settingsQuery.data?.postsPerDay,
         generationConnectionId: generationConnectionId || null,
@@ -262,7 +262,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
       });
       return true;
     } catch {
-      toast.error("Slurp setup settings could not be saved.");
+      toast.error(t("ui.slurp.wizard.settingsSaveError", { defaultValue: "Slurp setup settings could not be saved." }));
       return false;
     }
   };
@@ -426,7 +426,7 @@ export function useSlurpOnboardingWizardModel(props: WizardProps) {
       if (settingsSaved) onComplete?.();
     }
   };
-  // B: signing up is a Pulse task. The wizard may close while it runs; the Creators and their
+  // Signing up is a Pulse task. The wizard may close while it runs; the Creators and their
   // first posts keep coming, Pulse shows the run and the first-post jobs, a toast says when it ends.
   const openRef = useRef(open);
   openRef.current = open;

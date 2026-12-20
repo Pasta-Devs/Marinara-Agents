@@ -179,7 +179,7 @@ export function SlpPostCard({
   const imageGenerationPending = ctx.generatingPostImageIds?.includes(post.id) === true;
   const imageSlot = hideImage ? null : slpPostImageSlotState(post, imageGenerationPending, ctx.postManagement);
   // The post dialog shows the same post as the card behind it; its own key keeps the ⋯ menu and
-  // the composer in one card instead of both (R1-029).
+  // the composer in one card instead of both.
   const surfaceKey = hideImage ? `dialog:${post.id}` : post.id;
   const postMenuOpen = ctx.postMenuId === surfaceKey;
   const reachBadge = slurpPostWentViral({ accountId: post.authorAccountId, postId: post.id, createdAt: post.createdAt })
@@ -381,7 +381,7 @@ export function SlpPostCard({
       className={cn(
         surface === "dialog"
           ? "px-4 py-5"
-          : // Glossy raised card (feed and profile list, T): no border, soft shadow, 1 px top highlight.
+          : // Glossy raised card (feed and profile list): no border, soft shadow, 1 px top highlight.
             "rounded-2xl bg-[var(--slurp-surface-raised)] px-4 py-4 shadow-[var(--slurp-shadow-raised),var(--slurp-highlight)] transition-shadow duration-[var(--slurp-motion-base)] hover:shadow-[var(--slurp-shadow-floating),var(--slurp-highlight)] motion-reduce:transition-none",
         surface !== "dialog" &&
           postKind === "poll" &&
@@ -413,7 +413,7 @@ export function SlpPostCard({
         )}
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <div className="min-w-0 flex-1">
-            {/* One line whatever the name (B17): the name truncates, the chip keeps its size. */}
+            {/* One line whatever the name: the name truncates, the chip keeps its size. */}
             <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
@@ -506,7 +506,7 @@ export function SlpPostCard({
                 alt={imageAlt}
               />
             ) : (
-              // V: the frame takes the first picture's own ratio (4:5 to 1.91:1), reserved before it loads.
+              // The frame takes the first picture's own ratio (4:5 to 1.91:1), reserved before it loads.
               <SlpPostMediaFrame
                 src={displayedImageUrl}
                 size={post.images[0]}

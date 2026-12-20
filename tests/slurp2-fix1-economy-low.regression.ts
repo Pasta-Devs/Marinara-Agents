@@ -6,13 +6,12 @@ import {
   renewSubscriptions,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/economy/slp-wallet";
 
-// Fix phase 1, batch K (REVIEW-1 economy low + polish): R1-087, R1-088, R1-089, R1-090, R1-092, R1-094,
-// R1-096, R1-099.
+// A review's findings: the economy, low and polish.
 const pkg = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages");
 const read = (path: string) => readFileSync(join(pkg, path), "utf8");
 const wallet = read("client/src/slp/app/screens/SlpScreenWallet.tsx");
 
-// R1-090: a renewal line names its Creator, so the Wallet can offer Resubscribe.
+// A renewal line names its Creator, so the Wallet can offer Resubscribe.
 const at = new Date(Date.UTC(2026, 8, 27, 12));
 const due = {
   ...emptySlurpWallet(),
@@ -30,25 +29,25 @@ assert.equal(
   2,
 );
 
-// R1-087: the Collect day is the Slurp day; nothing earned is not "all collected".
+// The Collect day is the Slurp day; nothing earned is not "all collected".
 assert.match(read("server/src/slp/modules/economy/slp-earnings.ts"), /payoutOn === slurpDayKey\(at\)/u);
 assert.match(read("client/src/slp/app/screens/SlpCollectCard.tsx"), /ui\.slurp\.wallet\.nothingToCollect/u);
-// R1-088 / R1-089: refunds and ended subscriptions have their own words.
+// Refunds and ended subscriptions have their own words.
 assert.match(wallet, /entry\.kind === "income" && entry\.note\?\.startsWith\("refund:"\)/u);
 assert.match(wallet, /ui\.slurp\.wallet\.entry\.subscriptionEnded/u);
-// R1-092: no next refill when there is none.
+// No next refill when there is none.
 assert.match(
   read("server/src/slp/features/economy/slp-wallet-routes.ts"),
   /settings\.walletEnabled && settings\.walletStipendFloor > 0 \? nextRefillAt\.toISOString\(\) : null/u,
 );
-// R1-094: a failed ad sync backs off per revision.
+// A failed ad sync backs off per revision.
 assert.match(
   read("server/src/slp/features/ads/slp-garnish-sync-service.ts"),
   /failed\?\.revision === context\.revision && Date\.now\(\) < failed\.retryAt/u,
 );
-// R1-096: a renewal says "renewed".
+// A renewal says "renewed".
 assert.match(read("server/src/slp/data/economy/slp-economy-storage-3.ts"), /reason === "renew" \? "renewed"/u);
-// R1-099: no coin rain on a persona switch.
+// No coin rain on a persona switch.
 assert.match(wallet, /shownCoins\.current\.personaId === personaId/u);
 
 console.log("slurp2 fix1 economy low regression passed");

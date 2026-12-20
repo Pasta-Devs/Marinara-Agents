@@ -1,28 +1,16 @@
 import { isOpenAIGpt56Model } from "@marinara-engine/shared";
+import {
+  POST_HARD_MAX_LENGTH as SLP_POST_HARD_MAX_LENGTH,
+  REPLY_HARD_MAX_LENGTH as SLP_REPLY_HARD_MAX_LENGTH,
+  nullableInteger,
+  nullableString,
+  pollSchema,
+  profilesSchema,
+} from "@social-kit/response-format";
 
-const SLP_POST_HARD_MAX_LENGTH = 4000;
-const SLP_REPLY_HARD_MAX_LENGTH = 2000;
+export { JSON_OUTPUT_HEADING as NOODLE_JSON_OUTPUT_HEADING } from "@social-kit/response-format";
+
 const SLP_CREATOR_TITLE_HARD_MAX_LENGTH = 200;
-
-export const NOODLE_JSON_OUTPUT_HEADING = "# JSON Output Format";
-
-const nullableString = { type: ["string", "null"] } as const;
-const nullableInteger = { type: ["integer", "null"] } as const;
-
-const pollSchema = {
-  anyOf: [
-    { type: "null" },
-    {
-      type: "object",
-      properties: {
-        question: { type: "string" },
-        options: { type: "array", items: { type: "string" } },
-      },
-      required: ["question", "options"],
-      additionalProperties: false,
-    },
-  ],
-} as const;
 
 const timelineSchema = {
   type: "object",
@@ -85,29 +73,6 @@ const timelineSchema = {
   additionalProperties: false,
 } as const;
 
-const profilesSchema = {
-  type: "object",
-  properties: {
-    profiles: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          entityId: { type: "string" },
-          name: { type: "string" },
-          handle: { type: "string" },
-          bio: { type: "string" },
-          location: { type: "string" },
-        },
-        required: ["entityId", "name", "handle", "bio", "location"],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ["profiles"],
-  additionalProperties: false,
-} as const;
-
 const slpSceneShotJsonSchema = {
   type: "object",
   properties: {
@@ -127,6 +92,7 @@ function slpCreatorPostSchema(
   contentMaxLength: number,
   sceneShots: number,
   claims: boolean,
+  wardrobeOverride: boolean,
 ) {
   const withShots = allowScenePlan && sceneShots > 0;
   const required = withShots
@@ -174,10 +140,11 @@ function slpCreatorPostSchema(
       ...(withShots
         ? { shots: { type: "array", minItems: sceneShots, maxItems: sceneShots, items: slpSceneShotJsonSchema } }
         : {}),
+      ...(wardrobeOverride ? { wardrobeOverride: { anyOf: [{ type: "boolean" }, { type: "null" }] } } : {}),
       // The beats planner's self-declared claims, compared with the brief in code.
       ...(claims ? { claims: slpBeatClaimsJsonSchema } : {}),
     },
-    required: claims ? [...required, "claims"] : required,
+    required: [...required, ...(claims ? ["claims"] : []), ...(wardrobeOverride ? ["wardrobeOverride"] : [])],
     additionalProperties: false,
   } as const;
 }
@@ -341,7 +308,7 @@ const slpCreatorStaffDmSchema = {
   required: [...slpCreatorDmSchema.required, "staff", "desk"],
 } as const;
 
-/** Creator to Creator: the two may agree on a joint post (7b-c). */
+/** Creator to Creator: the two may agree on a joint post. */
 const slpCreatorCollabDmSchema = {
   ...slpCreatorDmSchema,
   properties: {
@@ -423,6 +390,7 @@ export function slpResponseFormat(
   options: {
     allowImagePrompt?: boolean;
     allowScenePlan?: boolean;
+    wardrobeOverride?: boolean;
     contentMaxLength?: number;
     sceneShots?: number;
     claims?: boolean;
@@ -471,6 +439,7 @@ export function slpResponseFormat(
                     options.contentMaxLength ?? SLP_POST_HARD_MAX_LENGTH,
                     options.sceneShots ?? 0,
                     options.claims === true,
+                    options.wardrobeOverride === true,
                   );
   return {
     type: "json_schema",

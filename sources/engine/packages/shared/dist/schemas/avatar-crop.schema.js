@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Avatar Crop Zod Schema
-// ──────────────────────────────────────────────
 import { z } from "zod";
 /** Strict request-schema union for avatar crops: the current source-rectangle
  *  shape or the legacy zoom+offset shape. Both variants reject unknown keys

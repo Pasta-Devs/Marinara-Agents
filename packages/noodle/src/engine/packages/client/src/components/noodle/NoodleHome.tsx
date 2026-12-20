@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Noodle: fake social media timeline
-// ──────────────────────────────────────────────
 import {
   AlertTriangle,
   AtSign,
@@ -24,7 +21,6 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
-  Search,
   Settings2,
   Smile,
   Trash2,
@@ -71,6 +67,7 @@ import { api, ApiError } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { DEFAULT_NOODLE_SETTINGS, normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { isRecord, parseRecord, readString } from "@helper-kit/readers";
 import {
   useActivePersona,
   useCharacterGroups,
@@ -109,7 +106,10 @@ import { ChatImageLightbox } from "../chat/ChatImageLightbox";
 import { ExpandedTextarea } from "../ui/ExpandedTextarea";
 import { Modal } from "../ui/Modal";
 import { Checkbox } from "../ui/Checkbox";
+import { SearchInput } from "../ui/SearchInput";
+import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
+import { Tabs } from "../ui/Tabs";
 import { NoodleIntroDialog, useNoodleIntro } from "./NoodleIntroDialog";
 import {
   ImagePromptReviewModal,
@@ -210,10 +210,6 @@ const SOCIAL_SETTINGS_SECTIONS: Record<SocialSettingsTab, Array<{ id: SocialSett
   ],
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 function isRawCharacter(value: unknown): value is RawCharacter {
   return isRecord(value);
 }
@@ -304,23 +300,6 @@ const NOTIFICATION_TABS: Array<{ id: NotificationTab; label: string }> = [
   { id: "follows", label: "Follows" },
   { id: "replies", label: "Replies" },
 ];
-
-function parseRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return isRecord(parsed) ? parsed : {};
-    } catch {
-      return {};
-    }
-  }
-  return isRecord(value) ? value : {};
-}
-
-function readString(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
 
 function readStringArray(value: unknown) {
   if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string" && item.length > 0);
@@ -3295,23 +3274,17 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
               <span className="text-[0.68rem] text-[var(--muted-foreground)]">{promptPresets.length}/20</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <select
-                aria-label={localizeUi("ui.noodle.noodlehome.savedPrompts")}
+              <Select
+                label={localizeUi("ui.noodle.noodlehome.savedPrompts")}
+                placeholder={localizeUi("ui.noodle.noodlehome.selectSavedPrompt")}
                 className={`${fieldClass} max-w-full flex-1 sm:max-w-xs`}
-                defaultValue=""
-                onChange={(event) => {
-                  const preset = promptPresets.find((item) => item.name === event.target.value);
+                value={null}
+                onChange={(name) => {
+                  const preset = promptPresets.find((item) => item.name === name);
                   if (preset) void applyPromptPreset(preset);
-                  event.target.value = "";
                 }}
-              >
-                <option value="">{localizeUi("ui.noodle.noodlehome.selectSavedPrompt")}</option>
-                {promptPresets.map((preset) => (
-                  <option key={preset.name} value={preset.name}>
-                    {preset.name}
-                  </option>
-                ))}
-              </select>
+                options={promptPresets.map((preset) => ({ value: preset.name, label: preset.name }))}
+              />
               <button
                 type="button"
                 onClick={() => {
@@ -3386,19 +3359,19 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
             onChange={(checked) => saveSettings({ allowProfessorMari: checked })}
           />
 
-          <label className="block space-y-1.5">
+          <div className="space-y-1.5">
             <FieldLabel
               help={localizeUi("ui.noodle.noodlehome.filtersBothCharacterFoldersAndIndividualCharactersInThis")}
             >
               {localizeUi("ui.noodle.noodlehome.charactersToInvite")}
             </FieldLabel>
-            <input
+            <SearchInput
               value={inviteSearch}
-              onChange={(event) => setInviteSearch(event.target.value)}
-              className={fieldClass}
+              onChange={setInviteSearch}
+              label={localizeUi("ui.noodle.noodlehome.charactersToInvite")}
               placeholder={localizeUi("ui.noodle.noodlehome.searchCharactersOrFolders")}
             />
-          </label>
+          </div>
 
           {characterGroups.length > 0 && (
             <div className="space-y-2">
@@ -3717,22 +3690,23 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                 <FieldLabel help={localizeUi("ui.noodle.noodlehome.theTextGenerationConnectionUsedToWriteNewNoodle")}>
                   {localizeUi("ui.noodle.noodlehome.generationConnection")}
                 </FieldLabel>
-                <select
+                <Select
+                  label={localizeUi("ui.noodle.noodlehome.generationConnection")}
                   value={settings.generationConnectionId ?? ""}
-                  onChange={(event) =>
+                  onChange={(connectionId) =>
                     saveSettings({
-                      generationConnectionId: event.target.value || null,
+                      generationConnectionId: connectionId || null,
                     })
                   }
                   className={fieldClass}
-                >
-                  <option value="">{localizeUi("ui.noodle.noodlehome.chooseConnection")}</option>
-                  {connections.map((connection) => (
-                    <option key={String(connection.id)} value={String(connection.id)}>
-                      {String(connection.name ?? connection.model ?? "Connection")}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: localizeUi("ui.noodle.noodlehome.chooseConnection") },
+                    ...connections.map((connection) => ({
+                      value: String(connection.id),
+                      label: String(connection.name ?? connection.model ?? "Connection"),
+                    })),
+                  ]}
+                />
               </label>
               <NumberSetting
                 label={localizeUi("ui.noodle.noodlehome.refreshesDay")}
@@ -3905,20 +3879,17 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                 <FieldLabel help={localizeUi("ui.noodle.noodlehome.selectsHowManyInvitedCharactersOrRandomUsersAre")}>
                   {localizeUi("ui.noodle.noodlehome.activeSelection")}
                 </FieldLabel>
-                <select
+                <Select
+                  label={localizeUi("ui.noodle.noodlehome.activeSelection")}
                   value={settings.participantSelectionMode}
-                  onChange={(event) =>
-                    saveSettings({
-                      participantSelectionMode: event.target
-                        .value as NoodleSettingsUpdateInput["participantSelectionMode"],
-                    })
-                  }
+                  onChange={(participantSelectionMode) => saveSettings({ participantSelectionMode })}
                   className={fieldClass}
-                >
-                  <option value="random_range">{localizeUi("ui.noodle.noodlehome.randomRange")}</option>
-                  <option value="exact">{localizeUi("ui.noodle.noodlehome.exactCount")}</option>
-                  <option value="all">{localizeUi("ui.noodle.noodlehome.allInvited")}</option>
-                </select>
+                  options={[
+                    { value: "random_range", label: localizeUi("ui.noodle.noodlehome.randomRange") },
+                    { value: "exact", label: localizeUi("ui.noodle.noodlehome.exactCount") },
+                    { value: "all", label: localizeUi("ui.noodle.noodlehome.allInvited") },
+                  ]}
+                />
               </label>
               {settings.participantSelectionMode === "random_range" && (
                 <div className="grid grid-cols-2 gap-2">
@@ -4046,22 +4017,23 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                     >
                       {localizeUi("ui.noodle.noodlehome.imageGenerationConnection")}
                     </FieldLabel>
-                    <select
+                    <Select
+                      label={localizeUi("ui.noodle.noodlehome.imageGenerationConnection")}
                       value={settings.imageGenerationConnectionId ?? ""}
-                      onChange={(event) =>
+                      onChange={(connectionId) =>
                         saveSettings({
-                          imageGenerationConnectionId: event.target.value || null,
+                          imageGenerationConnectionId: connectionId || null,
                         })
                       }
                       className={fieldClass}
-                    >
-                      <option value="">{localizeUi("ui.noodle.noodlehome.defaultImageGenerationConnection")}</option>
-                      {imageConnections.map((connection) => (
-                        <option key={String(connection.id)} value={String(connection.id)}>
-                          {String(connection.name ?? connection.model ?? "Image connection")}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: "", label: localizeUi("ui.noodle.noodlehome.defaultImageGenerationConnection") },
+                        ...imageConnections.map((connection) => ({
+                          value: String(connection.id),
+                          label: String(connection.name ?? connection.model ?? "Image connection"),
+                        })),
+                      ]}
+                    />
                   </label>
                   <div data-component="NoodleView.ImageInstructionsSetting" className="space-y-3">
                     <div className="flex items-start gap-3">
@@ -4193,24 +4165,25 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                   >
                     {localizeUi("ui.noodle.noodlehome.captioningConnection")}
                   </FieldLabel>
-                  <select
+                  <Select
+                    label={localizeUi("ui.noodle.noodlehome.captioningConnection")}
                     value={effectiveImageCaptioningConnectionId ?? ""}
-                    onChange={(event) =>
+                    onChange={(connectionId) =>
                       saveSettings({
                         imageCaptioningEnabled: true,
-                        imageCaptioningConnectionId: event.target.value || null,
+                        imageCaptioningConnectionId: connectionId || null,
                         imageCaptioningUseConnectionDefault: false,
                       })
                     }
                     className={fieldClass}
-                  >
-                    <option value="">{localizeUi("ui.noodle.noodlehome.useNoodleGenerationConnection")}</option>
-                    {connections.map((connection) => (
-                      <option key={String(connection.id)} value={String(connection.id)}>
-                        {String(connection.name ?? connection.model ?? "Connection")}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: localizeUi("ui.noodle.noodlehome.useNoodleGenerationConnection") },
+                      ...connections.map((connection) => ({
+                        value: String(connection.id),
+                        label: String(connection.name ?? connection.model ?? "Connection"),
+                      })),
+                    ]}
+                  />
                 </label>
               )}
               {!settings.imageCaptioningUseConnectionDefault && (
@@ -4770,28 +4743,13 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
     <div className="min-h-full" data-component="NoodleView.MobileSearch">
       <div className="sticky top-0 z-20 flex items-center gap-2 border-b border-[var(--noodle-divider)] bg-[var(--background)]/95 px-2 py-3 backdrop-blur">
         <MobileTimelineBackButton onClick={openMobileHomeTimeline} />
-        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--accent)] px-4 text-sm ring-1 ring-inset ring-[var(--noodle-divider)] transition-colors focus-within:ring-[var(--noodle-accent)]">
-          <Search size={18} className="shrink-0 text-[var(--noodle-accent)]" />
-          <input
-            type="search"
-            value={postSearch}
-            onChange={(event) => setPostSearch(event.target.value)}
-            placeholder={localizeUi("ui.noodle.noodlehome.searchPostsOrUsers")}
-            aria-label={localizeUi("ui.noodle.noodlehome.searchNoodle")}
-            className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
-          />
-          {postSearch.trim() && (
-            <button
-              type="button"
-              onClick={() => setPostSearch("")}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--noodle-accent)] hover:bg-[var(--noodle-accent)]/10"
-              title={localizeUi("ui.noodle.noodlehome.clearSearch")}
-              aria-label={localizeUi("ui.noodle.noodlehome.clearSearch")}
-            >
-              <X size={14} />
-            </button>
-          )}
-        </label>
+        <SearchInput
+          value={postSearch}
+          onChange={setPostSearch}
+          label={localizeUi("ui.noodle.noodlehome.searchNoodle")}
+          placeholder={localizeUi("ui.noodle.noodlehome.searchPostsOrUsers")}
+          className="flex-1"
+        />
       </div>
 
       {rawPostSearch && (
@@ -4865,25 +4823,12 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
   const rightRailContent = (
     <aside className="hidden w-[22rem] shrink-0 px-4 py-3 @min-[1280px]:block">
       <div className="sticky top-3 space-y-4">
-        <label className="flex h-11 items-center gap-2 rounded-full border border-[var(--noodle-divider)] bg-[var(--background)] px-4 text-sm transition-colors focus-within:border-[var(--noodle-accent)]">
-          <Search size={17} className="shrink-0 text-[var(--noodle-accent)]" />
-          <input
-            value={postSearch}
-            onChange={(event) => handleSearchChange(event.target.value)}
-            placeholder={localizeUi("ui.noodle.noodlehome.searchPostsOrUsers")}
-            className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
-          />
-          {postSearch.trim() && (
-            <button
-              type="button"
-              onClick={() => setPostSearch("")}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-[var(--noodle-accent)] hover:bg-[var(--noodle-accent)]/10"
-              title={localizeUi("ui.noodle.noodlehome.clearSearch")}
-            >
-              <X size={13} />
-            </button>
-          )}
-        </label>
+        <SearchInput
+          value={postSearch}
+          onChange={handleSearchChange}
+          label={localizeUi("ui.noodle.noodlehome.searchNoodle")}
+          placeholder={localizeUi("ui.noodle.noodlehome.searchPostsOrUsers")}
+        />
 
         <section className="overflow-hidden rounded-2xl border border-[var(--noodle-divider)] bg-[var(--background)]">
           <div className="border-b border-[var(--noodle-divider)] px-4 py-3">
@@ -5046,26 +4991,15 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
 
           {activeNoodleView === "home" && !isAccountSearch && (
             <div
-              className="grid grid-cols-2 border-b border-[var(--noodle-divider)] bg-[var(--background)]/95 backdrop-blur"
+              className="border-b border-[var(--noodle-divider)] bg-[var(--background)]/95 px-4 py-2 backdrop-blur"
               data-component="NoodleView.TimelineTabs"
             >
-              {TIMELINE_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setTimelineTab(tab.id)}
-                  className={cn(
-                    "relative flex h-12 items-center justify-center text-sm font-bold text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-                    timelineTab === tab.id && "text-[var(--foreground)]",
-                  )}
-                  aria-pressed={timelineTab === tab.id}
-                >
-                  {tab.label}
-                  {timelineTab === tab.id && (
-                    <span className="absolute bottom-0 left-1/2 h-1 w-14 -translate-x-1/2 rounded-full bg-[var(--noodle-accent)]" />
-                  )}
-                </button>
-              ))}
+              <Tabs
+                items={TIMELINE_TABS}
+                value={timelineTab}
+                onChange={setTimelineTab}
+                label={localizeUi("ui.noodle.timeline.tabsLabel")}
+              />
             </div>
           )}
 
@@ -5186,62 +5120,59 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                     </p>
                   </div>
                 </div>
-                <div className="grid grid-cols-3">
-                  {NOTIFICATION_TABS.map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setNotificationTab(tab.id)}
-                      className={cn(
-                        "relative flex h-12 items-center justify-center text-sm font-bold text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-                        notificationTab === tab.id && "text-[var(--foreground)]",
-                      )}
-                    >
-                      {tab.label}
-                      {notificationTab === tab.id && (
-                        <span className="absolute bottom-0 left-1/2 h-1 w-14 -translate-x-1/2 rounded-full bg-[var(--noodle-accent)]" />
-                      )}
-                    </button>
-                  ))}
+                <div className="px-2 pb-2 @min-[1024px]:px-4">
+                  <Tabs
+                    items={NOTIFICATION_TABS}
+                    value={notificationTab}
+                    onChange={setNotificationTab}
+                    label={localizeUi("settings.sections.notifications.title")}
+                    idPrefix="noodle-notifications"
+                  />
                 </div>
               </div>
 
-              {notificationTab === "likes" ? (
-                notificationLikes.length > 0 ? (
-                  <div>{notificationLikes.map(renderLikeNotification)}</div>
+              <div
+                id={`noodle-notifications-panel-${notificationTab}`}
+                role="tabpanel"
+                aria-labelledby={`noodle-notifications-tab-${notificationTab}`}
+              >
+                {notificationTab === "likes" ? (
+                  notificationLikes.length > 0 ? (
+                    <div>{notificationLikes.map(renderLikeNotification)}</div>
+                  ) : (
+                    <div className="px-8 py-14 text-center">
+                      <Heart size={38} className="mx-auto mb-4 text-[var(--noodle-accent)]" />
+                      <p className="text-base font-bold">{localizeUi("ui.noodle.noodlehome.noLikesYet")}</p>
+                      <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--muted-foreground)]">
+                        {localizeUi("ui.noodle.noodlehome.likesOnYourNoodlePostsWillShowHere")}
+                      </p>
+                    </div>
+                  )
+                ) : notificationTab === "follows" ? (
+                  notificationFollowAccounts.length > 0 ? (
+                    <div>{notificationFollowAccounts.map(renderFollowNotification)}</div>
+                  ) : (
+                    <div className="px-8 py-14 text-center">
+                      <Bell size={38} className="mx-auto mb-4 text-[var(--noodle-accent)]" />
+                      <p className="text-base font-bold">{localizeUi("ui.noodle.noodlehome.noFollowsYet")}</p>
+                      <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--muted-foreground)]">
+                        {localizeUi("ui.noodle.noodlehome.accountsFollowingYouWillShowHere")}
+                      </p>
+                    </div>
+                  )
+                ) : notificationReplyItems.length > 0 ? (
+                  <div>{notificationReplyItems.map(renderReplyNotification)}</div>
                 ) : (
                   <div className="px-8 py-14 text-center">
-                    <Heart size={38} className="mx-auto mb-4 text-[var(--noodle-accent)]" />
-                    <p className="text-base font-bold">{localizeUi("ui.noodle.noodlehome.noLikesYet")}</p>
+                    <MessageCircle size={38} className="mx-auto mb-4 text-[var(--noodle-accent)]" />
+                    <p className="text-base font-bold">{localizeUi("ui.noodle.noodlehome.noRepliesOrMentionsYet")}</p>
                     <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--muted-foreground)]">
-                      {localizeUi("ui.noodle.noodlehome.likesOnYourNoodlePostsWillShowHere")}
+                      {localizeUi("ui.noodle.noodlehome.repliesToYourPostsAnd")}
+                      {personaAccount?.handle ?? "mentions"} {localizeUi("ui.noodle.noodlehome.willShowHere")}
                     </p>
                   </div>
-                )
-              ) : notificationTab === "follows" ? (
-                notificationFollowAccounts.length > 0 ? (
-                  <div>{notificationFollowAccounts.map(renderFollowNotification)}</div>
-                ) : (
-                  <div className="px-8 py-14 text-center">
-                    <Bell size={38} className="mx-auto mb-4 text-[var(--noodle-accent)]" />
-                    <p className="text-base font-bold">{localizeUi("ui.noodle.noodlehome.noFollowsYet")}</p>
-                    <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--muted-foreground)]">
-                      {localizeUi("ui.noodle.noodlehome.accountsFollowingYouWillShowHere")}
-                    </p>
-                  </div>
-                )
-              ) : notificationReplyItems.length > 0 ? (
-                <div>{notificationReplyItems.map(renderReplyNotification)}</div>
-              ) : (
-                <div className="px-8 py-14 text-center">
-                  <MessageCircle size={38} className="mx-auto mb-4 text-[var(--noodle-accent)]" />
-                  <p className="text-base font-bold">{localizeUi("ui.noodle.noodlehome.noRepliesOrMentionsYet")}</p>
-                  <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--muted-foreground)]">
-                    {localizeUi("ui.noodle.noodlehome.repliesToYourPostsAnd")}
-                    {personaAccount?.handle ?? "mentions"} {localizeUi("ui.noodle.noodlehome.willShowHere")}
-                  </p>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           ) : activeNoodleView === "settings" ? (
             <div className="min-h-full">
@@ -5261,37 +5192,34 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                     {localizeUi("ui.noodle.socialsettings.noodleTitle")}
                   </h2>
                 </div>
-                <div className="flex gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none]">
-                  {SOCIAL_SETTINGS_SECTIONS[settingsTab].map((section) => {
-                    const Icon =
-                      section.id === "general"
-                        ? Settings2
-                        : section.id === "timeline"
-                          ? CalendarClock
-                          : section.id === "participants"
-                            ? ListChecks
-                            : SlidersHorizontal;
-                    return (
-                      <button
-                        key={section.id}
-                        type="button"
-                        aria-pressed={settingsSection === section.id}
-                        onClick={() => navigateSettings(settingsTab, section.id)}
-                        className={cn(
-                          "flex min-h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                          settingsSection === section.id
-                            ? "border-[var(--noodle-accent)]/40 bg-[var(--noodle-accent)]/10 text-[var(--foreground)]"
-                            : "border-transparent text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-                        )}
-                      >
-                        <Icon size={13} />
-                        {localizeUi(section.labelKey)}
-                      </button>
-                    );
-                  })}
+                <div className="px-3 pb-2 @min-[1024px]:px-4">
+                  <Tabs
+                    items={SOCIAL_SETTINGS_SECTIONS[settingsTab].map((section) => {
+                      const Icon =
+                        section.id === "general"
+                          ? Settings2
+                          : section.id === "timeline"
+                            ? CalendarClock
+                            : section.id === "participants"
+                              ? ListChecks
+                              : SlidersHorizontal;
+                      return { id: section.id, label: localizeUi(section.labelKey), icon: <Icon size={13} /> };
+                    })}
+                    value={settingsSection}
+                    onChange={(section) => navigateSettings(settingsTab, section)}
+                    label={localizeUi("ui.noodle.socialsettings.noodleTitle")}
+                    idPrefix="noodle-settings"
+                  />
                 </div>
               </div>
-              <div className="pb-[calc(56px+var(--noodle-safe-bottom))] @min-[1024px]:pb-0">{settingsContent}</div>
+              <div
+                id={`noodle-settings-panel-${settingsSection}`}
+                role="tabpanel"
+                aria-labelledby={`noodle-settings-tab-${settingsSection}`}
+                className="pb-[calc(56px+var(--noodle-safe-bottom))] @min-[1024px]:pb-0"
+              >
+                {settingsContent}
+              </div>
             </div>
           ) : activeNoodleView === "profile" && profileConnectionTab ? (
             <div className="min-h-full">
@@ -5317,41 +5245,38 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                     </p>
                   </div>
                 </div>
-                <div className="grid grid-cols-2">
-                  {PROFILE_CONNECTION_TABS.map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => openProfileConnection(tab.id)}
-                      className={cn(
-                        "relative flex h-12 items-center justify-center text-sm font-bold text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-                        profileConnectionTab === tab.id && "text-[var(--foreground)]",
-                      )}
-                    >
-                      {tab.label}
-                      {profileConnectionTab === tab.id && (
-                        <span className="absolute bottom-0 left-1/2 h-1 w-16 -translate-x-1/2 rounded-full bg-[var(--noodle-accent)]" />
-                      )}
-                    </button>
-                  ))}
+                <div className="px-3 pb-2">
+                  <Tabs
+                    items={PROFILE_CONNECTION_TABS}
+                    value={profileConnectionTab}
+                    onChange={openProfileConnection}
+                    label={localizeUi("ui.noodle.connections.tabsLabel")}
+                    idPrefix="noodle-connections"
+                  />
                 </div>
               </div>
-              {profileConnectionAccounts.length > 0 ? (
-                <div>
-                  {profileConnectionAccounts.map((account) => renderAccountRow(account, { showFollowButton: true }))}
-                </div>
-              ) : (
-                <div className="px-8 py-14 text-center">
-                  <p className="text-base font-bold">
-                    {profileConnectionTab === "following"
-                      ? localizeUi("ui.noodle.noodlehome.notFollowingAnyoneYet")
-                      : localizeUi("ui.noodle.noodlehome.noFollowersYet")}
-                  </p>
-                  <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--muted-foreground)]">
-                    {localizeUi("ui.noodle.noodlehome.nothingBoilingHereYet")}
-                  </p>
-                </div>
-              )}
+              <div
+                id={`noodle-connections-panel-${profileConnectionTab}`}
+                role="tabpanel"
+                aria-labelledby={`noodle-connections-tab-${profileConnectionTab}`}
+              >
+                {profileConnectionAccounts.length > 0 ? (
+                  <div>
+                    {profileConnectionAccounts.map((account) => renderAccountRow(account, { showFollowButton: true }))}
+                  </div>
+                ) : (
+                  <div className="px-8 py-14 text-center">
+                    <p className="text-base font-bold">
+                      {profileConnectionTab === "following"
+                        ? localizeUi("ui.noodle.noodlehome.notFollowingAnyoneYet")
+                        : localizeUi("ui.noodle.noodlehome.noFollowersYet")}
+                    </p>
+                    <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[var(--muted-foreground)]">
+                      {localizeUi("ui.noodle.noodlehome.nothingBoilingHereYet")}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           ) : activeNoodleView === "profile" ? (
             <NoodleProfileSurface
@@ -5446,21 +5371,22 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
                                 text={localizeUi("ui.noodle.noodlehome.characterImageConnectionHelp")}
                               />
                             </span>
-                            <select
+                            <Select
+                              label={localizeUi("ui.noodle.noodlehome.characterImageConnection")}
                               value={characterImageConnectionId}
                               disabled={updateCharacter.isPending}
-                              onChange={(event) =>
-                                saveViewedCharacterExtensions({ noodleImageConnectionId: event.target.value || null })
+                              onChange={(connectionId) =>
+                                saveViewedCharacterExtensions({ noodleImageConnectionId: connectionId || null })
                               }
                               className={fieldClass}
-                            >
-                              <option value="">{localizeUi("ui.noodle.noodlehome.useNoodleImageConnection")}</option>
-                              {imageConnections.map((connection) => (
-                                <option key={String(connection.id)} value={String(connection.id)}>
-                                  {String(connection.name ?? connection.model ?? "Image connection")}
-                                </option>
-                              ))}
-                            </select>
+                              options={[
+                                { value: "", label: localizeUi("ui.noodle.noodlehome.useNoodleImageConnection") },
+                                ...imageConnections.map((connection) => ({
+                                  value: String(connection.id),
+                                  label: String(connection.name ?? connection.model ?? "Image connection"),
+                                })),
+                              ]}
+                            />
                           </label>
                         </div>
                       ) : undefined,

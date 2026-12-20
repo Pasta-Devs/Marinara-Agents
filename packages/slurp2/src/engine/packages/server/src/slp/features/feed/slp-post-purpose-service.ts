@@ -28,7 +28,7 @@ import {
 } from "../../modules/feed/slp-post-purpose.js";
 
 /**
- * The read side of post purposes (3b) for the planner. Every function is best effort: a purpose
+ * The read side of post purposes for the planner. Every function is best effort: a purpose
  * that cannot be read is an ordinary post, never a failed one.
  */
 
@@ -105,8 +105,8 @@ export async function openSlurpTease(
   if (waiting) return { campaignId: waiting.campaignId, dropAt: waiting.dueAt, held: false };
   try {
     const teaseAt = input.dueAt ?? input.at;
-    // Slice I: the drop gets an exact hour and a slot of its own, so the tease can name the time.
-    // Without a held slot it is the next locked post after the usual delay (3b).
+    // The drop gets an exact hour and a slot of its own, so the tease can name the time.
+    // Without a held slot it is the next locked post after the usual delay.
     const heldAt = await holdSlurpDropSlot(db, input.creatorAccountId, teaseAt, input.at).catch((error: unknown) => {
       logger.warn(error, "[slurp] Could not hold a slot for a drop; it comes with the next locked post");
       return null;
@@ -131,7 +131,7 @@ export async function openSlurpTease(
 }
 
 /**
- * Book the drop's slot for this Creator at an exact hour (slice I). The reserve fills it like any
+ * Book the drop's slot for this Creator at an exact hour. The reserve fills it like any
  * slot; the planner gives it the drop and the reserve makes it locked (`slurpHeldDropStage`).
  * Null when automatic posting is off or the slot could not be booked.
  */
@@ -174,7 +174,7 @@ export async function readSlurpSlotTimes(
   return { busy, spacingMs };
 }
 
-/** Book one slot for this Creator at exactly `dropAt` (a teased drop, slice I; a collab drop, V). */
+/** Book one slot for this Creator at exactly `dropAt` (a teased drop; a collab drop). */
 export async function bookSlurpHeldSlot(db: DB, creatorAccountId: string, dropAt: Date, at: Date): Promise<boolean> {
   const storage = createSlurpStorage(db);
   const settings = await storage.getPostingSettings(at);

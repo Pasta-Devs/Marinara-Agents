@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Creator Pages: the CSS for SlpCreatorPage.tsx. Injected once by slp-client-entry.tsx next to
 // the sparkle styles, so it does not depend on the package Tailwind build or the Engine safelist.
 //
 // Each theme is one set of custom properties on `.slp-page[data-theme]`. A theme owns its own
 // background and text colours, so its contrast holds in light and dark mode alike; only "slurp"
 // follows the app's own tokens. No animation: a Page is read, not watched.
-// ──────────────────────────────────────────────
 
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";

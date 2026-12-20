@@ -25,14 +25,14 @@ export function SlpUsesAiMark({ className }: { className?: string }) {
       )}
     >
       <SlpSparkleGlyph size={10} aria-hidden="true" />
-      AI
+      {localizeUi("ui.slurp.ai.mark", { defaultValue: "AI" })}
     </span>
   );
 }
 
 /**
  * The real cost note, once: the first time the player taps an AI action, Slurp says what the mark
- * means. The action runs either way (no confirmation, design language §7); later taps stay quiet.
+ * means. The action runs either way (no confirmation); later taps stay quiet.
  */
 export function noteSlpAiUseOnce(localizeUi: Localize) {
   try {

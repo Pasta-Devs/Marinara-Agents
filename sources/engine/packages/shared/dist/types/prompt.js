@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Prompt System Types
-// ──────────────────────────────────────────────
 export const GENERATION_PARAMETER_SEND_KEYS = [
     "temperature",
     "maxTokens",

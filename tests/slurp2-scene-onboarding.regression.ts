@@ -1,4 +1,4 @@
-/** Role-play Creator sign-up (overnight plan item 7): draft patches, locks, undo, and the server's answer cleanup. */
+/** Role-play Creator sign-up: draft patches, locks, undo, and the server's answer cleanup. */
 import assert from "node:assert/strict";
 import {
   applySlpScenePatch,
@@ -210,7 +210,7 @@ for (const [preset, moments] of Object.entries(SLP_SCENE_MOMENTS)) {
   assert.ok(parsed.success, preset);
 }
 
-// 10. Slice 2: a suggested action and "Let it play" write the host line too; the direction stays out of the chat.
+// 10. A suggested action and "Let it play" write the host line too; the direction stays out of the chat.
 for (const [preset, ids] of Object.entries(SLP_SCENE_ACTIONS)) {
   for (const id of ids) {
     const [prompt] = buildSlpSceneTurnMessages({
@@ -264,7 +264,7 @@ assert.match(guidance, /line 59 /u, "the newest lines win the space");
 assert.doesNotMatch(guidance, /line 0 /u);
 assert.equal(slpSceneTranscript(guidanceItems).length, 40, "a turn sends the last 40 lines");
 
-// 11. Slice 3: the photo shoot asks the image pipeline for the chosen outfit and place.
+// 11. The photo shoot asks the image pipeline for the chosen outfit and place.
 assert.equal(
   slpSceneShootGuidance("avatar", " red slip dress ", "rooftop at dusk"),
   "The first profile photo from their first photo shoot. Outfit: red slip dress. Place: rooftop at dusk.",
@@ -276,7 +276,7 @@ assert.ok(
   "fits the artwork guidance limit",
 );
 
-// 12. Slice 4: in the creator seat the player's words are a whisper to the helper: never a line, never quoted.
+// 12. In the creator seat the player's words are a whisper to the helper: never a line, never quoted.
 const seatItems = [
   { id: "a", kind: "line" as const, speaker: "host" as const, text: "Welcome, babe." },
   { id: "w", kind: "whisper" as const, text: "make her go bolder" },
@@ -316,7 +316,7 @@ assert.match(seatSystem.content, /Write one short line for the host \(Mia Rose\)
 assert.match(seatUser.content, /# Mia Rose \(@miarose\)\nPole dance and pink hair\./u);
 assert.match(seatUser.content, /Mia Rose: Welcome, babe\./u);
 
-// 13. Slice 5: the kept chat. Newcomer lines are the Creator's; host lines are the player's, named
+// 13. The kept chat. Newcomer lines are the Creator's; host lines are the player's, named
 // when the player did not say them as themselves; oldest first, ending before now.
 const now = new Date("2026-09-27T12:00:00.000Z");
 const kept = slpSceneThreadMessages({
@@ -432,7 +432,7 @@ assert.ok(
   );
 }
 
-// Onboarding pass 2: page progress in the player's words, "Name set: …" notes, the lit-up first reply.
+// Page progress in the player's words, "Name set: …" notes, the lit-up first reply.
 {
   const empty = slpSceneInitialState().draft;
   const none = slpSceneProgress(empty);
@@ -468,7 +468,7 @@ assert.ok(
   assert.equal(slpSceneSuggestions("support", "review")[0], "stamp");
   assert.equal(slpSceneSuggestions("friend", "name")[0], "suggestName");
   assert.equal(slpSceneSuggestions("seat", "name")[0], "bolder");
-  // Onboarding pass 3 (on purpose): the shoot's lead is the move that fills it, not a look at the page.
+  // On purpose: the shoot's lead is the move that fills it, not a look at the page.
   assert.equal(slpSceneSuggestions("friend", "shoot")[0], "askOutfit");
   for (const preset of ["support", "friend", "seat"] as const)
     for (const moment of SLP_SCENE_MOMENTS[preset]) {
@@ -481,8 +481,8 @@ assert.ok(
     }
 }
 
-// Onboarding pass 3: chapters on the way to a live page, the scene moving on by itself, a good next
-// move in every moment, and prompts that give the character a goal and the player their part.
+// Chapters on the way to a live page, the scene moving on by itself, a good next move in every
+// moment, and prompts that give the character a goal and the player their part.
 {
   const empty = slpSceneInitialState().draft;
   const named = { ...empty, displayName: "Velvet Moth", handle: "velvetmoth" };

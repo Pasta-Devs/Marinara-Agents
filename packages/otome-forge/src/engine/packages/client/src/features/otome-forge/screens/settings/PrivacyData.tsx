@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge Settings → Privacy & data: where everything lives, in plain words (plan §1.9), and clearing what this
+// Otome Hearth Settings → Privacy & data: where everything lives, in plain words, and clearing what this
 // device keeps: the setup draft, and every bit of the period tracker (Delete all cycle data, as on the Tracker tab)
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,7 +14,7 @@ import {
 } from "lucide-react";
 import { LOOK_STORAGE_KEY } from "../../hooks/use-look";
 import { CARE_NOTE_STORAGE_KEY, CYCLE_STORAGE_KEY, PROFILE_STORAGE_KEY } from "../../lib/cycle-storage";
-import { clearDraft, hasDraft, SETUP_DRAFT_KEY } from "../setup/draft";
+import { bibleQuizKey, clearDraft, hasDraft, SETUP_DRAFT_KEY } from "../setup/draft";
 import { Section } from "../setup/parts";
 import { DeleteCycleData } from "./Tracker";
 
@@ -52,6 +50,7 @@ export function PrivacyData() {
           {t("ui.otomeForge.settings.privacyDeviceKeys", {
             look: LOOK_STORAGE_KEY,
             draft: SETUP_DRAFT_KEY,
+            bibleQuiz: bibleQuizKey("<story>"),
             cycle: CYCLE_STORAGE_KEY,
             care: CARE_NOTE_STORAGE_KEY,
             profile: PROFILE_STORAGE_KEY,

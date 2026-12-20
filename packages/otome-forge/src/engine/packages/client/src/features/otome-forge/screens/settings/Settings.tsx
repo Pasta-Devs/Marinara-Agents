@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Settings. Tabs for the look, Stories (the way to the story's cast and to Your stories), the current
-// story's content, connections, images and audio, the period tracker, Privacy & data, and Debug. Story settings edit
+// Otome Hearth: Settings. Tabs for the look, Stories (the way to the story's cast and to Your stories), the current
+// story's memories, content, connections, images and audio, the period tracker, Privacy & data, and Debug. Story settings edit
 // the active run; the look, the tracker and the 18+ confirmation are the player's own. Each way in (`ask`) names its
 // tab; one that comes while Settings shows (the memory banner's) switches to that tab without opening Settings afresh,
 // so a pick not yet saved there stays.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,6 +11,7 @@ import {
   Bug,
   Flower2,
   Images,
+  NotebookPen,
   Palette,
   PlugZap,
   ShieldCheck,
@@ -24,14 +23,26 @@ import type { LookPreference } from "../../hooks/use-look";
 import type { RunView } from "../../shared/api-types";
 import { AudioSettings } from "./Audio";
 import { ConnectionsSettings } from "./Connections";
-import { ContentSettings } from "./ContentSettings";
+import { ContentSettings, NoStory } from "./ContentSettings";
 import { DebugSettings } from "./Debug";
 import { ImagesSettings } from "./Images";
 import { PrivacyData } from "./PrivacyData";
+import { RelationshipMemories } from "./RelationshipMemories";
 import { StoriesSettings } from "./Stories";
 import { TrackerSettings } from "./Tracker";
 
-const TABS = ["look", "stories", "content", "connections", "images", "audio", "tracker", "privacy", "debug"] as const;
+const TABS = [
+  "look",
+  "stories",
+  "memories",
+  "content",
+  "connections",
+  "images",
+  "audio",
+  "tracker",
+  "privacy",
+  "debug",
+] as const;
 export type SettingsTab = (typeof TABS)[number];
 type Tab = SettingsTab;
 
@@ -47,6 +58,7 @@ const LOOK: SettingsAsk = { tab: "look" };
 const TAB_META: Record<Tab, { labelKey: string; Icon: LucideIcon }> = {
   look: { labelKey: "ui.otomeForge.settings.tabLook", Icon: Palette },
   stories: { labelKey: "ui.otomeForge.settings.tabStories", Icon: BookHeart },
+  memories: { labelKey: "ui.otomeForge.settings.tabMemories", Icon: NotebookPen },
   content: { labelKey: "ui.otomeForge.settings.tabContent", Icon: SlidersHorizontal },
   connections: { labelKey: "ui.otomeForge.settings.tabConnections", Icon: PlugZap },
   images: { labelKey: "ui.otomeForge.settings.tabImages", Icon: Images },
@@ -133,6 +145,12 @@ export function Settings({
       <LookSwitch preference={lookPreference} onChange={onLookPreference} />
     ) : tab === "stories" ? (
       <StoriesSettings onOpenCast={onOpenCast} onOpenStories={onOpenStories} />
+    ) : tab === "memories" ? (
+      run?.lis.length ? (
+        <RelationshipMemories key={run.runKey} run={run} />
+      ) : (
+        <NoStory />
+      )
     ) : tab === "content" ? (
       <ContentSettings run={run} />
     ) : tab === "connections" ? (

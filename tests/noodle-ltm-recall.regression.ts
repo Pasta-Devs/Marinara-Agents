@@ -218,15 +218,17 @@ async function main() {
       new URL("../packages/noodle/src/engine/packages/server/src/routes/noodle.routes.ts", import.meta.url),
       "utf8",
     ),
-    /app\.get\("\/memory-status"/,
+    /router\.get\("\/memory-status"/,
   );
 
   // The recorded "off" outlives the switch that caused it, so the status the screen shows is checked
   // against Long-Term Memory's current setting. Only "off" costs that read; a read that fails keeps "off".
   const clientDir = "../packages/noodle/src/engine/packages/client/src";
   const readClient = (path: string) => readFileSync(new URL(`${clientDir}/${path}`, import.meta.url), "utf8");
+  // currentMemoryStatus comes from the social kit, which Noodle shares with Slurp.
+  const kitSharing = readFileSync(new URL("../sources/social-kit/ltm-sharing.ts", import.meta.url), "utf8");
   const sharing = runInNewContext(
-    `${stripTypeScriptTypes(readClient("components/noodle/noodle-ltm-sharing.ts").replace(/^export /gm, ""))}\n({ currentMemoryStatus, offerLtmSharing });`,
+    `${[kitSharing, readClient("components/noodle/noodle-ltm-sharing.ts")].map((source) => stripTypeScriptTypes(source).replace(/^export /gm, "")).join("\n")}\n({ currentMemoryStatus, offerLtmSharing });`,
   ) as {
     currentMemoryStatus: (deps: {
       read: () => Promise<{ status: Status }>;

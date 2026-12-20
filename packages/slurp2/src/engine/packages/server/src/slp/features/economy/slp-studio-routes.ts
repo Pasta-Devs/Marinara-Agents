@@ -14,17 +14,17 @@ import { slurpFollowerMilestone, slurpMilestonesCrossed } from "../../modules/wo
 import { slurpGoalProgress } from "../../modules/projects/slp-goal.js";
 import { slurpLikesByWeek } from "../../modules/economy/slp-studio-stats.js";
 import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-export async function slpStudioRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpStudioRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { creatorBelongsToViewer, noodle, resolveViewerPersona } = deps;
   app.get("/slurp/studio", async (req, reply) => {
     const { markVisit, ...query } = (req.query ?? {}) as { markVisit?: string } & Record<string, unknown>;
     // Only the Studio's first read of a visit moves the "since your last visit" mark. Every other
     // read (Collect, a goal edit, the Wallet's Collect card) is read-only, or it zeroed the
-    // trends the player was looking at (R1-065).
+    // trends the player was looking at.
     const visit = markVisit === "1";
     const parsed = slpCreatorViewerPersonaSchema.safeParse(query);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });

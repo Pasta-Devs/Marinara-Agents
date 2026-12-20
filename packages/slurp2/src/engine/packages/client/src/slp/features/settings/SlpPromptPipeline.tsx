@@ -4,6 +4,7 @@ import type { SlurpPromptBlockOverride, SlurpReusablePromptInstruction } from ".
 import type { SlurpPromptDefinition } from "./slp-settings-contract";
 import { blockDefinition, blockName, blockPurpose } from "./slp-prompt-studio-model";
 import { Checkbox } from "../../../components/ui/Checkbox";
+import { Select } from "../../../components/ui/Select";
 
 export function SlpPromptPipeline({
   prompt,
@@ -121,7 +122,7 @@ function SlpPromptPipelineBlock({
             )}
           </h4>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-[var(--slurp-muted)] text-pretty">
-            {blockPurpose(block)}
+            {blockPurpose(t, block)}
           </p>
         </div>
         <label className="flex min-h-10 shrink-0 items-center gap-2 text-xs font-semibold">
@@ -138,26 +139,25 @@ function SlpPromptPipelineBlock({
         {editable && enabled && instructions.length > 0 && (
           <label className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--slurp-muted)]">
             {t("ui.slurp.settings.prompts.blockSource", { defaultValue: "Source" })}
-            <select
+            <Select
+              label={t("ui.slurp.settings.prompts.blockSource", { defaultValue: "Source" })}
               value={entry.instructionId ?? ""}
-              onChange={(event) =>
+              onChange={(value) =>
                 onUpdate({
                   ...entry,
-                  instructionId: event.target.value || undefined,
-                  text: event.target.value ? undefined : entry.text,
+                  instructionId: value || undefined,
+                  text: value ? undefined : entry.text,
                 })
               }
               className="min-h-9 min-w-0 flex-1 rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-2 text-base font-normal text-[var(--slurp-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] sm:flex-none sm:text-sm"
-            >
-              <option value="">
-                {t("ui.slurp.settings.prompts.localInstruction", { defaultValue: "Prompt-specific text" })}
-              </option>
-              {instructions.map((instruction) => (
-                <option key={instruction.id} value={instruction.id}>
-                  {instruction.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                {
+                  value: "",
+                  label: t("ui.slurp.settings.prompts.localInstruction", { defaultValue: "Prompt-specific text" }),
+                },
+                ...instructions.map((instruction) => ({ value: instruction.id, label: instruction.name })),
+              ]}
+            />
           </label>
         )}
         {editable && enabled && !entry.instructionId ? (

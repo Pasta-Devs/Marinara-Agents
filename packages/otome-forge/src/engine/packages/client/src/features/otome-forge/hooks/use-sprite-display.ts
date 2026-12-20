@@ -30,7 +30,7 @@ function imageOf(url: string, signal: AbortSignal): Promise<HTMLImageElement> {
   });
 }
 
-/** Classify alpha without changing supplied pixels; failed cleanup has no display fallback. */
+/** Classify alpha without changing supplied pixels. */
 function rasterOf(image: HTMLImageElement) {
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;
@@ -42,9 +42,23 @@ function rasterOf(image: HTMLImageElement) {
   return { transparent: speakerHasCutoutAlpha(pixels, canvas.width, canvas.height), canvas };
 }
 
-async function displaySprite(url: string, signal: AbortSignal): Promise<string> {
+/**
+ * A look whose cleanup fails or stays opaque shows as it is, with its backdrop, as Home shows a look whose cut-out
+ * failed. A speaker's Engine sprite (`uncut` false) shows nothing then, and the scene header's description stands in.
+ * A picture that does not load shows nothing either way, and a cancelled load still rejects.
+ */
+async function displaySprite(url: string, signal: AbortSignal, uncut: boolean): Promise<string> {
   const source = rasterOf(await imageOf(url, signal));
   if (source.transparent) return url;
+  const cutout = cleanedSprite(source, signal);
+  if (!uncut) return cutout;
+  return cutout.catch((error: unknown) => {
+    if (signal.aborted) throw error;
+    return url;
+  });
+}
+
+async function cleanedSprite(source: ReturnType<typeof rasterOf>, signal: AbortSignal): Promise<string> {
   const status = await api
     .get<{ cleanupRevision?: number }>("/sprites/cleanup/status", { signal })
     .catch((error: unknown) => {
@@ -68,12 +82,17 @@ async function displaySprite(url: string, signal: AbortSignal): Promise<string> 
   return cutout;
 }
 
-/** Free display derivative only: originals and gallery records are never changed. Scene art opts out. */
-export function useSpriteDisplay(source: string | null, enabled = true): string | null {
+/**
+ * Free display derivative only: originals and gallery records are never changed. Scene art opts out. `uncut` false (a
+ * speaker's Engine sprite) shows nothing when its cleanup fails, where a look shows as it is.
+ */
+export function useSpriteDisplay(source: string | null, enabled = true, uncut = true): string | null {
   const queryClient = useQueryClient();
+  const key = enabled ? source : null;
   const display = useQuery({
-    queryKey: [...DISPLAY_KEY, enabled ? source : null],
-    queryFn: ({ signal }) => displaySprite(source!, signal),
+    // A speaker's display is cached apart from a look's: the two answer a failed cleanup differently.
+    queryKey: uncut ? [...DISPLAY_KEY, key] : [...DISPLAY_KEY, "speaker", key],
+    queryFn: ({ signal }) => displaySprite(source!, signal, uncut),
     enabled: enabled && !!source,
     staleTime: CACHE_MS,
     gcTime: CACHE_MS,

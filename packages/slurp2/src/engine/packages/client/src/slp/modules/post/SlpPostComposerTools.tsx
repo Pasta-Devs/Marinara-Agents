@@ -1,5 +1,4 @@
-import { ImageIcon, ListChecks, Pencil, Smile, Trash2, X } from "lucide-react";
-import type { RefObject } from "react";
+import { Pencil, Trash2, X } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { SlpAnchoredPopover } from "../../base/chrome/SlpAnchoredPopover";
 import { SLP_TYPE } from "../../base/chrome/SlpChrome";
@@ -36,66 +35,6 @@ export function SlpToolButton({
     >
       {children}
     </button>
-  );
-}
-
-type SlpComposerTool = {
-  ref?: RefObject<HTMLDivElement | null>;
-  active?: boolean;
-  disabled?: boolean;
-  onClick?: () => void;
-};
-
-// Shared composer icon row (image / poll / emoji) so every Noodle surface renders
-// the identical toolbar. NoodleR passes a trailing coin control for monetization settings.
-export function SlpComposerToolRow({
-  image,
-  poll,
-  media,
-  trailing,
-}: {
-  image: SlpComposerTool;
-  poll: SlpComposerTool;
-  media: SlpComposerTool;
-  trailing?: React.ReactNode;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  return (
-    <>
-      <div ref={image.ref} className="relative">
-        <SlpToolButton
-          title={localizeUi("ui.noodle.noodlehome.attachImage")}
-          active={Boolean(image.active)}
-          disabled={image.disabled}
-          onClick={() => image.onClick?.()}
-        >
-          <ImageIcon size={18} />
-        </SlpToolButton>
-      </div>
-      <div ref={poll.ref} className="relative">
-        <SlpToolButton
-          title={
-            poll.active ? localizeUi("ui.noodle.noodlehome.editPoll") : localizeUi("ui.noodle.noodlehome.createPoll")
-          }
-          active={Boolean(poll.active)}
-          disabled={poll.disabled}
-          onClick={() => poll.onClick?.()}
-        >
-          <ListChecks size={18} />
-        </SlpToolButton>
-      </div>
-      <div ref={media.ref} className="relative">
-        <SlpToolButton
-          title={localizeUi("ui.noodle.noodlehome.emojiGifsAndStickers")}
-          active={Boolean(media.active)}
-          disabled={media.disabled}
-          onClick={() => media.onClick?.()}
-        >
-          <Smile size={18} />
-        </SlpToolButton>
-      </div>
-      {trailing}
-    </>
   );
 }
 

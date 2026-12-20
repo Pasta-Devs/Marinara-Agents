@@ -1,4 +1,8 @@
 {
+  "ui.slurp.wardrobe.openEngineCard": "Marinara에서 옷장 열기",
+  "ui.slurp.wardrobe.followChat": "채팅의 옷장 설정 따르기",
+  "ui.slurp.wardrobe.noChat": "Slurp에서 의상 선택",
+  "ui.slurp.wardrobe.chatUnavailable": "연결된 채팅을 사용할 수 없음",
   "capabilities.actions.backToAgents": "에이전트로 돌아가기",
   "capabilities.actions.close": "닫기",
   "capabilities.actions.tryAgain": "재시도",
@@ -4100,5 +4104,16 @@
   "ui.slurp.settings.looks.none": "아직 외모 없음",
   "ui.slurp.settings.looks.detail": "Slurp가 체크한 크리에이터의 외모를 카드에서 다시 작성합니다. Stage 외모는 다시 Stage 외모로 저장됩니다. 체크하지 않은 크리에이터는 외모를 유지합니다.",
   "ui.slurp.settings.looks.cost": "크리에이터당 AI 호출 1회.",
-  "ui.slurp.settings.looks.run_other": "외모 {{count}}개 새로고침"
+  "ui.slurp.settings.looks.run_other": "외모 {{count}}개 새로고침",
+  "ui.slurp.settings.generationHours.title": "백그라운드 생성 시간",
+  "ui.slurp.settings.generationHours.detail": "자동 텍스트 및 이미지 생성이 이 시간에만 실행됩니다. 직접 시작한 작업은 언제든지 실행할 수 있습니다.",
+  "ui.slurp.settings.generationHours.ranges": "매일 반복되는 시간대",
+  "ui.slurp.settings.generationHours.zone": "엔진 시간대: {{timeZone}}",
+  "ui.slurp.settings.generationHours.range": "시간 구간 {{number}}",
+  "ui.slurp.settings.generationHours.start": "시작",
+  "ui.slurp.settings.generationHours.end": "종료",
+  "ui.slurp.settings.generationHours.removeRange": "시간 구간 {{number}} 삭제",
+  "ui.slurp.settings.generationHours.invalid": "서로 다른 시작 시간과 종료 시간을 입력하세요.",
+  "ui.slurp.settings.generationHours.add": "시간 구간 추가",
+  "ui.slurp.settings.generationHours.apply": "이 시간 사용"
 }

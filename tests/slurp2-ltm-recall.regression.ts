@@ -409,10 +409,9 @@ async function main() {
     /save failed/u,
     "a failed save reaches the panel",
   );
-  // The recorded "off" is checked against Long-Term Memory's current switch (#1856).
-  const { currentMemoryStatus } = await import(
-    pathToFileURL(join(root, "client/src/slp/features/settings/slp-ltm-sharing-offer.ts")).href
-  );
+  // The recorded "off" is checked against Long-Term Memory's current switch (#1856). The check comes from the
+  // social kit, which Slurp shares with Noodle.
+  const { currentMemoryStatus } = await import(pathToFileURL(join(repo, "sources/social-kit/ltm-sharing.ts")).href);
   const status = async (recorded: string | null, ltm: () => Promise<unknown>) => {
     let reads = 0;
     const result = await currentMemoryStatus({

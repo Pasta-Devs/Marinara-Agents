@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Hearth: which embedding connections Settings → Connections offers for long-term recall (0.19.0)
-// ──────────────────────────────────────────────
+// Otome Hearth: which embedding connections Settings → Connections offers for long-term recall
 // Every connection with an embedding model once the recall status confirms this Engine lets a story choose one
 // (capability API 1.818, `choosable: true`); none on an Engine confirmed older (`choosable: false`). While the status
 // loads, or when it failed, only the connection already saved is listed, so it shows by its name (never "Missing")

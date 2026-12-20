@@ -22,9 +22,14 @@ export function SlurpConnectionSwitcher({
   pending: boolean;
   onChange: (connectionId: string | null) => void;
 }) {
+  const { t } = useUiTranslation();
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const active = connections.find((connection) => connection.id === activeConnectionId);
-  const label = active?.name ?? active?.model ?? "Default connection";
+  const defaultConnection = t("ui.noodle.connection.default", { defaultValue: "Default connection" });
+  const label = t("ui.slurp.messages.textConnection", {
+    defaultValue: "Text connection: {{name}}",
+    name: active?.name ?? active?.model ?? defaultConnection,
+  });
 
   return (
     <div className="relative shrink-0">
@@ -35,8 +40,8 @@ export function SlurpConnectionSwitcher({
         onClick={() => onOpenChange(!open)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={`Text connection: ${label}`}
-        title={`Text connection: ${label}`}
+        aria-label={label}
+        title={label}
         className={cn(
           "flex h-10 w-10 items-center justify-center rounded-xl text-[var(--muted-foreground)] transition-colors hover:bg-[var(--noodle-accent)]/10 hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-50",
           open && "bg-[var(--noodle-accent)]/10 text-[var(--noodle-accent-foreground)]",
@@ -47,7 +52,7 @@ export function SlurpConnectionSwitcher({
       {open && (
         <div
           role="listbox"
-          aria-label="Text connections"
+          aria-label={t("ui.slurp.messages.textConnections", { defaultValue: "Text connections" })}
           className="absolute bottom-full start-0 z-20 mb-2 max-h-72 min-w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-[var(--slurp-surface-raised)] p-1 shadow-[var(--slurp-shadow-floating)] ring-1 ring-inset ring-[var(--noodle-divider)]"
         >
           <button
@@ -60,7 +65,7 @@ export function SlurpConnectionSwitcher({
             }}
             className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-xs hover:bg-[var(--slurp-surface)]"
           >
-            <span className="min-w-0 flex-1 truncate">Default connection</span>
+            <span className="min-w-0 flex-1 truncate">{defaultConnection}</span>
             {activeConnectionId === null && <Check size={14} aria-hidden="true" />}
           </button>
           {connections.map((connection) => {
@@ -90,7 +95,9 @@ export function SlurpConnectionSwitcher({
             );
           })}
           {connections.length === 0 && (
-            <p className="px-3 py-3 text-xs text-[var(--muted-foreground)]">No text connections found.</p>
+            <p className="px-3 py-3 text-xs text-[var(--muted-foreground)]">
+              {t("ui.slurp.messages.noTextConnections", { defaultValue: "No text connections found." })}
+            </p>
           )}
         </div>
       )}
@@ -127,11 +134,13 @@ export function SlurpFollowUpItem({
     const diffMin = Math.round(diffMs / 60_000);
 
     if (diffMin < 0) return localizeUi("ui.slurp.messages.followUpOverdue", { defaultValue: "Overdue" });
-    if (diffMin < 60) return `${diffMin}min`;
+    if (diffMin < 60)
+      return localizeUi("ui.slurp.messages.followUpMinutes", { defaultValue: "{{count}}min", count: diffMin });
     const diffHr = Math.round(diffMin / 60);
-    if (diffHr < 24) return `${diffHr}hr`;
+    if (diffHr < 24)
+      return localizeUi("ui.slurp.messages.followUpHours", { defaultValue: "{{count}}hr", count: diffHr });
     const diffDays = Math.round(diffHr / 24);
-    return `${diffDays}d`;
+    return localizeUi("ui.slurp.messages.followUpDays", { defaultValue: "{{count}}d", count: diffDays });
   };
 
   const typeLabel =
@@ -155,7 +164,12 @@ export function SlurpFollowUpItem({
           <span className="rounded bg-[var(--slurp-surface-raised)] px-1.5 py-0.5 text-[0.65rem] font-bold text-[var(--muted-foreground)]">
             {typeLabel}
           </span>
-          <span className="text-[0.65rem] text-[var(--muted-foreground)]">in {formatTime(followUp.scheduledAt)}</span>
+          <span className="text-[0.65rem] text-[var(--muted-foreground)]">
+            {localizeUi("ui.slurp.messages.followUpIn", {
+              defaultValue: "in {{time}}",
+              time: formatTime(followUp.scheduledAt),
+            })}
+          </span>
           {followUp.sequenceNumber && followUp.totalInSequence && (
             <span className="text-[0.65rem] text-[var(--muted-foreground)]">
               ({followUp.sequenceNumber}/{followUp.totalInSequence})

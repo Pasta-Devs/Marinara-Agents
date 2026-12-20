@@ -2,11 +2,10 @@ import { z } from "zod";
 import { slpPartialInput } from "../../../../../shared/src/slp/slp-schema-defaults.js";
 import { SLURP_GARNISH_PLATFORM, garnishContextForViewer } from "./slp-garnish-context.js";
 import { newId } from "../../../utils/id-generator.js";
-import { unlinkGarnishAdImage, resolveGarnishAdImageAbsolutePath } from "./slp-garnish-image.js";
+import { unlinkGarnishAdImage, resolveGarnishAdImageStorePath } from "./slp-garnish-image.js";
 import { generateGarnishAdImage } from "./slp-garnish-image-service.js";
 import { basename } from "path";
-import { existsSync } from "fs";
-import { resolveCreatorMediaVariant, sendSlurpImageFile } from "../../base/media/slp-media.js";
+import { creatorMediaExists, resolveCreatorMediaVariant, sendSlurpImageFile } from "../../base/media/slp-media.js";
 import { syncGarnishAdsWithLorebook } from "./slp-garnish-sync-service.js";
 import { createLorebooksStorage } from "../../../services/storage/lorebooks.storage.js";
 import { readGarnishLorebookContext } from "./slp-garnish-lorebook.js";
@@ -18,13 +17,13 @@ import {
   importGarnishAds,
   GARNISH_EXPORT_VERSION,
 } from "../../../services/garnish-ads/garnish-ads.export.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { slpExtensionOn, slpInlineAdsOn } from "../../../../../shared/src/slp/slp-extensions.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpAdsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { ads, characters, noodle, resolveViewerPersona } = deps;
   // Brands & ads off: nothing new is drawn, synced or written by the model; the pool stays editable.
   const ADS_OFF = { error: "Brands & ads is switched off in Backstage." };
@@ -78,7 +77,7 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       items.map((item) => item.id),
     );
     for (const item of items) await ads.record(parsed.data.personaId, item.id, "impression");
-    // The brand's logo is the ad's avatar (R); a brand without one shows its initials.
+    // The brand's logo is the ad's avatar; a brand without one shows its initials.
     const logos = new Map(
       (await ads.pool.listBrands(SLURP_GARNISH_PLATFORM)).map((brand) => [brand.id, brand.logoUrl ?? null]),
     );
@@ -154,7 +153,7 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
     };
   });
 
-  // ── Ad pool authoring ─────────────────────────────────────────────
+  // Ad pool authoring
   app.get("/slurp/ads/pool", async () => ({ items: await ads.pool.listAll(SLURP_GARNISH_PLATFORM) }));
 
   app.post("/slurp/ads/pool", async (req, reply) => {
@@ -180,10 +179,10 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
     // hidden, but artwork generated for an edited builtin is still ours to clean up.
     const generatedImageUrl = await ads.pool.releaseGeneratedImage(id);
     await ads.pool.remove(id);
-    if (existing.origin !== "builtin") unlinkGarnishAdImage(id, existing.imageUrl);
-    else if (generatedImageUrl) unlinkGarnishAdImage(id, generatedImageUrl);
+    if (existing.origin !== "builtin") await unlinkGarnishAdImage(id, existing.imageUrl);
+    else if (generatedImageUrl) await unlinkGarnishAdImage(id, generatedImageUrl);
     // A builtin ships no banner, so a wide picture is always one Slurp drew.
-    unlinkGarnishAdImage(id, existing.wideImageUrl);
+    await unlinkGarnishAdImage(id, existing.wideImageUrl);
     return { ok: true };
   });
 
@@ -204,7 +203,7 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       parsed.data.imageUrl !== existing.imageUrl &&
       parsed.data.wideImageUrl === undefined;
     const updated = await ads.pool.update(id, replacesPicture ? { ...parsed.data, wideImageUrl: null } : parsed.data);
-    if (updated && replacesPicture) unlinkGarnishAdImage(id, existing.wideImageUrl);
+    if (updated && replacesPicture) await unlinkGarnishAdImage(id, existing.wideImageUrl);
     if (!updated) return reply.code(404).send({ error: "Not Found" });
     return updated;
   });
@@ -227,13 +226,13 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
   app.get("/noodler/ads/:id/image/:fileName", async (req, reply) => {
     const { id, fileName } = req.params as { id: string; fileName: string };
     const ad = (await ads.pool.listAll()).find((row) => row.id === id);
-    // A brand's logo lives under the same route, keyed by the brand id (R).
+    // A brand's logo lives under the same route, keyed by the brand id.
     const brand = ad ? null : (await ads.pool.listBrands()).find((row) => row.id === id);
     // The feed picture or the wide banner, whichever this file name is.
-    const absolute = [ad?.imageUrl, ad?.wideImageUrl, brand?.logoUrl]
-      .map((url) => resolveGarnishAdImageAbsolutePath(id, url))
-      .find((path) => path && basename(path) === fileName);
-    if (!absolute || !existsSync(absolute)) {
+    const path = [ad?.imageUrl, ad?.wideImageUrl, brand?.logoUrl]
+      .map((url) => resolveGarnishAdImageStorePath(id, url))
+      .find((candidate) => candidate && basename(candidate) === fileName);
+    if (!path || !(await creatorMediaExists(path))) {
       return reply.code(404).send({ error: "Not Found" });
     }
     const width = z.coerce
@@ -241,7 +240,7 @@ export async function slpAdsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
       .int()
       .optional()
       .safeParse((req.query as { width?: string }).width);
-    const served = await resolveCreatorMediaVariant(absolute, width.success ? width.data : undefined);
+    const served = await resolveCreatorMediaVariant(path, width.success ? width.data : undefined);
     return sendSlurpImageFile(reply.header("Cache-Control", "private, max-age=31536000, immutable"), served);
   });
 

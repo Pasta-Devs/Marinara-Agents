@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   ltmDraftMutationSchema,
@@ -22,7 +21,7 @@ import {
   deleteRejectedSuggestionsForSource,
   listRejectedSuggestions,
 } from "../drafts/rejected-suggestions.js";
-import type { FastifyInstance } from "fastify";
+import type { LtmRouter } from "./router.js";
 import {
   DRAFT_BODY_LIMIT_BYTES,
   MAINTENANCE_BODY_LIMIT_BYTES,
@@ -63,7 +62,7 @@ const acceptDraftBody = z
   .strict()
   .default({});
 
-export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRuntime) {
+export function registerDraftRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
   const { root, draftStore } = runtime;
   // "Hide imported messages" waits for review; a failure only leaves the messages visible until the next import.
   const afterReview = (sourceNoteId: string | undefined) =>
@@ -76,10 +75,8 @@ export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       .getDraft(id)
       .then((draft) => draft?.source.sourceNoteId)
       .catch(() => undefined);
-  app.get<{ Querystring: unknown }>("/drafts", async (request) =>
-    draftStore.listDrafts(draftQuery.parse(request.query)),
-  );
-  app.get<{ Querystring: unknown }>("/drafts/pending-count", async (request) => {
+  app.get("/drafts", async (request) => draftStore.listDrafts(draftQuery.parse(request.query)));
+  app.get("/drafts/pending-count", async (request) => {
     const query = draftQuery.parse(request.query);
     const drafts = await draftStore.listDrafts({ ...query, status: "pending" });
     // An unreadable rejected list must not hide the waiting drafts; the store logs why it could not be read.
@@ -88,6 +85,7 @@ export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     );
     // `count` is the number of pending drafts, plus the sources that have dropped memories and no pending draft.
     // `mutations` is the number of memories waiting, both those still in drafts and those a read dropped.
+    // `drafts` is only the pending drafts, which is what Sources checks before it offers Open Review.
     const mutations = drafts.reduce((total, draft) => {
       const applied = new Set(draft.appliedMutationIds ?? []);
       return total + draft.mutations.filter((mutation) => !applied.has(mutation.id)).length;
@@ -96,9 +94,9 @@ export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     const droppedOnlySources = new Set(
       rejected.map((item) => item.source.sourceNoteId).filter((id) => !sources.has(id)),
     );
-    return { count: drafts.length + droppedOnlySources.size, mutations };
+    return { count: drafts.length + droppedOnlySources.size, mutations, drafts: drafts.length };
   });
-  app.get<{ Querystring: unknown }>("/drafts/review", async (request) => {
+  app.get("/drafts/review", async (request) => {
     const query = draftReviewQuery.parse(request.query);
     return ltmDraftReviewResponseSchema.parse(
       await projectLongTermMemoryDraftReview({
@@ -110,24 +108,24 @@ export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       }),
     );
   });
-  app.get<{ Querystring: unknown }>("/rejected-suggestions", async (request) => {
+  app.get("/rejected-suggestions", async (request) => {
     const query = rejectedSuggestionsQuery.parse(request.query);
     const suggestions = await listRejectedSuggestions(query, root);
     return ltmRejectedSuggestionsResponseSchema.parse({ suggestions, total: suggestions.length });
   });
-  app.delete<{ Querystring: unknown }>("/rejected-suggestions", async (request) => {
+  app.delete("/rejected-suggestions", async (request) => {
     const query = rejectedSuggestionsDeleteQuery.parse(request.query);
     return ltmRejectedSuggestionsClearResponseSchema.parse(
       await deleteRejectedSuggestionsForSource(query.sourceNoteId, root),
     );
   });
-  app.delete<{ Params: { id: string } }>("/rejected-suggestions/:id", async (request, reply) => {
+  app.delete("/rejected-suggestions/:id", async (request, reply) => {
     const parsed = z.string().uuid().safeParse(request.params.id);
     if (!parsed.success)
       return reply.status(400).send({ error: "Invalid rejected-suggestion ID", code: "ltm_invalid_request" });
     return deleteRejectedSuggestion(parsed.data, root);
   });
-  app.post<{ Params: { id: string }; Body: unknown }>(
+  app.post(
     "/rejected-suggestions/:id/resolve-identity",
     { bodyLimit: MAINTENANCE_BODY_LIMIT_BYTES },
     async (request, reply) => {
@@ -142,53 +140,45 @@ export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       }
     },
   );
-  app.post<{ Params: { id: string }; Body: unknown }>(
-    "/drafts/:id/preflight",
-    { bodyLimit: DRAFT_BODY_LIMIT_BYTES },
-    async (request, reply) => {
-      let result: Awaited<ReturnType<typeof preflightLongTermMemoryDraft>>;
-      try {
-        const id = z.string().uuid().parse(request.params.id);
-        const body = ltmDraftPreflightRequestSchema.parse(request.body ?? {});
-        result = await preflightLongTermMemoryDraft(id, {
-          root,
-          mutationIds: body.mutationIds,
-          editedMutations: body.editedMutations,
-          linkChoices: body.linkChoices,
-          bulk: body.bulk,
-        });
-      } catch (error) {
-        const result = routeError(error, "Failed to preflight long-term memory draft");
-        return reply.status(result.statusCode).send(result.body);
-      }
-      return ltmDraftPreflightResponseSchema.parse(result);
-    },
-  );
-  app.post<{ Params: { id: string }; Body: unknown }>(
-    "/drafts/:id/accept",
-    { bodyLimit: DRAFT_BODY_LIMIT_BYTES },
-    async (request, reply) => {
+  app.post("/drafts/:id/preflight", { bodyLimit: DRAFT_BODY_LIMIT_BYTES }, async (request, reply) => {
+    let result: Awaited<ReturnType<typeof preflightLongTermMemoryDraft>>;
+    try {
       const id = z.string().uuid().parse(request.params.id);
-      const body = acceptDraftBody.parse(request.body ?? {});
-      try {
-        const result = await applyLongTermMemoryDraft(id, {
-          root,
-          actor: "maintenance_api",
-          mutationIds: body.mutationIds,
-          editedMutations: body.editedMutations,
-          linkChoices: body.linkChoices,
-          autoApplyLowRiskOnly: body.lowRiskOnly,
-          operationId: randomUUID(),
-        });
-        await afterReview(await sourceNoteIdOf(id));
-        return result;
-      } catch (error) {
-        const result = routeError(error, "Failed to apply long-term memory draft");
-        return reply.status(result.statusCode).send(result.body);
-      }
-    },
-  );
-  app.post<{ Params: { id: string }; Body: unknown }>("/drafts/:id/skip", async (request, reply) => {
+      const body = ltmDraftPreflightRequestSchema.parse(request.body ?? {});
+      result = await preflightLongTermMemoryDraft(id, {
+        root,
+        mutationIds: body.mutationIds,
+        editedMutations: body.editedMutations,
+        linkChoices: body.linkChoices,
+        bulk: body.bulk,
+      });
+    } catch (error) {
+      const result = routeError(error, "Failed to preflight long-term memory draft");
+      return reply.status(result.statusCode).send(result.body);
+    }
+    return ltmDraftPreflightResponseSchema.parse(result);
+  });
+  app.post("/drafts/:id/accept", { bodyLimit: DRAFT_BODY_LIMIT_BYTES }, async (request, reply) => {
+    const id = z.string().uuid().parse(request.params.id);
+    const body = acceptDraftBody.parse(request.body ?? {});
+    try {
+      const result = await applyLongTermMemoryDraft(id, {
+        root,
+        actor: "maintenance_api",
+        mutationIds: body.mutationIds,
+        editedMutations: body.editedMutations,
+        linkChoices: body.linkChoices,
+        autoApplyLowRiskOnly: body.lowRiskOnly,
+        operationId: globalThis.crypto.randomUUID(),
+      });
+      await afterReview(await sourceNoteIdOf(id));
+      return result;
+    } catch (error) {
+      const result = routeError(error, "Failed to apply long-term memory draft");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
+  app.post("/drafts/:id/skip", async (request, reply) => {
     const id = z.string().uuid().parse(request.params.id);
     const body = z
       .object({ mutationIds: z.array(z.string().uuid()).min(1) })
@@ -212,7 +202,7 @@ export function registerDraftRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       draft: result.draft,
     };
   });
-  app.delete<{ Params: { id: string } }>("/drafts/:id", async (request, reply) => {
+  app.delete("/drafts/:id", async (request, reply) => {
     const id = z.string().uuid().parse(request.params.id);
     const sourceNoteId = await sourceNoteIdOf(id);
     if (!(await draftStore.deleteDraft(id)))

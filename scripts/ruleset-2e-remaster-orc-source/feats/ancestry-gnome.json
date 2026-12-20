@@ -1,0 +1,193 @@
+[
+  {
+    "id": "animal-accomplice",
+    "label": "Animal Accomplice",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "text": "You gain a familiar of your choice. Most gnomes pick an animal that burrows."
+  },
+  {
+    "id": "animal-elocutionist",
+    "label": "Animal Elocutionist",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "text": "You hear animal sounds as speech and can answer in kind: you can ask animals questions, understand their answers and use Diplomacy on them. Wild animals usually hear you out. You get a +1 circumstance bonus to Make an Impression on animals."
+  },
+  {
+    "id": "fey-fellowship",
+    "label": "Fey Fellowship",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "text": "You get a +2 circumstance bonus to Perception checks and saving throws against fey. When you meet a fey in a social situation you can Make an Impression at once, at a –5 penalty, instead of conversing for 1 minute. On a failure you can still talk for 1 minute and roll again at the end."
+  },
+  {
+    "id": "fey-realm-magic",
+    "label": "Fey-Realm Magic",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "text": "Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. Add the cantrip you pick to the Spells list by hand."
+  },
+  {
+    "id": "gnome-obsession",
+    "label": "Gnome Obsession",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Obsession Lore (name it)",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ],
+    "text": "Choose a Lore subject. You gain the Additional Lore feat and the Assurance feat for it. You can retrain the subject to a different Lore with 1 day of downtime."
+  },
+  {
+    "id": "gnome-weapon-familiarity",
+    "label": "Gnome Weapon Familiarity",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "rows": [
+      {
+        "list": "features",
+        "values": {
+          "name": "Gnome weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the gnome trait, glaives and kukris count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+        }
+      }
+    ],
+    "text": "You can use kukris and uncommon weapons with the gnome trait. For proficiency, gnome weapons, glaives and kukris count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with any of them also applies its critical specialization effect."
+  },
+  {
+    "id": "illusion-sense",
+    "label": "Illusion Sense",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "text": "You get a +1 circumstance bonus to Perception checks and Will saves against illusions. Within 10 feet of an illusion that can be disbelieved, the GM secretly rolls for you to disbelieve it, even if you didn't Interact with it."
+  },
+  {
+    "id": "razzle-dazzle",
+    "label": "Razzle-Dazzle",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "text": "Free action, once per hour. Trigger: you blind or dazzle a creature. The condition lasts 1 round longer."
+  },
+  {
+    "id": "energized-font",
+    "label": "Energized Font",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "prerequisites": {
+      "text": "a focus pool, and an innate spell from a gnome heritage or ancestry feat that shares a tradition with one of your focus spells"
+    },
+    "text": "1 action, once per day. You regain 1 Focus Point, up to your maximum."
+  },
+  {
+    "id": "project-persona",
+    "label": "Project Persona",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["concentrate", "gnome", "illusion", "primal", "visual"],
+    "text": "1 action. You cloak your armor in an illusion of ordinary or fine clothing of your choice; its statistics don't change. It lasts while you are conscious and wearing the armor. A creature can see through it by Seeking or touching the armor; the DC is your Will DC."
+  },
+  {
+    "id": "cautious-curiosity",
+    "label": "Cautious Curiosity",
+    "spells": ["disguise-magic", "silence"],
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "prerequisites": {
+      "text": "an arcane or occult innate spell from a gnome heritage or ancestry feat"
+    },
+    "text": "You gain disguise magic and silence as 2nd-rank innate spells, each castable once per day and only on yourself. Their tradition (arcane or occult) matches your other gnome options."
+  },
+  {
+    "id": "fey-realm-adept",
+    "label": "Fey-Realm Adept",
+    "spells": ["invisibility", "revealing-light"],
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "prerequisites": {
+      "text": "at least one primal innate spell"
+    },
+    "text": "You gain invisibility and revealing light as 2nd-rank primal innate spells, each castable once per day."
+  },
+  {
+    "id": "life-leap",
+    "label": "Life Leap",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome", "move", "teleportation"],
+    "text": "1 action. Requirement: you are adjacent to a living creature. You blink through it and reappear on the opposite side, in a space still adjacent to it, using the flanking geometry: a line from where you stood through the creature must cross to your new space across opposite sides or corners. You need to see the spot, and the move can't exceed your Speed. It provokes no reactions that trigger on movement."
+  },
+  {
+    "id": "vivacious-conduit",
+    "label": "Vivacious Conduit",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome"],
+    "text": "If you rest for 10 minutes, you regain Hit Points equal to your Constitution modifier × half your level. This is healing vitality, and adds to any from Treat Wounds."
+  },
+  {
+    "id": "instinctive-obfuscation",
+    "label": "Instinctive Obfuscation",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome", "illusion", "visual"],
+    "prerequisites": {
+      "text": "an arcane or occult innate spell from a gnome heritage or ancestry feat"
+    },
+    "text": "Reaction, once per hour. Trigger: a foe is about to attack you and hasn't rolled yet. An illusory double of you briefly appears in your space. The attacker rolls a DC 10 flat check: on a success the attack targets you as normal; on a failure it hits the double and destroys it. Its tradition matches your other gnome options."
+  },
+  {
+    "id": "homeward-bound",
+    "label": "Homeward Bound",
+    "spells": ["interplanar-teleport"],
+    "level": 17,
+    "type": "ancestry",
+    "ancestry": "gnome",
+    "traits": ["gnome", "uncommon"],
+    "text": "Twice per week you can cast interplanar teleport as a primal innate spell, but only to travel between this world and the fey realm your gnome blood comes from. Your own body serves as the locus, so you need no attuned key."
+  }
+]

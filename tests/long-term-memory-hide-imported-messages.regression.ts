@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 type FixtureMessage = {
   id: string;
@@ -15,7 +16,7 @@ type FixtureMessage = {
   createdAt: string;
 };
 
-// 11,000 characters: two visible messages fill a 24,000 character piece. With m2 hidden the pieces are m1 (m1, m3),
+// 11,000 characters: two visible messages fill a 24,000 character piece. With m2 hand-hidden the pieces are m1 (m1, m3),
 // m4 (m4, m5) and m6 (m6, then m7 once it arrives).
 function message(chatId: string, id: string, extra: Record<string, unknown> = {}): FixtureMessage {
   return {
@@ -88,8 +89,9 @@ async function main() {
   const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-hide-imported-"));
   const root = join(dataDir, "long-term-memory");
   const messages: FixtureMessage[] = ["m1", "m2", "m3", "m4", "m5", "m6"].map((id) => message(chat.id, id));
-  // m2 was hidden by the summary before any import, so it is never this package's.
-  messages[1]!.extra = { hiddenFromAI: true };
+  // The user hid m2 by hand before any import, so it is never this package's and stays out of the pieces (a
+  // separate hidden piece of its own lists it apart).
+  messages[1]!.extra = { hiddenFromAI: true, visibilityManual: true };
   const calls: Array<{ ids: string[]; hidden: boolean }> = [];
   const chats: Array<typeof chat> = [chat],
     messagesByChat = new Map([[chat.id, messages]]);
@@ -123,7 +125,7 @@ async function main() {
     "Long-Term Memory hide imported messages",
     async () => {
       releaseRuntime = configurePackageRuntime({
-        dataDir,
+        ...ltmTestRuntime(dataDir),
         logger: { debug() {}, info() {}, warn() {}, error() {} },
         languageModels: {
           async resolveForRequest() {
@@ -341,7 +343,7 @@ async function main() {
       assert.deepEqual(
         branchPreview.samples.map(({ messageRange }) => [messageRange?.first, messageRange?.last]),
         [[5, 5]],
-        "the branch's own pieces leave out the adopted copies",
+        "the branch's own pieces leave out the adopted copies and the hand-hidden b3",
       );
       // Once the branch imports b5 it hides it under its own note, and a later pass keeps it so.
       await importPackageInterop(
@@ -902,7 +904,7 @@ async function main() {
           [`${listedBranch.id}:messages:lb4`, "pending"],
           [parentPieceId, "imported"],
         ],
-        "the branch lists the parent's imported piece beside its own new messages",
+        "the branch lists the parent's imported piece beside its own new messages, and leaves the hand-hidden lp2/lb2 out",
       );
       assert.deepEqual(
         (await listed(listedSibling.id)).map(({ sourceId }) => sourceId),
@@ -990,12 +992,23 @@ async function main() {
       assert.match(cappedTitle, /^Long, messages 101(, \d{3})+, …$/);
       assert.equal(pieceTitle("n".repeat(228), scattered), `${"n".repeat(228)}, messages`);
 
+      // A message hidden some other way (not by this package, not by hand) is read like a visible one, so it is inside
+      // the ordinary piece it shares with m9. Importing that piece does not record it as the package's, so turning the
+      // setting off leaves it hidden.
+      messages[9]!.extra = { hiddenFromAI: true };
+      await importIds(["chat-hide:messages:m9"]);
+      const m10PieceNote = await sourceNote("m9");
+      assert.equal(m10PieceNote.status, "active", "the ordinary piece holding m10 is imported");
+      assert.ok(m10PieceNote.sections.source!.text.includes(messages[9]!.content), "its saved text holds m10");
+      await hideImportedChatMessages(root);
+      assert.ok(!(await owned()).includes("m10"), "a hidden message inside an imported piece is not recorded");
+
       // 4. Turning the setting off shows exactly the owned messages; m2 and the user's m4 stay hidden, and so does
       // the branch's hand-hidden b3.
       await updateLtmGlobalSettings({ longTermMemoryHideImportedMessages: false }, root);
       await showLtmHiddenMessages(root);
       assert.deepEqual(cBranch.hidden(), ["c2", "c3"], "C's recorded copies show; the unrecorded and hand-hidden stay");
-      assert.deepEqual(hiddenIds(), ["m2", "m4"], "only the owned messages show again");
+      assert.deepEqual(hiddenIds(), ["m2", "m4", "m10"], "only the owned messages show again");
       assert.deepEqual(branchHiddenIds(), ["b3"], "the branch's adopted copies show again too");
       assert.deepEqual(await readLtmHiddenMessages(root), {}, "and the record is empty");
     },

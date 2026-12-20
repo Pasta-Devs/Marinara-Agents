@@ -1,16 +1,16 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the backlog. Every line read since the chapter opened, newest last, each speaker in their colour and
+// Otome Hearth: the backlog. Every line read since the chapter opened, newest last, each speaker in their colour and
 // thoughts in italics. A star keeps a line as a favourite (it goes to the Album's favourite lines). With voices on, a
 // spoken line plays its voice again (the Engine keeps the clip, so a replay costs nothing more); pressed again, it stops.
-// ──────────────────────────────────────────────
+// #2924: a pencil opens Edit lines on that line's scene (its newest version only), never on the protagonist's pick, the
+// aftermath or a Confrontation's or a Closer's lines.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { Square, Star, Volume2 } from "lucide-react";
+import { Check, Copy, Pencil, Square, Star, Volume2 } from "lucide-react";
 import { Dialog } from "../../components/Dialog";
 import type { SpeakOutcome } from "../../hooks/use-otome-audio";
 import type { LogEntry } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
-import { voiceOf } from "../../lib/reader-state";
+import { formatBacklogText, voiceOf } from "../../lib/reader-state";
 import type { LiId, RunLiView } from "../../shared/api-types";
 
 interface BacklogProps {
@@ -26,16 +26,20 @@ interface BacklogProps {
     stop: () => void;
     speaking: string | null;
   };
+  /** #2924: opens Edit lines on the entry's scene; absent where nothing can be edited (an ended story). */
+  onEdit?: (entry: LogEntry) => void;
   onClose: () => void;
 }
 
-export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voices, onClose }: BacklogProps) {
+export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voices, onEdit, onClose }: BacklogProps) {
   const { t } = useTranslation();
   const listRef = useRef<HTMLOListElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   // Opens on the newest line, once the dialog has laid out.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -44,6 +48,53 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
+
+  const copyLog = async () => {
+    const text = formatBacklogText(entries, lis, protagonist, {
+      aftermath: t("ui.otomeForge.reader.aftermath"),
+      yourThought: t("ui.otomeForge.reader.yourThought"),
+      thinking: t("ui.otomeForge.reader.thinking"),
+    });
+    if (!text) return;
+    const copiedText = t("ui.otomeForge.reader.backlogCopied");
+    setError(null);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        try {
+          area.select();
+          const ok = document.execCommand("copy");
+          if (!ok) throw new Error("copy failed");
+        } finally {
+          document.body.removeChild(area);
+        }
+      }
+      setCopied(true);
+      setVoiceStatus(copiedText);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        setVoiceStatus((current) => (current === copiedText ? null : current));
+      }, 2000);
+    } catch {
+      setCopied(false);
+      setVoiceStatus((current) => (current === copiedText ? null : current));
+      setError(t("ui.otomeForge.reader.backlogCopyFailed"));
+    }
+  };
 
   const star = async (entry: LogEntry, text: string, li: LiId | null) => {
     if (busy) return;
@@ -57,6 +108,12 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
       setBusy(null);
     }
   };
+
+  // A scene rewritten while the reader was open is in the backlog twice: only its newest version can be edited.
+  const newest = new Map<number, number>();
+  for (const { edit } of entries) {
+    if (edit) newest.set(edit.node, Math.max(newest.get(edit.node) ?? 0, edit.rewrites));
+  }
 
   const replay = async (entry: LogEntry, who: string) => {
     if (!voices) return;
@@ -77,9 +134,21 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
       onClose={onClose}
       initialFocus={closeRef}
       actions={
-        <button ref={closeRef} type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
-          {t("ui.otomeForge.reader.backlogClose")}
-        </button>
+        <>
+          {entries.length ? (
+            <button type="button" className="of-button of-button--quiet of-glass" onClick={() => void copyLog()}>
+              {copied ? (
+                <Check size={15} strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <Copy size={15} strokeWidth={2} aria-hidden="true" />
+              )}
+              {copied ? t("ui.otomeForge.reader.backlogCopied") : t("ui.otomeForge.reader.backlogCopy")}
+            </button>
+          ) : null}
+          <button ref={closeRef} type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
+            {t("ui.otomeForge.reader.backlogClose")}
+          </button>
+        </>
       }
     >
       {entries.length ? (
@@ -140,6 +209,17 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
                     ) : (
                       <Volume2 size={16} strokeWidth={2} aria-hidden="true" />
                     )}
+                  </button>
+                ) : null}
+                {onEdit && entry.edit && newest.get(entry.edit.node) === entry.edit.rewrites ? (
+                  <button
+                    type="button"
+                    className="of-icon-button of-log-edit"
+                    aria-label={t("ui.otomeForge.reader.editLine")}
+                    title={t("ui.otomeForge.reader.editLine")}
+                    onClick={() => onEdit(entry)}
+                  >
+                    <Pencil size={15} strokeWidth={2} aria-hidden="true" />
                   </button>
                 ) : null}
                 {aftermath ? null : (

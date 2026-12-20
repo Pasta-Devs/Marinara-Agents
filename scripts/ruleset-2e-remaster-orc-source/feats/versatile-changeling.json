@@ -1,0 +1,173 @@
+[
+  {
+    "id": "brine-may",
+    "label": "Brine May",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling", "lineage"],
+    "text": "Lineage: take it at 1st level, and only one lineage feat. A sea hag bore you, and one of your eyes is sea green or blue. Water is a second home: a success on an Athletics check to Swim becomes a critical success. You stay afloat in water at the end of your turn whether or not you swam, though a current can still sweep you along."
+  },
+  {
+    "id": "callow-may",
+    "label": "Callow May",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling", "lineage"],
+    "grants": {
+      "entries": {
+        "add": [
+          {
+            "catalog": "feats",
+            "ids": ["charming-liar"]
+          }
+        ]
+      }
+    },
+    "text": "Lineage: take it at 1st level, and only one lineage feat. Your mother was a sweet hag, and one of your eyes is bright green. Her honeyed deceit is in your voice: you gain the Charming Liar skill feat. Roll Deception for initiative and every foe that hasn't yet had a turn in that encounter is off-guard to you until it does."
+  },
+  {
+    "id": "dream-may",
+    "label": "Dream May",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling", "lineage"],
+    "text": "Lineage: take it at 1st level, and only one lineage feat. A cuckoo hag is your mother, and one of your eyes is violet or black. You get a +2 circumstance bonus to saves against sleep effects and against effects that cause or change dreams. Sleep restores you more: a night's rest heals your Constitution modifier times twice your level, and lowers drained and doomed by 2 instead of 1. The sheet's night's rest healing already shows the doubled number. Rest for 8 hours lowers doomed by only 1, so lower it 1 more step yourself."
+  },
+  {
+    "id": "slag-may",
+    "label": "Slag May",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling", "lineage"],
+    "text": "Lineage: take it at 1st level, and only one lineage feat. Your mother was an iron hag, and one eye of yours is violet or steel gray. Heavy claws of cold iron grow from your hands: a claw unarmed attack dealing 1d6 slashing, in the brawling group, with the unarmed and grapple traits, counting as cold iron."
+  },
+  {
+    "id": "changeling-lore",
+    "label": "Changeling Lore",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling"],
+    "grants": {
+      "trained": {
+        "tier": "trained",
+        "choose": [
+          {
+            "id": "changeling_lore_deception",
+            "what": "skills",
+            "count": 1,
+            "from": ["deception"],
+            "onDuplicate": "replace"
+          },
+          {
+            "id": "changeling_lore_occultism",
+            "what": "skills",
+            "count": 1,
+            "from": ["occultism"],
+            "onDuplicate": "replace"
+          }
+        ]
+      }
+    },
+    "rows": [
+      {
+        "list": "lore",
+        "values": {
+          "subject": "Hag Lore",
+          "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
+        }
+      }
+    ],
+    "text": "You have studied hags and how they work. You become trained in Deception and Occultism, picking another skill in place of any you were already trained in. You also gain a Lore skill, Hag Lore, as the Additional Lore feat gives."
+  },
+  {
+    "id": "hag-claws",
+    "label": "Hag Claws",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling"],
+    "text": "Your fingernails thickened into sharp claws as you grew. You have a claw unarmed attack dealing 1d4 slashing, in the brawling group, with the agile, finesse and unarmed traits. Claws can show up at any age, so you may take this feat whenever you gain an ancestry feat, though never retrain out of it."
+  },
+  {
+    "id": "hags-sight",
+    "label": "Hag's Sight",
+    "level": 1,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling"],
+    "text": "You have cultivated the uncanny sight your mother's blood gave you. You gain darkvision."
+  },
+  {
+    "id": "called",
+    "label": "Called",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling"],
+    "text": "Resisting a hag's summons has hardened your mind against compulsion. You get a +1 circumstance bonus to Will saves against mental effects, and a success on a save against a mental effect that would take control of you is a critical success instead."
+  },
+  {
+    "id": "mist-child",
+    "label": "Mist Child",
+    "level": 5,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling"],
+    "text": "You slip out of notice like mist. Foes who try to target you must pass a flat check of DC 6 while you are concealed and DC 12 while you are hidden, instead of DC 5 and DC 11."
+  },
+  {
+    "id": "accursed-claws",
+    "label": "Accursed Claws",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling"],
+    "prerequisites": {
+      "text": "a claw unarmed attack"
+    },
+    "text": "Your claws hold something of your mother's curses. A critical hit with a claw Strike also deals 1d4 persistent mental damage."
+  },
+  {
+    "id": "occult-resistance",
+    "label": "Occult Resistance",
+    "level": 9,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling"],
+    "prerequisites": {
+      "text": "expert in Occultism",
+      "skill": {
+        "id": "occultism",
+        "rank": "expert"
+      }
+    },
+    "text": "Knowing occult methods teaches you how to shrug them off. You get a +1 circumstance bonus to all saves against occult effects."
+  },
+  {
+    "id": "hag-magic",
+    "label": "Hag Magic",
+    "level": 13,
+    "type": "ancestry",
+    "ancestry": "changeling",
+    "traits": ["changeling"],
+    "text": "You can borrow a hag's spellcraft. Pick one common spell of 4th rank or lower that a coven can use, then cast it once per day as a 4th-rank occult innate spell. Every coven has augury, charm, clairaudience, clairvoyance, dream message and illusory disguise. Your mother's kind adds more: a cuckoo hag nightmare and spellwrack, an iron hag earthbind and spellwrack, a sea hag humanoid form, mariner's curse and water walk, a sweet hag honeyed words and outcast's curse. Add the spell you pick to the Spells list by hand."
+  }
+]

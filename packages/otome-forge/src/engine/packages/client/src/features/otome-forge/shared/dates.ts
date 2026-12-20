@@ -1,18 +1,20 @@
-// ──────────────────────────────────────────────
-// Otome Forge: Date Night's shapes and numbers (plan M5 "Date Night"), shared by the server and the client
-// ──────────────────────────────────────────────
+// Otome Hearth: Date Night's shapes and numbers, shared by the server and the client
 // A date is a chapter `date-<n>` of kind "date": a place, the looks they wear, beats of choices that the love interests
 // on it score against their likes and dislikes, and an outcome from the total over the first-play picks. Every outcome
-// pays (SH/economy.ts, within the daily activity caps). #2128: the protagonist may bring one gift bought in the Shop
-// (SH/shop.ts), given in the date's first scene (GIFT_BEAT); it earns its own affection when the date is counted.
+// pays (SH/economy.ts: its Starlight within the daily activity cap, its affection never capped, #2608). #2128: the
+// protagonist may bring one gift bought in the Shop (SH/shop.ts), given in the date's first scene (GIFT_BEAT); it earns
+// its own affection when the date is counted.
 // #2303: dates are won from Wish's Dates banner (SH/wish.ts date5, date4) and played with whoever the player takes, one
 // love interest or several. A date is written once per love interest: once someone has been on it, it only replays for
 // them, and a group with someone new writes a new playthrough (another `date-<n>`). Only a new playthrough pays, and
 // its affection is split among those on that date for the first time. Date Night (a date planned from a place picked
 // on the day, Make it right during a rupture, an evening to clear the air, a double date) is no longer started; the
 // ones a story already has stay readable and can be finished.
+// #2933: the player may also invite love interests on a date she plans herself (Album → Dates): where they go (one of
+// Date Night's places or a place the story has painted) and, if she likes, what they do. Each love interest comes on
+// one such date per local week (from Monday); it pays as a won date does, its affection split among everyone on it.
 // Pure TypeScript: types, constants and pure functions.
-import type { ActivityGrant, Grievance, LiId, LiState, Paint } from "./api-types";
+import type { ActivityGrant, Grievance, LiId, LiState, OtomeErrorCode, Paint } from "./api-types";
 import type { MusicMood } from "./faces";
 import type { GiftId } from "./shop";
 import type { ItemView } from "./wish";
@@ -36,7 +38,7 @@ export const DATE_PLACE_IDS = [
 export type DatePlaceId = (typeof DATE_PLACE_IDS)[number];
 /** The love interest picks the place (the plan names it). */
 export const PARTNER_CHOICE = "partner-choice";
-/** A place the story has painted (M2b's `world.places`): the date goes there, under its own name, before its art. */
+/** A place the story has painted (`world.places`): the date goes there, under its own name, before its art. */
 export const STORY_PLACE = "story";
 /** #2303: a pulled date's own place (its item's). */
 export const PULLED_PLACE = "pulled";
@@ -45,10 +47,6 @@ export type DatePlace = DatePlaceId | typeof PARTNER_CHOICE | typeof STORY_PLACE
 export const DATE_PLACES: readonly DatePlace[] = [...DATE_PLACE_IDS, PARTNER_CHOICE];
 /** Every kind of place a date can be at. */
 export const DATE_PLACE_KINDS: readonly DatePlace[] = [...DATE_PLACES, STORY_PLACE, PULLED_PLACE];
-
-export function isDatePlace(value: unknown): value is DatePlace {
-  return typeof value === "string" && (DATE_PLACE_KINDS as readonly string[]).includes(value);
-}
 
 /** The scene each place opens in: its card's gradient and the reader's (SH/faces.ts MUSIC_MOODS). */
 export const DATE_PLACE_MOODS: Record<DatePlace, MusicMood> = {
@@ -66,8 +64,8 @@ export const DATE_PLACE_MOODS: Record<DatePlace, MusicMood> = {
 };
 
 /**
- * The look each of them wears: the base look until the Wardrobe (M4) owns more.
- * ponytail: only "base" exists; the ceiling is one look each, and the upgrade path is M4's owned looks by id.
+ * The look each of them wears: the base look until the Wardrobe owns more.
+ * ponytail: only "base" exists; the ceiling is one look each, and the upgrade path is owned looks by id.
  */
 export const BASE_LOOK = "base";
 
@@ -145,13 +143,15 @@ export interface DatePlan {
   grand?: true;
   /** #2424: the date he asked her on in Messages: his message's id; he chose the place (PARTNER_CHOICE). */
   invited?: string;
+  /** #2933: a date she planned herself, with everyone she invited (`cast`): she chose the place. */
+  planned?: true;
 }
 
 /** Everyone on a date: a pulled date's cast, else Date Night's love interest and, on a double date, the second. */
 export const dateCast = (plan: Pick<DatePlan, "li" | "second" | "cast">): LiId[] =>
   plan.cast?.length ? plan.cast : plan.second ? [plan.li, plan.second] : [plan.li];
 
-/** Who a counted date pays: a pulled date's first-timers, else everyone on it. */
+/** Who a counted date pays: a pulled date's first-timers, else everyone on it (#2933: a planned date's whole cast). */
 export const datePayees = (plan: Pick<DatePlan, "li" | "second" | "cast" | "newcomers">): LiId[] =>
   plan.newcomers ?? dateCast(plan);
 
@@ -164,9 +164,13 @@ export interface DateEntry {
   li: LiId;
   /** The second love interest a double date invited, or undefined for a date for two. */
   second?: LiId;
-  /** #2303: a pulled date's item id, and everyone on it. */
+  /** #2303: a pulled date's item id, and everyone on it (#2933: a planned date's too). */
   item?: string;
   cast?: LiId[];
+  /** #2933: a date she planned herself. */
+  planned?: true;
+  /** A player-planned date ready to play, before the first scene has been read. */
+  ready?: true;
   title: string;
   place: DatePlace;
   placeName: string;
@@ -188,14 +192,22 @@ export interface DateEntry {
   gift?: GiftId;
 }
 
+/** #3034: one player invitation per run, until saved or cancelled. The player's words stay private. */
+export type DatePlanning = { id: string; cast: LiId[] } & (
+  { state: "planning" } | { state: "failed"; code?: OtomeErrorCode }
+);
+
 /** GET /runs/:run/dates */
 export interface DatesView {
+  plan?: DatePlanning;
   /** Finished dates, newest first. */
   dates: DateEntry[];
   /** #2303: every date not counted yet (one read to its end included), newest first. */
   open: DateEntry[];
   /** #2303: each date won from Wish, newest first, with its playthroughs. */
   pulled: PulledDate[];
+  /** #2933: the love interests she may still invite on a date she plans this local week (from Monday). */
+  free: LiId[];
 }
 
 /** #2303: a date won from Wish: the item, its playthroughs (newest first), and everyone who has been on it. */
@@ -203,7 +215,7 @@ export interface PulledDate {
   item: ItemView;
   plays: DateEntry[];
   playedBy: LiId[];
-  /** Won and not looked at yet (0.21.0's unseen items): the Album's Dates tab shows a dot until it is opened. */
+  /** Won and not looked at yet (an unseen item): the Album's Dates tab shows a dot until it is opened. */
   new?: true;
 }
 
@@ -214,6 +226,19 @@ export interface PulledDateInput {
   cast: LiId[];
   herLook: string;
   gift?: GiftId;
+}
+
+/**
+ * POST /runs/:run/dates/planned (#2933): whom she invites, where (one of Date Night's places, or with STORY_PLACE a
+ * painted place's key in `world.places`), her look, a gift if she brings one, and what they do in her own words.
+ */
+export interface PlannedDateInput {
+  cast: LiId[];
+  place: DatePlaceId | typeof STORY_PLACE;
+  storyPlace?: string;
+  herLook: string;
+  gift?: GiftId;
+  plan?: string;
 }
 
 /**
@@ -234,20 +259,6 @@ export function clearAirOfKey(key: string): { li: LiId; n: number } | null {
 export const newcomersOf = (cast: readonly LiId[], playedBy: readonly LiId[]) =>
   cast.filter((li) => !playedBy.includes(li));
 
-/** POST /runs/:run/dates */
-export interface DateStartInput {
-  li: LiId;
-  place: DatePlace;
-  /** With place "story": the painted place's key in `world.places`. */
-  storyPlace?: string;
-  herLook: string;
-  hisLook: string;
-  /** #2128: one gift she owns (and the story's Heat offers) to give on the date; spent once the date is planned. */
-  gift?: GiftId;
-  /** A double date: a second love interest at level 10 (DOUBLE_DATE_LEVEL) to invite; affection is split between them. */
-  second?: LiId;
-}
-
 /** A first-play pick of the date and how it landed, shown once the date is over. */
 export interface DatePick {
   text: string;
@@ -261,7 +272,7 @@ export interface DateFinishResult {
   picks: DatePick[];
   /** The love interest's last spoken line of the evening, or "". */
   line: string;
-  /** Empty when nothing was earned: the day's caps, or a finish counted before (`replay`). */
+  /** Empty when nothing was earned: a finish counted before (`replay`). */
   grants: ActivityGrant[];
   starlight: number;
   /** True when this request counted the date (false for a replay). */
@@ -270,7 +281,7 @@ export interface DateFinishResult {
   repaired: boolean;
   /**
    * A Make it right date that mended the rupture when it was counted: every scene's choice made, a good or great
-   * outcome, and no rupture left with them after it (another rupture still owed keeps one standing, as M2b's repair
+   * outcome, and no rupture left with them after it (another rupture still owed keeps one standing, as the repair
    * does). The same on a replay; false for an ordinary date and for one whose rupture was mended elsewhere first.
    */
   mends: boolean;

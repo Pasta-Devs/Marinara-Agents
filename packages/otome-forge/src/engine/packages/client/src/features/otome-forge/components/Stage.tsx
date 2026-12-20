@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the portrait stage. A 9:16 stage centred over a blurred, dimmed copy of the scene; full-bleed at phone
+// Otome Hearth: the portrait stage. A 9:16 stage centred over a blurred, dimmed copy of the scene; full-bleed at phone
 // width. User-selected fullscreen fills the Home browser's panel through its own control (`browserFullscreen.setActive`).
-// ──────────────────────────────────────────────
 import { createContext, useContext, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Maximize2, Minimize2 } from "lucide-react";
@@ -72,6 +70,8 @@ export function FullscreenButton({ className }: { className?: string } = {}) {
       aria-label={label}
       title={label}
       onClick={() => fullscreen.setActive(!fullscreen.active)}
+      // #2592: Home's guide shows the top bar's (the only one on Home) by this.
+      data-of-guide="fullscreen"
     >
       <Icon size={17} strokeWidth={2} aria-hidden="true" />
     </button>

@@ -1,5 +1,132 @@
 # Long-Term Memory changelog
 
+## 1.8.0 — 2026-12-17
+
+- Your memories move to Long-Term Memory's own folder in Marinara's data folder, data/package-data/long-term-memory/long-term-memory. The first start after the update copies everything there from data/long-term-memory, checks every copy, and leaves the old folder as it was. Long-Term Memory no longer reads or writes the old folder, so you can delete it yourself once your memories are all there.
+- If that copy fails, 1.8.0 doesn't start, says why, and the old folder stays as it was. Marinara then goes back to the Long-Term Memory you had, or shows the reason in Agent Organizer. Updating again tries the copy again.
+- Needs a Marinara release after 2.5.3 (Capability API 1.866). Older versions of Marinara keep Long-Term Memory 1.7.0. (#2978)
+
+## 1.7.0 — 2026-12-17
+
+- Long-Term Memory now needs the first Marinara Engine release after 2.5.3. Engine 2.5.3 and older keep the Long-Term Memory they have.
+- The last dropdowns that were still the browser's own are now the Engine's: Memories from this chat, Read from and Recall style in a chat's Long-Term Memory panel, the identity choice and Importance in Review, Mode and Branch in Sources, and Order on the Vault's Timeline. When Story date cannot be picked yet, or an identity is already chosen for another name, its line in the list says why.
+- The switches in Memory Settings and Activity, and every tab row (Memory Settings, the model guide, the workspace panes on a narrow window, Sources and its status filters, and the place lists), now use the Engine's own switch and tabs.
+- Requests now go through the Engine's own connection, so they carry the Engine's admin access the same way its own pages do.
+
+## 1.6.34 — 2026-12-16
+
+- After you press "Clear linked memory" in a memory's Linked memories, keyboard focus now stays in the "Search for a memory to link" box, so you can pick another memory. It used to move on to "Record info".
+
+## 1.6.33 — 2026-12-16
+
+- Removing the last person from a memory's people now moves keyboard focus to the "Choose a character or persona" search box that takes its place, instead of skipping past it to "Add new memory section".
+- Clicking from an open place list into another field, such as Search memories, now keeps focus in that field, so what you type next is no longer lost.
+- After you merge the last duplicate person in Review, focus now always moves to the review queue. On a slow device it could drop to the page and stay there.
+
+## 1.6.32 — 2026-12-16
+
+- Most dropdowns in Long-Term Memory are now Marinara Engine's own: in Memory Settings, in the Vault's Filters, memory editor and Edit selected, in Review's link target choice, and in Manage source in Sources. They open the Engine's list, or a sheet on a phone, with a search box for long lists. What each one sets is unchanged.
+
+## 1.6.31 — 2026-12-16
+
+- Nothing changes for users. Long-Term Memory drops code nothing used and two dates from its comments, and reads stored settings with the shared helper kit instead of its own copy.
+
+## 1.6.30 — 2026-12-16
+
+- Nothing changes for users. Long-Term Memory's server now makes its ids with the web's standard crypto function instead of Node's own, a step toward running without Node.
+
+## 1.6.29 — 2026-12-15
+
+- On a remote browser signed in with admin access, Long-Term Memory no longer fails to load its pages with a 403 error.
+
+## 1.6.28 — 2026-12-15
+
+- After a failed reload following Tidy sections, a story date, Availability or rename save that began before the tidy no longer lifts the "reload failed" block, and the "reload failed" notice now goes away when the block lifts, even after you change the interface language.
+
+## 1.6.27 — 2026-12-15
+
+- Tidy sections no longer loses a statement the model kept for you to settle. It matches whole statements, wrapped ones too, so "Wren is a pilot" is not counted as kept by "Wren is a pilot's assistant".
+- Tidy sections refuses to remove a section that still holds a pending conflict, or one a pending new-memory draft for the same memory adds to. It also reports an unusable model reply as such, instead of failing after it logs success.
+- After a failed reload following Tidy sections, saving Availability, a story date or a rename on an untouched memory no longer leaves the "reload failed" block, and keeps other errors.
+- Tidy sections no longer lets a removed section return when the kept one's records are full; it refuses. Items and progression keep their own value.
+- Tidy no longer changes memories that are already archived when it archives a duplicate's linked memories, and a damaged memory file now skips the archives instead of failing the whole request.
+
+## 1.6.26 — 2026-12-15
+
+- After you review an import's drafts, Sources no longer brings back the finished import panel or its Open Review button.
+- Tidy with AI now checks only the chat the Vault is filtered to, and each suggestion shows where its memories are available.
+- A chat's Long-Term Memory panel has a new "Save new memories to" choice, so several chats can share the memories they make.
+- Importing a long chat repeats fewer details in a character's memory, because each part of the import now sees what is already saved.
+- Character memories now file details under a standard set of section names instead of near-duplicates such as "trait" and "traits".
+- A character memory has a new "Tidy sections" action that rewrites repeated details into one place and lists contradictions for you to settle.
+
+## 1.6.25 — 2026-12-12
+
+- List, Graph, Timeline, Select and the filter buttons now use the same text size as the buttons beside them, not the larger page text.
+- The bars pinned over the Sources lists no longer let the rows show through them.
+- Keyword, place and subject chips are shorter, and the "Reset to defaults" line in Memory Settings no longer has extra space above and below it. Both keep their full-size tap areas.
+- On a phone, the memory count in the bottom bar now sits on the Memories icon's top-right corner instead of over the icon, and shows 999+ above 999.
+
+## 1.6.24 — 2026-12-12
+
+- Sources rows can now be hidden from the list. "Hide from list" moves a chat piece, chat summary or character to a new Hidden tab, where it is left out of the counts, Import all new and background import. You can still import it from the Hidden tab, or press "Show in list" to put it back.
+
+## 1.6.23 — 2026-12-12
+
+- Sources, Chat Messages no longer lists the messages you hid from the AI by hand. They appear only in the Hidden messages window for the chat or branch you are viewing, where you can unhide them, and an unhidden message is listed like any other.
+
+## 1.6.22 — 2026-12-10
+
+- The Vault's "need fixing" bar now goes away on its own once the background reindex has finished, and no longer asks for a reindex after a change that left the memories' text as it was, such as restoring a rejected suggestion.
+
+## 1.6.21 — 2026-12-09
+
+- Reindex no longer fails for good when a memory's text has a very long run of letters with no spaces. That run is left out of the keywords and the memory is indexed with the rest.
+
+## 1.6.20 — 2026-12-05
+
+- Editing more than 100 selected memories at once now works. The edit goes out in groups of 100 instead of failing.
+
+## 1.6.19 — 2026-12-04
+
+- You can now settle a conflict with a saved memory on the Review page by choosing which text to keep.
+- Risky suggestions on the Review page now say why they are risky.
+- "Add to memory" now adds on the first press, and says what is stopping it when it can't.
+- The Review page can show only blocked suggestions, and marks the sources that hold one.
+- Rejected suggestions now look and work the same everywhere on the Review page.
+- Rejection reasons on the Review page are written in plain words.
+- Rejected suggestions that need extracting again now carry the Re-extract button.
+- When a name matches two characters, the Review page shows enough of each to tell them apart.
+
+## 1.6.18 — 2026-12-04
+
+- Review no longer asks you to discard unsaved changes after you add or discard suggestions, or re-extract a source. Leaving Review asks only when an identity choice is unsaved or an edit could not be stored.
+
+## 1.6.17 — 2026-12-04
+
+- A later piece of a chat import now adds to the character, relationship, world and tone memories earlier pieces saved instead of creating a second one, even when it calls someone by first name, and for world and tone memories still in Review. A first name two of those characters share is left for you to choose.
+- A later piece can now continue or close a thread any earlier piece opened. A new thread that depends only on a dropped event is dropped too; you can still recover it in Review.
+- An event from a chat import now links the characters who take part in it and keeps one link to its message.
+- The built-in extraction prompt now saves one event for each moment that changes something, no character memory for someone who appears only once, a character's claim about someone as the speaker's belief unless the narration confirms it, and memories from before the story as backstory. Reset a copied prompt to get these changes.
+- A doubled full stop in memory text is now made single.
+
+## 1.6.16 — 2026-12-03
+
+- Keywords from extraction are saved as generated, so the Vault no longer labels them "Added manually", and keywords you typed stay manual after a later import.
+- A memory that many import pieces update no longer fails to save when its keywords pass 30.
+- A memory is found by its own keywords instead of up to 30 words from its text, so ordinary words in a chat no longer recall it; one with no keywords gets a few from its text. The memory index rebuilds once after the update.
+- One ordinary word, or a word on many memories such as a main character's name, no longer recalls a memory by itself; it takes a second uncommon keyword or a name. A keyword phrase that appears whole in the chat, such as "music box", counts as a full match.
+- A character's name alone recalls that character's own memory instead of every memory that mentions the name, and a word is no longer treated as a name just because it starts with a capital letter.
+
+## 1.6.15 — 2026-12-02
+
+- The Memory Vault has a Timeline view: memories laid out in the order they were added, or by story date.
+
+## 1.6.14 — 2026-12-01
+
+- Sources, Chat Messages now lists messages hidden from the AI, such as the ones a chat hides after summarising them. Messages you hid yourself are listed apart, one row for each unbroken run of them, marked "Hidden from AI" and not ticked, and Import all new and auto-import leave them out. A Hidden messages button lists those runs and shows them to the AI again, one run or the ticked ones at a time. A branch's message piece shows as already saved when another chat of its conversation holds memories of all its messages, none of them is hidden by hand there now, and none is long enough to be split into parts. A part of a split message doesn't show as saved this way either. Pieces imported earlier around such hidden messages may show as changed and be read once more.
+- In the Hidden messages window, each row now opens to show who sent each message and what it says. Show full text reads a cut message whole. Rows start closed.
+
 ## 1.6.13 — 2026-11-28
 
 - In Sources, filtering Chat Messages to a branch now also lists the imported pieces from a parent chat whose messages are hidden in that branch. You can extract them again or delete them from there. A piece that skips messages now names only the message numbers it holds in its title, such as "messages 1-4, 9-12". The count and range on its row still run from its first message to its last.

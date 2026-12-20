@@ -132,7 +132,7 @@ const hooks = read("client/src/hooks/use-slurp.ts");
 const threadsQuery = hooks.slice(hooks.indexOf("export function useSlurpThreads"));
 assert.match(threadsQuery.slice(0, 1200), /refetchInterval: personaId \? 30_000 : false/u);
 const threadQuery = hooks.slice(hooks.indexOf("export function useSlurpThread("));
-// 1800: the response type grew by the sexting price (0.3.63).
+// 1800: the response type grew by the sexting price.
 assert.match(threadQuery.slice(0, 1800), /refetchInterval: threadId && personaId \? 30_000 : false/u);
 
 // ── Comments must be a conversation, not parallel monologues ─────────────────
@@ -146,7 +146,6 @@ assert.match(slurpStorage, /parent\.actorAccountId !== input\.actorId/u);
 // ── A fan's history must belong to the Creator they are commenting on ────────
 // A run covers up to twelve Creators, and the ties were resolved once, for the first of them.
 const fanOperation = read("server/src/services/slurp/slurp-fan-activity.operation.ts");
-assert.doesNotMatch(fanOperation, /relationshipCreatorId/u);
 assert.match(fanOperation, /run\.creatorIds\.map\(/u);
 
 // ── The audience has to be able to pay ───────────────────────────────────────

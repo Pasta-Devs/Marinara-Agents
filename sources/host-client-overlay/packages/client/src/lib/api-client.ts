@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The Engine's API client, as package clients see it (Pasta-Devs/Marinara-Agents#1487)
-// ──────────────────────────────────────────────
 // Every package request goes through the Engine's own client (`__MARINARA_HOST__.api`): one admin secret header, one
 // CSRF rule, one fallback notice, and one `ApiError` class, so `instanceof ApiError` holds for errors either side throws.
 // The feature build stacks this file over the vendored module. On an Engine without it the package does not load.

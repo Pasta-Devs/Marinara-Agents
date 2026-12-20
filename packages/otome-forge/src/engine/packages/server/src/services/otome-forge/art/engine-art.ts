@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Engine's own art in a story that paints nothing (#2147)
-// ──────────────────────────────────────────────
+// Otome Hearth: the Engine's own art in a story that paints nothing (#2147)
 // In a world with no image connection, a love interest from a character card stands in the card's Engine sprites, else
 // its avatar, and the protagonist in her persona's avatar. Only an owner with no look yet adopts it (POST /runs, and GET
 // /runs/:run for stories in progress and a card linked later): `portrait` is the Engine file, with no `portraitRef`, and
@@ -18,6 +16,13 @@
 // A look that is still the avatar adopted here, with no face painted on it, is read again once per process, so a new
 // card or persona avatar shows (and an avatar-only card that gained sprites stands in them); Home's "Me" reads her
 // persona avatar live, as before she had a look.
+// #2680: with an image connection, a card love interest with no portrait whose look's
+// paint failed (its record `failed`, not one waiting for consent or prompt review, or stopped by a restart) stands in
+// his card's sprites the same way, faces and all, from the first read after the failure (the client polls while he
+// paints), so his paint step is done and the failure is gone. That read (routes/runs.ts withEngineLooks) queues his
+// alternate form (#2646), as a painted look does. A card with only an avatar keeps the failure and its Retry, and so
+// does the protagonist. setup/forge.ts paintWithStep forgets the owner when a look's paint fails, so one resolved before
+// (an avatar-only card that gained sprites since) is read again. Repaint still paints over the sprites.
 // ponytail: a sprite base is resolved once: a sprite re-uploaded under the same filename or new sprites are not picked
 // up in that story, and unlinking the card keeps it until a Repaint. Its URL stays stable on purpose, as a changed base
 // would prune its paid faces. A ready set seeded under Ask before painting stays ready when Ask is turned off later, and
@@ -79,11 +84,13 @@ export function engineArtPath(value: unknown): string {
 
 /**
  * The Engine look of a card: its `full_neutral` sprite with the full-body faces, else its `neutral` bust with the bust
- * faces, else its avatar, or null for none (a card that is gone has none). Throws when the card cannot be read.
+ * faces, else its avatar (unless `spritesOnly`), or null for none (a card that is gone has none). Throws when the card
+ * cannot be read.
  */
 export async function engineLook(
   images: Pick<ImageClient, "sprites" | "characterCard">,
   cardId: string,
+  spritesOnly = false,
 ): Promise<EngineLook | null> {
   const sprites = (await images.sprites?.(cardId)) ?? [];
   for (const full of [true, false]) {
@@ -101,6 +108,7 @@ export async function engineLook(
     }
     return { url: base, faces };
   }
+  if (spritesOnly) return null;
   // Only a card that is gone (404) has no avatar; any other failure is tried again on a later read.
   const card = await images.characterCard(cardId).catch((error: unknown) => {
     if ((error as { status?: unknown } | null)?.status === 404) return null;
@@ -121,7 +129,8 @@ export async function personaAvatarPath(
   if (!personaId) return "";
   const [record] = await runtime.resources.listPersonas([personaId]);
   const data = typeof record?.data === "string" ? JSON.parse(record.data) : record?.data;
-  return forgeLocalAvatarPath(field(data, "avatarPath"));
+  // From Engine #10015 on, `data` is the persona's card and the avatar is a field of the record beside it.
+  return forgeLocalAvatarPath(field(record, "avatarPath") ?? field(data, "avatarPath"));
 }
 
 /**
@@ -194,7 +203,8 @@ async function adopt<T extends { portrait?: string; portraitRef?: string; art?: 
 /**
  * The run's card love interests and protagonist with no look yet, each in their Engine look when they have one; the
  * documents as saved. Archetype love interests and owners with a look are returned as they are, and so is anyone with no
- * look when `paints` (the world has an image connection: they are painted). `ask` is the world's Ask before painting.
+ * look when `paints` (the world has an image connection: they are painted), except (#2680) a card love interest whose
+ * look failed to paint, who takes his card's sprites. `ask` is the world's Ask before painting.
  */
 export async function ensureEngineLooks<T extends { player: Player; units: Unit[] }>(
   deps: ArtDeps,
@@ -206,22 +216,23 @@ export async function ensureEngineLooks<T extends { player: Player; units: Unit[
   const images = imagesOf(deps);
   const painted = (doc: { portrait?: string }) => paints && !doc.portrait;
   const units = await Promise.all(
-    run.units.map((unit) =>
-      unit.cardId && !painted(unit)
+    run.units.map((unit) => {
+      const failed = painted(unit) && unit.art?.state === "failed";
+      return unit.cardId && (!painted(unit) || failed)
         ? adopt(
             deps,
             runId,
             `li:${unit.id}`,
             unit,
-            () => engineLook(images, unit.cardId!),
+            () => engineLook(images, unit.cardId!, failed),
             [runDocTarget("unit", unitId(runId, unit.id)), normalizeUnit],
             (current, look, at) => {
               const faces = current.expressions[look.url] ? undefined : faceSet(look, at, ask);
               return faces ? { expressions: { ...current.expressions, [look.url]: faces } } : {};
             },
           )
-        : unit,
-    ),
+        : unit;
+    }),
   );
   const player = painted(run.player)
     ? run.player

@@ -1,4 +1,4 @@
-// Otome Forge 0.23.0: the bond ranks. After a love interest's finale (stage 6) levels 11-20 open, one rank at a time,
+// Otome Hearth: the bond ranks. After a love interest's finale (stage 6) levels 11-20 open, one rank at a time,
 // each rank's story played before the next opens (C/shared/bond.ts, SH/economy.ts bondRankOf, S/story/bond.ts), and the
 // last of them opens the prestige loop (#2025). Past the finale the scene card sends the bond reveals up to the rank he
 // stands at INSTEAD of his stage secrets, which his route already revealed; the planners' bible JSON keeps them.
@@ -52,7 +52,7 @@ test("the bond ladder continues the level curve: ten ranks at +50, level 20 at 1
   assert.equal(economy.BOND_MAX_POINTS, 12_350);
   assert.equal(economy.levelFloor(11), L10 + 650, "rank 11 costs 650 past level 10");
   assert.equal(economy.levelFloor(20), 12_350);
-  // The names are the maintainer's, one word each, in order.
+  // The names, one word each, in order.
   assert.deepEqual(
     BOND_RANKS.map((entry) => [entry.level, entry.name]),
     [11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((level, i) => [
@@ -135,7 +135,7 @@ test("the run view projects the bond rank, the stories played and the prestige a
 });
 
 test("past the finale his route shows the next bond rank, the one whose story waits, and is complete only at 20", () => {
-  // 0.24.5: Story → Routes said the route was complete from the finale on, with ten ranks still ahead. Each case reads
+  // Story → Routes said the route was complete from the finale on, with ten ranks still ahead. Each case reads
   // the run view the client gets (toRunView), as the card does.
   const unit = normalizeUnit({ id: KAI, name: "Kai", source: "archetype" })!;
   const bondOf = (points: number, played: number) =>
@@ -222,7 +222,7 @@ test("past the finale the scene card sends the bond reveals, not the stage secre
   }
 });
 
-// ── Dottore's proofs (#2254): the rank reaches every prompt through its production caller, and his side stops where
+// ── #2254: the rank reaches every prompt through its production caller, and his side stops where
 // his moment did ──
 
 /** Kai's bible with all ten bond truths, so a card that reaches rank 15 can show them. */
@@ -361,8 +361,8 @@ async function rankPrompts(
 }
 
 test("a rank 15 love interest is named at rank 15 by every prompt, through its production caller", async () => {
-  // Dottore (#2254): a test that passes bondPlayed in itself proves nothing; these go through the functions the routes
-  // call, which read the count from the run state. Reverting one caller's `bondPlayed` makes its line read 11 of 20.
+  // #2254: a test that passes bondPlayed in itself proves nothing; these go through the functions the routes call,
+  // which read the count from the run state. Reverting one caller's `bondPlayed` makes its line read 11 of 20.
   const t = await storyWorld({
     runKey: "r-bond15car-aaaaaa",
     lis: { [KAI]: { stage: 6, points: economy.levelFloor(15) } },
@@ -429,8 +429,8 @@ test("before the finale no prompt names a bond rank, and his stage secrets stay"
 });
 
 test("his side stops at the moment it retells: a bond story played since is not counted", () => {
-  // Dottore (#2254): stateAtMoment rewinds his card but used to keep today's chapters, so a scene of one afternoon was
-  // annotated with the ranks learned weeks later.
+  // #2254: stateAtMoment rewinds his card but used to keep today's chapters, so a scene of one afternoon was annotated
+  // with the ranks learned weeks later.
   const state = normalizeState({
     lis: { [KAI]: { stage: 6, points: economy.levelFloor(15) } },
     chapters: playedChapters(4) as never,

@@ -1,13 +1,13 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the `${R}:unit:${li}` document (a love interest, with his hidden bible)
-// ──────────────────────────────────────────────
+// Otome Hearth: the `${R}:unit:${li}` document (a love interest, with his hidden bible)
 // BibleSchema is the structural check for a bible the model wrote or the player edited (age 18 or over, 3–5 mask
-// tells). S/setup/bible.ts's checkBible adds what needs the whole bible (no school or student role, a secret revealed
+// tells). S/setup/bible.ts's checkBible adds what needs the whole bible (no school role, a secret revealed
 // at stage 4); the bible step and POST .../bible both run it after the schema. The limits live in SH/bible.ts, which
 // the bible editor checks too.
 // A stored bible is read field by field (readFields), so one damaged field keeps its default and not the whole bible.
 import { z, type ZodType } from "zod";
+import { isRecord } from "@helper-kit/readers";
 import type {
+  BibleAlternateForm,
   BibleIntimacy,
   ArcStageKey,
   Bible,
@@ -19,6 +19,10 @@ import type {
   Unit,
   BibleBond,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import {
+  ALT_FORM_DESC_MAX,
+  ALT_FORM_NAME_MAX,
+} from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
 import { STICKER_EMOTION, STICKERS_PER_LI } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { FACES } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { FRIEND_STANCES, type FriendBible } from "../../../../../client/src/features/otome-forge/shared/friends.js";
@@ -39,7 +43,6 @@ import {
   PronounsSchema,
   defaultPronouns,
   field,
-  isRecord,
   normalizePaints,
   normalizeCutouts,
   readFields,
@@ -70,10 +73,26 @@ export const IntimacySchema: ZodType<BibleIntimacy> = z.object({
 
 const INTIMACY_ITEM_MAX = 120;
 
-/** A bond rank's reveal (0.23.0); the list holds one per rank 11-20. */
+/** A bond rank's reveal; the list holds one per rank 11-20. */
 const BOND_LEVELS = 10;
 
 export const BondSchema: ZodType<BibleBond> = z.object({ level: z.number().int().min(11).max(20), truth: text() });
+
+/** #2646: an alternate form (disguise, transformation, or second form) in a love interest's bible. */
+export const AlternateFormSchema: ZodType<BibleAlternateForm> = z.object({
+  name: text(ALT_FORM_NAME_MAX),
+  visualDescription: text(ALT_FORM_DESC_MAX),
+  keepLikeness: z.boolean(),
+});
+
+/** Trims an alternate form or returns the reason it is invalid (empty name or visual description). */
+export function normalizeAlternateForm(value: BibleAlternateForm): BibleAlternateForm | string {
+  const name = value.name.replace(/\s+/g, " ").trim().slice(0, ALT_FORM_NAME_MAX);
+  const visualDescription = value.visualDescription.replace(/\s+/g, " ").trim().slice(0, ALT_FORM_DESC_MAX);
+  if (!name) return "alternateForm.name must not be empty";
+  if (!visualDescription) return "alternateForm.visualDescription must not be empty";
+  return { name, visualDescription, keepLikeness: Boolean(value.keepLikeness) };
+}
 
 /** His bond reveals, one per rank 11-20, trimmed, or undefined when none reads; a damaged list reads as none. */
 export function normalizeBondReveals(data: unknown): BibleBond[] | undefined {
@@ -134,7 +153,6 @@ const BIBLE_FIELDS: { [K in keyof Bible]-?: ZodType<Bible[K]> } = {
     careLanguage: text(),
     angerStyle: text(),
     jealousyStyle: text(),
-    samples: z.object({ guarded: text(), tender: text(), angry: text() }),
   }),
   likes: textList(),
   dislikes: textList(),
@@ -168,9 +186,23 @@ const BIBLE_FIELDS: { [K in keyof Bible]-?: ZodType<Bible[K]> } = {
   play: z.object({ style: text(300), cheat: z.enum(["steady", "nudge", "extra", "freeze", "calculate"]) }),
   intimacy: IntimacySchema.optional(),
   bond: z.array(BondSchema).max(BOND_LEVELS).optional(),
+  alternateForm: AlternateFormSchema.optional(),
 };
 
 export const BibleSchema: ZodType<Bible> = z.object(BIBLE_FIELDS);
+/** Every top-level field a bible may hold (#2689: what the story's own change to one may name). */
+export const BIBLE_KEYS: readonly string[] = Object.keys(BIBLE_FIELDS);
+
+/**
+ * #2646: the shape P3 bible generation replies with: adds `hasAlternateForm` so the model explicitly decides whether
+ * the character has an alternate form, and tolerates a null/omitted `alternateForm` when false.
+ */
+export const BibleReplySchema = z.object({
+  ...BIBLE_FIELDS,
+  hasAlternateForm: z.boolean().optional(),
+  alternateForm: AlternateFormSchema.nullable().optional(),
+});
+export type BibleReply = z.infer<typeof BibleReplySchema>;
 
 const defaultBible = (): Bible => ({
   age: MIN_AGE,
@@ -201,7 +233,6 @@ const defaultBible = (): Bible => ({
     careLanguage: "",
     angerStyle: "",
     jealousyStyle: "",
-    samples: { guarded: "", tender: "", angry: "" },
   },
   likes: [],
   dislikes: [],
@@ -233,7 +264,6 @@ export const FriendBibleSchema: ZodType<FriendBible> = z.object({
   voice: z.object({
     register: text(),
     tics: textList(),
-    samples: z.object({ warm: text(), teasing: text(), worried: text() }),
   }),
   likes: textList(),
   dislikes: textList(),
@@ -263,7 +293,7 @@ export function normalizeBible(data: unknown): Bible | null {
   return isRecord(data) ? readFields<Bible>(BIBLE_FIELDS, defaultBible, data) : null;
 }
 
-// ── Home lines and cut-outs (M3) ──
+// Home lines and cut-outs
 
 /** A stored line: what P15's checks let through, with room for a hand edit. */
 const LineList = z.array(z.string().min(1).max(300)).max(12);
@@ -291,9 +321,27 @@ export const StageLinesSchema: ZodType<StageLines> = z.object({
 export const FixedLinesSchema: ZodType<FixedLines> = z.object({
   comfort: LineList,
   claw: z.object({ cheer: LineList, cheat: LineList, win: LineList, miss: LineList, plush: LineList }),
-  // 0.35.0: optional, so a pack written before Kitty Cards still reads.
+  // Optional, so a pack written before Kitty Cards still reads.
   kitty: z
     .object({ start: LineList, good: LineList, cheat: LineList, caught: LineList, win: LineList, lose: LineList })
+    .optional(),
+  // Optional, so a pack written before Pinball's lines still reads.
+  pinball: z
+    .object({
+      start: LineList,
+      turn: LineList,
+      cheer: LineList,
+      good: LineList,
+      proud: LineList,
+      oops: LineList,
+      win: LineList,
+      lose: LineList,
+      draw: LineList,
+    })
+    .optional(),
+  // #2722: optional, so a pack written before Cook together's lines still reads.
+  cook: z
+    .object({ start: LineList, hit: LineList, miss: LineList, burnt: LineList, fine: LineList, delicious: LineList })
     .optional(),
   at: z.string(),
   contract: z.string().max(40).optional(),
@@ -397,7 +445,7 @@ export function normalizeUnit(data: unknown): Unit {
       plushArt: normalizePlushArt,
       figurine: PaintSchema.optional(),
       stickers: normalizeStickerSet,
-      // 0.35.0: absent until GET /play is read with images on (S/art/kittens.ts).
+      // Absent until GET /play is read with images on (S/art/kittens.ts).
       kitten: PaintSchema.optional(),
       // #2458: a friend's unit only.
       friend: normalizeFriendBible,
@@ -405,8 +453,9 @@ export function normalizeUnit(data: unknown): Unit {
     defaultUnit,
     isRecord(data) ? data : undefined,
   );
-  // An LI with no pack yet has no `lines` key at all, as before M3; one with no plush drawn, no `plushArt`; one whose
-  // figurine was never set to paint, no `figurine` (#2138; a 0.9.0 SVG `figurineArt` is not read, so it is dropped).
+  // An LI with no pack yet has no `lines` key at all, as in an older story; one with no plush drawn, no `plushArt`; one
+  // whose figurine was never set to paint, no `figurine` (#2138; a 0.9.0 SVG `figurineArt` is not read, so it is
+  // dropped).
   if (!unit.lines) delete unit.lines;
   if (!unit.plushArt) delete unit.plushArt;
   if (!unit.figurine) delete unit.figurine;

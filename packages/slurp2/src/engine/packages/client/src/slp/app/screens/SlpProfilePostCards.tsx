@@ -438,7 +438,7 @@ export function SlpProfilePostCards({ model }: { model: StageProfileViewModel })
 }
 
 /**
- * What a subscription opens, before the first locked card (03 §6): blurred thumbnails under the
+ * What a subscription opens, before the first locked card: blurred thumbnails under the
  * Sparkle Veil in a hero-gradient frame, the count, and Subscribe with its weekly price.
  */
 function SlpPaywallCard({ model }: { model: StageProfileViewModel }) {

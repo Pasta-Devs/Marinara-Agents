@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the message of the day (plan M3 "Notes", P16)
-// ──────────────────────────────────────────────
+// Otome Hearth: the message of the day (P16)
 // `${R}:note:${dayKey}:${li}` holds one love interest's handwritten note for one local day: the request's time zone
 // names the day (forgeDayKey), so it turns over at the player's own midnight. The day's first request writes it and
 // every later one reads it back. A rupture makes the note curt, and the note records whether it was (`curt`): one
@@ -14,7 +12,7 @@
 // a phone thread, a date, a route or a repair chapter of another love interest never reaches it; shared canon is
 // framed as news unless he was there), his latest off-screen line, and his last RECENT_NOTES notes so he does not
 // repeat himself. The ledger lines and his grievances and disclosures are the ones his own reader may know
-// (S/prompts.ts ownView, M2b's rule): none from another love interest's own chapter. Care data is never part of
+// (S/prompts.ts ownView): none from another love interest's own chapter. Care data is never part of
 // a note.
 import { sliceTextToTokenBudget } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeDayKey, forgeWallDate, forgeWeekday } from "@forge-kit/time-zone-server.mjs";
@@ -39,14 +37,14 @@ import {
   wordCount,
 } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, readOrGenerate, type GenerationDeps } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, liNotFound, conflict } from "../http.js";
 import { isDayKey, noteId, runDocTarget, stateId, worldId } from "../ids.js";
 import type { OtomeMemory } from "../memory/memory.js";
 import { normalizeState, readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 import { type NoteDay, noteMessages, ownView } from "../prompts.js";
-import { NoteReplySchema, QUESTION_MARK, mentionsAbsence, type NoteReply } from "./replies.js";
+import { NoteReplySchema, QUESTION_MARK, type NoteReply } from "./replies.js";
 
 export const NOTE_MAX_TOKENS = 400;
 /** One recalled line: about this many tokens of his top memory. */
@@ -137,8 +135,8 @@ const clean = (text: string) =>
 const firstWords = (text: string, count: number) => clean(text).split(" ").slice(0, count).join(" ");
 
 /**
- * P16's checks: the word and sentence limits (stricter when curt), no question, no word about the protagonist being
- * away, nothing a recent note already said. A mood word or reason that runs long is cut rather than sent back.
+ * P16's checks: the word and sentence limits (stricter when curt), no question, nothing a recent note already said. A
+ * mood word or reason that runs long is cut rather than sent back.
  */
 export function checkNote(curt: boolean, recent: readonly string[]) {
   return (reply: NoteReply): NoteReply | string => {
@@ -149,7 +147,6 @@ export function checkNote(curt: boolean, recent: readonly string[]) {
     if (sentenceCount(text) > (curt ? 1 : 2))
       return curt ? "text must be one sentence" : "text must be one or two sentences";
     if (QUESTION_MARK.test(text)) return "the note must not ask a question";
-    if (mentionsAbsence(text)) return "the note must never mention the protagonist being away";
     const same = text.toLocaleLowerCase();
     if (recent.some((other) => clean(other).toLocaleLowerCase() === same)) return "the note repeats a recent note";
     const word = firstWords(reply.mood.word, 1);
@@ -162,8 +159,11 @@ export function checkNote(curt: boolean, recent: readonly string[]) {
   };
 }
 
-/** One thing he may know, from his own recall; "" when memory has nothing ready or fails. */
-async function recalledLine(
+/**
+ * One thing he may know, from his own recall; "" when memory has nothing ready or fails. #2542: his letters read it
+ * too. #2572: it is never a letter of his (`untitled`): the line carries a memory's text without its title.
+ */
+export async function recalledLine(
   memory: Pick<OtomeMemory, "recall" | "maintain"> | undefined,
   runId: string,
   unit: Pick<Unit, "id" | "name">,
@@ -178,6 +178,7 @@ async function recalledLine(
       // No timeline here: his own Character Stories come as recalls (S/memory/memory.ts). No query: only the newest is
       // read, which no older memory chosen by meaning (#2430) ever replaces, so nothing is embedded for it.
       ownStories: true,
+      untitled: true,
     });
     if (result.lagging) void Promise.resolve(memory.maintain({ runId, debugMode })).catch(() => undefined);
     // #2066: the newest small memory he holds (recalls come in story order); a chapter's says which it is (its tag).
@@ -195,8 +196,6 @@ export interface NoteDeps extends GenerationDeps {
   store: OtomeStore;
   memory?: Pick<OtomeMemory, "recall" | "maintain">;
 }
-
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 
 /**
  * Today's note from `li`: the stored one while it fits his rupture state, or P16 writes it (once, whoever asks first).
@@ -222,9 +221,9 @@ export async function serveNote(
     const run = await readRun(deps.store, runId);
     if (!run) throw runNotFound();
     const unit = run.units.find((entry) => entry.id === li);
-    if (!unit || !run.state.lis[li]) throw new OtomeForgeError(404, "No such love interest.", "not-found");
-    if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
-    const { liState, offscreen, bondPlayed } = ownView(run.state, li);
+    if (!unit || !run.state.lis[li]) throw liNotFound();
+    if (!unit.bible) throw conflict(`${unit.name}'s bible is not written yet.`);
+    const { liState, offscreen, bondPlayed, savedPreferences } = ownView(run.state, li);
     const [recalled, recent] = await Promise.all([
       recalledLine(deps.memory, runId, unit, debugMode),
       recentNotes(deps.store, runId, li, dayKey),
@@ -239,6 +238,7 @@ export async function serveNote(
         player: run.player,
         unit,
         liState,
+        savedPreferences,
         bondPlayed,
         today: noteDay(unit, run.world, now),
         recalled,

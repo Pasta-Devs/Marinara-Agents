@@ -3,7 +3,7 @@ import { SLP_EXPLICIT_LEVELS, type SlpExplicitLevelName } from "./slp-spice.js";
 import { slurpMemberActivityWeight } from "./slp-population.js";
 
 /**
- * Live shows (docs: ~/.cache/slurp-audit/LIVE-V3-PLAN.md). A show runs in the world whether or not the
+ * Live shows. A show runs in the world whether or not the
  * player watches: while nobody watches, code moves it forward one minute at a time with no model call.
  * Everything here is pure and seeded, so the same show replays the same way.
  */
@@ -61,7 +61,6 @@ export const SLP_LIVE_MENU = [
   { id: "flash", price: 200, level: "nudity" },
   { id: "toy", price: 350, level: "explicit" },
 ] as const satisfies ReadonlyArray<{ id: string; price: number; level: SlpExplicitLevelName; strip?: boolean }>;
-export type SlpLiveMenuId = (typeof SLP_LIVE_MENU)[number]["id"];
 
 /** Layers a show can take off at each spice level: dressed, down to underwear, nude. */
 const STRIP_MAX: Record<SlpExplicitLevelName, number> = { none: 0, suggestive: 2, nudity: 3, explicit: 3 };

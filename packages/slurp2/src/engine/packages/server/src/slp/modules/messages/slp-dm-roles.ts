@@ -16,7 +16,7 @@ import { slpSceneInviteInstruction } from "./slp-roleplay-scene-rules.js";
 export type SlurpDmParty = {
   name: string;
   handle: string;
-  /** A Creator page writing to its partner or ex (7b-couples): who they are to each other, one sentence. */
+  /** A Creator page writing to its partner or ex: who they are to each other, one sentence. */
   relationship?: string;
   /** The two are a couple now: the chat is as private and as spicy as both their levels allow. */
   partner?: boolean;
@@ -137,7 +137,7 @@ export const SLURP_DM_UNNAMED_FAN = "this fan";
 export function slurpDmRoleHeader(input: SlurpDmRoleInput & { history: readonly SlurpDmLine[] }): string {
   const creator = input.creator.name;
   const viewer = input.viewer.name;
-  // A fan with no name: "this fan" inside a sentence, "This fan" at its start (7c M-010).
+  // A fan with no name: "this fan" inside a sentence, "This fan" at its start.
   const unnamed = viewer === SLURP_DM_UNNAMED_FAN;
   const Viewer = unnamed ? "This fan" : viewer;
   const me = input.writer === "creator" ? creator : viewer;
@@ -179,7 +179,7 @@ export function slurpDmRoleHeader(input: SlurpDmRoleInput & { history: readonly 
         `Also add "us" to your JSON: {"step": "closer" when this talk really brought you two closer (a confession, asking ${viewer} out or saying yes, agreeing to be a couple), "hurt" when you two really fought or ${viewer} hurt you, "madeUp" when you made up after a fight; "why": a few words about it}. Most messages change nothing between you: then "us" is null.`,
       );
     if (input.sceneInvite) lines.push(slpSceneInviteInstruction(viewer));
-    // Two pages can plan a joint post here; the split is theirs to agree (7b-c).
+    // Two pages can plan a joint post here; the split is theirs to agree.
     if (page && !page.concealed)
       lines.push(
         `If you two really agree in this chat to make a post together, add "collab" to your JSON: {"idea": what you make together, "yourShare": the percent of what it earns that is yours, 50 unless you two agreed otherwise, "shoot": true if it is a spicy shoot together you two negotiated here (what you do, your limits, the split), else false}. Otherwise "collab" is null. A collab is work: you announce it, tag each other and split what it earns. Only agree if it fits you; you can say no.`,

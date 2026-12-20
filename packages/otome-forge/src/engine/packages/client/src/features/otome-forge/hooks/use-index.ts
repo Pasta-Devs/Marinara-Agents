@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the index document (`otome-forge:index`): the player's runs, the active one, the 18+ confirmation
-// ──────────────────────────────────────────────
+// Otome Hearth: the index document (`otome-forge:index`): the player's runs, the active one, the 18+ confirmation
 // GET /index reads it (creating nothing); POST /index/opened records this visit once per mount of the view.
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";

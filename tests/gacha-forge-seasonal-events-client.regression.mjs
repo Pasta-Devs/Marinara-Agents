@@ -309,7 +309,7 @@ test("Events → Story events offers Revisit played scenes for a finished live e
   const action = (played, changes) =>
     /data-story-event-open="event-1">([^<]*)<\/button>/u.exec(pane(played, changes))?.[1];
   assert.deepEqual([action(0), action(3), action(10)], ["Play event", "Continue event", "Revisit played scenes"]);
-  // 1.27.0: while its Hard and Very Hard fights are open, a finished event is entered to fight them, and its card
+  // While its Hard and Very Hard fights are open, a finished event is entered to fight them, and its card
   // counts them against the plan's own fights.
   assert.equal(action(10, { hardOpen: true }), "Enter event");
   assert.match(pane(10, { hard: 2, veryhard: 0, combats: 4 }), /<p>Played 10\/10 · Hard 2\/4 · Very Hard 0\/4<\/p>/u);

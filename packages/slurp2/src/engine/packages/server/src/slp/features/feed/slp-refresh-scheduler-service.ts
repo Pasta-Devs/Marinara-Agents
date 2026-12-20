@@ -1,4 +1,6 @@
-import type { FastifyInstance, InjectOptions } from "fastify";
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
+import type { DB } from "../../../db/connection.js";
+import type { HostResponseRoute } from "../../../lib/host-runtime.js";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { AUTOMATIC_GENERATION_HEADER } from "../../../services/generation/connection-admission.js";
@@ -9,23 +11,22 @@ import {
   markSlpRefreshAttempt,
   markSlpRefreshFailure,
   markSlpRefreshSuccess,
-  nextSlpRefreshTime,
   type PersistedSlpRefreshSchedule,
 } from "../../modules/feed/slp-refresh-schedule.js";
+import {
+  SCHEDULER_BUSY_RETRY_MS as SLP_SCHEDULER_BUSY_RETRY_MS,
+  SCHEDULER_CONFIGURATION_RETRY_MS as SLP_SCHEDULER_CONFIGURATION_RETRY_MS,
+  SCHEDULER_CONFIGURATION_STATUS_CODES as SLP_SCHEDULER_CONFIGURATION_STATUS_CODES,
+  SCHEDULER_INITIAL_DELAY_MS as SLP_SCHEDULER_INITIAL_DELAY_MS,
+  SCHEDULER_MAX_POLL_MS as SLP_SCHEDULER_MAX_POLL_MS,
+  nextSchedulerPollDelayMs as nextSlpSchedulerPollDelayMs,
+} from "@social-kit/refresh-schedule";
 import { slpExtensionOn, slpInlineAdsOn } from "../../../../../shared/src/slp/slp-extensions.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-const SLP_SCHEDULER_INITIAL_DELAY_MS = 20_000;
-const SLP_SCHEDULER_MAX_POLL_MS = 60_000;
-// Nothing is scheduled while automatic refresh is off, so the poll only needs to notice that the
-// setting changed. A minute-by-minute wake for that costs battery on phone installs for nothing.
-const SLP_SCHEDULER_DISABLED_POLL_MS = 15 * 60_000;
-const SLP_SCHEDULER_CONFIGURATION_RETRY_MS = 15 * 60_000;
-const SLP_SCHEDULER_BUSY_RETRY_MS = 60_000;
 const SLP_SCHEDULER_RATE_LIMIT_RETRY_MS = 5 * 60_000;
 const SLP_SCHEDULER_FAILURE_BASE_RETRY_MS = 5 * 60_000;
 const SLP_SCHEDULER_FAILURE_MAX_RETRY_MS = 60 * 60_000;
-const SLP_SCHEDULER_CONFIGURATION_STATUS_CODES = new Set([400, 401, 403, 404, 405, 410, 422]);
 let refreshPauseDepth = 0;
 let activeRefreshPoll: Promise<void> | null = null;
 
@@ -63,22 +64,11 @@ export function slpRefreshRetryDelayMs(statusCode: number, failureAttempts: numb
   );
 }
 
-export function nextSlpSchedulerPollDelayMs(schedule: PersistedSlpRefreshSchedule, at: Date): number {
-  if (schedule.refreshesPerDay === 0) return SLP_SCHEDULER_DISABLED_POLL_MS;
-  const now = at.getTime();
-  const retryAt = schedule.nextAttemptAt ? Date.parse(schedule.nextAttemptAt) : Number.NaN;
-  if (Number.isFinite(retryAt) && retryAt > now) {
-    return Math.max(1_000, Math.min(SLP_SCHEDULER_MAX_POLL_MS, retryAt - now));
-  }
-  const nextRefreshAt = nextSlpRefreshTime(schedule);
-  if (!nextRefreshAt) return SLP_SCHEDULER_MAX_POLL_MS;
-  return Math.max(1_000, Math.min(SLP_SCHEDULER_MAX_POLL_MS, Date.parse(nextRefreshAt) - now));
-}
-
+/** `refresh` is the handler of Slurp's POST /api/slurp2/refresh route, called directly. */
 export function startSlpRefreshScheduler(
-  app: FastifyInstance,
-  registerStop?: (stop: () => Promise<void>) => void,
-  runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>,
+  app: { db: DB },
+  registerStop: (stop: () => Promise<void>) => void,
+  refresh: HostResponseRoute["handler"],
 ) {
   const noodle = createSlurpStorage(app.db);
   let stopped = false;
@@ -91,7 +81,7 @@ export function startSlpRefreshScheduler(
     if (timer) clearTimeout(timer);
     timer = setTimeout(
       () => {
-        active = poll().finally(() => {
+        active = withSlpAutomaticGeneration(poll).finally(() => {
           active = null;
           activeRefreshPoll = null;
         });
@@ -144,7 +134,8 @@ export function startSlpRefreshScheduler(
           logger.warn(error, "[slurp-scheduler] Lorebook ad sync failed"),
         );
       }
-      // Older ads get their wide banner once (V), one picture per poll at most, paced over the day.
+      if (!slpAutomaticGenerationAllowed()) return;
+      // Older ads get their wide banner once, one picture per poll at most, paced over the day.
       if (slpInlineAdsOn(settings) && settings.inlineAdsImagesEnabled) {
         await redrawOldGarnishAdBanner(app.db, createGarnishAds(app.db).pool, now).catch((error) =>
           logger.warn(error, "[slurp-scheduler] Ad banner redraw failed"),
@@ -163,19 +154,23 @@ export function startSlpRefreshScheduler(
         return;
       }
 
+      if (!slpAutomaticGenerationAllowed()) return;
       schedule = markSlpRefreshAttempt(schedule, now);
       await noodle.saveRefreshSchedule(schedule);
 
-      const request = {
-        method: "POST",
-        url: "/api/slurp2/refresh",
-        headers: { [AUTOMATIC_GENERATION_HEADER]: "1" },
-        payload: { mode: "noodler" },
-      } satisfies InjectOptions;
-      const response = await (runInternalRoute ? runInternalRoute(request) : app.inject(request));
+      // As the Engine calls the route: the standard request, and the JSON body parsed.
+      const body = { mode: "noodler" };
+      const response = await refresh(
+        new Request("http://marinara.local/api/slurp2/refresh", {
+          method: "POST",
+          headers: { "content-type": "application/json", [AUTOMATIC_GENERATION_HEADER]: "1" },
+          body: JSON.stringify(body),
+        }),
+        { params: {}, body },
+      );
       const completedAt = slurpWorldNow();
       const latest = await noodle.ensureRefreshSchedule(completedAt);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.ok) {
         const latestDueTimes = dueSlpRefreshTimes(latest, completedAt);
         const consumedTimes = dueTimes.filter((time) => latest.scheduledTimes.includes(time));
         const completed = markSlpRefreshSuccess(
@@ -193,7 +188,8 @@ export function startSlpRefreshScheduler(
         return;
       }
 
-      const failed = await persistFailure(latest, responseError(response.payload), response.statusCode, completedAt);
+      if (response.status === 409 && !slpAutomaticGenerationAllowed()) return;
+      const failed = await persistFailure(latest, responseError(await response.text()), response.status, completedAt);
       nextDelay = nextSlpSchedulerPollDelayMs(failed, completedAt);
     } catch (error) {
       const at = slurpWorldNow();
@@ -217,14 +213,8 @@ export function startSlpRefreshScheduler(
     timer = null;
     await active?.catch(() => {});
   };
-  registerStop?.(stop);
+  registerStop(stop);
   scheduleNext(SLP_SCHEDULER_INITIAL_DELAY_MS);
-  app.addHook("onClose", async () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
-    timer = null;
-    await active?.catch(() => {});
-  });
 
   logger.info("[slurp-scheduler] Automatic timeline refresh scheduler started");
   return { stop };

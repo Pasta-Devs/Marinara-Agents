@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Regex Script Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { isPatternSafe } from "../utils/regex-safety.js";
 export const regexPlacementSchema = z.enum(["ai_output", "user_input"]);

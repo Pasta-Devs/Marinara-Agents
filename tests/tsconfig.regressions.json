@@ -2,7 +2,9 @@
   "compilerOptions": {
     "paths": {
       "@marinara-engine/shared": ["../sources/package-shared.ts"],
-      "@forge-kit/*": ["../sources/forge-kit/*"]
+      "@forge-kit/*": ["../sources/forge-kit/*"],
+      "@helper-kit/*": ["../sources/helper-kit/*"],
+      "@social-kit/*": ["../sources/social-kit/*"]
     }
   }
 }

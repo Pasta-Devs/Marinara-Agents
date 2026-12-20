@@ -147,7 +147,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
   const status = useQuery(statusQueryOptions);
   const pendingDrafts = useQuery({
     queryKey: queryKeys.pendingDrafts,
-    queryFn: () => request<{ count: number; mutations?: number }>("/drafts/pending-count"),
+    queryFn: () => request<{ count: number; mutations?: number; drafts?: number }>("/drafts/pending-count"),
   });
   // Chat Settings can ask for the Review Queue or the Extraction settings; the request is read once, on open.
   const [destination, setDestination] = useState<LongTermMemoryDestination>(() => {
@@ -377,6 +377,12 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
       else if (frames++ < 600) requestAnimationFrame(focusTab);
     };
     requestAnimationFrame(focusTab);
+  };
+  // Review's "Choose a model": the request the Activity card makes, Memory Settings on Extraction with the model select focused.
+  // The request is set first because Memory Settings picks its starting tab when it mounts.
+  const openExtractionSettings = async () => {
+    setOpenForConnection(true);
+    if (!(await selectDestination("settings"))) setOpenForConnection(false);
   };
   const indexHealth = status.data?.indexes;
   const savedMemoryCount = status.data?.notes.savedMemories ?? 0;
@@ -736,11 +742,19 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
         [data-ltm-navigation="mobile"] {
           grid-template-columns: repeat(5, minmax(0, 1fr));
         }
+        /* The count sits on the icon's top-right corner, leaving most of the icon visible. A count too wide for the
+           space beside the icon slides left, over the icon, only as far as it must to stay 0.125rem inside its tab.
+           cqw is the tab's content width (its 0.25rem side padding, set here, left out), 100% the count's own width. */
+        [data-ltm-navigation="mobile"] [data-ltm-control="navigation"] {
+          container-type: inline-size;
+          padding-inline: 0.25rem;
+        }
         [data-ltm-navigation="mobile"] [data-ltm-badge] {
           position: absolute;
-          left: 0.375rem;
-          top: 0.375rem;
+          left: calc(50% + 0.25rem);
+          top: 0.25rem;
           margin-left: 0;
+          translate: min(0px, calc(50cqw - 0.125rem - 100%));
         }
         [data-ltm-destination-content] > section {
           scroll-margin-top: 1rem;
@@ -749,7 +763,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
           outline: 2px solid var(--marinara-editor-focus-ring);
         }
         [data-ltm-surface="detail"] {
-          /* Measured on the status panel in the default Engine themes: at least 10.0:1 light, 9.1:1 dark (WCAG 2.x, 2026-10-25). */
+          /* Measured on the status panel in the default Engine themes: at least 10.0:1 light, 9.1:1 dark (WCAG 2.x). */
           --ltm-success: color-mix(in oklab, var(--marinara-editor-accent) 40%, var(--marinara-editor-text));
         }
         [data-ltm-accent-border],
@@ -1021,6 +1035,9 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                   onOpenSources={openSources}
                   onOpenVault={() => void selectDestination("vault")}
                   onOpenReview={openReview}
+                  pendingDraftCount={pendingDrafts.data?.drafts ?? pendingDrafts.data?.count}
+                  pendingDraftCountedAt={pendingDrafts.dataUpdatedAt}
+                  onOpenExtractionSettings={() => void openExtractionSettings()}
                   onOpenSetup={setupProgress === "done" ? undefined : () => setSetupOpen(true)}
                   onRunSetup={runSetup}
                   onStartTour={() => void startTour()}

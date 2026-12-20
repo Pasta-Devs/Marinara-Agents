@@ -25,13 +25,11 @@ import {
   slpStoredMediaSize,
 } from "../../base/media/slp-media.js";
 import { slurpLockedPostTeaser } from "../../modules/feed/slp-post-purpose.js";
-import type { FastifyInstance } from "fastify";
 import type { SlpRouteHost } from "./slp-route-host.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 /** Viewer projection: which persona is looking, what it may see, and how posts are priced for it. */
 export function createSlpViewerContext(
-  app: FastifyInstance,
   host: SlpRouteHost,
   countFollowersForCreators: (creatorAccountIds: readonly string[]) => Promise<Map<string, number>>,
 ) {
@@ -45,7 +43,7 @@ export function createSlpViewerContext(
     if (!viewer) return null;
     // The persona's own Slurp profile is normally provisioned at bootstrap, but it can be
     // absent right after account deletion/cleanup — provision it here so interactions never
-    // 404 for a still-live persona (review finding).
+    // 404 for a still-live persona.
     const resolvedActor =
       (await noodle.getSlurpAccountForEntity("persona", personaId, "viewer")) ??
       (await resolvePersonaAccount(noodle, characters, personaId));
@@ -72,7 +70,7 @@ export function createSlpViewerContext(
     const followedIds = new Set([...(viewer.settings.social.followingAccountIds ?? []), ...subscribedIds]);
     const unlockedIds = new Set(unlocks.map((item) => item.postId));
     const profileById = new Map(profiles.map((profile) => [profile.id, projectCreatorAudienceProfile(profile)]));
-    // Only accounts with a stage profile are Creators. A character fan in the audience (0.3.0) is an
+    // Only accounts with a stage profile are Creators. A character fan in the audience is an
     // account without one; listed here it reached the client as a Creator with no `profile`, and the
     // feed query threw on `creator.profile.id` ("Viewer access could not be loaded").
     const visibleAccounts = accounts.filter(
@@ -93,7 +91,7 @@ export function createSlpViewerContext(
     // Prices for the visible creators only, so a large roster costs one lookup per shown row.
     const subscriptionPrices = await noodle.getCreatorSubscriptionCharges(visibleAccounts);
     // The persona's fan account: likes, comments and votes on other Creators' posts are stored
-    // under it, so the client needs it to recognise them as the player's own (R1-020).
+    // under it, so the client needs it to recognise them as the player's own.
     const fanActor = await noodle.getSlurpAccountForEntity("persona", viewer.entityId, "viewer").catch(() => null);
     return {
       viewer,
@@ -119,7 +117,7 @@ export function createSlpViewerContext(
         profile: context.profileById.get(account.id)!,
         subscribed: context.subscribedIds.has(account.id),
         followed: context.followedIds.has(account.id),
-        // The persona's own Creator, without exposing the source id the disclosure strips (R1-021).
+        // The persona's own Creator, without exposing the source id the disclosure strips.
         ownedByViewer: creatorBelongsToViewer(account, context.viewer),
         // The creator's own weekly price when it has set one, else the Slurp-wide default.
         subscriptionPrice: context.subscriptionPrices[account.id] ?? SLP_CREATOR_SUBSCRIPTION_COST,
@@ -140,7 +138,7 @@ export function createSlpViewerContext(
     /** Social proof on the paywall. Null for a post the viewer can already read. */
     unlockCount: number | null;
     story: boolean;
-    /** This persona has watched the Story (the shelf ring means "not watched yet", R1-024). */
+    /** This persona has watched the Story (the shelf ring means "not watched yet"). */
     watched: boolean;
     linkedPostId: string | null;
     /** The line under the lock (see `slurpLockedPostTeaser`). Null for a post the viewer can read. */
@@ -201,6 +199,14 @@ export function createSlpViewerContext(
         ] as const;
       }),
     );
+    // The primary picture's size from its file, so the frame is reserved in its ratio.
+    const primarySizes = new Map(
+      await Promise.all(
+        posts
+          .filter((post) => post.images.some((image) => image.position === 0 && image.width === undefined))
+          .map(async (post) => [post.id, await slpStoredMediaSize(post.metadata.noodlerMediaPath)] as const),
+      ),
+    );
     return new Map(
       posts.map((post): [string, SlpCreatorPricedPostView] => {
         const locked = !viewablePostIds.has(post.id);
@@ -212,11 +218,7 @@ export function createSlpViewerContext(
         );
         const images = post.images.flatMap((image) => {
           if (locked && !image.imageUrl.startsWith(NOODLER_MEDIA_URL_PREFIX)) return [];
-          // The primary picture's size from its file (V), so the frame is reserved in its ratio.
-          const size =
-            image.position === 0 && image.width === undefined
-              ? slpStoredMediaSize(post.metadata.noodlerMediaPath)
-              : null;
+          const size = image.position === 0 && image.width === undefined ? primarySizes.get(post.id) : null;
           return [
             {
               ...image,
@@ -277,7 +279,7 @@ export function createSlpViewerContext(
                 createdAt: post.createdAt,
                 creatorReach: reachByAccountId.get(post.authorAccountId) ?? 0,
                 accountId: post.authorAccountId,
-                // Post likes only; a heart on a comment is not a like of the post (R1-030).
+                // Post likes only; a heart on a comment is not a like of the post.
                 realLikes: allInteractions.filter((item) => item.type === "like" && !item.parentInteractionId).length,
               },
               projectedAt,
@@ -334,8 +336,8 @@ function slurpPostPartnership(
 ): SlpPostPartnership | null {
   const stamp = readSlurpTieStamp(post.metadata);
   if (!stamp || stamp.declined || stamp.kind === "rival") return null;
-  // A couple's own post carries no tag (U: couple = life); an old joint one (before U) and their shared
-  // page's posts still do (7b-couples).
+  // A couple's own post carries no tag (couple = life); an old joint one (before U) and their shared
+  // page's posts still do.
   if (stamp.kind === "couple" && !stamp.joint && !stamp.pageId) return null;
   const author = account(stamp.pageId && stamp.hostId ? stamp.hostId : post.authorAccountId);
   const host = author

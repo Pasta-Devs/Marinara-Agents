@@ -269,7 +269,7 @@ function conditionFact(storyline: SlpStoryline, stage: SlpStorylineStage): Creat
 /**
  * What a move writes, in order: the stage left (its `leave` outcomes, its condition removed), then the stage
  * entered (its condition, its `enter` outcomes) or the ending reached (its outcomes). Drama outcomes (ties)
- * wait for PR 4.
+ * are not written here.
  */
 export function slurpStageOutcomes(
   storyline: SlpStoryline,

@@ -38,7 +38,7 @@ interface SlpPostCardImageEditingCap {
 }
 
 /**
- * The post picture in the edit sheet (design step 7): the picture, then labelled Crop · Replace ·
+ * The post picture in the edit sheet: the picture, then labelled Crop · Replace ·
  * Remove. Remove is one tap and the toast offers Undo; the change is only sent on Save.
  */
 export function PostImageEditControls({
@@ -55,7 +55,7 @@ export function PostImageEditControls({
   const removed = editing.update?.kind === "remove";
   const hasImage = Boolean(replacement || (!removed && post.imageUrl));
   const busy = disabled || editing.loading;
-  // Crop and Replace act on the picture on screen; a set steps through its pictures (R1-039).
+  // Crop and Replace act on the picture on screen; a set steps through its pictures.
   const pictures = post.images.length > 1 ? post.images : [];
   const index = Math.max(
     0,
@@ -84,7 +84,7 @@ export function PostImageEditControls({
   }
 
   const remove = () => {
-    // Remove takes the whole set (R1-051), so a set says so.
+    // Remove takes the whole set, so a set says so.
     const removedNote =
       pictures.length > 1
         ? localizeUi("ui.slurp.composer.setRemovedOnSave", {

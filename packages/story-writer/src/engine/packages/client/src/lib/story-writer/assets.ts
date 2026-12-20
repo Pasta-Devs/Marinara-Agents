@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: URLs of the files the package ships
-// ──────────────────────────────────────────────
 import { STORY_WRITER_PACKAGE_ID } from "./model";
 
 export const STORY_WRITER_ASSETS = {

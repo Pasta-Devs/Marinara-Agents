@@ -7,7 +7,7 @@
 // - The bundle's imports resolve through the Engine's own package links, which give API-1 packages zod 3 (`zod-v3`)
 //   while this repository's tests run zod 4. A map schema written for zod 4 alone rejected every map there.
 import assert from "node:assert/strict";
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -34,11 +34,15 @@ const place = (id: string, parentId: string | null, sortOrder: number) => ({
 async function main() {
   const directory = mkdtempSync(join(tmpdir(), "marinara-maps-engine-runtime-"));
   try {
-    const { linkCapabilitySnapshotDependencies } = await import(
-      pathToFileURL(
-        join(engineRoot, "packages/server/src/services/capability-packages/capability-native-dependencies.service.ts"),
-      ).href
-    );
+    // The Engine moved the linker into platform/ (Pasta-Devs/Marinara-Engine#11026); older checkouts keep it in services/.
+    const linkerPath = [
+      "packages/server/src/platform/capability-native-dependencies.service.ts",
+      "packages/server/src/services/capability-packages/capability-native-dependencies.service.ts",
+    ]
+      .map((path) => join(engineRoot, path))
+      .find((path) => existsSync(path));
+    assert.ok(linkerPath, `no capability-native-dependencies.service.ts in the Engine checkout at ${engineRoot}`);
+    const { linkCapabilitySnapshotDependencies } = await import(pathToFileURL(linkerPath).href);
     await linkCapabilitySnapshotDependencies(directory, join(engineRoot, "packages/server/node_modules"));
     copyFileSync(join(repoRoot, "packages/hierarchical-maps/server.mjs"), join(directory, "server.mjs"));
     const { androidLocalAuthHook } = await import(

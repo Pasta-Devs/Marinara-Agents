@@ -211,7 +211,7 @@ try {
     { difficulty: "normal", cp: 2000, cost: 5 },
     "An event after Chapter 1 fights like Chapter 2",
   );
-  // Memory is summarized in the background since 1.24.9; let it settle so only this test's requests are counted.
+  // Memory is summarized in the background; let it settle so only this test's requests are counted.
   const settleMemory = async () => {
     let settled = false;
     for (let turn = 0; turn < 500 && !settled; turn += 1) {
@@ -235,7 +235,7 @@ try {
   });
   f.session().roster[weaponId] = { level: 1, bondFights: 0 };
   f.session().roster[leader].weapon = weaponId;
-  // 1.27.0: once the event is done its fights open on Hard, then Very Hard. They replay the fights Normal designed,
+  // Once the event is done its fights open on Hard, then Very Hard. They replay the fights Normal designed,
   // so a model that throws if asked proves no request is made.
   const calls = f.calls.length,
     reply = f.transport.reply;
@@ -255,7 +255,7 @@ try {
     assert.equal(f.session().wallet.vigor, vigor, "A refused fight spends no Vigor");
   };
   for (const index of [0, 1, 2]) {
-    // 1.26.3: a cleared fight is turned away when it loads, not only when it starts.
+    // A cleared fight is turned away when it loads, not only when it starts.
     await refused(index, "normal", "event-already-played");
     await refused(index, "veryhard", "locked-difficulty");
   }

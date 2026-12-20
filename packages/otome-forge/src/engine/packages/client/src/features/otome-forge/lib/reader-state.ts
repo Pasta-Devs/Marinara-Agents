@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the reader's pure logic. A beat's mainline with each picked option's selection and branch spliced in,
+// Otome Hearth: the reader's pure logic. A beat's mainline with each picked option's selection and branch spliced in,
 // the choice waiting at a line, which lines were read before (skip-read), who is on stage with which face, how long
 // Auto waits, and whose rupture holds a route chapter.
-// ──────────────────────────────────────────────
 // Choices follow the kit (player-choices-client.mjs): first play is canon. A big choice, once made, is kept on every
 // read. A small choice picked on an earlier read is offered again on a replay, so its branches can be seen with no
 // state change; on a resumed first read its canon pick is kept. An eased-off beat shows what the server's canon keeps:
@@ -17,6 +15,7 @@ import type {
   Grant,
   HapticCue,
   LiId,
+  LineEdit,
   OtomeErrorCode,
   Paint,
   PlaceArt,
@@ -131,11 +130,97 @@ export function lineRef(timeline: Timeline, index: number, base: string): string
   return `${base}/${line.main}${own}`;
 }
 
+/** #2924: where a line is saved in its beat: its place in the mainline, or with `choice` and `option` in a branch. */
+export type LineAddress = Pick<LineEdit, "choice" | "option" | "at">;
+
 /**
- * 0.34.0: what the toys do at line `index`: the newest line up to it that carries haptic cues, by its index (null before
- * the first, and from a line of stops on). A line's cues replace every cue before it, and each beat starts still.
+ * #2924: where line `index` of the timeline is saved, for Edit lines: its mainline segment, or its place in the picked
+ * option's branch. Null for the protagonist's pick (its selection) and the aftermath, which are no saved lines.
  */
-export function hapticAt(timeline: Timeline, index: number): { index: number; cues: HapticCue[] } | null {
+export function lineAddress(timeline: Timeline, index: number): LineAddress | null {
+  const line = timeline.lines[index];
+  if (line?.kind === "segment") return { at: line.main };
+  if (line?.kind !== "branch" || !line.choiceId || !line.optionId) return null;
+  const selection = timeline.lines.findIndex((item) => item.main === line.main && item.kind === "selection");
+  return { choice: line.choiceId, option: line.optionId, at: index - selection - 1 };
+}
+
+/** #2924: the saved line an address names in the beat, or null. */
+export function lineAt(beat: Pick<BeatView, "segments" | "choices">, address: LineAddress): Segment | null {
+  const list =
+    address.choice === undefined
+      ? beat.segments
+      : beat.choices
+          .find((choice) => choice.id === address.choice)
+          ?.options.find((option) => option.id === address.option)?.segments;
+  return list?.[address.at] ?? null;
+}
+
+/**
+ * #2924: who may say a line in Edit lines, each once: the protagonist first, then each of `cast` (the love interests
+ * and her friends), then anyone else who speaks in `lines` (a side character), as the server allows.
+ */
+export function lineSpeakers(protagonist: string, cast: ReadonlyArray<{ name: string }>, lines: readonly Segment[]) {
+  const names: string[] = [];
+  for (const name of [protagonist, ...cast.map((member) => member.name)]) {
+    if (name.trim() && !names.includes(name.trim())) names.push(name.trim());
+  }
+  for (const line of lines) {
+    const speaker = line.speaker.trim();
+    if (speaker && !names.some((name) => name === speaker || sameName(speaker, name))) names.push(speaker);
+  }
+  return names;
+}
+
+/**
+ * #2924: a line's speaker as Edit lines offers it: "narration", or `say:<n>` and `think:<n>` for `speakers[n]`
+ * (lineSpeakers'). A thought with no speaker is the protagonist's (`think:0`), as voiceOf reads it.
+ */
+export function speakerPick(segment: Segment, speakers: readonly string[]): string {
+  const speaker = segment.speaker.trim();
+  const kind = segment.thought === true ? "think" : "say";
+  if (!speaker) return kind === "think" ? "think:0" : "narration";
+  const exact = speakers.indexOf(speaker);
+  return `${kind}:${
+    exact >= 0
+      ? exact
+      : Math.max(
+          0,
+          speakers.findIndex((name) => sameName(speaker, name)),
+        )
+  }`;
+}
+
+/**
+ * #2924: what Edit lines sends for a line given a speaker pick (speakerPick's form) and its words, or null when
+ * neither changed. A line that stays its speaker's keeps the name as written ("Kai" for Kai Arlen).
+ */
+export function lineEditOf(
+  segment: Segment,
+  address: LineAddress,
+  pick: string,
+  words: string,
+  speakers: readonly string[],
+): LineEdit | null {
+  const text = words.trim();
+  const before = speakerPick(segment, speakers);
+  if (pick === before && text === segment.text) return null;
+  const [kind, index] = pick.split(":");
+  const samePerson = kind !== "narration" && before.endsWith(`:${index}`) && !!segment.speaker.trim();
+  const speaker =
+    pick === before || samePerson ? segment.speaker : kind === "narration" ? "" : (speakers[Number(index)] ?? "");
+  return { ...address, speaker, text, thought: kind === "think" };
+}
+
+/**
+ * What the toys do at line `index`: the newest line up to it that carries haptic cues, by its index (null before
+ * the first, and from a line of stops on). A line's cues replace every cue before it, and each beat starts still.
+ * #2587: a goodnight's lines are read the same way, so it takes any lines that hold a segment.
+ */
+export function hapticAt(
+  timeline: { lines: readonly { segment: Pick<Segment, "haptic"> }[] },
+  index: number,
+): { index: number; cues: HapticCue[] } | null {
   for (let at = Math.min(index, timeline.lines.length - 1); at >= 0; at -= 1) {
     const cues = timeline.lines[at]!.segment.haptic;
     if (!cues?.length) continue;
@@ -179,7 +264,7 @@ export function confrontationBeat(view: ConfrontationView): BeatView {
   return { ...beat, segments, choices, choiceCanon };
 }
 
-/** What the beat route answers: the beat, and a Confrontation node's stance game beside it (M2b). */
+/** What the beat route answers: the beat, and a Confrontation node's stance game beside it. */
 export type BeatResponse = { beat?: BeatView; confrontation?: ConfrontationView };
 
 /** The reader's beat for a route's answer; a Confrontation becomes a beat of stances, its view kept beside it. */
@@ -192,7 +277,7 @@ export function readerBeat(response: BeatResponse): { beat: BeatView; confrontat
 
 /**
  * Whether the beat's key image is on screen at line `index`: from its own line (`at`) until the first later line that
- * moves the scene to another place, where that place's background takes over (0.21.1). Going back to its lines shows it
+ * moves the scene to another place, where that place's background takes over. Going back to its lines shows it
  * again. False with no key image or no line.
  */
 export function cgOnLine(timeline: Timeline | null, cg: { at: number } | null | undefined, index: number): boolean {
@@ -226,7 +311,7 @@ export const worldPlaces = (world: WorldView): PlaceArt[] => Object.values(world
 
 /** A paint's image URL once it is ready. */
 /**
- * The picture a record shows: its own once ready, and (0.24.0) the one a repaint kept on screen while the new one
+ * The picture a record shows: its own once ready, and the one a repaint kept on screen while the new one
  * paints and after it failed (the place, CG or side chip beside it offers Retry then).
  */
 export const readyUrl = (paint: Paint | undefined | null): string | null => paint?.url || null;
@@ -349,4 +434,30 @@ export function stageLooks(
 ): SceneArt["looks"] {
   if (!scene) return undefined;
   return scene.id === sceneId || scene.id.startsWith(chapterPrefix) ? scene.art.looks : undefined;
+}
+
+/** Formats backlog lines as plain text for the reader's Copy log button. */
+export function formatBacklogText(
+  entries: ReadonlyArray<{ line: ReaderLine }>,
+  lis: readonly RunLiView[],
+  protagonist: string,
+  labels: { aftermath: string; yourThought: string; thinking: string },
+): string {
+  return entries
+    .map(({ line }) => {
+      if (line.kind === "aftermath") return labels.aftermath;
+      const text = line.segment.text;
+      const voice = voiceOf(line.segment, lis, protagonist);
+      const thought = voice.kind !== "narration" && voice.thought;
+      if (voice.kind === "li") {
+        return thought ? `${voice.li.name} (${labels.thinking}): ${text}` : `${voice.li.name}: ${text}`;
+      }
+      if (voice.kind === "protagonist") {
+        return `${thought ? labels.yourThought : protagonist}: ${text}`;
+      }
+      if (voice.kind === "other") return `${voice.name}: ${text}`;
+      return text;
+    })
+    .filter(Boolean)
+    .join("\n\n");
 }

@@ -18,14 +18,13 @@ import {
   rescheduleNoodleRefreshTime,
   type PersistedNoodleRefreshSchedule,
 } from "../noodle/noodle-refresh-schedule.js";
-import { pruneNoodleRefreshRuns } from "./noodle-refresh-run-retention.js";
+import { pruneRefreshRuns as pruneNoodleRefreshRuns } from "@social-kit/refresh-run-retention";
 import { createNoodlePoll, readNoodlePollFromMetadata, type NoodleSettings } from "@marinara-engine/shared";
 import {
   applyNoodleCleanupIfStillStale,
   staleNoodleAccountIds,
   type NoodleDataDeletionCounts,
 } from "../noodle/noodle-data-cleanup.js";
-export type { NoodleDataDeletionCounts } from "../noodle/noodle-data-cleanup.js";
 
 const SETTINGS_ID = "noodle.settings";
 export type PackageNoodleSettings = NoodleSettings & { imageWidth: number; imageHeight: number };

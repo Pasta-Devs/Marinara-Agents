@@ -31,11 +31,11 @@ import { resolveNoodlerPublicIdentity } from "../feed/slp-feed-contract.js";
 import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.js";
 import { generateSlurpArc, SlurpArcGenerationFailure } from "./slp-arc-generation-service.js";
 import { SLP_STORYLINES_OFF, slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 
 import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-export async function slpProjectsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpProjectsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { creatorBelongsToViewer, noodle, resolveViewerPersona } = deps;
   // Storylines off: nothing new starts or moves on; ending, editing and deleting still work.
   const storylinesOff = async () => !slpExtensionOn(await noodle.getSettings(), "storylines");
@@ -260,8 +260,8 @@ export async function slpProjectsRoutes(app: FastifyInstance, deps: SlpRouteDeps
   /**
    * The arc timeline for a profile. Unlike `/projects`, any viewer may read it, but only the story
    * parts: title, tone, chapters, history. Never the direction, the twist, or suggestions. A Creator
-   * hidden from the viewer shows nothing. Fans see the storylines of Hinted Creators too (user, fix
-   * phase 1b, R1-073): arc text is typed by the player or the model, so for anyone but the owner it
+   * hidden from the viewer shows nothing. Fans see the storylines of Hinted Creators too: arc text is typed by the
+   * player or the model, so for anyone but the owner it
    * goes through the same identity protection as posts, for the Creator and every Hinted participant.
    */
   app.get("/slurp/accounts/:id/arcs", async (req, reply) => {
@@ -331,7 +331,7 @@ export async function slpProjectsRoutes(app: FastifyInstance, deps: SlpRouteDeps
               };
             }),
             // Only the open question, not the branches it would add.
-            // The poll post itself: "the chapter's latest post" could be one whose votes never count (R1-067).
+            // The poll post itself: "the chapter's latest post" could be one whose votes never count.
             openChoice: choices[chapter]
               ? {
                   question: protect(choices[chapter]!.question),

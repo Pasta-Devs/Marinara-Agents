@@ -16,7 +16,7 @@
  *
  * `tests/slurp-garnish-ads-boundary.regression.ts` enforces rules 1 and 2.
  *
- * The Slurp-side mapping lives in `../slurp/slurp-garnish-context.ts`. That is
+ * The Slurp-side mapping lives in `../../slp/features/ads/slp-garnish-context.ts`. That is
  * the seam: it is the one file that knows both worlds, and it stays behind when
  * the rest of this directory moves.
  */
@@ -44,7 +44,6 @@ export function garnishRatingAllowed(rating: GarnishContentRating, ceiling: Garn
 
 /** How a product's price reads: a treat anyone grabs, an everyday buy, or a splurge. */
 export type GarnishPriceFeel = "budget" | "everyday" | "premium";
-export const GARNISH_PRICE_FEELS: readonly GarnishPriceFeel[] = ["budget", "everyday", "premium"];
 
 /**
  * An ad is one product of a brand. `brand` is the brand's display name (kept on every row, so an ad
@@ -129,9 +128,6 @@ export type GarnishAdContext = {
   /** Highest rating this subject may be shown. Applied before ranking. */
   contentCeiling?: GarnishContentRating;
 };
-
-/** A creator, reduced to the fields garnish-ads may know about. */
-export type GarnishCreatorProfile = { id: string; handle: string; bio?: string | null };
 
 /**
  * The two shapes an ad is shown in. The feed card is 4:5 like a post (the old 1024×640 picture lost

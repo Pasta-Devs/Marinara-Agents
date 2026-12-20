@@ -1,3 +1,4 @@
+import "./host-api-client-stand-in.ts";
 import assert from "node:assert/strict";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
 
@@ -25,6 +26,7 @@ const contract = {
 async function main() {
   const {
     cancelLtmSourceTask,
+    dismissLtmSourceTaskResult,
     getLtmSourceTaskSnapshot,
     markLtmSourceTaskViewed,
     retryableSourceIds,
@@ -148,6 +150,26 @@ async function main() {
   assert.equal(getLtmSourceTaskSnapshot().latest?.id, cancelledTask.id);
   markLtmSourceTaskViewed(cancelledTask.id);
   assert.ok(getLtmSourceTaskSnapshot().latest?.viewedAt, "viewing a task must clear its unread navigation state");
+  dismissLtmSourceTaskResult(cancelledTask.id);
+  assert.match(
+    session.get("marinara-long-term-memory-source-task-v1") ?? "",
+    /"dismissedAt"/u,
+    "a closed result must stay closed after the page is restored from session storage",
+  );
+  let finish: (() => void) | undefined;
+  const closedWhileRunning = startLtmSourceTask({
+    kind: "import",
+    contract,
+    sourceTitles: ["Observatory"],
+    run: () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ batchStatus: "success", imported: [] });
+      }),
+  });
+  dismissLtmSourceTaskResult(getLtmSourceTaskSnapshot().active!.id);
+  finish?.();
+  await closedWhileRunning;
+  assert.ok(getLtmSourceTaskSnapshot().latest?.dismissedAt, "finishing a task must keep a result closed while it ran");
   unsubscribe();
   process.stdout.write(
     "Long-Term Memory source task regression: single slot, cancellation, and safe result proof ok\n",

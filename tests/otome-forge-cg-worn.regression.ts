@@ -1,8 +1,8 @@
-// Otome Hearth M4: a CG dresses each person in the look they wear now. The prompt describes the worn look's outfit
-// line. 0.36.5 (the maintainer's call): each person is ONE reference, the picture of the outfit they wear (the worn
-// look, else their painted base look), and only while that outfit has no picture yet their card or persona avatar,
-// never the card's full-body sprite, with the outfit line dressing them. The cast's names resolve at paint time
-// (art/cg.ts resolveCast): ids, "you", titles, honorifics, surnames, accents.
+// Otome Hearth: a CG dresses each person in the look they wear now. The prompt describes the worn look's outfit
+// line. Each person is ONE reference, the picture of the outfit they wear (the worn look, else their painted base
+// look), and only while that outfit has no picture yet their card or persona avatar, never the card's full-body
+// sprite, with the outfit line dressing them. The cast's names resolve at paint time (art/cg.ts resolveCast): ids,
+// "you", titles, honorifics, surnames, accents.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type {
@@ -22,7 +22,7 @@ const coat = { id: "coat", name: "Coat", outfitLine: "long black greatcoat", url
 const gown = { id: "gown", name: "Gown", outfitLine: "silver evening gown", url: "/api/global-gallery/file/gown.png" };
 const KAI_BASE = "/api/global-gallery/file/kai.png";
 const SOL_BASE = "/api/global-gallery/file/sol.png";
-// 0.36.5: each look is sent cut out of its backdrop, as the free cleanup saves it.
+// Each look is sent cut out of its backdrop, as the free cleanup saves it.
 const cut = (url: string) => `${url}.cut.png`;
 const cutouts = (...urls: string[]) =>
   Object.fromEntries(urls.map((url) => [url, { state: "ready", at: "2026-11-18T00:00:00.000Z", url: cut(url) }]));
@@ -59,8 +59,8 @@ test("a CG describes and references the outfit each person wears now (0.36.5)", 
   const [kai, sol] = subjects;
   assert.equal(kai!.person.outfitLine, "long black greatcoat");
   assert.equal(sol!.person.outfitLine, "silver evening gown");
-  // The maintainer's call: one picture each, the outfit they wear, and nothing else (no card, persona or portrait for
-  // the kit to find first, no worn look to add after it). The paint must show each as themselves (`who`).
+  // One picture each, the outfit they wear, and nothing else (no card, persona or portrait for the kit to find first,
+  // no worn look to add after it). The paint must show each as themselves (`who`).
   assert.deepEqual(kai!.image, { kind: "character", avatarPath: cut(coat.url), who: "Kai" });
   assert.deepEqual(sol!.image, { kind: "character", avatarPath: cut(gown.url), who: "Sol" });
   assert.deepEqual(cgReferences(subjects), { units: [kai!.image, sol!.image], labels: ["Kai", "Sol"] });
@@ -126,8 +126,7 @@ test("an archetype alone in a look, with no card or portrait, sends the look lab
     units: [{ kind: "character", avatarPath: cut(coat.url), who: "Kai" }],
     labels: ["Kai"],
   });
-  // Not cut out yet, and no avatar to stand in: the uncut look, so he is still drawn as himself, and dressed by it
-  // (0.36.5).
+  // Not cut out yet, and no avatar to stand in: the uncut look, so he is still drawn as himself, and dressed by it.
   const [uncut] = cgSubjects(["Kai"], [{ ...archetype, cutouts: {} } as unknown as Unit], player());
   assert.deepEqual(uncut!.image, { kind: "character", avatarPath: coat.url, who: "Kai" });
   assert.equal(uncut!.person.outfitPictured, true);
@@ -269,7 +268,7 @@ test("a cast's names resolve at paint time: ids, the protagonist's role words, t
   assert.deepEqual(members(resolveCast(["ガイ"], [gai], ines)), [gai.id]);
   assert.deepEqual(members(resolveCast(["राम"], [rama], ines)), ["राम"]);
   assert.deepEqual(members(resolveCast(["Inès"], [gai], ines)), ["player"]);
-  // The protagonist named like a love interest of this node: him first, then her; elsewhere, her (Dottore, #2148).
+  // The protagonist named like a love interest of this node: him first, then her; elsewhere, her (#2148).
   const kaiPlayer = { ...player(), name: "Kai" } as unknown as Player;
   assert.deepEqual(members(resolveCast(["Kai"], [kaiRen], kaiPlayer, [kaiRen.id])), [kai.id]);
   assert.deepEqual(members(resolveCast(["Kai", "Kai"], [kaiRen], kaiPlayer, [kaiRen.id])), [kai.id, "player"]);

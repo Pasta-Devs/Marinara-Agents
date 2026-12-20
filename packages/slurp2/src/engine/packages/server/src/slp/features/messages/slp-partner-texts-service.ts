@@ -4,7 +4,6 @@
  * from the follow-up writer as an opener, so night quiet, proactive-message settings and the AI budget
  * apply as for every other message she starts. Any failure skips one text, never a tick.
  */
-import { randomUUID } from "node:crypto";
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { slurpInEngineRoleplay } from "../../data/messages/slp-engine-roleplay-storage.js";
@@ -67,7 +66,7 @@ export async function textSlurpPartners(db: DB, at = slurpWorldNow()): Promise<v
           if (!thread) continue;
           await messages.addScheduledFollowUps(thread.id, [
             {
-              id: `followup-${randomUUID()}`,
+              id: `followup-${globalThis.crypto.randomUUID()}`,
               scheduledAt: new Date(at.getTime() + 2 * 60_000).toISOString(),
               type: "opener",
               reason,

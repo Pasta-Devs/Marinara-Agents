@@ -6,7 +6,7 @@ import { slpDrawAllCards } from "../../base/ui/slp-drawn-count";
 import { SlpDropTime } from "../story/SlpStoryStickers";
 
 /**
- * The one line under a post's name that says what it leads to (3b): "From the poll · Gym day" on a
+ * The one line under a post's name that says what it leads to: "From the poll · Gym day" on a
  * post fans picked in a Story poll, "Next drop in 2h 14m" on a tease, and "See the drop" once the
  * drop it teased is up. Nothing on any other post.
  */
@@ -65,7 +65,7 @@ export function SlpPostPurposeNote({
  */
 export function slpShowPostInPlace(postId: string): boolean {
   const find = () => document.querySelector<HTMLElement>(`[data-noodle-post-id="${CSS.escape(postId)}"]`);
-  // A long list draws its cards a few at a time (0.3.6): draw the rest before giving up on the post.
+  // A long list draws its cards a few at a time: draw the rest before giving up on the post.
   if (!find()) slpDrawAllCards();
   const card = find();
   if (!card) return false;

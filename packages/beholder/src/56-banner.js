@@ -1,4 +1,4 @@
-// ── Which model is answering ────────────────────────────────────────────────
+// Which model is answering
 //
 // The engine's local model slot silently outranks the agent's configured connection,
 // and until now the only place that said so was inside the Prompt view. So an operator

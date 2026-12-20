@@ -1,5 +1,5 @@
 /**
- * 7b-spice: the Creator's spice level under one Slurp-wide limit, public teases vs locked explicit
+ * Spice: the Creator's spice level under one Slurp-wide limit, public teases vs locked explicit
  * posts, the spicy kinds and partners, the player's taste (fit, frequency, variety, never list),
  * learning ("Slurp noticed you like …"), the sign-up limits moved out of the strategy text, and
  * the wiring that carries all of it to posts, chats, pictures and the Backstage.
@@ -371,7 +371,7 @@ assert.ok(
   "sexting touches the taste",
 );
 assert.deepEqual(slurpSpiceBriefLines({ use: "dm", level: "none", turnOns: ["x"], hardNoes: [], never: [] }), []);
-// 0.3.17: the Language choice says which words (how far is the post's own level line), and the
+// The Language choice says which words (how far is the post's own level line), and the
 // dirty word list only once nudity is allowed. No stored language reads as "dirty" (the old default).
 const post = (level: "suggestive" | "nudity" | "explicit", language?: "soft" | "frank" | "dirty") =>
   slurpSpiceBriefLines({ use: "post", level, turnOns: [], hardNoes: [], never: [], language }).join(" ");
@@ -507,7 +507,7 @@ assert.match(
   /chat: \{\n\s*subscribed: input\.subscribed \|\| input\.sexting === true \|\| slurpRapportOpens\(input\.rapport, "spicierTalk"\),\n\s*player: input\.viewer\.kind === "persona" && !fanVoice/u,
 );
 const operation = server("features/messages/slp-message-operation.ts");
-// Slice I (user): a free chat picture is a tease for everybody (a subscriber's casual one too); a paid one goes all the way.
+// A free chat picture is a tease for everybody (a subscriber's casual one too); a paid one goes all the way.
 assert.match(
   operation,
   // Rapport ladder: a favourite's gift and anything for a whale go all the way too.
@@ -560,7 +560,7 @@ for (const [key, value] of Object.entries(en).filter(([key]) => key.startsWith("
   assert.doesNotMatch(value, /—|\b(AI|simulat\w*|fiction|not real)\b/u, `in-universe copy: ${key}`);
 }
 
-// --- 8. With collabs, rivalries and Slurp Support (merge of 7b-spice and 7b-c) ------------------
+// --- 8. With collabs, rivalries and Slurp Support ------------------
 // Partner scenes: the pages paired in settings plus the collabs they made, never a blocked pair or
 // an open rival, never an asked or declined collab.
 const collab = (id: string, hostId: string, partnerId: string, status: string) =>

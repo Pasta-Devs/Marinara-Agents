@@ -26,8 +26,18 @@ export type SlurpShootSession = {
   capturedAt: string;
   /** See the schema. Empty when unknown. */
   brief: string;
+  wardrobeImage: unknown;
   createdAt: string;
 };
+
+function parseShootWardrobe(value: unknown): unknown {
+  if (typeof value !== "string" || !value) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
 
 function mapShoot(row: Record<string, unknown>): SlurpShootSession {
   const shots = Number.parseInt(String(row.shotsUsed ?? "1"), 10);
@@ -48,6 +58,7 @@ function mapShoot(row: Record<string, unknown>): SlurpShootSession {
     campaignId: typeof row.campaignId === "string" ? row.campaignId : null,
     capturedAt: String(row.capturedAt || row.createdAt),
     brief: String(row.brief ?? ""),
+    wardrobeImage: parseShootWardrobe(row.wardrobeImage),
     createdAt: String(row.createdAt),
   };
 }
@@ -61,6 +72,7 @@ export async function openSlurpShoot(
     company: string;
     cameraSource: SlurpCameraSource;
     brief?: string | null;
+    wardrobeImage?: unknown;
     effort: SlurpPostEffort;
     theme: string;
     campaignId?: string | null;
@@ -84,6 +96,7 @@ export async function openSlurpShoot(
     capturedAt: input.at.toISOString(),
     // Bounded: the brief is a prompt, not a document, and it rides into every later brief.
     brief: (input.brief ?? "").trim().slice(0, 1200),
+    wardrobeImage: input.wardrobeImage ? JSON.stringify(input.wardrobeImage) : "",
     createdAt: input.at.toISOString(),
   };
   await db.insert(slurpShootSessions).values(row);

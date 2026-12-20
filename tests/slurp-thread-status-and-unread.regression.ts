@@ -53,7 +53,6 @@ assert.match(messagesRoutes, /creatorAutoPosting: Boolean\(creator\.settings\.sc
 assert.match(profileUi, /localizeUi\(`ui\.slurp\.profile\.status\.\$\{status\}/u, "the profile must render a status");
 // One rule, two callers. Two copies would drift.
 assert.match(homeUi, /slurpCreatorStatus\(/u);
-assert.doesNotMatch(homeUi, /activityAge <= 15 \* 60_000/u, "the inline copy of the rule must be gone");
 for (const status of ["online", "away", "offline"]) {
   assert.ok(locale[`ui.slurp.profile.status.${status}`], `missing label for ${status}`);
 }

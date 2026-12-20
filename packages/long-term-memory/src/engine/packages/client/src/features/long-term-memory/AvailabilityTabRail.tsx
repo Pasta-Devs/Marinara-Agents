@@ -4,8 +4,8 @@ import { labelKeys } from "./display-labels";
 import { useLtmTranslation } from "./localization";
 import { placeListLimit } from "./scope-targets";
 import { PickerRowBody, pickerRowClass } from "./picker";
-import { inputClass } from "./shared-controls";
-import { nextTabIndex } from "./tab-keys";
+import { inputClass, useTabColumns } from "./shared-controls";
+import { Tabs } from "../../components/ui/Tabs";
 
 export type AvailabilityTarget = {
   id: string;
@@ -34,6 +34,7 @@ export function AvailabilityTabRail({
   selectedIds,
   tablistLabel,
   disabled = false,
+  allChatsRow = true,
   onToggle,
 }: {
   characters: readonly AvailabilityTarget[];
@@ -42,6 +43,8 @@ export function AvailabilityTabRail({
   selectedIds: ReadonlySet<string>;
   tablistLabel: string;
   disabled?: boolean;
+  /** The Chats tab's "All chats" row; a picker where that has no meaning leaves it out. */
+  allChatsRow?: boolean;
   onToggle: (kind: AvailabilityPlaceKind, id: string) => void;
 }) {
   const { locale, t: localizeUi } = useLtmTranslation();
@@ -60,11 +63,11 @@ export function AvailabilityTabRail({
     const personaRows = rows("persona", personas);
     return [
       ["all", [...chatRows, ...characterRows, ...personaRows]],
-      ["chat", [...rows("chat", [{ id: "all", label: allChatsLabel }]), ...chatRows]],
+      ["chat", [...(allChatsRow ? rows("chat", [{ id: "all", label: allChatsLabel }]) : []), ...chatRows]],
       ["character", characterRows],
       ["persona", personaRows],
     ];
-  }, [allChatsLabel, characters, chats, personas]);
+  }, [allChatsLabel, allChatsRow, characters, chats, personas]);
   const copy = {
     all: {
       searchPlaceholder: localizeUi("ui.longTermMemory.sourcesworkspace.searchScopes"),
@@ -91,6 +94,8 @@ export function AvailabilityTabRail({
   const railId = useId();
   const [queries, setQueries] = useState<Record<string, string>>({});
   const [activeSection, setActiveSection] = useState<SectionKind>("all");
+  const [tabRow, setTabRow] = useState<HTMLDivElement | null>(null);
+  const tabColumns = useTabColumns(tabRow, 22);
   const [activeKind, activeTargets] = sections.find(([kind]) => kind === activeSection)!;
   const activeCopy = copy[activeKind];
   const query = queries[activeKind] ?? "";
@@ -114,7 +119,6 @@ export function AvailabilityTabRail({
         ?.focus(),
     );
   };
-  const panelId = `${railId}-panel`;
   // Arrow Up and Down move between the search box, the rows and Show more; Tab still reaches every row.
   const handlePanelKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -129,14 +133,6 @@ export function AvailabilityTabRail({
     event.preventDefault();
     next?.focus();
   };
-  const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const nextIndex = nextTabIndex(event.key, index, sections.length);
-    if (nextIndex === null) return;
-    event.preventDefault();
-    const nextKind = sections[nextIndex]![0];
-    setActiveSection(nextKind);
-    requestAnimationFrame(() => document.getElementById(`${railId}-${nextKind}-tab`)?.focus({ preventScroll: true }));
-  };
 
   return (
     <div
@@ -145,93 +141,38 @@ export function AvailabilityTabRail({
       style={{ containerType: "inline-size", backgroundColor: "var(--marinara-editor-control-bg)" }}
     >
       <style>{`
-        [data-ltm-availability-tablist] {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 1px;
-          width: 100%;
-          box-sizing: border-box;
-          border-bottom: 1px solid var(--marinara-editor-divider);
-          background: var(--marinara-editor-divider);
-        }
-        [data-ltm-availability-count] {
-          flex: 0 0 auto;
-          margin-left: 0.25rem;
-          padding-inline: 0.25rem;
-          font-size: 0.625rem;
-        }
-        [data-ltm-availability-tab] {
-          justify-self: stretch;
-          min-width: 0;
-          border: 0;
-          border-radius: 0;
-          background: var(--marinara-editor-control-bg);
-        }
-        [data-ltm-availability-tab][data-active="true"] {
-          background: var(--secondary);
-        }
-        /* The Engine's unlayered .mari-editor-tab and --compact heights beat min-h-11, so the touch floor is set here. */
+        /* The Engine's unlayered --compact heights beat min-h-11, so the touch floor is set here. */
         [data-ltm-availability-tabs] :is([data-ltm-availability-tab], [data-ltm-availability-target], [data-ltm-availability-show-more]) {
           height: auto;
           min-height: 2.75rem;
         }
-        @container (min-width: 22rem) {
-          [data-ltm-availability-tablist] {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-          }
-        }
-        @container (max-width: 36rem) {
-          [data-ltm-availability-tab] {
-            padding-inline: 0.5rem;
-            font-size: 0.625rem;
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          [data-ltm-availability-tab] {
-            transition-duration: 0.01ms;
-          }
-        }
       `}</style>
-      <div
-        role="tablist"
-        aria-label={tablistLabel}
-        data-ltm-availability-tablist
-        className="mari-editor-tab-rail grid w-full"
-      >
-        {sections.map(([kind, targets], index) => {
-          const label = localizeUi(labelKeys.scopeKind[kind]);
-          const active = activeSection === kind;
-          const count = targets.filter((target) => selectedIds.has(`${target.kind}:${target.id}`)).length;
-          const tabId = `${railId}-${kind}-tab`;
-          return (
-            <button
-              key={kind}
-              id={tabId}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls={panelId}
-              aria-label={localizeUi("ui.longTermMemory.memoryvault.availabilitySectionSelected", { label, count })}
-              tabIndex={active ? 0 : -1}
-              data-ltm-availability-tab={kind}
-              data-active={active}
-              data-ltm-tab-focus
-              className="mari-editor-tab flex min-h-11 min-w-0 items-center justify-center rounded-md border border-[var(--marinara-editor-divider)] px-1 text-[0.6875rem] font-semibold transition-colors"
-              onClick={() => setActiveSection(kind)}
-              onKeyDown={(event) => handleTabKey(event, index)}
-            >
-              <span className="min-w-0 flex-1 truncate text-center">{label}</span>
-              <span data-ltm-availability-count className="mari-editor-tab-badge">
-                {count}
-              </span>
-            </button>
-          );
-        })}
+      <div ref={setTabRow} className="p-1">
+        <Tabs<SectionKind>
+          label={tablistLabel}
+          idPrefix={railId}
+          value={activeSection}
+          onChange={setActiveSection}
+          columns={tabColumns}
+          items={sections.map(([kind, targets]) => {
+            const label = localizeUi(labelKeys.scopeKind[kind]);
+            const count = targets.filter((target) => selectedIds.has(`${target.kind}:${target.id}`)).length;
+            return {
+              id: kind,
+              label,
+              count,
+              buttonProps: {
+                "aria-label": localizeUi("ui.longTermMemory.memoryvault.availabilitySectionSelected", { label, count }),
+                "data-ltm-availability-tab": kind,
+              },
+            };
+          })}
+        />
       </div>
       <div
-        id={panelId}
+        id={`${railId}-panel-${activeKind}`}
         role="tabpanel"
-        aria-labelledby={`${railId}-${activeKind}-tab`}
+        aria-labelledby={`${railId}-tab-${activeKind}`}
         data-ltm-availability-panel={activeKind}
         className="space-y-3 p-3"
         onKeyDown={handlePanelKey}

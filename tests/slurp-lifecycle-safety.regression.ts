@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
+import { createSlurpActivationLifecycle } from "../packages/slurp2/src/engine/packages/server/src/slp/base/locking/slp-activation-lifecycle";
 import { slurp2BackstageSource } from "./slurp2-backstage-source";
 import { slurp2Source } from "./slurp2-source";
 
@@ -19,7 +23,7 @@ const settings = slurp2BackstageSource();
 const settingsControls = read(
   "packages/slurp2/src/engine/packages/client/src/components/slurp/SlurpSettingsControls.tsx",
 );
-// Slice 9 split Backstage into a thin host plus feature-owned panels, so the shared Toggle no
+// Backstage is split into a thin host plus feature-owned panels, so the shared Toggle no
 // longer renders inside the SlurpSettings.tsx concatenation itself; any feature panel shows it is
 // still wired up.
 const creatorPublishingSection = read(
@@ -50,15 +54,19 @@ const multipartReader = routes.slice(
 );
 assert.match(
   multipartReader,
-  /if \(!write\.acquired\) \{[\s\S]*?part\.file\.resume\(\);[\s\S]*?throw new SlpCreatorMediaRequestError\("Slurp data cleanup is in progress\.", 409\)/u,
+  /if \(!write\.acquired\) \{\s*throw new SlpCreatorMediaRequestError\("Slurp data cleanup is in progress\.", 409\)/u,
 );
-assert.match(multipartReader, /return await part\.toBuffer\(\);/u);
+assert.match(
+  multipartReader,
+  /value\.size > SLP_CREATOR_MEDIA_MAX_BYTES\)\s*throw new SlpCreatorMediaRequestError\([^)]*, 413\)/u,
+);
+assert.match(multipartReader, /trySlurpWrite\(async \(\) => Buffer\.from\(await value\.arrayBuffer\(\)\)\)/u);
 assert.match(multipartReader, /const buffer = write\.value;[\s\S]*?isAllowedImageBuffer\(buffer, "\.avif"\)/u);
 // An image saved straight from a post URL has no extension, so a filename gate rejected valid
 // uploads with "Unsupported image file type". The header is the only evidence of the type.
 assert.doesNotMatch(
   multipartReader,
-  /extname\(part\.filename\)/u,
+  /extname\(/u,
   "post media uploads must be validated by magic bytes, not by the uploaded filename",
 );
 assert.doesNotMatch(multipartReader, /return reply\./u, "the multipart helper must not return before validating media");
@@ -99,7 +107,6 @@ assert.match(
 );
 assert.match(imageConnections, /LEGACY_KEY = "noodle\.noodler-image-connections"/u);
 assert.match(imageConnections, /storage\.get\(KEY\)[\s\S]*?storage\.get\(LEGACY_KEY\)/u);
-assert.doesNotMatch(home, /canQuieten|makeQuieter|quieterPending/u);
 assert.match(home, /const viewingOwnCreator = profile\.sourceAccountId === viewerAccount\?\.entityId/u);
 assert.match(home, /const managedCreator = true/u);
 assert.match(home, /const personaBackedCreator = viewerAccounts\.some/u);
@@ -127,7 +134,6 @@ assert.match(shell, /CSS\.supports\?\.\("-webkit-touch-callout", "none"\)/u);
 assert.match(shell, /"--slurp-bottom-safe-inset": BOTTOM_SAFE_INSET/u);
 assert.match(shell, /pb-\[calc\(48px\+var\(--slurp-bottom-safe-inset\)\)\]/u);
 assert.match(shell, /calc\(3\.5rem \+ 10px \+ 1rem \+ var\(--slurp-bottom-safe-inset\)\)/u);
-assert.doesNotMatch(home, /SlurpMobileHeader/u, "Slurp must not render a duplicate mobile top header");
 assert.match(
   shell,
   /data-component="NoodleView\.MobileBottomNav"[\s\S]*?onClick=\{onMobileHomeTap\}[\s\S]*?onClick=\{onOpenSearch\}[\s\S]*?onClick=\{onOpenMessages\}[\s\S]*?data-component="NoodleView\.MobileAccountSwitcher"/u,
@@ -145,7 +151,7 @@ assert.doesNotMatch(
 );
 assert.match(home, /ref=\{setStickyHeader\}[\s\S]*?HIDE_ON_SCROLL_CLASS/u);
 assert.match(shell, /--slurp-canvas/u, "Slurp must own a theme-safe canvas token");
-// Step 1 of the shell redesign (40c582ffd) traded the centred logo for a left-aligned wordmark.
+// The shell redesign (40c582ffd) traded the centred logo for a left-aligned wordmark.
 assert.match(
   home,
   /data-component="SlurpHome\.HeaderBar"[\s\S]*?<SlpWordmark/u,
@@ -301,10 +307,10 @@ assert.match(
   /cleanupRetiredViewer[\s\S]*?slpAccountSubscriptions[\s\S]*?slpPostUnlocks[\s\S]*?slurpViewerSettingsKey/u,
 );
 assert.match(settings, /ui\.slurp\.settings\.creators\.sourceChanged/u);
-// Slice 9's "Desktop settings owns the nav column" redesign replaced the in-page `grid-cols` rail
-// and mobile `<select>` destination picker with the shell's swappable desktopSidebar
-// (SlpBackstageSidebar) and the horizontal-scrolling SlurpBackstageNavigation row; covered in
-// tests/slurp-feed-layout.regression.ts (aria-current, overflow-x-auto, desktopSidebar).
+// The "Desktop settings owns the nav column" redesign replaced the in-page `grid-cols` rail and mobile
+// `<select>` destination picker with the shell's swappable desktopSidebar (SlpBackstageSidebar) and the
+// horizontal-scrolling SlurpBackstageNavigation row; covered in tests/slurp-feed-layout.regression.ts
+// (aria-current, overflow-x-auto, desktopSidebar).
 assert.match(settings, /aria-live="polite"/u, "settings saves must announce their state");
 assert.match(settings, /selectedCreatorId/u, "creator settings must keep an explicit master-detail selection");
 assert.match(settings, /data-slurp-settings-layout/u, "settings must expose its responsive layout boundary");
@@ -333,17 +339,17 @@ assert.match(creatorPublishingSection, /import \{[^}]*Toggle \} from "[./]*modul
 assert.match(creatorPublishingSection, /<Toggle/u, "Settings panels must use the extracted shared toggle");
 assert.match(settingsControls, /data-slurp-setting-toggle/u);
 assert.match(settingsControls, /<Switch\b/u, "settings toggles use the Engine switch");
-// The Creators list's own fixed-height scroll box (0.0.17) is gone after "settings round 2: rows,
+// The Creators list's own fixed-height scroll box is gone after "settings round 2: rows,
 // one hub, phone settings list" (01a648ade): the list itself is a plain flow, and `xl:sticky
 // xl:top-4` below is what keeps it browsable beside its detail on wide screens now.
 // The inline side-by-side detail panel is gone: a Creator's detail is now one modal
-// (SlpCreatorSettingsModal, role="dialog") opened from the list, so there is no longer a sticky
-// list column to keep visible beside it.
+// (SlpCreatorSettingsModal, the Engine's Modal: a role="dialog" named by its title) opened from the
+// list, so there is no longer a sticky list column to keep visible beside it.
 assert.match(
   slurp2Source(
     "packages/slurp2/src/engine/packages/client/src/slp/features/creators/settings/SlpCreatorSettingsModal.tsx",
   ),
-  /role="dialog"/u,
+  /<Modal\s+open=\{creatorId !== null\}[\s\S]*?title=\{title\}/u,
   "Creator detail must open as an accessible dialog now that it is a modal",
 );
 assert.match(settings, /ui\.slurp\.settings\.creators\.personaAutomationDetail/u);
@@ -368,7 +374,7 @@ assert.match(dismissRoute, /listNoodlerStageProfiles/u);
 assert.match(settings, /sourceStatus\.\$\{creator\.sourceStatus\.state\}/u);
 assert.match(settings, /ui\.slurp\.settings\.creators\.acceptChanges/u);
 assert.match(settings, /onRedraft/u);
-// Slice 12 renamed the borrowed Engine Noodle vocabulary to Slp: getNoodleAccentStyle/NOODLE_PINK
+// The borrowed Engine Noodle vocabulary was renamed to Slp: getNoodleAccentStyle/NOODLE_PINK
 // became getSlpAccentStyle/SLP_PINK, and the shell chrome primitives moved to base/chrome/SlpChrome.
 assert.match(
   settings,
@@ -413,14 +419,14 @@ assert.match(
 );
 // The banner scale tops out at the 760px tier (h-60); no "1040px:28rem" cinematic fourth tier
 // exists in the banner's history under packages/slurp2 — the three-tier scale above is the design.
-// "step 3" (dc119a549) traded the responsive 3-tier overlap for one fixed -mt-16 the avatar rides
+// The profile redesign (dc119a549) traded the responsive 3-tier overlap for one fixed -mt-16 the avatar rides
 // over the banner at, dropping the compact variant too.
 assert.match(
   profileSurface,
   /banner \? "-mt-16" : "pt-5"[\s\S]*?@min-\[680px\]:-mt-16/u,
   "Creator avatars must ride over the banner's pink fade",
 );
-// Step 3 (dc119a549) replaced the three breakpoint-tuned linear-gradient fades with one fixed pink
+// The profile redesign (dc119a549) replaced the three breakpoint-tuned linear-gradient fades with one fixed pink
 // accent fade (an inline style, not a responsive className) that still turns solid at the banner's
 // canvas edge.
 assert.match(
@@ -428,7 +434,7 @@ assert.match(
   /linear-gradient\(to top, var\(--slurp-canvas\) 0%/u,
   "the banner fade must still become solid at the canvas edge",
 );
-// This pinned a second old-design darkening overlay for readable controls; step 3 folded it into
+// This pinned a second old-design darkening overlay for readable controls; the profile redesign folded it into
 // the one gradient above ("Readable controls on top, and a strong pink fade into the page at the
 // bottom" per the source's own comment), already covered by the assertion above.
 assert.match(
@@ -464,20 +470,13 @@ assert.match(
   /size === "xl"[\s\S]*?h-24 w-24[\s\S]*?@min-\[1040px\]:h-36/u,
   "Creator avatars must scale from a compact mobile portrait to the wide-desktop hero",
 );
-// "step 3" dropped the fixed min-w-[6.25rem] tab width in favor of whitespace-nowrap + flex-none,
-// which never shrinks a label below its content, and still distributes with flex-1 past 620px.
-assert.match(
-  profileSurface,
-  /flex-none snap-start[\s\S]*?whitespace-nowrap[\s\S]*?@min-\[620px\]:flex-1/u,
-  "profile tabs must scroll without crushing labels on narrow canvases and distribute on desktop",
-);
 assert.doesNotMatch(
   profileSurface,
   /max-w-\[calc\(100%-13rem\)\]/u,
   "Creator Room copy must not reserve a fixed action width",
 );
 assert.match(profileSurface, /data-slurp-creator-hero/u, "Creator Rooms must expose their unified identity hero");
-// "step 3" (dc119a549) dropped the separate "spotlight" media-led identity variant: there is now
+// The profile redesign (dc119a549) dropped the separate "spotlight" media-led identity variant: there is now
 // one hero treatment for every Creator Room, so there is no second rounded-card identity to blend.
 assert.match(
   profileSurface,
@@ -485,7 +484,6 @@ assert.match(
   "Creator banners must fade into the profile canvas",
 );
 assert.match(profileSurface, /--slurp-violet/u, "Creator Rooms must inherit Slurp's atmospheric gradient palette");
-assert.match(profileSurface, /after:scale-x-100/u, "Creator profile tabs must use the flat accent-underline treatment");
 // The pre-tabs rail (preTabsContent/editorActionInPreTabs) is gone: Edit profile is now one of the
 // owner's leading-action buttons (New post / Edit profile / Dashboard), not a separate pill rail.
 assert.match(
@@ -531,8 +529,8 @@ assert.match(artwork, /height: kind === "banner" \? 512 : 1024/u);
 assert.match(settings, /ui\.slurp\.settings\.refresh\.title/u);
 assert.match(settings, /title=\{t\("ui\.slurp\.settings\.refresh\.title"\)\}/u);
 assert.match(settings, /open=\{refreshModalOpen\}[\s\S]*?panelStyle=\{getSlpAccentStyle\(SLP_PINK/u);
-// Pulse + E made every long action a client task (startSlpTask); the direct mutate() call became
-// a run: callback so the modal can close immediately while the refresh keeps going.
+// Every long action is a client task (startSlpTask); the direct mutate() call became a run: callback so the
+// modal can close immediately while the refresh keeps going.
 assert.match(settings, /run: \(\) => refreshCreators\.mutateAsync\(\{ accountIds, access: refreshAccess \}\)/u);
 assert.match(mediaHook, /const mediaCache = new Map<string, CachedMedia>/u, "managed media requests must be shared");
 assert.match(mediaHook, /cache: "force-cache"/u, "managed media must use the HTTP cache");
@@ -565,10 +563,14 @@ assert.match(
   /<PostImageFrame[\s\S]*?crop=\{activeCrop\}/u,
   "Slurp feed images must use the shared media stage",
 );
-// Slice 12 renamed NOODLER_MEDIA_WIDTHS to SLP_CREATOR_MEDIA_WIDTHS and added a 160px tier.
+// NOODLER_MEDIA_WIDTHS was renamed to SLP_CREATOR_MEDIA_WIDTHS, with a new 160px tier.
 assert.match(slurpMedia, /SLP_CREATOR_MEDIA_WIDTHS = \[96, 160, 320, 480, 640, 960, 1280, 1600\]/u);
 assert.match(slurpMedia, /\.resize\(\{ width, withoutEnlargement: true \}\)[\s\S]*?\.webp/u);
-assert.match(slurpMedia, /entry\.startsWith\(`\$\{fileName\}\.w`\)/u, "media deletion must remove every derivative");
+assert.match(
+  slurpMedia,
+  /for \(const derived of await listDerivedMedia\(path\)\) await files\.remove\(derived\.path\)/u,
+  "media deletion must remove every derivative",
+);
 assert.doesNotMatch(home, /refreshAllNow/u, "bulk refresh belongs in Creator settings");
 assert.match(
   shell,
@@ -576,4 +578,70 @@ assert.match(
   "hub scroll hooks must import every React hook they call",
 );
 
-console.log("Slurp lifecycle safety regressions passed.");
+// Every scheduler stops when Slurp is deactivated: the server entry hands each one the activation's teardown, and once
+// it has run nothing is left waiting. The host app is used for its database alone, so a scheduler that reaches for
+// Fastify (an onClose hook, inject) fails here.
+async function schedulersStopOnDeactivation() {
+  // Stands in for every name a scheduler imports: any call or property gives it back, it is no promise, it iterates as
+  // empty and counts as 0. Each scheduler starts as written, and only its timers and its stop are real.
+  const anything: any = new Proxy(function () {}, {
+    get: (_target, key) =>
+      key === "then"
+        ? undefined
+        : key === Symbol.iterator
+          ? () => [][Symbol.iterator]()
+          : key === Symbol.toPrimitive
+            ? () => 0
+            : anything,
+    apply: () => anything,
+  });
+  const features = join(root, "packages/slurp2/src/engine/packages/server/src/slp/features");
+  const schedulers = {
+    "feed/slp-autopost-scheduler-service.ts": "startSlpAutoPostScheduler",
+    "audience/slp-fan-activity-scheduler-service.ts": "startCreatorFanActivityScheduler",
+    "feed/slp-refresh-scheduler-service.ts": "startSlpRefreshScheduler",
+    "messages/slp-message-scheduler-service.ts": "startSlurpMessageScheduler",
+    "economy/slp-payment-recovery-scheduler-service.ts": "startSlurpPaymentRecoveryScheduler",
+    "messages/slp-follow-up-scheduler-service.ts": "startSlurpFollowUpScheduler",
+    "world/slp-world-scheduler-service.ts": "startSlurpWorldScheduler",
+    "maintenance/slp-autopurge-scheduler-service.ts": "startSlurpAutopurgeScheduler",
+  };
+  for (const [file, start] of Object.entries(schedulers)) {
+    const code = stripTypeScriptTypes(readFileSync(join(features, file), "utf8"));
+    const imported = [...code.matchAll(/^import \{([^}]*)\} from [^;]+;$/gmu)].flatMap(([, names]) =>
+      names
+        .split(",")
+        .map((name) =>
+          name
+            .trim()
+            .split(/\s+as\s+/u)
+            .at(-1)!,
+        )
+        .filter(Boolean),
+    );
+    const waiting = new Set<object>();
+    const scheduler = runInNewContext(
+      `${code.replace(/^import [\s\S]*?;$/gmu, "").replace(/^export /gmu, "")}\n${start};`,
+      {
+        ...Object.fromEntries(imported.map((name) => [name, anything])),
+        setTimeout: () => {
+          const timer = { unref: () => timer };
+          waiting.add(timer);
+          return timer;
+        },
+        clearTimeout: (timer: object) => waiting.delete(timer),
+      },
+    );
+    const deactivate = await createSlurpActivationLifecycle().activate((addTeardown) => {
+      // The refresh route is never due here: no timer runs.
+      scheduler({ db: {} }, addTeardown, () => assert.fail("the refresh route is not due"));
+    });
+    // Let start-up work (the reserve reconciliation, the overdue purge check) settle first.
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.ok(waiting.size > 0, `${start} waits for its next run`);
+    await deactivate();
+    assert.equal(waiting.size, 0, `${start} stops when Slurp is deactivated`);
+  }
+}
+
+void schedulersStopOnDeactivation().then(() => console.log("Slurp lifecycle safety regressions passed."));

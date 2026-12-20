@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 
-// Motion tokens (design language §6). CSS reads the same values from `--slurp-motion-*` / `--slurp-ease`.
+// Motion tokens. CSS reads the same values from `--slurp-motion-*` / `--slurp-ease`.
 export const SLP_MOTION = {
   fast: 120,
   base: 200,
   slow: 320,
   /**
    * Header and bottom nav hiding / coming back on scroll: well slower than a sheet, so it reads as a
-   * glide (user on a phone, fix phase 1b: 360 ms still felt abrupt).
+   * glide (on a phone, 360 ms still felt abrupt).
    */
   bar: 500,
   /**
    * The bars' own curve: a sine ease-in-out (soft ends, top speed only ~1.6× linear), so the 500 ms glide is spread over the whole move
-   * instead of front-loaded like `ease` (onboarding pass 2: the slide still read as quick).
+   * instead of front-loaded like `ease` (the slide still read as quick).
    */
   barEase: "cubic-bezier(0.37, 0, 0.63, 1)",
   ease: "cubic-bezier(0.2, 0.8, 0.2, 1)",

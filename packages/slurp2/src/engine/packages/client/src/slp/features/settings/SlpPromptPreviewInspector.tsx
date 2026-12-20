@@ -7,6 +7,7 @@ import type { SlurpPromptDefinition, SlurpPromptResultPreviewInput } from "./slp
 import type { SlurpPromptResultPreviewResponse } from "./slp-settings-contract";
 import { useSlurpPromptBlockPreview, useSlurpPromptResultPreview } from "./slp-settings-hooks";
 import { promptName } from "./slp-prompt-studio-model";
+import { Select } from "../../../components/ui/Select";
 
 type CreatorOption = { id: string; displayName: string };
 
@@ -126,7 +127,7 @@ export function SlpPromptPreviewInspector({
           {t("ui.slurp.settings.prompts.previewInspector", { defaultValue: "Try your changes" })}
         </p>
         <h3 id="slurp-prompt-preview-title" className="mt-1 text-lg font-black text-balance">
-          {promptName(prompt.id)}
+          {promptName(t, prompt.id)}
         </h3>
         <p className="mt-1 text-xs leading-5 text-[var(--slurp-muted)] text-pretty">
           {t("ui.slurp.settings.prompts.previewDraftOnly", {
@@ -138,17 +139,13 @@ export function SlpPromptPreviewInspector({
       {creatorOptions.length > 0 ? (
         <label className="block text-xs font-semibold">
           {t("ui.slurp.settings.prompts.previewCreator", { defaultValue: "Preview as" })}
-          <select
+          <Select
+            label={t("ui.slurp.settings.prompts.previewCreator", { defaultValue: "Preview as" })}
             value={activeCreatorId}
-            onChange={(event) => onCreatorChange(event.target.value)}
+            onChange={onCreatorChange}
             className="mt-1 min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] sm:text-sm"
-          >
-            {creatorOptions.map((creator) => (
-              <option key={creator.id} value={creator.id}>
-                {creator.displayName}
-              </option>
-            ))}
-          </select>
+            options={creatorOptions.map((creator) => ({ value: creator.id, label: creator.displayName }))}
+          />
         </label>
       ) : (
         <p className="rounded-lg bg-[var(--slurp-canvas)] p-3 text-xs leading-5 text-[var(--slurp-muted)] ring-1 ring-inset ring-[var(--slurp-outline)]">
@@ -160,32 +157,36 @@ export function SlpPromptPreviewInspector({
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
           <label className="block text-xs font-semibold">
             {t("ui.slurp.settings.prompts.previewAccess", { defaultValue: "Access" })}
-            <select
+            <Select
+              label={t("ui.slurp.settings.prompts.previewAccess", { defaultValue: "Access" })}
               value={access}
-              onChange={(event) => setAccess(event.target.value as "public" | "locked")}
+              onChange={setAccess}
               className="mt-1 min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] sm:text-sm"
-            >
-              <option value="public">{t("ui.slurp.settings.prompts.previewPublic", { defaultValue: "Public" })}</option>
-              <option value="locked">{t("ui.slurp.settings.prompts.previewLocked", { defaultValue: "Locked" })}</option>
-            </select>
+              options={[
+                { value: "public", label: t("ui.slurp.settings.prompts.previewPublic", { defaultValue: "Public" }) },
+                { value: "locked", label: t("ui.slurp.settings.prompts.previewLocked", { defaultValue: "Locked" }) },
+              ]}
+            />
           </label>
           <label className="block text-xs font-semibold">
             {t("ui.slurp.settings.prompts.previewFormat", { defaultValue: "Format" })}
-            <select
+            <Select
+              label={t("ui.slurp.settings.prompts.previewFormat", { defaultValue: "Format" })}
               value={format}
-              onChange={(event) => setFormat(event.target.value as typeof format)}
+              onChange={setFormat}
               className="mt-1 min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] sm:text-sm"
-            >
-              <option value="caption">
-                {t("ui.slurp.settings.prompts.previewCaption", { defaultValue: "Caption" })}
-              </option>
-              <option value="announcement">
-                {t("ui.slurp.settings.prompts.previewAnnouncement", { defaultValue: "Announcement" })}
-              </option>
-              <option value="long_form">
-                {t("ui.slurp.settings.prompts.previewLongForm", { defaultValue: "Long form" })}
-              </option>
-            </select>
+              options={[
+                { value: "caption", label: t("ui.slurp.settings.prompts.previewCaption", { defaultValue: "Caption" }) },
+                {
+                  value: "announcement",
+                  label: t("ui.slurp.settings.prompts.previewAnnouncement", { defaultValue: "Announcement" }),
+                },
+                {
+                  value: "long_form",
+                  label: t("ui.slurp.settings.prompts.previewLongForm", { defaultValue: "Long form" }),
+                },
+              ]}
+            />
           </label>
         </div>
       )}
@@ -361,15 +362,21 @@ function PreviewResultCard({ label, data }: { label: string; data: SlurpPromptRe
             {t("ui.slurp.settings.prompts.previewScene", { defaultValue: "LLM scene plan" })}
           </summary>
           <dl className="grid gap-2 border-t border-[var(--slurp-outline)] p-3 text-xs leading-5 sm:grid-cols-[7rem_1fr]">
-            <dt className="font-bold">Wardrobe ID</dt>
+            <dt className="font-bold">
+              {t("ui.slurp.settings.prompts.previewWardrobeId", { defaultValue: "Wardrobe ID" })}
+            </dt>
             <dd className="break-words">{data.scene.wardrobeId || "—"}</dd>
-            <dt className="font-bold">Setting</dt>
+            <dt className="font-bold">{t("ui.slurp.settings.prompts.previewSetting", { defaultValue: "Setting" })}</dt>
             <dd>{data.scene.setting}</dd>
-            <dt className="font-bold">Action</dt>
+            <dt className="font-bold">{t("ui.slurp.settings.prompts.previewAction", { defaultValue: "Action" })}</dt>
             <dd>{data.scene.action}</dd>
-            <dt className="font-bold">Expression</dt>
+            <dt className="font-bold">
+              {t("ui.slurp.settings.prompts.previewExpression", { defaultValue: "Expression" })}
+            </dt>
             <dd>{data.scene.expression}</dd>
-            <dt className="font-bold">Direction</dt>
+            <dt className="font-bold">
+              {t("ui.slurp.settings.prompts.previewSceneDirection", { defaultValue: "Direction" })}
+            </dt>
             <dd>{data.scene.visualDirection}</dd>
           </dl>
         </details>
@@ -381,9 +388,16 @@ function PreviewResultCard({ label, data }: { label: string; data: SlurpPromptRe
           </summary>
           <div className="space-y-3 border-t border-[var(--slurp-outline)] p-3 text-xs leading-5">
             <p>
-              <strong>Selected look:</strong> {data.wardrobeSelection.selectedId || "legacy fallback"}
+              <strong>{t("ui.slurp.settings.prompts.previewSelectedLook", { defaultValue: "Selected look:" })}</strong>{" "}
+              {data.wardrobeSelection.selectedId ||
+                t("ui.slurp.settings.prompts.previewLegacyLook", { defaultValue: "legacy fallback" })}
               {data.wardrobeSelection.fallback
-                ? ` (fallback from ${data.wardrobeSelection.requestedId || "no choice"})`
+                ? ` ${t("ui.slurp.settings.prompts.previewLookFallback", {
+                    defaultValue: "(fallback from {{requested}})",
+                    requested:
+                      data.wardrobeSelection.requestedId ||
+                      t("ui.slurp.settings.prompts.previewNoChoice", { defaultValue: "no choice" }),
+                  })}`
                 : ""}
             </p>
             {data.visualBrief && (

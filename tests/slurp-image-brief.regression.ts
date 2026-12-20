@@ -38,8 +38,8 @@ assert.ok(brief.indexOf(scene.action) < brief.indexOf(scene.setting), "action le
 // A draft is for an image model: short, positive, and free of rule prose that becomes content.
 assert.ok(brief.length < 700, `draft too long: ${brief.length}`);
 assert.doesNotMatch(brief, /Describe the photograph|Never |no first-person|One photograph this person/u);
-// P (2026-09-28): the screenshot phrase is now "caught mid-motion …" ("still frame from a video" drew
-// REC and player overlays, PERSPECTIVE-RESEARCH.md F7). What holds is that the camera phrase is in the draft.
+// The screenshot phrase is now "caught mid-motion …" ("still frame from a video" drew REC and player
+// overlays). What holds is that the camera phrase is in the draft.
 assert.ok(brief.includes(slurpCameraSourcePhoto("screenshot")), "the camera phrase reaches the draft");
 
 // The level is a positive phrase; what it forbids goes to the negative prompt.
@@ -200,7 +200,7 @@ const briefs = slurp2Source(
 );
 assert.match(briefs, /normalizeSlpImagePrompt\(input\.modelImagePrompt\) \?\?/u);
 
-// The picture never shows the device (0.2.75: a phone was in 37 of 46 prod pictures). Only the
+// The picture never shows the device (a phone was in 37 of 46 prod pictures). Only the
 // parts that name it go; the rest of the scene stays word for word.
 assert.equal(
   slurpWithoutCameraDevice(
@@ -212,7 +212,7 @@ assert.equal(
   slurpWithoutCameraDevice("a microphone on a stand, iPhone case on the table."),
   "a microphone on a stand.",
 );
-// P: the call also passes Slurp's own viewpoint phrase, which the filter keeps whole (mirror phone).
+// The call also passes Slurp's own viewpoint phrase, which the filter keeps whole (mirror phone).
 assert.match(briefs, /slurpWithoutCameraDevice\(rawImageDraft, \[cameraShot\]\)/u, "the post draft drops the device");
 assert.match(
   slurp2Source("packages/slurp2/src/engine/packages/server/src/slp/features/media/slp-public-images-service.ts"),
@@ -222,7 +222,7 @@ assert.match(
 assert.match(slurpImageNegativePrompt("none"), /smartphone/u, "the negative prompt names the phone");
 assert.match(slurpImageNegativePrompt("explicit"), /duplicate person/u, "and a doubled Creator");
 
-// ── A post about somebody else (0.3.7): they may be in it, nobody is forced in ───────────────
+// ── A post about somebody else: they may be in it, nobody is forced in ───────────────
 // A couple or collab post used to say "The only person in the photo." and ban a second person, so the
 // partner the post was about could never appear.
 const withKai = slurpImageBrief({
@@ -242,7 +242,7 @@ assert.doesNotMatch(slurpImageNegativePrompt("none", true) ?? "", /second person
 // The writer gets their looks with the choice; a reference picture only for somebody the final prompt names.
 assert.match(images, /Put one in the picture only when the post or the scene calls for them/u);
 assert.match(images, /slurpCompanionReferenceImages\([^)]*finalPrompt,/u);
-// A companion's picture goes along even when the Creator has no picture of their own (0.4.16, player report).
+// A companion's picture goes along even when the Creator has no picture of their own (player report).
 assert.match(images, /companionRefs = input\.settings\.imageGenerationUseAvatarReferences && allowReferences;/u);
 assert.match(images, /if \(referenceImages\?\.length \|\| \(companionRefs && inPicture\.length\)\)/u);
 assert.match(

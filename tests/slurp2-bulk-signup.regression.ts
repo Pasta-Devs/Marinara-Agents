@@ -1,5 +1,5 @@
 /**
- * 0.3.11, user report: 72 Creators in one sign-up ran 15 minutes in one request, and most of them
+ * Reported: 72 Creators in one sign-up ran 15 minutes in one request, and most of them
  * failed with "Unique value already exists for slurp2_accounts.handle". A drafted handle that is
  * taken now gets the next free one; a big batch runs as a server job the wizard polls (and may
  * leave); the first posts of a batch over 24 are queued, not refused.

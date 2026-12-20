@@ -1,5 +1,49 @@
 # Noodle release notes
 
+## 1.8.1 — 2026-12-18
+
+- Nothing changes in Noodle. Its automatic refresh now stops only through Noodle's own cleanup when you turn Noodle off or close Marinara, instead of also through a hook on the Engine's web server, another step toward a Marinara app that runs without Node.js. (#3008)
+
+## 1.8.0 — 2026-12-18
+
+- Changed: Noodle now asks Marinara Engine for the gallery pictures it shows the model during a timeline refresh, instead of opening the Engine's data folder itself, another step toward a Marinara app that runs without Node.js. The automatic refresh also calls Noodle's own refresh directly. Noodle looks and works as before, and your timeline, profiles and pictures stay where they are. Needs a Marinara Engine with capability API 1.867 or newer; an older Engine keeps the Noodle it has. (#2994)
+
+## 1.7.0 — 2026-12-17
+
+- Changed: Noodle's server now answers through the routes Marinara Engine hands packages on standard web requests and responses, a step toward a Marinara app that runs without Node.js. Noodle looks and works as before, and your timeline, profiles and pictures stay where they are. Needs a Marinara Engine with capability API 1.866 or newer; an older Engine keeps the Noodle it has. (#2974)
+
+## 1.6.0 — 2026-12-17
+
+- Changed: Noodle's tab bars and search fields are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. Tabs switch with the arrow keys, Home and End, and a search field with text has a clear button and empties when you press Escape. Needs a Marinara Engine with capability API 1.832 or newer; an older Engine keeps the Noodle it has. (#2960)
+
+## 1.5.26 — 2026-12-17
+
+- Nothing changes in Noodle. Character hooks and gallery path helpers it never used are gone from the shared host code it builds from, and the record check there now comes from the helper kit other packages share. (#2956)
+
+## 1.5.25 — 2026-12-16
+
+- Changed: the dropdowns in Noodle's settings and in a character's profile editor are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and a sheet on a phone. On an older Marinara Engine they stay the browser's own. Your settings stay as they are. (#2890)
+
+## 1.5.24 — 2026-12-16
+
+- Nothing changes in Noodle. Client helpers it carried word for word like Slurp now come from the same shared copy, the social kit. (#2888)
+
+## 1.5.23 — 2026-12-16
+
+- Nothing changes in Noodle. Server code it carried word for word like Slurp now comes from one shared copy, the social kit. (#2877)
+
+## 1.5.22 — 2026-12-16
+
+- Nothing changes in Noodle. Its stylesheet drops 46 classes that only unused copies of Engine files named. (#2870)
+
+## 1.5.21 — 2026-12-15
+
+- Nothing changes in Noodle. Its code was tidied: code nothing used is gone, a few small checks now come from a helper other packages share, and two comments were cleaned up. (#2847)
+
+## 1.5.20 — 2026-12-01 [highlight]
+
+- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Noodle versions would read a persona's profile, appearance and avatar there as blank on Noodle. Noodle now reads personas in both formats. Your personas and chats stay as they are. (#2554)
+
 ## 1.5.19 — 2026-11-17
 
 - Changed: Noodle's switches, checkboxes and loading rings are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. Needs a Marinara Engine with capability API 1.830 or newer.

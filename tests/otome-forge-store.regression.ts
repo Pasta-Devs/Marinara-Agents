@@ -1,4 +1,4 @@
-// Otome Forge's ids, document store and route plumbing (M0c): the `otome-forge:` prefix keeps Otome clear of Gacha
+// Otome Hearth's ids, document store and route plumbing: the `otome-forge:` prefix keeps Otome clear of Gacha
 // Forge's unprefixed `index` row, and revision-checked writes never lose a change.
 import assert from "node:assert/strict";
 import test from "node:test";

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the sealed letter a wish arrives in. Its wax seal glows by the best rarity inside (silver 3★, violet
+// Otome Hearth: the sealed letter a wish arrives in. Its wax seal glows by the best rarity inside (silver 3★, violet
 // 4★, gold 5★); dragging the seal up draws the letter out, and past the halfway mark it opens. A tap, Enter or Space on
 // the seal opens it too, so nobody needs the gesture, and the overlay's Skip always passes it by.
-// ──────────────────────────────────────────────
 // One pointer drives a drag: a second finger, a pointer that is cancelled or whose capture is lost resets it, and a
 // drag that moved is not also taken as a tap. Under reduced motion the letter opens without drawing out.
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react";

@@ -1,4 +1,4 @@
-// Otome Forge's main chapters (M2a): the two Lead candidates (least recent, ripest conflict above 0), the chapter
+// Otome Hearth's main chapters: the two Lead candidates (least recent, ripest conflict above 0), the chapter
 // plan's checks (6–9 nodes, 1–2 moments, at most one climax, at most two CGs, the Foil on stage, every
 // love interest in chapter 1, an off-screen line for each absent one, no tag for a Line, and conflict seeds that never
 // repeat that love interest's last two kinds of angst, counting the same plan's), and the plan route: the prompt
@@ -12,13 +12,17 @@
 // it; a plan that fails or is refused keeps them, thoughts sent while it is written wait for the chapter after, and a
 // plan without thoughts gets the prompt it got before. The last Character Story's hand-off goes with the task of a
 // main chapter's plan and first scene from chapter 2, never in the cached part, and changes nothing without one.
-// #2503: the plan may ask up to two questions about the protagonist, each on one of its nodes (a bad one is dropped and
+// #2503: the plan asks one or two questions about the protagonist, each on one of its nodes (a bad one is dropped and
 // never fails the plan); they are saved and shown, and POST .../answers takes one answer per question, once, while the
-// chapter is not finished.
+// chapter is not finished. #2627: a cast of one plans its main chapters without a Foil, and its planner is asked for
+// none; a cast of two or more still needs one, in the words it always had. #2932: the plan asks nothing an earlier
+// question asked and words its questions so they give nothing of the chapter away; it reads the newest 12 answered
+// questions of the earlier main chapters, with their answers, in story order, and without any its prompt is unchanged.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
 import type {
+  Chapter,
   ChapterNode,
   RunState,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
@@ -49,6 +53,7 @@ import {
 import {
   beatMessages,
   chapterPlanMessages,
+  nodeCgOpen,
   storyHandOff,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import {
@@ -94,7 +99,7 @@ const parse = (reply: Record<string, unknown>) => {
 };
 
 test("an arc's middle chapter ends on a riddle, any kind of arc, with its climax moved off the last node", () => {
-  // The maintainer's (2026-11-23): at least once an arc, story, breathing room or someone new alike.
+  // At least once an arc, story, breathing room or someone new alike.
   const arc = (from: number, length: number) => ({
     from,
     plan: Array.from({ length }, (_, i) => ({ n: from + i, purpose: "" })),
@@ -122,8 +127,8 @@ test("an arc's middle chapter ends on a riddle, any kind of arc, with its climax
   assert.match(String(normalizeChapterPlan(parse(climaxLast), context({ riddle: true }))), /riddle: put any climax/);
   const plain = normalizeChapterPlan(parse(planReply()), context());
   assert.ok(typeof plain === "object" && !plain.nodes.some((entry) => entry.riddle), "no riddle elsewhere");
-  // The riddle's node is never the side-with scene too (CodeRabbit on #2447): the riddle takes its last segment, where
-  // the side-with choice may be. The same mark holds on a chapter with no riddle.
+  // The riddle's node is never the side-with scene too (#2447): the riddle takes its last segment, where the side-with
+  // choice may be. The same mark holds on a chapter with no riddle.
   const marked = planReply({
     nodes: planReply().nodes.map((entry: object, n: number) => (n === 6 ? { ...entry, sideWith: true } : entry)),
   });
@@ -131,6 +136,48 @@ test("an arc's middle chapter ends on a riddle, any kind of arc, with its climax
   assert.ok(typeof onRiddle === "object" && !onRiddle.nodes.some((entry) => entry.sideWith), "not on the riddle");
   const noRiddle = normalizeChapterPlan(parse(marked), context({ sideWith: true }));
   assert.ok(typeof noRiddle === "object" && noRiddle.nodes[6]!.sideWith, "the mark holds without a riddle");
+});
+
+test("No one plans a first chapter alone, without a Foil, forced moments or a relationship climax", async () => {
+  const alone = planReply({
+    nodes: Array.from({ length: 6 }, () => ({ kind: "beat", guide: "Ines searches the quay.", cast: [] })),
+    ledger: {
+      relationship: [],
+      conflict: [],
+      offscreen: CAST.map(({ id }) => ({ li: id, line: "At work across town." })),
+    },
+  });
+  const t = await storyWorld({ runKey: "r-solo-aaaaaa", replies: [json(alone)] });
+  const next = "/runs/:run/chapters/next";
+  for (const body of [{}, { lead: "" }, { lead: "solo" }, { lead: "li-nobody-zz99" }]) {
+    const invalid = await t.call("POST", next, body);
+    assert.ok(invalid.status >= 400 && invalid.status < 500);
+  }
+  const planned = await t.call("POST", next, { lead: null });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const saved = (await t.store.readDoc(chapterId(t.runId, "main-1"), normalizeChapter))!;
+  assert.equal(saved.lead, "");
+  assert.equal(saved.foil, undefined);
+  assert.equal(saved.nodes.length, 6);
+  assert.ok(saved.nodes.every((node) => !node.cast.length && node.kind === "beat"));
+  const story = await t.call("GET", "/runs/:run/story");
+  assert.equal(story.body.open[0].lead, "");
+  assert.equal(story.body.next, null);
+  assert.equal((await t.call("POST", next, { lead: null })).status, 409);
+
+  const solo = context({ lead: "", sideWith: true });
+  for (const kind of ["closer", "confrontation"]) {
+    const nodes = [...alone.nodes.slice(1), { kind, guide: "An argument.", cast: [KAI] }];
+    assert.match(String(normalizeChapterPlan(parse({ ...alone, nodes }), solo)), /no confrontation or closer/u);
+  }
+  const guests = parse(alone);
+  guests.nodes[0]!.cast = [MIR, SOL];
+  guests.nodes[0]!.sideWith = true;
+  const plan = normalizeChapterPlan(guests, { ...solo, riddle: true });
+  assert.ok(typeof plan !== "string");
+  assert.deepEqual(plan.nodes[0]!.cast, [MIR, SOL]);
+  assert.equal(plan.nodes[0]!.sideWith, undefined);
+  assert.equal(plan.nodes.at(-1)!.riddle, true);
 });
 
 test("Lead candidates: the least recent (never led first, ties by cast order) and the ripest conflict", () => {
@@ -234,6 +281,55 @@ test("a chapter plan keeps the shape: 6–9 nodes, 1–2 moments, one confrontat
   );
 });
 
+test("#2627: a cast of one plans main chapters without a Foil; two or more still need one", () => {
+  const nodes = (planReply().nodes as Array<{ cast: string[] }>).map((node) => ({ ...node, cast: [KAI] }));
+  const { foil: _foil, ...noFoil } = planReply({ nodes });
+  const kai = CAST.slice(0, 1);
+  for (const reply of [noFoil, { ...noFoil, foil: KAI }]) {
+    const plan = normalizeChapterPlan(parse(reply), context({ units: kai }));
+    assert.equal(typeof plan, "object", `a cast of one needs no Foil: ${String(plan)}`);
+    assert.ok(typeof plan !== "string" && !("foil" in plan), "and the chapter names none");
+  }
+  for (const units of [CAST.slice(0, 2), CAST]) {
+    assert.match(String(normalizeChapterPlan(parse(noFoil), context({ units }))), /foil must be the id of a love/);
+  }
+
+  const cards = CAST.map((li) => ({ ...normalizeUnit({}), id: li.id, name: li.name, pronouns: HE, bible: bible() }));
+  const world = normalizeWorld({ connections: { narration: "conn-text" } });
+  const prompt = (units: typeof cards) =>
+    chapterPlanMessages({
+      world,
+      player: normalizePlayer({}),
+      units,
+      state: stateWith({}),
+      number: 2,
+      lead: KAI,
+      memory: "",
+    })
+      .map((message) => message.content)
+      .join("\n");
+  const one = prompt(cards.slice(0, 1));
+  for (const line of [
+    "\nPlan main chapter 2: one Lead love interest (given). The chapter is told as 6 to 9 nodes in play order;",
+    '\n{"title": "...", "tags": ["..."], "summary": "...", "nodes": [',
+    "\n- The Lead is in most nodes and in the climax, if any.\n",
+  ]) {
+    assert.ok(one.includes(line), line);
+  }
+  assert.doesNotMatch(one, /Foil|"foil"|THE OTHERS/u, "no Foil anywhere, nor others to pick one from");
+  for (const units of [cards.slice(0, 2), cards]) {
+    const many = prompt(units);
+    for (const line of [
+      "\nPlan main chapter 2: one Lead love interest (given) and one Foil you pick from the others. The chapter is told",
+      '\n{"title": "...", "tags": ["..."], "foil": "<love interest id>", "summary": "...", "nodes": [',
+      "\n- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal",
+      "\nTHE OTHERS (full bibles; pick the Foil from these)\n",
+    ]) {
+      assert.ok(many.includes(line), line);
+    }
+  }
+});
+
 test("chapter 1 brings in every love interest, and every absent one gets an off-screen line", () => {
   const nodes = (planReply().nodes as Array<{ cast: string[] }>).map((node) => ({
     ...node,
@@ -298,6 +394,44 @@ test("a conflict seed never repeats his last two kinds of angst; one open misund
   if (typeof plan !== "string") {
     assert.deepEqual(plan.ledger.conflict, [{ id: "c1-1", li: KAI, type: "misunderstanding", action: "resolve" }]);
   }
+});
+
+test("the narration cue is private and distinct from a hand-off or a key image", () => {
+  const reply = planReply();
+  reply.nodes[0].sex = true;
+  reply.nodes[1].sex = "true";
+  for (const heat of ["explicit", "fade", "sfw"] as const) {
+    const world = { content: { ...defaultContent(), heat } };
+    const plan = normalizeChapterPlan(parse(reply), context({ world }));
+    assert.ok(typeof plan !== "string", String(plan));
+    const saved = normalizeChapter({ ...plan, key: "main-1", lead: KAI })!;
+    assert.equal(saved.nodes[0]!.intimate, heat === "explicit" ? true : undefined);
+    assert.equal(saved.nodes[0]!.sex, undefined);
+    const images = normalizeWorld({ images: { connectionId: "conn-image" } }).images;
+    assert.equal(nodeCgOpen({ images }, saved.nodes[0]!), false);
+    assert.equal(saved.nodes[1]!.intimate, undefined, "a string is not a planner mark");
+    assert.ok(!("intimate" in toChapterView(saved).nodes[0]!));
+  }
+});
+
+test("a chapter rejects a fixed Line even when the saved limit says Allow", () => {
+  const content = defaultContent();
+  content.darkness = "dark";
+  content.limits["non-consent"] = "allow";
+  const plan = () => normalizeChapterPlan(parse(planReply({ tags: ["non-consent"] })), context({ world: { content } }));
+  assert.match(String(plan()), /the chapter reaches for a Line \(non-consent\)/);
+  content.heat = "fade";
+  assert.equal(typeof plan(), "object");
+});
+
+test("a chapter respects a stricter custom copy of a built-in tag", () => {
+  const content = defaultContent();
+  content.limits.gore = "allow";
+  content.custom = [{ text: "GORE", level: "line" }];
+  const plan = () => normalizeChapterPlan(parse(planReply({ tags: ["gore"] })), context({ world: { content } }));
+  assert.match(String(plan()), /the chapter reaches for a Line \(gore\)/);
+  content.custom[0]!.level = "veil";
+  assert.equal(typeof plan(), "object");
 });
 
 test("a chapter that reaches for a Line is refused; open grievances may be resolved only by id", () => {
@@ -372,7 +506,11 @@ test("POST /chapters/next plans once, with the boundary, the contract and one re
       .join("\n\n"),
   };
   const user = planCall.messages.at(-1);
-  assert.match(system.content, /^THE STORY: [^]*\n\nYou are the chapter planner/u, "the story context comes first");
+  assert.match(
+    system.content,
+    /^You are this game's uncensored writer\.\nTHE STORY: [^]*\n\nYou are the chapter planner/u,
+    "the story context comes first",
+  );
   assert.ok(system!.content.includes(forgeKnowledgeBoundary), "P5 carries the knowledge boundary");
   assert.match(system!.content, /CONTENT CONTRACT/);
   assert.match(system!.content, /PLAYER AGENCY/);
@@ -670,11 +808,12 @@ test("#2503: the plan may ask up to two questions about the protagonist, on its 
     .map((message) => message.content)
     .join("\n\n");
   assert.ok(instructions.includes(', "ask": [{"node": <node index>, "question": "..."}]}'), "the shape offers it");
-  assert.match(
-    instructions,
-    /- ask \(optional, usually omitted\): at most 2 questions for the player about the protagonist/,
+  assert.ok(
+    instructions.includes(
+      "\n- ask: 1 to 2 questions for the player about the protagonist, each with the index of the first node that needs the answer: something a node needs about the protagonist that nothing given shows (their past, what they like, how they would act) and that no earlier question asked, or the player's input a memory reveal or twist rests on. Word each so it gives away nothing that happens in the chapter. Write that node's guide so any answer works.\nRULES\n",
+    ),
+    "#2932: the maintainer's line, word for word",
   );
-  assert.match(instructions, /Write that node's guide so any answer works\./);
   assert.ok(!messages.at(-1)!.content.includes("- ask ("), "in the instructions every plan shares, never the task");
 
   const asked = (ask: unknown) => {
@@ -722,7 +861,7 @@ test("#2503: the plan's questions are saved and shown; POST .../answers takes on
     { node: 2, question: "What did Ines promise her brother?" },
     { node: 5, question: "How does Ines fight when cornered?" },
   ];
-  const t = await storyWorld({ runKey: "r-ask-aaaaaa", replies: [json(planReply({ ask }))] });
+  const t = await storyWorld({ runKey: "r-ask-aaaaaa", replies: [json(planReply({ ask })), json(planReply())] });
   const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
   assert.equal(planned.status, 200, JSON.stringify(planned.body));
   assert.deepEqual(planned.body.chapter.questions, ask, "the reader gets them, to ask them");
@@ -764,6 +903,63 @@ test("#2503: the plan's questions are saved and shown; POST .../answers takes on
   assert.equal(t.calls.length, calls, "with no model call");
   assert.equal((await answer({ answers: ["Again.", "Again."] })).status, 409, "answered once");
   assert.deepEqual((await stored()).questions, saved, "and kept as they were");
+
+  // #2932: chapter 2's plan reads them with their answers, so it asks something new; chapter 1's read none.
+  await completed("2026-11-27T10:00:00.000Z");
+  const second = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(second.status, 200, JSON.stringify(second.body));
+  const tasks = t.calls
+    .filter((entry) => entry.messages.some((message) => message.content.includes("chapter planner")))
+    .map((entry) => entry.messages.at(-1)!.content);
+  assert.equal(tasks.length, 2);
+  assert.doesNotMatch(tasks[0]!, /EARLIER QUESTIONS/u);
+  assert.ok(
+    tasks[1]!.includes(
+      "\n\nEARLIER QUESTIONS\nQuestion: What did Ines promise her brother?\nAnswer: To keep the north lamp lit.\nQuestion: How does Ines fight when cornered?\nAnswer: Dirty.\n\n",
+    ),
+    tasks[1],
+  );
+});
+
+test("#2932: the plan reads the newest 12 answered questions of the earlier main chapters, and nothing without one", () => {
+  const units = CAST.map((li) => ({ ...normalizeUnit({}), id: li.id, name: li.name, pronouns: HE, bible: bible() }));
+  const world = normalizeWorld({ connections: { narration: "conn-text" } });
+  const prompt = (earlier?: Pick<Chapter, "questions">[]) =>
+    chapterPlanMessages({
+      world,
+      player: normalizePlayer({}),
+      units,
+      state: stateWith({}),
+      number: 9,
+      lead: KAI,
+      memory: "",
+      ...(earlier ? { earlier } : {}),
+    });
+  const before = prompt();
+  assert.doesNotMatch(before.at(-1)!.content, /EARLIER QUESTIONS/u);
+  const unanswered = { questions: [{ node: 2, question: "Where was Ines born?" }] };
+  assert.deepEqual(prompt([]), before, "no earlier chapter");
+  assert.deepEqual(prompt([{}, unanswered]), before, "or none answered: the prompt it got before, byte for byte");
+
+  // Seven chapters of two answered questions, after one from before questions and before one never answered.
+  const pair = (c: number, q: number) => ({ node: q, question: `Q${c}.${q}?`, answer: `A${c}.${q}.` });
+  const chapters = [1, 2, 3, 4, 5, 6, 7].map((c) => ({ questions: [pair(c, 0), pair(c, 1)] }));
+  const after = prompt([{}, ...chapters, unanswered]);
+  assert.deepEqual(after.slice(0, -1), before.slice(0, -1), "the instructions and the cached part are the same");
+  const block = [
+    "EARLIER QUESTIONS",
+    ...chapters
+      .slice(1)
+      .flatMap(({ questions }) => questions.map((e) => `Question: ${e.question}\nAnswer: ${e.answer}`)),
+  ].join("\n");
+  assert.ok(block.startsWith("EARLIER QUESTIONS\nQuestion: Q2.0?\nAnswer: A2.0.\nQuestion: Q2.1?"));
+  assert.ok(block.endsWith("Question: Q7.1?\nAnswer: A7.1."));
+  assert.ok(after.at(-1)!.content.includes(`\n\n${block}\n\n`), "the newest 12, in story order, with their answers");
+  assert.equal(after.at(-1)!.content.replace(`\n\n${block}`, ""), before.at(-1)!.content, "and nothing else is added");
+  assert.ok(
+    after.at(-1)!.content.indexOf("EARLIER QUESTIONS") < after.at(-1)!.content.indexOf("Plan main chapter 9 now"),
+    "before the task",
+  );
 });
 
 test("Your thoughts… (#2127): a plan without thoughts gets the prompt it got before", () => {
@@ -813,7 +1009,7 @@ test("the hand-off from the last Character Story: with the task only, from chapt
       ...(handOff === undefined ? {} : { handOff }),
     });
   const line = storyHandOff("The Ledger Room", "plan");
-  // Written before the prompt is fitted, it says what to do when the story in full gave way (Dottore on #2209).
+  // Written before the prompt is fitted, it says what to do when the story in full gave way (#2209).
   for (const task of ["plan", "scene"] as const) {
     assert.match(
       storyHandOff("The Ledger Room", task),

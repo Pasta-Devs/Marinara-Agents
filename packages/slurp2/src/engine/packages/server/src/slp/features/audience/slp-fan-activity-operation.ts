@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hours.js";
 import type { SlpAuthorSnapshot } from "../../../../../shared/src/slp/slp-social.types.js";
 import {
   slurpInfluenceMultiplier,
@@ -78,7 +79,7 @@ export function slpCreatorFanActivityRunLimit(
   settings: Pick<SlurpSettings, "fanActivityRunsPerDay" | "modelBudget"> &
     Partial<Pick<SlurpSettings, "platformEvents" | "extWorld">>,
   at = slurpWorldNow(),
-  /** Occurrences, so a started manual event counts and a dismissed one does not (R1-112). */
+  /** Occurrences, so a started manual event counts and a dismissed one does not. */
   story: SlurpInfluenceStory = {},
 ) {
   // Occasions may raise or lower audience activity ("audience.activity"); the budget cap still wins.
@@ -377,7 +378,8 @@ export async function runCreatorFanActivity(input: {
       }
     }
     if (!settings.fanActivityEnabled) return { status: "disabled", created: 0 };
-    let plan = await reconcilePlan(input.db, settings, at);
+    const availablePlan = await reconcilePlan(input.db, settings, at);
+    let plan = availablePlan;
 
     const connection = await resolveCreatorFanConnection(input.db, settings);
     if (!connection) return { status: "connection_required", created: 0 };
@@ -399,19 +401,20 @@ export async function runCreatorFanActivity(input: {
       // Fan activity has its own on switch, and a scheduled run is what that switch asked for. Sent as
       // "background", every run was refused under the default "present" budget mode — nothing
       // detects presence — so automatic audience activity never ran. The daily caps still apply.
-      // A run the player started ("Refresh now", Stir's "Run audience") never spends the budget (0.3.6).
+      // A run the player started ("Refresh now", Stir's "Run audience") never spends the budget.
       const world = input.mode !== "manual";
       const workerContext = "present";
       if (world && !slurpModelWorkerAllows(settings.modelBudget, workerContext))
         return { status: "ai_off", created: 0 };
       // Look without spending: the call is claimed below, once the run has somebody to write for,
-      // so a run with no eligible posts no longer uses a call (R1-113).
+      // so a run with no eligible posts no longer uses a call.
       if (
         world &&
         !spendSlurpModelBudget(settings.modelBudget, await getSlurpModelBudgetLedger(input.db, at), "thread")
       ) {
         return { status: "limit_reached", created: 0 };
       }
+      if (!slpAutomaticGenerationAllowed()) return { status: "busy", created: 0 };
       await writePlan(input.db, plan);
 
       // Draw the cast for this run: mostly people who have acted before, so regulars recur and
@@ -487,6 +490,10 @@ export async function runCreatorFanActivity(input: {
       // ponytail: another worker can spend the last call between the look above and this claim; the
       // run is then skipped rather than retried. Reserve-and-release on the ledger if that matters.
       if (world && !(await claimSlurpModelBudget(input.db, settings.modelBudget, "thread", at))) {
+        if (!slpAutomaticGenerationAllowed()) {
+          await writePlan(input.db, availablePlan);
+          return { status: "busy", created: 0 };
+        }
         plan = finishSlpFanActivityRun(plan, run.id, "skipped", at);
         await writePlan(input.db, plan);
         return { status: "limit_reached", created: 0, runId: run.id };
@@ -506,6 +513,10 @@ export async function runCreatorFanActivity(input: {
         const created = await applyAcceptedActivities(input.db, plan, storedRun, settings, at);
         return { status: "generated", created, runId: run.id };
       } catch (error) {
+        if (slpIsGenerationHoursClosed(error)) {
+          await writePlan(input.db, availablePlan);
+          return { status: "busy", created: 0 };
+        }
         const message = error instanceof Error ? error.message : String(error);
         plan = finishSlpFanActivityRun(plan, run.id, "abandoned", at, message.slice(0, 500));
         await writePlan(input.db, plan);
@@ -539,7 +550,7 @@ export async function getCreatorFanActivityStatus(db: DB, at = slurpWorldNow()) 
     usedRuns: automaticRuns.filter((run) => run.status !== "scheduled" && run.status !== "skipped").length,
     runLimit: slpCreatorFanActivityRunLimit(settings, at, await noodle.platformInfluenceStory()),
     lastRun,
-    // The next automatic run today, for Pulse's "Coming up" (task C).
+    // The next automatic run today, for Pulse's "Coming up".
     nextRunAt:
       automaticRuns
         .filter((run) => run.status === "scheduled" && Date.parse(run.scheduledAt) > at.getTime())

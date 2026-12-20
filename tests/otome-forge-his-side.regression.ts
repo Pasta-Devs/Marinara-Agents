@@ -532,15 +532,16 @@ test("a gate notes his side in the read's write, once; Read writes it with no ca
     "his thoughts, as many as the scene needs, at any stage",
   );
   const prompt = t.calls.find((call) => isSidePrompt(call.messages))!.messages;
-  const instructions = prompt[1]!.content;
+  // #2710: after the story context and the chapter's own cached part.
+  const instructions = prompt[2]!.content;
   assert.ok(instructions.includes(NO_CHOICES_SENTENCE), "choices stay off");
   assert.ok(!/PLAYER CHOICES|CHOICE EFFECTS/u.test(instructions));
-  assert.ok(!instructions.includes("They are a person, not a camera"), "no protagonist thoughts");
+  assert.ok(!instructions.includes("The protagonist may think freely"), "no protagonist thoughts");
   assert.ok(instructions.includes("by Kai only"));
   assert.deepEqual(
     prompt.map((message) => !!message.cacheBreakpoint),
-    [true, ...prompt.slice(1).map(() => false)],
-    "only the story context is a cache write",
+    [true, true, ...prompt.slice(2).map(() => false)],
+    "only the story context and (#2710) the chapter's own part are cache writes",
   );
   const turn = user(prompt);
   assert.ok(
@@ -553,9 +554,13 @@ test("a gate notes his side in the read's write, once; Read writes it with no ca
     ),
   );
   assert.ok(turn.includes("Never retell the scene above"), "a scene the protagonist never saw, not a retelling");
-  assert.ok(turn.includes("Slow burn: Kai does not confess what they feel"), "his card is at the moment's stage");
-  assert.ok(!(system(prompt) + turn).includes("Kai has chosen the protagonist"), "never his stage now");
-  assert.ok(!turn.includes("TOLD-LATER") && !turn.includes("A rupture stands between them"), "nothing later");
+  const part = String(prompt[1]!.content);
+  assert.ok(part.includes("Slow burn: Kai does not confess what they feel"), "his card is at the moment's stage");
+  assert.ok(!(system(prompt) + part + turn).includes("Kai has chosen the protagonist"), "never his stage now");
+  assert.ok(
+    !(part + turn).includes("TOLD-LATER") && !(part + turn).includes("A rupture stands between them"),
+    "nothing later",
+  );
   assert.ok(turn.includes("- Thought lines: Kai only."));
   assert.ok(!turn.includes("big choice"), "no closing decision");
   // #2155: the story's memory is the story as it is now, so his side goes without it rather than read chapters that came
@@ -811,7 +816,7 @@ test("his side's reply: only his thoughts, at any stage, and no choice; other ch
 
 test("every other chapter's P6 is byte for byte the builder's from before his side", () => {
   // The sha256 of beatMessages' output for a main chapter's last node (thinkers, choices, the closing decision) and a
-  // Character Story's first node, taken from the builder before #2155 (origin/staging at 0.12.0; 0.18.1's canon writing
+  // Character Story's first node, taken from the builder before #2155 (origin/staging at 0.12.0; the canon writing
   // rule, which names an existing world's characters, moved both). A change to what
   // these prompts share with his side's must show here; a deliberate change to P6 updates both, with the reason.
   const units = CAST.map((li) => normalizeUnit({ id: li.id, name: li.name, source: "archetype", bible: bible() })!);
@@ -835,26 +840,37 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
     node: main.nodes[2]!,
     storySoFar: ["Node 1.", "Node 2."],
   });
-  assert.ok(/PLAYER CHOICES/u.test(mainMessages[1]!.content), "the fixture reaches the choice rules");
-  // Retaken 2026-11-10: betweenYou's slow burn and affection level lines changed on purpose.
-  // Retaken 2026-11-11: the last scene's open-decision rule and the no-assumed-choice rule.
-  // Retaken 0.23.0: the affection line reads "of 20" (the bond ranks).
-  // Retaken 0.26.0: the writing rules ask for plain prose and dialogue in each speaker's own register.
-  // Retaken 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing.
-  // Retaken 0.36.3: the writing rules no longer ask for what the protagonist feels in their body.
-  // Retaken 0.36.4 (#2384): the writing rules drop the dialogue rule; the scene asks for spoken lines in its place.
-  // Retaken 0.36.9: the writing rules ask not to fall into patterns.
-  // Retaken 0.38.2: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech.
-  // Retaken 2026-11-23: the story context names the central mystery, and the affection line asks for intimate scenes.
-  // Retaken 2026-11-23 (the Character Story): it is set between main chapters, never straight on from the previous one.
-  // Retaken 2026-11-23 (dialogue): spoken lines run like real conversation; narration in whole sentences, in order.
-  // Retaken 2026-11-23 (bans): the built-in sentence patterns are banned in narration only.
-  // Retaken 2026-11-27 (#2513): the writing rules and the spoken-line rule are reworded for speech said on the spot.
-  // Retaken 2026-11-28 (#2521): the voice line is the maintainer's paragraph; the spoken-line rule loses its clause.
-  assert.equal(sha(mainMessages), "a76583ca10ded152ad3549b88aad85844283c9d89eb919f3810ec8611b2cb482", "a main chapter");
+  assert.ok(/PLAYER CHOICES/u.test(mainMessages[2]!.content), "the fixture reaches the choice rules");
+  // Retaken: betweenYou's slow burn and affection level lines changed on purpose.
+  // Retaken: the last scene's open-decision rule and the no-assumed-choice rule.
+  // Retaken: the affection line reads "of 20" (the bond ranks).
+  // Retaken: the writing rules ask for plain prose and dialogue in each speaker's own register.
+  // Retaken: the writing rules add lines on narration, spoken dialogue and echoing.
+  // Retaken: the writing rules no longer ask for what the protagonist feels in their body.
+  // Retaken (#2384): the writing rules drop the dialogue rule; the scene asks for spoken lines in its place.
+  // Retaken: the writing rules ask not to fall into patterns.
+  // Retaken: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech.
+  // Retaken: the story context names the central mystery, and the affection line asks for intimate scenes.
+  // Retaken (the Character Story): it is set between main chapters, never straight on from the previous one.
+  // Retaken (dialogue): spoken lines run like real conversation; narration in whole sentences, in order.
+  // Retaken (bans): the built-in sentence patterns are banned in narration only.
+  // Retaken (#2513): the writing rules and the spoken-line rule are reworded for speech said on the spot.
+  // Retaken (#2521): the voice line is a new paragraph; the spoken-line rule loses its clause.
+  // Retaken: the voice line and the spoken-line rule are reworded again.
+  // Retaken: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
+  // Retaken (#2629): the grievance writing rule says an open one shows, and choice effects ask for options that
+  // can hurt a love interest.
+  // Retaken (#2710): no saved places list; recalls, cards and looks move to the cached chapter part.
+  // Retaken (#2714): the expression line no longer repeats the writing rule on faces.
+  // Retaken (#2720): the writing rules gain a line on people's motives.
+  // Retaken (#2726): the affection line says it never caps a scene and the intimacy choice rule is reworded.
+  // Retaken (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows a
+  // university student.
+  // Both scenes use the revised chapter opening and the narrator's own pacing instructions.
+  assert.equal(sha(mainMessages), "f02a64315e55b1f79cadf942ec16b1022264a330fdabb411f9e3362612435326", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "5050f0112c88c78f96755558970f4238f4ed38aa426f3e92cb408810b3eca929",
+    "886710cf340668159f1e473444d1e24c57ecf3a1b65a2a1cde38749f93810f4a",
     "a Character Story, even with a scene handed to it",
   );
 });

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the Claw Machine's server side (plan M5 "Claw Machine"): the round's pay, the shelf, and his memory
-// ──────────────────────────────────────────────
+// Otome Hearth: the Claw Machine's server side: the round's pay, the shelf, and his memory
 // The game itself runs in the client (C/lib/claw-physics.ts). Nothing here calls a model or paints an image, and the
 // route never starts memory upkeep (which may summarize other canon): a round's memory is written by us, not a model,
 // and the kit records a `chat` source as it stands on the next upkeep.
@@ -16,8 +14,8 @@
 // calling the route by hand earns at most that cap, and the upgrade path is a start-token document holding the seed.
 //
 // clawMemorySources makes each kept round a `chat` source with `audience: [li]`, titled private as a phone session is:
-// only his own readers and scenes he is in recall it, never the shared overview (plan §1.9, design: Private memory).
-// His plush wears his worn look, cut out of its background once Home has made the cut-out (M3, S/art/cutout.ts); the
+// only his own readers and scenes he is in recall it, never the shared overview.
+// His plush wears his worn look, cut out of its background once Home has made the cut-out (S/art/cutout.ts); the
 // Claw Machine never asks for one, since a cut-out is an Engine call. His lines come with the play view, read from the
 // packs he has (S/home/lines.ts linesView): the machine never asks GET /lis/:li/lines, which queues a missing pack's
 // write (a model call).
@@ -50,7 +48,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { plushSvgUrl } from "../art/plush-svg.js";
 import { linesView, servableFixed } from "../home/lines.js";
-import { OtomeForgeError } from "../http.js";
+import { badRequest, conflict } from "../http.js";
 import { wornLookUrl } from "../schemas/common.js";
 import { STATE_LIMITS, clipText, keepClawRounds, keepTimeline } from "../schemas/state.js";
 import { grant } from "../state/rewards.js";
@@ -58,8 +56,6 @@ import { grant } from "../state/rewards.js";
 /** The Love Timeline's kind (and `firsts` key) for his own plush joining the shelf. */
 export const FIRST_PLUSH = "first-plush";
 const NAME_MAX = 200;
-
-const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
 
 /** A stable pick from `lines` for this round (the same line on a replay). */
 function lineFor(lines: readonly string[] | undefined, round: string): string | undefined {
@@ -118,8 +114,7 @@ export function finishClawRound(
 ): { state: RunState; result: ClawFinishResult } {
   const kept = state.claw.rounds.find((round) => round.id === input.round);
   if (kept) {
-    if (kept.li !== input.li)
-      throw new OtomeForgeError(409, "That claw round was played with someone else.", "conflict");
+    if (kept.li !== input.li) throw conflict("That claw round was played with someone else.");
     return { state, result: resultOf(kept, state, true) };
   }
   checkCatches(input);
@@ -180,7 +175,7 @@ export function finishClawRound(
 }
 
 /**
- * The picture his plush wears: the cut-out of his worn look (M4's Wear at home, else his portrait, as Home's is:
+ * The picture his plush wears: the cut-out of his worn look (Wear at home, else his portrait, as Home's is:
  * S/routes/home.ts lookOf) once it is ready, else the look itself; none without one.
  */
 export function plushArtOf(unit: Pick<Unit, "portrait" | "cutouts" | "outfits" | "wornOutfit">): string | undefined {
@@ -193,8 +188,8 @@ export function plushArtOf(unit: Pick<Unit, "portrait" | "cutouts" | "outfits" |
 /**
  * GET /runs/:run/play: today's capped earnings (zero on a new local day), the shelf, and how each LI plays (the
  * picture their plush wears, and their claw and cold lines, from a pack the world's `content` allows: #2152), and
- * #2156: whether his grievance with her holds every date with him. 0.35.0: his Kitty Cards lines by the same rule, none
- * during a rupture (the client says the cold line instead).
+ * #2156: whether his grievance with her holds every date with him. His Kitty Cards lines by the same rule, and
+ * his Pinball lines, none during a rupture (the client says the cold line instead).
  */
 export function playView(
   state: RunState,
@@ -203,7 +198,7 @@ export function playView(
   >,
   content: ContentSettings,
   dayKey: string,
-): PlayView {
+): Omit<PlayView, "pinball"> {
   const today = state.daily.dayKey === dayKey;
   const lis: PlayView["lis"] = {};
   for (const id of Object.keys(state.lis)) {
@@ -213,7 +208,9 @@ export function playView(
     const plush = unit ? plushArtOf(unit) : undefined;
     const animal = plushSvgUrl(unit?.plushArt?.svg);
     const { claw, cold } = unit ? linesView(unit, state.lis[id]!, content) : { claw: null, cold: [] };
-    const kitty = unit && !rupture ? servableFixed(unit, content)?.kitty : undefined;
+    const fixed = unit && !rupture ? servableFixed(unit, content) : null;
+    const kitty = fixed?.kitty;
+    const pinball = fixed?.pinball;
     lis[id] = {
       cheat: cheatOf(unit),
       style: play?.style ?? "",
@@ -221,7 +218,7 @@ export function playView(
       held: heldAgainst(state.lis[id]),
       ...(plush ? { plush } : {}),
       ...(animal ? { animal } : {}),
-      lines: { claw, cold, ...(kitty ? { kitty } : {}) },
+      lines: { claw, cold, ...(kitty ? { kitty } : {}), ...(pinball ? { pinball } : {}) },
     };
   }
   return {
@@ -233,7 +230,7 @@ export function playView(
   };
 }
 
-// ── His private memory of each round ──
+// His private memory of each round
 
 const SERIES_NAMES: Record<PlushSeries, string> = {
   chick: "a chick plush",

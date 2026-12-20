@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Noodle: shared shell (left nav, mobile drawer, right rail slot, bottom nav)
 // Used by both the public NoodleHome timeline and the SlurpHome hub
 // so every Noodle surface keeps the same primary navigation.
 //
-// Split out of components/slurp/SlurpShell.tsx in Slice 10. It renders a wallet balance through
-// modules/coin, so it is a reusable module rather than base/ chrome.
-// ──────────────────────────────────────────────
+// It renders a wallet balance through modules/coin, so it is a reusable module rather than base/
+// chrome.
 import { AtSign, ChartNoAxesColumn, ChevronDown, Settings2, Wallet } from "lucide-react";
 import {
   SlpDiscoverGlyph,
@@ -158,7 +156,7 @@ function SlpNavTab({
 }
 
 /**
- * The frosted fade under the phone nav (fix phase 1b): a light blur, strongest at the screen edge,
+ * The frosted fade under the phone nav: a light blur, strongest at the screen edge,
  * that melts away a little above the pill, so posts never pass sharply under or below it. Tall enough
  * for the pill, its 10 px gap and the home indicator, plus 1rem to fade out in.
  */
@@ -254,9 +252,9 @@ export function SlpShell({
   const onMobileHomeTap = () => {
     onOpenMobileHomeDestination();
   };
-  // Pulse is a SlpSheet: opening it closes the More sheet (one overlay at a time, B8), and the
+  // Pulse is a SlpSheet: opening it closes the More sheet (one overlay at a time), and the
   // sheet's focus scope hands focus back to whatever opened it.
-  // In the task store, so Stir's "See all" and a toast's "See in Pulse" (task B) open it too.
+  // In the task store, so Stir's "See all" and a toast's "See in Pulse" open it too.
   const pulseOpen = useSlpTasks((state) => state.pulseOpen);
   const walletChip = (className: string) =>
     walletBalanceLabel && (
@@ -389,7 +387,7 @@ export function SlpShell({
         </SlpSheet>
         {/* `clip`, not `overflow-hidden`: a hidden box is still a scroll container, and when the
             phone keyboard shrinks the screen, revealing a focused field scrolled this box and
-            lifted the whole page (7c M-006). Inline because `overflow-clip` is not in the Engine CSS. */}
+            lifted the whole page. Inline because `overflow-clip` is not in the Engine CSS. */}
         <div className="flex min-h-0 flex-1 justify-center" style={{ overflow: "clip" }}>
           <div
             className={cn(
@@ -781,7 +779,7 @@ export function SlpShell({
   );
 }
 
-/** What every screen under the shell reads: the accent and the Story rings (T). */
+/** What every screen under the shell reads: the accent and the Story rings. */
 function SlpShellProviders({
   accent,
   storyRings,

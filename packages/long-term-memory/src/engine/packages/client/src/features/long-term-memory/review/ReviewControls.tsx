@@ -3,7 +3,8 @@ import {
   type LtmDraftMutation,
   type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { inputClass } from "../shared-controls";
+import { Select } from "../../../components/ui/Select";
+import { Button, inputClass } from "../shared-controls";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import {
   ambiguousLinkChoiceTarget,
@@ -44,13 +45,20 @@ export function ReviewProgress({
   pending,
   ready,
   blocked,
+  blockedOnly = false,
+  onToggleBlockedOnly,
 }: {
   sources: number;
   pending: number;
   ready: number;
   blocked: number;
+  /** Whether the list shows only the sources that hold a blocked suggestion. */
+  blockedOnly?: boolean;
+  /** Makes the blocked count a filter chip; without it the count is plain text. */
+  onToggleBlockedOnly?: () => void;
 }) {
   const { t: localizeUi, locale } = useLtmTranslation();
+  const blockedLabel = localizeUi("ui.longTermMemory.reviewqueue.reviewSummaryBlocked", { blocked });
   return (
     <span data-ltm-review-summary data-ltm-review-progress className="text-xs text-[var(--muted-foreground)]">
       {localizeUi(
@@ -63,7 +71,25 @@ export function ReviewProgress({
           ready,
         },
       )}
-      {blocked ? localizeUi("ui.longTermMemory.reviewqueue.reviewSummaryBlocked", { blocked }) : null}
+      {blocked ? (
+        <>
+          {" · "}
+          {onToggleBlockedOnly ? (
+            <Button
+              chip
+              data-ltm-review-blocked-filter
+              aria-pressed={blockedOnly}
+              style={{ minHeight: "2.75rem", minWidth: "2.75rem" }}
+              title={localizeUi("ui.longTermMemory.reviewqueue.reviewBlockedFilterHint")}
+              onClick={onToggleBlockedOnly}
+            >
+              {blockedLabel}
+            </Button>
+          ) : (
+            blockedLabel
+          )}
+        </>
+      ) : null}
     </span>
   );
 }
@@ -131,26 +157,25 @@ export function AmbiguousLinkChoice({
       </p>
       <label className="block space-y-1 font-medium">
         <span>{localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceLabel")}</span>
-        <select
-          data-ltm-review-link-choice-select
-          aria-label={localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceLabel")}
+        <Select
+          label={localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceLabel")}
           className={inputClass}
           value={selectedTarget}
-          onChange={(event) => {
-            const selected =
-              event.target.value === ambiguousLinkUnresolvedChoiceValue(details) ? null : event.target.value;
-            onChange(replaceAmbiguousLinkTarget(mutation, details, event.target.value), selected);
+          onChange={(target) => {
+            const selected = target === ambiguousLinkUnresolvedChoiceValue(details) ? null : target;
+            onChange(replaceAmbiguousLinkTarget(mutation, details, target), selected);
           }}
-        >
-          <option value={ambiguousLinkUnresolvedChoiceValue(details)}>
-            {localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceUnresolved")}
-          </option>
-          {details.candidateTargetNoteIds.map((candidateId) => (
-            <option key={candidateId} value={candidateId}>
-              {noteById.get(candidateId)?.title?.trim() || candidateId}
-            </option>
-          ))}
-        </select>
+          options={[
+            {
+              value: ambiguousLinkUnresolvedChoiceValue(details),
+              label: localizeUi("ui.longTermMemory.reviewqueue.ambiguousLinkChoiceUnresolved"),
+            },
+            ...details.candidateTargetNoteIds.map((candidateId) => ({
+              value: candidateId,
+              label: noteById.get(candidateId)?.title?.trim() || candidateId,
+            })),
+          ]}
+        />
       </label>
     </div>
   );

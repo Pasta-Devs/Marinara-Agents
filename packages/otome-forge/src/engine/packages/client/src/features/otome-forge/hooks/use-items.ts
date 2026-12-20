@@ -1,16 +1,15 @@
-// ──────────────────────────────────────────────
-// Otome Forge: what Wish, the Wardrobe and the Album share about items (M4): their queries, an item's first open, and
+// Otome Hearth: what Wish, the Wardrobe and the Album share about items: their queries, an item's first open, and
 // a tap that paints (an item's art, a banner's, a couple set's pair portrait, a Shop figurine's, #2138, a Tarot card's,
 // #2151), and the request id a wish or a Shop purchase (#2128) keeps until it is answered.
-// ──────────────────────────────────────────────
 // Routes: POST /runs/:run/items/:item/open → ItemOpenResult (S/routes/items.ts) writes a Memory's Character Story, a
-// Moment or a first-wear beat and paints its art, once; the server holds the paint for a tap under Ask before painting
-// or the Engine's prompt review. A tap paints through the target's own route (`paintPath`, with an edited prompt when
-// reviewed) and the prompt to review comes from `promptPath`; it is also the Retry of a failed or stopped paint. One
-// open per item, and one paint per target, is in flight from this page however many screens or taps ask.
-// 0.21.0: POST /runs/:run/items/:item/seen lets an item won from Wish go from unseen (useMarkSeen): its dot in the
+// Moment or a first-wear beat and paints its art, once (#2583: and first the look of a costume that has none, 1 model
+// call, SH/costumes.ts); the server holds the paint for a tap under Ask before painting or the Engine's prompt
+// review. A tap paints through the target's own route (`paintPath`, with an edited prompt when reviewed) and the
+// prompt to review comes from `promptPath`; it is also the Retry of a failed or stopped paint. One open per item, and
+// one paint per target, is in flight from this page however many screens or taps ask.
+// POST /runs/:run/items/:item/seen lets an item won from Wish go from unseen (useMarkSeen): its dot in the
 // Wardrobe or the Album, and the count on the dock, go at once; the server's answer and a read again settle them.
-import { useEffect, useRef, useState, type FocusEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useOtomeApi, type RequestBody } from "../api";
 import type { ImagePrompt } from "../components/PromptReviewDialog";
@@ -42,7 +41,7 @@ export const datesQueryKey = (runKey: string) => ["otome-forge", "dates", runKey
 
 /**
  * Everything an item can change: what Wish (and its Shop), the Wardrobe, the Album and its Dates, Home, Tarot night's
- * deck and the run view show. 0.34.8: the dates too, so a date's Paint it shows the painting it started at once.
+ * deck and the run view show. The dates too, so a date's Paint it shows the painting it started at once.
  * Resolves once the screens on show have read it again, so a button that waited on the change never shows the old item
  * in between.
  */
@@ -60,7 +59,7 @@ export async function invalidateCollection(queryClient: QueryClient, runKey: str
 }
 
 /**
- * 0.21.0: marks an item won from Wish as looked at. Its dot goes from the cached Wardrobe or Album and the dock's count
+ * Marks an item won from Wish as looked at. Its dot goes from the cached Wardrobe or Album and the dock's count
  * drops at once; then the run view and its screen are read again (a failed request brings the dot back). One request
  * per item at a time.
  */
@@ -110,7 +109,7 @@ export function useMarkSeen(runKey: string) {
       .catch((error: unknown) => console.warn("Otome Hearth could not mark an item seen", error))
       .finally(() => {
         // The run view and the screen are read again, never written from this answer: two seen in quick succession
-        // may answer out of order (Dottore on #2204), and a read sent before the write must not leave its dot. A failed
+        // may answer out of order (#2204), and a read sent before the write must not leave its dot. A failed
         // request brings the dot back. A later click may send again (the route is idempotent) should one still show.
         sent.current.delete(id);
         void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
@@ -156,7 +155,7 @@ export const paintWaits = (art: Paint | null | undefined) =>
   !!art && (art.state === "waiting-consent" || art.state === "failed" || art.state === "stopped");
 
 /**
- * The picture a record shows: its own once ready, and (0.24.0) the one a repaint kept on screen while the new one
+ * The picture a record shows: its own once ready, and the one a repaint kept on screen while the new one
  * paints and after it failed. Only a repaint puts a url on a record that is not ready, as a base look's portrait stays.
  */
 export const readyArt = (art: Paint | null | undefined): string | null => art?.url || null;
@@ -213,9 +212,15 @@ export const itemPaintTarget = (runKey: string, item: ItemView): PaintTarget => 
 };
 
 /** S/routes/shop.ts (#2138): POST .../shop/figurines/:li/art and .../art/prompt; `subject` names it in the review. */
-export const figurinePaintTarget = (runKey: string, li: string, subject: string): PaintTarget => {
+export const figurinePaintTarget = (runKey: string, li: string, subject: string, repaint = false): PaintTarget => {
   const path = `${runPath(runKey)}/shop/figurines/${encodeURIComponent(li)}/art`;
-  return { id: `figurine:${li}`, subject, paintPath: path, promptPath: `${path}/prompt` };
+  return {
+    id: `figurine:${li}`,
+    subject,
+    paintPath: path,
+    promptPath: `${path}/prompt`,
+    ...(repaint ? { body: { repaint: true } } : {}),
+  };
 };
 
 /**
@@ -261,7 +266,13 @@ export function useItemActions(runKey: string) {
   const queryClient = useQueryClient();
   const { reviewImagePromptsBeforeSend } = useOtomeProps();
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
-  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  // Each failure as it was thrown, put into words as `errors` (#2594: so a provider's names its connection once the
+  // connection list is here).
+  const [failures, setFailures] = useState<Readonly<Record<string, unknown>>>({});
+  const errors = useMemo<Readonly<Record<string, string>>>(
+    () => Object.fromEntries(Object.entries(failures).map(([id, failure]) => [id, otome.errorMessage(failure)])),
+    [failures, otome],
+  );
   const [review, setReview] = useState<PaintReview | null>(null);
 
   const mark = (id: string, on: boolean) =>
@@ -271,10 +282,10 @@ export function useItemActions(runKey: string) {
       else next.delete(id);
       return next;
     });
-  const fail = (id: string, text: string | null) =>
-    setErrors((current) => {
+  const fail = (id: string, failure: unknown) =>
+    setFailures((current) => {
       const next = { ...current };
-      if (text) next[id] = text;
+      if (failure !== null) next[id] = failure;
       else delete next[id];
       return next;
     });
@@ -296,7 +307,7 @@ export function useItemActions(runKey: string) {
       await invalidateCollection(queryClient, runKey);
       return result;
     } catch (error) {
-      fail(item.id, otome.errorMessage(error));
+      fail(item.id, error);
       // The art was queued before the story call that failed: the screens read it again, the error text stays.
       await invalidateCollection(queryClient, runKey).catch(() => undefined);
       return null;
@@ -323,19 +334,18 @@ export function useItemActions(runKey: string) {
       await invalidateCollection(queryClient, runKey);
       return art ?? null;
     } catch (error) {
-      const text = otome.errorMessage(error);
-      if (edited) setReview((shown) => (shown ? { ...shown, busy: false, error: text } : shown));
-      else fail(target.id, text);
+      if (edited) setReview((shown) => (shown ? { ...shown, busy: false, error: otome.errorMessage(error) } : shown));
+      else fail(target.id, error);
       return null;
     } finally {
       mark(target.id, false);
     }
   };
 
-  /** A tap on Paint or Try again: with prompt review on, the prompt shows for editing first. */
-  const paint = async (target: PaintTarget) => {
+  /** A tap on Paint or Try again: with prompt review on, the prompt shows for editing first (unless skipReview is set). */
+  const paint = async (target: PaintTarget, { skipReview = false }: { skipReview?: boolean } = {}) => {
     if (busy.has(target.id) || review) return;
-    if (!reviewImagePromptsBeforeSend) {
+    if (skipReview || !reviewImagePromptsBeforeSend) {
       await sendPaint(target);
       return;
     }
@@ -345,7 +355,7 @@ export function useItemActions(runKey: string) {
       const initial = await otome.post<ImagePrompt>(target.promptPath, { ...target.body });
       setReview({ target, initial, busy: false, error: null });
     } catch (error) {
-      fail(target.id, otome.errorMessage(error));
+      fail(target.id, error);
     } finally {
       mark(target.id, false);
     }
@@ -354,7 +364,7 @@ export function useItemActions(runKey: string) {
   return {
     open,
     paint,
-    paintItem: (item: ItemView) => paint(itemPaintTarget(runKey, item)),
+    paintItem: (item: ItemView, options?: { skipReview?: boolean }) => paint(itemPaintTarget(runKey, item), options),
     paintBanner: (banner: BannerView) => paint(bannerPaintTarget(runKey, banner)),
     busy,
     errors,

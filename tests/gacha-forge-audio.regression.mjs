@@ -30,6 +30,7 @@ import {
   forgeRunSpeakerGenders,
 } from "../sources/forge-kit/player-choices-server.mjs";
 import { forgeChoiceLabel } from "../sources/forge-kit/player-choice-text.mjs";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const before = {
   forgeSoundtrackContextKey: globalThis.forgeSoundtrackContextKey,
@@ -1497,16 +1498,8 @@ try {
             },
           },
         },
-        async registerPrivilegedRoutes(register) {
-          await register({
-            get(path, handler) {
-              routes.set(`GET ${path}`, handler);
-            },
-            post(path, handler) {
-              routes.set(`POST ${path}`, handler);
-            },
-          });
-        },
+        ...emptyPackageFileApi,
+        registerRoutes: collectWebRoutes(routes),
       },
     });
     const post = (path, body) => {

@@ -1,3 +1,4 @@
+import { slpGenerationHoursSchema } from "../../../../../shared/src/slp/slp-generation-hours.js";
 import { SlpBootstrap } from "../../../../../shared/src/slp/slp-social.types.js";
 import { z } from "zod";
 import { slpPartialInput } from "../../../../../shared/src/slp/slp-schema-defaults.js";
@@ -82,7 +83,8 @@ import {
   SLURP_DM_POLICIES,
 } from "../messages/slp-messaging.js";
 import { NOODLER_CONTENT_HARD_MAX_LENGTH } from "../../base/prompting/slp-content-format.js";
-import { parseRecord, type SlurpAccount } from "../records/slp-storage-model.js";
+import { type SlurpAccount } from "../records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import {
   LEGACY_GRAPHIC_SLP_CREATOR_DEFAULT_IMAGE_GENERATION_PROMPT,
   LEGACY_SLP_CREATOR_DEFAULT_IMAGE_GENERATION_PROMPT,
@@ -125,7 +127,7 @@ export const slurpSettingsSchema = z.object({
   extEngineLink: z.boolean(),
   inlineAdsEnabled: z.boolean(),
   inlineAdsFrequency: z.enum(["light", "standard", "frequent"]),
-  /** How often brands offer Creators a paid partnership (R). "normal" is the pace before R. */
+  /** How often brands offer Creators a paid partnership. "normal" is the pace before R. */
   brandDealsPace: z.enum(["off", "rare", "normal", "often"]),
   inlineAdsSteering: z.enum(["balanced", "personalized", "random"]),
   inlineAdsPreferredTags: z.array(z.string().trim().min(1).max(32)).max(8),
@@ -340,9 +342,10 @@ export const slurpSettingsSchema = z.object({
   blurPictures: z.boolean(),
   /** Posts a day across the whole Creator cast, and now actually that number (the reserve used to lay down twice as many slots). The ceiling is well above the old 24 for a player who liked that accidental rate. */
   postsPerDay: z.number().int().min(1).max(96),
-  /** The player set "Posts per day" by hand. Otherwise it grows with the active Creators (F). */
+  /** The player set "Posts per day" by hand. Otherwise it grows with the active Creators. */
   postsPerDayCustom: z.boolean(),
   autoPostingScheduleEnabled: z.boolean(),
+  generationHours: slpGenerationHoursSchema,
   autoPostGenerationMode: z.enum(["pre_generate", "on_demand"]),
   fanActivityEnabled: z.boolean(),
   fanActivityRunsPerDay: z.number().int().min(1).max(96),
@@ -363,7 +366,7 @@ export const slurpSettingsSchema = z.object({
   /** Daily stipend tops the balance up to this floor. Zero disables the stipend. */
   walletStipendFloor: z.number().int().min(0).max(99_999),
   walletDayStartHour: z.number().int().min(0).max(23),
-  /** Collect moves at most a daily allowance of earnings. Off: Collect moves all of them (R5). */
+  /** Collect moves at most a daily allowance of earnings. Off: Collect moves all of them. */
   walletPayoutDailyLimit: z.boolean(),
   walletAdReward: z.number().int().min(0).max(999),
   walletAdDailyCap: z.number().int().min(0).max(9999),
@@ -387,7 +390,7 @@ export const slurpSettingsSchema = z.object({
   messagesDefaultDmPolicy: z.enum(SLURP_DM_POLICIES as unknown as [string, ...string[]]),
   messagesDefaultRequestFee: z.number().int().min(0).max(9999),
   messagesDefaultPpvPrice: z.number().int().min(0).max(9999),
-  /** Reply timing, in minutes. See `SlurpReplyDelays` in slurp-messaging.ts. */
+  /** Reply timing, in minutes. See `SlurpReplyDelays` in slp-messaging.ts. */
   messagesUnscheduledAlwaysReachable: z.boolean(),
   messagesHighRapportDelayMinMinutes: z.number().int().min(0).max(1440),
   messagesHighRapportDelayMaxMinutes: z.number().int().min(0).max(1440),
@@ -405,7 +408,7 @@ export const slurpSettingsSchema = z.object({
   messagesCoolOffMinutes: z.number().int().min(0).max(10080),
   /** Minutes a fan thinks over a quote before answering it. 0 = the next world tick. */
   messagesQuoteAnswerMinutes: z.number().int().min(0).max(10080),
-  /** The player's own fan DM first lines, commission first words and asks (R7). Empty = built-in. */
+  /** The player's own fan DM first lines, commission first words and asks. Empty = built-in. */
   messagesFanOpeners: slurpCustomLinesSchema,
   messagesCommissionOpeners: slurpCustomLinesSchema,
   messagesCommissionAsks: slurpCustomLinesSchema,
@@ -420,15 +423,15 @@ export const slurpSettingsSchema = z.object({
   autopurgeKeepPosts: z.boolean(),
   autopurgeIncludeMessageMedia: z.boolean(),
   autopurgeNextRunAt: z.string().datetime({ offset: true }).nullable(),
-  /** Every number the audience simulation runs on. See `slurp-tuning.ts`; a partial object fills from Realistic. */
+  /** Every number the audience simulation runs on. See `slp-tuning.ts`; a partial object fills from Realistic. */
   simulationTuning: slurpSimulationTuningSchema,
-  /** Who is in the audience. See `slurp-fan-types.ts`; an empty or broken list falls back to the built-ins. */
+  /** Who is in the audience. See `slp-fan-types.ts`; an empty or broken list falls back to the built-ins. */
   fanTypes: slurpFanTypesSchema,
-  /** Holidays and site-wide events. See `slurp-platform-events.ts`. */
+  /** Holidays and site-wide events. See `slp-platform-events.ts`. */
   platformEvents: slurpPlatformEventsSchema,
   /** Living world's "Viral trends" (docs/TRENDS.md); read through `slpTrendsOn`. */
   trendsEnabled: z.boolean(),
-  /** Creator pairs allowed to collab, with what each pair makes. See `slurp-project.ts`. */
+  /** Creator pairs allowed to collab, with what each pair makes. See `slp-project.ts`. */
   creatorCollabs: slurpCreatorCollabsSchema,
   /** Which visible text may call a model, and the hard hourly/daily budget for it. */
   modelBudget: slurpModelBudgetSchema,
@@ -436,7 +439,7 @@ export const slurpSettingsSchema = z.object({
   supportDesk: slpSupportDeskSettingsSchema,
   drama: slpDramaSettingsSchema,
   live: slpLiveSettingsField,
-  /** Settings › Stir: a couple may grow to four people (0.3.5). Off by default. */
+  /** Settings › Stir: a couple may grow to four people. Off by default. */
   polyamory: z.boolean(),
   /** Settings › Overview › Pause all: no model or image call, no tick, nothing (`slp-pause.ts`). */
   paused: z.boolean(),
@@ -492,7 +495,7 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   inlineAdsLorebookId: null,
   inlineAdsLorebookRevision: null,
   // Exact 4:5, the feed's own frame: 2:3 was cropped in the feed and cut in half on profiles
-  // (R1-062). A default only; a stored size is never rewritten.
+  //. A default only; a stored size is never rewritten.
   imageWidth: 1024,
   imageHeight: 1280,
   storyRate: SLURP_DEFAULT_STORY_RATE,
@@ -571,7 +574,7 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   flavourFromAgents: true,
   memoryRecall: "relevant",
   shareWithMemory: false,
-  // Beats by default since 0.2.55: the fixes for same-y, canon-less, tame posts live there.
+  // Beats by default: the fixes for same-y, canon-less, tame posts live there.
   postPlanner: "beats",
   lifeMomentRate: "sometimes",
   storyJobs: { ...SLURP_STORY_JOB_DEFAULTS },
@@ -589,13 +592,14 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   postsPerDay: 4,
   postsPerDayCustom: false,
   autoPostingScheduleEnabled: false,
+  generationHours: { enabled: false, ranges: [] },
   autoPostGenerationMode: "on_demand",
   // On by default, and at a volume that reads as a comment section rather than a rumour of one.
   // At the old defaults this was off, and switching it on bought one reply per run across up to
   // twelve Creators: roughly one comment per Creator every three days.
   //
   // This does not breach the readable-handful rule. That rule caps *notable* events, and a comment
-  // weighs 25 against a notable threshold of 40 (`slurp-event-weight.ts`), so comments group into
+  // weighs 25 against a notable threshold of 40 (`slp-event-weight.ts`), so comments group into
   // a single line instead of filling the notification list.
   fanActivityEnabled: true,
   fanActivityRunsPerDay: 8,
@@ -605,7 +609,7 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   fanLikesPerRefresh: 2,
   // A run is one batched model call however many rows it returns, so replies per run are close to
   // free. Six across up to twelve Creators is about 24 readable comments a day, which sits at
-  // roughly the same like-to-comment ratio the displayed counts in `slurp-reach.ts` already claim.
+  // roughly the same like-to-comment ratio the displayed counts in `slp-reach.ts` already claim.
   fanRepliesPerRefresh: 6,
   // Ships empty: the shipped bodies carry a new install on their own, and a bank the player never
   // asked for should not arrive pre-filled with lines they did not choose.
@@ -655,14 +659,8 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   viewerPersonaId: null,
 };
 
-/**
- * A persona's own Slurp identity, provisioned so its likes and replies have an author.
- *
- * It is not a Creator: it has no stage profile, no disclosure mode, and nobody authored it. Listing
- * it as one put every persona that ever tapped a heart into the Creator profiles list as "Setup
- * Needed", and into every other viewer's Discover as a browsable Creator. A Creator stage profile
- * is always written with `invited: false`; only these actor accounts are an invited persona.
- */
+// A persona's actor account gives likes and replies an author. Only these accounts are invited
+// personas. The Creator profile list and Discover use this check to exclude them.
 export function isSlurpViewerActorAccount(account: Pick<SlurpAccount, "invited" | "kind">): boolean {
   return account.invited === true && account.kind === "persona";
 }
@@ -673,7 +671,7 @@ export function isSlurpViewerActorAccount(account: Pick<SlurpAccount, "invited" 
 let cachedSettingsRaw: string | null = null;
 let cachedSettings: SlurpSettings | null = null;
 
-/** Keys retired in fix phase 1b (R1-136); nothing reads them. The PATCH schema strips them and the next save
+/** Retired keys; nothing reads them. The PATCH schema strips them and the next save
  * drops them; listed so a test can prove old data still loads. */
 export const SLURP_RETIRED_SETTINGS_KEYS = [
   "imageGenerationConnectionId",

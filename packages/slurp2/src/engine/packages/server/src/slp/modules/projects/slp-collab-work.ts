@@ -1,5 +1,5 @@
 /**
- * A collab is WORK (U, user): the host announces it first ("collab with @kai drops Friday"), the
+ * A collab is WORK: the host announces it first ("collab with @kai drops Friday"), the
  * joint post goes up on its drop day with both pages tagged, it splits as agreed, and it brings fans
  * across from one page to the other. A couple is LIFE and has none of this (`slp-couple-beats.ts`).
  *
@@ -35,7 +35,7 @@ export const SLURP_COLLAB_INTERESTS: readonly { id: string; words: RegExp; ideas
   {
     id: "food",
     // Not coffee or "bakery": nearly every card drinks coffee, and "lives above a bakery" is a place. Both
-    // made a climbing coach a flour brand's pick in the 7b-c measure.
+    // made a climbing coach a flour brand's pick in a measured run.
     words:
       /\b(cook\w*|bak(e|es|er|ing)|chef|kitchen|recipes?|food\w*|Küche|kochen|backen|Backstube|Bäcker\w*|Brot)\b/iu,
     ideas: [
@@ -111,7 +111,7 @@ export const SLURP_CROSSOVER_MAX = 30;
 
 /**
  * When an announced collab drops: tomorrow or the day after, in the evening (6, 7 or 8 pm, host
- * time). V (orchestrator decision on U): the drop holds its exact hour like a teased drop, so with the
+ * time). The drop holds its exact hour like a teased drop, so with the
  * host's `busy` times (posts and held slots) it takes the first evening hour (5 to 9 pm, the rolled one
  * first) clear of them by the host's own spacing; with none clear, the rolled hour.
  */
@@ -162,7 +162,7 @@ export function slurpAnnounceCollab(
   };
 }
 
-/** The slot at `slotAt` is the one held for a collab this Creator hosts (V): its drop, to the minute. */
+/** The slot at `slotAt` is the one held for a collab this Creator hosts: its drop, to the minute. */
 export function slurpHoldsCollabDrop(ties: SlurpCreatorTies, hostId: string, slotAt: Date): boolean {
   return ties.collabs.some(
     (collab) =>

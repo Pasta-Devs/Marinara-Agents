@@ -1,5 +1,5 @@
 /** Shared Backstage building blocks: page header, summary rows, fine-tune disclosure, search anchors, wizard. */
-import { ArrowLeft, ArrowRight, Check, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
@@ -37,84 +37,6 @@ export function BackstagePageHeader({
         </div>
       )}
     </header>
-  );
-}
-
-export type SummaryTone = "ok" | "warning" | "off" | "info";
-
-const toneClass: Record<SummaryTone, string> = {
-  ok: "text-[var(--slurp-success)] ring-[var(--slurp-success)]/30",
-  warning: "text-[var(--slurp-warning)] ring-[var(--slurp-warning)]/30",
-  off: "text-[var(--slurp-muted)] ring-[var(--slurp-outline)]",
-  info: "text-[var(--slurp-violet)] ring-[var(--slurp-violet)]/30",
-};
-
-export function SummaryRow({
-  icon,
-  title,
-  status,
-  tone,
-  value,
-  action,
-  onAction,
-  onOpen,
-}: {
-  icon: ReactNode;
-  title: string;
-  status: string;
-  tone: SummaryTone;
-  value: string;
-  action?: string;
-  onAction?: () => void;
-  onOpen: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--slurp-surface-raised)] p-3 ring-1 ring-inset ring-[var(--slurp-outline)] sm:flex-nowrap sm:p-4">
-      <span
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[var(--slurp-canvas)] text-[var(--noodle-accent-foreground)]"
-        aria-hidden="true"
-      >
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold">{title}</h3>
-          <span
-            className={cn(
-              "inline-flex min-h-6 items-center rounded-full px-2 text-xs font-semibold ring-1 ring-inset",
-              toneClass[tone],
-            )}
-          >
-            {status}
-          </span>
-        </div>
-        <p className="mt-0.5 truncate text-xs text-[var(--slurp-muted)]">{value}</p>
-      </div>
-      {action && onAction && (
-        <button
-          type="button"
-          onClick={onAction}
-          className={cn(
-            "inline-flex min-h-11 items-center rounded-lg bg-[var(--noodle-accent)] px-4 text-sm font-bold text-[var(--slurp-on-accent)] [&_svg]:!text-[var(--slurp-on-accent)] hover:brightness-105",
-            focusRing,
-          )}
-        >
-          {action}
-        </button>
-      )}
-      <button
-        type="button"
-        onClick={onOpen}
-        className={cn(
-          "inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-semibold ring-1 ring-inset ring-[var(--slurp-outline)] hover:bg-[var(--slurp-canvas)]",
-          focusRing,
-        )}
-      >
-        {t("ui.slurp.settings.backstage.kit.fineTune", { defaultValue: "Fine-tune" })}
-        <ChevronRight size={16} className="rtl:rotate-180" aria-hidden="true" />
-      </button>
-    </div>
   );
 }
 

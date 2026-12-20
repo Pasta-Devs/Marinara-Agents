@@ -22,17 +22,6 @@ version published during the run can still open it. If you set
 `MARINARA_AGENT_CATALOG_URL`, the runner declines nothing and the Engine offers
 that catalog's updates as usual.
 
-`spatial-context.e2e.ts` is the World Maps package's browser integration suite. It was moved with the feature so the lightweight Engine smoke suite does not require optional routes or UI to exist.
-
-Run it against a Marinara Engine checkout that has the local World Maps package installed and active, using the Engine Playwright configuration:
-
-```bash
-cd ../Marinara-Engine
-pnpm exec playwright test ../Marinara-Agents/tests/spatial-context.e2e.ts -c playwright.config.ts
-```
-
-The package must be installed in the test data directory before launching the Playwright web server.
-
 Noodle prompt-boundary escaping and hinted-identity redaction can be checked with
 the Engine TypeScript runner:
 
@@ -48,8 +37,8 @@ import only package source and Agents dependencies run from this checkout after
 
 ```bash
 set -e
-for test in candidate-reconciliation conversation-summary-import debug-log debug-activity delta-review extraction-graph extraction-reliability index-keys local-characters rebuild-job runtime review-queue-ambiguous-link scope-targets scope-fallback-labels source-pagination source-task story-dates tab-keys; do
-  npx tsx "tests/long-term-memory-${test}.regression.ts"
+for test in candidate-reconciliation conversation-summary-import debug-log debug-activity delta-review extraction-graph extraction-reliability index-keys local-characters rebuild-job runtime review-queue-ambiguous-link review-conflict-settle scope-targets scope-fallback-labels source-pagination source-task story-dates; do
+  npx tsx --tsconfig tests/tsconfig.regressions.json "tests/long-term-memory-${test}.regression.ts"
 done
 node tests/long-term-memory-feedback-clarity-ui.regression.mjs
 ```
@@ -62,6 +51,7 @@ cd ../Marinara-Engine
 set -e
 for test in browser storage branch-recall engine-fields routes routes-imports routes-scope-identity routes-backup installation host-styles; do
   MARINARA_ENGINE_ROOT="$PWD" pnpm --filter @marinara-engine/server exec tsx \
+    --tsconfig "$PWD/../Marinara-Agents/tests/tsconfig.kits.json" \
     "$PWD/../Marinara-Agents/tests/long-term-memory-${test}.regression.ts"
 done
 ```
@@ -105,7 +95,8 @@ The neighboring Engine needs its installed dependencies and built shared
 package. Source-only fixtures use `tests/tsconfig.regressions.json` to resolve
 `@marinara-engine/shared` through the same captured compatibility entry as the
 package builder. The Slurp file-native durability fixture instead uses the
-real Engine's shared module and an isolated temporary source/data overlay.
+real Engine's shared module and an isolated temporary source/data overlay, with
+`tests/tsconfig.kits.json` mapping only `@forge-kit`, `@helper-kit` and `@social-kit`.
 It preserves the host's legacy tables while registering Slurp's
 package-owned tables. No real user data or provider connection is used.
 
@@ -117,11 +108,11 @@ check exercises the same inputs and cannot pass while the removed check fails.
 
 | Layer | Owning suites (`long-term-memory-*.regression.*`) | Contracts |
 | --- | --- | --- |
-| Direct services | `storage`, `runtime`, `extraction-graph`, `extraction-reliability`, `conversation-summary-import`, `candidate-reconciliation`, `branch-recall`, `rebuild-job`, `delta-review` | Storage recovery/quarantine, lineage-safe retraction, draft dependencies, activity persistence, retrieval lanes and scope, receipt idempotency/redaction, extraction graph validation, identity/dedup boundaries, bounded candidate reconciliation and recall beyond the prompt window, branch recall, index rebuild jobs, delta review, import invariants |
-| Focused helpers | `index-keys`, `local-characters`, `scope-targets`, `scope-fallback-labels`, `source-task`, `source-pagination`, `debug-log`, `debug-activity`, `tab-keys`, `review-queue-ambiguous-link`, `engine-fields`, `story-dates` | Unsafe keys, per-lane score calibration, local identity isolation, scope selection/labels, task cancellation, source paging, debug persistence, debug event filtering/status and id lookup, Engine field contracts, story date trust order and day counting |
+| Direct services | `storage`, `runtime`, `extraction-graph`, `extraction-reliability`, `conversation-summary-import`, `candidate-reconciliation`, `branch-recall`, `rebuild-job`, `delta-review` | Storage recovery/quarantine, the once-only copy of the old memory folder at activation (and refusing to start when it fails), lineage-safe retraction, draft dependencies, activity persistence, retrieval lanes and scope, receipt idempotency/redaction, extraction graph validation, identity/dedup boundaries, bounded candidate reconciliation and recall beyond the prompt window, branch recall, index rebuild jobs, delta review, import invariants |
+| Focused helpers | `index-keys`, `local-characters`, `scope-targets`, `scope-fallback-labels`, `source-task`, `source-pagination`, `debug-log`, `debug-activity`, `review-queue-ambiguous-link`, `review-conflict-settle`, `engine-fields`, `story-dates` | Unsafe keys, per-lane score calibration, local identity isolation, scope selection/labels, task cancellation, source paging, debug persistence, debug event filtering/status and id lookup, Engine field contracts, story date trust order and day counting |
 | HTTP integration | `routes-imports`, `routes-scope-identity`, `routes-backup`, and the direct `routes` scenario | Auth/permissions, validation, statuses and client-consumed errors, request-to-service and response-to-persistence mapping, scope translation, applied mutation IDs, preflight, cancellation, backup semantics |
 | Browser | `browser`, `host-styles`, `feedback-clarity-ui` | Visible workflows, request construction, response consumption, archive undo/partial failure, review/re-extraction, activation, loading and layout; retain explicit static contracts where behavioral proof is absent |
-| Installation | `installation` | Exact ZIP install, offline restart, full-backup inclusion, uninstall/reinstall and durable-byte preservation |
+| Installation | `installation` | Exact ZIP install, the first start's copy of the old data-folder memory folder, offline restart, full-backup inclusion, uninstall/reinstall and durable-byte preservation |
 | Repository integrity | `node scripts/validate-catalog.mjs` | Manifest-derived lanes and legacy alias, catalog/manifest agreement, artifact URLs, hashes, sizes, archive contents and package contracts |
 
 The split route entrypoints share `long-term-memory-routes.regression.ts` but
@@ -177,19 +168,3 @@ baseline `9f8a5d81a`.
 
 The scope-targets route still asserts that it does not load the trusted subject
 catalog: route tests cannot prove that it avoids that work.
-
-## Exact-artifact lifecycle regression
-
-`hierarchical-maps-lifecycle.regression.ts` installs an immutable prior Maps
-artifact through an isolated catalog, updates to the exact current artifact,
-then proves reviewed existing-campaign Game map reconciliation, offline restart,
-uninstall, reinstall, full-backup creation, and full-backup restore without
-deleting the stored definition or spatial snapshot.
-
-Run it with the Engine server toolchain so the package is exercised against the
-real host runtime:
-
-```bash
-cd ../Marinara-Engine
-pnpm --filter @marinara-engine/server exec tsx ../Marinara-Agents/tests/hierarchical-maps-lifecycle.regression.ts
-```

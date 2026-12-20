@@ -1,4 +1,4 @@
-// ── The diagnostic report ───────────────────────────────────────────────────
+// The diagnostic report
 //
 // When someone says "it isn't working", the useful reply is not a list of questions.
 // It is one block of text they can paste, carrying everything that would otherwise
@@ -106,7 +106,7 @@ BH.report = {
     add("package", BH.dock.props?.packageVersion ?? BH_PACKAGE_VERSION ?? "unknown");
     add("generated", new Date().toISOString());
 
-    // ── setup ────────────────────────────────────────────────────────────────
+    // setup
     // The same rows Doctor shows as a grid, so what gets pasted and what was on screen
     // are the same facts rather than two implementations of them.
     const chatId = BH.dock.chatId ?? null;
@@ -116,7 +116,7 @@ BH.report = {
       add(row.label.toLowerCase(), row.value);
     }
 
-    // ── what the panel holds ─────────────────────────────────────────────────
+    // what the panel holds
     lines.push("", "STATE");
     const state = BH.dock.state ?? {};
     const names = Object.keys(state);
@@ -139,7 +139,7 @@ BH.report = {
     const locks = Object.keys(BH.locks.all()).length;
     add("locked slots", String(locks));
 
-    // ── the prose ────────────────────────────────────────────────────────────
+    // the prose
     lines.push("", "PROSE");
     const sample = await BH.prose.sample(chatId);
     add("turns examined", String(sample.length));

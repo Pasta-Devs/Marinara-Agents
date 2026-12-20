@@ -154,7 +154,7 @@ export async function composeSlpCreatorPage(
   if (account.sourceKind === "persona")
     return { ok: false, status: 409, error: "A persona's own page is yours to build." };
   const settings = await noodle.getSettings();
-  // "Let Creator design it" is the player's tap: it never spends the AI budget (0.3.6). World pages do.
+  // "Let Creator design it" is the player's tap: it never spends the AI budget. World pages do.
   if (input.world && !slurpModelWorkerAllows(settings.modelBudget, input.context))
     return { ok: false, status: 409, error: "The AI budget is off. Turn it on under Audience → AI budget." };
   const connection = await resolveSlurpTextConnection(

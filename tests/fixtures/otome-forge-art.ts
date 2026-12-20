@@ -1,6 +1,6 @@
-// The scene art and audio of a forged Otome Forge world (M2b): the story fixture's world with an image connection, an
-// image client that counts paid calls, a chapter and beats written straight into the store, and the art and audio
-// routes on a fake router.
+// The scene art and audio of a forged Otome Forge world: the story fixture's world with an image connection, an image
+// client that counts paid calls, a chapter and beats written straight into the store, and the art and audio routes on a
+// fake router.
 import assert from "node:assert/strict";
 import type {
   Beat,
@@ -155,6 +155,7 @@ export async function artWorld({
   before,
   replies = [],
   engineDeletes: refuseHeldDeletes = false,
+  cgPromptReply,
 }: {
   runKey: string;
   images?: Partial<ImageSettings>;
@@ -162,15 +163,17 @@ export async function artWorld({
   replies?: Parameters<typeof storyWorld>[0]["replies"];
   /** Delete as the Engine does: a picture a stored document still holds is kept (409), as it is for a real run. */
   engineDeletes?: boolean;
+  /** #2719: the key image prompt writer's reply (fakeCgPromptReply by default). */
+  cgPromptReply?: Parameters<typeof storyWorld>[0]["cgPromptReply"];
 }) {
-  const world = await storyWorld({ runKey, replies });
+  const world = await storyWorld({ runKey, replies, ...(cgPromptReply ? { cgPromptReply } : {}) });
   await setImages(world.store, world.runId, { connectionId: "conn-image", ...settings });
   const fake = fakeImages({ before });
   const images = refuseHeldDeletes
     ? { ...fake.images, deleteGalleryImage: engineDeletes(world.fake.rows, fake.deleted) }
     : fake.images;
   // A free cut-out as the Engine's sprite cleanup would make it (`<url>.cut.png`): scene art sends each person's outfit
-  // cut out (0.36.5, S/art/cg.ts outfitCutouts), so a paint finds one. A test that needs another passes its own.
+  // cut out (S/art/cg.ts outfitCutouts), so a paint finds one. A test that needs another passes its own.
   const cutouts: CutoutClient = {
     cutOut: async (url) => ({ url: `${url}.cut.png`, id: `cut-${url}` }),
     deleteGalleryImage: async () => true,

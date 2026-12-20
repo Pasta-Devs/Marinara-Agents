@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// Otome Forge: overused phrases every prompt that writes prose bans (plan §1.7)
-// ──────────────────────────────────────────────
+// Otome Hearth: overused phrases every prompt that writes prose bans
 // Pure TypeScript shared by both bundles. Prompt text: English, never localized.
 
 /**
  * Copied from Marinara Engine packages/server/src/services/game/gm-prompts.ts:1864 (the narrator's "zero tolerance
  * for lazy AI writing" line) and :2560 (the world overview's cliché list), Engine a3ceb0162. Its sentence patterns are
- * banned in narration only (the maintainer's, 2026-11-23): people say them all the time, and a model that kept them
+ * banned in narration only: people say them all the time, and a model that kept them
  * out of speech twisted its dialogue around them.
  */
 export const NARRATION_BANNED_PATTERNS = [
@@ -18,7 +16,7 @@ export const NARRATION_BANNED_PATTERNS = [
 ] as const;
 
 /**
- * #2513 (the maintainer's, 2026-11-27): constructions nobody says on the spot, which made characters sound composed and
+ * #2513: constructions nobody says on the spot, which made characters sound composed and
  * theatrical, and which read just as stiff in narration, so they are banned everywhere, with the phrases below.
  * Schematic, like the patterns above, so no wording is primed.
  */

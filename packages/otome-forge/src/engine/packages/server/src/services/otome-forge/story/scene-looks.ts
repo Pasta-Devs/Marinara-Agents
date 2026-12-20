@@ -1,10 +1,9 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the looks people wear in a chapter's scenes (#2509)
-// ──────────────────────────────────────────────
 // Wear at home dresses someone on Home only. In the story, a chapter's first scene picks, for the protagonist and every
 // love interest in it, the looks its scenes may put them in (`Chapter.wardrobe.offered`): the everyday look, the look
-// they start in, and, at random among the painted looks they own, up to SCENE_LOOKS of each rarity. The pick is saved
-// on the chapter, as its small memories are, so every scene of it sends the same lists (the prompt cache holds).
+// they start in, at random among the painted looks they own up to SCENE_LOOKS of each rarity, and on top of those
+// their Underwear once its look is written and painted (a sex scene undresses them into it). The pick is saved on the
+// chapter, as its small memories are, so every scene of it sends the same lists (the prompt cache holds).
 // They start in what they wore as the chapter the story memory sends in full ended (its saved start and its scenes'
 // changes), with no record kept per person. A date or a hangout dresses her in the look picked for it and its love
 // interests in their everyday looks (they choose their own in its first scene); a 5★ look's first-wear scene dresses its
@@ -16,6 +15,8 @@
 // The story's helpers read the look someone wears from `wornOutfit` (appearanceLine, cgSubjects, wornLookUrl): `dressed`
 // hands them the person with the scene's look there instead, and nothing is written.
 import type { Beat, Chapter, LiId, Outfit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { altFormItemId } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
+import { costumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import {
   BASE_LOOK,
   SCENE_LOOKS,
@@ -197,10 +198,16 @@ export async function chapterWardrobe(
   const offered: Record<string, string[]> = {};
   const start: Record<string, string> = {};
   for (const who of people) {
-    const looks = ownedLooks(items, run.state.owned.items, who);
+    const own = ownedLooks(items, run.state.owned.items, who);
     const first = lookOf(begun, who);
-    start[who] = looks.some((look) => look.id === first) ? first : BASE_LOOK;
-    offered[who] = pickOffered(looks, start[who]!);
+    start[who] = own.some((look) => look.id === first) ? first : BASE_LOOK;
+    // Their Underwear and (#2646) alternate form, once painted, are always offered and take none of the random 4★ places.
+    const underwear = costumeItemId("underwear", who);
+    const altForm = who === ME ? null : altFormItemId(who);
+    const fixed = [underwear, ...(altForm ? [altForm] : [])].filter((id) => own.some((look) => look.id === id));
+    const fixedSet = new Set(fixed);
+    const looks = own.filter((look) => !fixedSet.has(look.id));
+    offered[who] = [...pickOffered(looks, start[who]!), ...fixed];
   }
   // Each offered look among its wearer's outfits, as Wear at home adds it: it stands on stage and gets its faces.
   const used = new Set(Object.values(offered).flat());

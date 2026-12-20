@@ -25,7 +25,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageRoot = join(repoRoot, "packages/beholder");
 const artifactsDir = join(repoRoot, "artifacts");
 
-const VERSION = "1.3.14";
+const VERSION = "1.4.0";
 const ENGINE_MIN = "2.4.4";
 const MAX_ENGINE_EXCLUSIVE = "4.0.0";
 const BASE_DESCRIPTION =
@@ -62,7 +62,9 @@ const constants =
 const banner =
   `// Beholder ${VERSION} — Marinara Engine roleplay-toolbar capability (single-file client bundle)\n` +
   `// Built from packages/beholder/src (${parts.length} modules) by scripts/build-beholder-package.mjs. Do not edit; edit src/ and rebuild.\n`;
-const body = [];
+// sources/helper-kit/host-controls.js goes first: the modules after it render the Engine's controls with it.
+const hostControlsSource = await readFile(join(repoRoot, "sources/helper-kit/host-controls.js"), "utf8");
+const body = [`// ===== sources/helper-kit/host-controls.js =====\n${hostControlsSource}`];
 for (const part of parts) {
   body.push(`// ===== ${part} =====\n${await readFile(join(srcDir, part), "utf8")}`);
 }

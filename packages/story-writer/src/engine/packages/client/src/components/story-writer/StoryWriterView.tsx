@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Story Writer: the full-page view (stage, book, chapter bar, sticky note, action and quick bars, settings drawer,
 // prompt peek)
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -23,13 +21,20 @@ import {
   resolveImageConnectionId,
   useStoryConnections,
 } from "../../hooks/use-engine-resources";
+import { useKnownLorebooks, useLorebookOptions } from "../../hooks/use-engine-resources";
 import { useStoryGeneration } from "../../hooks/use-story-generation";
 import { useStoryIllustration } from "../../hooks/use-story-illustration";
 import { storyWriterKeys, usePreferences, useStoryDocument, useStoryList } from "../../hooks/use-story-writer";
 import { STORY_WRITER_ASSETS, storyWriterAssetUrl, type StoryWriterAsset } from "../../lib/story-writer/assets";
 import { downloadTextFile, storyFileName, storyToMarkdown, storyToPlainText } from "../../lib/story-writer/export";
-import { countWords, storyDisplayTitle, type StoryChapter, type StorySummary } from "../../lib/story-writer/model";
-import { generateTarget } from "../../lib/story-writer/prompt";
+import {
+  countWords,
+  storyDisplayTitle,
+  type StoryChapter,
+  type StoryProfile,
+  type StorySummary,
+} from "../../lib/story-writer/model";
+import { generateStartsChapter, generateTarget } from "../../lib/story-writer/prompt";
 import { storyThemeVariables, type ResolvedColorMode } from "../../lib/story-writer/styles-shell";
 import { generateClientId } from "../../lib/utils";
 import { ActionBar, QuickReplyBar, type FullscreenControl } from "./ActionBar";
@@ -137,14 +142,25 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   const doc = useStoryDocument(storyId);
   const { connections, imageConnections, isLoading: connectionsLoading } = useStoryConnections();
   // The chapter the author is on: the one they last moved to in the reader or clicked into; until then the last one.
-  // Generate continues it.
+  // Generate continues it. It is the ghost page's id while they are on the blank page after the last chapter, where
+  // Generate starts a chapter.
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
+  const [ghostChapterId, setGhostChapterId] = useState(generateClientId);
+  // The selection belongs to the story it was made in: another story opens on its own last chapter, with its own blank
+  // page (#2567).
+  const [selectionStoryId, setSelectionStoryId] = useState(storyId);
+  if (selectionStoryId !== storyId) {
+    setSelectionStoryId(storyId);
+    setSelectedChapterId(null);
+    setGhostChapterId(generateClientId());
+  }
   const generation = useStoryGeneration({
     doc,
     streaming: preferences.streaming,
     debugMode: capabilityProps.debugMode === true,
     connections,
     selectedChapterId,
+    ghostChapterId,
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sectionRequest, setSectionRequest] = useState<{ id: SidebarSectionId; nonce: number } | null>(null);
@@ -188,7 +204,6 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   const peekOpener = useRef<HTMLElement | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const [chapterBarHost, setChapterBarHost] = useState<HTMLDivElement | null>(null);
-  const [ghostChapterId, setGhostChapterId] = useState(generateClientId);
   const [firstStoryFailed, setFirstStoryFailed] = useState(false);
   const readerRef = useRef<StoryReaderHandle>(null);
   // The review closes into the action bar's toolbar, as the hidden note does.
@@ -207,11 +222,22 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   const packageVersion = typeof capabilityProps.packageVersion === "string" ? capabilityProps.packageVersion : null;
   const assetUrl = useCallback((file: StoryWriterAsset) => storyWriterAssetUrl(file, packageVersion), [packageVersion]);
 
+  // A new story starts from the default profile, with only the lorebooks of it that still exist (#2567).
+  const knownLorebooks = useKnownLorebooks();
+  const defaultLorebookIds = preferences.profiles.find((profile) => profile.id === preferences.defaultProfileId)
+    ?.settings.lorebookIds;
+  const newStory = useMemo(
+    () => (defaultLorebookIds?.length ? { lorebookIds: knownLorebooks(defaultLorebookIds) } : undefined),
+    [defaultLorebookIds, knownLorebooks],
+  );
+  // The first story waits for the lorebook list when the default profile has lorebooks; a failed list does not hold it.
+  const lorebooksLoading = useLorebookOptions().isLoading;
+  const newStoryWaits = !!defaultLorebookIds?.length && lorebooksLoading;
   // Open the remembered story, else the newest. A first visit gets a fresh untitled story to write in.
   const creatingFirst = useRef(false);
   const { stories, isLoading: storiesLoading, isError: storiesError, create: createStory } = list;
   useEffect(() => {
-    if (preferencesLoading || storiesLoading || storiesError || firstStoryFailed) return;
+    if (preferencesLoading || storiesLoading || storiesError || firstStoryFailed || newStoryWaits) return;
     // The cache, not the last render: a story just created or deleted is already there.
     const current = qc.getQueryData<StorySummary[]>(storyWriterKeys.stories) ?? stories;
     if (storyId && current.some((story) => story.id === storyId)) return;
@@ -221,7 +247,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     }
     if (creatingFirst.current) return;
     creatingFirst.current = true;
-    createStory()
+    createStory(newStory)
       .then(
         (created) => setStoryId(created.story.id),
         () => setFirstStoryFailed(true),
@@ -238,6 +264,8 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     stories,
     preferences.lastStoryId,
     createStory,
+    newStory,
+    newStoryWaits,
     qc,
   ]);
 
@@ -277,10 +305,18 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
         .join(" · ")
     : "";
   const showQuickReplies = preferences.showQuickReplies && preferences.quickReplies.length > 0;
-  // Chapter length "Off": Generate and the quick replies write into the selected chapter and never start one.
+  // Chapter length "Off": Generate and the quick replies write into the selected chapter, or start one on the blank
+  // page after the last.
   const writerDecides = settings?.writerDecides === true;
-  const generateChapter = writerDecides ? generateTarget(chapters, selectedChapterId) : null;
-  const generateChapterNumber = writerDecides ? (generateChapter ? chapters.indexOf(generateChapter) + 1 : 0) : null;
+  const generateStarts = writerDecides && generateStartsChapter(chapters, selectedChapterId, ghostChapterId);
+  const generateChapter = writerDecides && !generateStarts ? generateTarget(chapters, selectedChapterId) : null;
+  const generateChapterNumber = !writerDecides
+    ? null
+    : generateStarts
+      ? chapters.length + 1
+      : generateChapter
+        ? chapters.indexOf(generateChapter) + 1
+        : 0;
   const writeMode = writerDecides ? "generate" : "next";
   const fullscreen = readFullscreen(capabilityProps.browserFullscreen, {
     enter: t("actions.enterFullscreen"),
@@ -300,6 +336,22 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     (chapterId: string, markdown: string) => void saveChapter(chapterId, { text: markdown }),
     [saveChapter],
   );
+  // Generate on the blank page writes a chapter with the page's id. Once it has text, a new blank page follows, and the
+  // author stays on the chapter the page became. A run that ends with no text deletes that chapter: an author still on
+  // it is back on the blank page (#2567).
+  const becameRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (chapters.some((chapter) => chapter.id === ghostChapterId && chapter.text.trim())) {
+      becameRef.current = ghostChapterId;
+      setGhostChapterId(generateClientId());
+      return;
+    }
+    const became = becameRef.current;
+    if (became && selectedChapterId === became && !chapters.some((chapter) => chapter.id === became)) {
+      becameRef.current = null;
+      setSelectedChapterId(ghostChapterId);
+    }
+  }, [chapters, ghostChapterId, selectedChapterId]);
 
   // On phones the drawer covers the book: show the story the author just picked.
   const showStory = (id: string) => {
@@ -313,7 +365,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   };
   const createNewStory = async () => {
     try {
-      showStory((await list.create()).story.id);
+      showStory((await list.create(newStory)).story.id);
     } catch {
       // Reported by the hook.
     }
@@ -343,6 +395,15 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     }
     // With no story left, the effect above makes a new one.
     setStoryId(next);
+  };
+  const deleteProfile = async (profile: StoryProfile) => {
+    const confirmed = await confirmAction({
+      title: t("profiles.deleteTitle", { name: profile.name }),
+      message: t("profiles.deleteMessage"),
+      confirmLabel: t("profiles.deleteConfirm"),
+      tone: "destructive",
+    });
+    if (confirmed) updatePreferences({ profiles: preferences.profiles.filter((item) => item.id !== profile.id) });
   };
   const exportStory = (format: "md" | "txt") => {
     if (!data) return;
@@ -430,7 +491,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   const hideNote = () => {
     // The note unmounts with its hide button: focus held there goes to the action bar's toolbar, never to one of its
     // buttons, where the next Enter would write or stop a chapter. The toolbar, not the dock: in short landscape the
-    // dock is display: contents and has no box to focus (Dottore, #2364).
+    // dock is display: contents and has no box to focus (#2364).
     const hadFocus =
       document.activeElement instanceof HTMLElement && !!document.activeElement.closest(".sw-note-anchor");
     setNoteOpen(false);
@@ -611,6 +672,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
           onJumpToChapter={jumpToChapter}
           onDeleteChapter={(chapterId) => void deleteChapter(chapterId)}
           onPeekPrompt={openPeek}
+          onDeleteProfile={(profile) => void deleteProfile(profile)}
           totalWords={totalWords}
         />
       </div>

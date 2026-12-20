@@ -10,7 +10,7 @@
  * average out to the 62/25/11/2 spend mix and the 0 / 0.02 / 0.05 / 0.12 daily conversion the
  * constants hard-coded. Nothing about a fresh install changes; everything about it becomes tunable.
  *
- * Every number is clamped to its range rather than rejected, as `slurp-tuning.ts` does and for the
+ * Every number is clamped to its range rather than rejected, as `slp-tuning.ts` does and for the
  * same reason: a hand-edited or imported type lands on the nearest legal value instead of throwing
  * the whole audience away.
  */

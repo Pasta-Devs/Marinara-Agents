@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Read Me routes and each love interest's notebook (#1945)
-// ──────────────────────────────────────────────
 // POST /runs/:run/read-me {li}                                 → ReadMeSetView: their unfinished set, or a new one
 // POST /runs/:run/read-me/:set/answer {guess, verdict, words?} → ReadMeAnswer {verdict, reaction, face, words?}
 // POST /runs/:run/read-me/:set/finish                          → ReadMeFinishResult {grants, starlight, known}
@@ -19,13 +17,14 @@ import {
   isReadMeSetId,
 } from "../../../../../client/src/features/otome-forge/shared/read-me.js";
 import {
-  OtomeForgeError,
   debugModeOf,
   liParam,
   parseBody,
   runParam,
   type OtomeRequest,
   type RegisterRoutes,
+  liNotFound,
+  notFound,
 } from "../http.js";
 import { isLiId } from "../ids.js";
 import { assertFreeToDate } from "../minigames/date-night.js";
@@ -56,7 +55,7 @@ const NotebookBody = z.discriminatedUnion("action", [
 function setParam(request: OtomeRequest): string {
   const params = request.params;
   const set = params && typeof params === "object" ? (params as Record<string, unknown>).set : undefined;
-  if (!isReadMeSetId(set)) throw new OtomeForgeError(404, "No such Read Me set.", "not-found");
+  if (!isReadMeSetId(set)) throw notFound("Read Me set");
   return set;
 }
 
@@ -68,7 +67,7 @@ export const registerReadMeRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { li } = parseBody(StartBody, request.body);
       const { runId } = runParam(request);
-      if (!isLiId(li)) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+      if (!isLiId(li)) throw liNotFound();
       // #2156: a set waits (unfinished ones too) while their grievance with her stands.
       await assertFreeToDate(deps.store, runId, li);
       return startReadMe(deps, runId, li, { debugMode: debugModeOf(request) });

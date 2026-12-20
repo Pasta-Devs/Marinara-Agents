@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the arc routes (plan M2b "Routes", "Confrontation")
-// ──────────────────────────────────────────────
+// Otome Hearth: the arc routes
 // POST /runs/:run/routes/:li/next                               → {chapter: ChapterView}; his route chapter toward the
 //                                                                  next stage (409 `locked`: affection too low, a
 //                                                                  rupture, or his route complete)
 // POST /runs/:run/repairs/:li                                   → {chapter: ChapterView}; the repair for the rupture
 //                                                                  with him ("Make it right"; 409 `conflict` when none)
 // POST /runs/:run/bond/:li                                      → {chapter: ChapterView}; the story of the bond rank he
-//                                                                  stands at, canon, once (0.23.0, S/story/bond.ts)
+//                                                                  stands at, canon, once (S/story/bond.ts)
 // POST /runs/:run/prestige/:li                                  → {chapter: ChapterView}; his next unlocked extra story
 //                                                                  (#2025), or his latest when nothing new is unlocked
 //                                                                  (409 `locked` before the first: S/items/prestige.ts)

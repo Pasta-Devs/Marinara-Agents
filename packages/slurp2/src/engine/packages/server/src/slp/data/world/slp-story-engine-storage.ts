@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 import { createWardrobeStorage } from "../creators/slp-wardrobe-storage.js";
 import { slurpDramaStageFactor } from "./slp-drama-storage.js";
@@ -49,7 +47,7 @@ export function createStoryEngineStorage(context: SlurpStorageContext) {
     async listStoryOccurrences() {
       return readSlpOccurrences(await settingsStore.get(SLP_STORY_OCCURRENCES_KEY));
     },
-    /** Occurrences plus the Creator's tags: what an event influence needs besides the date (R1-112). */
+    /** Occurrences plus the Creator's tags: what an event influence needs besides the date. */
     async platformInfluenceStory(creatorAccountId?: string): Promise<SlurpInfluenceStory> {
       const [occurrences, creator] = await Promise.all([
         this.listStoryOccurrences().catch(() => []),
@@ -63,7 +61,7 @@ export function createStoryEngineStorage(context: SlurpStorageContext) {
     /** The running events' multiplier on one target, for one Creator or (no id) for everybody. */
     async platformInfluenceMultiplier(target: SlpInfluenceTarget, creatorAccountId?: string, at = slurpWorldNow()) {
       const settings = await this.getSettings();
-      // A running storyline's stage influences on its lead count with the events (PR 6).
+      // A running storyline's stage influences on its lead count with the events.
       const stages =
         creatorAccountId && slpExtensionOn(settings, "storylines")
           ? await slurpDramaStageFactor(settingsStore, creatorAccountId, target)
@@ -172,13 +170,13 @@ export function createStoryEngineStorage(context: SlurpStorageContext) {
       const duration = "durationDays" in event.activation ? event.activation.durationDays : 1;
       const activationKey = `${event.id}:manual:${at.toISOString()}`;
       const occurrence: SlpEventOccurrence = {
-        id: `occurrence-${randomUUID()}`,
+        id: `occurrence-${globalThis.crypto.randomUUID()}`,
         blueprintId: event.id,
         activationKey,
         blueprint: structuredClone(event),
         participantIds: selectSlpEventParticipants(event, accounts, activationKey),
         // "Start now" is the player's own decision, so it runs whatever the automation choice is
-        // (that choice governs what starts by itself) and applies its outcomes like any start (R1-111).
+        // (that choice governs what starts by itself) and applies its outcomes like any start.
         status: "active",
         startsAt: at.toISOString(),
         endsAt: new Date(at.getTime() + duration * 86_400_000).toISOString(),

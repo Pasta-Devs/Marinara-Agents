@@ -1,5 +1,8 @@
 # Character Tracker
 
+## 1.2.0 — 2026-12-09
+- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.
+
 ## 1.1.1 — 2026-10-01
 - The description now says what it does in plain words.
 

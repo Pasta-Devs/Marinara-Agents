@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: celebrating a love interest's birthday (#2153), from Remind Me
-// ──────────────────────────────────────────────
 // - Offers (birthdayOffers): once the story is forged and a chapter after the prologue is read (the phone's "met" rule,
 //   S/phone/daily.ts), each love interest's bible birthday can be celebrated on the day and for BIRTHDAY_LATE_DAYS
 //   after it (SH/birthdays.ts birthdayWindow), in the request's time zone, as the Home note and the calendar count
@@ -18,24 +16,29 @@
 // - Rewards: the scene pays its beat like any Character Story, and the gift's affection (SH/shop.ts GIFT_AFFECTION)
 //   when it is read to its end, uncapped (S/state/rewards.ts). Celebrating earns nothing of its own.
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
-import type { LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type {
+  Chapter,
+  LiId,
+  PlayerBirthdayResult,
+} from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   birthdaySceneKey,
   birthdayWindow,
   lastBirthday,
+  playerBirthdaySceneKey,
   type BirthdayOffer,
 } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import type { GiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import { OtomeForgeError } from "../http.js";
+import { runForeground } from "../generation.js";
+import { conflict, liNotFound, OtomeForgeError, runNotFound } from "../http.js";
 import { PROLOGUE_KEY, chapterId, runDocTarget, stateId } from "../ids.js";
-import { birthdayStoryChapter } from "../items/character-story.js";
+import { birthdayStoryChapter, playerBirthdayStoryChapter } from "../items/character-story.js";
 import { giveGift } from "../minigames/date-night.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import type { OtomeStore } from "../store.js";
 import { todayKey } from "./note.js";
 
-const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const noBirthday = () => new OtomeForgeError(404, "No birthday to celebrate.", "not-found");
 
 /** The birthdays that can be celebrated on the local day `today` (see the header), in cast order. */
@@ -76,10 +79,46 @@ export async function celebrateBirthday(
   if (!unit || !offer) throw noBirthday();
   const year = Number(offer.day.slice(0, 4));
   const chapter = birthdayStoryChapter(unit, { year, daysLate: offer.daysLate, gift }, new Date().toISOString());
+  const { key, resumed } = await registerBirthday(deps.store, runId, run, chapter);
+  return { key, resumed };
+}
+
+/** The device offers Play on the player's birthday. Only the chosen lead comes over the wire. */
+export async function celebratePlayerBirthday(
+  deps: { store: OtomeStore },
+  runId: string,
+  li: LiId,
+): Promise<PlayerBirthdayResult> {
+  const year = Number(todayKey().slice(0, 4));
+  const run = await readRun(deps.store, runId);
+  if (!run) throw runNotFound();
+  if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
+  const unit = run.units.find((entry) => entry.id === li && entry.bible);
+  if (!unit) throw liNotFound();
+  const key = playerBirthdaySceneKey(year);
+  if (run.state.chapters[key]) {
+    const saved = await deps.store.readDoc(chapterId(runId, key), normalizeChapter);
+    if (saved) return { key, li: saved.lead, resumed: true };
+  }
+  const chapter = playerBirthdayStoryChapter(unit, year, new Date().toISOString());
+  return registerBirthday(deps.store, runId, run, chapter);
+}
+
+function registerBirthday(store: OtomeStore, runId: string, run: RunDocuments, chapter: Chapter) {
+  // Keep the provisional chapter, progress write and any cleanup together. A second tab waits only for this birthday.
+  return runForeground(chapterId(runId, chapter.key), () => saveBirthday(store, runId, run, chapter));
+}
+
+async function saveBirthday(
+  store: OtomeStore,
+  runId: string,
+  run: RunDocuments,
+  chapter: Chapter,
+): Promise<PlayerBirthdayResult> {
   const { key } = chapter;
-  // Another request may have saved it first: its gift is the one given.
+  // A concurrent request may have saved it first. Its lead and any gift stand.
   const saved =
-    (await deps.store.mutateDoc(
+    (await store.mutateDoc(
       runDocTarget("chapter", chapterId(runId, key)),
       normalizeChapter,
       (current) => current ?? chapter,
@@ -88,7 +127,7 @@ export async function celebrateBirthday(
   let registered = false;
   let state;
   try {
-    state = await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) => {
+    state = await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) => {
       registered = false;
       if (current.chapters[key]) return current;
       registered = true;
@@ -98,16 +137,15 @@ export async function celebrateBirthday(
       };
     });
   } catch (error) {
-    // Refused (the gift is gone, or Heat no longer offers it): the scene goes too, unless another request has
-    // registered it meanwhile.
-    const now = await deps.store.readDoc(stateId(runId), normalizeState);
-    if (!now?.chapters[key]) await deps.store.removeDoc(chapterId(runId, key));
+    // A refused gift or failed write leaves no scene. Keep it if the write landed before the store reported failure.
+    const now = await store.readDoc(stateId(runId), normalizeState);
+    if (!now?.chapters[key]) await store.removeDoc(chapterId(runId, key));
     throw error;
   }
   if (!state) {
     // The run was deleted meanwhile: its scene goes too, rather than outlive the run.
-    await deps.store.removeDoc(chapterId(runId, key));
+    await store.removeDoc(chapterId(runId, key));
     throw runNotFound();
   }
-  return { key, resumed: !registered };
+  return { key, li: saved.lead, resumed: !registered };
 }

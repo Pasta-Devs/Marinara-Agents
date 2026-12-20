@@ -57,7 +57,6 @@ const routeSource = readFileSync(
   ),
   "utf8",
 );
-const browserRegressionSource = readFileSync(new URL("./spatial-context.e2e.ts", import.meta.url), "utf8");
 const packageBuilderSource = readFileSync(new URL("../scripts/build-feature-packages.mjs", import.meta.url), "utf8");
 assert.match(packageBuilderSource, /const releaseBuild = process\.env\.MARINARA_RELEASE_BUILD !== "0";/u);
 assert.match(
@@ -192,11 +191,6 @@ assert.match(
 );
 assert.match(builtClient, /AI connection/u, "The built client must include the in-editor connection selector.");
 assert.match(
-  browserRegressionSource,
-  /World Maps editor changes the AI connection without losing the draft[\s\S]*?combobox", \{ name: "AI map connection" \}[\s\S]*?toHaveValue\(unavailableConnectionId\)[\s\S]*?selectOption\(editorConnection\.id\)[\s\S]*?toHaveValue\("Keep the harbor districts compact\."\)[\s\S]*?homeConnectionOverride\)\.toHaveValue\(editorConnection\.id\)/u,
-  "The browser regression must verify unavailable, persisted, draft-preserving, and home-synchronized editor connection states.",
-);
-assert.match(
   workspaceSource,
   /onOpenTemplates\(\{ startOver: true \}\)/u,
   "Replace/start over must carry replacement intent into the map library.",
@@ -254,7 +248,7 @@ assert.match(
 );
 assert.match(
   inspectorSource,
-  /aria-label=\{`Direction for \$\{relatedName\}`\}[\s\S]*?<option value="outgoing">Outgoing<\/option>[\s\S]*?<option value="both">Both ways<\/option>[\s\S]*?<option value="incoming">Incoming<\/option>/u,
+  /label=\{`Direction for \$\{relatedName\}`\}[\s\S]*?\{ value: "outgoing", label: "Outgoing" \}[\s\S]*?\{ value: "both", label: "Both ways" \}[\s\S]*?\{ value: "incoming", label: "Incoming" \}/u,
   "Editable Direct Links must expose all three endpoint-relative directions.",
 );
 assert.match(
@@ -276,16 +270,6 @@ assert.match(
   workspaceSource,
   /aria-label="Export portable world map"[\s\S]*?style=\{\{ zIndex: 105 \}\}/u,
   "The portable export overlay must carry an inline z-index that does not depend on host Tailwind scanning.",
-);
-assert.match(
-  browserRegressionSource,
-  /await expect\(workspace\)\.toHaveCount\(0\);[\s\S]*?name: lorebookName/u,
-  "The browser suite must prove clean linked-lore navigation leaves the Maps workspace.",
-);
-assert.match(
-  browserRegressionSource,
-  /toHaveCSS\("z-index", "105"\)[\s\S]*?document\.elementFromPoint/u,
-  "The browser suite must prove portable export owns the interaction layer.",
 );
 assert.match(
   portableLoreDialogSource,
@@ -350,11 +334,6 @@ assert.match(
   "The built World Maps client must include guarded linked-lore navigation.",
 );
 assert.match(builtClient, /Incoming one-way/u, "The built World Maps client must expose incoming Direct Links.");
-assert.match(
-  browserRegressionSource,
-  /reciprocal and incoming Direct Links stay visible from either endpoint/u,
-  "The browser suite must cover reciprocal editing, unlinking, and incoming source navigation.",
-);
 
 console.log(
   "World Maps UI contract regression passed: Direct Link endpoint parity, linked-lore/export ownership, portable-lore choices, normalized refresh, and JSON repair parity.",

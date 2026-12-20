@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Otome Forge: the image prompt, shown for editing before it is sent (the Engine's "Review image prompts before
+// Otome Hearth: the image prompt, shown for editing before it is sent (the Engine's "Review image prompts before
 // sending" setting). The client asks POST .../art/prompt for it and sends the edited text to .../art/paint.
-// ──────────────────────────────────────────────
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Paintbrush } from "lucide-react";

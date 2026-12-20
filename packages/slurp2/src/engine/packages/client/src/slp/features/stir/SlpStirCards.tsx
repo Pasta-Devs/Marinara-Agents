@@ -133,7 +133,7 @@ export function slpStirWhat(t: T, card: SlpActionPreview): string {
       });
     case "end-drama":
       return t("ui.slurp.stir.what.end-drama", { drama: d.name ?? "" });
-    // The Support desk (0.3.5): the words carry the card's own values.
+    // The Support desk: the words carry the card's own values.
     case "grant-perk":
       return t(`ui.slurp.stir.what.grant-perk.${d.perk}`, {
         ...names,
@@ -164,7 +164,7 @@ export function slpStirWhat(t: T, card: SlpActionPreview): string {
   }
 }
 
-/** A "cannot" line: the planner's own words, or a code the server sends for the app to word (0.3.1). */
+/** A "cannot" line: the planner's own words, or a code the server sends for the app to word. */
 export function slpStirCantLine(t: T, line: string): string {
   if (line.startsWith("slp-stir:unknown:")) return t("ui.slurp.stir.cantLine.unknown");
   if (line === "slp-stir:invalid") return t("ui.slurp.stir.cantLine.invalid");
@@ -257,7 +257,7 @@ export function useSlpStirDoIt() {
   return { run, pending: play.isPending };
 }
 
-/** Two small avatars (who), or one; a brand deal shows the Creator and the brand's logo (R). */
+/** Two small avatars (who), or one; a brand deal shows the Creator and the brand's logo. */
 function Who({ card }: { card: SlpActionPreview }) {
   if (card.action === "offer-brand-deal" && card.detail.brand)
     return (
@@ -327,7 +327,7 @@ export function SlpStirCard({ card, onRemove }: { card: SlpActionPreview; onRemo
         </button>
       )}
       {card.action === "write-post" && card.error === "draftInComposer" && a ? (
-        // Review for everyone (0.3.14): Stir hands the idea to the page's composer, which drafts it.
+        // Review for everyone: Stir hands the idea to the page's composer, which drafts it.
         <SlpButton
           variant="secondary"
           className="self-start text-xs"
@@ -380,7 +380,7 @@ export function SlpStirCard({ card, onRemove }: { card: SlpActionPreview; onRemo
 
 /**
  * "Here is the plan": the preview cards, with ✕ to take one out, the lines Slurp cannot do, a
- * question when the words were unclear (answered right here, 0.3.1), and "Do it". Nothing runs
+ * question when the words were unclear (answered right here), and "Do it". Nothing runs
  * before the tap.
  */
 export function SlpStirPlanSheet({

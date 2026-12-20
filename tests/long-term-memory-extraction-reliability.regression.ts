@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
+import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
 
 async function main() {
   const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
@@ -59,7 +60,7 @@ async function main() {
         loggedErrors.push(error);
       },
     },
-    dataDir: root,
+    ...ltmTestRuntime(root),
     resources: {
       listCharacters: async () => [],
       listPersonas: async () => [],

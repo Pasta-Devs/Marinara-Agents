@@ -1,9 +1,9 @@
-// ── Tier-0 procedural art ─────────────────────────────────────────────────────
+// Tier-0 procedural art
 // The deterministic bottom rung: a fixed 39-colour ramp and canvas-painted
 // tiles/sprites so the game is playable with zero assets and zero network.
 // Later tiers (authored atlas, AI bake) resolve above this and fall back here.
 //
-// THEMES (0.4.0): tile ids are SEMANTIC (grass/path/wall/roof/...), and a theme
+// THEMES: tile ids are SEMANTIC (grass/path/wall/roof/...), and a theme
 // re-skins them — a palette override plus, where a recolour isn't enough, a
 // painter override. The same zone grammar renders a cozy village or a sci-fi
 // colony; the semantic layer is what the world compiler targets.
@@ -176,7 +176,7 @@ PF.art = (() => {
       px(g, 0, 3, T, 1, PAL.beam);
     },
     /** UNFILLED, like the well below and for the same reason — plus the one
-     *  0.14 found: on a snow day the ground under a fence is SNOW, and a
+     *  snow found: on a snow day the ground under a fence is SNOW, and a
      *  painter that brought its own `grass1` with it laid a green square in the
      *  middle of a snowfield. The invariant was already written here; the fence
      *  and the tree were simply not honouring it. */
@@ -343,7 +343,7 @@ PF.art = (() => {
      *  one laid east-west are the same picture, which matters because the
      *  compiler has no way to tell a placer which way a crossing runs.
      *
-     *  Non-solid wherever it is laid: the whole point of the ruling is that the
+     *  Non-solid wherever it is laid: the whole point of a bridge is that the
      *  road still crosses. No themed override, for the altar's reason — the
      *  colony palette turns timber planking into deck plating on the same
      *  silhouette, which is what a walkway over coolant is. */
@@ -354,7 +354,7 @@ PF.art = (() => {
       for (let plank = 4; plank < T - 3; plank += 4) px(g, 2, plank, T - 4, 1, PAL.path2);
       px(g, 2, 2, T - 4, 1, PAL.pathFleck);
     },
-    /** THE QUEST BOARD (0.13 §2.1), and the one object in a settlement the
+    /** THE QUEST BOARD, and the one object in a settlement the
      *  COMPILER stands up rather than a brief. Posted boards on two legs, with
      *  three ruled notices on the face — a silhouette that reads at 16px as
      *  "something with writing on it" and not as another table.
@@ -377,7 +377,7 @@ PF.art = (() => {
       px(g, 4, 6, 8, 1, PAL.ink);
       px(g, 4, 8, 4, 1, PAL.ink);
     },
-    // ── SNOW GROUND (0.14) ───────────────────────────────────────────────────
+    // SNOW GROUND
     // The four tiles 17-weather's SUBS table swaps in on a snow day. They are
     // ordinary painters and nothing about them is conditional: the renderer
     // decides which name to ask for, and this file only answers.
@@ -431,7 +431,7 @@ PF.art = (() => {
     },
   };
 
-  // ── Themes ──────────────────────────────────────────────────────────────────
+  // Themes
   // A theme = palette overrides + painter overrides where a recolour can't carry
   // the meaning. Semantic ids keep their WORLD role (trunk blocks, canopy is
   // overhead, water is liquid/impassable); only the visual story changes.
@@ -582,7 +582,7 @@ PF.art = (() => {
           px(g, 4, 6, 8, 1, PAL.doorKnob);
           px(g, 4, 8, 4, 1, PAL.leafHi);
         },
-        // ── THE SNOW TWINS OF THE TWO IDS THIS THEME ALREADY OVERRIDES ───────
+        // THE SNOW TWINS OF THE TWO IDS THIS THEME ALREADY OVERRIDES
         // `crop` and `canopy` are a hydroponics tray and a comms-mast head
         // here, not a furrow and a treetop — so their snow twins need overrides
         // too. Without these, a colony snow day falls through to the BASE snow
@@ -644,7 +644,7 @@ PF.art = (() => {
 
   const themeIds = () => Object.keys(THEMES);
 
-  // ── Actor sprites: 12×16 humanoid, 4 facings × 3 frames (idle, stepA, stepB)
+  // Actor sprites: 12×16 humanoid, 4 facings × 3 frames (idle, stepA, stepB)
   const actorCache = new Map();
   function actor(hue) {
     let strip = actorCache.get(hue);

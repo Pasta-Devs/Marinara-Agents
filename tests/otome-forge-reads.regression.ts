@@ -1,6 +1,6 @@
-// Otome Forge's reads on a long story (M7 playtest): the Engine's documents.list returns every world's documents of a
-// kind, so a route reads its own run's units and threads by id; and the memory's sources (every chapter's beats) are
-// read once per store write, not once per summary piece, so a first summary pass on a long story stays bounded.
+// Otome Hearth's reads on a long story: the Engine's documents.list returns every world's documents of a kind, so a
+// route reads its own run's units and threads by id; and the memory's sources (every chapter's beats) are read once
+// per store write, not once per summary piece, so a first summary pass on a long story stays bounded.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -253,7 +253,7 @@ test("a first summary pass on a long story reads each beat a bounded number of t
     memory.dispose();
   }
   const perBeat = gets.filter((id) => id.includes(":beat:")).length / (CHAPTERS * BEATS);
-  // The kit checks the sources before every paid piece; read afresh each time, that was once per piece per beat (M7
+  // The kit checks the sources before every paid piece; read afresh each time, that was once per piece per beat (a
   // probe on 20 chapters: ~300 reads of every beat). Nothing is written to them during the pass.
   assert.ok(perBeat <= 2, `each beat read ${perBeat} times`);
 });

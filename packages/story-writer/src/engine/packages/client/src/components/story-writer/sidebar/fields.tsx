@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Story Writer: small form controls shared by the sidebar sections and the sticky note
-// ──────────────────────────────────────────────
 import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Search } from "lucide-react";
@@ -43,6 +41,7 @@ export function useDraftText(
 export function EntryText(props: {
   value: string;
   label: string;
+  id?: string;
   maxLength: number;
   optional?: boolean;
   multiline?: boolean;
@@ -59,6 +58,7 @@ export function EntryText(props: {
     (text) => text.trim().slice(0, props.maxLength),
   );
   const shared = {
+    id: props.id,
     value: draft,
     maxLength: props.maxLength,
     placeholder: props.placeholder,

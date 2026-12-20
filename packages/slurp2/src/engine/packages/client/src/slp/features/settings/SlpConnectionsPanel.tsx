@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { BackstagePageHeader } from "../../modules/settings/SlpSettingsKit";
 import { Field, SettingsGroup } from "../../modules/settings/SlpSettingsControls";
+import { Select } from "../../../components/ui/Select";
 import { errorMessage } from "../../modules/settings/slp-backstage-format";
 import type { SlpBackstagePageProps } from "../backstage/slp-backstage-contract";
 
@@ -26,6 +27,7 @@ export function SlpConnectionsPanel({
   const imageConnections = connections.filter((connection) => connection.provider === "image_generation");
   const label = (connection: Connection) => connection.name ?? connection.model ?? connection.id;
   const picker = ({
+    label: fieldLabel,
     value,
     available,
     fallback,
@@ -33,6 +35,7 @@ export function SlpConnectionsPanel({
     disabled = false,
     onChange,
   }: {
+    label: string;
     value: string | null | undefined;
     available: Connection[];
     fallback: string;
@@ -48,24 +51,19 @@ export function SlpConnectionsPanel({
         : null;
     return (
       <>
-        <select
+        <Select
+          label={fieldLabel}
+          // A saved connection that no longer exists has no option: the field shows it as the placeholder.
           value={value ?? ""}
+          placeholder={missing ? t("ui.slurp.settings.connections.unavailableOption", { id: value }) : undefined}
           disabled={disabled || connectionsQuery.isLoading || connectionsQuery.isError}
-          onChange={(event) => onChange(event.target.value || null)}
+          onChange={(next) => onChange(next || null)}
           className="min-h-11 w-full rounded-lg border border-[var(--slurp-outline)] bg-[var(--slurp-canvas)] px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--slurp-focus)] disabled:opacity-50 sm:text-sm"
-        >
-          <option value="">{emptyLabel}</option>
-          {missing && (
-            <option value={value!} disabled>
-              {t("ui.slurp.settings.connections.unavailableOption", { id: value })}
-            </option>
-          )}
-          {available.map((connection) => (
-            <option key={connection.id} value={connection.id}>
-              {label(connection)}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: emptyLabel },
+            ...available.map((connection) => ({ value: connection.id, label: label(connection) })),
+          ]}
+        />
         <span
           className={`mt-1.5 inline-flex items-center gap-1 text-xs font-normal ${note ? (missing ? "text-[var(--slurp-warning)]" : "text-[var(--slurp-muted)]") : "text-[var(--slurp-success)]"}`}
         >
@@ -105,6 +103,7 @@ export function SlpConnectionsPanel({
           detail={t("ui.slurp.settings.connections.textGenerationUse")}
         >
           {picker({
+            label: t("ui.slurp.settings.connections.textGeneration"),
             value: settings.generationConnectionId,
             available: textConnections,
             fallback: t("ui.slurp.settings.connections.defaultText"),
@@ -117,6 +116,7 @@ export function SlpConnectionsPanel({
           detail={t("ui.slurp.settings.connections.aiWritingUse")}
         >
           {picker({
+            label: t("ui.slurp.settings.connections.aiWriting"),
             value: settings.modelBudget.connectionId,
             available: textConnections,
             // The server falls back to the text generation connection, not the Engine default.
@@ -131,6 +131,7 @@ export function SlpConnectionsPanel({
           detail={t("ui.slurp.settings.connections.creatorPagesUse")}
         >
           {picker({
+            label: t("ui.slurp.settings.connections.creatorPages"),
             value: settings.pageConnectionId,
             available: textConnections,
             fallback: t("ui.slurp.settings.connections.aiWritingFallback"),
@@ -143,6 +144,7 @@ export function SlpConnectionsPanel({
           detail={t("ui.slurp.settings.connections.imageContextUse")}
         >
           {picker({
+            label: t("ui.slurp.settings.connections.imageContext"),
             value: settings.imageContextConnectionId,
             available: textConnections,
             fallback: t("ui.slurp.settings.connections.defaultText"),
@@ -157,6 +159,7 @@ export function SlpConnectionsPanel({
           detail={t("ui.slurp.settings.images.globalConnectionDetail")}
         >
           {picker({
+            label: t("ui.slurp.settings.connections.imageGeneration"),
             value: imageSettings?.defaultConnectionId,
             available: imageConnections,
             fallback: t("ui.slurp.settings.connections.defaultImage"),
@@ -174,6 +177,7 @@ export function SlpConnectionsPanel({
           detail={t("ui.slurp.settings.connections.adImagesUse")}
         >
           {picker({
+            label: t("ui.slurp.settings.connections.adImages"),
             value: settings.inlineAdsImageConnectionId,
             available: imageConnections,
             fallback: t("ui.slurp.settings.connections.imageGeneration"),

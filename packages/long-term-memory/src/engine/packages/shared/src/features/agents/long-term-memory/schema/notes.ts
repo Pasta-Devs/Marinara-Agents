@@ -3,7 +3,6 @@ import {
   allowedStoredNoteIdPrefixes,
   hasLocalCharacterSubject,
   isLtmSourceLikeNote,
-  LTM_NOTE_TYPE_TO_VAULT_FOLDER,
   ltmClaimKindSchema,
   ltmEvidenceUnitBucketSchema,
   ltmEvidenceUnitStatusSchema,
@@ -19,15 +18,14 @@ import {
   ltmNoteTypeSchema,
   ltmRelationshipDimensionChangesSchema,
   ltmRelationshipDimensionsSchema,
-  ltmSafeRelativePathSchema,
   ltmScopeSchema,
   ltmSectionKeySchema,
   ltmSourceProvenanceSchema,
   ltmStatusSchema,
+  ltmStoryTimeOriginSchema,
   ltmStoryTimeScanSchema,
   ltmStoryTimeSchema,
   ltmSubjectsSchema,
-  ltmVaultFolderSchema,
   ltmWriteScopeSchema,
 } from "./primitives.js";
 
@@ -179,6 +177,23 @@ export const ltmSourceDerivedMemoriesResponseSchema = z
     memories: z.array(ltmSourceDerivedMemorySchema),
   })
   .strict();
+
+// One memory's place in the story (GET /notes/story-timeline). order is the message and part order of the chat piece
+// the position was read from; the text is free, so it cannot be sorted.
+export const ltmStoryTimelineEntrySchema = z
+  .object({
+    id: ltmNoteIdSchema,
+    text: z.string().min(1).optional(),
+    end: z.string().min(1).optional(),
+    source: z.union([ltmStoryTimeOriginSchema, z.literal("counted"), z.literal("unknown")]),
+    asOf: z.literal(true).optional(),
+    typed: ltmStoryTimeSchema.optional(),
+    chatId: z.string().min(1).max(120).optional(),
+    order: z.tuple([z.number().int(), z.number().int()]).optional(),
+  })
+  .strict();
+
+export const ltmStoryTimelineResponseSchema = z.array(ltmStoryTimelineEntrySchema);
 
 export const ltmEvidenceUnitSchema = z
   .object({
@@ -587,24 +602,6 @@ export const ltmBulkNoteResultSchema = z
     }
   });
 
-export const ltmVaultFileReferenceSchema = z
-  .object({
-    noteId: ltmNoteIdSchema,
-    type: ltmNoteTypeSchema,
-    folder: ltmVaultFolderSchema,
-    relativePath: ltmSafeRelativePathSchema,
-  })
-  .strict()
-  .superRefine((value, ctx) => {
-    if (LTM_NOTE_TYPE_TO_VAULT_FOLDER[value.type] !== value.folder) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["folder"],
-        message: `Folder must match note type ${value.type}.`,
-      });
-    }
-  });
-
 export const ltmEventSchema = z
   .object({
     id: z.string().uuid(),
@@ -719,39 +716,24 @@ export const ltmRenameNoteSectionResponseSchema = z
   })
   .strict();
 
-export const ltmDeleteNoteSectionResponseSchema = z
-  .object({
-    note: ltmNoteSchema,
-    invalidatedDraftCount: z.number().int().min(0),
-    rebuild: ltmSectionRebuildSchema,
-  })
-  .strict();
 export type LtmNoteTransferMode = z.infer<typeof ltmNoteTransferModeSchema>;
 export type LtmNoteTransferConflict = z.infer<typeof ltmNoteTransferConflictSchema>;
 export type LtmNoteTransferPreviewItem = z.infer<typeof ltmNoteTransferPreviewItemSchema>;
 export type LtmNoteTransferPreviewRequest = z.infer<typeof ltmNoteTransferPreviewRequestSchema>;
 export type LtmNoteTransferPreviewResponse = z.infer<typeof ltmNoteTransferPreviewResponseSchema>;
 export type LtmNoteTransferApplyRequest = z.infer<typeof ltmNoteTransferApplyRequestSchema>;
-export type LtmSourceDerivedMemory = z.infer<typeof ltmSourceDerivedMemorySchema>;
+export type LtmStoryTimelineEntry = z.infer<typeof ltmStoryTimelineEntrySchema>;
 export type LtmSourceDerivedMemoriesResponse = z.infer<typeof ltmSourceDerivedMemoriesResponseSchema>;
 export type LtmSectionContribution = z.infer<typeof ltmSectionContributionSchema>;
 export type LtmSection = z.infer<typeof ltmSectionSchema>;
 export type LtmConflict = z.infer<typeof ltmConflictSchema>;
 export type LtmNote = z.infer<typeof ltmNoteSchema>;
-export type LtmBulkNoteArchiveAction = z.infer<typeof ltmBulkNoteArchiveActionSchema>;
-export type LtmBulkNoteRequest = z.infer<typeof ltmBulkNoteRequestSchema>;
-export type LtmBulkNoteResultStatus = z.infer<typeof ltmBulkNoteResultStatusSchema>;
 export type LtmBulkNoteResult = z.infer<typeof ltmBulkNoteResultSchema>;
 export type LtmEvent = z.infer<typeof ltmEventSchema>;
 export type LtmNoteForkPreviewRequest = z.infer<typeof ltmNoteForkPreviewRequestSchema>;
-export type LtmNoteForkCandidate = z.infer<typeof ltmNoteForkCandidateSchema>;
 export type LtmNoteForkPreviewResponse = z.infer<typeof ltmNoteForkPreviewResponseSchema>;
 export type LtmNoteForkApplyRequest = z.infer<typeof ltmNoteForkApplyRequestSchema>;
 export type LtmNoteForkApplyResponse = z.infer<typeof ltmNoteForkApplyResponseSchema>;
-export type LtmTransferRebuildSummary = z.infer<typeof ltmTransferRebuildSummarySchema>;
 export type LtmNoteTransferApplyResponse = z.infer<typeof ltmNoteTransferApplyResponseSchema>;
-export type LtmRenameNoteSectionRequest = z.infer<typeof ltmRenameNoteSectionRequestSchema>;
 export type LtmRenameNoteSectionPreviewResponse = z.infer<typeof ltmRenameNoteSectionPreviewResponseSchema>;
-export type LtmRenameNoteSectionResponse = z.infer<typeof ltmRenameNoteSectionResponseSchema>;
-export type LtmDeleteNoteSectionResponse = z.infer<typeof ltmDeleteNoteSectionResponseSchema>;
 export type LtmEvidenceUnit = z.infer<typeof ltmEvidenceUnitSchema>;

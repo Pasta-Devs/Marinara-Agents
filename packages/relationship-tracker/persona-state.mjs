@@ -3,7 +3,6 @@ import {
   MAX_RELATIONSHIP_DESCRIPTION_LENGTH,
   MAX_RELATIONSHIP_LABEL_LENGTH,
   RelationshipStateError,
-  characterCardName,
 } from "./state.mjs";
 
 export const PERSONA_STATE_SCHEMA_VERSION = 1;
@@ -156,14 +155,6 @@ export function createPersonaStateRepository(runtime) {
     };
   }
 
-  async function ensureState(chatId) {
-    return persistence.withChatLock(chatId, async () => {
-      const current = await readDocument(chatId);
-      if (current) return current.state;
-      return writeState({ schemaVersion: 1, chatId, showPersona: true, perceptions: [] });
-    });
-  }
-
   async function updateVisibility(chatId, showPersona) {
     if (typeof showPersona !== "boolean") fail("showPersona must be boolean.");
     return persistence.withChatLock(chatId, async () => {
@@ -238,7 +229,5 @@ export function createPersonaStateRepository(runtime) {
     });
   }
 
-  return Object.freeze({ getSnapshot, ensureState, updateVisibility, updateManualPerception, resumeAutomaticPerception, applyAutomaticPerceptions });
+  return Object.freeze({ getSnapshot, updateVisibility, updateManualPerception, resumeAutomaticPerception, applyAutomaticPerceptions });
 }
-
-export { personaName, characterCardName };

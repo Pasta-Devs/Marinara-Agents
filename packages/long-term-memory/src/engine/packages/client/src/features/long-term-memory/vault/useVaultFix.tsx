@@ -6,7 +6,7 @@ import type {
   LtmIntegrityResponse,
   LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
+import { errorMessage, invalidateLtmQueries, queryKeys, request, statusQueryOptions } from "../api";
 import { labelKeys, localizedLabel, memoryLabel } from "../display-labels";
 import { Button, StatusSurface, confirm, lockedActionProps } from "../shared-controls";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
@@ -73,7 +73,10 @@ export function useVaultFix({
   const queryClient = useQueryClient();
   const integrity = useQuery({
     queryKey: queryKeys.integrity,
-    queryFn: () => request<LtmIntegrityResponse>("/integrity"),
+    queryFn: async () => {
+      const sentAt = Date.now();
+      return { ...(await request<LtmIntegrityResponse>("/integrity")), sentAt };
+    },
     // The scan reads every note under the vault lock; the invalidations after a save or repair keep the bar fresh.
     staleTime: 30_000,
     refetchOnWindowFocus: false,
@@ -89,6 +92,22 @@ export function useVaultFix({
 
   const data = integrity.isError ? undefined : integrity.data;
   const problems = data && !data.ok ? data : null;
+  // A check that ran ahead of the background reindex is out of date as soon as /status reports the index settled.
+  const status = useQuery(statusQueryOptions);
+  const indexes = status.data?.indexes;
+  const recheck =
+    problems?.issues.some((issue) => issue.code === "indexes_dirty" || issue.code === "index_rebuild_in_progress") &&
+    indexes !== undefined &&
+    !indexes.dirty &&
+    indexes.rebuildState !== "building" &&
+    // Only a status that answered after the check was sent says anything about it, however slow the check was.
+    // The repeat is sent after that status, which keeps a disagreement from looping.
+    status.dataUpdatedAt > problems.sentAt &&
+    !integrity.isFetching;
+  const { refetch } = integrity;
+  useEffect(() => {
+    if (recheck) void refetch();
+  }, [recheck, refetch]);
   const memoryCount = problems ? memoriesNeedingFix(problems.issues) : 0;
 
   const run = async () => {

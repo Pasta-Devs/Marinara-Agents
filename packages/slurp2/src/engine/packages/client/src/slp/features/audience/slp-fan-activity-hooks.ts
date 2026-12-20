@@ -76,6 +76,4 @@ export function useCreatorFanActivityStatus(enabled = true) {
   });
 }
 
-// ──────────────────────────────────────────────
 // Direct messages
-// ──────────────────────────────────────────────

@@ -15,8 +15,6 @@ import {
   LTM_RECALL_SCORE_THRESHOLD_CEILING,
   ltmChatMemoriesModeOf,
   ltmRecallBudgetMemories,
-  type LtmChatMemoriesMode,
-  type LtmChatReadFrom,
 } from "../../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
 import {
   errorMessage,
@@ -49,8 +47,10 @@ import {
   inputClass,
   lockedActionProps,
 } from "../shared-controls";
-import { nextTabIndex } from "../tab-keys";
 import type { LongTermMemoryDestinationProps } from "../types";
+import { Select, type SelectOption } from "../../../components/ui/Select";
+import { Switch } from "../../../components/ui/Switch";
+import { Tabs } from "../../../components/ui/Tabs";
 import { ExtractionPromptTemplates } from "./ExtractionPromptTemplates";
 import { TroubleshootingPanel } from "./TroubleshootingPanel";
 import { WhatModelButton } from "./WhatModelDialog";
@@ -255,6 +255,12 @@ export default function MemorySettings({
   onOpenForConnectionHandled,
 }: LongTermMemoryDestinationProps) {
   const { t: localizeUi, locale } = useLtmTranslation();
+  const levelOptions: SelectOption<ExtractionForm["reasoningEffort"]>[] = [
+    { value: "none", label: localizeUi("ui.longTermMemory.memorysettings.off") },
+    { value: "low", label: localizeUi("ui.longTermMemory.memorysettings.low") },
+    { value: "medium", label: localizeUi("ui.longTermMemory.memorysettings.medium") },
+    { value: "high", label: localizeUi("ui.longTermMemory.memorysettings.high") },
+  ];
   const memorySettingsTitleId = useId();
   const recallStyleLabelId = useId();
   const recallStyleDescriptionId = useId();
@@ -264,6 +270,7 @@ export default function MemorySettings({
   const reasoningEffortLabelId = useId();
   const verbosityLabelId = useId();
   const extractionConnectionLabelId = useId();
+  const extractionConnectionId = useId();
   const chatMemoriesLabelId = useId();
   const readFromLabelId = useId();
   const queryClient = useQueryClient();
@@ -290,7 +297,7 @@ export default function MemorySettings({
   });
   const installedPackages = useQuery({
     queryKey: queryKeys.installedPackages,
-    queryFn: () => requestHost<InstalledPackage[]>("/api/capability-packages/installed"),
+    queryFn: () => requestHost<InstalledPackage[]>("/capability-packages/installed"),
   });
   const agentName = (id: string) => {
     const manifest = installedPackages.data?.find((item) => item.id === id)?.manifest;
@@ -325,7 +332,6 @@ export default function MemorySettings({
   const [saveFinished, setSaveFinished] = useState(false);
   // Chat Settings can open this tab with the connection field focused (once).
   const [activeTab, setActiveTab] = useState<SettingsTab>(openForConnection ? "extraction" : "recall");
-  const connectionSelectRef = useRef<HTMLSelectElement>(null);
   const [troubleshootingOpen, setTroubleshootingOpen] = useState(false);
   const [maintenanceBusy, setMaintenanceBusy] = useState(false);
   const [addAgentOpen, setAddAgentOpen] = useState(false);
@@ -334,7 +340,9 @@ export default function MemorySettings({
   const [focusAgent, setFocusAgent] = useState<string | null>(null);
   useEffect(() => {
     if (!focusAgent) return;
-    document.querySelector<HTMLInputElement>(`[data-ltm-sharing-agent="${CSS.escape(focusAgent)}"] input`)?.focus();
+    document
+      .querySelector<HTMLElement>(`[data-ltm-sharing-agent="${CSS.escape(focusAgent)}"] [data-ltm-switch]`)
+      ?.focus();
     setFocusAgent(null);
   }, [focusAgent]);
   // Starting a troubleshooting action clears the "Saved" state, as every action did before.
@@ -451,7 +459,7 @@ export default function MemorySettings({
     try {
       const outcome = await askSlurpMemories({
         setting,
-        read: () => requestHost<Partial<Record<SlurpMemorySetting, boolean>>>("/api/slurp2/settings"),
+        read: () => requestHost<Partial<Record<SlurpMemorySetting, boolean>>>("/slurp2/settings"),
         confirm: () =>
           confirm(
             props,
@@ -546,7 +554,7 @@ export default function MemorySettings({
         if (!(setting === "flavourFromAgents" ? slurpAfter?.read : slurpAfter?.add)) continue;
         slurpAccepted.current.delete(setting);
         try {
-          await requestHost("/api/slurp2/settings", "PATCH", { [setting]: true });
+          await requestHost("/slurp2/settings", "PATCH", { [setting]: true });
         } catch {
           // The fixed text keeps saying that Long-Term Memory itself saved.
           toast.error(slurpCopy(setting).failed);
@@ -679,9 +687,9 @@ export default function MemorySettings({
   const formReady = Boolean(globalForm && extractionFormState);
   useEffect(() => {
     if (!openForConnection || !formReady) return;
-    connectionSelectRef.current?.focus({ preventScroll: true });
+    document.getElementById(extractionConnectionId)?.focus({ preventScroll: true });
     onOpenForConnectionHandled?.();
-  }, [formReady, onOpenForConnectionHandled, openForConnection]);
+  }, [extractionConnectionId, formReady, onOpenForConnectionHandled, openForConnection]);
   if (global.isError || extraction.isError)
     return loadScreen(
       <StatusSurface tone="danger">
@@ -715,7 +723,7 @@ export default function MemorySettings({
   );
   const sharingRows = Object.entries(globalForm.longTermMemoryPackageAccess);
   // ponytail: only the Agents this version knows can be added until the Engine lists every installed Agent that
-  // reads memories (scratch/issues/engine-ltm-installed-agents.md); without the installed list, offer all of them.
+  // reads memories; without the installed list, offer all of them.
   const addableAgents = LTM_PACKAGE_AGENTS.filter(
     (id) =>
       !(id in globalForm.longTermMemoryPackageAccess) &&
@@ -733,14 +741,6 @@ export default function MemorySettings({
       }}
     >
       <style>{`
-        /* The Engine's unlayered .mari-editor-tab sets min-height: 2.25rem, which beats min-h-11. */
-        [data-ltm-surface="memory-settings"] [role="tablist"] > .mari-editor-tab {
-          min-height: 2.75rem;
-        }
-        /* The Engine's muted tab text is 4.46:1 in the light theme; inactive tabs read from the editor text. */
-        [data-ltm-surface="memory-settings"] [role="tablist"] > .mari-editor-tab[data-active="false"]:not(:hover) {
-          color: color-mix(in srgb, var(--marinara-editor-text) 78%, transparent);
-        }
         /* Keep a control focused by keyboard clear of the sticky Save bar. */
         .mari-editor-content:has([data-ltm-surface="memory-settings"]) {
           scroll-padding-top: 4rem;
@@ -758,7 +758,7 @@ export default function MemorySettings({
           font-size: 0.875rem;
         }
         /* A dropdown reads from its first word: past this width the arrow drifts far from the text. */
-        [data-ltm-surface="memory-settings"] select {
+        [data-ltm-surface="memory-settings"] :is(select, button[role="combobox"]) {
           max-width: 24rem;
         }
         @container ltm-memory-settings (min-width: 36rem) {
@@ -768,9 +768,6 @@ export default function MemorySettings({
           }
           [data-ltm-active-template-grid] {
             grid-template-columns: repeat(3, minmax(0, 1fr));
-          }
-          [data-ltm-settings-tab-rail] {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
         }
       `}</style>
@@ -821,48 +818,27 @@ export default function MemorySettings({
           ) : null}
         </div>
       </div>
-      <div
-        role="tablist"
-        aria-label={localizeUi("ui.longTermMemory.memorysettings.memorySettingsSections")}
-        data-ltm-settings-tab-rail
-        className="mari-editor-tab-rail grid grid-cols-2 gap-1 rounded-lg border p-1"
-        style={{ display: "grid" }}
-      >
-        {settingsTabs.map((tab, index) => (
-          <button
-            key={tab.id}
-            id={`settings-tab-${tab.id}`}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            aria-controls={`settings-panel-${tab.id}`}
-            tabIndex={activeTab === tab.id ? 0 : -1}
-            onClick={() => setActiveTab(tab.id)}
-            onKeyDown={(event) => {
-              const next = nextTabIndex(event.key, index, settingsTabs.length);
-              if (next === null) return;
-              event.preventDefault();
-              setActiveTab(settingsTabs[next].id);
-              document.getElementById(`settings-tab-${settingsTabs[next].id}`)?.focus();
-            }}
-            data-active={activeTab === tab.id}
-            data-ltm-tab-focus
-            className="mari-editor-tab min-h-11 rounded-md px-2 text-xs font-semibold transition-colors"
-          >
-            {localizeUi(tab.labelKey)}
-            {dirtyTabs[tab.id] ? (
-              <>
-                <span
-                  aria-hidden="true"
-                  data-ltm-tab-dirty
-                  className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--marinara-editor-accent)] align-middle"
-                />
-                <span className="sr-only"> {localizeUi("ui.longTermMemory.memorysettings.tabUnsavedChanges")}</span>
-              </>
-            ) : null}
-          </button>
-        ))}
-      </div>
+      <Tabs<SettingsTab>
+        label={localizeUi("ui.longTermMemory.memorysettings.memorySettingsSections")}
+        idPrefix="settings"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabClassName="!min-h-11"
+        items={settingsTabs.map((tab) => ({
+          id: tab.id,
+          label: localizeUi(tab.labelKey),
+          badge: dirtyTabs[tab.id] ? (
+            <>
+              <span
+                aria-hidden="true"
+                data-ltm-tab-dirty
+                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--marinara-editor-accent)]"
+              />
+              <span className="sr-only"> {localizeUi("ui.longTermMemory.memorysettings.tabUnsavedChanges")}</span>
+            </>
+          ) : undefined,
+        }))}
+      />
       <p data-ltm-settings-reassurance className="text-xs text-[var(--muted-foreground)]">
         {localizeUi("ui.longTermMemory.memorysettings.settingsReassurance")}{" "}
         <button
@@ -872,6 +848,8 @@ export default function MemorySettings({
           {...busyActionProps}
           onClick={() => void resetSettings()}
           className="inline-flex min-h-11 items-center underline"
+          // The 44px target reaches above and below the line instead of making the line 44px tall.
+          style={{ marginBlock: "-0.875rem" }}
         >
           {localizeUi("ui.longTermMemory.memorysettings.resetToDefaults")}
         </button>
@@ -909,25 +887,22 @@ export default function MemorySettings({
             }
           />
           <Field labelId={recallStyleLabelId} label={localizeUi("ui.longTermMemory.chatsettings.recallStyle")}>
-            <select
-              aria-labelledby={recallStyleLabelId}
+            <Select
+              label={localizeUi("ui.longTermMemory.chatsettings.recallStyle")}
               aria-describedby={
                 globalForm.longTermMemoryRecallStyle === "custom" ? undefined : recallStyleDescriptionId
               }
               className={inputClass}
               value={globalForm.longTermMemoryRecallStyle}
-              onChange={(event) =>
-                setGlobalForm(
-                  applyRecallStyle(globalForm, event.target.value as GlobalForm["longTermMemoryRecallStyle"]),
-                )
-              }
-            >
-              <option value="balanced">{localizeUi("ui.longTermMemory.chatsettings.balanced")}</option>
-              <option value="exact">{localizeUi("ui.longTermMemory.chatsettings.exact")}</option>
-              <option value="broad">{localizeUi("ui.longTermMemory.chatsettings.broad")}</option>
-              <option value="story">{localizeUi("ui.longTermMemory.chatsettings.story")}</option>
-              <option value="custom">{localizeUi("ui.longTermMemory.chatsettings.custom")}</option>
-            </select>
+              onChange={(style) => setGlobalForm(applyRecallStyle(globalForm, style))}
+              options={[
+                { value: "balanced", label: localizeUi("ui.longTermMemory.chatsettings.balanced") },
+                { value: "exact", label: localizeUi("ui.longTermMemory.chatsettings.exact") },
+                { value: "broad", label: localizeUi("ui.longTermMemory.chatsettings.broad") },
+                { value: "story", label: localizeUi("ui.longTermMemory.chatsettings.story") },
+                { value: "custom", label: localizeUi("ui.longTermMemory.chatsettings.custom") },
+              ]}
+            />
             {globalForm.longTermMemoryRecallStyle === "custom" ? null : (
               <p
                 id={recallStyleDescriptionId}
@@ -1105,17 +1080,15 @@ export default function MemorySettings({
                       </th>
                       <td className="py-1 pr-3 text-center">
                         <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                          <input
-                            type="checkbox"
-                            role="switch"
+                          <Switch
                             data-ltm-switch
                             aria-label={localizeUi("ui.longTermMemory.memorysettings.sharingCanReadAgent", { name })}
                             checked={access.read}
-                            onChange={(event) => {
-                              setAccess({ read: event.target.checked });
+                            onCheckedChange={(read) => {
+                              setAccess({ read });
                               if (id !== "slurp2") return;
                               forgetSlurp("flavourFromAgents");
-                              if (event.target.checked) void askSlurp("flavourFromAgents");
+                              if (read) void askSlurp("flavourFromAgents");
                             }}
                           />
                         </label>
@@ -1123,18 +1096,16 @@ export default function MemorySettings({
                       <td className="py-1 pr-3 text-center">
                         {ltmPackageCanAdd(id) ? (
                           <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                            <input
-                              type="checkbox"
-                              role="switch"
+                            <Switch
                               data-ltm-switch
                               aria-label={localizeUi("ui.longTermMemory.memorysettings.sharingCanAddAgent", { name })}
                               checked={access.add}
                               aria-describedby={`${recallGroupId}-sharing-hint`}
-                              onChange={(event) => {
-                                setAccess({ add: event.target.checked });
+                              onCheckedChange={(add) => {
+                                setAccess({ add });
                                 if (id !== "slurp2") return;
                                 forgetSlurp("shareWithMemory");
-                                if (event.target.checked) void askSlurp("shareWithMemory");
+                                if (add) void askSlurp("shareWithMemory");
                               }}
                             />
                           </label>
@@ -1164,7 +1135,7 @@ export default function MemorySettings({
               {localizeUi("ui.longTermMemory.memorysettings.sharingEmpty")}
             </p>
           )}
-          {/* ponytail: a plain disclosure list until bundle 7 item 3's shared picker replaces it. */}
+          {/* ponytail: a plain disclosure list until a shared picker replaces it. */}
           <div className="space-y-1">
             <Button ref={addAgentRef} aria-expanded={addAgentOpen} onClick={() => setAddAgentOpen((open) => !open)}>
               <Plus aria-hidden="true" size="0.875rem" />
@@ -1318,25 +1289,17 @@ export default function MemorySettings({
             labelId={chatMemoriesLabelId}
             label={localizeUi("ui.longTermMemory.memorysettings.memoriesFromChats")}
           >
-            <select
-              aria-labelledby={chatMemoriesLabelId}
+            <Select
+              label={localizeUi("ui.longTermMemory.memorysettings.memoriesFromChats")}
               aria-describedby={`${chatMemoriesLabelId}-hint`}
-              data-ltm-chat-memories="global"
               className={inputClass}
               value={ltmChatMemoriesModeOf(extractionFormState)}
-              onChange={(event) =>
-                setExtractionFormState({
-                  ...extractionFormState,
-                  ...chatMemoriesFlags(event.target.value as LtmChatMemoriesMode),
-                })
-              }
-            >
-              {chatMemoriesModes.map((mode) => (
-                <option key={mode} value={mode}>
-                  {localizeUi(chatMemoriesLabelKey(mode))}
-                </option>
-              ))}
-            </select>
+              onChange={(mode) => setExtractionFormState({ ...extractionFormState, ...chatMemoriesFlags(mode) })}
+              options={chatMemoriesModes.map((mode) => ({
+                value: mode,
+                label: localizeUi(chatMemoriesLabelKey(mode)),
+              }))}
+            />
             <p
               id={`${chatMemoriesLabelId}-hint`}
               data-ltm-field-hint
@@ -1355,25 +1318,19 @@ export default function MemorySettings({
               labelId={readFromLabelId}
               label={localizeUi("ui.longTermMemory.chatsettings.readFrom")}
             >
-              <select
-                aria-labelledby={readFromLabelId}
+              <Select
+                label={localizeUi("ui.longTermMemory.chatsettings.readFrom")}
                 aria-describedby={`${readFromLabelId}-hint`}
-                data-ltm-chat-read-from="global"
                 className={inputClass}
                 value={extractionFormState.autoImportReadFrom}
-                onChange={(event) =>
-                  setExtractionFormState({
-                    ...extractionFormState,
-                    autoImportReadFrom: event.target.value as LtmChatReadFrom,
-                  })
+                onChange={(readFrom) =>
+                  setExtractionFormState({ ...extractionFormState, autoImportReadFrom: readFrom })
                 }
-              >
-                {chatReadFromOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {localizeUi(chatReadFromLabelKey(option))}
-                  </option>
-                ))}
-              </select>
+                options={chatReadFromOptions.map((option) => ({
+                  value: option,
+                  label: localizeUi(chatReadFromLabelKey(option)),
+                }))}
+              />
               <p
                 id={`${readFromLabelId}-hint`}
                 data-ltm-field-hint
@@ -1434,38 +1391,39 @@ export default function MemorySettings({
               labelId={extractionConnectionLabelId}
               label={localizeUi("ui.longTermMemory.memorysettings.extractionConnection")}
             >
-              <select
-                ref={connectionSelectRef}
-                aria-labelledby={extractionConnectionLabelId}
+              <Select
+                id={extractionConnectionId}
+                label={localizeUi("ui.longTermMemory.memorysettings.extractionConnection")}
                 className={inputClass}
                 value={extractionFormState.connectionId ?? ""}
-                onChange={(event) =>
-                  setExtractionFormState({
-                    ...extractionFormState,
-                    connectionId: event.target.value || null,
-                  })
+                onChange={(connectionId) =>
+                  setExtractionFormState({ ...extractionFormState, connectionId: connectionId || null })
                 }
-              >
-                <option value="">
-                  {defaultAgentConnection
-                    ? localizeUi("ui.longTermMemory.memorysettings.automaticNamed", {
-                        connection: connectionLabel(defaultAgentConnection),
-                      })
-                    : localizeUi("ui.longTermMemory.sourcesworkspace.automatic")}
-                </option>
-                {connections.data &&
-                extractionFormState.connectionId &&
-                !availableConnections.some((connection) => connection.id === extractionFormState.connectionId) ? (
-                  <option value={extractionFormState.connectionId}>
-                    {localizeUi("ui.longTermMemory.memorysettings.unavailableSavedConnection")}
-                  </option>
-                ) : null}
-                {availableConnections.map((connection) => (
-                  <option key={connection.id} value={connection.id}>
-                    {connectionLabel(connection)}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  {
+                    value: "",
+                    label: defaultAgentConnection
+                      ? localizeUi("ui.longTermMemory.memorysettings.automaticNamed", {
+                          connection: connectionLabel(defaultAgentConnection),
+                        })
+                      : localizeUi("ui.longTermMemory.sourcesworkspace.automatic"),
+                  },
+                  ...(connections.data &&
+                  extractionFormState.connectionId &&
+                  !availableConnections.some((connection) => connection.id === extractionFormState.connectionId)
+                    ? [
+                        {
+                          value: extractionFormState.connectionId,
+                          label: localizeUi("ui.longTermMemory.memorysettings.unavailableSavedConnection"),
+                        },
+                      ]
+                    : []),
+                  ...availableConnections.map((connection) => ({
+                    value: connection.id,
+                    label: connectionLabel(connection),
+                  })),
+                ]}
+              />
               <div className="flex flex-wrap items-center gap-2">
                 <WhatModelButton />
               </div>
@@ -1476,7 +1434,7 @@ export default function MemorySettings({
                   <span className="min-w-0 flex-1">
                     {localizeUi("ui.longTermMemory.memorysettings.autoImportNeedsConnection")}
                   </span>
-                  <Button onClick={() => connectionSelectRef.current?.focus()}>
+                  <Button onClick={() => document.getElementById(extractionConnectionId)?.focus()}>
                     {localizeUi("ui.longTermMemory.memorysettings.autoImportChooseConnection")}
                   </Button>
                 </StatusSurface>
@@ -1533,41 +1491,23 @@ export default function MemorySettings({
               label={localizeUi("ui.longTermMemory.memorysettings.reasoningEffort")}
               hint={localizeUi("ui.longTermMemory.memorysettings.reasoningEffortHint")}
             >
-              <select
-                aria-labelledby={reasoningEffortLabelId}
+              <Select
+                label={localizeUi("ui.longTermMemory.memorysettings.reasoningEffort")}
                 aria-describedby={`${reasoningEffortLabelId}-hint`}
                 className={inputClass}
                 value={extractionFormState.reasoningEffort}
-                onChange={(event) =>
-                  setExtractionFormState({
-                    ...extractionFormState,
-                    reasoningEffort: event.target.value as ExtractionForm["reasoningEffort"],
-                  })
-                }
-              >
-                <option value="none">{localizeUi("ui.longTermMemory.memorysettings.off")}</option>
-                <option value="low">{localizeUi("ui.longTermMemory.memorysettings.low")}</option>
-                <option value="medium">{localizeUi("ui.longTermMemory.memorysettings.medium")}</option>
-                <option value="high">{localizeUi("ui.longTermMemory.memorysettings.high")}</option>
-              </select>
+                onChange={(reasoningEffort) => setExtractionFormState({ ...extractionFormState, reasoningEffort })}
+                options={levelOptions}
+              />
             </Field>
             <Field labelId={verbosityLabelId} label={localizeUi("ui.longTermMemory.memorysettings.verbosity")}>
-              <select
-                aria-labelledby={verbosityLabelId}
+              <Select
+                label={localizeUi("ui.longTermMemory.memorysettings.verbosity")}
                 className={inputClass}
                 value={extractionFormState.verbosity}
-                onChange={(event) =>
-                  setExtractionFormState({
-                    ...extractionFormState,
-                    verbosity: event.target.value as ExtractionForm["verbosity"],
-                  })
-                }
-              >
-                <option value="none">{localizeUi("ui.longTermMemory.memorysettings.off")}</option>
-                <option value="low">{localizeUi("ui.longTermMemory.memorysettings.low")}</option>
-                <option value="medium">{localizeUi("ui.longTermMemory.memorysettings.medium")}</option>
-                <option value="high">{localizeUi("ui.longTermMemory.memorysettings.high")}</option>
-              </select>
+                onChange={(verbosity) => setExtractionFormState({ ...extractionFormState, verbosity })}
+                options={levelOptions}
+              />
             </Field>
             <NumberField
               liveCommit

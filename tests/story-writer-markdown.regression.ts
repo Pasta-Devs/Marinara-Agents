@@ -8,7 +8,6 @@ import {
   anchorIndex,
   anchorText,
   htmlToMarkdown,
-  markdownBlockTexts,
   markdownBlocks,
   markdownToHtml,
   markdownToPlainText,
@@ -22,6 +21,11 @@ import {
 
 interface FakeNode extends MarkdownNode {
   childNodes: FakeNode[];
+}
+
+/** The plain text of each block of chapter Markdown, as export.ts hands them to anchorIndex. */
+function markdownBlockTexts(markdown: string): string[] {
+  return markdownBlocks(markdown).map((block) => markdownToPlainText(block.source));
 }
 
 function element(name: string, children: Array<FakeNode | string> = []): FakeNode {
@@ -240,6 +244,18 @@ test("a picture finds its paragraph again by its opening words after the text ab
   assert.equal(anchorIndex([], 4, anchor), -1);
   // The same opening twice: the one nearer where it was.
   assert.equal(anchorIndex(["Rain.", "x", "x", "Rain.", "x"], 4, "Rain."), 3);
+});
+
+test("a picture beside a nested quote finds it again by the text the book shows", () => {
+  const text = "Before.\n\n> > Deep *words* & more\n> > on two lines\n\n> # Quoted title\n\nAfter.";
+  const texts = markdownBlocks(text).map((block) => block.text);
+  // What the DOM's textContent of each rendered block reads, with the line break kept.
+  assert.deepEqual(texts, ["Before.", "Deep words & more\non two lines", "Quoted title", "After."]);
+  // The anchor comes from the rendered block (passageAtSelection), so the inner quote's text has no ">" in it.
+  const anchor = anchorText("Deep words & moreon two lines");
+  const moved = markdownBlocks(`New one.\n\nNew two.\n\n${text}`).map((block) => block.text);
+  assert.equal(anchorIndex(moved, 1, anchor), 3);
+  assert.equal(anchorIndex(moved, 2, anchorText("Quoted title")), 4);
 });
 
 test("a picture in the edited text never reaches the Markdown, nor splits the paragraph it was moved into", () => {

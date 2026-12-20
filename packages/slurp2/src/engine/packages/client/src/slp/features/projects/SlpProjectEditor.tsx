@@ -1,7 +1,8 @@
-// Project editor form, split out of components/slurp/SlurpProjectsPanel.tsx in Slice 10.
+// Project editor form.
 
 import { Draft } from "./SlpProjectsBoard";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { Select } from "../../../components/ui/Select";
 import type { SlurpArcType } from "./slp-projects-contract";
 
 export const canSave = (draft: Draft) => Boolean(draft.title.trim()) || draft.typeId !== null;
@@ -32,10 +33,11 @@ export function ProjectEditor({
       {isNew && (
         <label className="flex flex-col gap-1 text-[0.7rem] font-semibold">
           {localizeUi("ui.slurp.projects.kind", { defaultValue: "Type" })}
-          <select
+          <Select
+            label={localizeUi("ui.slurp.projects.kind", { defaultValue: "Type" })}
             value={draft.typeId ?? ""}
-            onChange={(event) => {
-              const type = library.find((entry) => entry.id === event.target.value);
+            onChange={(typeId) => {
+              const type = library.find((entry) => entry.id === typeId);
               setDraft(
                 type
                   ? {
@@ -50,14 +52,11 @@ export function ProjectEditor({
               );
             }}
             className={field}
-          >
-            <option value="">{localizeUi("ui.slurp.projects.customType", { defaultValue: "Custom" })}</option>
-            {library.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: localizeUi("ui.slurp.projects.customType", { defaultValue: "Custom" }) },
+              ...library.map((type) => ({ value: type.id, label: type.name })),
+            ]}
+          />
         </label>
       )}
       <input

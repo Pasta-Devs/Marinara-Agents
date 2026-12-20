@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: each love interest's own Claw Machine plush, the animal that fits them, drawn as SVG (#1954)
-// ──────────────────────────────────────────────
 // A love interest's plush is the animal that fits them best, in their colours (a cyan raven with red eyes, a black cat
 // with violet eyes), drawn once as a small SVG by the Planning connection and kept on their unit (`plushArt`).
 //
@@ -65,7 +63,7 @@ export async function ensurePlushArt(
   const { background } = deps;
   if (!background || !lis.length) return [];
   const run = await readRun(deps.store, runId);
-  // The standalone art calls run on the Messages connection (the maintainer's, 2026-11-10), not Planning.
+  // The standalone art calls run on the Messages connection, not Planning.
   const connectionId = resolveConnectionId(run?.world ?? null, "chat");
   if (!run || !connectionId) return [];
   const waiting: LiId[] = [];

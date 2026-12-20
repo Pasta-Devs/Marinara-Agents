@@ -1,0 +1,1929 @@
+{
+  "schemaVersion": 1,
+  "catalog": "backgrounds",
+  "entries": [
+    {
+      "filters": { "skills": ["Religion"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "acolyte_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/acolyte_restricted"], "id": "acolyte_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["student-of-the-canon"] }] },
+        "sets": { "background": "Acolyte" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["religion"],
+              "id": "acolyte_religion",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "acolyte",
+      "label": "Acolyte",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Scribing" } }],
+      "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Religion. Lore: Scribing. Skill feat: Student of the Canon."
+    },
+    {
+      "filters": { "skills": ["Acrobatics"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "dex"], "id": "acrobat_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/acrobat_restricted"], "id": "acrobat_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["steady-balance"] }] },
+        "sets": { "background": "Acrobat" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["acrobatics"],
+              "id": "acrobat_acrobatics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "acrobat",
+      "label": "Acrobat",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Circus" } }],
+      "summary": "Boosts: Strength or Dexterity, and one free. Trained in Acrobatics. Lore: Circus. Skill feat: Steady Balance."
+    },
+    {
+      "filters": { "skills": ["Nature"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["wis", "cha"], "id": "animal_whisperer_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/animal_whisperer_restricted"],
+              "id": "animal_whisperer_free"
+            }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["train-animal"] }] },
+        "sets": { "background": "Animal Whisperer" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "animal_whisperer_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "animal-whisperer",
+      "label": "Animal Whisperer",
+      "rows": [
+        { "list": "lore", "values": { "rank": "trained", "subject": "A terrain where your favorite animals live" } }
+      ],
+      "summary": "Boosts: Wisdom or Charisma, and one free. Trained in Nature. Lore: A terrain where your favorite animals live. Skill feat: Train Animal."
+    },
+    {
+      "filters": { "skills": ["Crafting"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "int"], "id": "artisan_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/artisan_restricted"], "id": "artisan_free" }
+          ]
+        },
+        "sets": { "background": "Artisan" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["crafting"],
+              "id": "artisan_crafting",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "artisan",
+      "label": "Artisan",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Guild" } }],
+      "summary": "Boosts: Strength or Intelligence, and one free. Trained in Crafting. Lore: Guild. Skill feat: Specialty Crafting in a craft you pick."
+    },
+    {
+      "filters": { "skills": ["Crafting"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "artist_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/artist_restricted"], "id": "artist_free" }
+          ]
+        },
+        "sets": { "background": "Artist" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["crafting"],
+              "id": "artist_crafting",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "artist",
+      "label": "Artist",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Art" } }],
+      "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Crafting. Lore: Art. Skill feat: Specialty Crafting in a craft you pick."
+    },
+    {
+      "filters": { "skills": ["Intimidation"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "bandit_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/bandit_restricted"], "id": "bandit_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["group-coercion"] }] },
+        "sets": { "background": "Bandit" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "bandit_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "bandit",
+      "label": "Bandit",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "The terrain you robbed travelers in" } }],
+      "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Intimidation. Lore: The terrain you robbed travelers in. Skill feat: Group Coercion."
+    },
+    {
+      "filters": { "skills": ["Diplomacy"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["con", "cha"], "id": "barkeep_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/barkeep_restricted"], "id": "barkeep_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["hobnobber"] }] },
+        "sets": { "background": "Barkeep" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "barkeep_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "barkeep",
+      "label": "Barkeep",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Alcohol" } }],
+      "summary": "Boosts: Constitution or Charisma, and one free. Trained in Diplomacy. Lore: Alcohol. Skill feat: Hobnobber."
+    },
+    {
+      "filters": { "skills": ["Diplomacy"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "barrister_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/barrister_restricted"], "id": "barrister_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["group-impression"] }] },
+        "sets": { "background": "Barrister" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "barrister_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "barrister",
+      "label": "Barrister",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Legal" } }],
+      "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Diplomacy. Lore: Legal. Skill feat: Group Impression."
+    },
+    {
+      "filters": { "skills": ["Survival"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "wis"], "id": "bounty_hunter_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/bounty_hunter_restricted"],
+              "id": "bounty_hunter_free"
+            }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["experienced-tracker"] }] },
+        "sets": { "background": "Bounty Hunter", "feat_experienced_tracker": 1 },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "bounty_hunter_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "bounty-hunter",
+      "label": "Bounty Hunter",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Legal" } }],
+      "summary": "Boosts: Strength or Wisdom, and one free. Trained in Survival. Lore: Legal. Skill feat: Experienced Tracker."
+    },
+    {
+      "filters": { "skills": ["Deception"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "charlatan_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/charlatan_restricted"], "id": "charlatan_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["charming-liar"] }] },
+        "sets": { "background": "Charlatan" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["deception"],
+              "id": "charlatan_deception",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "charlatan",
+      "label": "Charlatan",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } }],
+      "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Deception. Lore: Underworld. Skill feat: Charming Liar."
+    },
+    {
+      "filters": { "skills": ["Survival"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["con", "int"], "id": "cook_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/cook_restricted"], "id": "cook_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["seasoned"] }] },
+        "sets": { "background": "Cook" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "cook_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "cook",
+      "label": "Cook",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Cooking" } }],
+      "summary": "Boosts: Constitution or Intelligence, and one free. Trained in Survival. Lore: Cooking. Skill feat: Seasoned."
+    },
+    {
+      "filters": { "skills": ["Stealth"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["dex", "int"], "id": "criminal_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/criminal_restricted"], "id": "criminal_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["experienced-smuggler"] }] },
+        "sets": { "background": "Criminal" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["stealth"],
+              "id": "criminal_stealth",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "criminal",
+      "label": "Criminal",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } }],
+      "summary": "Boosts: Dexterity or Intelligence, and one free. Trained in Stealth. Lore: Underworld. Skill feat: Experienced Smuggler."
+    },
+    {
+      "filters": { "skills": ["Occultism"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "cultist_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/cultist_restricted"], "id": "cultist_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["schooled-in-secrets"] }] },
+        "sets": { "background": "Cultist" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "cultist_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "cultist",
+      "label": "Cultist",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Your patron or your cult" } }],
+      "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Occultism. Lore: Your patron or your cult. Skill feat: Schooled in Secrets."
+    },
+    {
+      "filters": { "skills": ["Society"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "detective_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/detective_restricted"], "id": "detective_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["streetwise"] }] },
+        "sets": { "background": "Detective" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["society"],
+              "id": "detective_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "detective",
+      "label": "Detective",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } }],
+      "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Society. Lore: Underworld. Skill feat: Streetwise."
+    },
+    {
+      "filters": { "skills": ["Society"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "emissary_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/emissary_restricted"], "id": "emissary_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["multilingual"] }] },
+        "sets": { "background": "Emissary", "feat_multilingual": 1 },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["society"],
+              "id": "emissary_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "emissary",
+      "label": "Emissary",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "A city you have often visited" } }],
+      "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Society. Lore: A city you have often visited. Skill feat: Multilingual."
+    },
+    {
+      "filters": { "skills": ["Performance"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "entertainer_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/entertainer_restricted"],
+              "id": "entertainer_free"
+            }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["fascinating-performance"] }] },
+        "sets": { "background": "Entertainer" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["performance"],
+              "id": "entertainer_performance",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "entertainer",
+      "label": "Entertainer",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Theater" } }],
+      "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Performance. Lore: Theater. Skill feat: Fascinating Performance."
+    },
+    {
+      "filters": { "skills": ["Athletics"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "farmhand_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/farmhand_restricted"], "id": "farmhand_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["assurance-athletics"] }] },
+        "sets": { "background": "Farmhand" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "farmhand_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "farmhand",
+      "label": "Farmhand",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Farming" } }],
+      "summary": "Boosts: Constitution or Wisdom, and one free. Trained in Athletics. Lore: Farming. Skill feat: Assurance (Athletics)."
+    },
+    {
+      "filters": { "skills": ["Medicine"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "field_medic_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/field_medic_restricted"],
+              "id": "field_medic_free"
+            }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["battle-medicine"] }] },
+        "sets": { "background": "Field Medic" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["medicine"],
+              "id": "field_medic_medicine",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "field-medic",
+      "label": "Field Medic",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } }],
+      "summary": "Boosts: Constitution or Wisdom, and one free. Trained in Medicine. Lore: Warfare. Skill feat: Battle Medicine."
+    },
+    {
+      "filters": { "skills": ["Occultism"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "fortune_teller_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/fortune_teller_restricted"],
+              "id": "fortune_teller_free"
+            }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["oddity-identification"] }] },
+        "sets": { "background": "Fortune Teller" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "fortune_teller_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "fortune-teller",
+      "label": "Fortune Teller",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Fortune-Telling" } }],
+      "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Occultism. Lore: Fortune-Telling. Skill feat: Oddity Identification."
+    },
+    {
+      "filters": { "skills": ["Deception"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "gambler_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/gambler_restricted"], "id": "gambler_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["lie-to-me"] }] },
+        "sets": { "background": "Gambler" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["deception"],
+              "id": "gambler_deception",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "gambler",
+      "label": "Gambler",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Games" } }],
+      "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Deception. Lore: Games. Skill feat: Lie to Me."
+    },
+    {
+      "filters": { "skills": ["Performance"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "cha"], "id": "gladiator_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/gladiator_restricted"], "id": "gladiator_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["impressive-performance"] }] },
+        "sets": { "background": "Gladiator" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["performance"],
+              "id": "gladiator_performance",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "gladiator",
+      "label": "Gladiator",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Gladiatorial" } }],
+      "summary": "Boosts: Strength or Charisma, and one free. Trained in Performance. Lore: Gladiatorial. Skill feat: Impressive Performance."
+    },
+    {
+      "filters": { "skills": ["Intimidation"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "cha"], "id": "guard_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/guard_restricted"], "id": "guard_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["quick-coercion"] }] },
+        "sets": { "background": "Guard" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "guard_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "guard",
+      "label": "Guard",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Legal or Warfare (choose one)" } }],
+      "summary": "Boosts: Strength or Charisma, and one free. Trained in Intimidation. Lore: Legal or Warfare (choose one). Skill feat: Quick Coercion."
+    },
+    {
+      "filters": { "skills": ["Nature"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "herbalist_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/herbalist_restricted"], "id": "herbalist_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["natural-medicine"] }] },
+        "sets": { "background": "Herbalist" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "herbalist_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "herbalist",
+      "label": "Herbalist",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Herbalism" } }],
+      "summary": "Boosts: Constitution or Wisdom, and one free. Trained in Nature. Lore: Herbalism. Skill feat: Natural Medicine."
+    },
+    {
+      "filters": { "skills": ["Nature", "Occultism"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["con", "int"], "id": "hermit_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/hermit_restricted"], "id": "hermit_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["dubious-knowledge"] }] },
+        "sets": { "background": "Hermit" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature", "occultism"],
+              "id": "hermit_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "hermit",
+      "label": "Hermit",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "The terrain you lived in alone" } }],
+      "summary": "Boosts: Constitution or Intelligence, and one free. Trained in Nature or Occultism. Lore: The terrain you lived in alone. Skill feat: Dubious Knowledge."
+    },
+    {
+      "filters": { "skills": ["Survival"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["dex", "wis"], "id": "hunter_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/hunter_restricted"], "id": "hunter_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["survey-wildlife"] }] },
+        "sets": { "background": "Hunter" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "hunter_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "hunter",
+      "label": "Hunter",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Tanning" } }],
+      "summary": "Boosts: Dexterity or Wisdom, and one free. Trained in Survival. Lore: Tanning. Skill feat: Survey Wildlife."
+    },
+    {
+      "filters": { "skills": ["Athletics"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "con"], "id": "laborer_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/laborer_restricted"], "id": "laborer_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["hefty-hauler"] }] },
+        "sets": { "background": "Laborer" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "laborer_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "laborer",
+      "label": "Laborer",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Labor" } }],
+      "summary": "Boosts: Strength or Constitution, and one free. Trained in Athletics. Lore: Labor. Skill feat: Hefty Hauler."
+    },
+    {
+      "filters": { "skills": ["Acrobatics", "Athletics"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "dex"], "id": "martial_disciple_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/martial_disciple_restricted"],
+              "id": "martial_disciple_free"
+            }
+          ]
+        },
+        "sets": { "background": "Martial Disciple" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["acrobatics", "athletics"],
+              "id": "martial_disciple_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "martial-disciple",
+      "label": "Martial Disciple",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } }],
+      "summary": "Boosts: Strength or Dexterity, and one free. Trained in Acrobatics or Athletics. Lore: Warfare. Skill feat: Cat Fall or Quick Jump, by the skill you chose."
+    },
+    {
+      "filters": { "skills": ["Diplomacy"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "merchant_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/merchant_restricted"], "id": "merchant_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["bargain-hunter"] }] },
+        "sets": { "background": "Merchant" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "merchant_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "merchant",
+      "label": "Merchant",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Mercantile" } }],
+      "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Diplomacy. Lore: Mercantile. Skill feat: Bargain Hunter."
+    },
+    {
+      "filters": { "skills": ["Survival"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "wis"], "id": "miner_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/miner_restricted"], "id": "miner_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["terrain-expertise-underground"] }] },
+        "sets": { "background": "Miner" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "miner_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "miner",
+      "label": "Miner",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Mining" } }],
+      "summary": "Boosts: Strength or Wisdom, and one free. Trained in Survival. Lore: Mining. Skill feat: Terrain Expertise (Underground)."
+    },
+    {
+      "filters": { "skills": ["Society"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "noble_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/noble_restricted"], "id": "noble_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["courtly-graces"] }] },
+        "sets": { "background": "Noble" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["society"],
+              "id": "noble_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "noble",
+      "label": "Noble",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Genealogy or Heraldry (choose one)" } }],
+      "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Society. Lore: Genealogy or Heraldry (choose one). Skill feat: Courtly Graces."
+    },
+    {
+      "filters": { "skills": ["Survival"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "nomad_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/nomad_restricted"], "id": "nomad_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["assurance-survival"] }] },
+        "sets": { "background": "Nomad" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "nomad_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "nomad",
+      "label": "Nomad",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "A terrain you have traveled" } }],
+      "summary": "Boosts: Constitution or Wisdom, and one free. Trained in Survival. Lore: A terrain you have traveled. Skill feat: Assurance (Survival)."
+    },
+    {
+      "filters": { "skills": ["Stealth"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "con"], "id": "prisoner_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/prisoner_restricted"], "id": "prisoner_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["experienced-smuggler"] }] },
+        "sets": { "background": "Prisoner" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["stealth"],
+              "id": "prisoner_stealth",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "prisoner",
+      "label": "Prisoner",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } }],
+      "summary": "Boosts: Strength or Constitution, and one free. Trained in Stealth. Lore: Underworld. Skill feat: Experienced Smuggler."
+    },
+    {
+      "filters": { "skills": [] },
+      "grants": {
+        "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "raised_by_belief_free" }] },
+        "sets": { "background": "Raised by Belief" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "raised_by_belief_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "raised-by-belief",
+      "label": "Raised by Belief",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Your patron" } }],
+      "summary": "Boosts: one to an attribute your patron favors (agree which with your GM, and pick it yourself: the builder offers any), and one free. Trained in the skill your patron favors. Lore: Your patron. Skill feat: Assurance in your patron's skill."
+    },
+    {
+      "filters": { "skills": ["Athletics"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "dex"], "id": "sailor_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/sailor_restricted"], "id": "sailor_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["underwater-marauder"] }] },
+        "sets": { "background": "Sailor" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "sailor_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "sailor",
+      "label": "Sailor",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Sailing" } }],
+      "summary": "Boosts: Strength or Dexterity, and one free. Trained in Athletics. Lore: Sailing. Skill feat: Underwater Marauder."
+    },
+    {
+      "filters": { "skills": ["Arcana", "Nature", "Occultism", "Religion"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "scholar_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/scholar_restricted"], "id": "scholar_free" }
+          ]
+        },
+        "sets": { "background": "Scholar" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["arcana", "nature", "occultism", "religion"],
+              "id": "scholar_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "scholar",
+      "label": "Scholar",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Academia" } }],
+      "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Arcana, Nature, Occultism or Religion. Lore: Academia. Skill feat: Assurance in the skill you chose."
+    },
+    {
+      "filters": { "skills": ["Survival"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["dex", "wis"], "id": "scout_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/scout_restricted"], "id": "scout_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["forager"] }] },
+        "sets": { "background": "Scout" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "scout_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "scout",
+      "label": "Scout",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "A terrain you scouted" } }],
+      "summary": "Boosts: Dexterity or Wisdom, and one free. Trained in Survival. Lore: A terrain you scouted. Skill feat: Forager."
+    },
+    {
+      "filters": { "skills": ["Thievery"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["dex", "con"], "id": "street_urchin_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/street_urchin_restricted"],
+              "id": "street_urchin_free"
+            }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["pickpocket"] }] },
+        "sets": { "background": "Street Urchin", "feat_pickpocket": 1 },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["thievery"],
+              "id": "street_urchin_thievery",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "street-urchin",
+      "label": "Street Urchin",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "The city you grew up in" } }],
+      "summary": "Boosts: Dexterity or Constitution, and one free. Trained in Thievery. Lore: The city you grew up in. Skill feat: Pickpocket."
+    },
+    {
+      "filters": { "skills": ["Performance", "Society"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "teacher_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/teacher_restricted"], "id": "teacher_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["experienced-professional"] }] },
+        "sets": { "background": "Teacher" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["performance", "society"],
+              "id": "teacher_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "teacher",
+      "label": "Teacher",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Academia" } }],
+      "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Performance or Society. Lore: Academia. Skill feat: Experienced Professional."
+    },
+    {
+      "filters": { "skills": ["Crafting"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["dex", "int"], "id": "tinker_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/tinker_restricted"], "id": "tinker_free" }
+          ]
+        },
+        "sets": { "background": "Tinker" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["crafting"],
+              "id": "tinker_crafting",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "tinker",
+      "label": "Tinker",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Engineering" } }],
+      "summary": "Boosts: Dexterity or Intelligence, and one free. Trained in Crafting. Lore: Engineering. Skill feat: Specialty Crafting in a craft you pick."
+    },
+    {
+      "filters": { "skills": ["Intimidation"] },
+      "grants": {
+        "abilities": {
+          "choose": [
+            { "amount": 1, "count": 1, "from": ["str", "con"], "id": "warrior_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/warrior_restricted"], "id": "warrior_free" }
+          ]
+        },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["intimidating-glare"] }] },
+        "sets": { "background": "Warrior" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "warrior_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "warrior",
+      "label": "Warrior",
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } }],
+      "summary": "Boosts: Strength or Constitution, and one free. Trained in Intimidation. Lore: Warfare. Skill feat: Intimidating Glare."
+    }
+  ]
+}

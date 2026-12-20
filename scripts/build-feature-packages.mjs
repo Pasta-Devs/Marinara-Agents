@@ -6,10 +6,11 @@ import { basename, delimiter, dirname, join, relative, resolve, sep } from "node
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { analyze } from "eslint-scope";
+import { latestEcmaVersion, parse } from "espree";
 import { catalogArtworkUrl } from "./catalog-artwork.mjs";
 import { createDeterministicZip } from "./deterministic-zip.mjs";
 import { readCatalogFamily, writeCatalogFamily } from "./catalog-lanes.mjs";
-import { assertHierarchicalMapsPrivateImportBoundary } from "./hierarchical-maps-boundary.mjs";
 import { assertPackagePrivateImportBoundary } from "./package-engine-boundary.mjs";
 import { withPackageActivationGuidance } from "./catalog-package-guidance.mjs";
 import { writeEnglishPackageLocale } from "./package-locales.mjs";
@@ -89,7 +90,14 @@ const PACKAGE_BUILT_AGAINST = Object.freeze({
 // that leaves recall to this package installs the version that learns from chat messages (Pasta-Devs/Marinara-Agents#1744).
 // Capability API 1.390 lets the Engine draw the agent page header (agentDetail.header: "engine"); 1.820 adds the
 // chat-activity slot, so an Engine without it refuses the manifest instead of dropping the Agent activity card.
-const LONG_TERM_MEMORY_CAPABILITY_API = Object.freeze({ major: 1, minor: 820 });
+// 1.864 is past Engine 2.5.3 (1.837), whose API client sends the CSRF header on writes only; the package's requests go
+// through the Engine's client and use its Switch (1.830) and Tabs (1.832), so an older Engine keeps the version it has
+// (Pasta-Devs/Marinara-Agents#2740, decision 11). 1.866 gives it its own folder (api.files, with adoptLegacyFolder for
+// the data folder's long-term-memory) and routes on standard Request and Response (Pasta-Devs/Marinara-Engine#11001).
+const LONG_TERM_MEMORY_CAPABILITY_API = Object.freeze({ major: 1, minor: 866 });
+// The host resolves the chat's World Maps reference lorebook through its normal triggers (#1603), and from 1.865 its
+// dropdowns open above the full-screen editor (Pasta-Devs/Marinara-Engine#10997), which uses the host's Select.
+const HIERARCHICAL_MAPS_CAPABILITY_API = Object.freeze({ major: 1, minor: 865 });
 // Capability API 1.819 gives packages characters on api.runtime.resources and the `character-write` permission
 // (Pasta-Devs/Marinara-Engine#9043), so Calls, Noodle and Slurp stop bundling the Engine's characters storage
 // (Pasta-Devs/Marinara-Agents#2242). Built against the Engine commit that added it.
@@ -98,19 +106,29 @@ const HOST_CHARACTERS_BUILT_AGAINST = Object.freeze({
   engineVersion: "2.5.2",
   engineCommit: "c18c1af639cd2c253c13f8ca392ac450065025d3",
 });
-// Capability API 1.830 hands packages the Engine's Switch, Checkbox and Spinner (Pasta-Devs/Marinara-Engine#9383), so
-// Noodle and Slurp draw the same controls as the Engine. An older Engine refuses the manifest.
-const HOST_COMPONENTS_CAPABILITY_API = Object.freeze({ major: 1, minor: 830 });
-const HOST_COMPONENTS_BUILT_AGAINST = Object.freeze({
-  engineVersion: "2.5.2",
-  engineCommit: "611557bc28a57e63dc634742f59f1769cc1c261c",
+// Capability API 1.866 gives packages their own folder (api.files, with adoptLegacyFolder for the folders a manifest
+// lists in `legacyDataFolders`) and routes on standard Request and Response (api.registerRoutes)
+// (Pasta-Devs/Marinara-Engine#11001). An older Engine refuses the manifest. Built against the commit that added it.
+const PACKAGE_FILES_CAPABILITY_API = Object.freeze({ major: 1, minor: 866 });
+const PACKAGE_FILES_BUILT_AGAINST = Object.freeze({
+  engineVersion: "2.5.3",
+  engineCommit: "c3f389846a760472995c3c6891ca047a0b646d8c",
 });
-// Capability API 1.832 hands packages the Engine's Tabs and SearchInput (Pasta-Devs/Marinara-Engine#9455), so
-// Slurp's Backstage search fields are the Engine's. An older Engine refuses the manifest.
-const SHARED_PARTS_CAPABILITY_API = Object.freeze({ major: 1, minor: 832 });
-const SHARED_PARTS_BUILT_AGAINST = Object.freeze({
-  engineVersion: "2.5.2",
-  engineCommit: "5c5cfedf6d31a09c5712422765cad3424fcaa31b",
+// Capability API 1.867 gives packages api.media, the Engine's pictures by the URL it serves them at, so Noodle reads
+// gallery pictures and Calls reads avatars without node:fs (Pasta-Devs/Marinara-Engine#11037). Built against the commit
+// that added it.
+const ENGINE_MEDIA_CAPABILITY_API = Object.freeze({ major: 1, minor: 867 });
+const ENGINE_MEDIA_BUILT_AGAINST = Object.freeze({
+  engineVersion: "2.5.3",
+  engineCommit: "6f22299d98c2c0e6a0f73d2c938dcb255ecf82b6",
+});
+// Capability API 1.868: web routes get the parsed body and query, send a returned value as JSON and take a body of any
+// type, such as a .zip (Pasta-Devs/Marinara-Engine#11052). It includes 1.867, the Engine's pictures by URL (api.media)
+// and private package files (#11037). Built against the commit that added 1.868.
+const ROUTE_CONTRACT_CAPABILITY_API = Object.freeze({ major: 1, minor: 868 });
+const ROUTE_CONTRACT_BUILT_AGAINST = Object.freeze({
+  engineVersion: "2.5.3",
+  engineCommit: "20e3323d400299504ead4432eb2e79b7a3f8ce62",
 });
 const hierarchicalMapsOwnedSourcePaths = [
   "packages/server/src/routes/spatial-context.routes.ts",
@@ -187,7 +205,6 @@ const noodleOwnedSourcePaths = [
   "packages/server/src/services/noodle/noodle-operation-lock.ts",
   "packages/server/src/services/noodle/noodle-participant-selection.ts",
   "packages/server/src/services/noodle/noodle-post-target.ts",
-  "packages/server/src/services/noodle/noodle-profile-avatar.ts",
   "packages/server/src/services/noodle/noodle-profile-selection.ts",
   "packages/server/src/services/noodle/noodle-prompt.ts",
   "packages/server/src/services/noodle/noodle-public-generation.service.ts",
@@ -199,11 +216,9 @@ const noodleOwnedSourcePaths = [
   "packages/server/src/services/noodle/noodle-refresh-schedule.ts",
   "packages/server/src/services/noodle/noodle-refresh-scheduler.service.ts",
   "packages/server/src/services/noodle/noodle-response-format.ts",
-  "packages/server/src/services/noodle/noodle-sampling-options.ts",
   "packages/server/src/services/noodle/noodle-vision.ts",
   "packages/server/src/services/noodle/server-entry.ts",
   "packages/server/src/services/prompt-overrides/registry/noodle.ts",
-  "packages/server/src/services/storage/noodle-refresh-run-retention.ts",
   "packages/server/src/services/storage/noodle.storage.ts",
 ];
 const slurp2SourceRoot = join(packagesDir, "slurp2/src/engine");
@@ -224,17 +239,20 @@ const slurp2OwnedSourcePaths = [
   "packages/server/src/services/garnish-ads",
   "packages/server/src/db/schema/slurp.ts",
 ];
-// Calls owns these files. The surface and routes replace vendored copies that stay under
-// sources/engine only because scripts/vendored-engine-baseline.json pins them; Calls does not build from those.
+// Calls owns these files.
 const conversationCallsSourceRoot = join(packagesDir, "conversation-calls/src/engine");
 const conversationCallsOwnedSourcePaths = [
   "packages/client/src/components/chat/ConversationCallSurface.tsx",
   "packages/client/src/lib/call-mic-segmenter.ts",
+  "packages/client/src/lib/call-reply-stream.ts",
   "packages/client/src/lib/call-speech-queue.ts",
   "packages/server/src/routes/conversation-calls.routes.ts",
   "packages/server/src/services/conversation/call-character-videos.service.ts",
   "packages/server/src/services/conversation/call-command.ts",
+  "packages/server/src/services/conversation/call-files.ts",
+  "packages/server/src/services/conversation/call-model-pick.ts",
   "packages/server/src/services/conversation/call-transcription.ts",
+  "packages/server/src/services/conversation/call-turn-stream.ts",
   "packages/server/src/services/conversation/call-upload.ts",
   // Replaces the vendored host shim, which rang nothing when registered as the [call] service.
   "packages/server/src/services/generation/conversation-call-command-runtime.ts",
@@ -284,7 +302,7 @@ const otomeForgeOwnedSourcePaths = [
   "packages/client/src/features/otome-forge",
   "packages/server/src/services/otome-forge",
 ];
-// 0.35.0: Kitty Cards' 20 pre-made kittens, one per colour and value (C/lib/kitty-cards.ts kittyCardUrl).
+// Kitty Cards' 20 pre-made kittens, one per colour and value (C/lib/kitty-cards.ts kittyCardUrl).
 const otomeForgeServedAssetPaths = ["rose", "sky", "lemon", "mint"].flatMap((colour) =>
   [1, 2, 3, 4, 5].map((value) => `kitty/${colour}-${value}.webp`),
 );
@@ -292,6 +310,10 @@ const otomeForgeServedAssetPaths = ["rose", "sky", "lemon", "mint"].flatMap((col
 // `@forge-kit/<module>.mjs`. Package sources are copied into a temporary build root, so a relative import out of it
 // cannot resolve; both bundles alias the name instead. The gates and source capture skip files outside the build root.
 const forgeKitRoot = join(repoRoot, "sources/forge-kit");
+// The helper kit: typed, Node-free readers any package may import as `@helper-kit/<module>`, aliased the same way.
+const helperKitRoot = join(repoRoot, "sources/helper-kit");
+// The social kit: typed, Node-free server code Noodle and Slurp both carry, imported as `@social-kit/<module>`.
+const socialKitRoot = join(repoRoot, "sources/social-kit");
 // Package clients use the Engine's stores, services and components through `__MARINARA_HOST__` (capability API 1.341):
 // every feature build stacks these adapters over the vendored modules, so no client bundles a copy that keeps its own
 // state (#1478: the UI store copy reset Engine settings; #1487). scripts/client-host-gates.mjs holds each bundle to it.
@@ -461,10 +483,13 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.5.19",
-    minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
-    capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
-    builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
+    version: "1.8.1",
+    // Gallery pictures through api.media (1.867) and routes on api.registerRoutes (1.866). 1.867 also covers the
+    // Engine's Switch, Checkbox and Spinner (1.830, Pasta-Devs/Marinara-Engine#9383) and its Tabs and SearchInput
+    // (1.832, Pasta-Devs/Marinara-Engine#9455) that Noodle draws.
+    minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
+    capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
+    builtAgainst: ENGINE_MEDIA_BUILT_AGAINST,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Noodle",
     description: "A pretend social network where your characters post, share photos, and talk about your chats.",
@@ -541,8 +566,8 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.4.30",
-    minEngineVersion: SHARED_PARTS_BUILT_AGAINST.engineVersion,
+    version: "0.7.1",
+    minEngineVersion: ROUTE_CONTRACT_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
     description:
@@ -579,8 +604,10 @@ const features = [
     category: "misc",
     kind: ["agent"],
     modes: ["conversation", "roleplay", "game"],
-    // `character-write`: the creator schedule refresh saves the schedule on the character card.
+    // `character-write`: the creator schedule refresh saves the schedule on the character card. `storage`: api.files.
     permissions: ["character-write", "chat-read", "network", "prompt-context", "routes", "storage", "ui"],
+    // Copied into api.files at activation (slp-package-files.ts); the Engine lets Slurp adopt the second, an Engine folder.
+    legacyDataFolders: ["slurp2-checkpoints", "gallery/slurp2-media"],
     // Professor Mari may list and run Slurp's actions (`mari-actions:slurp2`, Engine PR #6800). The
     // Engine accepts that permission only with capabilityApi 1.50, and an older Engine refuses a
     // manifest that names it, so it is emitted once `capabilityApi` below reaches 1.50. Until then
@@ -596,14 +623,19 @@ const features = [
     clientImport: "packages/client/src/slp/slp-client-entry.tsx",
     packageSourceRoot: slurp2SourceRoot,
     ownedSourcePaths: slurp2OwnedSourcePaths,
-    capabilityApi: SHARED_PARTS_CAPABILITY_API,
-    builtAgainst: SHARED_PARTS_BUILT_AGAINST,
+    // 1.868: Slurp's routes are web routes (api.registerRoutes), it reads the Engine's avatars, gallery pictures and
+    // Professor Mari's sprites through api.media, and writes backups and checkpoints as private files (see
+    // ROUTE_CONTRACT_CAPABILITY_API). Its pictures, checkpoints and backups live in its own folder (api.files, 1.866), and
+    // it needs 1.865, the Engine's Tabs scrolling only its own row (Pasta-Devs/Marinara-Engine#10997). An older Engine
+    // refuses the manifest and keeps the Slurp it has.
+    capabilityApi: ROUTE_CONTRACT_CAPABILITY_API,
+    builtAgainst: ROUTE_CONTRACT_BUILT_AGAINST,
     libraryHidden: true,
     // `slurpcoin.svg` is deliberately not shipped: the Engine keeps SVG out of its servable
     // package-asset content types, so the route 404s it whatever the manifest declares. The coin
     // is inlined as a data URI in SlurpCoin.tsx instead, from the same file kept as source.
     // The UI catalogs other than English are served as package assets and fetched on demand, so
-    // client.js carries one language instead of four (slp-client-entry.tsx, 0.3.6).
+    // client.js carries one language instead of four (slp-client-entry.tsx).
     assetPaths: ["slurp2-logo.png", "slurp2agent.png", ...slurp2ServedAssetPaths],
     contributions: {
       slots: ["home-browser-tab"],
@@ -617,11 +649,11 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.6.13",
-    // ponytail: Engine 2.5.2 is the newest release and predates Capability API 1.820, so a version cannot tell an Engine
+    version: "1.8.0",
+    // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.866, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
-    // minEngineVersion to the first Engine release that carries 1.820 once it exists.
-    minEngineVersion: "2.5.2",
+    // minEngineVersion to the first Engine release that carries 1.866 once it exists.
+    minEngineVersion: "2.5.3",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Long-Term Memory",
     description:
@@ -629,7 +661,10 @@ const features = [
     category: "misc",
     kind: ["agent"],
     modes: ["conversation", "roleplay", "game"],
+    // `storage`: api.files.
     permissions: ["agent-runtime", "chat-read", "chat-write", "routes", "storage", "ui"],
+    // Copied into api.files at activation (maintenance/legacy-adoption.ts); the Engine lets Long-Term Memory adopt it.
+    legacyDataFolders: ["long-term-memory"],
     serverImport: "packages/server/src/services/long-term-memory/server-entry.ts",
     serverEntry: true,
     clientImport: "packages/client/src/features/long-term-memory/client-entry.tsx",
@@ -648,7 +683,7 @@ const features = [
   },
   {
     id: "memory-nag",
-    version: "1.2.1",
+    version: "1.3.0",
     minEngineVersion: "2.4.4",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Memory Nag",
@@ -703,7 +738,7 @@ const features = [
   },
   {
     id: "saucelings",
-    version: "0.23.2",
+    version: "0.23.3",
     // Home widgets need capability API 1.35+, first released in Engine 2.5.0 (2.4.6 shipped 1.18).
     minEngineVersion: "2.5.0",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
@@ -761,7 +796,7 @@ const features = [
   },
   {
     id: "hierarchical-maps",
-    version: "1.8.1",
+    version: "1.9.1",
     minEngineVersion: "2.5.1",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "World Maps",
@@ -778,15 +813,18 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.1.10",
-    minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
-    capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
-    builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
+    version: "1.6.0",
+    // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
+    minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
+    capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
+    builtAgainst: ENGINE_MEDIA_BUILT_AGAINST,
     description: "Adds live audio and video calls with Conversation characters.",
     kind: ["agent", "conversation-calls"],
     modes: ["conversation"],
-    // `character-write`: the [memory] command saves a memory on the character it names.
+    // `character-write`: the [memory] command saves a memory on the character it names. `storage`: api.files.
     permissions: ["agent-runtime", "character-write", "chat-read", "chat-write", "network", "routes", "storage", "ui"],
+    // Copied into api.files at activation (call-files.ts); the Engine lets Calls adopt the first, an Engine folder.
+    legacyDataFolders: ["conversation-call-character-videos", "conversation-call-sounds"],
     serverImport: "packages/server/src/routes/conversation-calls.routes.ts",
     serverExport: "conversationCallsRoutes",
     prefix: "/api/conversation-calls",
@@ -835,7 +873,7 @@ const features = [
   ].map(([id, name, description, clientName, command, aliases, playerLabel]) => ({
     id,
     name,
-    version: "1.0.7",
+    version: "1.0.9",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -862,7 +900,7 @@ const features = [
   {
     id: "blackjack",
     name: "Blackjack",
-    version: "1.0.2",
+    version: "1.0.5",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -889,7 +927,7 @@ const features = [
   {
     id: "wordle",
     name: "Wordle",
-    version: "1.1.1",
+    version: "1.1.4",
     // Package storage and routes (api.runtime.persistence, registerPrivilegedRoutes) arrived in capability API 1.386.
     minEngineVersion: "2.5.1",
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -916,7 +954,7 @@ const features = [
   },
   {
     id: "story-writer",
-    version: "0.7.0",
+    version: "0.10.0",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -948,7 +986,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.49.3",
+    version: "0.87.1",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -960,7 +998,7 @@ const features = [
     category: "misc",
     kind: ["agent"],
     modes: ["conversation", "roleplay", "game"],
-    // 0.34.0: `network` for the Engine's haptics (api.runtime.integrations.haptics, Capability API 1.341).
+    // `network` for the Engine's haptics (api.runtime.integrations.haptics, Capability API 1.341).
     permissions: ["network", "routes", "storage", "ui"],
     serverImport: "packages/server/src/services/otome-forge/server-entry.ts",
     serverEntry: true,
@@ -1002,7 +1040,13 @@ for (const feature of selectedFeatures.filter((entry) => entry.id === "slurp2"))
   }
 }
 const hierarchicalMapsBoundary = selectedFeatures.some((feature) => feature.id === "hierarchical-maps")
-  ? await assertHierarchicalMapsPrivateImportBoundary()
+  ? await assertPackagePrivateImportBoundary({
+      sourceRoot: hierarchicalMapsSourceRoot,
+      boundaryPath: join(packagesDir, "hierarchical-maps/engine-boundary.json"),
+      displayName: "Hierarchical Maps",
+      capabilityApi: HIERARCHICAL_MAPS_CAPABILITY_API,
+      requireEmptyInventory: true,
+    })
   : null;
 const longTermMemoryBoundary = selectedFeatures.some((feature) => feature.id === "long-term-memory")
   ? await assertPackagePrivateImportBoundary({
@@ -1059,6 +1103,22 @@ async function stackHostRuntimeOverlay(feature, buildRoot) {
   return paths;
 }
 
+// esbuild's ESM output has no `require`, so a server bundle that reads one gets it from node:module through this
+// banner. esbuild's __require helper reads it when bundled CommonJS code requires a Node built-in or a host external.
+const REQUIRE_BANNER =
+  "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);";
+
+/**
+ * Whether bundled code reads a `require` it does not declare, by ESLint's parser and scope analysis: a text search would
+ * also match the word in strings and property names.
+ */
+function readsUndeclaredRequire(code) {
+  const options = { ecmaVersion: latestEcmaVersion, sourceType: "module", range: true };
+  return analyze(parse(code, options), options).globalScope.through.some(
+    (reference) => reference.identifier.name === "require",
+  );
+}
+
 async function bundleServer(feature, output) {
   await assertHostServerExternals();
   const temporary = await mkdtemp(join(tmpdir(), `marinara-feature-entry-${feature.id}-`));
@@ -1068,22 +1128,16 @@ async function bundleServer(feature, output) {
     const hostRuntimeOverlayPaths = hostRuntime ? await stackHostRuntimeOverlay(feature, prepared.buildRoot) : [];
     const hostRuntimeModule = JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/lib/host-runtime.ts"));
     const target = resolve(prepared.buildRoot, feature.serverImport || feature.engineImport);
-    // A host runtime package binds api.runtime before its own activate() runs and unbinds in its cleanup. Its
-    // privileged routes answer a missing host member with HTTP 501 (`code: "host_feature_unavailable"`).
+    // A host runtime package binds api.runtime before its own activate() runs and unbinds in its cleanup.
     const source = feature.serverEntry
       ? hostRuntime
         ? `import { activate as activatePackage, selfCheck } from ${JSON.stringify(target)};
-import { bindHostRuntime, withHostFeatureErrors } from ${hostRuntimeModule};
+import { bindHostRuntime } from ${hostRuntimeModule};
 export { selfCheck };
 export async function activate(context) {
   const unbind = bindHostRuntime(context.api.runtime);
   try {
-    const api = {
-      ...context.api,
-      registerPrivilegedRoutes: (routes, options) =>
-        context.api.registerPrivilegedRoutes((router, pluginOptions) => routes(withHostFeatureErrors(router), pluginOptions), options),
-    };
-    const cleanup = await activatePackage({ ...context, api });
+    const cleanup = await activatePackage(context);
     return async () => { try { if (typeof cleanup === "function") await cleanup(); } finally { unbind(); } };
   } catch (error) {
     unbind();
@@ -1164,22 +1218,25 @@ export async function selfCheck({ api }) {
 import * as commandRuntime from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/generation/conversation-call-command-runtime.ts"))};
 import * as characterVideos from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/conversation/call-character-videos.service.ts"))};
 import { createConversationCallsStorage } from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/storage/conversation-calls.storage.ts"))};
-import { bindHostRuntime, hostFeatureErrorHandler } from ${hostRuntimeModule};
+import { bindCallMedia, startCallFiles } from ${JSON.stringify(resolve(prepared.buildRoot, "packages/server/src/services/conversation/call-files.ts"))};
+import { bindHostRuntime } from ${hostRuntimeModule};
 let readinessStorage = null;
 export async function activate({ app, api }) {
   const unbind = bindHostRuntime(api.runtime);
+  const cleanups = [];
+  const stop = () => { readinessStorage = null; try { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); } finally { unbind(); } };
   try {
-    // The routes get their own scope, whose error handler answers a missing host member with HTTP 501.
-    const routes = async (scope, options) => { scope.setErrorHandler(hostFeatureErrorHandler); await register(scope, options); };
-    await app.register(routes, { prefix: ${JSON.stringify(feature.prefix)}, runtime: api.runtime });
+    // Before anything reads a clip or a sound: copy the old folders into api.files. A copy that fails its check
+    // throws here, so Calls does not start without its files, and the old folders stay as they were.
+    cleanups.push(await startCallFiles(api.files));
+    cleanups.push(bindCallMedia(api.media));
+    cleanups.push(await api.registerRoutes(register(app.db, { runtime: api.runtime }), { prefix: ${JSON.stringify(feature.prefix)} }));
     readinessStorage = createConversationCallsStorage(app.db);
-    const cleanups = [
-      api.registerService("conversation-calls:command", commandRuntime),
-      api.registerService("conversation-calls:character-videos", characterVideos),
-    ];
-    return () => { readinessStorage = null; try { for (const cleanup of cleanups.reverse()) cleanup(); } finally { unbind(); } };
+    cleanups.push(api.registerService("conversation-calls:command", commandRuntime));
+    cleanups.push(api.registerService("conversation-calls:character-videos", characterVideos));
+    return stop;
   } catch (error) {
-    unbind();
+    stop();
     throw error;
   }
 }
@@ -1202,16 +1259,21 @@ export async function selfCheck() {
       format: "esm",
       target: "node22",
       minify: true,
-      banner: {
-        js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
-      },
       external: HOST_SERVER_EXTERNALS,
-      alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot },
+      alias: {
+        "@marinara-engine/shared": sharedBundleEntry,
+        "@forge-kit": forgeKitRoot,
+        "@helper-kit": helperKitRoot,
+        "@social-kit": socialKitRoot,
+      },
       nodePaths: engineNodePath.split(delimiter),
       metafile: true,
       outfile: output,
+      write: false,
       plugins: [sharedTreeShakingPlugin({ roots: sharedRoots, files: [packageSharedEntry] })],
     });
+    const [bundle] = result.outputFiles;
+    await writeFile(output, readsUndeclaredRequire(bundle.text) ? `${REQUIRE_BANNER}\n${bundle.text}` : bundle.text);
     await writeFile(metafile, JSON.stringify(result.metafile));
     const { assertServerHostGates } = await import("./server-host-gates.mjs");
     assertServerHostGates({
@@ -1291,7 +1353,12 @@ async function bundleClientEntry(feature, entry, output, metafilePath, buildRoot
       "import.meta.env.PROD": "true",
       "import.meta.env.MODE": '"production"',
     },
-    alias: { "@marinara-engine/shared": sharedBundleEntry, "@forge-kit": forgeKitRoot },
+    alias: {
+      "@marinara-engine/shared": sharedBundleEntry,
+      "@forge-kit": forgeKitRoot,
+      "@helper-kit": helperKitRoot,
+      "@social-kit": socialKitRoot,
+    },
     nodePaths: engineNodePath.split(delimiter),
     metafile: true,
     outfile: output,
@@ -1809,9 +1876,11 @@ function WorldMapView({ props, chatId, onOpenEditor, useParentScroll = false }) 
   if (!spatial.data.definition.enabled) return <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed border-[var(--marinara-chat-chrome-panel-border)] px-4 text-center text-xs text-[var(--marinara-chat-chrome-accent)]">World map disabled. Its saved hierarchy and history are preserved.</div>;
   return <><style data-marinara-maps-world-styles>{worldMapStyles}</style><GameWorldMap chatId={chatId} spatial={spatial.data} disabled={props.disabled === true} compact={props.compact === true} useParentScroll={useParentScroll} onOpenEditor={onOpenEditor} /><PendingBridge chatId={chatId} onChange={props.onPendingTransitionChange} /></>;
 }
+// Presses inside the editor and library do not reach the page's listeners, except pointerdown: the host's dropdown
+// closes when a pointerdown outside it reaches the document, as a native select closes on a press elsewhere.
 function stopOverlayEvent(event) { event.stopPropagation(); }
-function WorkspaceOverlay({ chatId, props, stagedTemplate, onClose, onOpenTemplates }) { return createPortal(<div data-chat-floating-panel data-marinara-maps-workspace-overlay className="fixed inset-0 isolate flex min-h-0 flex-col overflow-hidden bg-[var(--background)]" style={{ zIndex: 10020, backgroundColor: "var(--background)" }} onPointerDown={stopOverlayEvent} onMouseDown={stopOverlayEvent} onTouchStart={stopOverlayEvent} onClick={stopOverlayEvent}><style data-marinara-maps-workspace-styles>{workspaceStyles}</style><SpatialMapWorkspace chatId={chatId} debugMode={props.debugMode === true} stagedTemplate={stagedTemplate} pendingDraftReview={props.pendingDraftReview?.mode === "template" ? null : props.pendingDraftReview || null} onClearPendingDraftReview={() => props.onClearPendingDraftReview?.()} onDirtyChange={(dirty) => props.onDirtyChange?.(dirty)} onOpenLorebook={(lorebookId) => props.onOpenLorebook?.(lorebookId)} onLorebooksChanged={() => props.onLorebooksChanged?.()} onOpenTemplates={onOpenTemplates} onClose={onClose} /></div>, document.body); }
-function LibraryOverlay({ chatId, props, setupSelection, startOverReplacement, onClose, onAppliedToChat, onSelectForSetup, onSelectSharedWorldForSetup }) { const sharedWorldSetupSupported = Array.isArray(props.supportedSelectionKinds) && props.supportedSelectionKinds.includes("shared-world"); return createPortal(<div data-chat-floating-panel data-marinara-maps-workspace-overlay className="fixed inset-0 isolate flex min-h-0 flex-col overflow-hidden bg-[var(--background)]" style={{ zIndex: 10020, backgroundColor: "var(--background)" }} onPointerDown={stopOverlayEvent} onMouseDown={stopOverlayEvent} onTouchStart={stopOverlayEvent} onClick={stopOverlayEvent}><style data-marinara-maps-workspace-styles>{workspaceStyles}</style><SpatialMapLibrary chatId={chatId || null} chatName={typeof props.chatName === "string" ? props.chatName : null} chatMode={typeof props.chatMode === "string" ? props.chatMode : null} enabledForChat={props.enabledForChat === true} startOverReplacement={startOverReplacement} onOpenLorebook={(lorebookId) => props.onOpenLorebook?.(lorebookId)} onLorebooksChanged={() => props.onLorebooksChanged?.()} onEnabledForChatChange={typeof props.onEnabledForChatChange === "function" ? props.onEnabledForChatChange : undefined} onAppliedToChat={onAppliedToChat} onSelectForSetup={setupSelection ? onSelectForSetup : undefined} onSelectSharedWorldForSetup={setupSelection && sharedWorldSetupSupported ? onSelectSharedWorldForSetup : undefined} onClose={onClose} /></div>, document.body); }
+function WorkspaceOverlay({ chatId, props, stagedTemplate, onClose, onOpenTemplates }) { return createPortal(<div data-chat-floating-panel data-marinara-maps-workspace-overlay className="fixed inset-0 isolate flex min-h-0 flex-col overflow-hidden bg-[var(--background)]" style={{ zIndex: 10020, backgroundColor: "var(--background)" }} onMouseDown={stopOverlayEvent} onTouchStart={stopOverlayEvent} onClick={stopOverlayEvent}><style data-marinara-maps-workspace-styles>{workspaceStyles}</style><SpatialMapWorkspace chatId={chatId} debugMode={props.debugMode === true} stagedTemplate={stagedTemplate} pendingDraftReview={props.pendingDraftReview?.mode === "template" ? null : props.pendingDraftReview || null} onClearPendingDraftReview={() => props.onClearPendingDraftReview?.()} onDirtyChange={(dirty) => props.onDirtyChange?.(dirty)} onOpenLorebook={(lorebookId) => props.onOpenLorebook?.(lorebookId)} onLorebooksChanged={() => props.onLorebooksChanged?.()} onOpenTemplates={onOpenTemplates} onClose={onClose} /></div>, document.body); }
+function LibraryOverlay({ chatId, props, setupSelection, startOverReplacement, onClose, onAppliedToChat, onSelectForSetup, onSelectSharedWorldForSetup }) { const sharedWorldSetupSupported = Array.isArray(props.supportedSelectionKinds) && props.supportedSelectionKinds.includes("shared-world"); return createPortal(<div data-chat-floating-panel data-marinara-maps-workspace-overlay className="fixed inset-0 isolate flex min-h-0 flex-col overflow-hidden bg-[var(--background)]" style={{ zIndex: 10020, backgroundColor: "var(--background)" }} onMouseDown={stopOverlayEvent} onTouchStart={stopOverlayEvent} onClick={stopOverlayEvent}><style data-marinara-maps-workspace-styles>{workspaceStyles}</style><SpatialMapLibrary chatId={chatId || null} chatName={typeof props.chatName === "string" ? props.chatName : null} chatMode={typeof props.chatMode === "string" ? props.chatMode : null} enabledForChat={props.enabledForChat === true} startOverReplacement={startOverReplacement} onOpenLorebook={(lorebookId) => props.onOpenLorebook?.(lorebookId)} onLorebooksChanged={() => props.onLorebooksChanged?.()} onEnabledForChatChange={typeof props.onEnabledForChatChange === "function" ? props.onEnabledForChatChange : undefined} onAppliedToChat={onAppliedToChat} onSelectForSetup={setupSelection ? onSelectForSetup : undefined} onSelectSharedWorldForSetup={setupSelection && sharedWorldSetupSupported ? onSelectSharedWorldForSetup : undefined} onClose={onClose} /></div>, document.body); }
 function SetupSharedWorldApply({ chatId, props }) {
   const attemptRef = useRef("");
   const onAppliedRef = useRef(props.onApplied);
@@ -1970,13 +2039,15 @@ if (!customElements.get(${JSON.stringify(tag)})) customElements.define(${JSON.st
       const surface = resolve(prepared.buildRoot, "packages/client/src/components/chat/ConversationCallSurface.tsx");
       const hooks = resolve(prepared.buildRoot, "packages/client/src/hooks/use-conversation-calls.ts");
       const ttsHooks = resolve(prepared.buildRoot, "packages/client/src/hooks/use-tts.ts");
+      const select = resolve(prepared.buildRoot, "packages/client/src/components/ui/Select.tsx");
       source = `
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient as client } from "marinara:host";
 import { ChevronRight, Loader2, Phone, PhoneIncoming, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
+import { Select } from ${JSON.stringify(select)};
 import { ConversationCallSurface } from ${JSON.stringify(surface)};
 import { useAcceptConversationCall, useConversationCallStatus, useDeclineConversationCall, useStartConversationCall } from ${JSON.stringify(hooks)};
 import { useTTSConfig, useUpdateTTSConfig } from ${JSON.stringify(ttsHooks)};
@@ -1995,11 +2066,18 @@ function Toggle({ label, description, enabled, disabled, pending, compact, onCli
     </span>
   </button>;
 }
+// Call reasoning levels; each provider sends its own value for the level (the Engine maps them), and "" keeps the chat's.
+const CALL_REASONING_OPTIONS = [{ value: "", label: "Same as this chat" }, { value: "none", label: "Off" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }, { value: "xhigh", label: "Extra high" }, { value: "maximum", label: "Maximum" }];
+const CALL_AUDIO_INPUT_MODE_OPTIONS = [{ value: "local_whisper", label: "Mic recording + Local Whisper" }, { value: "transcribe", label: "Browser speech recognition" }, { value: "system", label: "Manual system dictation" }, { value: "auto", label: "Provider-native audio/video" }];
+const callFieldClass = "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50";
+function connectionLabel(connection) { return (connection.name || "Connection") + (connection.model ? " · " + connection.model : ""); }
 function Settings({ props }) {
   const metadata = props.metadata && typeof props.metadata === "object" ? props.metadata : {};
   const updateMetadata = typeof props.updateMetadata === "function" ? props.updateMetadata : () => {};
   const config = useTTSConfig();
   const updateConfig = useUpdateTTSConfig();
+  // The hint under a dropdown describes it, as the <label> around it once did.
+  const hintId = useId();
   const value = config.data;
   const disabled = !value || updateConfig.isPending;
   const patch = (next) => {
@@ -2010,8 +2088,23 @@ function Settings({ props }) {
   const connectionsKnown = Array.isArray(props.connections);
   const connections = connectionsKnown ? props.connections.filter((connection) => connection && typeof connection.id === "string") : [];
   const summaryConnectionId = typeof metadata.conversationCallSummaryConnectionId === "string" ? metadata.conversationCallSummaryConnectionId : "";
-  const summaryConnectionPending = !connectionsKnown && summaryConnectionId;
-  const summaryConnectionMissing = connectionsKnown && summaryConnectionId && !connections.some((connection) => connection.id === summaryConnectionId);
+  // A saved connection the list does not have yet, or no longer has, stays picked under a stand-in label.
+  const summaryConnectionOptions = [{ value: "", label: "Agent default (falls back to chat connection)" }, ...(summaryConnectionId && !connections.some((connection) => connection.id === summaryConnectionId) ? [{ value: summaryConnectionId, label: connectionsKnown ? "Missing connection" : "Loading connection…" }] : []), ...connections.map((connection) => ({ value: connection.id, label: connectionLabel(connection) }))];
+  // The Call model answers during calls (Pasta-Devs/Marinara-Agents#2798); unset, the chat's own connection does.
+  const callConnectionId = typeof metadata.conversationCallConnectionId === "string" ? metadata.conversationCallConnectionId : "";
+  const callConnection = connections.find((connection) => connection.id === callConnectionId);
+  const callConnectionText = !callConnectionId ? "Same as this chat" : callConnection ? connectionLabel(callConnection) : connectionsKnown ? "Missing connection" : "Loading connection…";
+  // The Engine's connection picker; every Engine from capability API 1.813 passes it, and Calls needs 1.819.
+  const chooseCallConnection = async () => {
+    try {
+      const result = await props.ui.pickConnection({ kind: "chat", value: callConnectionId || null, title: "Call model", defaultLabel: "Same as this chat", includeDefault: true });
+      if (result?.status === "selected") updateMetadata({ conversationCallConnectionId: result.value || null });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not open the connection picker.");
+    }
+  };
+  const callReasoning = typeof metadata.conversationCallReasoningEffort === "string" ? metadata.conversationCallReasoningEffort : "";
+  const setCallReasoning = (next) => updateMetadata({ conversationCallReasoningEffort: next || null });
   const audio = value?.callAudioEnabled === true;
   const videoInput = value?.callVideoInputEnabled === true;
   const videoPresence = value?.callCharacterVideoEnabled === true;
@@ -2035,24 +2128,27 @@ function Settings({ props }) {
     {callsEnabled ? <>
       <div className="space-y-1.5 border-t border-[var(--border)]/60 pt-3">
         <Toggle label="Generate voice cues in [tags]" description="Ask call models for cues like [whispering], [laughing], and [sighs] for TTS/video timing." enabled={metadata.conversationCallVoiceCues !== false} onClick={() => updateMetadata({ conversationCallVoiceCues: metadata.conversationCallVoiceCues === false })} />
-        <label className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
+        <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
+          <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">Call model</span>
+          <button type="button" aria-label={"Call model: " + callConnectionText} onClick={() => void chooseCallConnection()} className={callFieldClass + " text-left"}>{callConnectionText}</button>
+          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Answers during calls. A faster model makes the characters reply sooner.</span>
+          <span className="pt-1 text-[0.6875rem] font-medium text-[var(--foreground)]">Call reasoning</span>
+          <Select label="Call reasoning" value={callReasoning} options={CALL_REASONING_OPTIONS} onChange={setCallReasoning} className={callFieldClass} />
+          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">How long the call model thinks before it answers. Off or Low answers fastest where the model allows it.</span>
+        </div>
+        <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
           <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">Call summary connection</span>
-          <select value={summaryConnectionId} onChange={(event) => updateMetadata({ conversationCallSummaryConnectionId: event.target.value || null })} className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50">
-            <option value="">Agent default (falls back to chat connection)</option>
-            {summaryConnectionPending ? <option value={summaryConnectionId}>Loading connection…</option> : null}
-            {summaryConnectionMissing ? <option value={summaryConnectionId}>Missing connection</option> : null}
-            {connections.map((connection) => <option key={connection.id} value={connection.id}>{connection.name || "Connection"}{connection.model ? " · " + connection.model : ""}</option>)}
-          </select>
-          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Used after a call ends. Connection custom parameters and reasoning settings are preserved.</span>
-        </label>
+          <Select label="Call summary connection" aria-describedby={hintId + "summary"} value={summaryConnectionId} options={summaryConnectionOptions} onChange={(next) => updateMetadata({ conversationCallSummaryConnectionId: next || null })} className={callFieldClass} />
+          <span id={hintId + "summary"} className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Used after a call ends. Connection custom parameters and reasoning settings are preserved.</span>
+        </div>
         <Toggle label="Call Audio Pipeline" description="Request microphone access, listen while unmuted, and transcribe speech into the call." enabled={audio} disabled={disabled} pending={updateConfig.isPending} onClick={() => patch({ callAudioEnabled: !audio, ...(!audio ? { callAudioInputMode: "local_whisper" } : {}) })} />
       </div>
       {audio ? <div className="space-y-2 border-t border-[var(--border)]/60 pt-3">
-        <label className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
           <span className="text-[0.625rem] font-medium text-[var(--foreground)]">Audio input mode</span>
-          <select value={value?.callAudioInputMode || "local_whisper"} disabled={disabled} onChange={(event) => patch({ callAudioInputMode: event.target.value })} className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 disabled:cursor-not-allowed disabled:opacity-60"><option value="local_whisper">Mic recording + Local Whisper</option><option value="transcribe">Browser speech recognition</option><option value="system">Manual system dictation</option><option value="auto">Provider-native audio/video</option></select>
-          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Local Whisper records mic audio while you are unmuted and transcribes speech locally. Browser speech uses Web Speech where supported. Manual system dictation focuses the call input. Provider-native mode sends media to the selected conversation model.</span>
-        </label>
+          <Select label="Audio input mode" aria-describedby={hintId + "audio"} value={value?.callAudioInputMode || "local_whisper"} options={CALL_AUDIO_INPUT_MODE_OPTIONS} disabled={disabled} onChange={(next) => patch({ callAudioInputMode: next })} className={callFieldClass + " disabled:cursor-not-allowed disabled:opacity-60"} />
+          <span id={hintId + "audio"} className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Local Whisper records mic audio while you are unmuted and transcribes speech locally. Browser speech uses Web Speech where supported. Manual system dictation focuses the call input. Provider-native mode sends media to the selected conversation model.</span>
+        </div>
         <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
           <Toggle compact label="Camera and screen input" enabled={videoInput} disabled={disabled} onClick={() => patch({ callVideoInputEnabled: !videoInput })} />
           <Toggle compact label="Character video presence" enabled={videoPresence} disabled={disabled} onClick={() => patch({ callCharacterVideoEnabled: !videoPresence, ...(!videoPresence ? {} : { callAutomaticVideoClipsEnabled: false, callCustomVideoClipsEnabled: false }) })} />
@@ -2287,6 +2383,7 @@ for (const feature of selectedFeatures) {
       })),
     ],
     permissions: featurePermissions(feature),
+    ...(feature.legacyDataFolders ? { legacyDataFolders: feature.legacyDataFolders } : {}),
     restartRequired: true,
   };
   await writeFile(join(sourceDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);

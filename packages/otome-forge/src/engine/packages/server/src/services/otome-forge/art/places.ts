@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Otome Forge: painted places (plan M2b "Places"). Each place a beat is set in is painted once, into world.places
-// ──────────────────────────────────────────────
+// Otome Hearth: painted places. Each place a beat is set in is painted once, into world.places
 // A place is recorded the first time a written beat names it, under placeKey(name), with the beat's English tags. With
 // an image connection it is painted then, in the background, unless Ask before painting is on (or the player reviews
 // image prompts): then it waits for the tap (`waiting-consent`). A place with no tags is never painted; it takes the
-// tags of a later beat that describes it. Only a tap paints a failed or stopped place again, or (0.24.0) repaints a
+// tags of a later beat that describes it. Only a tap paints a failed or stopped place again, or repaints a
 // ready one; an automatic pass always leaves a ready place alone. Without an image connection the place is kept with no
 // gradient. Painting goes through paintRecord (art/paint.ts): one paid image at a time per connection, the record
 // re-checked right before the call, and the image saved only onto the record that asked for it.
@@ -14,13 +12,16 @@
 // ponytail: the painting a background replaces is kept on the place (`painted`) and leaves the gallery only with the
 // story, so a stray tap in the picker never loses a paid image; nothing shows it again yet. The upgrade path is a
 // "Your painting" tile in the picker that sets it back.
+// #2712: with Settings → Images "Use my backgrounds" on, a place with no picture yet takes the library's closest
+// background instead (art/library.ts), as a choice would, with or without an image connection.
 import type { Paint, PlaceArt, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import { runForeground } from "../generation.js";
-import { OtomeForgeError } from "../http.js";
+import { runNotFound, notFound, badRequest, conflict, busy, noConnection } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
-import { PLACES_MAX, normalizeWorld } from "../schemas/world.js";
+import { makeRoom, normalizeWorld } from "../schemas/world.js";
 import { GALLERY_REF_PREFIX, imageConnectionFor, worldStyle } from "./image-client.js";
+import { libraryMatches } from "./library.js";
 import { type ImagePrompt, SCENE_SIZE, placePrompt } from "../prompts.js";
 import {
   imagesOf,
@@ -44,9 +45,8 @@ export { placeKey };
 
 const ownerOf = (key: string): PaintOwner => `place:${key}`;
 const worldTarget = (runId: string) => runDocTarget("world", worldId(runId));
-const notFound = () => new OtomeForgeError(404, "No such place in this story.", "not-found");
 /** A tap holds to the rule automatic paints keep: a place with no tags is never painted. */
-const untagged = () => new OtomeForgeError(409, "This place has no description to paint yet.", "conflict");
+const untagged = () => conflict("This place has no description to paint yet.");
 
 /** The place as the client should see it: a pending paint this process is not painting reads as stopped. */
 export function placeView(runId: string, key: string, place: PlaceArt): PlaceArt {
@@ -77,6 +77,8 @@ export interface PaintOptions {
   active?: () => boolean;
   /** Await only saved registration; paid images continue outside the run's foreground queue. */
   registrationOnly?: boolean;
+  /** Record the places and paint nothing (an ended story): their Paint then works, and no image is paid for. */
+  recordOnly?: boolean;
 }
 
 /** What an automatic paint does with a place's record: paint it, leave it waiting for the tap, or leave it be. */
@@ -102,6 +104,20 @@ export async function paintBeatPlaces(
     if (name && !wanted.has(placeKey(name))) wanted.set(placeKey(name), { name, tags: place.tags.slice(0, TAGS_MAX) });
   }
   if (!wanted.size) return;
+  // #2712: matched before anything is recorded, outside the run queue; a library choice is written as a ready place.
+  const before = await deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null);
+  const unpictured = (world: World, key: string) => {
+    const art = world.places[key]?.art;
+    return !art || art.state === "waiting-consent";
+  };
+  const matches =
+    before?.images.library === true
+      ? await libraryMatches(
+          deps,
+          before,
+          [...wanted].filter(([key]) => unpictured(before, key)).map(([key, place]) => ({ key, ...place })),
+        )
+      : new Map<string, string>();
   /** A place's record after this beat, and what an automatic paint does with it (`mine`: this pass holds its paint). */
   const step = (current: World, key: string, place: { name: string; tags: string }, mine: boolean) => {
     const existing = current.places[key];
@@ -109,10 +125,17 @@ export async function paintBeatPlaces(
     // gives it, until it is painted; with none it is never painted (an image of nothing in particular).
     const retag = !!existing && !existing.tags.trim() && !!place.tags.trim() && existing.art?.state !== "ready";
     const record: PlaceArt = existing ? (retag ? { ...existing, tags: place.tags } : existing) : place;
-    const action =
-      mine && current.images.connectionId && record.tags.trim()
-        ? automatic(record.art, current.images.ask || options.review === true)
-        : "keep";
+    // #2712: with Use my backgrounds on, a place with no picture is never painted automatically: one with no match
+    // (an empty or unreadable library) is recorded as a story without images records it.
+    const action = options.recordOnly
+      ? ("keep" as const)
+      : current.images.library === true && unpictured(current, key)
+        ? mine && matches.has(key)
+          ? ("library" as const)
+          : "keep"
+        : mine && current.images.connectionId && record.tags.trim()
+          ? automatic(record.art, current.images.ask || options.review === true)
+          : "keep";
     return { existing, retag, record, action };
   };
   // Only the places this pass paints or leaves waiting are claimed: a tap on any other (a failed place's Retry) goes
@@ -124,9 +147,18 @@ export async function paintBeatPlaces(
     const next = { ...current.places };
     const paints: string[] = [];
     let changed = false;
+    const named = (key: string) => wanted.has(key);
     for (const [key, place] of wanted) {
-      if (!next[key] && Object.keys(next).length >= PLACES_MAX) continue;
+      // A world at its place limit makes room for a place this beat names (S/schemas/world.ts makeRoom). Before, the
+      // place was simply left out, so its scenes showed no background and Paint answered 404 ("No such place in this
+      // story.") for it forever.
+      if (!next[key] && !makeRoom(next, named)) continue;
       const { existing, retag, record, action } = step(current, key, place, releases.has(key));
+      if (action === "library") {
+        changed = true;
+        next[key] = { ...record, art: { state: "ready", at, url: matches.get(key)! } };
+        continue;
+      }
       if (action === "paint") paints.push(key);
       if (action === "keep" && existing && !retag) continue;
       changed = true;
@@ -141,7 +173,7 @@ export async function paintBeatPlaces(
   let connectionId = "";
   try {
     if (options.registrationOnly) {
-      const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
+      const world = before;
       if (
         world &&
         [...wanted].every(([key, place]) => {
@@ -204,9 +236,9 @@ export async function placePromptFor(
   edited: Partial<ImagePrompt> = {},
 ): Promise<ImagePrompt> {
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-  if (!world) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+  if (!world) throw runNotFound();
   const place = world.places[placeKey(name)];
-  if (!place) throw notFound();
+  if (!place) throw notFound("place in this story");
   const style = await worldStyle(imagesOf(deps), world.images, "background");
   return placePrompt({ name: place.name, tags: place.tags, world, style }, edited);
 }
@@ -269,7 +301,7 @@ async function paintPlace(
         };
       });
       if (!result?.changed) return false;
-      // 0.24.0: a repaint replaces the picture it painted over; only a gallery image of ours is deleted.
+      // A repaint replaces the picture it painted over; only a gallery image of ours is deleted.
       if (result.value.places[key]?.art?.state === "ready")
         await releaseReplacedImage(deps, replaced, result.value.places[key]?.art);
       return true;
@@ -278,7 +310,7 @@ async function paintPlace(
 }
 
 /**
- * POST /runs/:run/art/place: the tap that paints a place now (its consent, Retry, or 0.24.0 a repaint of a ready one).
+ * POST /runs/:run/art/place: the tap that paints a place now (its consent, Retry, or a repaint of a ready one).
  * Waits for the paint and resolves the place as left; a tap while it is painting waits for that same paint, so no tap
  * pays twice.
  */
@@ -292,7 +324,7 @@ export async function paintPlaceNow(
   const read = async () => {
     const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
     const place = world?.places[key];
-    if (!place) throw notFound();
+    if (!place) throw notFound("place in this story");
     return placeView(runId, key, place);
   };
   return tapPaint(
@@ -304,21 +336,21 @@ export async function paintPlaceNow(
     },
     async () => {
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
-      if (!world) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
-      if (!world.places[key]) throw notFound();
+      if (!world) throw runNotFound();
+      if (!world.places[key]) throw notFound("place in this story");
       if (!world.places[key].tags.trim()) throw untagged();
       const connectionId = imageConnectionFor(world.images, "background");
-      if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
+      if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, worldTarget(runId), normalizeWorld, (current) => {
         const place = current.places[key];
-        if (!place) throw notFound();
+        if (!place) throw notFound("place in this story");
         if (!place.tags.trim()) throw untagged();
         return imageConnectionFor(current.images, "background") === connectionId
           ? { ...current, places: { ...current.places, [key]: { ...place, art: repainting(place.art, at) } } }
           : undefined;
       });
-      if (!claim) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+      if (!claim) throw runNotFound();
       if (claim.changed)
         await paintPlace(deps, runId, key, at, connectionId, { debugMode, consent: true, edited, active });
       return read();
@@ -335,21 +367,21 @@ export async function paintPlaceNow(
 export async function chooseBackground(deps: ArtDeps, runId: string, name: string, url: string): Promise<PlaceArt> {
   const images = imagesOf(deps);
   if (!((await images.backgrounds?.()) ?? []).some((background) => background.url === url)) {
-    throw new OtomeForgeError(400, "That background is not in your Engine library.", "bad-request");
+    throw badRequest("That background is not in your Engine library.");
   }
   const key = placeKey(name);
   const release = startPaint(runId, ownerOf(key));
-  if (!release) throw new OtomeForgeError(409, "This place is being painted.", "busy");
+  if (!release) throw busy("This place is being painted.");
   try {
     const art: Paint = { state: "ready", at: new Date().toISOString(), url };
     const world = await deps.store.updateDoc(worldTarget(runId), normalizeWorld, (current) => {
       const place = current.places[key];
-      if (!place) throw notFound();
+      if (!place) throw notFound("place in this story");
       // A ready place is never painted again, so it has at most this one painting to keep.
       const painted = place.art?.ref?.startsWith(GALLERY_REF_PREFIX) ? place.art : place.painted;
       return { ...current, places: { ...current.places, [key]: { ...place, art, ...(painted ? { painted } : {}) } } };
     });
-    if (!world) throw new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
+    if (!world) throw runNotFound();
     return placeView(runId, key, world.places[key]!);
   } finally {
     release();

@@ -24,7 +24,7 @@ import {
 } from "../../base/model/slp-provider-retry.js";
 import { resolveBaseUrl } from "../../../services/generation/connection-base-url.js";
 import { generateCreatorStageProfileDraft } from "../creators/slp-creators-contract.js";
-import type { FastifyInstance } from "fastify";
+import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slpSceneRoutes } from "./slp-scene-routes.js";
 import { updateCreatorImageConnections } from "../../base/media/slp-image-connections.js";
@@ -108,7 +108,7 @@ const slurpCreatorAccountCreateSchema = z
     imageNameKnown: z.boolean().optional(),
   })
   .strict();
-export async function slpOnboardingRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
+export async function slpOnboardingRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   const { characterGallery, characters, connections, firstPostQueue, noodle, resolveNoodlerPublicIdentity } = deps;
   app.post("/accounts/:id/noodler", async (req, reply) => {
     const parsed = slurpCreatorAccountCreateSchema.safeParse(req.body ?? {});
@@ -192,7 +192,7 @@ export async function slpOnboardingRoutes(app: FastifyInstance, deps: SlpRouteDe
     }
     const input = { noodleAccountIds, disclosureMode, disclosureExceptions, autoPosting, connection, executionId };
     if (!parsed.data.background || !executionId) return reply.code(201).send(await signUp(input));
-    // In the background (0.3.11): a big batch takes minutes, longer than a proxy, a phone or a closed
+    // In the background: a big batch takes minutes, longer than a proxy, a phone or a closed
     // tab waits for one request. The wizard polls; the Creators, their image connection and their first
     // posts keep coming either way, and a notification says when it is done.
     const running = signUpJobs.get(executionId);

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Otome Hearth: the Photo Shoot's picks (#2087), shared by both bundles
-// ──────────────────────────────────────────────
 // Pure TypeScript. The player picks a place the story painted, what each of them wears, and an expression and a pose
 // for each of them: a preset id or their own words ("custom"). Only the ids and the typed words travel; the English
 // prompt text for each id lives in S/prompts.ts (photoPrompt) and the client labels each id through its own literal

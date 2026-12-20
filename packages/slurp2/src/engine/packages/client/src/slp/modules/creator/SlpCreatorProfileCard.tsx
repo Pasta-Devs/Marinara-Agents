@@ -46,7 +46,7 @@ type SubscriptionProps = {
 
 /**
  * A Creator avatar with the canvas gap. While they have a live Story it wears the Story ring in the
- * gap (glint = not watched yet, muted = watched) and a tap opens their Stories (T).
+ * gap (glint = not watched yet, muted = watched) and a tap opens their Stories.
  */
 export function SlpCreatorAvatar({
   profile,
@@ -107,7 +107,7 @@ function SlpCreatorSubscribeButton({
         </SlpButton>
       );
     }
-    // One tap cancels (design step 6); the toast offers Undo, which resumes inside the paid week.
+    // One tap cancels; the toast offers Undo, which resumes inside the paid week.
     const cancel = () =>
       void Promise.resolve(onToggleSubscription(creator.profile.id, true)).then(
         () => showSlpSubscriptionCancelledToast({ localizeUi, endsDay, onUndo: resume }),
@@ -121,7 +121,7 @@ function SlpCreatorSubscribeButton({
     );
   }
   const subscribe = (event: React.MouseEvent<HTMLButtonElement>) => {
-    // One tap, no confirmation: the spend moment is the feedback (design language §7).
+    // One tap, no confirmation: the spend moment is the feedback.
     const origin = event.currentTarget.getBoundingClientRect();
     void Promise.resolve(onToggleSubscription(creator.profile.id, false)).then(
       () => playSlpSpendMoment(origin),

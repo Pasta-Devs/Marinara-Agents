@@ -1,5 +1,5 @@
 /**
- * Task G: fixes from the 7-day text simulation (`SIM-REPORT.md`, findings F1–F14).
+ * Fixes from a 7-day text simulation.
  * One block per fix; each reproduces the simulated failure with the real module.
  */
 import { SLURP_BUILTIN_DRAMAS } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/world/events/slp-drama-packs.ts";
@@ -40,7 +40,7 @@ import {
 const root = new URL("../packages/slurp2/src/engine/packages/", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 
-// --- F1 slot fairness: every Creator holds a slot ahead, so the wait used to clamp to 0 for all of
+// --- Slot fairness: every Creator holds a slot ahead, so the wait used to clamp to 0 for all of
 // them and the id tie-break gave the lowest id every spare slot (Diane 50 of 93 posts in the sim).
 {
   const HOUR = 3_600_000;
@@ -96,7 +96,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
   assert.deepEqual([...winners].sort(), ["a", "b"], "never-posted ties go to either Creator");
 }
 
-// --- F5 art style kept: an anime, furry or dragon Creator is drawn, not photographed.
+// --- Art style kept: an anime, furry or dragon Creator is drawn, not photographed.
 {
   const anime =
     "young woman drawn in bright 2000s shoujo anime style, cel-shaded, huge sparkly violet eyes, pastel-pink twin tails";
@@ -151,16 +151,16 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
     "a painted medium styles the prompt",
   );
   const service = read("server/src/slp/features/media/slp-images-service.ts");
-  // 0.3.5: the known character's name leads before the style is applied (finalPromptSubject).
+  // The known character's name leads before the style is applied (finalPromptSubject).
   assert.match(
     service,
-    /slurpStyledImagePrompt\(finalPromptSubject, styleSource, medium\)/u,
+    /slurpStyledImagePrompt\(finalPromptSubject, styleSource, medium, tagModelLead\)/u,
     "every picture path is styled",
   );
   assert.match(service, /artStyle\?\.negative/u, "the negative prompt keeps photo and fursuit out");
 }
 
-// --- F13 discovery tags for non-human and drawn Creators; an untouched install gains them.
+// --- Discovery tags for non-human and drawn Creators; an untouched install gains them.
 {
   const seed = SLURP_DISCOVERY_TAG_SEED.map((entry) => entry.tag);
   for (const tag of ["anime", "anthro", "furry", "scalie", "dragon", "monster"])
@@ -176,7 +176,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
   assert.match(read("client/src/slp/features/discovery/slp-discovery.ts"), /id: "look"/u);
 }
 
-// --- F4 appearance: a true card quote is enough, and a failed extraction still leaves a look.
+// --- Appearance: a true card quote is enough, and a failed extraction still leaves a look.
 {
   const raven =
     "Raven Nyx is a 23-year-old human woman goth e-girl. Pale skin, black lipstick, a dyed black bob and a silver septum ring. She streams horror games at night.";
@@ -217,7 +217,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
     "an unusable answer is saved once, so the next post does not ask again",
   );
 
-  // F6 the brief keeps the whole anatomy sentence.
+  // The brief keeps the whole anatomy sentence.
   const brief = compileSlurpFlavourBrief(
     {
       accountId: "dragon",
@@ -233,7 +233,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
     assert.match(brief.text, new RegExp(part, "u"), `the brief keeps ${part}`);
 }
 
-// --- F8 couples on the cards: the player's set-up starts together, and their shared page can open.
+// --- Couples on the cards: the player's set-up starts together, and their shared page can open.
 {
   const tie = (id: string, name: string, text: string, cardPartners: string[] = []) => ({
     id,
@@ -280,7 +280,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
   assert.ok(!slurpCouplePageOpenable(strangers[0]!));
 }
 
-// --- F3 the OnlyFans feel in DMs: Creators write first in quiet chats, and delayed replies may draw.
+// --- The OnlyFans feel in DMs: Creators write first in quiet chats, and delayed replies may draw.
 {
   const base = { stage: "subscriber", hoursQuiet: 26, needsReply: false, pending: false, roll: 0.1, pick: 0.3 };
   assert.ok(slurpCreatorCheckIn(base), "a quiet subscriber chat gets a Creator-first message on a lucky day");
@@ -339,7 +339,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
   assert.equal(offer("regular").price, 0, "a regular still gets it free");
   assert.equal(offer("whale").price, 0);
 
-  // F12 timer shots: no camera takes more than about a quarter of the feed.
+  // Timer shots: no camera takes more than about a quarter of the feed.
   const intents = ["set", "teaser", "callback", "behind_the_scenes", "business", "casual", "appreciation", "casual"];
   const efforts = ["low", "medium", "medium", "high"];
   const counts = new Map<string, number>();
@@ -356,7 +356,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
     assert.ok((counts.get(source) ?? 0) / 2400 <= 0.27, `${source} at most ~25 %: ${JSON.stringify([...counts])}`);
 }
 
-// --- G6 a post sent into a chat (by any sender) is a real mini post card.
+// --- A post sent into a chat (by any sender) is a real mini post card.
 {
   const card = read("client/src/slp/features/messages/SlpSharedPostCard.tsx");
   const bubble = read("client/src/slp/features/messages/SlpMessageBubble.tsx");
@@ -399,7 +399,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
   }
 }
 
-// --- G7 no cropped mark beside the Creator's avatar on Story tiles (the feed keeps it).
+// --- No cropped mark beside the Creator's avatar on Story tiles (the feed keeps it).
 {
   const entry = read("client/src/slp/slp-client-entry.tsx");
   assert.match(entry, /\[data-slp-no-crop-mark\] :has\(> img\.slp-crop\[data-slp-cut\]\)::after \{ content: none; \}/u);
@@ -407,7 +407,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
   assert.match(entry, /^\s*:has\(> img\.slp-crop\[data-slp-cut\]\)::after \{/mu, "other previews keep the mark");
 }
 
-// --- G8 (from A): every Slurp model call waits out 429 / EAI_AGAIN / ENOTFOUND; bulk sign-up adapts.
+// --- Every Slurp model call waits out 429 / EAI_AGAIN / ENOTFOUND; bulk sign-up adapts.
 async function g8() {
   const quick = { delaysMs: [1, 1, 1], sleep: () => Promise.resolve() };
   class Provider {
@@ -527,11 +527,12 @@ async function g8() {
   // An empty closet is filled once from the card, so outfits change between posts.
   assert.match(
     read("server/src/slp/features/creators/slp-wardrobe-import-service.ts"),
-    /if \(looks\.length \|\| !input\.sourceText \|\| wardrobeFillTried\.has\(input\.accountId\)\) return looks;/u,
+    /if \(looks\.length \|\| input\.hasEngineOutfits \|\| !input\.sourceText \|\| wardrobeFillTried\.has\(input\.accountId\)\)\s+return looks;/u,
   );
+  assert.match(read("server/src/slp/features/feed/slp-generation-service.ts"), /await loadSlpPostWardrobe\(db,/u);
   assert.match(
-    read("server/src/slp/features/feed/slp-generation-service.ts"),
-    /const looks = await ensureSlurpCreatorWardrobe\(db,/u,
+    read("server/src/slp/features/feed/slp-post-wardrobe.ts"),
+    /await ensureSlurpCreatorWardrobe\(db, \{[\s\S]*?hasEngineOutfits: engine\.looks\.length > 0/u,
   );
   // A closet the player emptied keeps its key, and the fill skips it.
   assert.match(

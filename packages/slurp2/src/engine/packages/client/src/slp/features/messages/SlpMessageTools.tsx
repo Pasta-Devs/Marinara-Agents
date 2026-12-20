@@ -27,7 +27,7 @@ import { Spinner } from "../../../components/ui/Spinner";
 // Creator-side tools: broadcast, the message toolbar and the fan image picker.
 
 /**
- * Broadcast to subscribers (design step 7): a quiet "Broadcast" pill that opens a sheet titled with
+ * Broadcast to subscribers: a quiet "Broadcast" pill that opens a sheet titled with
  * who receives it ("To 37 subscribers"), a text field, and a preview of the bubble each subscriber
  * gets in their chat. Send stays off until there is text and someone to send it to.
  */
@@ -273,7 +273,7 @@ export function CreatorMessageTools({
       {mode === "generate" && (
         <div className="p-3">
           <label className="text-xs font-bold" htmlFor="slurp-creator-image-prompt">
-            Generate a picture
+            {localizeUi("ui.slurp.messages.generatePicture", { defaultValue: "Generate a picture" })}
           </label>
           <textarea
             id="slurp-creator-image-prompt"
@@ -282,16 +282,24 @@ export function CreatorMessageTools({
             maxLength={1000}
             onChange={(event) => setImagePrompt(event.target.value)}
             className="mt-2 w-full resize-y rounded-lg bg-[var(--slurp-canvas,var(--background))] px-3 py-2 text-sm ring-1 ring-inset ring-[var(--noodle-divider)]"
-            placeholder="What do you want to show them?"
+            placeholder={localizeUi("ui.slurp.messages.generatePicturePlaceholder", {
+              defaultValue: "What do you want to show them?",
+            })}
           />
           <select
             value={imageIntent}
             onChange={(event) => setImageIntent(event.target.value as typeof imageIntent)}
             className="mt-2 h-9 rounded-lg bg-[var(--slurp-canvas,var(--background))] px-2 text-sm"
           >
-            <option value="friendly">Friendly</option>
-            <option value="hostile">Hostile</option>
-            <option value="premium">Premium</option>
+            <option value="friendly">
+              {localizeUi("ui.slurp.messages.pictureIntent.friendly", { defaultValue: "Friendly" })}
+            </option>
+            <option value="hostile">
+              {localizeUi("ui.slurp.messages.pictureIntent.hostile", { defaultValue: "Hostile" })}
+            </option>
+            <option value="premium">
+              {localizeUi("ui.slurp.messages.pictureIntent.premium", { defaultValue: "Premium" })}
+            </option>
           </select>
           <button
             type="button"
@@ -314,13 +322,21 @@ export function CreatorMessageTools({
                   },
                   (cause) => {
                     onPreparingImage(false);
-                    setError(cause instanceof Error ? cause.message : "Could not send that picture.");
+                    setError(
+                      cause instanceof Error
+                        ? cause.message
+                        : localizeUi("ui.slurp.messages.pictureSendError", {
+                            defaultValue: "Could not send that picture.",
+                          }),
+                    );
                   },
                 );
             }}
             className="mt-2 min-h-10 rounded-lg bg-[var(--noodle-accent)] px-3 text-xs font-bold text-[var(--slurp-on-accent)] [&_svg]:!text-[var(--slurp-on-accent)] disabled:opacity-50"
           >
-            {sendImage.isPending ? "Making…" : "Generate and send"}
+            {sendImage.isPending
+              ? localizeUi("ui.slurp.messages.pictureMaking", { defaultValue: "Making…" })
+              : localizeUi("ui.slurp.messages.pictureGenerateSend", { defaultValue: "Generate and send" })}
           </button>
         </div>
       )}
@@ -342,7 +358,7 @@ export function FanImageTool({
   mode: "choose" | "upload" | "generate";
   /** Slurp Support sends it, in Support's thread; a created picture shows only what is described. */
   asSupport?: boolean;
-  /** The photo landed: the thread shows the answer (typing first) and closes the sheet (R1-019). */
+  /** The photo landed: the thread shows the answer (typing first) and closes the sheet. */
   onSent?: (result: SlurpPhotoSendResult) => void;
 }) {
   const { t: localizeUi, i18n } = useUiTranslation();
@@ -355,7 +371,7 @@ export function FanImageTool({
   const [reviewing, setReviewing] = useState(false);
   const [selectedMode, setSelectedMode] = useState<"upload" | "generate">("upload");
   const activeMode = mode === "choose" ? selectedMode : mode;
-  // The server frames it as the player's own photo (R1-054); the review shows the player's words (R1-019).
+  // The server frames it as the player's own photo; the review shows the player's words.
   const viewerPrompt = prompt.trim();
   return (
     <div className="overflow-hidden rounded-xl bg-[var(--slurp-surface)] ring-1 ring-inset ring-[var(--noodle-divider)]">
@@ -366,7 +382,11 @@ export function FanImageTool({
           </p>
         )}
         {mode === "choose" && (
-          <div className="flex items-center gap-1.5" role="group" aria-label="Photo source">
+          <div
+            className="flex items-center gap-1.5"
+            role="group"
+            aria-label={localizeUi("ui.slurp.messages.photoSource", { defaultValue: "Photo source" })}
+          >
             {(["upload", "generate"] as const).map((option) => (
               <button
                 key={option}
@@ -429,14 +449,18 @@ export function FanImageTool({
               onClick={() => setReviewing(true)}
               className="min-h-10 self-end rounded-lg bg-[var(--noodle-accent)] px-3 text-xs font-bold text-[var(--slurp-on-accent)] [&_svg]:!text-[var(--slurp-on-accent)] disabled:opacity-50"
             >
-              Review photo
+              {localizeUi("ui.slurp.messages.photoReview", { defaultValue: "Review photo" })}
             </button>
           </>
         ) : (
           <div className="flex flex-col gap-2">
             {file && <FanImagePreview file={file} />}
             <p className="text-xs leading-5 text-[var(--muted-foreground)]">
-              {activeMode === "generate" ? viewerPrompt : "Review this photo before sending it."}
+              {activeMode === "generate"
+                ? viewerPrompt
+                : localizeUi("ui.slurp.messages.photoReviewDetail", {
+                    defaultValue: "Review this photo before sending it.",
+                  })}
             </p>
             <div className="flex items-center justify-end gap-2">
               <button
@@ -444,7 +468,7 @@ export function FanImageTool({
                 onClick={() => setReviewing(false)}
                 className="min-h-10 rounded-lg px-3 text-xs font-bold ring-1 ring-inset ring-[var(--noodle-divider)]"
               >
-                Edit
+                {localizeUi("ui.slurp.messages.photoEdit", { defaultValue: "Edit" })}
               </button>
               <button
                 type="button"
@@ -485,7 +509,9 @@ export function FanImageTool({
                             })
                           : cause instanceof Error
                             ? cause.message
-                            : "Could not send that picture.",
+                            : localizeUi("ui.slurp.messages.pictureSendError", {
+                                defaultValue: "Could not send that picture.",
+                              }),
                       );
                     });
                 }}
@@ -504,6 +530,7 @@ export function FanImageTool({
 }
 
 export function FanImagePreview({ file }: { file: File | null }) {
+  const { t: localizeUi } = useUiTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -545,12 +572,27 @@ export function FanImagePreview({ file }: { file: File | null }) {
 
   if (failed) {
     return (
-      <p role="img" aria-label="Photo preview unavailable" className="text-xs text-[var(--muted-foreground)]">
-        Photo preview unavailable. The file can still be sent.
+      <p
+        role="img"
+        aria-label={localizeUi("ui.slurp.messages.photoPreviewUnavailable", {
+          defaultValue: "Photo preview unavailable",
+        })}
+        className="text-xs text-[var(--muted-foreground)]"
+      >
+        {localizeUi("ui.slurp.messages.photoPreviewUnavailableDetail", {
+          defaultValue: "Photo preview unavailable. The file can still be sent.",
+        })}
       </p>
     );
   }
-  return <canvas ref={canvasRef} role="img" aria-label="Photo preview" className="max-h-48 max-w-full rounded-lg" />;
+  return (
+    <canvas
+      ref={canvasRef}
+      role="img"
+      aria-label={localizeUi("ui.slurp.messages.photoPreview", { defaultValue: "Photo preview" })}
+      className="max-h-48 max-w-full rounded-lg"
+    />
+  );
 }
 
 const TIP_MAX = 9999;

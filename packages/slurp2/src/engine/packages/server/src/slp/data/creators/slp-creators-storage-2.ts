@@ -1,3 +1,4 @@
+import { setSlpGenerationHours } from "../../base/model/slp-generation-hours.js";
 import { setSlurpPaused } from "../../base/model/slp-pause.js";
 import { and, desc, eq, inArray, or } from "../../../db/file-query.js";
 import { deleteSlurpCreatorPlanningRows } from "../continuity/slp-continuity-storage.js";
@@ -53,7 +54,7 @@ import {
   slurpSettingsUpdateQueue,
   planUnusedSlurpData,
 } from "../host/slp-storage-constants.js";
-import { parseRecord } from "../../modules/records/slp-storage-model.js";
+import { parseRecord } from "@helper-kit/readers";
 import type { SlurpAccount, SlurpAccountRole } from "../../modules/records/slp-storage-model.js";
 import { isSlurpViewerActorAccount, normalizeSlurpSettings } from "../../modules/settings/slp-settings.js";
 import type { SlurpSettings, SlurpSettingsUpdateInput } from "../../modules/settings/slp-settings.js";
@@ -62,33 +63,7 @@ import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 export function createCreatorsStorage2(context: SlurpStorageContext) {
-  const {
-    db,
-    settingsStore,
-    characters,
-    readProjectEntries,
-    isProjectEntry,
-    loadProjects,
-    writeProjects,
-    readCreatorPrices,
-    economyFrom,
-    compensate,
-    writeWallet,
-    restoreSetting,
-    restoreWallet,
-    enqueueFinancial,
-    writeEarnings,
-    mutateCreatorStateNow,
-    creditEarningsNow,
-    getWalletNow,
-    pruneFinishedRefreshRuns,
-    reconcilePublicHandles,
-    insertInteraction,
-    normalizeLegacyNoodlerToggleInteraction,
-    upsertPollVote,
-    deleteInteractionChildren,
-    deleteStoredInteraction,
-  } = context;
+  const { db, settingsStore, characters, reconcilePublicHandles } = context;
   const storage = {
     /**
      * `keepCreators` is the recovery reset: Creators, their settings and every Slurp setting stay,
@@ -174,7 +149,7 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
         }
         await tx._fileStore.flush();
       });
-      for (const path of new Set(mediaPaths)) if (typeof path === "string" && path) unlinkCreatorMedia(path);
+      for (const path of new Set(mediaPaths)) if (typeof path === "string" && path) await unlinkCreatorMedia(path);
       return { deletedCreators: keepCreators ? 0 : accounts.length, deletedPosts };
     },
     async previewUnusedSlurpData(): Promise<{
@@ -248,6 +223,7 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
         const next = normalizeSlurpSettings({ ...current, ...input, ...(mark ? { postsPerDayCustom: true } : {}) });
         await settingsStore.set(SLURP_SETTINGS_KEY, JSON.stringify(next));
         setSlurpPaused(next.paused);
+        setSlpGenerationHours(next.generationHours);
         if (!current.autoPostingScheduleEnabled && next.autoPostingScheduleEnabled) {
           const timestamp = now();
           const rows = await db.select().from(slpCreatorPreparedPosts);
@@ -267,7 +243,9 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
                 ),
             );
             for (const row of expired) {
-              unlinkCreatorMedia(String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null);
+              await unlinkCreatorMedia(
+                String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null,
+              );
             }
           }
         }

@@ -7,14 +7,14 @@ import {
   slurpBubbleRadius,
 } from "../packages/slurp2/src/engine/packages/client/src/slp/features/messages/slp-bubble-group";
 
-// Redesign step 4 (Messages): grouped runs without tails, no per-bubble heart buttons, the PPV as the
+// The redesigned Messages: grouped runs without tails, no per-bubble heart buttons, the PPV as the
 // shared locked tile with a spend moment, one commission component, drawers as sheets / a docked
 // column, Clear conversation in the ⋮ menu, per-filter empty states, fixed initials, and the phone
-// thread as a full-screen layer. The old composer bar and the tier icon stay (user correction).
+// thread as a full-screen layer. The old composer bar and the tier icon stay.
 const root = join(import.meta.dirname, "..", "packages/slurp2/src/engine/packages/client/src/slp");
 const client = (path: string) => readFileSync(join(root, path), "utf8");
 
-// ── B29: initials skip quotes and brackets ──
+// ── Initials skip quotes and brackets ──
 assert.equal(initials('Jonas "Jojo" Brandtner-Okonkwo'), "JB");
 assert.equal(initials("Isa (your Creator)"), "IC");
 assert.equal(initials("Mira Vale"), "MV");
@@ -58,7 +58,7 @@ assert.equal(slurpBubbleRadius("first", false), "1.25rem 1.25rem 1.25rem 0.4rem"
 assert.equal(slurpBubbleRadius("middle", true), "1.25rem 0.4rem 0.4rem 1.25rem");
 assert.equal(slurpBubbleRadius("last", true), "1.25rem 0.4rem 1.25rem 1.25rem");
 
-// ── Bubbles: no tail (B30), no heart button per bubble, one heart badge (B31), token colours ──
+// ── Bubbles: no tail, no heart button per bubble, one heart badge, token colours ──
 const bubble = client("features/messages/SlpMessageBubble.tsx");
 assert.doesNotMatch(bubble, /SlurpBubbleTail|<svg/u, "no tail");
 assert.doesNotMatch(bubble, /text-red-500|aria-pressed=\{hearted\}/u, "no raw red, no per-bubble heart button");
@@ -89,7 +89,7 @@ assert.match(
   "no composer before the chat loads",
 );
 
-// ── Composer: the old pill bar and link picker stay (user); fee on Send; tools in a sheet ──
+// ── Composer: the old pill bar and link picker stay; fee on Send; tools in a sheet ──
 const composer = client("features/messages/SlpThreadComposer.tsx");
 assert.match(composer, /rounded-\[1\.4rem\] bg-\[var\(--slurp-surface\)\] p-1/u, "the old composer bar");
 assert.match(client("features/messages/SlpThreadChrome.tsx"), /<Link size=\{15\}/u, "the old connection picker");
@@ -103,7 +103,7 @@ assert.match(
   /\{awayFromBottom && \(\s+\/\/[^\n]*\n[^\n]*\n\s+<div className=\{cn\(SLP_THREAD_COLUMN_CLASS, "flex justify-end pb-2"\)\}>/u,
 );
 
-// ── Header: tier icon kept (user), no balance chip (user), ⋮ ends with Clear conversation ──
+// ── Header: tier icon kept, no balance chip, ⋮ ends with Clear conversation ──
 const header = client("features/messages/SlpThreadHeader.tsx");
 assert.match(header, /<SlurpRapportBadge rapport=\{thread\.rapport\}/u);
 assert.doesNotMatch(header, /SlpBalanceChip/u);
@@ -127,7 +127,7 @@ assert.match(
 assert.match(commission, /playSlpSpendMoment\(origin\)/u);
 assert.match(commission, /open \? \(\s+<SlpButton onClick=\{onAskCommission\}/u, "Ask is secondary while one is open");
 
-// ── Inbox: B20 empty filters, one row component, the group recipe ──
+// ── Inbox: empty filters, one row component, the group recipe ──
 const list = client("features/messages/SlpMessages.tsx");
 assert.match(list, /noneForFilter \? \(/u);
 assert.match(list, /ui\.slurp\.messages\.showAll/u);
@@ -140,7 +140,7 @@ assert.doesNotMatch(
 );
 assert.match(client("base/chrome/SlpChrome.tsx"), /export const SLP_GROUP_CLASS =/u);
 
-// ── Tier ladder: the icons stay (user), labels wrap instead of being cut off (B33) ──
+// ── Tier ladder: the icons stay, labels wrap instead of being cut off ──
 const insights = client("features/messages/SlpMessageInsights.tsx");
 assert.doesNotMatch(
   insights.slice(insights.indexOf("export function SlurpTierLadder")),

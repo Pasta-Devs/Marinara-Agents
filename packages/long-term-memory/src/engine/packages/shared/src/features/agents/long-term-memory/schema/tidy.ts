@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { ltmIsoTimestampSchema, ltmNoteIdSchema, ltmStoryTimeJumpSchema, ltmStoryTimeSchema } from "./primitives.js";
+import {
+  ltmIsoTimestampSchema,
+  ltmNoteIdSchema,
+  ltmScopeSchema,
+  ltmSectionKeySchema,
+  ltmStoryTimeJumpSchema,
+  ltmStoryTimeSchema,
+} from "./primitives.js";
 
 /** One Tidy with AI apply archives at most this many memories (the same cap as other bulk note requests). */
 export const LTM_TIDY_APPLY_MAX_NOTES = 500;
@@ -9,6 +16,27 @@ export const LTM_TIDY_APPLY_MAX_NOTES = 500;
  * check's order. Only memories after it are read, so the vault changing between batches cannot skip or repeat any.
  */
 export const ltmAiCheckPreviewRequestSchema = z.object({ after: z.string().optional() }).strict();
+
+/**
+ * Tidy's preview also takes `scope`: the Vault list's filter when the list shows one chat. Only memories that list
+ * shows (without those available everywhere) are checked. Without it the whole vault is.
+ */
+/** A Tidy filter names at least one place: an empty scope would mean "every memory not available everywhere". */
+export const ltmTidyScopeSchema = ltmScopeSchema.refine(
+  (scope) => Object.values(scope).some((value) => (Array.isArray(value) ? value.length > 0 : Boolean(value))),
+  { message: "scope must name at least one place." },
+);
+
+/**
+ * Tidy's filter: one place's scope, or the two places the Vault's "Combine with place" shows together. A memory is in
+ * the filter only when it matches every scope, as in that list.
+ */
+export const ltmTidyFilterSchema = z.union([ltmTidyScopeSchema, z.array(ltmTidyScopeSchema).min(1).max(2)]);
+export type LtmTidyFilter = z.infer<typeof ltmTidyFilterSchema>;
+
+export const ltmTidyPreviewRequestSchema = ltmAiCheckPreviewRequestSchema.extend({
+  scope: ltmTidyFilterSchema.optional(),
+});
 
 export const ltmTidyReasonSchema = z.enum(["duplicate", "covered", "placeholder"]);
 
@@ -20,6 +48,8 @@ export const ltmTidySuggestionSchema = z
     /** The memory that stays. Null for a placeholder, which has nothing to stay for. */
     keep: ltmTidyMemoryRefSchema.nullable(),
     archive: z.array(ltmTidyMemoryRefSchema).min(1).max(LTM_TIDY_APPLY_MAX_NOTES),
+    /** Where the suggestion's memories are available; every memory in one suggestion shares it. */
+    scope: ltmScopeSchema.optional(),
   })
   .strict();
 
@@ -46,6 +76,8 @@ export const ltmTidyApplyRequestSchema = z
       .min(1)
       .max(LTM_TIDY_APPLY_MAX_NOTES)
       .refine((ids) => new Set(ids).size === ids.length, { message: "Memory ids must be unique." }),
+    /** The preview's `scope`. A memory outside it is skipped, not archived. */
+    scope: ltmTidyFilterSchema.optional(),
   })
   .strict();
 
@@ -239,10 +271,55 @@ export const ltmStoryDatesApplyResponseSchema = z
   })
   .strict();
 
+// Tidy sections: the extraction model rewrites one character memory's sections so each fact appears once, in the
+// section it belongs to, and lists contradictions instead of deciding them. Nothing is written until apply.
+const ltmSectionTextsSchema = z
+  .record(ltmSectionKeySchema, z.string().min(1).max(24_000))
+  .refine((sections) => Object.keys(sections).length > 0 && Object.keys(sections).length <= 40, {
+    message: "A memory keeps between 1 and 40 sections.",
+  });
+/** The note's state the preview read; apply refuses when the memory changed since. */
+const ltmSectionTidyRevisionSchema = z.string().regex(/^[a-f0-9]{64}$/);
+
+export const ltmSectionTidyPreviewRequestSchema = z.object({ noteId: ltmNoteIdSchema }).strict();
+
+export const ltmSectionTidyContradictionSchema = z
+  .object({
+    /** The section the statements sit in after the rewrite, when the model named one. */
+    sectionKey: ltmSectionKeySchema.optional(),
+    statements: z.array(z.string().min(1).max(1_000)).min(2).max(10),
+  })
+  .strict();
+
+export const ltmSectionTidyPreviewResponseSchema = z
+  .object({
+    noteId: ltmNoteIdSchema,
+    revision: ltmSectionTidyRevisionSchema,
+    before: ltmSectionTextsSchema,
+    after: ltmSectionTextsSchema,
+    contradictions: z.array(ltmSectionTidyContradictionSchema).max(50),
+  })
+  .strict();
+
+export const ltmSectionTidyApplyRequestSchema = z
+  .object({
+    noteId: ltmNoteIdSchema,
+    revision: ltmSectionTidyRevisionSchema,
+    /** Every section the memory keeps; a section left out is removed. */
+    sections: ltmSectionTextsSchema,
+  })
+  .strict();
+
+export const ltmSectionTidyApplyResponseSchema = z
+  .object({
+    noteId: ltmNoteIdSchema,
+    rebuild: ltmAiCheckRebuildSchema,
+  })
+  .strict();
+
 export type LtmAiCheckScopeResponse = z.infer<typeof ltmAiCheckScopeResponseSchema>;
 export type LtmTidySuggestion = z.infer<typeof ltmTidySuggestionSchema>;
 export type LtmTidyPreviewResponse = z.infer<typeof ltmTidyPreviewResponseSchema>;
-export type LtmTidyApplyRequest = z.infer<typeof ltmTidyApplyRequestSchema>;
 export type LtmTidyApplyResponse = z.infer<typeof ltmTidyApplyResponseSchema>;
 export type LtmStoryDatesStated = z.infer<typeof ltmStoryDatesStatedSchema>;
 export type LtmStoryDatesScopeResponse = z.infer<typeof ltmStoryDatesScopeResponseSchema>;
@@ -251,3 +328,6 @@ export type LtmStoryDatesRejected = z.infer<typeof ltmStoryDatesRejectedSchema>;
 export type LtmStoryDatesPreviewResponse = z.infer<typeof ltmStoryDatesPreviewResponseSchema>;
 export type LtmStoryDatesApplyRow = z.infer<typeof ltmStoryDatesApplyRowSchema>;
 export type LtmStoryDatesApplyResponse = z.infer<typeof ltmStoryDatesApplyResponseSchema>;
+export type LtmSectionTidyContradiction = z.infer<typeof ltmSectionTidyContradictionSchema>;
+export type LtmSectionTidyPreviewResponse = z.infer<typeof ltmSectionTidyPreviewResponseSchema>;
+export type LtmSectionTidyApplyResponse = z.infer<typeof ltmSectionTidyApplyResponseSchema>;

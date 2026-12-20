@@ -1,0 +1,526 @@
+[
+  {
+    "id": "cackle",
+    "label": "Cackle",
+    "spells": ["cackle"],
+    "level": 1,
+    "type": "class",
+    "class": "witch",
+    "focusPoints": 1,
+    "text": "You learn the cackle hex, a focus spell. Casting it costs 1 Focus Point and a free action: a short burst of laughter lets you Sustain a spell you cast. It adds a point to your focus pool."
+  },
+  {
+    "id": "cauldron",
+    "label": "Cauldron",
+    "level": 1,
+    "type": "class",
+    "class": "witch",
+    "text": "You can brew magical concoctions in a cauldron, using Craft to make oils and potions. You begin knowing four common 1st-level oil or potion formulas, and at 4th level and every 2 levels after you learn one more formula for a common oil or potion of up to your level. Your familiar can keep these formulas instead of a formula book, learning them like spells and passing them to a replacement familiar. At daily preparations you can make one temporary oil or potion from a formula you know; with master spell DC proficiency you make a batch of two, and with legendary a batch of three. They have no value and turn into inert liquid at your next preparations, ending any effect still running."
+  },
+  {
+    "id": "counterspell",
+    "label": "Counterspell",
+    "level": 1,
+    "type": "class",
+    "class": "witch",
+    "text": "Reaction. Trigger: a creature Casts a Spell, and you have that same spell prepared. Seeing its manifestations, you expend your prepared copy (losing the slot just as if you had cast it) and try to counteract the casting. This feat has the trait of your spellcasting tradition (arcane, divine, occult or primal)."
+  },
+  {
+    "id": "reach-spell-witch",
+    "label": "Reach Spell",
+    "level": 1,
+    "type": "class",
+    "class": "witch",
+    "traits": ["spellshape"],
+    "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
+  },
+  {
+    "id": "widen-spell-witch",
+    "label": "Widen Spell",
+    "level": 1,
+    "type": "class",
+    "class": "witch",
+    "traits": ["spellshape"],
+    "text": "1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged. A cone or line of 15 feet or less gains 5 feet of length, and a longer one gains 10 feet."
+  },
+  {
+    "id": "witchs-armaments",
+    "label": "Witch's Armaments",
+    "level": 1,
+    "type": "class",
+    "class": "witch",
+    "repeatable": 3,
+    "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack; three attacks in all."
+  },
+  {
+    "id": "basic-lesson",
+    "label": "Basic Lesson",
+    "level": 2,
+    "type": "class",
+    "class": "witch",
+    "focusPoints": 1,
+    "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand.",
+    "options": [
+      {
+        "id": "dreams",
+        "label": "Lesson of Dreams",
+        "exclusive": "lesson_dreams",
+        "spells": ["veil-of-dreams", "sleep"]
+      },
+      {
+        "id": "elements",
+        "label": "Lesson of the Elements",
+        "exclusive": "lesson_elements",
+        "spells": ["elemental-betrayal"]
+      },
+      {
+        "id": "life",
+        "label": "Lesson of Life",
+        "exclusive": "lesson_life",
+        "spells": ["life-boost", "spirit-link"]
+      },
+      {
+        "id": "protection",
+        "label": "Lesson of Protection",
+        "exclusive": "lesson_protection",
+        "spells": ["blood-ward", "mystic-armor"]
+      },
+      {
+        "id": "vengeance",
+        "label": "Lesson of Vengeance",
+        "exclusive": "lesson_vengeance",
+        "spells": ["needle-of-vengeance", "phantom-pain"]
+      }
+    ]
+  },
+  {
+    "id": "cantrip-expansion-witch",
+    "label": "Cantrip Expansion",
+    "level": 2,
+    "type": "class",
+    "class": "witch",
+    "text": "Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
+  },
+  {
+    "id": "conceal-spell",
+    "label": "Conceal Spell",
+    "level": 2,
+    "type": "class",
+    "class": "witch",
+    "traits": ["spellshape"],
+    "text": "1 action. If your next action is to Cast a Spell, that spell gains the subtle trait. The runes, sparks and other signs of casting stay hidden, but only the casting is covered, not the result: onlookers can still see a ray leave you or watch you vanish."
+  },
+  {
+    "id": "enhanced-familiar-witch",
+    "label": "Enhanced Familiar",
+    "level": 2,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "a familiar"
+    },
+    "text": "You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number. A wizard whose arcane thesis is improved familiar attunement counts four as the base, before that thesis adds its extras."
+  },
+  {
+    "id": "familiars-language",
+    "label": "Familiar's Language",
+    "level": 2,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "a familiar"
+    },
+    "text": "You can speak with your familiar's kind of creature. You can ask questions of, hear answers from, and use Diplomacy on any animal of the same family as your familiar; with a cat, that covers lions, leopards, tigers and other felines, as if you had cast speak with animals. It does not make them friendlier. If your familiar is replaced by a different kind of creature, you lose this ability for 1 week while you learn the new tongue. This feat has the trait of your spellcasting tradition."
+  },
+  {
+    "id": "rites-of-convocation",
+    "label": "Rites of Convocation",
+    "level": 4,
+    "type": "class",
+    "class": "witch",
+    "text": "Choose one summon spell from your tradition's list, such as summon animal or summon construct. After 10 minutes with your familiar, you can swap one spell prepared in a witch slot for that summon spell, heightened to the slot's rank. The slot must be at least the summon spell's minimum rank."
+  },
+  {
+    "id": "sympathetic-strike",
+    "label": "Sympathetic Strike",
+    "level": 4,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "Witch's Armaments",
+      "feat": "witchs-armaments"
+    },
+    "text": "1 action. Frequency: once per round. Make an unarmed Strike with one of your witch's armaments, which glows with your patron's power. On a hit, you form a sympathetic link with the target: until the start of your next turn it takes a -1 circumstance penalty to saves against your hexes, or -2 if the Strike was a critical hit."
+  },
+  {
+    "id": "ceremonial-knife",
+    "label": "Ceremonial Knife",
+    "level": 6,
+    "type": "class",
+    "class": "witch",
+    "text": "Each day, you and your familiar perform a short ritual over a weapon of the knife group, usually a dagger, turning it into a wand that holds one 1st-rank spell your familiar knows. Only you can Activate it to Cast that Spell, and you can overcharge it as with any wand, which may destroy it. Only one such knife can exist for you at a time. From 8th level, every second level raises by 1 the top rank of spell it can hold."
+  },
+  {
+    "id": "greater-lesson",
+    "label": "Greater Lesson",
+    "level": 6,
+    "type": "class",
+    "class": "witch",
+    "focusPoints": 1,
+    "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand.",
+    "options": [
+      {
+        "id": "dreams",
+        "label": "Lesson of Dreams",
+        "exclusive": "lesson_dreams",
+        "spells": ["veil-of-dreams", "sleep"]
+      },
+      {
+        "id": "elements",
+        "label": "Lesson of the Elements",
+        "exclusive": "lesson_elements",
+        "spells": ["elemental-betrayal"]
+      },
+      {
+        "id": "life",
+        "label": "Lesson of Life",
+        "exclusive": "lesson_life",
+        "spells": ["life-boost", "spirit-link"]
+      },
+      {
+        "id": "mischief",
+        "label": "Lesson of Mischief",
+        "exclusive": "lesson_mischief",
+        "spells": ["deceivers-cloak", "mad-monkeys"]
+      },
+      {
+        "id": "protection",
+        "label": "Lesson of Protection",
+        "exclusive": "lesson_protection",
+        "spells": ["blood-ward", "mystic-armor"]
+      },
+      {
+        "id": "shadow",
+        "label": "Lesson of Shadow",
+        "exclusive": "lesson_shadow",
+        "spells": ["malicious-shadow", "chilling-darkness"]
+      },
+      {
+        "id": "snow",
+        "label": "Lesson of Snow",
+        "exclusive": "lesson_snow",
+        "spells": ["personal-blizzard", "wall-of-wind"]
+      },
+      {
+        "id": "vengeance",
+        "label": "Lesson of Vengeance",
+        "exclusive": "lesson_vengeance",
+        "spells": ["needle-of-vengeance", "phantom-pain"]
+      }
+    ]
+  },
+  {
+    "id": "steady-spellcasting-witch",
+    "label": "Steady Spellcasting",
+    "level": 6,
+    "type": "class",
+    "class": "witch",
+    "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+  },
+  {
+    "id": "witchs-charge",
+    "label": "Witch's Charge",
+    "level": 6,
+    "type": "class",
+    "class": "witch",
+    "traits": ["detection"],
+    "text": "You forge a link with another creature, giving you a sense of how it fares and a way to channel spells to it. At daily preparations, name one willing creature as your charge. Until your next preparations, you always know the charge's direction, distance and conditions, and touch-range spells can be cast on it from 30 feet away. This feat has the trait of your spellcasting tradition."
+  },
+  {
+    "id": "incredible-familiar",
+    "label": "Incredible Familiar",
+    "level": 8,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "Enhanced Familiar",
+      "feat": "enhanced-familiar-witch"
+    },
+    "text": "Your familiar holds still more magic. Each day you choose six familiar or master abilities instead of four. A witch adds the bonus abilities witches get to this number."
+  },
+  {
+    "id": "murksight",
+    "label": "Murksight",
+    "level": 8,
+    "type": "class",
+    "class": "witch",
+    "text": "You see through ordinary fog, mist, rain and snow. Non-magical precipitation gives you no circumstance penalty to ranged attacks or Perception checks, and your targeted attacks need no flat check against a target concealed only by such weather."
+  },
+  {
+    "id": "spirit-familiar-witch",
+    "label": "Spirit Familiar",
+    "level": 8,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "divine or occult patron",
+      "subclass": {
+        "field": "witch_patron",
+        "is": ["faith", "fate", "night", "spite"]
+      }
+    },
+    "text": "Your familiar can leave its body behind as pure spirit, and gains the Shed Spirit activity. Shed Spirit (2 actions; spirit; once per 10 minutes): the familiar's spirit flies at an enemy within 20 feet to hit for 6d6 spirit damage (basic Will save, your spell DC). If damage was dealt, it goes on to an ally within 30 feet of that enemy and heals them for half the damage. Then the familiar re-forms in the square it started in. The damage goes up by 2d6 at 9th level and every 2 levels after."
+  },
+  {
+    "id": "stitched-familiar",
+    "label": "Stitched Familiar",
+    "level": 8,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "arcane or primal patron",
+      "subclass": {
+        "field": "witch_patron",
+        "is": ["script", "wilds", "winter"]
+      }
+    },
+    "text": "Your familiar can shed its material form and become a mass of animated magic, and gains the Stitching Strike activity. Stitching Strike (2 actions; once per 10 minutes): the familiar unravels into magical threads that wrap an enemy within 30 feet, for 6d6 slashing damage (basic Reflex save, your spell DC). One that fails is also immobilized for 1 round, or less if it Escapes against your spell DC. Then the familiar re-forms in the square it started in. The damage goes up by 2d6 at 9th level and every 2 levels after."
+  },
+  {
+    "id": "witchs-bottle",
+    "label": "Witch's Bottle",
+    "level": 8,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "Cauldron",
+      "feat": "cauldron"
+    },
+    "text": "Spend 10 minutes and 1 Focus Point to brew a potion holding one of your hexes that targets a creature. Whoever drinks it becomes the hex's target. If that hex lasts only while sustained and you know cackle, you can cackle into the bottle before sealing it, which extends the hex as though you had cackled the round after casting it (normally 1 more round); your laughter rings out when the potion is opened. The potion loses its power at your next daily preparations, or, while it is in your possession, you can make it inert with a single action. You do not regain the Focus Point you spent on the potion, or the one for the cackle, until it is drunk or goes inert."
+  },
+  {
+    "id": "double-double",
+    "label": "Double, Double",
+    "level": 10,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "Cauldron",
+      "feat": "cauldron"
+    },
+    "text": "Each temporary oil or potion you make at daily preparations comes out twice. That is two temporary items a day, four with master spell DC proficiency, or six with legendary."
+  },
+  {
+    "id": "major-lesson",
+    "label": "Major Lesson",
+    "level": 10,
+    "type": "class",
+    "class": "witch",
+    "repeatable": 3,
+    "copyLevels": [14, 18],
+    "focusPoints": 1,
+    "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. For the second pick, take an entry marked (2), and for the third, one marked (3).",
+    "options": [
+      {
+        "id": "death",
+        "label": "Lesson of Death",
+        "exclusive": "lesson_death",
+        "spells": ["curse-of-death", "raise-dead"]
+      },
+      {
+        "id": "dreams",
+        "label": "Lesson of Dreams",
+        "exclusive": "lesson_dreams",
+        "spells": ["veil-of-dreams", "sleep"]
+      },
+      {
+        "id": "elements",
+        "label": "Lesson of the Elements",
+        "exclusive": "lesson_elements",
+        "spells": ["elemental-betrayal"]
+      },
+      {
+        "id": "life",
+        "label": "Lesson of Life",
+        "exclusive": "lesson_life",
+        "spells": ["life-boost", "spirit-link"]
+      },
+      {
+        "id": "mischief",
+        "label": "Lesson of Mischief",
+        "exclusive": "lesson_mischief",
+        "spells": ["deceivers-cloak", "mad-monkeys"]
+      },
+      {
+        "id": "protection",
+        "label": "Lesson of Protection",
+        "exclusive": "lesson_protection",
+        "spells": ["blood-ward", "mystic-armor"]
+      },
+      {
+        "id": "renewal",
+        "label": "Lesson of Renewal",
+        "exclusive": "lesson_renewal",
+        "spells": ["restorative-moment", "field-of-life"]
+      },
+      {
+        "id": "shadow",
+        "label": "Lesson of Shadow",
+        "exclusive": "lesson_shadow",
+        "spells": ["malicious-shadow", "chilling-darkness"]
+      },
+      {
+        "id": "snow",
+        "label": "Lesson of Snow",
+        "exclusive": "lesson_snow",
+        "spells": ["personal-blizzard", "wall-of-wind"]
+      },
+      {
+        "id": "vengeance",
+        "label": "Lesson of Vengeance",
+        "exclusive": "lesson_vengeance",
+        "spells": ["needle-of-vengeance", "phantom-pain"]
+      }
+    ]
+  },
+  {
+    "id": "quickened-casting-witch",
+    "label": "Quickened Casting",
+    "level": 10,
+    "type": "class",
+    "class": "witch",
+    "traits": ["spellshape"],
+    "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
+  },
+  {
+    "id": "witchs-communion",
+    "label": "Witch's Communion",
+    "level": 10,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "Witch's Charge",
+      "feat": "witchs-charge"
+    },
+    "text": "You can keep watch over several charges. At daily preparations you name as many charges as your Intelligence modifier, in place of just one."
+  },
+  {
+    "id": "coven-spell",
+    "label": "Coven Spell",
+    "level": 12,
+    "type": "class",
+    "class": "witch",
+    "traits": ["spellshape"],
+    "text": "Reaction. Trigger: a spell is cast by an ally within 30 feet. Your chant or gesture joins your magic to theirs, in one of two ways. If the spell deals damage and has no duration, its damage rises by a status bonus equal to the spell's rank. Or, if no spellshape effect has been applied to it, you apply one spellshape feat you know that can apply to it and that you are able to use (not one with no uses left, for example)."
+  },
+  {
+    "id": "hex-focus",
+    "label": "Hex Focus",
+    "level": 12,
+    "type": "class",
+    "class": "witch",
+    "text": "Your patron's teaching lets you settle deeper into focus. Whenever you Refocus, your whole focus pool refills. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
+  },
+  {
+    "id": "witchs-broom",
+    "label": "Witch's Broom",
+    "level": 12,
+    "type": "class",
+    "class": "witch",
+    "text": "A broom is all the steed you need to fly the night sky. At daily preparations you can anoint one broom, staff, polearm or similar object with a flying ointment of herbs and oils. Until your next preparations it is magical and you can ride it while holding it in at least 1 hand, flying at 20 feet. It loses 10 feet of Speed if it carries more than 20 Bulk and crashes if it carries more than 30. Only you can steer it. If you anoint a weapon or another held item, you cannot both ride and wield it. You can Craft a flying broomstick as if you had its formula. If you anoint an item that is already a flying broomstick, it gains a +10-foot status bonus to Speed, and you choose whether it works for anyone or only for you."
+  },
+  {
+    "id": "patrons-presence",
+    "label": "Patron's Presence",
+    "level": 14,
+    "type": "class",
+    "class": "witch",
+    "text": "Your patron looks through your familiar, and its presence weighs on other minds, scattering attention and magic. Your familiar gains the Patron's Presence activity. Patron's Presence (2 actions; aura; once per hour): a 15-foot emanation spreads from your familiar. Any enemy that enters it or begins a turn in it must roll a Will save against your spell DC. On a failure it is stupefied 2 for as long as it stays inside, and a critical failure makes it stupefied 3. The aura ends after your next turn unless the familiar Sustains it, which can last 1 minute in all."
+  },
+  {
+    "id": "reflect-spell",
+    "label": "Reflect Spell",
+    "level": 14,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "Counterspell",
+      "feat": "counterspell"
+    },
+    "text": "If your Counterspell succeeds in counteracting a spell with targets or an area, you may turn its effect back on whoever cast it. The reflected spell affects only the original caster, even if it is an area spell or would normally affect several creatures. The caster still gets the usual save, and any other defenses, against the reflected effect."
+  },
+  {
+    "id": "rites-of-transfiguration",
+    "label": "Rites of Transfiguration",
+    "spells": ["cursed-metamorphosis"],
+    "level": 14,
+    "type": "class",
+    "class": "witch",
+    "text": "You can bend your patron's power to remake creatures into forms that suit their conduct, or your whim. Your familiar learns cursed metamorphosis, even if it is not on your tradition's list. Spend 10 minutes with your familiar to trade one spell of rank 6 or above from a witch slot for cursed metamorphosis at that same rank."
+  },
+  {
+    "id": "effortless-concentration-witch",
+    "label": "Effortless Concentration",
+    "level": 16,
+    "type": "class",
+    "class": "witch",
+    "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+  },
+  {
+    "id": "siphon-power",
+    "label": "Siphon Power",
+    "level": 16,
+    "type": "class",
+    "class": "witch",
+    "text": "Free action. Frequency: once per day. Requirement: you have not yet acted on your turn. You tap the patron magic stored in your familiar and cast one spell your familiar knows that came from your patron or one of your lessons, spending no slot and needing no preparation. Its rank must be at least 1 below that of your best witch slot. This feat has the trait of your spellcasting tradition."
+  },
+  {
+    "id": "patrons-claim",
+    "label": "Patron's Claim",
+    "level": 18,
+    "type": "class",
+    "class": "witch",
+    "text": "Your patron partly shows itself through your familiar to take a foe's power. Your familiar gains the Patron's Claim activity (2 actions; once per hour): its mouth gapes and your patron's grasping limb reaches out to seize a creature up to 30 feet away. The target takes 10d10 spirit damage (basic Fortitude save, your spell DC). A target that fails and takes damage is also drained 2 (drained 4 on a critical failure), and your patron pays you for the spirit with 1 Focus Point, up to your normal maximum."
+  },
+  {
+    "id": "split-hex",
+    "label": "Split Hex",
+    "level": 18,
+    "type": "class",
+    "class": "witch",
+    "traits": ["spellshape"],
+    "text": "1 action. If your next action is to Cast a Spell that is a harmful hex with a single target, lower its rank by 2, so it is 2 ranks below the highest rank you can cast. You can then choose a second target for the hex."
+  },
+  {
+    "id": "hex-master",
+    "label": "Hex Master",
+    "level": 20,
+    "type": "class",
+    "class": "witch",
+    "text": "You and your patron are bound so closely that you can cast hexes one after another: the limit of one hex per turn no longer applies. Also, when cackle Sustains a hex for you, it Sustains every one of your active hexes with a sustained duration."
+  },
+  {
+    "id": "patrons-truth",
+    "label": "Patron's Truth",
+    "level": 20,
+    "type": "class",
+    "class": "witch",
+    "prerequisites": {
+      "text": "patron's gift"
+    },
+    "grants": {
+      "sets": {
+        "slots_10_max": 2
+      }
+    },
+    "text": "You master the greatest secrets of your patron's magic and learn a basic truth about it, even if its identity stays hidden. You gain one more 10th-rank spell slot, which the sheet adds."
+  },
+  {
+    "id": "witchs-hut",
+    "label": "Witch's Hut",
+    "level": 20,
+    "type": "class",
+    "class": "witch",
+    "text": "Your home is a structure that obeys you. A 1-day rite animates a hut, cottage, wagon, tent or similar building up to Huge size. It uses your AC, saves and Perception modifier, has 150 HP and Hardness 10, and cannot attack or attempt skill checks. Construct armor: its AC drops by 4 once it is under half its Hit Points or a critical hit damages it, until repaired. One action gives it a command (auditory); after 1 round it follows that command until you change it. Guard: watches within 120 feet with your Perception and screams at trespassers. Hide: looks like an ordinary object of its kind (10th-rank illusion). Leap: casts 10th-rank teleport on itself and all inside. Lock: seals every entrance with lock; repeat to unlock. Move: Speed 60 feet on bird or bone legs, following a simple order such as \"follow me\", too slow for combat. You have one hut at a time; a new one returns the old to normal. If you die it keeps following your last order."
+  }
+]
