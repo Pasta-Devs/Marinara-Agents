@@ -13,7 +13,7 @@
     ["incredibly hard", 10]
   ],
   "id": "2e-remaster-orc",
-  "version": 8,
+  "version": 9,
   "name": "2e Remaster (ORC)",
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {
@@ -27,7 +27,7 @@
     "resources": true,
     "rests": true,
     "combat": true,
-    "summary": "A d20 with attribute modifier and proficiency rank against a DC, read as four degrees of success. Saves, Perception, skills, class and spell DCs, hit, hero and focus points, spell slots, the dying track, rests. Fights: three actions and a reaction, Strikes against AC with the multiple attack penalty, shields, some class features, 60 spells up to rank 5. At 0 Hit Points one is out; no dying yet."
+    "summary": "A d20 with attribute modifier and proficiency rank against a DC, read as four degrees of success. Saves, Perception, skills, class and spell DCs, hit, hero and focus points, spell slots, the dying track, rests. Fights: three actions and a reaction, Strikes against AC with the multiple attack penalty, shields, some class features, 61 spells up to rank 5, dying, recovery checks and First Aid."
   },
   "resolution": {
     "kind": "dice-sum",
@@ -1190,6 +1190,97 @@
         "section": "health"
       },
       {
+        "$comment": "Diehard, by the feat's own row or a hold-scarred orc's Scarred row, so a character made before this value existed has it too.",
+        "id": "diehard_rows",
+        "label": "Diehard rows",
+        "op": "sum",
+        "of": [
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Diehard" } } },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Scarred" } } }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "diehard_held",
+        "label": "Has Diehard",
+        "op": "min",
+        "of": [{ "const": 1 }, { "derived": "diehard_rows" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "The dying value that kills, before doomed lowers it.",
+        "id": "dies_at",
+        "label": "Dies at dying",
+        "op": "sum",
+        "of": [{ "const": 4 }, { "derived": "diehard_held" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "defy_death_held",
+        "label": "Has Defy Death",
+        "op": "min",
+        "of": [
+          { "const": 1 },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Defy Death" } } }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "The recovery DC before dying is counted in: 10, or 9 with Toughness, Mountain's Stoutness or Defy Death. Toughness makes Mountain's Stoutness 6 and Defy Death 8, and the lower of the two counts.",
+        "id": "recovery_toughness",
+        "label": "Recovery DC from Toughness",
+        "op": "multiply",
+        "of": [{ "const": -1 }, { "field": "feat_toughness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_defy_death",
+        "label": "Recovery DC from Defy Death",
+        "op": "multiply",
+        "of": [{ "const": -1 }, { "derived": "defy_death_held" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_stoutness",
+        "label": "Recovery DC from Mountain's Stoutness",
+        "op": "multiply",
+        "of": [{ "const": -1 }, { "field": "feat_mountains_stoutness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_stoutness_toughness",
+        "label": "Recovery DC from both",
+        "op": "multiply",
+        "of": [{ "const": -2 }, { "field": "feat_mountains_stoutness" }, { "field": "feat_toughness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_dc_defy_death",
+        "label": "Recovery DC by Defy Death",
+        "op": "sum",
+        "of": [{ "const": 10 }, { "derived": "recovery_toughness" }, { "derived": "recovery_defy_death" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_dc_stoutness",
+        "label": "Recovery DC by Mountain's Stoutness",
+        "op": "sum",
+        "of": [
+          { "const": 10 },
+          { "derived": "recovery_toughness" },
+          { "derived": "recovery_stoutness" },
+          { "derived": "recovery_stoutness_toughness" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "recovery_dc",
+        "label": "Recovery DC before dying",
+        "op": "min",
+        "of": [{ "derived": "recovery_dc_defy_death" }, { "derived": "recovery_dc_stoutness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "rest_con",
         "label": "Rest Constitution",
         "op": "max",
@@ -1937,8 +2028,8 @@
       ],
       "tracks": [
         { "id": "dying", "label": "Dying", "min": 0, "max": 5 },
-        { "id": "wounded", "label": "Wounded", "min": 0, "max": 3 },
-        { "id": "doomed", "label": "Doomed", "min": 0, "max": 3 }
+        { "id": "wounded", "label": "Wounded", "min": 0, "max": 4 },
+        { "id": "doomed", "label": "Doomed", "min": 0, "max": 5 }
       ],
       "conditions": [
         { "id": "off_guard", "label": "Off-guard" },
@@ -1967,7 +2058,9 @@
         { "id": "hunted", "label": "Hunted", "pickable": false },
         { "id": "precision_1", "label": "Precision", "pickable": false },
         { "id": "precision_2", "label": "Precision (11th level)", "pickable": false },
-        { "id": "precision_3", "label": "Precision (19th level)", "pickable": false }
+        { "id": "precision_3", "label": "Precision (19th level)", "pickable": false },
+        { "id": "healers_toolkit", "label": "Healer's toolkit", "pickable": false },
+        { "id": "healers_toolkit_expanded", "label": "Healer's toolkit (expanded)", "pickable": false }
       ]
     },
     "builder": {
@@ -2243,7 +2336,7 @@
     ]
   },
   "combat": {
-    "$comment": "A fight by 2e's rules. Three actions and a reaction each turn; a Strike is 1d20 against Armor Class, read as the four degrees of success, a critical hit dealing double damage; each attack after the first in a turn takes the multiple attack penalty, a smaller one with an agile weapon. Walking a Speed costs an action. Ready costs two actions and holds a single action to take as the reaction. Grapple, Shove and Trip are Athletics against the target's own Fortitude or Reflex DC and take the attack penalty; Escape and Demoralize do not. A character at 0 hit points drops out, and healing above 0 brings them back into the fight. Dying and wounded stay the Game Master's: wounded rises when the character recovers, except by Rebuke Death, and since a fight overwrites a change to the sheet at its next step, the Game Master keeps count and sets the tracks once it ends. Spells are cast from the Spells list: the prepared rows, cantrips and focus spells, with the spell attack and spell DC. A class feature or feat with mechanics acts from its Features row. An opponent the Game Master invents casts nothing and has no such feature.",
+    "$comment": "A fight by 2e's rules. Three actions and a reaction each turn; a Strike is 1d20 against Armor Class, read as the four degrees of success, a critical hit dealing double damage; each attack after the first in a turn takes the multiple attack penalty, a smaller one with an agile weapon. Walking a Speed costs an action. Ready costs two actions and holds a single action to take as the reaction. Grapple, Shove and Trip are Athletics against the target's own Fortitude or Reflex DC and take the attack penalty; Escape and Demoralize do not. A character at 0 hit points is dying: a recovery check each turn, death at the limit the sheet works out, and healing above 0 brings them back into the fight, wounded. Hero points are all spent when dying would kill. Administer First Aid is Medicine against 5 over the recovery DC, for whoever carries a healer's toolkit. Spells are cast from the Spells list: the prepared rows, cantrips and focus spells, with the spell attack and spell DC. A class feature or feat with mechanics acts from its Features row. An opponent the Game Master invents casts nothing and has no such feature.",
     "kind": "attack-vs-defense",
     "health": { "pool": "hp" },
     "defense": { "derived": "armor_class" },
@@ -2465,12 +2558,31 @@
       {
         "condition": "precision_3",
         "modifiers": [{ "to": "damage", "dice": "1d8", "targetHoldsFromSelf": ["hunted"], "oncePer": "own-turn" }]
+      },
+      { "condition": "healers_toolkit" },
+      {
+        "condition": "healers_toolkit_expanded",
+        "modifiers": [{ "to": "checks", "skills": ["medicine"], "flat": 1, "kind": "item" }]
       }
     ],
+    "dying": {
+      "kind": "value",
+      "track": "dying",
+      "wounded": "wounded",
+      "doomed": "doomed",
+      "diesAt": { "derived": "dies_at" },
+      "down": { "normal": 1, "critical": 2 },
+      "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": { "derived": "recovery_dc" } },
+      "damageWhileDown": { "normal": 1, "critical": 2 },
+      "condition": "unconscious",
+      "movesInitiative": true,
+      "rescue": { "pool": "hero_points" }
+    },
     "checks": [
       { "id": "athletics", "label": "Athletics", "value": { "skillMod": "athletics" } },
       { "id": "acrobatics", "label": "Acrobatics", "value": { "skillMod": "acrobatics" } },
-      { "id": "intimidation", "label": "Intimidation", "value": { "skillMod": "intimidation" } }
+      { "id": "intimidation", "label": "Intimidation", "value": { "skillMod": "intimidation" } },
+      { "id": "medicine", "label": "Medicine", "value": { "skillMod": "medicine" } }
     ],
     "contests": [
       {
@@ -2534,12 +2646,25 @@
         "defenderDc": { "save": "will" },
         "onWin": { "applies": [{ "condition": "frightened", "value": 1 }] },
         "onCriticalWin": { "applies": [{ "condition": "frightened", "value": 2 }] }
+      },
+      {
+        "id": "first_aid",
+        "label": "Administer First Aid",
+        "budget": "actions",
+        "actions": 2,
+        "attacker": { "checks": ["medicine"] },
+        "targets": "ally",
+        "targetDying": true,
+        "recoveryDc": 5,
+        "actorHolds": ["healers_toolkit"],
+        "onWin": { "stabilizes": true },
+        "onCriticalLoss": { "raisesDying": 1 }
       }
     ]
   },
   "gm": {
     "checkGuidance": "This game uses the 2e Remaster rules. When the outcome of an action is uncertain and failing would matter, call for a check with a skill, Perception, or a save (Fortitude, Reflex or Will) from the sheet, against a DC. For a task tied to no level, name a step of the ladder by the proficiency the task demands: Untrained, Trained, Expert, Master or Legendary. For a task tied to a level, such as a creature, a hazard, a spell or an item, take the DC from that level's line in the rules reference. The Engine rolls the d20, works out the total from the sheet and reports one of four degrees: critical success, success, failure or critical failure. It also moves the degree one step on a natural 20 or a natural 1. Narrate the degree it reports, and never write a roll or a result yourself. Some actions need training in their skill; an untrained character cannot try them, so offer another approach instead of a check.",
-    "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, or spend every hero point they have when they would die, to stay alive and stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. Dying, wounded and doomed are tracks: the rules reference says what values to set them to.",
+    "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, and the Engine spends every hero point they have when dying would kill them, which leaves them stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. The Engine moves dying and wounded as characters are hurt and healed: the rules reference says what is left to you.",
     "sheetSummary": {
       "fields": ["level", "ancestry", "heritage", "background", "class", "key_ability", "spellcasting_ability"],
       "derived": [
@@ -2567,7 +2692,7 @@
     "$dcTable",
     "For a task tied to no level, use the simple DC for the proficiency it needs, the steps of the ladder: Untrained 10, Trained 15, Expert 20, Master 30, Legendary 40.",
     "Lore. A Lore row on the sheet is a narrow subject the character knows. The Engine does not roll Lore rows yet: for a question a character's Lore covers, call for the closest of Arcana, Crafting, Nature, Occultism, Religion or Society and take the easy or very easy entry of the level line.",
-    "Knocked out and dying. A character reduced to 0 hit points falls unconscious and takes the dying value by wounded: wounded 0 gives dying 1, wounded 1 gives dying 2, wounded 2 gives dying 3, wounded 3 gives dying 4. If a critical hit or a critical failure on their save brought them down, wounded 0 gives dying 2, wounded 1 gives dying 3, and wounded 2 or more gives dying 4; with Diehard, wounded 3 gives dying 5. Doomed lowers the dying value that kills: a character dies at dying 4, or dying 3 with doomed 1, dying 2 with doomed 2, dying 1 with doomed 3; a character with Diehard (a hold-scarred orc) dies one step later: dying 5, or dying 4 with doomed 1, dying 3 with doomed 2, dying 2 with doomed 3. A dying character who takes damage gets worse: dying 1 becomes 2, dying 2 becomes 3, dying 3 becomes 4, and with Diehard dying 4 becomes 5. If the damage came from a critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4; with Diehard, dying 3 or more becomes 5. When a dying character gets hit points back, or is stabilised, set dying to 0 and raise wounded one step: 0 becomes 1, 1 becomes 2, 2 becomes 3. Rebuke Death is the exception: a dying character it heals loses dying without gaining wounded. A fight overwrites a change to the sheet at its next step, so while one runs keep count of dying and wounded yourself, and set the tracks once it ends. The Engine has no plain d20 roll for recovery checks yet, so a dying character stays dying until an ally restores hit points or succeeds at a Medicine check to stabilise them (DC 16 at dying 1, DC 17 at dying 2, DC 18 at dying 3, DC 19 at dying 4, DC 20 at dying 5), or a hero point saves them.",
+    "Knocked out and dying. The Engine runs this in a fight and whenever a sheet command of yours hurts or heals somebody. It starts dying when a character drops to 0 hit points, wounded counted in, and makes them unconscious. It raises dying when they are hurt again and wounded when dying ends, and kills at the limit the sheet shows, as in Dying 2 of 4. Leave dying and wounded alone after damage or healing, except as below. When dying would kill a character who has hero points, the Engine spends them all and leaves them stable at 0 hit points: say so. A fight also rolls recovery checks and offers Administer First Aid to whoever carries a healer's toolkit beside a dying ally. It is lost once nobody in the party stands, even with somebody dying: carry on. Outside a fight, once a round for each dying character, roll a plain 1d20 with the dice command against the recovery DC the sheet shows: meeting it moves dying 1 down, beating it by 10 or more 2 down, missing it 1 up, and missing it by 10 or more 2 up. A natural 20 makes the result one degree better and a natural 1 one worse. Move the dying track by that much. First aid there is a Medicine check by somebody with a healer's toolkit, its DC by the recovery DC shown: 7 needs 12, 8 needs 13, 9 needs 14, 10 needs 15, 11 needs 16, 12 needs 17, 13 needs 18, 14 needs 19. A success sets dying to 0 and a critical failure moves it 1 up. These are yours outside a fight, each in one reply, commands in this order. A critical hit or critically failed save counts as an ordinary one: if still dying after the damage, set dying higher. A drop gives 2 at wounded 0, 3 at wounded 1 and 4 at wounded 2, and somebody already dying ends 2 higher than before. One blow of at least double a character's maximum hit points kills outright: in place of the damage, spend every hero point, then set dying to 5. A nonlethal drop: set wounded to 0, deal the damage, set dying to 0, set wounded back. Stabilize: set dying to 0. Rebuke Death: heal, set wounded back. Bounce Back: set wounded back. Orc Ferocity: in place of the drop, leave 1 hit point and move wounded 1 up. Deathward Ode, if already dying: in place of the damage, set dying to one below its limit. Breath of Life, once they die: set dying to 0, heal, move wounded 1 up. The dead return only if one reply does it all. A player may spend every hero point as their dying turn starts: spend them, set dying to 0, set wounded back. A fight overwrites changes to the sheet: for one of these in a fight, set the result once it ends. A stable character at 0 hit points wakes with 1 hit point after 10 minutes to several hours. An opponent, or a party member with no sheet, is out at 0.",
     "Conditions. A fight runs the numbers of these on its own, and checks outside a fight read them too; X is the condition's value. Of two status penalties only the worse one counts, and the same holds for two circumstance penalties. Off-guard: -2 circumstance to AC. Frightened X: -X status to every check, attack, save and DC, AC among them; at the end of each of the frightened character's turns the value drops by 1. Sickened X: the same penalty, but it does not wear off by itself. A sickened character cannot willingly eat or drink anything, potions and elixirs too, and may spend an action retching to roll a Fortitude save against the DC of whatever sickened them: sickened drops by 1 on a success, by 2 on a critical success. Clumsy X: -X status to what Dexterity drives: AC, Reflex, attacks made with Dexterity, and Acrobatics, Stealth and Thievery. Enfeebled X: -X status to what Strength drives: attacks and damage made with Strength, and Athletics. Stupefied X: -X status to what Intelligence, Wisdom or Charisma drives: Will, Perception, the skills keyed to them, spell attacks and spell DCs. A stupefied caster who casts a spell needs a DC 5 flat check, raised by X, or the spell fizzles. Drained X: -X status to Fortitude and other Constitution rolls and DCs. The character also loses hit points equal to their level (at least 1) for each point of drained, and their maximum drops by as much; this loss is not damage. Each full night's rest lowers drained by 1 and raises the maximum back by that step, without healing what was lost. Fatigued: -1 status to AC and saves, and no exploration activity while travelling; a full night's rest ends it. Prone: off-guard and -2 circumstance to the character's own attacks. A prone character moves only by Crawling or by Standing, which ends prone; in a fight they must stand, for an action, before they walk. Taking Cover while prone gives +4 circumstance AC against ranged attacks only, and they stay off-guard. Immobilized: no action with the move trait; to shift a held creature by force, beat the DC of what holds it or its holder's Fortitude DC. Grabbed: off-guard and immobilized. A grabbed character who uses a manipulate action rolls a DC 5 flat check once the action is spent, and on a failure the action does nothing. Restrained: off-guard and immobilized, and no attack or manipulate action other than Escape or Force Open; it takes the place of grabbed. When you put restrained on, put grabbed on with it, or the fight offers no Escape. Paralyzed: off-guard, and no action except Recall Knowledge and what the mind alone can do; no Seek either. Unconscious: no actions, -4 status to AC, Perception and Reflex, and off-guard and blinded. The character falls prone and lets go of what they hold, unless the effect or the scene says otherwise. A sleeper at more than 0 hit points wakes when damaged, unless the damage drops them to 0, and also when healed other than by resting, when shaken awake with an Interact action, or when a noise reaches them: at the start of their turn they roll Perception against its DC, or against the Stealth DC of anyone keeping quiet. Slowed X: X fewer actions each turn, taken as the turn starts, so becoming slowed mid-turn costs nothing that turn. Fleeing: every action on the character's turn goes to getting away from the source as fast as they can, and they cannot Delay or Ready. Shielded: +1 circumstance to AC from the shield cantrip, until the caster's next turn starts. The fight does not run blinded, dazzled, confused, controlled, stunned, quickened, encumbered, persistent damage, the flat checks above, drained's lost hit points, the dropped items and noises of unconscious, enfeebled's penalty to the Strength damage of a Strike rolled with Dexterity, or immobilized's ban on Standing, Stepping and Crawling: rule those yourself.",
     "Contests. A fight offers Grapple, Shove and Trip, each Athletics against the target's Fortitude or Reflex DC and each counted toward the multiple attack penalty, and Escape and Demoralize, which the fight does not count. It rolls them against the target's DC and puts on what the result says. What it leaves to you: Grapple, Shove and Trip need a free hand and a target no more than one size larger. A grab lasts until the end of the grappler's next turn and ends early if the grappler moves away; the fight takes it off when the target's next turn ends. On a critically failed Grapple the target may grab the grappler instead of knocking them prone. In 2e a Grapple that fails or critically fails against a creature the grappler already holds lets it go, but a fight overwrites a change to the sheet at its next step, so you cannot take the hold off: it stays until it runs out or the target Escapes. A Turn-Based fight has no board: Shove moves nobody, and reach, range and Speed are yours to judge. Whoever shoves may Stride after the target the same distance. Escape is against the Athletics DC of the one holding the character, so aim it at them. A success ends grabbed and restrained from every creature holding the character, not only that one, and the fight cannot put the other hold back; it may use the unarmed attack modifier instead; in 2e it takes the multiple attack penalty and counts toward it, which the fight does not, so account for that yourself; a critical success lets the character Stride 5 feet, and after a critical failure they cannot try to Escape again until their next turn. Demoralize takes a -4 circumstance penalty if the target does not understand the character's language, and a target cannot be Demoralized by the same character again for 10 minutes. Disarm and Feint are not run. Disarm is Athletics against Reflex DC and needs a free hand: a critical success knocks the item out of the target's grasp; a success gives the target -2 circumstance to attacks with it, and further Disarms against it +2 circumstance, until the start of its turn; a critical failure leaves the one trying off-guard until the start of their next turn. Feint is Deception against Perception DC: a success leaves the target off-guard to the feinter's next melee Strike this turn, a critical success to their melee attacks until the end of their next turn, and a critical failure leaves the feinter off-guard to the target's melee attacks until the end of their next turn.",
     "Shields and class features. A fight runs these for the characters who have them, and their numbers are already counted: Raise a Shield, Shield Block, Reactive Shield, Reactive Strike when an opponent leaves reach, Hunt Prey, the Precision edge, Nimble Dodge and Courageous Anthem. An opponent you invent has none of them. What it leaves to you: the damage a shield takes when it blocks (what is left after its Hardness) and when it breaks; the right Hardness for someone holding two shields, since the fight uses the better one; Reactive Strike against a manipulate action, a ranged attack or movement that stays within reach, and all of it in a Turn-Based fight; whether a ranger can see or hear the prey, and the bonuses to Seek and Track it; Precision's extra hits from 17th level, and a creature with no weak points, which takes no precision damage; and Courageous Anthem's bonus to saves against fear, and to a spell's damage that has no attack roll: raise that damage by 1, before a save halves or doubles it. The anthem's menu takes six, the bard included: give its bonus yourself to any other ally within 60 feet who isn't mindless. Every other class feature and feat is text, sneak attack and flanking among them: apply it yourself.",

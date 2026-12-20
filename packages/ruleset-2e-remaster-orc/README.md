@@ -2,14 +2,14 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
-book" below means the Remaster's Player Core. This version (0.8.0) covers checks, the character sheet, rests, the core book's ancestries,
+book" below means the Remaster's Player Core. This version (0.9.0) covers checks, the character sheet, rests, the core book's ancestries,
 heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, its weapons, armor, shields and gear, Armor Class, a guided builder, and fights by the 2e rules, in which
-60 spells of ranks up to 5 are cast and shields and some class features act. The dying rule is not run in a fight yet.
+61 spells of ranks up to 5 are cast, shields and some class features act, and characters at 0 Hit Points are dying.
 
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
 and no restart is needed after install.
 
-**Requires** an Engine with Capability API 1.874, which is Engine `staging` until the next release.
+**Requires** an Engine with Capability API 1.876, which is Engine `staging` until the next release.
 Older Engines refuse the manifest and cannot install it. The package is listed for Engine `staging` users only while it is
 being tested.
 
@@ -99,7 +99,7 @@ type a class's features row by row. This package ships ten:
   61 ranger, 81 rogue, 39 witch and 44 wizard.
 - **Spells**: the core book's 25 cantrips, 300 spells of ranks 1 to 10, 19 rituals and the 147 focus
   spells of its classes (19 bard, 74 cleric, 9 druid, 11 ranger, 20 witch and 14 wizard). Each fills
-  one row of the Spells list. 60 of them cast in a fight, and 21 more entries are the versions a fight
+  one row of the Spells list. 61 of them cast in a fight, and 21 more entries are the versions a fight
   offers for a spell cast with 1 to 3 actions or at more than one kind of target.
 - **Weapons**: 81 simple, martial and advanced weapons and 4 kinds of ammunition, each with
   its price, Bulk, hands, damage, range and traits. Every weapon but the heavy crossbow, shield boss
@@ -235,9 +235,9 @@ cannot hold them yet. The main ones:
 
 - Hit points from a night's rest. The sheet shows the amount as **Night's rest healing**, and the
   Game Master restores it.
-- Recovery checks and other flat checks.
-- Gaining dying when knocked out, damage while dying, and when doomed or wounded ends.
-- Hero point rerolls, and spending hero points to avoid death.
+- Recovery checks outside a fight, and other flat checks.
+- When doomed or wounded ends.
+- Hero point rerolls.
 - Lore checks, which the Game Master calls as the closest skill.
 - Focus pools past 3 points, and Inspirational Focus refilling the pool on Refocus.
 - A negative Intelligence modifier costing a trained skill.
@@ -285,9 +285,13 @@ in either style.
   since Escape rolls against its Athletics DC.
 - **Spells.** Casters cast cantrips and the spells and focus spells ticked **Prepared**. See
   [Spells in fights](#spells-in-fights).
-- **At 0 Hit Points** a character is out of the fight until healing lifts them above 0. The Engine
-  can't run dying in a fight yet, so the Game Master keeps count of wounded as characters recover and
-  sets it on the sheet once the fight ends.
+- **At 0 Hit Points** a character is dying. They roll a recovery check at the start of each turn, get worse
+  when hurt, and die at dying 4, or 5 with Diehard. Healing brings them back into the fight, wounded.
+  - **Hero points are spent for you.** When dying would kill a character who has any, the Engine spends them
+    all and leaves the character stable at 0 Hit Points. It doesn't ask first.
+  - **Administer First Aid** appears for anyone carrying a healer's toolkit who stands next to a dying ally.
+    It takes two actions and rolls Medicine. Stabilize does the same from 30 feet with no roll.
+  - If nobody in the party is left standing, the fight ends lost and the Game Master carries on from there.
 
 Fist attacks, cover, flanking, sneak attack, Hide, Disarm and Feint are among what the Game Master still runs.
 MODELING.md lists everything a fight runs and what it leaves out.
@@ -299,8 +303,8 @@ higher slot to heighten a spell that grows by rank: Fireball from a 5th-rank slo
 attack rolls the sheet's spell attack modifier against Armor Class and counts toward the multiple
 attack penalty, and a save rolls against the sheet's spell DC.
 
-- **What casts.** 60 spells: 11 cantrips, 30 spells of ranks 1 to 5 and 19 focus spells, among them
-  Electric Arc, Fear, Force Barrage, Heal, Harm, Fireball and False Vitality. Each spell's own text
+- **What casts.** 61 spells: 12 cantrips, 30 spells of ranks 1 to 5 and 19 focus spells, among them
+  Electric Arc, Stabilize, Fear, Force Barrage, Heal, Harm, Fireball and False Vitality. Each spell's own text
   says what it does. The rest, along with every spell of rank 6 or higher, rituals, summons and
   counteracting, stay text for the Game Master to run.
 - **Prepared.** A fight offers cantrips, and the spells and focus spells ticked **Prepared** on the
@@ -324,6 +328,12 @@ attack penalty, and a save rolls against the sheet's spell DC.
 - **A ranger's warden spells** use Wisdom for their attack and DC.
 
 MODELING.md names what each spell leaves to the Game Master, grouped by cause.
+
+## Sheets made before 0.9.0
+
+Heal a character left at 0 Hit Points and dying 0 before their next fight. The Engine doesn't know they were
+stabilized, so the fight would start them dying again. Nothing else needs doing: Diehard, Defy Death and a
+healer's toolkit already on the sheet count as they stand.
 
 ## Sheets made before 0.8.0
 
