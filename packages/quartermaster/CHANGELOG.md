@@ -1,5 +1,11 @@
 # Quartermaster changelog
 
+## 0.3.6 — 2026-12-20
+- Two chats that share a persona now restore the original avatar when you turn off
+  portrait replacement, even after a failed outfit save and a restart.
+- If you leave the tab during an avatar change, the warning gets its full four seconds
+  when the browser displays it.
+
 ## 0.3.5 — 2026-12-20
 - Overlapping tracker replies now use the items and outfits each request saw. A malformed tag
   like `[1] [2]` can no longer remove item 12.

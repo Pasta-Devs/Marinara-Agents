@@ -277,6 +277,55 @@ await test("only a conflict that changed the avatar leaves a separate warning", 
   assert.match(warnings[1], /previous chat.*avatar/u);
 });
 
+await test("background changes stay bounded and leave the avatar warning its full time after the first frame", async () => {
+  const api = {};
+  const frames = [];
+  const timeouts = [];
+  const stack = new Set();
+  const ctx = vm.createContext({
+    QM: api,
+    requestAnimationFrame: (show) => frames.push(show),
+    setTimeout: (run, delay) => timeouts.push({ run, delay }),
+  });
+  vm.runInContext(stateSource, ctx);
+  ctx.document = {
+    createElement() {
+      const toast = element();
+      toast.classList = new Set();
+      toast.classList.remove = toast.classList.delete;
+      toast.remove = () => stack.delete(toast);
+      return toast;
+    },
+  };
+  ctx.qmEnsureToastStack = () => ({ appendChild: (node) => stack.add(node) });
+
+  api.state.chatId = "first";
+  const conflict = Object.assign(new Error("Check avatar"), { status: 409, body: { avatarUpdated: true } });
+  const pending = api.state._mutate(Promise.reject(conflict));
+  api.state.chatId = "second";
+  await pending;
+  const [warning] = stack;
+  assert.match(warning.textContent, /previous chat.*avatar/u);
+  for (let i = 0; i < 20; i++) {
+    ctx.qmEnqueueChangeToasts({ addedItems: [{ name: `Hat ${i}` }], updatedItems: [], removedItems: [] });
+  }
+  assert.equal(stack.size, 6, "at most one full turn of pending toasts");
+  assert.equal(frames.length, 1);
+  assert.equal(timeouts.length, 0, "a suspended tab cannot dismiss the unseen warning");
+  frames.shift()();
+  assert.ok(stack.has(warning));
+  assert.equal([...stack].at(-1).textContent, "Hat 19 added to inventory");
+  for (const toast of stack) assert.ok(toast.classList.has("qm-toast-visible"));
+  assert.equal(timeouts.length, stack.size);
+  for (const timer of timeouts.splice(0)) {
+    assert.equal(timer.delay, 4000);
+    timer.run();
+  }
+  assert.ok(warning.classList.has("qm-toast-leaving"));
+  for (const timer of timeouts) timer.run();
+  assert.equal(stack.size, 0);
+});
+
 await test("generated images use their own upload result and cannot close a later dialog", async () => {
   const stateContext = vm.createContext({ QM });
   vm.runInContext(stateSource, stateContext);

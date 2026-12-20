@@ -679,3 +679,70 @@ test("a rejected first tracker equip keeps its original avatar and cleanup recor
     await rm(dataDir, { recursive: true, force: true });
   }
 });
+
+test("two chats sharing a persona restore its original avatar after a rejected equip and restart", async () => {
+  const { dataDir } = await legacyDataFolder();
+  try {
+    const files = fakeFiles(dataDir);
+    const media = fakeMedia();
+    const original = "/api/avatars/file/aria.png";
+    const persona = { avatarPath: original };
+    const chats = ["one", "two"];
+    const options = {
+      files,
+      media,
+      chats: Object.fromEntries(chats.map((id) => [id, { id, personaId: "aria", metadata: {} }])),
+      resources: {
+        listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
+        updatePersona: async (_id, patch) => Object.assign(persona, patch),
+      },
+    };
+    const sheet = {
+      replaceRealAvatarOnEquip: true,
+      items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
+      outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel.png" }],
+    };
+    const first = await startQuartermaster({
+      ...options,
+      inventory: { "one:persona": sheet, "two:persona": sheet },
+      acceptUpdate: (doc) => doc.id !== "one:persona",
+    });
+    const tracker = first.services.get("agent-runtime:quartermaster");
+    for (const chatId of chats) {
+      await files.write("portraits/" + chatId + "/travel.png", chatId);
+      const context = { chatId, chatMode: "roleplay" };
+      await tracker.finalizeResult({
+        context,
+        preparedContext: await tracker.prepareContext({ context }),
+        result: { success: true, data: { equipOutfit: "[A]" } },
+      });
+      assert.equal(media.saved.get(persona.avatarPath), chatId);
+    }
+    const inventory = Object.fromEntries([...first.documents].map(([id, doc]) => [id, doc.data]));
+    assert.equal(inventory["one:persona"].items[0].location, "bag");
+    assert.equal(inventory["two:persona"].items[0].location, "equipped:head");
+    first.release();
+
+    const secondPortrait = persona.avatarPath;
+    const next = await startQuartermaster({ ...options, inventory });
+    for (const chatId of chats) {
+      const off = await next.call(
+        "PATCH",
+        "/inventory/:chatId/:ownerId/settings",
+        { chatId, ownerId: "persona" },
+        { replaceRealAvatarOnEquip: false },
+      );
+      assert.equal(off.status, 200);
+      if (chatId === "one") {
+        assert.equal(persona.avatarPath, secondPortrait, "the other chat still has replacement enabled");
+        assert.equal(media.saved.get(secondPortrait), "two");
+      }
+    }
+    assert.equal(persona.avatarPath, original, "the second chat must not restore a retired copy from the first");
+    assert.equal(media.saved.size, 0);
+    assert.deepEqual(await files.list("avatar-copies/"), []);
+    next.release();
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});

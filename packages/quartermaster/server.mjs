@@ -1990,6 +1990,20 @@ async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
   return avatarPath || null;
 }
 
+// A persona has one real avatar even when several chat sheets dress it.
+// Finish reading and retiring its copies before the next chat starts a swap.
+const avatarSwaps = new Map();
+async function withPersonaAvatarLock(personaId, swap) {
+  const prior = avatarSwaps.get(personaId) ?? Promise.resolve();
+  const pending = prior.then(swap, swap);
+  avatarSwaps.set(personaId, pending);
+  try {
+    return await pending;
+  } finally {
+    if (Object.is(avatarSwaps.get(personaId), pending)) avatarSwaps.delete(personaId);
+  }
+}
+
 // The opt-in real-avatar-replace sync. `outfit` is the outfit now considered
 // "active" (currently equipped, per activeOutfit) — pass null when
 // nothing matches any saved outfit at all (unequip-all). Whether that outfit
@@ -2007,7 +2021,10 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
   return persistence.withChatLock(chatId, async () => {
     const player = chatPlayer(await persistence.getChat(chatId));
     if (player?.library !== "persona" || !player.id) return false;
-    const personaId = player.id;
+    return withPersonaAvatarLock(player.id, () => swap(player.id));
+  });
+
+  async function swap(personaId) {
     const [persona] = await resources.listPersonas([personaId]);
     const current = typeof persona?.data?.avatarPath === "string" ? persona.data.avatarPath : null;
 
@@ -2015,7 +2032,8 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
     // publishing it so the next swap can retire it even after a sheet conflict
     // and restart. Serialize the swap so another writer can't retire it early.
     const { files, media } = storage;
-    const folder = `avatar-copies/chat-${encodeURIComponent(chatId)}/persona-${encodeURIComponent(personaId)}/`;
+    const folderFor = (encodedChatId) => `avatar-copies/chat-${encodedChatId}/persona-${encodeURIComponent(personaId)}/`;
+    const folder = folderFor(encodeURIComponent(chatId));
     const copyName = /^quartermaster_[0-9a-f]{32}\.(?:png|jpg|webp|gif|avif)$/u;
     const record = (file) => folder + file + ".json";
     const copies = new Set();
@@ -2024,10 +2042,16 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
       const file = entry.path.slice(folder.length, -5);
       if (copyName.test(file)) copies.add(file);
     }
-    const held = [...copies].find((file) => chatAvatarUrl(chatId, file) === current);
-    if (held || !state.originalAvatarCaptured) {
-      if (disabling && copies.size === 0) return false;
-      const original = held ? JSON.parse((await files.readText(record(held))) ?? "") : current;
+    if (disabling && !state.originalAvatarCaptured && copies.size === 0) return false;
+
+    // A different chat's copy is temporary too. Only a record for this
+    // persona can identify its original. Cleanup stays local to this chat.
+    const active = /^\/api\/avatars\/npc\/([a-zA-Z0-9_.!~*'()%-]+)\/([^/]+)$/u.exec(current ?? "");
+    const marker = active && copyName.test(active[2]) ? folderFor(active[1]) + active[2] + ".json" : null;
+    const saved = marker ? await files.readText(marker) : null;
+    const otherChat = saved != null && active[1] !== encodeURIComponent(chatId);
+    if (saved != null || !state.originalAvatarCaptured) {
+      const original = saved != null ? JSON.parse(saved) : current;
       if (original !== null && typeof original !== "string") throw new Error("Invalid saved avatar path");
       state.originalPersonaAvatarPath = original;
       state.originalAvatarCaptured = true;
@@ -2052,7 +2076,8 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
         throw error;
       }
     }
-    await resources.updatePersona(personaId, { avatarPath });
+    const keepActive = disabling && otherChat;
+    if (!keepActive) await resources.updatePersona(personaId, { avatarPath });
     state.lastAvatarNpcFile = nextCopy;
     for (const file of copies) {
       const url = chatAvatarUrl(chatId, file);
@@ -2064,8 +2089,8 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
         // Keep the record for the next avatar change.
       }
     }
-    return true;
-  });
+    return !keepActive;
+  }
 }
 
 // Falls back to a generic label rather than failing the whole prompt-context
