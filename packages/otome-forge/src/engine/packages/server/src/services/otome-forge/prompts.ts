@@ -389,6 +389,7 @@ import {
 import { STICKER_LABEL_MAX, STICKER_LOOK_MAX } from "./schemas/unit.js";
 import { type CastMember, castOf } from "./setup/cast.js";
 import type { ArcPlanInput as StoryArcPlanInput } from "./story/arc.js";
+import { EASE_OFF_MARKER, OWN_ANSWER_LABEL, POOL_HEADING } from "./story/canon.js";
 import {
   ANGST_TYPES,
   BEAT_PLACES_MAX,
@@ -2077,14 +2078,60 @@ export const explicitBeat = (world: Pick<World, "content">, node: ChapterNode) =
   world.content.heat === "explicit" && (node.intimate === true || node.sex === true);
 
 const INTIMATE_TASK =
-  'The plan calls for sex between adults here. Give the act itself the middle of the scene. Write what the viewpoint character physically does and feels as it happens, using direct anatomical language in their voice. A summary, euphemism, or cut to the aftermath misses this scene. On at least two segments describing the act directly, include "intimate" with the exact anatomical word or phrase used in that segment’s text. If sex depends on a choice, put those segments only in the branch that chooses it. If a Line, Veil, character boundary or prior choice rules it out, honour that instead. In that case alone, put the exact words of the applicable limit or prior decision from the supplied context in the top-level string "limited", with no marked segments.';
+  'The plan calls for sex between adults here. Give the act itself the middle of the scene. Write what the viewpoint character physically does and feels as it happens, using direct anatomical language in their voice. A promise, a kiss or a cut to the aftermath misses this event. On two segments showing the act, copy a short action phrase from each line into its "intimate" field. Copying the whole line is fine. If a Line, Veil, character boundary or prior choice rules it out, respect it instead: omit the marks and put the complete applicable limit or player decision in "limited" at the top level. Never cite background details or an unrelated choice.';
+
+const DATE_INTIMATE_CHOICE =
+  'Keep the planned scene on the shared path. The usual scored choice changes how the Date goes. Only if the player is deciding whether to proceed, set "consent": true on the choice, make the alternatives clear, and put the marked lines only in options that accept. Leave a way to decline.';
 
 export function contentBoundaries(world: World, units: readonly Unit[]) {
   const { lines, veils } = limitLines(effectiveContent(world.content));
   return [...lines, ...veils, ...units.flatMap((unit) => unit.bible?.redLines ?? [])];
 }
 
-/** Only the player's existing limits and story can explain a change of plan. Keep the evidence out of saved scenes. */
+/** The chosen label and performed line in forgeCanonicalSegments and confrontationCanon. */
+export function choiceBoundaries(player: Pick<Player, "name">, text: string): string[] {
+  const sources: string[] = [];
+  const lines = text.split(/\r?\n/);
+  const speaker = `${player.name}: `;
+  for (const [i, line] of lines.entries()) {
+    const pick = /^\[Canonical player (?:choice|stance|answer)\b[^:]*: (.+)\]$/.exec(line);
+    if (!pick) continue;
+    if (pick[1] !== OWN_ANSWER_LABEL) sources.push(pick[1]!);
+    const selection = lines[i + 1];
+    if (selection?.startsWith(speaker)) sources.push(selection.slice(speaker.length));
+    else if (selection && !/^(?:\[|# |[^:]+: )/u.test(selection)) sources.push(selection);
+  }
+  return sources;
+}
+
+/** Match whole entries, tolerating typography but keeping questions and negations distinct. */
+export function matchesSceneBoundary(quote: unknown, sources: readonly string[]): boolean {
+  if (typeof quote !== "string") return false;
+  const key = (text: string) =>
+    text
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/\s+/gu, " ")
+      .trim()
+      .replace(/^\p{Quotation_Mark}|\p{Quotation_Mark}$/gu, "")
+      .trim()
+      .replace(/[.!…。！．।۔]$/u, "");
+  const wanted = key(quote);
+  return /[\p{L}\p{N}]/u.test(wanted) && sources.some((source) => key(source) === wanted);
+}
+
+/** The story fields sent by aboutLine, without prompt instructions, labels or image tags. */
+function playerBoundaries({ about, bible }: Pick<Player, "about" | "bible">): string[] {
+  if (!bible) {
+    // personaStoryAbout puts the description first and labels the other three authored fields.
+    return (about ?? "")
+      .split(/\r?\n(?=(?:Personality|Backstory|Appearance): )/u)
+      .map((field) => field.replace(/^(?:Personality|Backstory|Appearance): /u, ""));
+  }
+  return [bible.description, bible.personality, bible.backstory, ...bible.traumas, ...bible.fears, ...bible.dislikes];
+}
+
+/** Only complete entries the narrator saw. Keep the evidence out of saved scenes. */
 export function sceneBoundaries({
   world,
   player,
@@ -2094,23 +2141,25 @@ export function sceneBoundaries({
   storySoFar,
   memory,
   recalls,
-  pool,
+  pool = "",
   prologue,
 }: BeatMessagesInput) {
+  // recallText gives each small memory a title. A single plain entry has no header.
+  const entries = pool.split(/^# Recalled memory:[^\r\n]*(?:\r?\n|$)/mu);
   return [
     ...contentBoundaries(
       world,
       units.filter((unit) => node.cast.includes(unit.id)),
     ),
-    aboutLine(player),
-    ...storySoFar,
-    memory,
-    recalls ?? "",
-    pool ?? "",
-    prologue ?? "",
-    chapter.thoughts ?? "",
+    ...playerBoundaries(player),
+    // A cut in this chapter is a player decision. An unrelated old chapter cannot supply it.
+    ...(storySoFar.some((scene) => scene.trimEnd().endsWith(EASE_OFF_MARKER)) ? [EASE_OFF_MARKER] : []),
+    ...[...storySoFar, memory, recalls ?? "", prologue ?? ""].flatMap((text) => choiceBoundaries(player, text)),
+    ...(entries.length > 1 ? entries.slice(1) : pool.trim() === POOL_HEADING ? [] : entries),
+    // Only the main chapter carries the player's own Home input into the scene (thoughtsLines).
+    ...(chapter.kind === "main" && chapter.thoughts ? [chapter.thoughts] : []),
     ...(chapter.questions ?? []).filter((entry) => entry.node === node.i).map((entry) => entry.answer ?? ""),
-  ];
+  ].filter(Boolean);
 }
 
 /** P6's and P12's line on what the cg brief may show at this world's rating, when it has one. */
@@ -3859,7 +3908,12 @@ export function beatMessages({
     "",
     `Narrate node ${node.i + 1} of ${chapter.nodes.length}${last ? ", the chapter's last" : ""}:`,
     `What happens: ${node.guide}`,
-    ...(!pov && explicitBeat(world, node) ? [INTIMATE_TASK] : []),
+    ...(!pov && explicitBeat(world, node)
+      ? [
+          INTIMATE_TASK,
+          date ? DATE_INTIMATE_CHOICE : "If the player can decline, mark only the branch that chooses it.",
+        ]
+      : []),
     // Earlier Moments have only the premise in their guide. Let the narrator interpret it in the story's language.
     ...(chapter.key?.startsWith("story-memories-") &&
     chapter.nodes.length === 1 &&
@@ -3910,6 +3964,11 @@ export function beatMessages({
     // choice-effects, cg and voices blocks above from reading as optional extras a strict "ONLY" would drop.
     ...toysLines(world, toys),
     `Reply with ONLY the JSON object, no markdown and no code fence, in the shape above (plus the extra keys this node asks for, such as "choices", "effects", "cg" or "voices"): ${beatShape}`,
+    ...(!pov && explicitBeat(world, node)
+      ? [
+          'For this scene remember "intimate" inside two segments, or "limited" once outside them if a boundary or decision changes the plan.',
+        ]
+      : []),
     otomeContractReminder("scene"),
   ];
   return storyMessages(

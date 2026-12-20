@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.87.1 — 2026-12-20
+
+- On a Date, an ordinary conversation choice could hide a planned scene. Hearth now checks where the narrator put the scene and whether a change of plan quotes a complete limit or decision. The check runs locally. The narrator still gets at most one correction.
+
 ## 0.87.0 — 2026-12-20
 
 - Invite someone on a date and leave the screen while Hearth plans it. Come back to Album → Dates to play when you're ready.

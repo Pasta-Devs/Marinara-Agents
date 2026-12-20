@@ -68,6 +68,7 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { EASE_OFF_MARKER } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import { planBoundaries } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/chapters.ts";
 import {
   normalizeStoryPlan,
@@ -1436,6 +1437,41 @@ test("a changed plan can quote the protagonist and small memories the narrator s
       const result = normalizeBeatReply(beatReply({ limited }) as never, context);
       assert.equal(typeof result !== "string", expected, limited);
     }
+  }
+});
+
+test("a scene can honour a short decision in context without accepting unrelated narration", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const node = { ...cgNode(), intimate: true as const };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  const scene = {
+    ...input,
+    chapter,
+    node,
+    player: { ...input.player, name: "Ines", bible: undefined, about: "Never on the pier." },
+    storySoFar: ["A neutral line.\n[Canonical player choice by Ines: Answered in their own words.]\nInes: Nie dziś!"],
+    memory: "[Canonical player choice by Ines: Wait.]\nKai: Yes.",
+    pool: "RECALLED MEMORIES (each title says who knows it)\n# Recalled memory: old title\nNot tonight.\n\n# Recalled memory: new title\nWait until spring.",
+  };
+  const context = { ...input, node, last: true, explicitSources: sceneBoundaries(scene) };
+  const cut = beatReply({ limited: EASE_OFF_MARKER }) as never;
+  assert.equal(typeof normalizeBeatReply(cut, context), "string");
+  const explicitSources = sceneBoundaries({ ...scene, storySoFar: [`The light dims.\n${EASE_OFF_MARKER}`] });
+  assert.equal(typeof normalizeBeatReply(cut, { ...context, explicitSources }), "object");
+  for (const limited of ["„NIE   DZIŚ”", "Wait.", "Not tonight", "Wait until spring.", "Never on the pier."]) {
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "object", limited);
+  }
+  for (const limited of [
+    "Nie",
+    "Nie dziś?",
+    ".",
+    "A neutral line.",
+    "Kai: Yes.",
+    "old title",
+    "on the pier.",
+    "Answered in their own words.",
+  ]) {
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "string", limited);
   }
 });
 

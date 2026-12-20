@@ -416,6 +416,43 @@ const context = (date?: { goesWrong: boolean }, last = false): BeatContext => ({
   ...(date ? { date } : {}),
 });
 
+test("a routine Date choice cannot hide the planned scene or use a stray quote to skip it", () => {
+  const planned = { ...context({ goesWrong: false }, true), explicitSources: ["Not here."] };
+  const draft = dateBeat(2) as any;
+  const check = () => normalizeBeatReply(draft, planned);
+  for (const fragment of ["here", ".", "Not"]) {
+    draft.limited = fragment;
+    assert.equal(typeof check(), "string", fragment);
+  }
+  draft.limited = "  not   here. ";
+  assert.equal(typeof check(), "object", "the complete boundary still counts with different spacing and case");
+  delete draft.limited;
+
+  const evidence = [
+    { speaker: "", text: "The rain falls.", intimate: "rain" },
+    { speaker: "", text: "A lantern swings.", intimate: "lantern" },
+  ];
+  draft.segments = evidence;
+  assert.equal(typeof check(), "string", "two isolated words do not describe an action");
+  evidence[0]!.intimate = "rain falls";
+  assert.equal(typeof check(), "object", "a short phrase on one of the two lines suffices");
+
+  draft.segments = dateBeat(2).segments;
+  const choice = draft.choices[0];
+  choice.options[0].segments = evidence;
+  assert.equal(typeof check(), "string", "asking about maps must not decide whether the scene happens");
+  choice.options[0].text = "Stay together";
+  choice.options[1].text = "Go home";
+  choice.options.length = 2;
+  choice.consent = true;
+  const optIn = check();
+  assert.ok(typeof optIn !== "string", String(optIn));
+  assert.equal(optIn.choices[0]!.options[1]!.text, "Go home.");
+  assert.doesNotMatch(JSON.stringify(optIn), /"consent"|"intimate"/);
+  choice.options[1].segments = evidence;
+  assert.equal(typeof check(), "string", "a consent choice must leave a way to decline");
+});
+
 test("a date beat's scores are read by option index, and its choice follows the date's rules", () => {
   const reply = dateBeat(0) as unknown as BeatReply;
   const beat = normalizeBeatReply(reply, context({ goesWrong: false }));
@@ -658,6 +695,39 @@ test("a promised Wish Date scene gets one repair, even on a one-scene date", asy
   assert.ok(!JSON.stringify(started).includes('"intimate"'));
   await startDate(t);
   assert.equal(plans, 2, "resuming a date never replans it");
+});
+
+test("retrying a marked Date does not accept a missing scene, spend an extra call or change its plan", async () => {
+  let writes = 0;
+  const t = await dateWorld("r-dateheat-aa0021", {
+    content: { ...defaultContent(), heat: "explicit" },
+    plan: () => datePlan({ beats: [{ guide: "Their night together.", sex: true }] }),
+    beat: (node) => {
+      if (++writes < 3) return dateBeat(node, { limited: "a made-up boundary" });
+      if (writes === 3) return dateBeat(node);
+      return dateBeat(node, {
+        segments: [
+          { speaker: "", text: "扉が開く。", intimate: "扉が開く" },
+          { speaker: "Kai", text: "Chodź tu.", intimate: "CHODŹ  TU." },
+        ],
+      });
+    },
+  });
+  await giveDate(t, DATE_ITEM, { scenes: 1, sex: true });
+  const { date } = await startDate(t);
+  const scene = () => t.call("POST", beatPath, {}, { key: date.key, i: "0" });
+  assert.equal((await scene()).status, 502);
+  assert.equal(writes, 2);
+  const retry = await scene();
+  assert.equal(retry.status, 200, JSON.stringify(retry.body));
+  assert.equal(writes, 4);
+  assert.equal(t.calls.length, 5, "one plan and two attempts, each with a single correction");
+  assert.match(t.calls[1]!.messages.at(-1)!.content, /shared path/);
+  assert.match(t.calls.at(-1)!.messages.at(-1)!.content, /action phrase/);
+  assert.equal(retry.body.beat.segments[0].text, "扉が開く。");
+  assert.doesNotMatch(JSON.stringify(retry.body), /"limited"|"intimate"/);
+  assert.equal((await scene()).status, 200);
+  assert.equal(writes, 4, "reading the saved result costs no call");
 });
 
 test("an older Wish Date can identify a promise in its premise without a stored marker", async () => {
