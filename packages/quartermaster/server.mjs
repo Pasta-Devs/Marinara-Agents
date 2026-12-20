@@ -1880,11 +1880,6 @@ async function loadInventoryState(documents, chatId, ownerId) {
     // copies until the package removes them, so without this every equip
     // cycle leaks one file.
     lastAvatarNpcFile: typeof doc?.data?.lastAvatarNpcFile === "string" ? doc.data.lastAvatarNpcFile : null,
-    // The outfit and portrait that copy shows ("<outfit id>|<portrait file>"),
-    // so equipping the same outfit again doesn't add another persona version.
-    lastAvatarOutfitKey: typeof doc?.data?.lastAvatarOutfitKey === "string" ? doc.data.lastAvatarOutfitKey : null,
-    // The persona that copy was put on (the chat's player may change since).
-    avatarPersonaId: typeof doc?.data?.avatarPersonaId === "string" ? doc.data.avatarPersonaId : null,
     // A single-level undo for the tracker agent specifically: captured at
     // the top of reconcileTrackerOutput, right before that turn's changes
     // are applied, so a bad or wildly wrong agent response can be reverted
@@ -2015,37 +2010,14 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
   // Only a persona's avatar can be changed: a played Characters card is left alone.
   const player = chatPlayer(await persistence.getChat(chatId));
   const personaId = player?.library === "persona" ? player.id : null;
-
-  // This chat's copy sits on a persona the chat no longer plays (it switched to
-  // another persona or a character card): that persona gets its own avatar back.
-  const heldBy = state.lastAvatarNpcFile ? (state.avatarPersonaId ?? personaId) : null;
-  if (heldBy && heldBy !== personaId) {
-    const [held] = await resources.listPersonas([heldBy]);
-    const copy = chatAvatarUrl(chatId, state.lastAvatarNpcFile);
-    if (held?.data?.avatarPath === copy) await resources.updatePersona(heldBy, { avatarPath: state.originalPersonaAvatarPath });
-    await storage.media.removeChatAvatar(copy).catch(() => false);
-    state.lastAvatarNpcFile = null;
-    state.lastAvatarOutfitKey = null;
-    state.originalAvatarCaptured = false;
-    state.originalPersonaAvatarPath = null;
-    state.avatarPersonaId = null;
-  }
   if (!personaId) return;
 
-  const [persona] = await resources.listPersonas([personaId]);
-  const current = typeof persona?.data?.avatarPath === "string" ? persona.data.avatarPath : null;
-
-  // This chat's copy is no longer the persona's avatar: the user picked another
-  // one, or another chat put its own outfit up. Either way it isn't this chat's
-  // to put back, so drop the copy and the capture; what is showing now counts
-  // as the original from here on.
-  const ownCopy = state.lastAvatarNpcFile ? chatAvatarUrl(chatId, state.lastAvatarNpcFile) : null;
-  if (ownCopy && current !== ownCopy) {
-    await storage.media.removeChatAvatar(ownCopy).catch(() => false);
-    state.lastAvatarNpcFile = null;
-    state.lastAvatarOutfitKey = null;
-    state.originalAvatarCaptured = false;
-    state.originalPersonaAvatarPath = null;
+  if (!state.originalAvatarCaptured) {
+    const [persona] = await resources.listPersonas([personaId]);
+    const currentAvatarPath =
+      persona?.data && typeof persona.data.avatarPath === "string" ? persona.data.avatarPath : null;
+    state.originalPersonaAvatarPath = currentAvatarPath;
+    state.originalAvatarCaptured = true;
   }
 
   // A portrait whose file can't be read counts as no portrait: the persona's
@@ -2053,56 +2025,22 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
   const bytes = outfit?.portraitFile
     ? await storage.files.read(portraitPath(chatId, outfit.portraitFile)).catch(() => null)
     : null;
-
-  if (!bytes) {
-    // Nothing of this chat's is showing, so there is nothing to put back.
-    if (!state.lastAvatarNpcFile) return;
-    const copy = chatAvatarUrl(chatId, state.lastAvatarNpcFile);
-    await resources.updatePersona(personaId, { avatarPath: state.originalPersonaAvatarPath });
-    state.lastAvatarNpcFile = null;
-    state.lastAvatarOutfitKey = null;
-    await storage.media.removeChatAvatar(copy).catch(() => false);
-    return;
-  }
-
-  // The same outfit and portrait are already up: a new copy would only add a
-  // persona version.
-  const outfitKey = `${outfit.id}|${outfit.portraitFile}`;
-  if (state.lastAvatarNpcFile && state.lastAvatarOutfitKey === outfitKey) return;
-
-  if (!state.originalAvatarCaptured) {
-    // Another chat's outfit may be showing; its own original is the real one.
-    const otherChat = quartermasterCopyChat(current);
-    const other =
-      otherChat && otherChat !== chatId ? await loadInventoryState(storage.documents, otherChat, QM_TRACKER_OWNER_ID) : null;
-    state.originalPersonaAvatarPath = other?.originalAvatarCaptured ? other.originalPersonaAvatarPath : current;
-    state.originalAvatarCaptured = true;
-    state.avatarPersonaId = personaId;
-  }
   // The new avatar goes in before the old copy is removed, so the persona
   // never points at a removed file.
   const previousCopy = state.lastAvatarNpcFile;
-  const avatarPath = await storage.media.saveChatAvatar(chatId, bytes);
-  await resources.updatePersona(personaId, { avatarPath });
-  state.lastAvatarNpcFile = avatarPath.slice(avatarPath.lastIndexOf("/") + 1);
-  state.lastAvatarOutfitKey = outfitKey;
+  if (bytes) {
+    const avatarPath = await storage.media.saveChatAvatar(chatId, bytes);
+    await resources.updatePersona(personaId, { avatarPath });
+    state.lastAvatarNpcFile = avatarPath.slice(avatarPath.lastIndexOf("/") + 1);
+  } else {
+    await resources.updatePersona(personaId, { avatarPath: state.originalPersonaAvatarPath });
+    state.lastAvatarNpcFile = null;
+  }
   if (previousCopy && previousCopy !== state.lastAvatarNpcFile) {
     // Best effort: a copy that's already gone must never fail the request
-    // that's replacing it. The Engine removes only a copy it saved for
-    // Quartermaster, so one from before 0.3.0 (named qm-…) stays.
+    // that's replacing or clearing it. The Engine removes only a copy it saved
+    // for Quartermaster, so one from before 0.3.0 (named qm-…) stays.
     await storage.media.removeChatAvatar(chatAvatarUrl(chatId, previousCopy)).catch(() => false);
-  }
-}
-
-// The chat whose Quartermaster copy an avatar path is (chatAvatarUrl), or null.
-function quartermasterCopyChat(avatarPath) {
-  const match =
-    typeof avatarPath === "string" ? /^\/api\/avatars\/npc\/([^/]+)\/quartermaster_[^/]+$/u.exec(avatarPath) : null;
-  if (!match) return null;
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return null;
   }
 }
 
@@ -2234,7 +2172,7 @@ export async function activate({ api }) {
   const { persistence, resources, logger } = api.runtime;
   const { documents } = persistence;
   const files = await adoptLegacyPictures(api, logger);
-  const storage = { files, media: api.media, documents };
+  const storage = { files, media: api.media };
 
   // Every route below calls this instead of saveInventoryState directly, so
   // the appearance macro can never fall out of sync with an equip/outfit/

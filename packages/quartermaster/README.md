@@ -247,7 +247,7 @@ dock's own portrait display always updates instantly either way; this setting on
 persona's *real* avatar elsewhere in Marinara.
 
 It works only when the chat's player is a persona. In a chat where you play a character card, the
-setting is greyed out and the character's avatar is never changed.
+setting can't be turned on and the character's avatar is never changed.
 
 ## Planned
 
@@ -295,18 +295,11 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 - **Chats where you play a character card work.** Marinara lets you play a character card in place
   of a persona. In those chats the dock now shows that character's avatar, and outfit portrait
   prompts and Build Wardrobe use the character's name and appearance. "Replace persona's real
-  avatar on equip" is greyed out there, since only a persona's avatar can be replaced.
-- **"Replace persona's real avatar on equip" never leaves a broken or stale avatar.** With the same
-  persona in two chats, taking an outfit off in one chat no longer puts back a picture the other
-  chat had already removed, and an avatar you picked yourself while an outfit was worn is kept.
-  Equipping the outfit already worn, accepting a pending change or reverting one item no longer
-  adds a persona version when the avatar stays the same.
-- **The Agent's changes aren't lost when the model writes a tag with its brackets**, as in `"[3]"`
-  or `"[A]"`.
-- **An outfit portrait isn't lost** when replacing it or deleting the outfit doesn't save: the old
+  avatar on equip" can't be turned on there, since only a persona's avatar can be replaced.
+- **The Agent's changes aren't skipped when the model writes a tag with its brackets**, as in
+  `"[3]"` or `"[A]"`.
+- **An outfit portrait isn't lost** when replacing it or deleting its outfit doesn't save: the old
   file is removed only once the sheet is saved, and the dock is told the change didn't go through.
-- **A persona isn't left on an outfit picture** when the chat switches to playing a character card:
-  the persona gets its own avatar back at the next change of outfit.
 
 ### 0.3.2
 - **Build Wardrobe keeps each chat's result apart.** Opening Build Wardrobe in another chat no

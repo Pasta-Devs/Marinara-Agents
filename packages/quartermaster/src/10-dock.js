@@ -1299,8 +1299,10 @@ QM.dock = {
     this.armorToggle.checked = QM.state.showArmor;
     this.weaponsToggle.checked = QM.state.showWeapons;
     this.replaceRealAvatarToggle.checked = QM.state.replaceRealAvatarOnEquip;
-    // A played Characters card's avatar can't be replaced, so the setting waits for a persona.
-    this.replaceRealAvatarToggle.disabled = QM.state.playerIsCharacter;
+    // A played Characters card's avatar can't be replaced, so the setting can't be
+    // turned on there; one already on can still be turned off.
+    const avatarLocked = QM.state.playerIsCharacter && !QM.state.replaceRealAvatarOnEquip;
+    this.replaceRealAvatarToggle.disabled = avatarLocked;
     this.replaceRealAvatarToggle.title = QM.state.playerIsCharacter
       ? "This chat plays a character card. Only a persona's avatar can be replaced."
       : "";

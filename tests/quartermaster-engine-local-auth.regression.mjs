@@ -8,9 +8,7 @@
 //   gets no data folder.
 // - A chat that plays a Characters card (Capability API 1.844): personaId is empty and chat.player names the
 //   card, so its name, appearance and avatar come from the character, and the real-avatar swap leaves it alone.
-// - The real-avatar swap with two chats on one persona, an avatar the user picks, and a repeated equip.
 // - A save the Engine refuses keeps the old portrait file and refuses the upload.
-// - The persona keeps no outfit picture after the chat switches to playing a character card.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -539,70 +537,6 @@ test("a chat that plays a character card shows that card, and the avatar swap le
   }
 });
 
-test("two chats sharing a persona, an avatar the user picked, and an outfit equipped twice never leave a broken or stale avatar", async () => {
-  const { dataDir } = await legacyDataFolder();
-  try {
-    const files = fakeFiles(dataDir);
-    const media = fakeMedia();
-    const original = "/api/avatars/file/aria.png";
-    const persona = { name: "Aria", avatarPath: original };
-    const writes = [];
-    const sheet = (portrait) => ({
-      items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
-      outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: portrait }],
-      replaceRealAvatarOnEquip: true,
-    });
-    const qm = await startQuartermaster({
-      files,
-      media,
-      inventory: { "a:persona": sheet("a-1.png"), "b:persona": sheet("b-1.png") },
-      chats: {
-        a: { id: "a", personaId: "aria", metadata: {} },
-        b: { id: "b", personaId: "aria", metadata: {} },
-      },
-      resources: {
-        listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
-        updatePersona: async (_id, patch) => {
-          writes.push(patch.avatarPath);
-          Object.assign(persona, patch);
-        },
-      },
-    });
-    await files.write("portraits/a/a-1.png", "a portrait");
-    await files.write("portraits/b/b-1.png", "b portrait");
-    const ok = async (response) => assert.equal(response.status, 200, await response.clone().text());
-    const at = (chatId) => ({ chatId, ownerId: "persona" });
-    const equip = (chatId) =>
-      qm
-        .call("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/equip", { ...at(chatId), outfitId: "travel" })
-        .then(ok);
-    const unequip = (chatId) => qm.call("POST", "/inventory/:chatId/:ownerId/unequip-all", at(chatId)).then(ok);
-    const isLive = (path) => path === original || (media.saved.has(path) && !media.removed.includes(path));
-
-    // Equipping the outfit already worn adds no persona version.
-    await equip("a");
-    await equip("a");
-    assert.equal(writes.length, 1);
-
-    // Chat B puts its outfit up over A's, then A and B take theirs off in that order.
-    await equip("b");
-    await unequip("a");
-    assert.equal(writes.length, 2, "A leaves B's avatar alone");
-    await unequip("b");
-    assert.equal(persona.avatarPath, original, "B puts back the real original, not A's removed copy");
-    assert.ok(isLive(persona.avatarPath));
-
-    // The user picks a new avatar while an outfit is worn; taking it off keeps their choice.
-    await equip("a");
-    persona.avatarPath = "/api/avatars/file/aria-new.png";
-    await unequip("a");
-    assert.equal(persona.avatarPath, "/api/avatars/file/aria-new.png");
-    qm.release();
-  } finally {
-    await rm(dataDir, { recursive: true, force: true });
-  }
-});
-
 test("a portrait upload or an outfit delete that doesn't save keeps the old portrait file", async () => {
   const { dataDir } = await legacyDataFolder();
   try {
@@ -644,50 +578,6 @@ test("a portrait upload or an outfit delete that doesn't save keeps the old port
     refuse = false;
     await qm.call("DELETE", "/inventory/:chatId/:ownerId/outfits/:outfitId", { ...CHAT, outfitId: "travel" });
     assert.ok(!(await kept()), "once the delete saves, the file goes");
-    qm.release();
-  } finally {
-    await rm(dataDir, { recursive: true, force: true });
-  }
-});
-
-test("a persona left on an outfit picture gets its own avatar back once the chat plays a character card", async () => {
-  const { dataDir } = await legacyDataFolder();
-  try {
-    const files = fakeFiles(dataDir);
-    const media = fakeMedia();
-    const original = "/api/avatars/file/aria.png";
-    const persona = { name: "Aria", avatarPath: original };
-    const chats = { c: { id: "c", personaId: "aria", player: { id: "aria", library: "persona" }, metadata: {} } };
-    const qm = await startQuartermaster({
-      files,
-      media,
-      inventory: {
-        "c:persona": {
-          items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
-          outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" }],
-          replaceRealAvatarOnEquip: true,
-        },
-      },
-      chats,
-      resources: {
-        listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
-        listCharacters: async (ids) => ids.map((id) => ({ id, data: JSON.stringify({ name: "Bram" }), comment: "" })),
-        updatePersona: async (id, patch) => {
-          assert.equal(id, "aria");
-          Object.assign(persona, patch);
-        },
-      },
-    });
-    await files.write("portraits/c/travel-1.png", "travel portrait");
-    const at = { ...CHAT, outfitId: "travel" };
-    const ok = async (response) => assert.equal(response.status, 200, await response.clone().text());
-
-    await ok(await qm.call("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/equip", at));
-    assert.notEqual(persona.avatarPath, original);
-    chats.c.personaId = null;
-    chats.c.player = { id: "bram", library: "character" };
-    await ok(await qm.call("POST", "/inventory/:chatId/:ownerId/unequip-all", CHAT));
-    assert.equal(persona.avatarPath, original, "Aria isn't left on the outfit picture");
     qm.release();
   } finally {
     await rm(dataDir, { recursive: true, force: true });
