@@ -23,19 +23,22 @@ const engineRoot = resolve(process.env.MARINARA_ENGINE_ROOT || join(repoRoot, ".
 // The clock isn't declared on ChatMetadata. Check what the Engine actually saves after a Game turn.
 async function assertGameClock() {
   const dataDir = mkdtempSync(join(tmpdir(), "marinara-ltm-clock-"));
-  process.env.DATA_DIR = dataDir;
-  process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-  process.env.MARINARA_ENV_FILE = join(dataDir, ".env");
-  process.env.MARINARA_LITE = "true";
-  process.env.LOG_LEVEL = "silent";
-  process.env.NODE_ENV = "test";
-  const serverRoot = join(engineRoot, "packages/server");
-  const engine = (path: string) => import(pathToFileURL(join(serverRoot, "src", path)).href);
-  const app = createRequire(join(serverRoot, "package.json"))("fastify")();
-  const { getDB, closeDB } = await engine("db/connection.ts");
+  const cleanup: Array<() => unknown> = [() => rmSync(dataDir, { recursive: true, force: true })];
   await runWithSafeCleanup(
     "LTM Game clock",
     async () => {
+      process.env.DATA_DIR = dataDir;
+      process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+      process.env.MARINARA_ENV_FILE = join(dataDir, ".env");
+      process.env.MARINARA_LITE = "true";
+      process.env.LOG_LEVEL = "silent";
+      process.env.NODE_ENV = "test";
+      const serverRoot = join(engineRoot, "packages/server");
+      const engine = (path: string) => import(pathToFileURL(join(serverRoot, "src", path)).href);
+      const { getDB, closeDB } = await engine("db/connection.ts");
+      cleanup.unshift(closeDB);
+      const app = createRequire(join(serverRoot, "package.json"))("fastify")();
+      cleanup.unshift(() => app.close());
       const { gameRoutes } = await engine("routes/game.routes.ts");
       const { createChatsStorage } = await engine("services/storage/chats.storage.ts");
       const db = await getDB();
@@ -43,6 +46,7 @@ async function assertGameClock() {
       await app.register(gameRoutes, { prefix: "/api/game" });
       const chats = createChatsStorage(db);
       const chat = await chats.create({ name: "Clock", mode: "game", characterIds: [] });
+      await chats.patchMetadata(chat.id, { gameTime: { day: 2, hour: 23, minute: 55 } });
       const advanced = await app.inject({
         method: "POST",
         url: "/api/game/time/advance",
@@ -52,12 +56,13 @@ async function assertGameClock() {
       const saved = await chats.getById(chat.id);
       const clock = JSON.parse(saved.metadata).gameTime;
       const { time } = advanced.json();
-      for (const field of ["day", "hour", "minute"]) {
+      for (const [field, expected] of Object.entries({ day: 3, hour: 0, minute: 12 })) {
         assert.ok(Number.isInteger(clock?.[field]), `Game chat metadata must store gameTime.${field}`);
+        assert.equal(clock[field], expected, `gameTime.${field} after 17 minutes across midnight`);
         assert.equal(clock[field], time[field]);
       }
     },
-    [() => app.close(), closeDB, () => rmSync(dataDir, { recursive: true, force: true })],
+    cleanup,
   );
 }
 
