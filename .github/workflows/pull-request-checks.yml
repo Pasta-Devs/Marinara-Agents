@@ -215,5 +215,12 @@ jobs:
           node scripts/test-owner-approval.mjs
           COMMANDS
 
+      # On a promotion, --check can fetch thousands of old blobs one by one.
+      # A separate --shortstat makes Git request them together. Keep the full
+      # comparison below, including its usual rename detection.
+      - name: Fetch changed files in one batch for the promotion
+        if: github.base_ref == 'main'
+        run: git diff --no-renames --shortstat HEAD^1 HEAD
+
       - name: Check whitespace
         run: git diff --check HEAD^1 HEAD
