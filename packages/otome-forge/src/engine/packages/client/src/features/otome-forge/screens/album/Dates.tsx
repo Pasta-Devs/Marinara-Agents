@@ -36,7 +36,15 @@ import { datePlacePaintable, type ItemView } from "../../shared/wish";
 import { BASE_LOOK, dateCast, type DateEntry, type DatePlanning, type DatesView } from "../../shared/dates";
 import { HANGOUT_TOPIC_MAX } from "../../shared/friends";
 import type { GiftId } from "../../shared/shop";
-import { GiftPicker, OUTCOME_SHORT_KEYS, giftsToBring, useDates, useNames, type DateOpen } from "../dates/DateNight";
+import {
+  GiftPicker,
+  OUTCOME_SHORT_KEYS,
+  giftsToBring,
+  refreshPlannedDate,
+  useDates,
+  useNames,
+  type DateOpen,
+} from "../dates/DateNight";
 import { usePlay } from "../dates/DatesHub";
 import { LookPicker, wornDateLook } from "../dates/LookPicker";
 import { PlacePicker, paintedPlaces, type PlacePick } from "../dates/PlacePicker";
@@ -380,17 +388,36 @@ function PlanDate({
   const together = names(chosen.flatMap((li) => view.lis.filter((item) => item.id === li).map((item) => item.name)));
   const ready = chosen.length > 0 && !!place;
   const write = async () => {
-    const { plan: accepted } = await otome.post<{ plan: DatePlanning }>(`${runPath(runKey)}/dates/planned`, {
-      background: true,
-      cast: chosen,
-      place: place!.place,
-      ...(place!.storyPlace ? { storyPlace: place!.storyPlace.key } : {}),
-      herLook: look || BASE_LOOK,
-      ...(given ? { gift: given } : {}),
-      ...(plan.trim() ? { plan: plan.trim() } : {}),
-    });
+    const result = await otome.post<{ plan: DatePlanning } | { chapter: { key: string }; date: DateEntry }>(
+      `${runPath(runKey)}/dates/planned`,
+      {
+        background: true,
+        cast: chosen,
+        place: place!.place,
+        ...(place!.storyPlace ? { storyPlace: place!.storyPlace.key } : {}),
+        herLook: look || BASE_LOOK,
+        ...(given ? { gift: given } : {}),
+        ...(plan.trim() ? { plan: plan.trim() } : {}),
+      },
+    );
     const queryKey = datesQueryKey(runKey);
     await queryClient.cancelQueries({ queryKey });
+    // Older servers ignore background and have already saved the date. Reserve the cast even if the refresh fails.
+    if ("chapter" in result) {
+      queryClient.setQueryData<DatesView>(
+        queryKey,
+        (before) =>
+          before && {
+            ...before,
+            open: [result.date, ...before.open.filter((entry) => entry.key !== result.chapter.key)],
+            free: before.free.filter((li) => !chosen.includes(li)),
+          },
+      );
+      refreshPlannedDate(queryClient, runKey);
+      void queryClient.invalidateQueries({ queryKey });
+      return result.chapter.key;
+    }
+    const accepted = result.plan;
     queryClient.setQueryData(draftKey(runKey, accepted.id), {
       cast: chosen,
       place: place!,

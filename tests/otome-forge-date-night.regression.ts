@@ -80,6 +80,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
 import { registerClawRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/claw.ts";
 import { registerDateRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/dates.ts";
+import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
 import { until } from "./fixtures/otome-forge-art.ts";
 import { registerStoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/story.ts";
@@ -1793,6 +1794,7 @@ test("#3034: a player invitation returns before the model, survives leaving, and
     assert.deepEqual([first.status, first.body.plan.state, first.body.plan.cast], [200, "planning", [KAI]]);
     const list = await readDates(t);
     assert.deepEqual(list.plan, first.body.plan);
+    assert.equal((await t.call("GET", "/runs/:run")).body.view.datePlanning, true);
     assert.deepEqual(list.open, []);
     assert.deepEqual(list.free, [KAI, MIR, SOL]);
     assert.equal((await beginPlan(t)).status, 409);
@@ -1806,6 +1808,7 @@ test("#3034: a player invitation returns before the model, survives leaving, and
   }
   await until(async () => !(await readDates(t)).plan, "completed plan");
   const list = await readDates(t);
+  assert.equal((await t.call("GET", "/runs/:run")).body.view.datePlanning, undefined);
   assert.deepEqual(
     list.open.map(({ key, planned, ready }) => [key, planned, ready]),
     [
@@ -1878,6 +1881,74 @@ test("#3034: lowering Heat while the background date plans keeps the gift and th
   assert.deepEqual((await readDates(t)).open, []);
   assert.deepEqual((await t.state()).owned.gifts, { aphrodisiac: 1 });
   assert.equal((await t.state()).plannedWeekly, undefined);
+});
+
+test("#3034: lowering Heat cannot commit between a date's final settings check and the write that spends the gift", async () => {
+  const t = await dateWorld("r-dateplan-cc0006", { content: { ...defaultContent(), heat: "explicit" } });
+  await giveGifts(t, { aphrodisiac: 1 });
+  const update = t.fake.documents.update;
+  const order: string[] = [];
+  let writing = false;
+  let release = () => {};
+  const hold = new Promise<void>((done) => (release = done));
+  t.fake.documents.update = async (input) => {
+    const registering = input.id === stateId(t.runId) && !!(input.data as RunState).plannedWeekly;
+    if (registering) {
+      writing = true;
+      await hold;
+    }
+    const saved = await update(input);
+    if (saved && registering) order.push("date");
+    if (saved && input.id === worldId(t.runId)) order.push("settings");
+    return saved;
+  };
+  try {
+    const plan = (await beginPlan(t, { gift: "aphrodisiac" })).body.plan;
+    await until(() => writing, "date state write");
+    const settings = t.call("POST", "/runs/:run/settings", { content: { ...defaultContent(), heat: "sfw" } });
+    // Cancel once the save has started must wait for its result. Lowering Heat cannot overtake the save.
+    await t.call("POST", "/runs/:run/dates/planned/cancel", { id: plan.id });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal((await readDates(t)).plan?.id, plan.id);
+    release();
+    assert.equal((await settings).status, 200);
+    await until(async () => !(await readDates(t)).plan, "date registered");
+    assert.deepEqual(order, ["date", "settings"]);
+    assert.deepEqual((await t.state()).owned.gifts, {});
+    assert.equal((await readDates(t)).open.length, 1);
+  } finally {
+    release();
+    t.fake.documents.update = update;
+  }
+});
+
+test("#3034: cancelling a date waiting behind a phone reply frees the invitation before the reply finishes", async () => {
+  const t = await dateWorld("r-dateplan-cc0007");
+  await giveGifts(t, { flowers: 1 });
+  let release = () => {};
+  const hold = new Promise<void>((done) => (release = done));
+  const reply = runForeground(t.runId, () => hold);
+  try {
+    const plan = (await beginPlan(t, { gift: "flowers" })).body.plan;
+    await until(() => t.calls.length === 1, "plan generated");
+    await new Promise((resolve) => setImmediate(resolve));
+    await t.call("POST", "/runs/:run/dates/planned/cancel", { id: plan.id });
+    await until(async () => !(await readDates(t)).plan, "cancel before the phone reply", 500);
+    const second = await beginPlan(t, { cast: [MIR] });
+    assert.equal(second.status, 200);
+    await until(() => t.calls.length === 2, "second plan before the phone reply");
+  } finally {
+    release();
+    await reply;
+  }
+  await until(async () => !(await readDates(t)).plan, "second plan registered");
+  const dates = await readDates(t);
+  assert.deepEqual(
+    dates.open.map((entry: { key: string }) => entry.key),
+    ["date-1"],
+  );
+  assert.deepEqual(dates.free, [KAI, SOL]);
+  assert.deepEqual((await t.state()).owned.gifts, { flowers: 1 });
 });
 
 test("#3034: only an explicit cancel of this invitation stops the plan before saving", async () => {

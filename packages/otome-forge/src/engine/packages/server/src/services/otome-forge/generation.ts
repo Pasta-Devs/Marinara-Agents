@@ -532,6 +532,14 @@ export function runForeground<T>(runId: string, task: () => Promise<T>): Promise
 export const planLane = (runId: string) => `${runId}#plan`;
 
 /**
+ * Content settings live in the world document, while a date spends its gift and week in the state document.
+ * Serialize changes to those settings with the date's final check and save, never with the model call.
+ */
+export function runContentWrite<T>(runId: string, write: () => Promise<T>): Promise<T> {
+  return runForeground(`${runId}#content`, write);
+}
+
+/**
  * GF's readOrGenerate: the stored result when there is one, otherwise `generate` in the run's queue, which first reads
  * again so a task queued behind the one that wrote it never writes it twice. `generate` should save what it returns.
  */

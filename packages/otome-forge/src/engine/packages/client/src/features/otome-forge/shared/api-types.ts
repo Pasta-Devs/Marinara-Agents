@@ -2299,6 +2299,8 @@ export interface RunView {
   unseen?: UnseenCounts;
   /** GET /runs/:run: the prologue has been read to its end (Begin then goes straight Home). */
   prologue?: boolean;
+  /** A player invitation is being planned. Follow it even if the run opens straight onto Home. */
+  datePlanning?: true;
   /** #2458: her friends, in the order they joined; absent from an older server. */
   friends?: RunFriendView[];
   /** #2459: when the story ended (its epilogue read): it only opens to look at. */

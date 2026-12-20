@@ -72,7 +72,7 @@ import {
   badRequest,
   conflict,
 } from "../http.js";
-import { planLane } from "../generation.js";
+import { planLane, runContentWrite } from "../generation.js";
 import { chapterId, isChapterKey, isLiId, runDocTarget, stateId, worldId } from "../ids.js";
 import { STATE_LIMITS, keepNewest, normalizeState } from "../schemas/state.js";
 import { cgView } from "../art/cg.js";
@@ -402,11 +402,13 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
       const { limits } = parseBody(VeilBody, request.body);
       const { runId } = runParam(request);
       // Only lowers: an allowed limit becomes a Veil, and nothing else changes, so the 18+ gate never applies.
-      const world = await store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
-        const next = { ...current.content.limits };
-        for (const id of limits) if (next[id] === "allow") next[id] = "veil";
-        return { ...current, content: { ...current.content, limits: next } };
-      });
+      const world = await runContentWrite(runId, () =>
+        store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
+          const next = { ...current.content.limits };
+          for (const id of limits) if (next[id] === "allow") next[id] = "veil";
+          return { ...current, content: { ...current.content, limits: next } };
+        }),
+      );
       if (!world) throw runNotFound();
       return { world: toWorldView(withPlaceViews(runId, world)) };
     }),

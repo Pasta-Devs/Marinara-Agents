@@ -377,6 +377,31 @@ test("the player's birthday writes on Play, reopens with its original lead and s
   assert.equal(t.calls.length, 1, "only the first read generated a scene");
 });
 
+test("a failed birthday registration cannot remove the other tab's scene or change its lead", async () => {
+  const t = await birthdayWorld("r-bday09-iiiiii");
+  let other!: ReturnType<typeof celebratePlayerBirthday>;
+  const failing = {
+    ...t.store,
+    updateDoc: async () => {
+      other = celebratePlayerBirthday(t.deps, t.runId, MIR);
+      throw new Error("progress write failed");
+    },
+    removeDoc: async (id: string) => {
+      // Delay the removal for one turn so the other tab can finish any unguarded writes to the in-memory store.
+      await new Promise((resolve) => setImmediate(resolve));
+      return t.store.removeDoc(id);
+    },
+  };
+  await assert.rejects(celebratePlayerBirthday({ store: failing }, t.runId, KAI), /progress write failed/);
+  const { key, li, resumed } = await other;
+  assert.equal(resumed, false);
+  assert.ok((await t.state())!.chapters[key]);
+  assert.equal((await t.call("GET", "/runs/:run/chapters/:key", {}, { key })).status, 200);
+  assert.equal(li, MIR);
+  assert.equal((await t.chapter(key))?.lead, li);
+  assert.deepEqual(await celebratePlayerBirthday(t.deps, t.runId, KAI), { key, li, resumed: true });
+});
+
 test("the player's birthday rejects unfinished runs and cleans up when a run disappears", async () => {
   const t = await birthdayWorld("r-bday08-hhhhhh");
   const deleted = { store: { ...t.store, updateDoc: async () => null } as typeof t.store };

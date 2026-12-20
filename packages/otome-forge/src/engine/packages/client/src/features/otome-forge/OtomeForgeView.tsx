@@ -34,7 +34,7 @@ import { localDay } from "./lib/tap-mood";
 import { OtomePropsContext, readOtomeProps } from "./props";
 import { BibleView, FriendBibleView, PlayerBibleView } from "./screens/BibleView";
 import { ClawMachine } from "./screens/dates/ClawMachine";
-import { DateNight, type DateOpen } from "./screens/dates/DateNight";
+import { DateNight, DatePlanWatcher, type DateOpen } from "./screens/dates/DateNight";
 import type { HangoutInvite } from "./screens/album/Hangouts";
 import { DatesHub, type DateActivity } from "./screens/dates/DatesHub";
 import { KittyCards } from "./screens/dates/KittyCards";
@@ -545,6 +545,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   return (
     <OtomeAudioProvider run={view} cue={playsHomeCue(screen, settingsReturn) ? "home" : null}>
       <OtomeHapticsProvider run={view}>
+        {view?.forge.phase === "ready" && !view.ended ? <DatePlanWatcher view={view} /> : null}
         {/* The reader (and a date's scenes) are full-stage: their own header carries the way out. */}
         {screen === "reader" || (screen === "date-night" && immersive) ? null : (
           <TopBar

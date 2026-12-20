@@ -29,6 +29,7 @@ import {
   type BirthdayOffer,
 } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import type { GiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
+import { runForeground } from "../generation.js";
 import { conflict, liNotFound, OtomeForgeError, runNotFound } from "../http.js";
 import { PROLOGUE_KEY, chapterId, runDocTarget, stateId } from "../ids.js";
 import { birthdayStoryChapter, playerBirthdayStoryChapter } from "../items/character-story.js";
@@ -103,7 +104,12 @@ export async function celebratePlayerBirthday(
   return registerBirthday(deps.store, runId, run, chapter);
 }
 
-async function registerBirthday(
+function registerBirthday(store: OtomeStore, runId: string, run: RunDocuments, chapter: Chapter) {
+  // Keep the provisional chapter, progress write and any cleanup together. A second tab waits only for this birthday.
+  return runForeground(chapterId(runId, chapter.key), () => saveBirthday(store, runId, run, chapter));
+}
+
+async function saveBirthday(
   store: OtomeStore,
   runId: string,
   run: RunDocuments,
@@ -131,8 +137,7 @@ async function registerBirthday(
       };
     });
   } catch (error) {
-    // Refused (the gift is gone, or Heat no longer offers it): the scene goes too, unless another request has
-    // registered it meanwhile.
+    // A refused gift or failed write leaves no scene. Keep it if the write landed before the store reported failure.
     const now = await store.readDoc(stateId(runId), normalizeState);
     if (!now?.chapters[key]) await store.removeDoc(chapterId(runId, key));
     throw error;
