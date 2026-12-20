@@ -1,5 +1,10 @@
 # Quartermaster changelog
 
+## 0.3.3 — 2026-12-20
+- Chats where you play a character card instead of a persona show that character's avatar, and
+  portrait prompts and Build Wardrobe use its name and appearance. "Replace persona's real avatar
+  on equip" is greyed out there.
+
 ## 0.3.2 — 2026-12-19
 - Build Wardrobe keeps each chat's waiting result apart, and a review left open while the chat
   changed is added only to its own chat.

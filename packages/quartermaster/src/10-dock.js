@@ -1299,6 +1299,11 @@ QM.dock = {
     this.armorToggle.checked = QM.state.showArmor;
     this.weaponsToggle.checked = QM.state.showWeapons;
     this.replaceRealAvatarToggle.checked = QM.state.replaceRealAvatarOnEquip;
+    // A played Characters card's avatar can't be replaced, so the setting waits for a persona.
+    this.replaceRealAvatarToggle.disabled = QM.state.playerIsCharacter;
+    this.replaceRealAvatarToggle.title = QM.state.playerIsCharacter
+      ? "This chat plays a character card. Only a persona's avatar can be replaced."
+      : "";
     for (const [key, control] of Object.entries(this.hiddenSettingControls)) {
       if (control.type === "checkbox") control.checked = QM.state[key];
       else control.value = QM.state[key];

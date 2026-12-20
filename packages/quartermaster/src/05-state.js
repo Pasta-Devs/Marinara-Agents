@@ -424,6 +424,7 @@ function qmStateSnapshotForChangeDetection() {
     showArmor: QM.state.showArmor,
     showWeapons: QM.state.showWeapons,
     personaAvatarUrl: QM.state.personaAvatarUrl,
+    playerIsCharacter: QM.state.playerIsCharacter,
     replaceRealAvatarOnEquip: QM.state.replaceRealAvatarOnEquip,
     previousSnapshot: QM.state.previousSnapshot,
     lastTrackerChange: QM.state.lastTrackerChange,
@@ -496,6 +497,8 @@ QM.state = {
   showArmor: true,
   showWeapons: true,
   personaAvatarUrl: null,
+  // The chat plays a Characters card, whose avatar Quartermaster can't replace.
+  playerIsCharacter: false,
   replaceRealAvatarOnEquip: false,
   // Set (server-side, via reconcileTrackerOutput) right before each
   // tracker-agent turn applies its changes — non-null means "Restore
@@ -546,6 +549,7 @@ QM.state = {
     this.showArmor = true;
     this.showWeapons = true;
     this.personaAvatarUrl = null;
+    this.playerIsCharacter = false;
     this.replaceRealAvatarOnEquip = false;
     this.previousSnapshot = null;
     this.lastTrackerChange = null;
@@ -610,6 +614,7 @@ QM.state = {
         showArmor: result.showArmor !== false,
         showWeapons: result.showWeapons !== false,
         personaAvatarUrl: result.personaAvatarUrl || null,
+        playerIsCharacter: result.playerIsCharacter === true,
         replaceRealAvatarOnEquip: result.replaceRealAvatarOnEquip === true,
         previousSnapshot: result.previousSnapshot ?? null,
         lastTrackerChange: result.lastTrackerChange ?? null,
@@ -638,6 +643,7 @@ QM.state = {
         showArmor: this.showArmor,
         showWeapons: this.showWeapons,
         personaAvatarUrl: this.personaAvatarUrl,
+        playerIsCharacter: this.playerIsCharacter,
         replaceRealAvatarOnEquip: this.replaceRealAvatarOnEquip,
         previousSnapshot: this.previousSnapshot,
         lastTrackerChange: this.lastTrackerChange,

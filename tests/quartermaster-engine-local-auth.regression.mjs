@@ -6,6 +6,8 @@
 //   anything reads it, keeps the old folder, and refuses to start when the copy fails rather than start without them.
 // - The persona's real avatar. The outfit portrait's copy is saved and removed through api.media; activate()
 //   gets no data folder.
+// - A chat that plays a Characters card (Capability API 1.844): personaId is empty and chat.player names the
+//   card, so its name, appearance and avatar come from the character, and the real-avatar swap leaves it alone.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -461,6 +463,65 @@ test("the persona avatar follows a newly saved outfit and the agent's equip, and
     });
     assert.equal(persona.avatarPath, [...media.saved.keys()].at(-1));
     assert.equal(media.saved.get(persona.avatarPath), "travel portrait");
+    qm.release();
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("a chat that plays a character card shows that card, and the avatar swap leaves it alone", async () => {
+  const { dataDir } = await legacyDataFolder();
+  try {
+    const files = fakeFiles(dataDir);
+    const media = fakeMedia();
+    const card = {
+      name: "Bram",
+      extensions: { appearance: "Broad, red-bearded. {{getvar::quartermaster_appearance_persona}}" },
+    };
+    const qm = await startQuartermaster({
+      files,
+      media,
+      inventory: {
+        "c:persona": {
+          items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
+          outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" }],
+          replaceRealAvatarOnEquip: true,
+        },
+      },
+      chats: { c: { id: "c", personaId: null, player: { id: "bram", library: "character" }, metadata: {} } },
+      resources: {
+        listPersonas: async () => assert.fail("a character card is not looked up as a persona"),
+        listCharacters: async (ids) => ids.map((id) => ({ id, data: JSON.stringify(card), comment: "" })),
+        listCharacterSummaries: async (ids) =>
+          ids.map((id) => ({ id, name: "Bram", avatarUrl: "/api/avatars/file/bram.png" })),
+        updatePersona: async () => assert.fail("a character card's avatar is never written"),
+      },
+    });
+    const ok = async (response) => {
+      assert.equal(response.status, 200, await response.clone().text());
+      return response.json();
+    };
+
+    const sheet = await ok(await qm.call("GET", "/inventory/:chatId/:ownerId", CHAT));
+    assert.equal(sheet.personaAvatarUrl, "/api/avatars/file/bram.png");
+    assert.equal(sheet.playerIsCharacter, true);
+
+    await ok(
+      await qm.call("POST", "/inventory/:chatId/:ownerId/outfits/:outfitId/equip", { ...CHAT, outfitId: "travel" }),
+    );
+    assert.equal(media.saved.size, 0);
+
+    const { prompt } = await ok(
+      await qm.call(
+        "POST",
+        "/inventory/:chatId/:ownerId/outfits/:outfitId/portrait/prompt-preview",
+        { ...CHAT, outfitId: "travel" },
+        {},
+      ),
+    );
+    assert.match(prompt, /Bram/);
+    assert.match(prompt, /red-bearded/);
+    assert.doesNotMatch(prompt, /getvar/);
     qm.release();
   } finally {
     await rm(dataDir, { recursive: true, force: true });

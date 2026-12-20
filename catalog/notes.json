@@ -1004,6 +1004,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.3.3",
+          "date": "2026-12-20",
+          "notes": "- Chats where you play a character card instead of a persona show that character's avatar, and\n  portrait prompts and Build Wardrobe use its name and appearance. \"Replace persona's real avatar\n  on equip\" is greyed out there.",
+          "highlight": false
+        },
+        {
           "version": "0.3.2",
           "date": "2026-12-19",
           "notes": "- Build Wardrobe keeps each chat's waiting result apart, and a review left open while the chat\n  changed is added only to its own chat.\n- Between outfits made of the same items, the one equipped or saved most recently stays marked.\n- With \"replace persona's real avatar on equip\" on, saving or updating an outfit and the agent\n  equipping one change the avatar too, and a portrait that can't be read brings back the persona's\n  own avatar.",
@@ -1116,12 +1122,6 @@
           "date": "2026-10-10",
           "notes": "- Works from other devices and remote access: Quartermaster now sends the Admin Secret saved in\n  Settings → Advanced → Admin Access, fixing \"Invalid or missing X-Admin-Secret header\".\n- Item images, outfit portraits and slot icons also load from other devices.\n- A missing or mismatched Admin Secret now explains how to fix it.",
           "highlight": true
-        },
-        {
-          "version": "0.1.23",
-          "date": "2026-10-01",
-          "notes": "- The description now says what it does in plain words.",
-          "highlight": false
         }
       ]
     },

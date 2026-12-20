@@ -246,6 +246,9 @@ take a moment to visually catch up — a Marinara caching quirk outside Quarterm
 dock's own portrait display always updates instantly either way; this setting only affects the
 persona's *real* avatar elsewhere in Marinara.
 
+It works only when the chat's player is a persona. In a chat where you play a character card, the
+setting is greyed out and the character's avatar is never changed.
+
 ## Planned
 
 - **Party / multi-character support** — persona-only today; the storage layer's already built to
@@ -287,6 +290,12 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.3
+- **Chats where you play a character card work.** Marinara lets you play a character card in place
+  of a persona. In those chats the dock now shows that character's avatar, and outfit portrait
+  prompts and Build Wardrobe use the character's name and appearance. "Replace persona's real
+  avatar on equip" is greyed out there, since only a persona's avatar can be replaced.
 
 ### 0.3.2
 - **Build Wardrobe keeps each chat's result apart.** Opening Build Wardrobe in another chat no

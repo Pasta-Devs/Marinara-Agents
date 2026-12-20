@@ -1948,11 +1948,40 @@ async function loadInventoryState(documents, chatId, ownerId) {
 // Engine's own client reads (persona.avatarPath, persona.name) for the
 // identical purpose. One lookup shared by both resolvers below, rather than
 // two copies of the same chat→persona round trip.
+//
+// The user may play a Characters card instead of a persona (Capability API
+// 1.844): `chat.player` names the played card and its library, and
+// `personaId` is then empty. Engines before 1.844 only have `personaId`.
+function chatPlayer(chat) {
+  if (!chat) return null;
+  if (chat.player !== undefined) {
+    const player = chat.player;
+    return player && typeof player.id === "string" && player.id ? player : null;
+  }
+  return chat.personaId ? { id: chat.personaId, library: "persona" } : null;
+}
+
+// A Characters card's `data` is the stored card JSON (a string), and its
+// avatar comes from the summaries; a persona record carries both already.
 async function resolveChatPersonaData(persistence, resources, chatId) {
-  const chat = await persistence.getChat(chatId);
-  if (!chat || !chat.personaId) return null;
-  const [persona] = await resources.listPersonas([chat.personaId]);
-  return persona?.data ?? null;
+  const player = chatPlayer(await persistence.getChat(chatId));
+  if (!player) return null;
+  if (player.library !== "character") {
+    const [persona] = await resources.listPersonas([player.id]);
+    return persona?.data ?? null;
+  }
+  const [character] = await resources.listCharacters([player.id]);
+  let data = character?.data;
+  if (typeof data === "string") {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      data = null;
+    }
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const [summary] = (await resources.listCharacterSummaries?.([player.id]).catch(() => [])) ?? [];
+  return { ...data, avatarPath: summary?.avatarUrl ?? null };
 }
 
 async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
@@ -1975,8 +2004,9 @@ async function resolvePersonaAvatarUrl(persistence, resources, chatId) {
 // { files: api.files, media: api.media }.
 async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit) {
   if (!state.replaceRealAvatarOnEquip) return;
-  const chat = await persistence.getChat(chatId);
-  const personaId = chat?.personaId;
+  // Only a persona's avatar can be changed: a played Characters card is left alone.
+  const player = chatPlayer(await persistence.getChat(chatId));
+  const personaId = player?.library === "persona" ? player.id : null;
   if (!personaId) return;
 
   if (!state.originalAvatarCaptured) {
@@ -2249,7 +2279,8 @@ export async function activate({ api }) {
         const { chatId, ownerId } = params;
         const state = await loadInventoryState(documents, chatId, ownerId);
         const personaAvatarUrl = await resolvePersonaAvatarUrl(persistence, resources, chatId);
-        return json({ ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl });
+        const playerIsCharacter = chatPlayer(await persistence.getChat(chatId))?.library === "character";
+        return json({ ...state, equipSlots: EQUIP_SLOTS, personaAvatarUrl, playerIsCharacter });
       });
 
       route("POST", "/inventory/:chatId/:ownerId/items", async (request, { params }) => {
