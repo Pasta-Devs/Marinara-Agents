@@ -28,7 +28,7 @@ import {
 import type { ChapterKind, ChapterView, MomentKind, NodeKind, RunLiView } from "../../shared/api-types";
 import { hisSideLiOf } from "../../shared/arcs";
 import { friendAirOfKey } from "../../shared/friends";
-import { birthdayOfKey } from "../../shared/birthdays";
+import { birthdayOfKey, playerBirthdayYear } from "../../shared/birthdays";
 import { clearAirOfKey } from "../../shared/dates";
 import { homeSceneOf } from "../../shared/hearth";
 import { figurineLiOf } from "../../shared/shop";
@@ -57,6 +57,8 @@ export function chapterTitle(
   chapter: Pick<ChapterView, "key" | "title">,
   lis: ReadonlyArray<Pick<RunLiView, "id" | "name">>,
 ): string {
+  const year = playerBirthdayYear(chapter.key);
+  if (year !== null) return t("ui.otomeForge.birthday.playerTitle", { year });
   const birthday = birthdayOfKey(chapter.key);
   // #2458: a friend's scene to clear the air is named as a love interest's is.
   const clearAir =

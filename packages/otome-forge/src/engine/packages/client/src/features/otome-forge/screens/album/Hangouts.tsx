@@ -325,8 +325,10 @@ interface PlanDialogProps {
   /** What planning costs and what it pays, above the choices. */
   cost: string;
   ready: boolean;
-  /** Writes the plan (one request that `signal` aborts) and answers the key of the chapter it opens. */
+  /** Writes the plan and returns the chapter key, or the accepted background plan's id. */
   plan: (signal: AbortSignal) => Promise<string>;
+  /** The date planner keeps working after the dialog closes. Only the Dates screen can cancel it. */
+  background?: boolean;
   /** After a failed plan, with its error (shown in the dialog). */
   onFailed?: (error: unknown) => void;
   onClose: () => void;
@@ -337,7 +339,7 @@ interface PlanDialogProps {
 
 /**
  * A plan's dialog: its cost, an error, the choices, and the button that plans it. Close while a plan is being written
- * stops it (as Date Night's Cancel does): nothing is planned or shown. A hangout's, and (#2933) a date she plans.
+ * stops a hangout. A player invitation (#3034) closes as soon as the server accepts the plan.
  */
 export function PlanDialog({
   runKey,
@@ -347,6 +349,7 @@ export function PlanDialog({
   cost,
   ready,
   plan,
+  background,
   onFailed,
   onClose,
   onPlanned,
@@ -377,7 +380,7 @@ export function PlanDialog({
   const close = () => {
     if (busy) {
       abortRef.current?.abort();
-      void cancelStoryWork(otome.post, runKey);
+      if (!background) void cancelStoryWork(otome.post, runKey);
     }
     onClose();
   };

@@ -432,7 +432,9 @@ While a love interest holds a grievance against you, every date with them waits 
 
 ### Dates you plan
 
-**Invite on a date**, in Album → Dates above your won dates, plans a date of your own. Choose who comes (one love interest or more), where you go (one of Date Night's places or a place your story has painted), what you wear, a gift if you have one, and, if you like, what you do there (up to 300 characters). Leave that empty and the place sets the date. It's three scenes with one choice each, planned in 1 call, and it opens on the date screen like any date. **Close** while it's being planned stops it and keeps nothing. If you close it just as the plan is being saved, the date is kept and waits in Album → Dates.
+**Invite on a date**, in Album → Dates above your won dates, plans a date of your own. Choose who comes (one love interest or more), where you go (one of Date Night's places or a place your story has painted), what you wear, a gift if you have one, and, if you like, what you do there (up to 300 characters). Leave that empty and the place sets the date.
+
+Tap **Plan the date**. Once Hearth accepts the invitation, you can leave the screen. One call plans three scenes with one choice each. Return to **Album → Dates** to check progress or cancel. Under **Dates you planned**, tap **Play date** when you're ready. If planning fails, tap **Try again** to try again.
 
 Under **NSFW: Explicit**, the planner looks for a direct request for a sex scene in your own words. If it finds one, it checks that the plan includes the scene unless a boundary or earlier choice rules it out. Flirting or bringing a gift alone leaves the outcome open.
 
@@ -516,6 +518,8 @@ Each love interest alone remembers the games of Pinball you played together. Onl
 - your own birthday, if you add it. It stays on this device and is never sent with a prompt.
 
 Arrow keys move through the days, Home and End go to the ends of a week, and Page Up and Page Down move by month. **Coming up** lists the next two months.
+
+**Your birthday**. Save your month and day in **Remind Me**. On your birthday, tap the cake on Home or open **Remind Me**. Choose **Play** with the person you've picked for Home. You don't need a gift. Playing tells the server and model that you're celebrating your birthday. Your saved date and reminders stay on this device. You get one scene per story each year. Return to **Remind Me** to resume an unfinished scene with the same person.
 
 **Birthdays to celebrate:** once you have read a chapter after the prologue, a love interest's birthday (the one in their bible) puts a dot on Home's **Remind Me**, and Remind Me lists it at the top. A 29 February birthday falls on 28 February in other years, and a date no year has, such as 30 February, is no birthday.
 

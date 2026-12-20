@@ -23,6 +23,7 @@
 //                                       his birthday scene, with no model call, and the Shop gift given. 404 for no
 //                                       birthday to celebrate (or an unknown love interest or gift), 409 `conflict`
 //                                       for a gift she has none of, 409 `locked` for the aphrodisiac under SFW Heat
+// POST /runs/:run/home/player-birthday {li} → {key, li, resumed}: the player's scene for this local year
 // GET  /runs/:run/lis/:li/lines        → LinesView: his pre-written lines (cold only during a rupture), from a pack
 //                                       the world's content allows (#2152)
 // Reading Home queues what it is missing in the background and never waits for it: each love interest's line pack
@@ -39,13 +40,14 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { playerBirthdayYear } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { isEngineAvatar } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import type { Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { wornLookUrl } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { cutoutView, queueCutouts, type CutoutClient } from "../art/cutout.js";
 import { personaAvatarPath } from "../art/engine-art.js";
 import { figurinePicture, queueFigurineCutouts } from "../art/figurine.js";
-import { birthdayOffers, celebrateBirthday } from "../home/birthday.js";
+import { birthdayOffers, celebrateBirthday, celebratePlayerBirthday } from "../home/birthday.js";
 import { serveGoodnight, toGoodnightView } from "../home/goodnight.js";
 import { ensureLinePacks, linesView, needsLines } from "../home/lines.js";
 import { noteFits, readNote, serveNote, toNoteView, todayKey } from "../home/note.js";
@@ -80,6 +82,13 @@ const SetBody = z.object({
 const NoteBody = z.object({ li: z.string().min(1).max(80) });
 const ThoughtsBody = z.object({ text: z.string().max(THOUGHTS_MAX) });
 const BirthdayBody = z.object({ li: z.string().min(1).max(80), gift: z.string().min(1).max(40).optional() });
+// Only the lead and the request fields supplied by otomePost. Never accept a birthday, year or reminder.
+const PlayerBirthdayBody = z.strictObject({
+  ...NoteBody.shape,
+  timeZone: z.string().max(100).optional(),
+  debugMode: z.boolean().optional(),
+  reviewImagePrompts: z.boolean().optional(),
+});
 
 export interface HomeRouteDeps extends RouteDeps {
   /** The loopback cut-out client by default; tests pass a fake. */
@@ -255,6 +264,10 @@ export function registerHomeRoutes(router: OtomeRouter, deps: HomeRouteDeps): vo
           return picture.url || picture.art?.state === "pending" ? [{ li: entry.id, ...picture }] : [];
         }),
         ...(celebrate.length ? { celebrate } : {}),
+        playerBirthdays: Object.entries(run.state.chapters).flatMap(([key, progress]) => {
+          const year = playerBirthdayYear(key);
+          return year === null ? [] : [{ key, year, completed: !!progress.completed }];
+        }),
       };
       return view;
     }),
@@ -299,6 +312,16 @@ export function registerHomeRoutes(router: OtomeRouter, deps: HomeRouteDeps): vo
       if (!isLiId(li)) throw liNotFound();
       if (gift !== undefined && !isGiftId(gift)) throw notFound("gift");
       return celebrateBirthday(deps, runId, li, gift);
+    }),
+  );
+
+  router.post(
+    "/runs/:run/home/player-birthday",
+    handle(async (request) => {
+      const { li } = parseBody(PlayerBirthdayBody, request.body);
+      const { runId } = runParam(request);
+      if (!isLiId(li)) throw liNotFound();
+      return celebratePlayerBirthday(deps, runId, li);
     }),
   );
 

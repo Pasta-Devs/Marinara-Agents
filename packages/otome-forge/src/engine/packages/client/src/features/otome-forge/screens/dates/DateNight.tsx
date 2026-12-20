@@ -41,7 +41,7 @@ import { DeclinedPanel } from "../../components/DeclinedPanel";
 import { Dialog } from "../../components/Dialog";
 import { GIFT_NAME_KEYS, GiftArt } from "../../components/GiftArt";
 import { PromptReviewDialog, type ImagePrompt } from "../../components/PromptReviewDialog";
-import { cancelStoryWork, runPath } from "../../hooks/use-reader";
+import { PLAN_POLL_MS, cancelStoryWork, runPath, storyQueryKey } from "../../hooks/use-reader";
 import { patchRun, runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
 import { useOtomeProps } from "../../props";
@@ -70,14 +70,30 @@ import { WaitQuiz } from "../story/PersonalityQuiz";
 /** GET /runs/:run/dates: the dates won from Wish with their playthroughs, and every date not counted yet or counted. */
 export function useDates(runKey: string) {
   const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const queryKey = datesQueryKey(runKey);
   return useQuery({
-    queryKey: datesQueryKey(runKey),
-    queryFn: () => otome.get<DatesView>(`${runPath(runKey)}/dates`),
+    queryKey,
+    queryFn: async () => {
+      const before = queryClient.getQueryData<DatesView>(queryKey)?.plan;
+      const dates = await otome.get<DatesView>(`${runPath(runKey)}/dates`);
+      // The background plan registers the story and spends its gift only when it finishes.
+      if (before?.state === "planning" && dates.plan?.state !== "planning") {
+        void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
+        void queryClient.invalidateQueries({ queryKey: wardrobeQueryKey(runKey) });
+        void queryClient.invalidateQueries({ queryKey: shopQueryKey(runKey) });
+        void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+      }
+      return dates;
+    },
     // A plan left mid-write can still finish on the server, so a list cached earlier may miss that date.
     refetchOnMount: "always",
-    // A won date's place painting in the background (Album → Dates, Paint it) is read again until it lands.
+    // Keep reading while a player invitation is being planned or a won date's place is being painted.
     refetchInterval: (query) =>
-      query.state.data?.pulled?.some(({ item }) => item.art?.state === "pending") ? 4_000 : false,
+      query.state.data?.plan?.state === "planning" ||
+      query.state.data?.pulled?.some(({ item }) => item.art?.state === "pending")
+        ? PLAN_POLL_MS
+        : false,
   });
 }
 

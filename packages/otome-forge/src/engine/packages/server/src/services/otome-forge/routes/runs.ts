@@ -96,6 +96,7 @@ import { facesView } from "../art/expressions.js";
 import { imagesOf, livePaints, paintView, updateIfChanged } from "../art/paint.js";
 import { withPlaceViews } from "../art/places.js";
 import { runForeground } from "../generation.js";
+import { datePlanLane } from "../minigames/date-night.js";
 import { ensureQuizScores } from "../minigames/quiz.js";
 import { ensureClearAirScenes } from "../phone/upset.js";
 import { embeddingHost } from "../memory/recall-index.js";
@@ -826,6 +827,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       }
       // Its story writes and memory upkeep stop; anything they still save is refused or removed with the rest.
       deps.cancellation?.cancel(runId);
+      deps.cancellation?.cancel(datePlanLane(runId));
+      deps.datePlans?.delete(runId);
       deps.memory?.invalidate(runId);
       deps.recall?.invalidate(runId);
       // A document's images go as soon as it does (taken from the revision that went), so a sweep that stops part-way

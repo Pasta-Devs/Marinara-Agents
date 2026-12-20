@@ -853,6 +853,15 @@ export interface HomeView {
   thoughts: PlayerThoughts | null;
   /** #2153: love interests whose birthday can be celebrated now and is not yet; absent for none. */
   celebrate?: LiId[];
+  /** Player birthday scenes already opened, including previous years. The saved date stays on the device. */
+  playerBirthdays?: Array<{ key: string; year: number; completed: boolean }>;
+}
+
+/** POST /runs/:run/home/player-birthday {li}. Reopening a scene keeps the original lead. */
+export interface PlayerBirthdayResult {
+  key: string;
+  resumed: boolean;
+  li: LiId;
 }
 
 // Phone: one private thread per love interest. S/phone/chat.ts reads and writes these shapes.

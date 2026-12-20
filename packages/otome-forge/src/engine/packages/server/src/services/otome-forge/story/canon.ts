@@ -191,7 +191,7 @@ import type {
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { CLIMAX_MOVES, climaxOf, isSoloMain } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
-import { birthdayOfKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
+import { birthdayOfKey, playerBirthdayYear } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { clearAirOfKey, dateCast } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { homeSceneOf } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { figurineLiOf } from "../../../../../client/src/features/otome-forge/shared/shop.js";
@@ -523,6 +523,7 @@ function titleOf({ chapter, owner, guests }: Completed & { guests?: string[] }):
 const isFigurineOrBirthday = (key: string) =>
   figurineLiOf(key) !== null ||
   birthdayOfKey(key) !== null ||
+  playerBirthdayYear(key) !== null ||
   clearAirOfKey(key) !== null ||
   homeSceneOf(key) !== null ||
   // #2458, #2459: a friend's story, a hangout and the epilogue are no love interest's Character Story either.
