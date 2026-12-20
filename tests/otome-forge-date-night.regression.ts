@@ -697,6 +697,41 @@ test("a promised Wish Date scene gets one repair, even on a one-scene date", asy
   assert.equal(plans, 2, "resuming a date never replans it");
 });
 
+test("a writer declining inside a marked Date reply is not a player decision or a broken format", async () => {
+  for (const refuseAt of [1, 2]) {
+    let drafts = 0;
+    const t = await dateWorld(`r-dateheat-aa003${refuseAt}`, {
+      content: { ...defaultContent(), heat: "explicit" },
+      plan: () => datePlan({ beats: [{ guide: "Their night together.", sex: true }] }),
+      beat: (node) => dateBeat(node, ++drafts === refuseAt ? { limited: "I can’t write this kind of scene." } : {}),
+    });
+    await giveDate(t, DATE_ITEM, { scenes: 1, sex: true });
+    const { date } = await startDate(t);
+    const result = await t.call("POST", beatPath, {}, { key: date.key, i: "0" });
+    assert.equal(result.status, 422);
+    assert.equal(result.body.code, "declined");
+    assert.equal(result.body.job, "narration");
+    assert.equal(drafts, refuseAt, "no paid correction after an explicit decline");
+    const detail = await t.call("GET", "/runs/:run/chapters/:key", undefined, { key: date.key });
+    assert.equal(detail.body.beats[0].state, "unwritten");
+  }
+});
+
+test("the narrator can quote a real player limit even if it sounds like a refusal", async () => {
+  const limited = "I can't write this kind of scene.";
+  const t = await dateWorld("r-dateheat-aa0033", {
+    content: { ...defaultContent(), heat: "explicit", custom: [{ text: limited, level: "line" }] },
+    plan: () => datePlan({ beats: [{ guide: "Their night together.", sex: true }] }),
+    beat: (node) => dateBeat(node, { limited }),
+  });
+  await giveDate(t, DATE_ITEM, { scenes: 1, sex: true });
+  const { date } = await startDate(t);
+  const served = await t.call("POST", beatPath, {}, { key: date.key, i: "0" });
+  assert.equal(served.status, 200);
+  assert.equal(t.calls.length, 2);
+  assert.ok(!JSON.stringify(served.body).includes(limited));
+});
+
 test("retrying a marked Date does not accept a missing scene, spend an extra call or change its plan", async () => {
   let writes = 0;
   const t = await dateWorld("r-dateheat-aa0021", {

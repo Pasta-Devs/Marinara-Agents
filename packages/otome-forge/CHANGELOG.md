@@ -2,7 +2,7 @@
 
 ## 0.87.1 — 2026-12-20
 
-- On a Date, an ordinary conversation choice could hide a planned scene. Hearth now checks where the narrator put the scene and whether a change of plan quotes a complete limit or decision. The check runs locally. The narrator still gets at most one correction.
+- An ordinary conversation choice on a Date could hide a planned scene. Hearth now checks which paths contain the marked lines. If the narrator cites a reason to change the plan, Hearth looks for a complete match in the supplied context. It cannot tell whether that reason applies. If the writer puts its own refusal there, Hearth can now show “Your model declined this scene” without spending a correction on it.
 
 ## 0.87.0 — 2026-12-20
 

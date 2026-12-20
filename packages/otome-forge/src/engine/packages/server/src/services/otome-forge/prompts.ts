@@ -2089,17 +2089,25 @@ export function contentBoundaries(world: World, units: readonly Unit[]) {
 }
 
 /** The chosen label and performed line in forgeCanonicalSegments and confrontationCanon. */
-export function choiceBoundaries(player: Pick<Player, "name">, text: string): string[] {
+export function choiceBoundaries(
+  player: Pick<Player, "name">,
+  text: string,
+  cast: readonly Pick<Unit, "name">[],
+): string[] {
   const sources: string[] = [];
   const lines = text.split(/\r?\n/);
   const speaker = `${player.name}: `;
   for (const [i, line] of lines.entries()) {
-    const pick = /^\[Canonical player (?:choice|stance|answer)\b[^:]*: (.+)\]$/.exec(line);
+    // Only the two round markers put a move between the header and the player's label.
+    const pick =
+      /^\[Canonical player choice\b[^:]*: (.+)\]$/u.exec(line) ??
+      /^\[Canonical player (?:stance|answer)\b[^:]*: [^:]+: (.+)\]$/u.exec(line);
     if (!pick) continue;
     if (pick[1] !== OWN_ANSWER_LABEL) sources.push(pick[1]!);
     const selection = lines[i + 1];
-    if (selection?.startsWith(speaker)) sources.push(selection.slice(speaker.length));
-    else if (selection && !/^(?:\[|# |[^:]+: )/u.test(selection)) sources.push(selection);
+    if (!selection || /^(?:\[|# |\(thought\) |[^:]+ \(thought\): )/u.test(selection)) continue;
+    if (selection.startsWith(speaker)) sources.push(selection.slice(speaker.length));
+    else if (!cast.some(({ name }) => selection.startsWith(`${name}: `))) sources.push(selection);
   }
   return sources;
 }
@@ -2131,6 +2139,25 @@ function playerBoundaries({ about, bible }: Pick<Player, "about" | "bible">): st
   return [bible.description, bible.personality, bible.backstory, ...bible.traumas, ...bible.fears, ...bible.dislikes];
 }
 
+// A summarized chapter no longer carries its choice markers. Match a whole sentence in a summary,
+// never its heading or arbitrary dialogue from an adjacent full transcript (story/canon.ts).
+const sentences = new Intl.Segmenter(undefined, { granularity: "sentence" });
+function summaryBoundaries(text: string): string[] {
+  const sources: string[] = [];
+  let summary = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith("# ")) {
+      summary =
+        /^# (?:Canon to date(?:, continued)?$|Recent canon summary:|Last Character Story, by its summary:|Recalled memory:|[^:]+ in detail[:,])/u.test(
+          line,
+        );
+    } else if (summary && line.trim() && !line.startsWith("[")) {
+      for (const { segment } of sentences.segment(line)) sources.push(segment.trim());
+    }
+  }
+  return sources;
+}
+
 /** Only complete entries the narrator saw. Keep the evidence out of saved scenes. */
 export function sceneBoundaries({
   world,
@@ -2138,6 +2165,7 @@ export function sceneBoundaries({
   chapter,
   node,
   units,
+  friends = [],
   storySoFar,
   memory,
   recalls,
@@ -2146,15 +2174,18 @@ export function sceneBoundaries({
 }: BeatMessagesInput) {
   // recallText gives each small memory a title. A single plain entry has no header.
   const entries = pool.split(/^# Recalled memory:[^\r\n]*(?:\r?\n|$)/mu);
+  const cast = [...units, ...friends.map(({ unit }) => unit)];
   return [
     ...contentBoundaries(
       world,
       units.filter((unit) => node.cast.includes(unit.id)),
     ),
     ...playerBoundaries(player),
+    ...summaryBoundaries(memory),
+    ...summaryBoundaries(recalls ?? ""),
     // A cut in this chapter is a player decision. An unrelated old chapter cannot supply it.
     ...(storySoFar.some((scene) => scene.trimEnd().endsWith(EASE_OFF_MARKER)) ? [EASE_OFF_MARKER] : []),
-    ...[...storySoFar, memory, recalls ?? "", prologue ?? ""].flatMap((text) => choiceBoundaries(player, text)),
+    ...[...storySoFar, memory, recalls ?? "", prologue ?? ""].flatMap((text) => choiceBoundaries(player, text, cast)),
     ...(entries.length > 1 ? entries.slice(1) : pool.trim() === POOL_HEADING ? [] : entries),
     // Only the main chapter carries the player's own Home input into the scene (thoughtsLines).
     ...(chapter.kind === "main" && chapter.thoughts ? [chapter.thoughts] : []),

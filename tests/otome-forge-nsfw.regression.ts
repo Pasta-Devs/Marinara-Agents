@@ -1475,6 +1475,61 @@ test("a scene can honour a short decision in context without accepting unrelated
   }
 });
 
+test("the scene and planner recognise recorded action text and the labels of both climax moves", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const node = { ...cgNode(), intimate: true as const };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  const memory = [
+    "[Canonical player stance by Ines, round 1 of the confrontation: yield: Wait until morning.]",
+    "Ines: Tomorrow.",
+    "[Canonical player answer by Ines, round 2 of the closer: ask: I have a rule: ask me first.]",
+    "Kai: Let's stay.",
+    "[Canonical player choice by Ines: A condition: stay here.]",
+    "Ines: No.",
+    "[Canonical player choice by Ines: Answered in their own words.]",
+    "You set a rule: not tonight.",
+  ].join("\n");
+  const player = { ...input.player, name: "Ines" };
+  const scene = { ...input, player, chapter, node, storySoFar: [], memory };
+  const choices = planBoundaries(input.world, player, input.units, memory);
+  const context = { ...input, node, last: true, explicitSources: sceneBoundaries(scene) };
+  for (const limited of [
+    "Wait until morning.",
+    "I have a rule: ask me first.",
+    "A condition: stay here.",
+    "You set a rule: not tonight.",
+    "No.",
+  ]) {
+    assert.ok(choices.includes(limited), limited);
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "object", limited);
+  }
+  for (const limited of ["Kai: Let's stay.", "yield: Wait until morning.", "ask me first.", "not tonight."]) {
+    assert.ok(!choices.includes(limited), limited);
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "string", limited);
+  }
+});
+
+test("a summary can carry a complete decision without turning a chapter title or fragment into one", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const node = { ...cgNode(), intimate: true as const };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  const decision = "Ines decided to wait until spring before becoming intimate with Kai.";
+  const memory = `# Recent canon summary: By the sea\nThey met in winter. ${decision} They went home.\n\n# Canon in full: Dawn\nA lantern swings.\n\n# Canon to date\nInes poprosiła o czas.`;
+  const recalls = "# Last Character Story, by its summary: Fog\nShe chose to wait.";
+  const context = {
+    ...input,
+    node,
+    last: true,
+    explicitSources: sceneBoundaries({ ...input, chapter, node, storySoFar: [], memory, recalls }),
+  };
+  for (const limited of [decision, "Ines poprosiła o czas.", "She chose to wait."]) {
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "object", limited);
+  }
+  for (const limited of ["By the sea", "A lantern swings.", "Ines decided to wait", "until spring", "Fog"]) {
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "string", limited);
+  }
+});
+
 test("a saved cue never raises Heat or moves an ordinary scene into Explicit", () => {
   for (const heat of HEATS) {
     const input = storyInputs(stored(heat, "dark"));

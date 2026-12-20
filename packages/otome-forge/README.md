@@ -601,7 +601,7 @@ Anything that costs money to generate is labelled where you start it, and almost
 
 Under **NSFW: Explicit**, the narrator marks where a planned sex scene happens. On a Date, picking what to talk about shouldn't decide whether you see that scene. If the choice asks whether to go ahead, you can decline. A limit or an earlier decision still takes priority.
 
-Hearth checks the narrator's quotes locally. If the evidence is missing, it can ask the narrator once for a correction. Your provider may charge for that request. A model can still mislabel a cutaway. Closers and Confrontations use their own ending rules. Finished Dates keep their saved text.
+Hearth checks the narrator's quotes locally. If the evidence is missing, it can ask the narrator once for a correction. Your provider may charge for that request. If the narrator puts its own refusal in place of a limit, Hearth can now recognize it and show **Your model declined this scene** without another call. You can switch connections or ease off. A model can still mislabel a cutaway or quote a real decision that doesn't apply. Closers and Confrontations use their own ending rules. Finished Dates keep their saved text.
 
 If a text endpoint rejects the optional JSON-format parameter, Otome Hearth can make one additional request without that parameter, and leaves the parameter off that connection's later requests to the same model until Otome Hearth is reloaded or Marinara Engine restarts. The reply still has to pass the same validation, and any content repair keeps that compatible request format. Authentication, rate-limit, server and network failures do not trigger this compatibility retry.
 

@@ -333,7 +333,7 @@ export function planTags(
 
 /** Only a limit or an actual player choice in recalled canon can excuse an omitted scene at planning time. */
 export function planBoundaries(world: World, player: Pick<Player, "name">, units: readonly Unit[], memory: string) {
-  return [...contentBoundaries(world, units), ...choiceBoundaries(player, memory)];
+  return [...contentBoundaries(world, units), ...choiceBoundaries(player, memory, units)];
 }
 
 /** A Memory or Date may depart from a promised scene only for a limit or choice from the supplied context. */
