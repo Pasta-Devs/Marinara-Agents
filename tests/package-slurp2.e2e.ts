@@ -940,6 +940,7 @@ test("edits all messaging Details inline and persists overrides", async ({ page 
       threadState: { emotionalTrust: 60 },
       score: 25,
       spentCoins: 123,
+      imageMode: "friendly",
       availability: {
         online: true,
         minutesUntilOnline: 0,
@@ -985,7 +986,12 @@ test("edits all messaging Details inline and persists overrides", async ({ page 
   await expect(page.getByRole("combobox", { name: "Emotion", exact: true })).toHaveValue("playful");
   for (const title of ["Rapport breakdown", "Context", "Exact values"])
     await page.locator("summary").filter({ hasText: title }).click();
-  await page.getByRole("combobox", { name: "Pictures", exact: true }).selectOption("none");
+  const pictures = page.getByRole("combobox", { name: "Pictures", exact: true });
+  await expect(pictures).toHaveValue("friendly");
+  await pictures.selectOption("none");
+  // Saving any field disables the sliders. Wait for the saved choice before sending keys to Spent.
+  await expect(pictures).toHaveValue("none");
+  await expect(pictures).toBeEnabled();
   const spent = page.getByRole("slider", { name: "Spent", exact: true }).first();
   await spent.fill("999");
   await spent.press("ArrowRight");
