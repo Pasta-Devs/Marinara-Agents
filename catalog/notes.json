@@ -1004,6 +1004,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.3.6",
+          "date": "2026-12-20",
+          "notes": "- Two chats that share a persona now restore the original avatar when you turn off\n  portrait replacement, even after a failed outfit save and a restart.\n- If you leave the tab during an avatar change, the warning gets its full four seconds\n  when the browser displays it.",
+          "highlight": false
+        },
+        {
           "version": "0.3.5",
           "date": "2026-12-20",
           "notes": "- Overlapping tracker replies now use the items and outfits each request saw. A malformed tag\n  like `[1] [2]` can no longer remove item 12.\n- If the sheet rejects a portrait replacement or outfit deletion, chat keeps the saved\n  appearance. The dock warns you if your persona's avatar already changed. Reload Marinara\n  and check the avatar before trying again.",
@@ -1116,12 +1122,6 @@
           "date": "2026-10-16",
           "notes": "- Clothing layers on the portrait ring are now a stack of cards, so the dock stays about as wide as\n  before. Use the arrows on the card or tap a layer's tab to switch; worn layers keep their\n  highlighted outline.",
           "highlight": false
-        },
-        {
-          "version": "0.1.26",
-          "date": "2026-10-12",
-          "notes": "- Layered clothing: torso and legs each have Inner, Mid and Outer clothing slots, so a shirt,\n  waistcoat and jacket (or tights under shorts) can be worn together. Existing clothing becomes the\n  Inner layer.\n- New Socks slot, plus three Extra Wearable slots for anything no other slot fits.\n- The tracker agent and Build Wardrobe use the new slots. If you customized the tracker prompt,\n  reset it to the default to pick them up.",
-          "highlight": true
         }
       ]
     },

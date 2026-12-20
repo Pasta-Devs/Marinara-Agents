@@ -277,6 +277,36 @@ await test("only a conflict that changed the avatar leaves a separate warning", 
   assert.match(warnings[1], /previous chat.*avatar/u);
 });
 
+await test("a previous chat's avatar warning gets its full timeout after the first frame", async () => {
+  const api = {};
+  const frames = [];
+  const timeouts = [];
+  const classes = new Set();
+  const toast = element();
+  toast.classList = { add: (name) => classes.add(name), remove: (name) => classes.delete(name) };
+  const ctx = vm.createContext({
+    QM: api,
+    requestAnimationFrame: (show) => frames.push(show),
+    setTimeout: (run, delay) => timeouts.push({ run, delay }),
+  });
+  vm.runInContext(stateSource, ctx);
+  ctx.document = { createElement: () => toast };
+  ctx.qmEnsureToastStack = () => element();
+
+  api.state.chatId = "first";
+  const conflict = Object.assign(new Error("Check avatar"), { status: 409, body: { avatarUpdated: true } });
+  const pending = api.state._mutate(Promise.reject(conflict));
+  api.state.chatId = "second";
+  await pending;
+  assert.match(toast.textContent, /previous chat.*avatar/u);
+  assert.equal(timeouts.length, 0, "a suspended tab cannot dismiss the unseen warning");
+  frames.shift()();
+  assert.ok(classes.has("qm-toast-visible"));
+  assert.equal(timeouts[0].delay, 4000);
+  timeouts.shift().run();
+  assert.ok(classes.has("qm-toast-leaving"));
+});
+
 await test("generated images use their own upload result and cannot close a later dialog", async () => {
   const stateContext = vm.createContext({ QM });
   vm.runInContext(stateSource, stateContext);

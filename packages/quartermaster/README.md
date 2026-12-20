@@ -249,9 +249,13 @@ persona's *real* avatar elsewhere in Marinara.
 It works only when the chat's player is a persona. In a chat where you play a character card, the
 setting can't be turned on and the character's avatar is never changed.
 
-Quartermaster records each avatar copy in its package folder until the next swap removes
-the copy. If the outfit fails to save after the avatar changes, you still see a warning
-even if you switched chats. Check the persona from the original chat.
+A persona has one real avatar across all its chats. When you turn replacement off,
+Quartermaster removes that chat's copies. If another chat's outfit is still on the
+persona, its picture stays in place. Turning replacement off there restores the original.
+
+If the sheet rejects an outfit after the avatar changes, check the persona in the
+original chat. If you switched chats and left the tab, the warning waits for the
+browser to display it before the countdown begins.
 
 ## Planned
 
@@ -294,6 +298,12 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.6
+- Two chats that share a persona now restore the original avatar when you turn off
+  portrait replacement, even after a failed outfit save and a restart.
+- If you leave the tab during an avatar change, the warning gets its full four seconds
+  when the browser displays it.
 
 ### 0.3.5
 - Overlapping tracker replies now use the items and outfits each request saw. A malformed tag

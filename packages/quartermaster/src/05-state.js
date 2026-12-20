@@ -305,12 +305,15 @@ function qmShowToast(text, color) {
   // Next frame, so the initial (opacity:0) state actually paints before
   // adding the visible class -- applying both on the same frame would just
   // skip straight to the end state with no fade-in.
-  requestAnimationFrame(() => toast.classList.add("qm-toast-visible"));
-  setTimeout(() => {
-    toast.classList.remove("qm-toast-visible");
-    toast.classList.add("qm-toast-leaving");
-    setTimeout(() => toast.remove(), 220);
-  }, QM_TOAST_DURATION_MS);
+  requestAnimationFrame(() => {
+    toast.classList.add("qm-toast-visible");
+    // A background tab can suspend this frame while timers keep running.
+    setTimeout(() => {
+      toast.classList.remove("qm-toast-visible");
+      toast.classList.add("qm-toast-leaving");
+      setTimeout(() => toast.remove(), 220);
+    }, QM_TOAST_DURATION_MS);
+  });
 }
 
 // Narrated, plain-sentence phrasing for a toast -- deliberately separate from

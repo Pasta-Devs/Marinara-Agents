@@ -723,6 +723,7 @@ test("two chats sharing a persona restore its original avatar after a rejected e
     assert.equal(inventory["two:persona"].items[0].location, "equipped:head");
     first.release();
 
+    const secondPortrait = persona.avatarPath;
     const next = await startQuartermaster({ ...options, inventory });
     for (const chatId of chats) {
       const off = await next.call(
@@ -732,6 +733,10 @@ test("two chats sharing a persona restore its original avatar after a rejected e
         { replaceRealAvatarOnEquip: false },
       );
       assert.equal(off.status, 200);
+      if (chatId === "one") {
+        assert.equal(persona.avatarPath, secondPortrait, "the other chat still has replacement enabled");
+        assert.equal(media.saved.get(secondPortrait), "two");
+      }
     }
     assert.equal(persona.avatarPath, original, "the second chat must not restore a retired copy from the first");
     assert.equal(media.saved.size, 0);
