@@ -16,7 +16,7 @@
 // #2933: a date she planned (Album → Dates) opens here as `{key}`, as an earlier date does.
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   Check,
@@ -41,7 +41,7 @@ import { DeclinedPanel } from "../../components/DeclinedPanel";
 import { Dialog } from "../../components/Dialog";
 import { GIFT_NAME_KEYS, GiftArt } from "../../components/GiftArt";
 import { PromptReviewDialog, type ImagePrompt } from "../../components/PromptReviewDialog";
-import { cancelStoryWork, runPath } from "../../hooks/use-reader";
+import { PLAN_POLL_MS, cancelStoryWork, runPath, storyQueryKey } from "../../hooks/use-reader";
 import { patchRun, runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
 import { useOtomeProps } from "../../props";
@@ -67,17 +67,50 @@ import { datesQueryKey, shopQueryKey, wardrobeQueryKey } from "../../hooks/use-i
 import { PLACE_NAME_KEYS } from "./PlacePicker";
 import { WaitQuiz } from "../story/PersonalityQuiz";
 
+/** A saved invitation registers the story, wears her look and spends the gift. */
+export function refreshPlannedDate(queryClient: QueryClient, runKey: string) {
+  for (const key of [storyQueryKey, wardrobeQueryKey, shopQueryKey, runQueryKey]) {
+    void queryClient.invalidateQueries({ queryKey: key(runKey) });
+  }
+}
+
+/** Follow invitations across screens, including one already in progress when the player opens this run. */
+export function DatePlanWatcher({ view }: { view: RunView }) {
+  useDates(view.runKey, view);
+  return null;
+}
+
 /** GET /runs/:run/dates: the dates won from Wish with their playthroughs, and every date not counted yet or counted. */
-export function useDates(runKey: string) {
+export function useDates(runKey: string, watch?: RunView) {
   const otome = useOtomeApi();
-  return useQuery({
-    queryKey: datesQueryKey(runKey),
-    queryFn: () => otome.get<DatesView>(`${runPath(runKey)}/dates`),
+  const queryClient = useQueryClient();
+  const queryKey = datesQueryKey(runKey);
+  return useQuery<DatesView>({
+    queryKey,
+    // The watcher starts on the run's pending flag or a submission in this tab. An idle Home never reads Dates.
+    enabled: (query) => !watch || !!watch.datePlanning || query.state.data?.plan?.state === "planning",
+    queryFn: async () => {
+      const planning =
+        queryClient.getQueryData<DatesView>(queryKey)?.plan?.state === "planning" ||
+        queryClient.getQueryData<RunView>(runQueryKey(runKey))?.datePlanning;
+      const dates = await otome.get<DatesView>(`${runPath(runKey)}/dates`);
+      // The background plan registers the story and spends its gift only when it finishes.
+      if (planning && dates.plan?.state !== "planning") {
+        refreshPlannedDate(queryClient, runKey);
+      }
+      return dates;
+    },
     // A plan left mid-write can still finish on the server, so a list cached earlier may miss that date.
     refetchOnMount: "always",
-    // A won date's place painting in the background (Album → Dates, Paint it) is read again until it lands.
+    // Only the run's watcher polls plans. Place art only needs polling while a Dates view is open.
     refetchInterval: (query) =>
-      query.state.data?.pulled?.some(({ item }) => item.art?.state === "pending") ? 4_000 : false,
+      (
+        watch
+          ? query.state.data?.plan?.state === "planning"
+          : query.state.data?.pulled?.some(({ item }) => item.art?.state === "pending")
+      )
+        ? PLAN_POLL_MS
+        : false,
   });
 }
 

@@ -80,6 +80,9 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
 import { registerClawRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/claw.ts";
 import { registerDateRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/dates.ts";
+import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
+import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
+import { until } from "./fixtures/otome-forge-art.ts";
 import { registerStoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/story.ts";
 import {
   defaultLiState,
@@ -239,6 +242,7 @@ function routes(deps: RouteDeps, runKey: string) {
   };
   registerStoryRoutes(router, deps);
   registerDateRoutes(router, deps);
+  registerRunRoutes(router, deps);
   registerClawRoutes(router, deps);
   return async (method: "GET" | "POST", path: string, body: object = {}, params: Record<string, string> = {}) => {
     const handler = table.get(`${method} ${path}`);
@@ -1757,6 +1761,213 @@ async function planOwnDate(t: DateWorld, body: Record<string, unknown> = PLANNED
 }
 
 const freeThisWeek = async (t: DateWorld) => (await t.call("GET", "/runs/:run/dates")).body.free as string[];
+
+const beginPlan = (t: DateWorld, fields: object = {}) =>
+  t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, background: true, ...fields });
+const readDates = async (t: DateWorld) => (await t.call("GET", "/runs/:run/dates")).body;
+
+/** Stop only the first model call, so the test can play or cancel something else while the date is being planned. */
+function holdPlanner(t: DateWorld) {
+  const models = t.runtime.languageModels;
+  const resolve = models.resolveForRequest.bind(models);
+  let release = () => {};
+  const hold = new Promise<void>((done) => (release = done));
+  let entered = false;
+  models.resolveForRequest = async (request) => {
+    if (!entered) {
+      entered = true;
+      await hold;
+    }
+    return resolve(request);
+  };
+  return { release, started: () => entered };
+}
+
+test("#3034: a player invitation returns before the model, survives leaving, and becomes playable once", async () => {
+  const t = await dateWorld("r-dateplan-cc0001");
+  const hold = holdPlanner(t);
+  try {
+    const accepted = beginPlan(t);
+    await until(hold.started, "date planner");
+    const first = await Promise.race([accepted, new Promise<null>((done) => setTimeout(() => done(null), 500))]);
+    assert.ok(first, "planning must not keep the invitation dialog open");
+    assert.deepEqual([first.status, first.body.plan.state, first.body.plan.cast], [200, "planning", [KAI]]);
+    const list = await readDates(t);
+    assert.deepEqual(list.plan, first.body.plan);
+    assert.equal((await t.call("GET", "/runs/:run")).body.view.datePlanning, true);
+    assert.deepEqual(list.open, []);
+    assert.deepEqual(list.free, [KAI, MIR, SOL]);
+    assert.equal((await beginPlan(t)).status, 409);
+    // Cancelling a foreground operation must not cancel the invitation. A Wish date may save first.
+    await t.call("POST", "/runs/:run/cancel");
+    const won = await Promise.race([startDate(t), new Promise<null>((done) => setTimeout(() => done(null), 1000))]);
+    assert.equal(won?.date.key, "date-1");
+    assert.deepEqual((await readDates(t)).plan, first.body.plan);
+  } finally {
+    hold.release();
+  }
+  await until(async () => !(await readDates(t)).plan, "completed plan");
+  const list = await readDates(t);
+  assert.equal((await t.call("GET", "/runs/:run")).body.view.datePlanning, undefined);
+  assert.deepEqual(
+    list.open.map(({ key, planned, ready }) => [key, planned, ready]),
+    [
+      ["date-2", true, true],
+      ["date-1", undefined, undefined],
+    ],
+  );
+  assert.deepEqual(list.free, [MIR, SOL]);
+  assert.equal(t.calls.length, 2);
+});
+
+test("#3034: failed plans are visible on return, and retry never spends the gift or week twice", async () => {
+  let bad = true;
+  const t = await dateWorld("r-dateplan-cc0002", { plan: () => (bad ? {} : datePlan()) });
+  assert.equal((await beginPlan(t, { gift: "flowers" })).status, 409);
+  assert.ok(!(await readDates(t)).plan);
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    owned: { ...state.owned, gifts: { flowers: 1 } },
+  }));
+  const first = await beginPlan(t, { gift: "flowers" });
+  assert.equal(first.status, 200);
+  await until(async () => (await readDates(t)).plan?.state === "failed", "failed plan");
+  const failed = (await readDates(t)).plan;
+  assert.deepEqual([failed.id, failed.code], [first.body.plan.id, "bad-format"]);
+  assert.deepEqual((await t.state()).owned.gifts, { flowers: 1 });
+  assert.equal((await t.state()).plannedWeekly, undefined);
+  bad = false;
+  const again = await beginPlan(t, { gift: "flowers" });
+  assert.notEqual(again.body.plan.id, failed.id);
+  await t.call("POST", "/runs/:run/dates/planned/cancel", { id: failed.id });
+  await until(async () => !(await readDates(t)).plan, "retried plan");
+  assert.deepEqual((await t.state()).owned.gifts, {});
+  assert.deepEqual((await readDates(t)).free, [MIR, SOL]);
+});
+
+test("#3034: a provider failure cannot echo the plan in Dates, and deletion forgets the failure", async () => {
+  const words = "A private plan the provider quoted";
+  const t = await dateWorld("r-dateplan-cc0004", {
+    plan: () => {
+      throw new Error(words);
+    },
+  });
+  const accepted = await beginPlan(t, { plan: words });
+  assert.ok(!JSON.stringify(accepted.body).includes(words));
+  await until(async () => (await readDates(t)).plan?.state === "failed", "provider failure");
+  const failed = (await readDates(t)).plan;
+  assert.equal(failed.code, "provider");
+  assert.ok(!JSON.stringify(failed).includes(words), "provider details must not be stored on the invitation");
+  const deleted = await t.call("POST", "/runs/:run/delete", { confirmTitle: "The Lantern Court" });
+  assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+  assert.equal(t.deps.datePlans?.has(t.runId), false);
+});
+
+test("#3034: lowering Heat while the background date plans keeps the gift and the week free", async () => {
+  const t = await dateWorld("r-dateplan-cc0005", { content: { ...defaultContent(), heat: "explicit" } });
+  await giveGifts(t, { aphrodisiac: 1 });
+  const hold = holdPlanner(t);
+  try {
+    const accepted = await beginPlan(t, { gift: "aphrodisiac" });
+    assert.equal(accepted.status, 200);
+    await until(hold.started, "date planner");
+    const lowered = await t.call("POST", "/runs/:run/settings", { content: { ...defaultContent(), heat: "sfw" } });
+    assert.equal(lowered.status, 200, JSON.stringify(lowered.body));
+  } finally {
+    hold.release();
+  }
+  await until(async () => (await readDates(t)).plan?.state !== "planning", "rechecking Heat");
+  assert.equal((await readDates(t)).plan?.code, "locked");
+  assert.deepEqual((await readDates(t)).open, []);
+  assert.deepEqual((await t.state()).owned.gifts, { aphrodisiac: 1 });
+  assert.equal((await t.state()).plannedWeekly, undefined);
+});
+
+test("#3034: lowering Heat cannot commit between a date's final settings check and the write that spends the gift", async () => {
+  const t = await dateWorld("r-dateplan-cc0006", { content: { ...defaultContent(), heat: "explicit" } });
+  await giveGifts(t, { aphrodisiac: 1 });
+  const update = t.fake.documents.update;
+  const order: string[] = [];
+  let writing = false;
+  let release = () => {};
+  const hold = new Promise<void>((done) => (release = done));
+  t.fake.documents.update = async (input) => {
+    const registering = input.id === stateId(t.runId) && !!(input.data as RunState).plannedWeekly;
+    if (registering) {
+      writing = true;
+      await hold;
+    }
+    const saved = await update(input);
+    if (saved && registering) order.push("date");
+    if (saved && input.id === worldId(t.runId)) order.push("settings");
+    return saved;
+  };
+  try {
+    const plan = (await beginPlan(t, { gift: "aphrodisiac" })).body.plan;
+    await until(() => writing, "date state write");
+    const settings = t.call("POST", "/runs/:run/settings", { content: { ...defaultContent(), heat: "sfw" } });
+    // Cancel once the save has started must wait for its result. Lowering Heat cannot overtake the save.
+    await t.call("POST", "/runs/:run/dates/planned/cancel", { id: plan.id });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal((await readDates(t)).plan?.id, plan.id);
+    release();
+    assert.equal((await settings).status, 200);
+    await until(async () => !(await readDates(t)).plan, "date registered");
+    assert.deepEqual(order, ["date", "settings"]);
+    assert.deepEqual((await t.state()).owned.gifts, {});
+    assert.equal((await readDates(t)).open.length, 1);
+  } finally {
+    release();
+    t.fake.documents.update = update;
+  }
+});
+
+test("#3034: cancelling a date waiting behind a phone reply frees the invitation before the reply finishes", async () => {
+  const t = await dateWorld("r-dateplan-cc0007");
+  await giveGifts(t, { flowers: 1 });
+  let release = () => {};
+  const hold = new Promise<void>((done) => (release = done));
+  const reply = runForeground(t.runId, () => hold);
+  try {
+    const plan = (await beginPlan(t, { gift: "flowers" })).body.plan;
+    await until(() => t.calls.length === 1, "plan generated");
+    await new Promise((resolve) => setImmediate(resolve));
+    await t.call("POST", "/runs/:run/dates/planned/cancel", { id: plan.id });
+    await until(async () => !(await readDates(t)).plan, "cancel before the phone reply", 500);
+    const second = await beginPlan(t, { cast: [MIR] });
+    assert.equal(second.status, 200);
+    await until(() => t.calls.length === 2, "second plan before the phone reply");
+  } finally {
+    release();
+    await reply;
+  }
+  await until(async () => !(await readDates(t)).plan, "second plan registered");
+  const dates = await readDates(t);
+  assert.deepEqual(
+    dates.open.map((entry: { key: string }) => entry.key),
+    ["date-1"],
+  );
+  assert.deepEqual(dates.free, [KAI, SOL]);
+  assert.deepEqual((await t.state()).owned.gifts, { flowers: 1 });
+});
+
+test("#3034: only an explicit cancel of this invitation stops the plan before saving", async () => {
+  const t = await dateWorld("r-dateplan-cc0003");
+  const hold = holdPlanner(t);
+  try {
+    const accepted = beginPlan(t);
+    await until(hold.started, "date planner");
+    const plan = (await readDates(t)).plan;
+    assert.ok(plan);
+    await accepted;
+    assert.equal((await t.call("POST", "/runs/:run/dates/planned/cancel", { id: plan.id })).status, 200);
+  } finally {
+    hold.release();
+  }
+  await until(async () => !(await readDates(t)).plan, "cancelled plan");
+  assert.deepEqual((await readDates(t)).open, []);
+  assert.equal((await t.state()).plannedWeekly, undefined);
+});
 
 /** Her record of this week's planned dates, moved back a week: what a new Monday finds. */
 async function nextMonday(t: DateWorld) {

@@ -853,6 +853,15 @@ export interface HomeView {
   thoughts: PlayerThoughts | null;
   /** #2153: love interests whose birthday can be celebrated now and is not yet; absent for none. */
   celebrate?: LiId[];
+  /** Player birthday scenes already opened, including previous years. The saved date stays on the device. */
+  playerBirthdays?: Array<{ key: string; year: number; completed: boolean }>;
+}
+
+/** POST /runs/:run/home/player-birthday {li}. Reopening a scene keeps the original lead. */
+export interface PlayerBirthdayResult {
+  key: string;
+  resumed: boolean;
+  li: LiId;
 }
 
 // Phone: one private thread per love interest. S/phone/chat.ts reads and writes these shapes.
@@ -2290,6 +2299,8 @@ export interface RunView {
   unseen?: UnseenCounts;
   /** GET /runs/:run: the prologue has been read to its end (Begin then goes straight Home). */
   prologue?: boolean;
+  /** A player invitation is being planned. Follow it even if the run opens straight onto Home. */
+  datePlanning?: true;
   /** #2458: her friends, in the order they joined; absent from an older server. */
   friends?: RunFriendView[];
   /** #2459: when the story ended (its epilogue read): it only opens to look at. */

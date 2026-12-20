@@ -14,6 +14,7 @@ import type {
   OtomeProviderFailure,
 } from "../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { ForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
+import type { DatePlanning } from "../../../../client/src/features/otome-forge/shared/dates.js";
 import type { OtomeArt } from "./art/expressions.js";
 import type { OtomeHaptics } from "./haptics.js";
 import type { ImageClient } from "./art/image-client.js";
@@ -164,6 +165,8 @@ export interface RouteDeps {
   recall?: RecallIndex;
   /** The run-scoped Cancel for story writes (forge-kit story-cancel-server). */
   cancellation?: ForgeStoryCancellation;
+  /** Player invitations in progress or failed, until saved, cancelled, retried or deleted. */
+  datePlans?: Map<string, DatePlanning>;
   /** The package's background lane (line packs); without it nothing is written in the background. */
   background?: BackgroundQueue;
   /**

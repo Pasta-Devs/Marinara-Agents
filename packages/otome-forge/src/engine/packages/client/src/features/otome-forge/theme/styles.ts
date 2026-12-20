@@ -3447,6 +3447,7 @@ ${R} .of-cycle-today {
   display: flex; align-items: center; gap: 8px; font-family: var(--of-font-hand); font-weight: 500; font-size: 1.42rem;
   line-height: 1.15; color: var(--of-text);
 }
+${R} .of-player-birthday { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
 ${R} .of-birthday-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 ${R} .of-birthday-form > .of-inline-actions { grid-column: 1 / -1; }
 ${R} .of-birthday-shown {

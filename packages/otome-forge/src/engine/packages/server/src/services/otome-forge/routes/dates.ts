@@ -9,12 +9,14 @@
 //                                                               #2424, the date he asked her on in Messages (his
 //                                                               message's id), its invitation still waiting; her look
 //                                                               as for a pulled date (S/phone/invite.ts)
-// POST /runs/:run/dates/planned {cast, place, storyPlace?, herLook, gift?, plan?}
+// POST /runs/:run/dates/planned {cast, place, storyPlace?, herLook, gift?, plan?, background?}
 //                                                               → {chapter: ChapterView, date: DateEntry, resumed}:
 //                                                               #2933, a date she plans herself with whoever she
 //                                                               invites, each once a local week: one of Date Night's
 //                                                               places or a painted one (`storyPlace`, its key in
 //                                                               world.places), and what they do in her words (`plan`)
+//   #3034: background returns {plan} once accepted. GET /dates includes it while planning or if it failed.
+// POST /runs/:run/dates/planned/cancel {id} stops only that background plan.
 // POST /runs/:run/dates/:key/finish                             → DateFinishResult
 // POST /runs/:run/art/keepsake/prompt {key}                     → {prompt, negativePrompt}
 // POST /runs/:run/art/keepsake {key, prompt?, negativePrompt?}  → {paint}
@@ -45,10 +47,16 @@
 // with several (#2303), that is so while any of them holds one.
 import { z } from "zod";
 import { GIFT_IDS } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import { DATE_PLACE_IDS, STORY_PLACE } from "../../../../../client/src/features/otome-forge/shared/dates.js";
+import {
+  DATE_PLACE_IDS,
+  STORY_PLACE,
+  type DatePlanning,
+} from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { HANGOUT_TOPIC_MAX } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import {
+  conflict,
   debugModeOf,
+  errorReply,
   parseBody,
   runParam,
   type OtomeRequest,
@@ -62,6 +70,7 @@ import {
   assertFreeToDate,
   checkPlannedDate,
   checkPulledDate,
+  datePlanLane,
   datesView,
   finishDate,
   isDateKey,
@@ -102,7 +111,9 @@ const PlannedBody = z.object({
   herLook: LOOK_ID,
   gift: z.enum(GIFT_IDS).optional(),
   plan: z.string().trim().max(HANGOUT_TOPIC_MAX).optional(),
+  background: z.boolean().optional(),
 });
+const CancelDatePlan = z.object({ id: z.string().min(1).max(64) });
 const NoFields = z.object({});
 const KeyBody = z.object({ key: z.string().min(1).max(40) });
 // #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
@@ -141,10 +152,18 @@ const keyParam = (request: OtomeRequest) =>
 
 export const registerDateRoutes: RegisterRoutes = (router, deps) => {
   const { handle } = deps;
+  // Like chapter planning, status is local to this server. A completed plan lives in the saved dates instead.
+  const plans = (deps.datePlans ??= new Map<string, DatePlanning>());
+  let serial = 0;
 
   router.get(
     "/runs/:run/dates",
-    handle(async (request) => datesView(deps, runParam(request).runId)),
+    handle(async (request) => {
+      const { runId } = runParam(request);
+      // Capture before the reads: if it finishes during them the client will poll once more.
+      const plan = plans.get(runId);
+      return { ...(await datesView(deps, runId)), ...(plan ? { plan } : {}) };
+    }),
   );
 
   router.post(
@@ -194,10 +213,41 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       // Refused before anything is worn, given or planned, as a pulled date is (someone taken this week included).
       await checkPlannedDate(deps, runId, input);
       await herLookFor(deps, runId, input.herLook);
+      if (input.background) {
+        if (plans.get(runId)?.state === "planning") throw conflict("A date is already being planned.");
+        const plan: DatePlanning = { id: `${Date.now()}-${++serial}`, cast: input.cast, state: "planning" };
+        plans.set(runId, plan);
+        let stop: AbortSignal | undefined;
+        void cancellableSave(deps, datePlanLane(runId), (signal) => {
+          stop = signal;
+          return startPlannedDate(deps, runId, input, { debugMode, signal, background: true });
+        })
+          .catch((error: unknown) => {
+            if (plans.get(runId) === plan && !stop?.aborted) {
+              // The provider may echo the player's private prompt in its message. Keep only the localized code.
+              plans.set(runId, { ...plan, state: "failed", code: errorReply(error).body.code });
+            }
+          })
+          .finally(() => {
+            if (plans.get(runId) === plan) plans.delete(runId);
+          });
+        return { plan };
+      }
       const { chapter, date, resumed } = await cancellableSave(deps, runId, (signal) =>
         startPlannedDate(deps, runId, input, { debugMode, signal }),
       );
       return { chapter: toChapterView(chapter), date, resumed };
+    }),
+  );
+
+  router.post(
+    "/runs/:run/dates/planned/cancel",
+    handle(async (request) => {
+      const { id } = parseBody(CancelDatePlan, request.body);
+      const { runId } = runParam(request);
+      const current = plans.get(runId);
+      if (current?.state === "planning" && current.id === id) deps.cancellation?.cancel(datePlanLane(runId));
+      return { ok: true };
     }),
   );
 

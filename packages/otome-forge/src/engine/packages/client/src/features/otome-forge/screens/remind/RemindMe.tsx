@@ -10,7 +10,7 @@
 // Celebrate tops the screen: Celebrate opens BirthdaySheet, and a scene already made but not read offers Play the scene.
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Cake,
   CalendarHeart,
@@ -25,7 +25,8 @@ import {
 } from "lucide-react";
 import { isRecord } from "@helper-kit/readers";
 import { useOtomeApi } from "../../api";
-import { runPath } from "../../hooks/use-reader";
+import { usePlayerBirthday } from "../../hooks/use-player-birthday";
+import { runPath, storyQueryKey } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
 import {
   addDays,
@@ -40,13 +41,13 @@ import {
   type CycleMark,
   type CycleToday,
 } from "../../lib/cycle";
-import { isMonthDay, readProfile, writeProfile } from "../../lib/cycle-storage";
+import { isMonthDay, writeProfile } from "../../lib/cycle-storage";
 import { localDay } from "../../lib/tap-mood";
 import { useOtomeProps } from "../../props";
-import type { CalendarView, LiId, RunLiView, RunView } from "../../shared/api-types";
+import type { CalendarView, LiId, PlayerBirthdayResult, RunLiView, RunView } from "../../shared/api-types";
 import { BIRTHDAY_LATE_DAYS, birthdayIn, birthdaySceneKey } from "../../shared/birthdays";
 import { PALETTE } from "../../theme/tokens";
-import { useCycle, useMinute } from "../home/HomeScreen";
+import { homeQueryKey, useCycle, useHome, useMinute } from "../home/HomeScreen";
 import { Section } from "../setup/parts";
 import { BirthdaySheet } from "./BirthdaySheet";
 
@@ -227,7 +228,10 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
   const language = i18n.resolvedLanguage ?? "en";
   const today = localDay(timeZone, new Date(useMinute()));
   const { cycle, update } = useCycle();
-  const [birthday, setBirthday] = useState(() => readProfile().birthday);
+  // Read the same Home data on every visit, independent of the private date. The selected lead can change.
+  const home = useHome(runKey);
+  const { birthday, setBirthday, partner, unfinished } = usePlayerBirthday(today, view, home.data);
+  const sharingId = useId();
   const [selected, setSelected] = useState(today);
   // 0, or a count of the changes this browser didn't keep: each one is announced afresh.
   const [notKept, setNotKept] = useState(0);
@@ -244,6 +248,14 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
     queryFn: async () => readCalendar(await otome.get<unknown>(`${runPath(runKey)}/calendar`)),
   });
   const queryClient = useQueryClient();
+  const play = useMutation({
+    networkMode: "always",
+    mutationFn: (li: LiId) => otome.post<PlayerBirthdayResult>(`${runPath(runKey)}/home/player-birthday`, { li }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: homeQueryKey(runKey) });
+      void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
+    },
+  });
   const refreshCalendar = () => queryClient.invalidateQueries({ queryKey: calendarQueryKey(runKey) });
   const days = calendar.data ?? { birthdays: [], anniversaries: [], bannerEnds: [] };
   const sources: DaySources = { calendar: days, lis: view.lis, birthday, cycle, today };
@@ -390,6 +402,45 @@ export function RemindMe({ runKey, view, onOpenTracker, onOpenStory }: RemindMeP
         </h1>
         <p className="of-hint">{t("ui.otomeForge.remind.intro")}</p>
       </div>
+
+      {partner || unfinished.length ? (
+        <Section title={t("ui.otomeForge.birthday.playerHome")}>
+          <p className="of-hint" id={sharingId}>
+            {t("ui.otomeForge.birthday.playerSharing")}
+          </p>
+          {partner ? (
+            <button
+              type="button"
+              className="of-button of-button--primary of-player-birthday"
+              aria-describedby={sharingId}
+              aria-disabled={play.isPending}
+              onClick={() => {
+                if (play.isPending || localDay(timeZone, new Date()) !== today) return;
+                play.mutate(partner.id, { onSuccess: ({ key }) => onOpenStory(key) });
+              }}
+            >
+              <Cake size={16} aria-hidden="true" />
+              {t("ui.otomeForge.birthday.playerPlay", { name: partner.name })}
+            </button>
+          ) : null}
+          {unfinished.map(({ key, year }) => (
+            <button
+              key={key}
+              type="button"
+              className="of-button of-button--quiet of-glass of-player-birthday"
+              aria-describedby={sharingId}
+              onClick={() => onOpenStory(key)}
+            >
+              {t("ui.otomeForge.birthday.playerResume", { year })}
+            </button>
+          ))}
+          {play.isError ? (
+            <p className="of-notice of-notice--error" role="alert">
+              {otome.errorMessage(play.error)}
+            </p>
+          ) : null}
+        </Section>
+      ) : null}
 
       {celebrate.length ? (
         <Section title={t("ui.otomeForge.remind.celebrateTitle")}>

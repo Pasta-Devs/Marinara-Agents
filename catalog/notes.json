@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.87.0",
+          "date": "2026-12-20",
+          "notes": "- Invite someone on a date and leave the screen while Hearth plans it. Come back to Album → Dates to play when you're ready.\n- If you saved your birthday in Remind Me, look for a cake on Home that day. Choose Play to start a scene with your lead. Hearth tells the writer it's your birthday and keeps the saved date on your device.",
+          "highlight": true
+        },
+        {
           "version": "0.86.1",
           "date": "2026-12-19",
           "notes": "- Under Explicit Heat, Otome Hearth checks for a sex scene when a new Moment, Memory or Wish Date promises one. On Dates you plan, the writer looks for a direct request in your own words. Your choices, Lines and Veils still apply. Saved scenes stay as you read them.",
@@ -965,12 +971,6 @@
           "version": "0.76.8",
           "date": "2026-12-16",
           "notes": "- Nothing changes in play. Otome Hearth's server now makes the errors it sends with one shared set of helpers instead of copies in each part, and the last copy of a value check in its screens uses the shared one. (#2869)",
-          "highlight": false
-        },
-        {
-          "version": "0.76.7",
-          "date": "2026-12-16",
-          "notes": "- Nothing changes in play. Story memory now makes its ids with the web's standard function instead of Node's own, a step toward running without Node. (#2861)",
           "highlight": false
         }
       ]

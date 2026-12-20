@@ -36,7 +36,10 @@ import type {
   RunState,
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { birthdaySceneKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
+import {
+  birthdaySceneKey,
+  playerBirthdaySceneKey,
+} from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { clearAirSceneKey } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { homeSceneKey, type HearthMood } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
@@ -278,15 +281,26 @@ export function birthdayStoryChapter(
     ? `THE GIFT: the protagonist gives ${name} ${GIFT_PROMPT_NAMES[gift]}. Write it as the scene's special moment: ${name}'s reaction in their own voice and a real exchange of dialogue between them.${gift === "aphrodisiac" ? " It is an aphrodisiac, and it works: desire builds between them from here, as far as the content contract allows." : ""}`
     : `The protagonist brings no gift; remembering the day is the gift, and ${name} reacts to that in character.`;
   const guide = `A BIRTHDAY SCENE between ${name} and the protagonist: ${day} The protagonist marks the day with ${name}: how ${name} feels about birthdays, in character, and what the day becomes between them. ${given} One complete scene, with its own small turn.`;
+  return birthdayChapter(unit.id, birthdaySceneKey(unit.id, year), `${name}'s Birthday`, guide, at, gift);
+}
+
+/** The chosen lead celebrates the protagonist. The guide needs neither a date nor an age. */
+export function playerBirthdayStoryChapter(unit: Pick<Unit, "id" | "name">, year: number, at: string): Chapter {
+  const { name } = unit;
+  const guide = `Today is the protagonist's birthday. Write one complete scene in which ${name} wishes the protagonist a happy birthday in their own voice. Show a small surprise ${name} has planned around something specific they know about the protagonist or a moment the two of them shared. Let the protagonist respond and give the two of them time together. Stay true to how close they are now. Leave the date and age unstated.`;
+  return birthdayChapter(unit.id, playerBirthdaySceneKey(year), "Your Birthday", guide, at);
+}
+
+function birthdayChapter(li: LiId, key: string, title: string, guide: string, at: string, gift?: GiftId): Chapter {
   return {
-    key: birthdaySceneKey(unit.id, year),
+    key,
     kind: "story",
-    li: unit.id,
-    lead: unit.id,
-    title: `${name}'s Birthday`,
+    li,
+    lead: li,
+    title,
     tags: [],
     summary: "",
-    nodes: singleNode(unit.id, guide),
+    nodes: singleNode(li, guide),
     ledger: { relationship: [], conflict: [], offscreen: [] },
     plannedAt: at,
     connectionId: "",

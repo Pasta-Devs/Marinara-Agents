@@ -35,6 +35,7 @@ import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } f
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Cake,
   CalendarDays,
   DoorClosed,
   DoorOpen,
@@ -46,6 +47,7 @@ import {
 } from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { HeNoticed } from "../../components/HeNoticed";
+import { usePlayerBirthday } from "../../hooks/use-player-birthday";
 import { runPath, useReducedMotion } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
 import { tapLineRef } from "../../lib/audio";
@@ -464,6 +466,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
   // something to say (#2587), once Home knows whose home it is. Followed in other tabs too, so the part goes as the
   // tracker stops marking the day; a caring message from another day is dropped as the day changes.
   const { cycle } = useCycle();
+  const playerBirthday = usePlayerBirthday(day, view, home.data);
   const care = cycleToday(cycle, day);
   useEffect(() => dropStaleCareNotes(day), [day]);
   // His painted faces (cut-outs first) decode ahead, so a tap's face never waits on the network.
@@ -568,6 +571,16 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
             </div>
           ) : null}
           <div className="of-home-foot">
+            {playerBirthday.showAtHome ? (
+              <button
+                type="button"
+                className="of-home-action of-glass of-glass--strong of-player-birthday"
+                onClick={onOpenRemind}
+              >
+                <Cake size={17} strokeWidth={1.9} aria-hidden="true" />
+                <span>{t("ui.otomeForge.birthday.playerHome")}</span>
+              </button>
+            ) : null}
             {saveError ? (
               <p className="of-notice of-notice--error" role="alert">
                 {saveError}

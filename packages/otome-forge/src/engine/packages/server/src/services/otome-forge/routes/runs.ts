@@ -67,6 +67,7 @@ import type {
   Presentation,
   RunView,
   Unit,
+  World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { bibleFileKey } from "../../../../../client/src/features/otome-forge/shared/bible-file.js";
 import { LIS_MAX, LIS_MIN } from "../../../../../client/src/features/otome-forge/shared/cast.js";
@@ -95,7 +96,8 @@ import { galleryRefIds } from "../art/image-client.js";
 import { facesView } from "../art/expressions.js";
 import { imagesOf, livePaints, paintView, updateIfChanged } from "../art/paint.js";
 import { withPlaceViews } from "../art/places.js";
-import { runForeground } from "../generation.js";
+import { runContentWrite, runForeground } from "../generation.js";
+import { datePlanLane } from "../minigames/date-night.js";
 import { ensureQuizScores } from "../minigames/quiz.js";
 import { ensureClearAirScenes } from "../phone/upset.js";
 import { embeddingHost } from "../memory/recall-index.js";
@@ -688,12 +690,15 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       const failed: string[] = [];
       for (const run of index.runs) {
         try {
-          await store.updateDoc(runDocTarget("world", worldId(runIdOf(run.runKey))), normalizeWorld, (world) => ({
-            ...world,
-            content: enforceContent(world.content, false),
-            images: { ...world.images, rating: DEFAULT_IMAGE_RATING },
-          }));
-          await dropKinks(runIdOf(run.runKey));
+          const runId = runIdOf(run.runKey);
+          await runContentWrite(runId, () =>
+            store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (world) => ({
+              ...world,
+              content: enforceContent(world.content, false),
+              images: { ...world.images, rating: DEFAULT_IMAGE_RATING },
+            })),
+          );
+          await dropKinks(runId);
         } catch (error) {
           runtime.logger.error(error, "Otome Hearth could not lower %s after the 18+ gate was revoked", run.runKey);
           failed.push(run.runKey);
@@ -715,6 +720,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // Repaint expressions as it stood while these faces were read: one that lands during the read or the awaits
       // below is not `stopped` beside the faces from before it.
       const liveBefore = livePaints(runId);
+      // Capture before the read so a plan completing during this request still refreshes the player's look and gifts.
+      const datePlanning = deps.datePlans?.get(runId)?.state === "planning";
       const read = await readRun(store, runId);
       if (!read) throw runNotFound();
       const faces = castFaces(runId, read, liveBefore);
@@ -782,6 +789,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       return {
         view: {
           ...runView(runKey, runId, shown, await runLocks(store, runId, shown.state), faces),
+          ...(datePlanning ? { datePlanning: true as const } : {}),
           ...(cutoutsPending(runId, [...units, ...friends, queuedPlayer]) ? { cutoutsPending: true as const } : {}),
           stickers: stickerBook(runId, shown),
           ...(designing || (painting && stickersComing(runId, shown)) ? { stickersPending: true as const } : {}),
@@ -826,6 +834,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       }
       // Its story writes and memory upkeep stop; anything they still save is refused or removed with the rest.
       deps.cancellation?.cancel(runId);
+      deps.cancellation?.cancel(datePlanLane(runId));
+      deps.datePlans?.delete(runId);
       deps.memory?.invalidate(runId);
       deps.recall?.invalidate(runId);
       // A document's images go as soon as it does (taken from the revision that went), so a sweep that stops part-way
@@ -879,7 +889,6 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           "no-embeddings",
         );
       }
-      const ageGate = (await readIndex(store)).ageGate !== null;
       const at = new Date().toISOString();
       // #2147: whose look is Engine art, so the paint steps a connection adds are done for them (S/setup/forge.ts).
       const cast = {
@@ -894,7 +903,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       let memoryChanged = false;
       let memoryLowered = false;
       let settledEngineLis: string[] = [];
-      const world = await store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
+      const applySettings = (current: World, ageGate: boolean): World => {
         replaced = current.connections.embeddings ?? null;
         memoryChanged =
           body.memoryTokens !== undefined && body.memoryTokens !== (current.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
@@ -941,6 +950,12 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           // A world made without images that gains a connection gets its paint steps, waiting for the tap.
           forge: nextForge,
         };
+      };
+      const world = await runContentWrite(runId, async () => {
+        const ageGate = (await readIndex(store)).ageGate !== null;
+        return store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) =>
+          applySettings(current, ageGate),
+        );
       });
       if (!world) throw runNotFound();
       if (!intimacyOpen(world.content)) await dropKinks(runId);

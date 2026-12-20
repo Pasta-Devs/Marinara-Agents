@@ -62,6 +62,14 @@ export function birthdayOfKey(key: string): { li: LiId; year: number } | null {
   return match ? { li: match[1]!, year: Number(match[2]) } : null;
 }
 
+/** One scene per run and local year, even when the player changes their favourite. */
+export const playerBirthdaySceneKey = (year: number) => `story-player-birthday-${year}`;
+
+export function playerBirthdayYear(key: string): number | null {
+  const match = /^story-player-birthday-(\d{4})$/.exec(key);
+  return match ? Number(match[1]) : null;
+}
+
 /** A birthday that can be celebrated now (CalendarView `celebrate`). */
 export interface BirthdayOffer {
   li: LiId;

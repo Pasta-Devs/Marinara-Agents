@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.87.0 — 2026-12-20
+
+- Invite someone on a date and leave the screen while Hearth plans it. Come back to Album → Dates to play when you're ready.
+- If you saved your birthday in Remind Me, look for a cake on Home that day. Choose Play to start a scene with your lead. Hearth tells the writer it's your birthday and keeps the saved date on your device.
+
 ## 0.86.1 — 2026-12-19
 
 - Under Explicit Heat, Otome Hearth checks for a sex scene when a new Moment, Memory or Wish Date promises one. On Dates you plan, the writer looks for a direct request in your own words. Your choices, Lines and Veils still apply. Saved scenes stay as you read them.

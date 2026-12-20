@@ -29,6 +29,8 @@ import {
   birthdaySceneKey,
   birthdayWindow,
   lastBirthday,
+  playerBirthdaySceneKey,
+  playerBirthdayYear,
   realMonthDay,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/birthdays.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
@@ -41,6 +43,7 @@ import { runForeground } from "../packages/otome-forge/src/engine/packages/serve
 import {
   birthdayOffers,
   celebrateBirthday,
+  celebratePlayerBirthday,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/birthday.ts";
 import { noteDay } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/note.ts";
 import type {
@@ -75,6 +78,7 @@ import {
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { readBeatToEnd } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/state/rewards.ts";
+import { isCharacterStory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import { KAI, MIR, SOL, beatReply, bible, json, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const IMPOSSIBLE = ["02-30", "02-31", "04-31", "06-31", "09-31", "11-31"];
@@ -285,6 +289,132 @@ async function birthdayWorld(
   const chapter = (key: string) => t.store.readDoc(chapterId(t.runId, key), normalizeChapter);
   return { ...t, call, chapter };
 }
+
+const playerBirthday = "/runs/:run/home/player-birthday";
+
+test("the player's birthday needs only a forged story and a lead, never a saved date, gift or prior chapter", async () => {
+  const runKey = "r-bday06-ffffff";
+  const t = await storyWorld({ runKey });
+  const call = birthdayRoutes(t.deps, runKey);
+  const before = await t.state();
+  for (const body of [
+    {},
+    { li: KAI, birthday: "02-29" },
+    { li: KAI, reminder: "private reminder" },
+    { li: KAI, year: 2090 },
+    { li: KAI, gift: "flowers" },
+  ]) {
+    assert.equal((await call("POST", playerBirthday, body)).status, 400);
+  }
+  for (const li of ["not an id", "li-nobody-zz99"]) {
+    assert.equal((await call("POST", playerBirthday, { li })).status, 404);
+  }
+  assert.deepEqual(await t.state(), before);
+  assert.deepEqual((await call("GET", "/runs/:run/home")).body.playerBirthdays, []);
+  const year = Number(utcToday().slice(0, 4));
+  const key = playerBirthdaySceneKey(year);
+  assert.ok(isChapterKey(key));
+  assert.equal(playerBirthdayYear(key), year);
+  assert.equal(birthdayOfKey(key), null);
+  assert.equal(playerBirthdayYear(birthdaySceneKey(KAI, year)), null);
+  const both = await Promise.all([
+    call("POST", playerBirthday, { li: KAI, reviewImagePrompts: true }),
+    call("POST", playerBirthday, { li: MIR }),
+  ]);
+  assert.deepEqual(
+    both.map((answer) => answer.status),
+    [200, 200],
+  );
+  assert.deepEqual(both.map((answer) => answer.body.resumed).sort(), [false, true]);
+  const chapter = (await t.store.readDoc(chapterId(t.runId, key), normalizeChapter))!;
+  assert.ok([KAI, MIR].includes(chapter.lead));
+  for (const { body } of both) assert.deepEqual([body.key, body.li], [key, chapter.lead]);
+  assert.deepEqual(Object.keys((await t.state())!.chapters), [key]);
+  assert.deepEqual(chapter.nodes[0]!.cast, [chapter.lead]);
+  assert.equal(chapter.gift, undefined);
+  assert.equal(isCharacterStory(chapter), false, "birthday scenes never advance a lead's storyline");
+  assert.equal(t.calls.length, 0);
+});
+
+test("the player's birthday writes on Play, reopens with its original lead and starts fresh in a new local year", async (context) => {
+  context.mock.timers.enable({ apis: ["Date"], now: Date.parse("2028-12-31T23:30:00Z") });
+  const t = await birthdayWorld("r-bday07-gggggg", {
+    birthdays: { [KAI]: "12-31" },
+    gifts: { flowers: 1 },
+    replies: [json(beatReply())],
+  });
+  const key = playerBirthdaySceneKey(2028);
+  const play = await t.call("POST", playerBirthday, { li: KAI });
+  assert.deepEqual(play.body, { key, resumed: false, li: KAI });
+  const home = async () => (await t.call("GET", "/runs/:run/home")).body;
+  assert.deepEqual((await home()).playerBirthdays, [{ key, year: 2028, completed: false }]);
+  assert.equal(t.calls.length, 0);
+  const beat = () => t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key, i: "0" });
+  assert.equal((await beat()).status, 200);
+  assert.ok(
+    t.calls[0]!.messages.some((message) => message.content.includes("Ines")),
+    "the protagonist is present",
+  );
+  const guide = t.calls[0]!.messages.at(-1)!.content!;
+  assert.match(guide, /Today is the protagonist's birthday/);
+  assert.match(guide, /Kai wishes the protagonist a happy birthday/);
+  assert.doesNotMatch(guide, /today is Kai's birthday|THE GIFT|reminder/i);
+  const read = () => t.call("POST", "/runs/:run/chapters/:key/beats/:i/read", { segment: 2 }, { key, i: "0" });
+  const end = await read();
+  assert.equal(end.body.chapterDone, true);
+  assert.deepEqual(end.body.grants, [{ source: "beat", starlight: 30 }]);
+  const memory = (await readMemorySources(t.store, t.runId)).find((entry) => entry.id === key);
+  assert.deepEqual(memory?.audience, [KAI], "the scene is private to the lead who was there");
+  const after = await home();
+  assert.deepEqual(after.playerBirthdays, [{ key, year: 2028, completed: true }]);
+  assert.deepEqual(after.celebrate, [KAI], "his birthday remains available separately");
+  assert.deepEqual((await t.call("POST", playerBirthday, { li: MIR })).body, { key, resumed: true, li: KAI });
+  const next = await t.call("POST", playerBirthday, { li: MIR, timeZone: "Asia/Tokyo" });
+  assert.deepEqual(next.body, { key: playerBirthdaySceneKey(2029), resumed: false, li: MIR });
+  assert.equal((await beat()).status, 200, "last year's scene still opens");
+  assert.deepEqual((await read()).body.grants, [], "replaying pays nothing");
+  assert.deepEqual((await t.state())!.owned.gifts, { flowers: 1 });
+  assert.equal(t.calls.length, 1, "only the first read generated a scene");
+});
+
+test("a failed birthday registration cannot remove the other tab's scene or change its lead", async () => {
+  const t = await birthdayWorld("r-bday09-iiiiii");
+  let other!: ReturnType<typeof celebratePlayerBirthday>;
+  const failing = {
+    ...t.store,
+    updateDoc: async () => {
+      other = celebratePlayerBirthday(t.deps, t.runId, MIR);
+      throw new Error("progress write failed");
+    },
+    removeDoc: async (id: string) => {
+      // Delay the removal for one turn so the other tab can finish any unguarded writes to the in-memory store.
+      await new Promise((resolve) => setImmediate(resolve));
+      return t.store.removeDoc(id);
+    },
+  };
+  await assert.rejects(celebratePlayerBirthday({ store: failing }, t.runId, KAI), /progress write failed/);
+  const { key, li, resumed } = await other;
+  assert.equal(resumed, false);
+  assert.ok((await t.state())!.chapters[key]);
+  assert.equal((await t.call("GET", "/runs/:run/chapters/:key", {}, { key })).status, 200);
+  assert.equal(li, MIR);
+  assert.equal((await t.chapter(key))?.lead, li);
+  assert.deepEqual(await celebratePlayerBirthday(t.deps, t.runId, KAI), { key, li, resumed: true });
+});
+
+test("the player's birthday rejects unfinished runs and cleans up when a run disappears", async () => {
+  const t = await birthdayWorld("r-bday08-hhhhhh");
+  const deleted = { store: { ...t.store, updateDoc: async () => null } as typeof t.store };
+  await assert.rejects(celebratePlayerBirthday(deleted, t.runId, KAI), (error) => code(error) === "not-found");
+  const key = playerBirthdaySceneKey(Number(utcToday().slice(0, 4)));
+  assert.equal(await t.chapter(key), null);
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    forge: { phase: "units", steps: [] },
+  }));
+  assert.equal((await t.call("POST", playerBirthday, { li: KAI })).status, 409);
+  assert.equal(await t.chapter(key), null);
+});
 
 test("Celebrate makes no model call, waits on no queue, and spends one gift in the write that registers the scene", async () => {
   const today = utcToday();
