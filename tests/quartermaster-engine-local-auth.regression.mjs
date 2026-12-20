@@ -799,3 +799,70 @@ for (const [reason, patch, status] of [
     }
   });
 }
+
+for (const enable of [true, false]) {
+  test(`retry avatar ${enable ? "enable" : "legacy disable"} after a failed persona write and restart`, async () => {
+    const { dataDir } = await legacyDataFolder();
+    try {
+      const files = fakeFiles(dataDir);
+      const media = fakeMedia();
+      const original = "/api/avatars/file/aria.png";
+      const before = enable ? original : await media.saveChatAvatar("c", Buffer.from("legacy portrait"));
+      const persona = { avatarPath: before };
+      const sheet = {
+        replaceRealAvatarOnEquip: !enable,
+        items: [{ id: "hat", name: "Hat", location: "equipped:head", defaultSlot: "head" }],
+        outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" }],
+      };
+      // Before 0.3.5 only the sheet knew the original avatar. No file records that path.
+      if (!enable) {
+        sheet.originalAvatarCaptured = true;
+        sheet.originalPersonaAvatarPath = original;
+        sheet.lastAvatarNpcFile = before.split("/").at(-1);
+      }
+      let failOnce = true;
+      const options = {
+        files,
+        media,
+        chats: { c: { id: "c", personaId: "aria", metadata: {} } },
+        resources: {
+          listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
+          updatePersona: async (_id, change) => {
+            if (failOnce) {
+              failOnce = false;
+              throw new Error("persona write failed");
+            }
+            return Object.assign(persona, change);
+          },
+        },
+      };
+      const toggle = (qm, value) =>
+        qm.call("PATCH", "/inventory/:chatId/:ownerId/settings", CHAT, { replaceRealAvatarOnEquip: value });
+      const first = await startQuartermaster({ ...options, inventory: { "c:persona": sheet } });
+      const failed = await toggle(first, enable).catch((error) => {
+        assert.match(error.message, /persona write failed/u);
+        return null;
+      });
+      assert.equal(failOnce, false);
+      assert.ok(!failed?.ok);
+      assert.equal(persona.avatarPath, before);
+      const persisted = first.documents.get("c:persona").data;
+      first.release();
+
+      const next = await startQuartermaster({ ...options, inventory: { "c:persona": persisted } });
+      assert.equal((await toggle(next, enable)).status, 200);
+      assert.equal(next.documents.get("c:persona").data.replaceRealAvatarOnEquip, enable);
+      if (enable) {
+        assert.equal(media.saved.get(persona.avatarPath), "travel portrait");
+        assert.deepEqual([...media.saved.keys()], [persona.avatarPath]);
+        assert.equal((await toggle(next, false)).status, 200);
+      }
+      assert.equal(persona.avatarPath, original);
+      assert.equal(media.saved.size, 0);
+      assert.deepEqual(await files.list("avatar-copies/"), []);
+      next.release();
+    } finally {
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
+}
