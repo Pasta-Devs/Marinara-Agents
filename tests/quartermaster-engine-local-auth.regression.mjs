@@ -617,12 +617,64 @@ test("a portrait upload or an outfit delete that doesn't save keeps the old port
     await expectAvatarConflict(await remove());
     assert.equal(persona.avatarPath, "/api/avatars/file/aria.png");
     assert.ok(await kept(), "the outfit is still saved, so its portrait stays");
+    assert.equal(media.saved.size, 0, "the second conflict cleans up the first conflict's avatar");
 
     refuse = false;
     assert.equal((await remove()).status, 200);
     assert.notEqual(appearance(), "Travel", "the committed deletion updates the appearance");
     assert.ok(!(await kept()), "once the delete saves, the file goes");
     qm.release();
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("a rejected first tracker equip keeps its original avatar and cleanup record through restart", async () => {
+  const { dataDir } = await legacyDataFolder();
+  try {
+    const files = fakeFiles(dataDir);
+    const media = fakeMedia();
+    const original = "/api/avatars/file/aria.png";
+    const persona = { avatarPath: original };
+    const options = {
+      files,
+      media,
+      chats: { c: { id: "c", personaId: "aria", metadata: {} } },
+      resources: {
+        listPersonas: async (ids) => ids.map((id) => ({ id, data: { ...persona } })),
+        updatePersona: async (_id, patch) => Object.assign(persona, patch),
+      },
+      inventory: {
+        "c:persona": {
+          replaceRealAvatarOnEquip: true,
+          items: [{ id: "hat", name: "Hat", location: "bag", defaultSlot: "head" }],
+          outfits: [{ id: "travel", name: "Travel", slots: { head: "hat" }, portraitFile: "travel-1.png" }],
+        },
+      },
+    };
+    const first = await startQuartermaster({ ...options, acceptUpdate: () => false });
+    await files.write("portraits/c/travel-1.png", "portrait");
+    const tracker = first.services.get("agent-runtime:quartermaster");
+    const context = { chatId: "c", chatMode: "roleplay" };
+    await tracker.finalizeResult({
+      context,
+      preparedContext: await tracker.prepareContext({ context }),
+      result: { success: true, data: { equipOutfit: "[A]" } },
+    });
+    const copy = persona.avatarPath;
+    assert.equal(media.saved.get(copy), "portrait");
+    assert.deepEqual(first.documents.get("c:persona").data, options.inventory["c:persona"]);
+    first.release();
+
+    const next = await startQuartermaster(options);
+    const off = await next.call("PATCH", "/inventory/:chatId/:ownerId/settings", CHAT, {
+      replaceRealAvatarOnEquip: false,
+    });
+    assert.equal(off.status, 200);
+    assert.equal(persona.avatarPath, original);
+    assert.deepEqual(media.removed, [copy]);
+    assert.deepEqual(await files.list("avatar-copies/"), []);
+    next.release();
   } finally {
     await rm(dataDir, { recursive: true, force: true });
   }

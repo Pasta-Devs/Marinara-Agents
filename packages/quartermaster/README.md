@@ -249,6 +249,10 @@ persona's *real* avatar elsewhere in Marinara.
 It works only when the chat's player is a persona. In a chat where you play a character card, the
 setting can't be turned on and the character's avatar is never changed.
 
+Quartermaster records each avatar copy in its package folder until the next swap removes
+the copy. If the outfit fails to save after the avatar changes, you still see a warning
+even if you switched chats. Check the persona from the original chat.
+
 ## Planned
 
 - **Party / multi-character support** — persona-only today; the storage layer's already built to

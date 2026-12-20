@@ -1414,10 +1414,18 @@ QM.state = {
       this.error = null;
       outcome = { ok: true, result };
     } catch (error) {
-      if (this.chatId !== chatId || chatToken !== this._chatToken) return;
-      this.error = error && error.message ? error.message : String(error);
-      // A background reload can clear the inline error before the player sees it.
-      if (error?.status === 409 && error.body?.avatarUpdated === true) qmShowToast(this.error);
+      const changedChat = this.chatId !== chatId || chatToken !== this._chatToken;
+      const message = error && error.message ? error.message : String(error);
+      // The persona update survives a chat switch or a background refresh.
+      if (error?.status === 409 && error.body?.avatarUpdated === true) {
+        qmShowToast(
+          changedChat
+            ? "An outfit edit in your previous chat changed the avatar but didn't save. Check that persona."
+            : message,
+        );
+      }
+      if (changedChat) return;
+      this.error = message;
       outcome = { ok: false, error: this.error };
     }
     // A read already in flight must not undo this completed edit or its error.

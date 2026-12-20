@@ -267,6 +267,14 @@ await test("only a conflict that changed the avatar leaves a separate warning", 
     assert.equal(result.error, error.message);
   }
   assert.deepEqual(warnings, ["Check avatar"]);
+  const conflict = Object.assign(new Error("Check avatar"), { status: 409, body: { avatarUpdated: true } });
+  const pending = api.state._mutate(Promise.reject(conflict));
+  api.state.chatId = "different";
+  api.state.error = "current error";
+  assert.equal(await pending, undefined);
+  assert.equal(api.state.error, "current error");
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[1], /previous chat.*avatar/u);
 });
 
 await test("generated images use their own upload result and cannot close a later dialog", async () => {

@@ -3805,13 +3805,13 @@
           },
           {
             "path": "client.js",
-            "sha256": "ff5a6d895337a13291096a8eaf53c09bcea2797cea85817180ec9854a2c1e39c",
-            "bytes": 363386
+            "sha256": "8eaf55357fb2f11c18afc6dcbf5d2503deb46ddb9efa099270e04dc0361fe0b0",
+            "bytes": 363620
           },
           {
             "path": "server.mjs",
-            "sha256": "544c75936ded1ddf15458f93da40704466f574bf2d1e60fcb1c36f3e526ec54c",
-            "bytes": 171068
+            "sha256": "d56fe84f1e85a0a1e59c0f9c2757cd098e5ab0ed60cd30ddb66e1f7444fe8df0",
+            "bytes": 172293
           },
           {
             "path": "icons/armor_legs.webp",
@@ -3939,8 +3939,8 @@
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/quartermaster-0.3.5.zip",
-        "sha256": "38eb31a3413da85e6885eb44c2098200702a917b3f73b4104f9719fb314346b6",
-        "bytes": 578992
+        "sha256": "99f3459b02efc60eac9d4965fa1570cd6372ba52fc1def678c51040dfd4ff140",
+        "bytes": 580451
       }
     },
     {
