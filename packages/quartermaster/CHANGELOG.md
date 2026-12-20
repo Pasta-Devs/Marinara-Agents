@@ -1,5 +1,9 @@
 # Quartermaster changelog
 
+## 0.3.8 — 2026-12-20
+- You can retry a portrait change after a failed persona save, even after a restart.
+  A delayed save now uses the latest appearance setting for the next reply.
+
 ## 0.3.7 — 2026-12-20
 - A rejected settings save now leaves your persona's avatar in place. If another edit
   reached the sheet first, reload Marinara before changing portrait replacement again.

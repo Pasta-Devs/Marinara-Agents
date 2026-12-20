@@ -254,7 +254,8 @@ Quartermaster removes that chat's copies. If another chat's outfit is still on t
 persona, its picture stays in place. Turning replacement off there restores the original.
 
 If another edit reaches the sheet before your settings save, reload Marinara and try
-again. The portrait stays in place.
+again. The portrait stays in place. If Marinara couldn’t save the persona, check its
+picture and retry the switch after you reload.
 
 If the sheet rejects an outfit after the avatar changes, check the persona in the
 original chat. If you switched chats and left the tab, the warning waits for the
@@ -301,6 +302,10 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.8
+- You can retry a portrait change after a failed persona save, even after a restart.
+  A delayed save now uses the latest appearance setting for the next reply.
 
 ### 0.3.7
 - A rejected settings save now leaves your persona's avatar in place. If another edit
