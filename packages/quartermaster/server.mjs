@@ -2016,8 +2016,8 @@ async function withPersonaAvatarLock(personaId, swap) {
 // lastAvatarNpcFile) — caller is responsible for persisting it afterward,
 // same as every other state-mutating helper in this file. `storage` is
 // { files: api.files, media: api.media }. Returns true only after a persona write.
-async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit, disabling = false) {
-  if (!state.replaceRealAvatarOnEquip) return false;
+async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit, disabling = false, saveSettings) {
+  if (!state.replaceRealAvatarOnEquip && !saveSettings) return false;
   return persistence.withChatLock(chatId, async () => {
     const player = chatPlayer(await persistence.getChat(chatId));
     if (player?.library !== "persona" || !player.id) return false;
@@ -2076,9 +2076,21 @@ async function syncRealAvatarForOutfit(persistence, resources, storage, chatId, 
         throw error;
       }
     }
+    state.lastAvatarNpcFile = nextCopy;
+    if (saveSettings) {
+      let committed = false;
+      try {
+        committed = await saveSettings();
+      } finally {
+        if (!committed && nextCopy) {
+          await media.removeChatAvatar(avatarPath).catch(() => false);
+          await removeStoredFile(files, record(nextCopy));
+        }
+      }
+      if (!committed) return false;
+    }
     const keepActive = disabling && otherChat;
     if (!keepActive) await resources.updatePersona(personaId, { avatarPath });
-    state.lastAvatarNpcFile = nextCopy;
     for (const file of copies) {
       const url = chatAvatarUrl(chatId, file);
       if (url === avatarPath || url === state.originalPersonaAvatarPath) continue;
@@ -2234,9 +2246,8 @@ export async function activate({ api }) {
   const files = await adoptLegacyPictures(api, logger);
   const storage = { files, media: api.media };
 
-  // Every route below calls this instead of saveInventoryState directly, so
-  // the appearance macro can never fall out of sync with an equip/outfit/
-  // settings change — there's exactly one path to disk, and it's this one.
+  // Settings that also swap the avatar split these two steps around the
+  // chat lock. All other sheet changes can run them together.
   // Resolves false when the save didn't land (see saveInventoryState).
   async function persistState(chatId, ownerId, state, loadedDoc) {
     const saved = await saveInventoryState(documents, chatId, ownerId, state, loadedDoc);
@@ -3364,7 +3375,8 @@ export async function activate({ api }) {
       route("PATCH", "/inventory/:chatId/:ownerId/settings", async (request, { params }) => {
         const { chatId, ownerId } = params;
         const body = await readBody(request);
-        const state = await loadInventoryState(documents, chatId, ownerId);
+        const doc = await loadInventoryDoc(documents, chatId, ownerId);
+        const state = inventoryStateFromDoc(doc);
 
         if (body.appearanceFeedMode !== undefined) {
           if (!APPEARANCE_FEED_MODES.has(body.appearanceFeedMode)) {
@@ -3391,32 +3403,6 @@ export async function activate({ api }) {
           state.hiddenItemAccess = body.hiddenItemAccess;
         }
 
-        if (body.replaceRealAvatarOnEquip !== undefined) {
-          if (typeof body.replaceRealAvatarOnEquip !== "boolean") {
-            return json({ error: "Invalid replaceRealAvatarOnEquip" }, 400);
-          }
-          const wasOn = state.replaceRealAvatarOnEquip;
-          const nowOn = body.replaceRealAvatarOnEquip;
-
-          if (wasOn && !nowOn) {
-            // Restore whatever the real avatar was before Quartermaster ever
-            // touched it. Called while the flag is still true — syncRealAvatarForOutfit
-            // no-ops when it's false — then reset capture state so a future
-            // re-enable starts fresh from whatever's actually there then,
-            // not this stale snapshot.
-            await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, null, true);
-            state.originalAvatarCaptured = false;
-            state.originalPersonaAvatarPath = null;
-          }
-          state.replaceRealAvatarOnEquip = nowOn;
-          if (!wasOn && nowOn) {
-            // Reflect the currently-equipped outfit's portrait immediately,
-            // rather than waiting for the next explicit equip action.
-            const active = activeOutfit(state);
-            await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, active ?? null);
-          }
-        }
-
         if (body.imageConnectionId !== undefined) {
           if (body.imageConnectionId !== null && typeof body.imageConnectionId !== "string") {
             return json({ error: "Invalid imageConnectionId" }, 400);
@@ -3429,7 +3415,34 @@ export async function activate({ api }) {
           state[key] = normalizeText(body[key], MAX_PROMPT_TEMPLATE_LENGTH);
         }
 
-        await persistState(chatId, ownerId, state);
+        const toggle = body.replaceRealAvatarOnEquip;
+        if (toggle !== undefined && typeof toggle !== "boolean") {
+          return json({ error: "Invalid replaceRealAvatarOnEquip" }, 400);
+        }
+        if (toggle !== undefined && toggle !== state.replaceRealAvatarOnEquip) {
+          // A new portrait must never take over a shared persona until the
+          // sheet accepts the setting that lets this chat restore it.
+          let saved;
+          const saveSettings = async () => {
+            if (!toggle) {
+              state.originalAvatarCaptured = false;
+              state.originalPersonaAvatarPath = null;
+              state.lastAvatarNpcFile = null;
+            }
+            state.replaceRealAvatarOnEquip = toggle;
+            saved = await saveInventoryState(documents, chatId, ownerId, state, doc);
+            return saved;
+          };
+          const outfit = toggle ? activeOutfit(state) : null;
+          await syncRealAvatarForOutfit(persistence, resources, storage, chatId, state, outfit, !toggle, saveSettings);
+          // No persona or no copy to restore. The setting still needs a save.
+          if (saved === undefined) await saveSettings();
+          if (!saved) return outfitConflict(false);
+          // The avatar swap holds the chat lock. Sync the macro after it releases.
+          await syncAppearanceMacro(persistence, chatId, ownerId, state);
+        } else if (!(await persistState(chatId, ownerId, state, doc))) {
+          return outfitConflict(false);
+        }
         return json({
           appearanceFeedMode: state.appearanceFeedMode,
           showUnderwear: state.showUnderwear,

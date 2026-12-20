@@ -1,5 +1,9 @@
 # Quartermaster changelog
 
+## 0.3.7 — 2026-12-20
+- A rejected settings save now leaves your persona's avatar in place. If another edit
+  reached the sheet first, reload Marinara before changing portrait replacement again.
+
 ## 0.3.6 — 2026-12-20
 - Two chats that share a persona now restore the original avatar when you turn off
   portrait replacement, even after a failed outfit save and a restart.
