@@ -986,7 +986,8 @@ function qmEnsureToastStack() {
   return qmToastStack;
 }
 
-function qmShowToast(text, color) {
+const qmPendingToasts = [];
+function qmShowToast(text, color, { avatarWarning = false } = {}) {
   if (typeof document === "undefined") return;
   const stack = qmEnsureToastStack();
   const toast = document.createElement("div");
@@ -994,17 +995,25 @@ function qmShowToast(text, color) {
   toast.style.color = color || "inherit";
   toast.textContent = text;
   stack.appendChild(toast);
-  // Next frame, so the initial (opacity:0) state actually paints before
-  // adding the visible class -- applying both on the same frame would just
-  // skip straight to the end state with no fade-in.
+
+  // A hidden tab can suspend the frame for many turns. Keep one turn's worth
+  // (including its summary), evicting routine changes before avatar warnings.
+  qmPendingToasts.push({ toast, avatarWarning });
+  if (qmPendingToasts.length > QM_TOAST_MAX_INDIVIDUAL + 1) {
+    const oldestChange = qmPendingToasts.findIndex((entry) => !entry.avatarWarning);
+    const [expired] = qmPendingToasts.splice(Math.max(0, oldestChange), 1);
+    expired.toast.remove();
+  }
+  if (qmPendingToasts.length > 1) return;
   requestAnimationFrame(() => {
-    toast.classList.add("qm-toast-visible");
-    // A background tab can suspend this frame while timers keep running.
-    setTimeout(() => {
-      toast.classList.remove("qm-toast-visible");
-      toast.classList.add("qm-toast-leaving");
-      setTimeout(() => toast.remove(), 220);
-    }, QM_TOAST_DURATION_MS);
+    for (const { toast } of qmPendingToasts.splice(0)) {
+      toast.classList.add("qm-toast-visible");
+      setTimeout(() => {
+        toast.classList.remove("qm-toast-visible");
+        toast.classList.add("qm-toast-leaving");
+        setTimeout(() => toast.remove(), 220);
+      }, QM_TOAST_DURATION_MS);
+    }
   });
 }
 
@@ -1425,6 +1434,8 @@ QM.state = {
           changedChat
             ? "An outfit edit in your previous chat changed the avatar but didn't save. Check that persona."
             : message,
+          "inherit",
+          { avatarWarning: true },
         );
       }
       if (changedChat) return;
