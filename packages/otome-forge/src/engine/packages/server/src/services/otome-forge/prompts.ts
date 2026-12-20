@@ -466,7 +466,7 @@ const noStop = (text: string) => text.trim().replace(/[.。]+$/u, "");
  * #2570: the protagonist's bible as labeled lines, each left out when it has nothing to say. Their look is image tags
  * and their intimacy is NSFW only (protagonistIntimacyLine), so neither rides here.
  */
-function playerBibleLines(bible: PlayerBible): string {
+function playerBibleLines(bible: PlayerBible): string[] {
   const list = (label: string, items: readonly string[]) => (items.length ? `${label}: ${items.join("; ")}` : "");
   const text = (label: string, value: string) => (value.trim() ? `${label}: ${value.trim()}` : "");
   const love = [
@@ -496,9 +496,7 @@ function playerBibleLines(bible: PlayerBible): string {
     text("Their own goal", bible.goal),
     love.length ? `In love: ${love.join("; ")}` : "",
     talk.length ? `How they talk: ${talk.join("; ")}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].filter(Boolean);
 }
 
 /**
@@ -507,7 +505,7 @@ function playerBibleLines(bible: PlayerBible): string {
  */
 export function aboutLine(player: Pick<Player, "about" | "bible">): string {
   if (player.bible) {
-    return `Who they are (their character bible):\n${playerBibleLines(player.bible)}\n${PROTAGONIST_CANON}`;
+    return `Who they are (their character bible):\n${playerBibleLines(player.bible).join("\n")}\n${PROTAGONIST_CANON}`;
   }
   const about = player.about?.trim();
   return about ? `Who they are (their persona): ${about}\n${PROTAGONIST_CANON}` : "";
@@ -2150,15 +2148,26 @@ export function matchesSceneBoundary(quote: unknown, sources: readonly string[])
   return /[\p{L}\p{N}]/u.test(wanted) && sources.some((source) => key(source) === wanted);
 }
 
-/** The story fields sent by aboutLine, without prompt instructions, labels or image tags. */
+/** Accept a whole displayed field or its value, only from the profile aboutLine actually shows. */
 function playerBoundaries({ about, bible }: Pick<Player, "about" | "bible">): string[] {
   if (!bible) {
     // personaStoryAbout puts the description first and labels the other three authored fields.
     return (about ?? "")
       .split(/\r?\n(?=(?:Personality|Backstory|Appearance): )/u)
-      .map((field) => field.replace(/^(?:Personality|Backstory|Appearance): /u, ""));
+      .flatMap((field) => [field, field.replace(/^(?:Personality|Backstory|Appearance): /u, "")]);
   }
-  return [bible.description, bible.personality, bible.backstory, ...bible.traumas, ...bible.fears, ...bible.dislikes];
+  const labeled = playerBibleLines(bible).filter((line) =>
+    /^(?:Description|Personality|Backstory|Old wounds|Fears|Dislikes): /u.test(line),
+  );
+  return [
+    ...labeled,
+    bible.description,
+    bible.personality,
+    bible.backstory,
+    ...bible.traumas,
+    ...bible.fears,
+    ...bible.dislikes,
+  ];
 }
 
 // A summarized chapter no longer carries its choice markers. Match a whole sentence in a summary,

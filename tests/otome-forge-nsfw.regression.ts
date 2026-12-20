@@ -1491,6 +1491,32 @@ test("a changed plan can quote the protagonist and small memories the narrator s
   }
 });
 
+test("a narrator can quote a whole labeled field from the active persona or bible", () => {
+  const input = storyInputs(stored("explicit", "dark"));
+  const node = { ...cgNode(), intimate: true as const };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  const about = "A quiet person.\nPersonality: Slow to trust.\nAppearance: Always wears gloves.";
+  const profile = fakePlayerBible({ personality: "Shy and guarded", fears: ["deep water", "crowds"] });
+  for (const bible of [undefined, profile]) {
+    const player = { ...input.player, about, bible };
+    const scene = { ...input, player, chapter, node, storySoFar: [], memory: "" };
+    const prompt = systemOf(beatMessages(scene));
+    const context = { ...input, node, last: true, explicitSources: sceneBoundaries(scene) };
+    const personaLines = ["Personality: Slow to trust.", "Appearance: Always wears gloves."];
+    const bibleLines = ["Personality: Shy and guarded", "Fears: deep water; crowds"];
+    for (const limited of [...personaLines, ...bibleLines]) {
+      const shown = (bible ? bibleLines : personaLines).includes(limited);
+      assert.equal(prompt.includes(limited), shown, limited);
+      assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context) !== "string", shown, limited);
+    }
+    const bare = bible ? "deep water" : "Slow to trust.";
+    assert.equal(typeof normalizeBeatReply(beatReply({ limited: bare }) as never, context), "object");
+    for (const limited of ["Fears: deep water", "Backstory: Slow to trust.", "Rule: Shy and guarded", "guarded"]) {
+      assert.equal(typeof normalizeBeatReply(beatReply({ limited }) as never, context), "string", limited);
+    }
+  }
+});
+
 test("a scene can honour a short decision in context without accepting unrelated narration", () => {
   const input = storyInputs(stored("explicit", "dark"));
   const node = { ...cgNode(), intimate: true as const };
