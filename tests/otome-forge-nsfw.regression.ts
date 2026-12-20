@@ -1509,11 +1509,17 @@ test("a narrator can quote a whole labeled field from the active persona or bibl
     },
   });
   for (const bible of [undefined, profile]) {
-    const player = { ...input.player, about, bible };
+    const goal = "Take things slowly.";
+    const player = { ...input.player, goal, about, bible };
     const scene = { ...input, player, chapter, node, storySoFar: [], memory: "" };
     const prompt = systemOf(beatMessages(scene));
     const context = { ...input, node, last: true, explicitSources: sceneBoundaries(scene) };
-    const personaLines = ["Personality: Slow to trust.", "Appearance: Always wears gloves."];
+    const personaLines = [
+      "Personality: Slow to trust.",
+      "Appearance: Always wears gloves.",
+      `Their own goal: ${goal}`,
+      goal,
+    ];
     const bibleLines = [
       "Personality: Shy and guarded",
       "Fears: deep water; crowds",
@@ -1535,6 +1541,7 @@ test("a narrator can quote a whole labeled field from the active persona or bibl
       "Rule: Shy and guarded",
       "guarded",
       "until marriage",
+      "things slowly",
       "privacy always",
       "In love: shows it through letters only",
       "Age: 27",

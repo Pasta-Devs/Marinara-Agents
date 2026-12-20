@@ -1350,12 +1350,16 @@ export function castEntry({ unit, canon }: CastMember): string {
     .join("\n");
 }
 
+function playerGoalLine(goal: string): string {
+  return goal.trim() ? `Their own goal: ${goal.trim()}` : "";
+}
+
 /** With their own bible (#2570) the traits and the goal are the bible's, so the lines of their own are left out. */
 export function protagonistEntry(player: Player): string {
   return [
     `${player.name || "The protagonist"} (${pronounText(player.pronouns)})`,
     !player.bible && player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
-    !player.bible && player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
+    player.bible ? "" : playerGoalLine(player.goal),
     aboutLine(player),
   ]
     .filter(Boolean)
@@ -1736,7 +1740,7 @@ export function playerBibleMessages({
     "THE PROTAGONIST",
     `${name} (${pronounText(player.pronouns)})`,
     player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
-    player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
+    playerGoalLine(player.goal),
     "",
     ...(source === "persona"
       ? ["THEIR PERSONA", persona?.trim() || "(the persona says nothing more)"]
@@ -2151,13 +2155,15 @@ export function matchesSceneBoundary(quote: unknown, sources: readonly string[])
   return /[\p{L}\p{N}]/u.test(wanted) && sources.some((source) => key(source) === wanted);
 }
 
-/** Accept a whole displayed field or its value, only from the profile aboutLine actually shows. */
-function playerBoundaries({ about, bible }: Pick<Player, "about" | "bible">): string[] {
+/** Accept a whole displayed field or its value, only from the profile protagonistBlock actually shows. */
+function playerBoundaries({ about, bible, goal }: Pick<Player, "about" | "bible" | "goal">): string[] {
   if (!bible) {
     // personaStoryAbout puts the description first and labels the other three authored fields.
-    return (about ?? "")
+    const fields = (about ?? "")
       .split(/\r?\n(?=(?:Personality|Backstory|Appearance): )/u)
       .flatMap((field) => [field, field.replace(/^(?:Personality|Backstory|Appearance): /u, "")]);
+    if (goal.trim()) fields.push(goal.trim(), playerGoalLine(goal));
+    return fields;
   }
   const labeled = playerBibleLines(bible).filter((line) =>
     /^(?:Description|Personality|Backstory|Old wounds|Fears|Dislikes|Their own goal|In love): /u.test(line),
@@ -2617,7 +2623,7 @@ export function protagonistBlock(player: Player, { wearing = true } = {}): strin
     `${player.name || "The protagonist"} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
     // #2570: with their own bible, the traits and the goal are the bible's.
     !player.bible && player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
-    !player.bible && player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
+    player.bible ? "" : playerGoalLine(player.goal),
     aboutLine(player),
     wearing ? protagonistLook(player) : "",
   ]
