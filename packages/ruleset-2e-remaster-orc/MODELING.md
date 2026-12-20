@@ -34,8 +34,8 @@ See the [README](README.md) for what the package holds and how to install it.
   each level.
 - Hit points, hero points (at most 3, starting at 1), focus points and spell slots of ranks 1 to 10
   are pools the Engine counts.
-- Dying, wounded and doomed are tracks. The Engine moves dying and wounded itself as a character is hurt,
-  healed and steadied, in a fight and out of one. See [Dying](#dying).
+- Dying, wounded and doomed are tracks. The Engine moves dying and wounded itself as a character is hurt
+  and healed, in a fight and out of one. See [Dying](#dying).
 
 ### Rests
 
@@ -271,12 +271,14 @@ Master's text in `ruleset.json` spells out the conditions, contests and opponent
 - **Spells.** Cantrips, focus spells and the spells ticked **Prepared** cast with the sheet's spell
   attack and spell DC, from slots or Focus Points. See [Spells in a fight](#spells-in-a-fight).
 - **0 Hit Points.** A character at 0 Hit Points is dying, and healing that lifts them above 0 brings them
-  back in. See [Dying](#dying). An opponent at 0 is out of the fight.
+  back in. See [Dying](#dying). An opponent, or a party member with no sheet, is
+  out of the fight at 0.
 
 ### Dying
 
-The Engine runs dying, wounded and doomed in a fight, and from the Game Master's damage and healing
-outside one.
+This is what a fight runs. Outside one, the Game Master's damage and healing also move dying and wounded, and
+hero points are spent the same way. What the Game Master does by hand there is in
+[Known limits in a fight](#known-limits-in-a-fight), under dying and hero points.
 
 - **Dropping.** A character at 0 Hit Points falls unconscious at dying 1, or 2 from a critical hit or a
   critically failed save, plus their wounded value. Their turn moves to just before the one that dropped
@@ -286,8 +288,8 @@ outside one.
   failure 2.
 - **Getting hurt.** Damage to a dying character puts dying up 1, or 2 from a critical hit or a critically
   failed save.
-- **Coming back.** At dying 0 the character is stable and their wounded value goes up 1. Healing from 0 Hit
-  Points ends dying, puts wounded up 1 and wakes them.
+- **Coming back.** At dying 0 the character is stable and their wounded value goes up 1. Healing a
+  dying character above 0 Hit Points ends dying, puts wounded up 1 and wakes them.
 - **Death.** Dying 4 kills, and doomed lowers that by its value. The sheet shows the limit and the recovery
   DC, as in "Dying 2 of 4 (recovery DC 12)".
 - **Feats.** Each works from its row on the Features list, so on an older sheet as well:
@@ -717,13 +719,19 @@ applies it.
 
 **Dying and hero points**
 
+- Outside a fight the Game Master rolls the recovery checks and First Aid, and applies Stabilize and Rebuke
+  Death. The rules text gives the commands for each.
+- Outside a fight the Engine counts a critical hit or a critically failed save as an ordinary one, so the Game
+  Master sets dying to the higher value.
 - Massive damage is the Game Master's: one blow of at least double a character's maximum Hit Points kills
   outright in 2e, and here they drop as usual.
 - A nonlethal blow should leave a character unconscious without dying. Here it starts dying like any other.
 - The Engine spends hero points only when dying would kill, and never asks. Spending them earlier, at the
   start of a turn, is the Game Master's. So is a reroll.
-- Orc Ferocity, Bounce Back, Deathward Ode and Breath of Life are the Game Master's. A fight overwrites a
-  change to the sheet at its next step, so the Game Master sets what they give once the fight ends.
+- Orc Ferocity, Bounce Back, Deathward Ode and Breath of Life are the Game Master's.
+- A fight overwrites a change to the sheet at its next step, so for anything above that comes up in a fight,
+  the Game Master sets the result once the fight ends.
+- A dead character comes back only when one reply sets dying to 0 and restores Hit Points.
 - When a stable character at 0 Hit Points wakes on their own is the Game Master's.
 - First Aid asks only that the toolkit is carried. A free hand, and wearing or holding the toolkit, are the
   Game Master's. So is First Aid to stop bleeding.
@@ -733,7 +741,9 @@ applies it.
 
 **Sheets made before 0.9.0**
 
-- Nothing needs doing. Diehard, Defy Death and a healer's toolkit already on the sheet count as they stand,
+- Heal a character at 0 Hit Points and dying 0 above 0 before their next fight. The Engine doesn't know they
+  were stabilized, so the fight would start them dying again.
+- Nothing else needs doing. Diehard, Defy Death and a healer's toolkit already on the sheet count as they stand,
   if the builder or a picker put them there. A character left dying walks into the next fight at that value.
 
 **Sheets made before 0.8.0**

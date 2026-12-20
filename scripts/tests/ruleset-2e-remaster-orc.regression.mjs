@@ -363,12 +363,20 @@ try {
   assert.match(gmReference, /wounded ends only when someone restores the character's hit points with Treat Wounds/u);
   assert.match(gmReference, /back at full hit points and rests for 10 minutes/u);
   // the Engine moves dying and wounded, so the Game Master is told not to, and is given what it leaves out
-  assert.match(gmReference, /Never move dying or wounded yourself after damage or healing/u);
+  assert.match(gmReference, /Leave dying and wounded alone after damage or healing, except as below/u);
   assert.match(gmReference, /roll a plain 1d20 with the dice command/u);
   // the Engine refuses a ruleset whose Game Master text holds a square bracket
   for (const text of [gm.checkGuidance, gm.sheetGuidance, gmReference]) assert.doesNotMatch(text, /[[\]]/u);
   assert.match(gmReference, /7 needs 12, .*14 needs 19\./u);
-  for (const rule of [/double a character's maximum hit points/u, /nonlethal/u, /Orc Ferocity/u, /Breath of Life/u])
+  // each recipe is one the Engine accepts in that order: the dead return only when one reply clears dying and heals
+  for (const rule of [
+    /A drop gives 2 at wounded 0, 3 at wounded 1 and 4 at wounded 2/u,
+    /double a character's maximum hit points kills outright: spend every hero point, then set dying to its limit/u,
+    /nonlethal drop: set wounded to 0, deal the damage, set dying to 0, set wounded back/u,
+    /Stabilize: set dying to 0\. Rebuke Death and Bounce Back: heal, then set wounded back/u,
+    /Orc Ferocity: in place of the drop/u,
+    /Breath of Life: set dying to 0 and heal/u,
+  ])
     assert.match(gmReference, rule);
   assert.doesNotMatch(gmReference, /wounded 0 gives dying 1|dying 1 becomes/u);
   assert.match(gm.sheetGuidance, /Engine spends every hero point they have when dying would kill them/u);

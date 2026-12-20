@@ -329,6 +329,12 @@ attack penalty, and a save rolls against the sheet's spell DC.
 
 MODELING.md names what each spell leaves to the Game Master, grouped by cause.
 
+## Sheets made before 0.9.0
+
+Heal a character left at 0 Hit Points and dying 0 before their next fight. The Engine doesn't know they were
+stabilized, so the fight would start them dying again. Nothing else needs doing: Diehard, Defy Death and a
+healer's toolkit already on the sheet count as they stand.
+
 ## Sheets made before 0.8.0
 
 A fighter or druid made before 0.8.0 needs the Shield Block feat before a fight offers Shield Block. A
