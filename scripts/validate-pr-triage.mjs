@@ -212,7 +212,10 @@ async function testPullRequestFreeze() {
       },
       issues: {
         listComments: async () => ({ data: comments }),
-        listEvents: async () => ({ data: events }),
+        listEvents: async (target) => {
+          assert.deepEqual(target, { ...repo, issue_number: 42, per_page: 100 });
+          return { data: events };
+        },
         createComment: async ({ body, ...target }) => {
           assert.deepEqual(target, { ...repo, issue_number: 42 });
           assert.match(body, /Il Dottore/u);
@@ -222,7 +225,7 @@ async function testPullRequestFreeze() {
         },
       },
     },
-    paginate: async (method) => (await method()).data,
+    paginate: async (method, params) => (await method(params)).data,
   };
   for (permission of ["write", "admin"]) await run(github, context);
   state = "closed";
