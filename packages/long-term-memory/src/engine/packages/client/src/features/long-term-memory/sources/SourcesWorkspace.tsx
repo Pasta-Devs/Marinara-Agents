@@ -127,7 +127,8 @@ type ImportContract = {
   mode?: LtmMode;
   modes?: LtmMode[];
   chatId?: string;
-  selectionKey: string;
+  /** Absent on an import started in setup, which has no row group. */
+  selectionKey?: string;
 };
 
 // Chat Messages comes first and is the tab Sources opens on; messages, characters and lorebooks reuse kindIcons; summaries use ScrollText.
@@ -1579,8 +1580,8 @@ export default function SourcesWorkspace({
       if (task.status === "completed") {
         const result = task.result as LtmImportSourceNotesResponse;
         setSelections((current) => {
-          // A tick on a hidden row means Show selected, so a failed one is retried from the results or its own Import.
-          if (contract.selectionKey.endsWith(":hidden")) return current;
+          // A tick on a hidden row means Show selected, so a failed one is retried from the results or its own buttons.
+          if (!contract.selectionKey || contract.selectionKey.endsWith(":hidden")) return current;
           // One row group holds ticks at a time, so retry ticks never join another group's.
           const groupKeys = [selectionKey, importedSelectionKey, hiddenSelectionKey];
           const elsewhere =

@@ -16344,6 +16344,40 @@ async function main() {
           // The result is portaled into this host, so it would be on screen once the host is.
           await page.locator("div.contents[data-ltm-source-task-result-workbench]").waitFor({ state: "attached" });
           assert.equal(await liveImportResult.count(), 0, "a closed result stays closed after leaving Sources");
+
+          // An import started in setup has no selection key. Retrying its restored result keeps Sources on screen.
+          await page.evaluate(() => {
+            const key = "marinara-long-term-memory-source-task-v1";
+            const task = JSON.parse(sessionStorage.getItem(key)!);
+            delete task.contract.selectionKey;
+            delete task.dismissedAt;
+            for (const item of task.safeResult.items) item.retryable = true;
+            sessionStorage.setItem(key, JSON.stringify(task));
+          });
+          const setupProps = await page.evaluate(
+            () =>
+              (
+                document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
+                  capabilityProps: object;
+                }
+              ).capabilityProps,
+          );
+          await page.reload();
+          await page.evaluate((props) => {
+            const element = document.createElement("marinara-capability-long-term-memory") as HTMLElement & {
+              capabilityProps?: unknown;
+            };
+            element.setAttribute("view", "detail");
+            element.capabilityProps = props;
+            document.body.append(element);
+          }, setupProps);
+          await openPage("sources");
+          const retryRestored = page.locator('[data-ltm-source-action="retry-restored"]');
+          await page.locator("[data-ltm-latest-source-task]").or(retryRestored).first().waitFor();
+          if (!(await retryRestored.isVisible())) await page.locator("[data-ltm-latest-source-task]").click();
+          await retryRestored.click();
+          await liveImportResult.getByRole("button", { name: "Back to preview" }).click();
+          await page.locator('[data-ltm-source-tab="characters"]').waitFor();
         } finally {
           releaseCount();
           pendingDraftCount = previousDraftCount;
