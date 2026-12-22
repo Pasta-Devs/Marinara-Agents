@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.1 — 2026-12-22
 
 - Vault: a memory from another branch names that branch once on its row, and a row's place pills stay on one line. Long chat and branch names are cut to share the line; hover a pill for the full name.
 - Vault: a branch you never renamed shows with its chat's name, as in "Dragon Story - New Branch 2", instead of "New Branch - New Branch (472)".
