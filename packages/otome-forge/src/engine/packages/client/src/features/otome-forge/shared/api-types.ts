@@ -2282,6 +2282,11 @@ export interface RunLiView {
   worn?: { id: string; url: string };
 }
 
+/** One plan per run and activity. The player's text stays out of the status. */
+export type BackgroundPlan = { id: string; cast: LiId[] } & (
+  { state: "planning" } | { state: "failed"; code?: OtomeErrorCode }
+);
+
 /** GET /runs/:run, and the `view` of POST /runs. */
 export interface RunView {
   runKey: string;
@@ -2303,6 +2308,8 @@ export interface RunView {
   prologue?: boolean;
   /** A player invitation is being planned. Follow it even if the run opens straight onto Home. */
   datePlanning?: true;
+  /** A Hangout is being planned. Only poll the Album while there is work to follow. */
+  hangoutPlanning?: true;
   /** #2458: her friends, in the order they joined; absent from an older server. */
   friends?: RunFriendView[];
   /** #2459: when the story ended (its epilogue read): it only opens to look at. */
