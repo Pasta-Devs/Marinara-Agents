@@ -9,7 +9,7 @@ import {
   indexById,
   type ScopeTargetChat,
   type ScopeTargetGroup,
-  siblingBranchName,
+  siblingBranchNames,
   uniqueById,
   withPlaceGroupLabels,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/scope-targets.js";
@@ -230,8 +230,15 @@ const siblings = [
   branchChat("luna", "Luna"),
   branchChat("luna-branch", "Luna (1)", "Luna", "Luna"),
 ];
+const siblingNames = (chats: ScopeTargetChat[], ids: string[]) => {
+  const names = siblingBranchNames(
+    chats,
+    ids.map((chatId) => ({ chatId, name: "New Branch" })),
+  );
+  return ids.map((id) => names.get(id));
+};
 assert.deepEqual(
-  [...siblings.map((chat) => chat.id), "missing"].map((id) => siblingBranchName(siblings, id, "New Branch")),
+  siblingNames(siblings, [...siblings.map((chat) => chat.id), "missing"]),
   [
     "Session 1 - New Branch",
     "Session 2 - New Branch",
@@ -244,6 +251,22 @@ assert.deepEqual(
   ],
   "no two branches of one conversation share a name",
 );
+assert.deepEqual(
+  siblingNames([], ["missing", "missing"]),
+  ["New Branch", "New Branch"],
+  "a branch passed once per memory is still one branch",
+);
+// A branch the user called what another one's built name would be keeps its title, wherever it is listed.
+const lookalike = branchChat("four", "Session 1 - New Branch", "Session 2", "Session 1 - New Branch");
+for (const chats of [
+  [...siblings, lookalike],
+  [lookalike, ...siblings],
+])
+  assert.deepEqual(
+    siblingNames(chats, ["one", "two", "four"]),
+    ["Session 1 - New Branch (1)", "Session 2 - New Branch", "Session 1 - New Branch"],
+    "a built name never matches a title in use",
+  );
 
 assert.deepEqual(
   withPlaceGroupLabels({

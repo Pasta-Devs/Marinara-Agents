@@ -76,16 +76,38 @@ export function chatPlaceLabel(chat: Parameters<typeof chatPlaceParts>[0]) {
   return name ? `${name} - ${label}` : label;
 }
 
-/** What tells a branch apart from the others in its conversation: its own title, with its chat where two share one. */
-export function siblingBranchName(chats: ScopeTargetChat[], chatId: string, fallback: string) {
-  const chat = chats.find((candidate) => candidate.id === chatId);
-  if (!chat) return fallback;
-  const title = (candidate: ScopeTargetChat) => candidate.branchPlace?.label ?? candidate.label;
-  const shared = chats.some(
-    (other) => other !== chat && other.groupId === chat.groupId && title(other) === title(chat),
+/**
+ * One distinct name for each of these branches: its own title, with its chat where two in the conversation share one. A
+ * title nobody shares is taken first, so a number only ever goes to a name that was built here.
+ */
+export function siblingBranchNames(chats: ScopeTargetChat[], branches: { chatId: string; name: string }[]) {
+  const wanted = new Set(branches.map((branch) => branch.chatId));
+  const groups = new Set(chats.flatMap((chat) => (wanted.has(chat.id) && chat.groupId ? [chat.groupId] : [])));
+  const siblings = chats
+    .filter((chat) => wanted.has(chat.id) || (chat.groupId && groups.has(chat.groupId)))
+    .map((chat) => ({
+      id: chat.id,
+      title: chat.branchPlace?.label ?? chat.label,
+      full: chatPlaceParts(chat).chat ? chatPlaceLabel(chat) : chat.label,
+    }));
+  const listed = new Set(siblings.map((sibling) => sibling.id));
+  for (const { chatId, name } of branches) {
+    if (listed.has(chatId)) continue;
+    listed.add(chatId); // The Vault passes a branch once for each of its memories.
+    siblings.push({ id: chatId, title: name, full: name });
+  }
+  const uses = new Map<string, number>();
+  for (const { title } of siblings) uses.set(title, (uses.get(title) ?? 0) + 1);
+  const taken = new Set(siblings.flatMap(({ title }) => (uses.get(title) === 1 ? [title] : [])));
+  return new Map(
+    siblings.map(({ id, title, full }) => {
+      if (uses.get(title) === 1) return [id, title];
+      let name = full;
+      for (let number = 1; taken.has(name); number++) name = `${full} (${number})`;
+      taken.add(name);
+      return [id, name];
+    }),
   );
-  if (!shared) return title(chat);
-  return chatPlaceParts(chat).chat ? chatPlaceLabel(chat) : chat.label;
 }
 
 /** The Vault's names for groups of branches, in name order. Other lists keep `label`. */
