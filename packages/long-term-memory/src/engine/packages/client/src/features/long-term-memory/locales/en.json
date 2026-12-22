@@ -1227,6 +1227,7 @@
   "ui.longTermMemory.reviewqueue.changeKindSubjects": "Subjects",
   "ui.longTermMemory.reviewqueue.changeKindTitle": "Title",
   "ui.longTermMemory.reviewqueue.keywordLimit": "A memory can have at most 30 keywords.",
+  "ui.longTermMemory.reviewqueue.linkLimit": "A memory can have at most 250 links.",
   "ui.longTermMemory.reviewqueue.changeLinkTarget": "Change memory",
   "ui.longTermMemory.reviewqueue.codeSourceStale": "The source note or its extraction context changed after this draft was made. Extract the source again before applying.",
   "ui.longTermMemory.reviewqueue.codeSourceContextUnbound": "This draft predates context-bound extraction. Extract the source again before applying.",

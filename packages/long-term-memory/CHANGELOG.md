@@ -2,21 +2,20 @@
 
 ## Unreleased
 
-- A memory from another branch now names that branch once on its Vault row.
-- A Vault row's place pills now stay on one line. A branch's pill shares that line between the chat's name and the branch's name: a short name shows whole and the other gets the rest, and when both are long, each is cut to about half. Hovering a pill shows the full name.
-- A branch you never renamed now shows with its chat's name in the Vault's place lists and pills, as in "Dragon Story - New Branch 2", instead of "New Branch - New Branch (472)". Branches are numbered within their own chat, and a chat's group of branches takes the chat's name.
-- Linked memories in the Vault editor show their titles when the linked memory is saved somewhere else.
-- The arrows in the Vault editor's side panel now show whether each section is open.
-- Review cards show a risk label only for medium- and high-risk suggestions.
-- Review cards no longer show internal source tags as the quoted evidence.
-- Review cards say what a suggestion does once instead of twice.
-- You can now edit a suggestion's keywords and links on the Review page before adding it.
-- The Sources page is now one tidy column. Tick the sources you want and press "Import n selected" instead of "Import all new", pick a filter from one button, and find hidden and already imported sources in their own groups under the list. On a narrow panel each row has one Import button, with Hide from list and the rest in its More actions menu, and the import bar, which rests on the bottom of the screen, reads "Saving source to:" followed by the destination and the import detail, each a button that opens its own choice in a pop-up beside it.
-- On a wide panel the Sources list and the chosen source's preview now sit side by side: click a row to read it on the right, while ticking sources for the import bar works as before. As in the Vault, each row keeps its actions as icons stacked on its right: Import, or Re-extract once it is imported, above Hide from list. Lorebooks do the same, with the books on the left and the chosen book's entries on the right. The list keeps the Vault's size and scrolls inside itself, and the source types sit in the header. A narrow panel keeps the single column, with an Import and a More actions button on each row.
-- In the Hidden messages window, each row now shows its first message under its number, so you can tell rows apart without opening them. Unhide from AI is an eye button next to the row's arrow, an open row's lines sit under its name, and "Unhide selected" shows a count only once you tick a row.
-- With a mouse, the Archive and Delete icons on Memory Vault rows and the Import and Hide icons on wide Sources rows now show only when you point at a row, tab to it or open it, so long lists read as titles. On a touch screen they stay visible.
-- A Sources row's round avatar now shows the first letter of each word, so a name like "Rin (Kitsune)" reads "RK" instead of "R(".
-- When two character cards share a name, a Sources row now shows both as "Rin". The "Rin (1)" that tells the two apart now appears only in the lists where you pick a character.
+- Sources is now one tidy column. Tick the sources you want and press "Import n selected"; "Import all new" is gone. One button opens the filters, and hidden and already imported sources sit in their own groups under the list.
+- The import bar shows where sources are saved and in how much detail. Press either one to change it.
+- On a wide panel, the list and the chosen source's preview (or a lorebook's entries) sit side by side.
+- Hidden messages: each row shows its first message, and an eye button unhides it from the AI.
+- With a mouse, row icons in the Vault and on wide Sources show only on the row you point at, tab to or open. On a touch screen they stay visible.
+- Sources rows show a character's plain name, without the "(1)" that tells two same-named cards apart, and avatars use the first letter of each word. (#3064)
+
+## 1.8.1 — 2026-12-22
+
+- Vault: a memory from another branch names that branch once on its row, and a row's place pills stay on one line. Long chat and branch names are cut to share the line; hover a pill for the full name.
+- Vault: a branch you never renamed shows with its chat's name, as in "Dragon Story - New Branch 2", instead of "New Branch - New Branch (472)".
+- Vault editor: linked memories show their titles when the linked memory is saved somewhere else, and each arrow in the side panel turns only with its own section.
+- Review: cards show a risk label only for medium- and high-risk suggestions, no longer quote internal source tags as evidence, and say what a suggestion does once instead of twice.
+- Review: you can now edit a new memory's keywords and links, and a suggested link's relation and target, before adding it. (#3063)
 
 ## 1.8.0 — 2026-12-17
 

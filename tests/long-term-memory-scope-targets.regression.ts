@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import {
   buildScopeIndexes,
   buildScopeMemoryPresence,
+  chatPlaceLabel,
   deriveScopeBranchChats,
   deriveScopeConversations,
   indexById,
   type ScopeTargetChat,
   type ScopeTargetGroup,
+  siblingBranchNames,
   uniqueById,
+  withPlaceGroupLabels,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/scope-targets.js";
 import { getLtmChatDisplayName } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/chat-scope.js";
 import {
@@ -192,6 +195,102 @@ assert.equal(
   libraryTargetsById.get("character:missing"),
   undefined,
   "an unknown id resolves to nothing, as the scan did",
+);
+
+assert.deepEqual(
+  [
+    {
+      label: "New Branch (472)",
+      chatName: "New Branch",
+      groupId: "g",
+      branchPlace: { chat: "Luna", label: "New Branch" },
+    },
+    { label: "Luna (2)", chatName: "Luna", groupId: "g", branchPlace: { chat: "Luna", label: "Luna" } },
+    { label: "New Branch (472)", chatName: "New Branch", groupId: "g" },
+    { label: "Luna (1)", chatName: "Luna", groupId: "g" },
+    { label: "Quest", chatName: "Quest", groupId: "g" },
+  ].map(chatPlaceLabel),
+  ["Luna - New Branch", "Luna", "New Branch (472)", "Luna (1)", "Quest"],
+  "a place names a branch's chat, and never repeats a name",
+);
+
+const branchChat = (id: string, label: string, chat?: string, title?: string) =>
+  ({
+    id,
+    label,
+    groupId: "g",
+    ...(chat && title ? { branchPlace: { chat, label: title } } : {}),
+  }) as ScopeTargetChat;
+const siblings = [
+  branchChat("one", "New Branch (3)", "Session 1", "New Branch"),
+  branchChat("two", "New Branch (4)", "Session 2", "New Branch"),
+  branchChat("three", "New Branch (5)", "Session 1", "New Branch 2"),
+  branchChat("lost-1", "New Branch (6)"),
+  branchChat("lost-2", "New Branch (7)"),
+  branchChat("luna", "Luna"),
+  branchChat("luna-branch", "Luna (1)", "Luna", "Luna"),
+];
+const siblingNames = (chats: ScopeTargetChat[], ids: string[]) => {
+  const names = siblingBranchNames(
+    chats,
+    ids.map((chatId) => ({ chatId, name: "New Branch" })),
+  );
+  return ids.map((id) => names.get(id));
+};
+assert.deepEqual(
+  siblingNames(siblings, [...siblings.map((chat) => chat.id), "missing"]),
+  [
+    "Session 1 - New Branch",
+    "Session 2 - New Branch",
+    "New Branch 2",
+    "New Branch (6)",
+    "New Branch (7)",
+    "Luna",
+    "Luna (1)",
+    "New Branch",
+  ],
+  "no two branches of one conversation share a name",
+);
+assert.deepEqual(
+  siblingNames([], ["missing", "missing"]),
+  ["New Branch", "New Branch"],
+  "a branch passed once per memory is still one branch",
+);
+for (const ids of [
+  ["listed", "gone-a", "gone-b"],
+  ["gone-b", "gone-a", "gone-b", "listed"],
+])
+  assert.deepEqual(
+    Object.fromEntries(
+      ids.map((id, index) => [
+        id,
+        siblingNames([branchChat("listed", "New Branch", "Luna", "New Branch")], ids)[index],
+      ]),
+    ),
+    { listed: "New Branch", "gone-a": "New Branch (1)", "gone-b": "New Branch (2)" },
+    "branches that are not listed keep their numbers in any memory order and leave a listed name alone",
+  );
+// A branch the user called what another one's built name would be keeps its title, wherever it is listed.
+const lookalike = branchChat("four", "Session 1 - New Branch", "Session 2", "Session 1 - New Branch");
+for (const chats of [
+  [...siblings, lookalike],
+  [lookalike, ...siblings],
+])
+  assert.deepEqual(
+    siblingNames(chats, ["one", "two", "four"]),
+    ["Session 1 - New Branch (1)", "Session 2 - New Branch", "Session 1 - New Branch"],
+    "a built name never matches a title in use",
+  );
+
+assert.deepEqual(
+  withPlaceGroupLabels({
+    groups: [
+      { id: "a", label: "New Branch", placeLabel: "Luna", chatIds: [] },
+      { id: "b", label: "Kira", chatIds: [] },
+    ],
+  }).groups.map((group) => group.label),
+  ["Kira", "Luna"],
+  "the Vault reads a group by the chat its branches came from, in name order",
 );
 
 process.stdout.write("Long-Term Memory scope target regression: grouped chats and filtered branches stay aligned\n");

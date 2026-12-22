@@ -421,7 +421,10 @@ assert.doesNotMatch(availabilityTabRail, /border-t border-\[var\(--marinara-edit
 assert.doesNotMatch(availabilityTabRail, /aria-expanded/u);
 assert.doesNotMatch(availabilityTabRail, /group-open:rotate-90/u);
 assert.doesNotMatch([vault, workspaceScreen].join("\n"), /currentIds=/u);
-assert.match(vault, /useQuery\(scopeTargetsQueryOptions\(props\.chatId\)\)/u);
+assert.match(
+  vault,
+  /useQuery\(\{\s*\.\.\.scopeTargetsQueryOptions\(props\.chatId\),\s*select: withPlaceGroupLabels,?\s*\}\)/u,
+);
 assert.doesNotMatch(workspace, /id: `branch:\$\{chat\.id\}`/u);
 assert.match(workspace, /destinationScopeLimitReached/u);
 assert.match(workspace, /hasDestinationScopeCapacity\(target\.destinationScope\)/u);

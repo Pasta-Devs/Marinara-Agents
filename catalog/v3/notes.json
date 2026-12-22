@@ -542,6 +542,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.1",
+          "date": "2026-12-22",
+          "notes": "- Vault: a memory from another branch names that branch once on its row, and a row's place pills stay on one line. Long chat and branch names are cut to share the line; hover a pill for the full name.\n- Vault: a branch you never renamed shows with its chat's name, as in \"Dragon Story - New Branch 2\", instead of \"New Branch - New Branch (472)\".\n- Vault editor: linked memories show their titles when the linked memory is saved somewhere else, and each arrow in the side panel turns only with its own section.\n- Review: cards show a risk label only for medium- and high-risk suggestions, no longer quote internal source tags as evidence, and say what a suggestion does once instead of twice.\n- Review: you can now edit a new memory's keywords and links, and a suggested link's relation and target, before adding it. (#3063)",
+          "highlight": false
+        },
+        {
           "version": "1.8.0",
           "date": "2026-12-17",
           "notes": "- Your memories move to Long-Term Memory's own folder in Marinara's data folder, data/package-data/long-term-memory/long-term-memory. The first start after the update copies everything there from data/long-term-memory, checks every copy, and leaves the old folder as it was. Long-Term Memory no longer reads or writes the old folder, so you can delete it yourself once your memories are all there.\n- If that copy fails, 1.8.0 doesn't start, says why, and the old folder stays as it was. Marinara then goes back to the Long-Term Memory you had, or shows the reason in Agent Organizer. Updating again tries the copy again.\n- Needs a Marinara release after 2.5.3 (Capability API 1.866). Older versions of Marinara keep Long-Term Memory 1.7.0. (#2978)",
@@ -653,12 +659,6 @@
           "version": "1.6.18",
           "date": "2026-12-04",
           "notes": "- Review no longer asks you to discard unsaved changes after you add or discard suggestions, or re-extract a source. Leaving Review asks only when an identity choice is unsaved or an edit could not be stored.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.17",
-          "date": "2026-12-04",
-          "notes": "- A later piece of a chat import now adds to the character, relationship, world and tone memories earlier pieces saved instead of creating a second one, even when it calls someone by first name, and for world and tone memories still in Review. A first name two of those characters share is left for you to choose.\n- A later piece can now continue or close a thread any earlier piece opened. A new thread that depends only on a dropped event is dropped too; you can still recover it in Review.\n- An event from a chat import now links the characters who take part in it and keeps one link to its message.\n- The built-in extraction prompt now saves one event for each moment that changes something, no character memory for someone who appears only once, a character's claim about someone as the speaker's belief unless the narration confirms it, and memories from before the story as backstory. Reset a copied prompt to get these changes.\n- A doubled full stop in memory text is now made single.",
           "highlight": false
         }
       ]
