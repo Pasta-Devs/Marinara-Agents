@@ -14991,6 +14991,8 @@ async function main() {
         '[data-ltm-source-action="import"][data-ltm-source-id="character-outside-current-chat"]',
       );
       const idleButton = page.locator('[data-ltm-source-action="import"][data-ltm-source-id="character-next-page"]');
+      // The rows swap icons for text buttons once the panel has measured its new width.
+      await idleButton.getByText("Import", { exact: true }).waitFor();
       const idleLabel = (await idleButton.textContent())?.trim();
       await importingButton.click();
       try {
