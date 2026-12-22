@@ -256,6 +256,20 @@ assert.deepEqual(
   ["New Branch", "New Branch"],
   "a branch passed once per memory is still one branch",
 );
+for (const ids of [
+  ["listed", "gone-a", "gone-b"],
+  ["gone-b", "gone-a", "gone-b", "listed"],
+])
+  assert.deepEqual(
+    Object.fromEntries(
+      ids.map((id, index) => [
+        id,
+        siblingNames([branchChat("listed", "New Branch", "Luna", "New Branch")], ids)[index],
+      ]),
+    ),
+    { listed: "New Branch", "gone-a": "New Branch (1)", "gone-b": "New Branch (2)" },
+    "branches that are not listed keep their numbers in any memory order and leave a listed name alone",
+  );
 // A branch the user called what another one's built name would be keeps its title, wherever it is listed.
 const lookalike = branchChat("four", "Session 1 - New Branch", "Session 2", "Session 1 - New Branch");
 for (const chats of [

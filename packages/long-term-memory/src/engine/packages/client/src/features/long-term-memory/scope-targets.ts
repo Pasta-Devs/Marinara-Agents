@@ -90,24 +90,25 @@ export function siblingBranchNames(chats: ScopeTargetChat[], branches: { chatId:
       title: chat.branchPlace?.label ?? chat.label,
       full: chatPlaceParts(chat).chat ? chatPlaceLabel(chat) : chat.label,
     }));
-  const listed = new Set(siblings.map((sibling) => sibling.id));
-  for (const { chatId, name } of branches) {
-    if (listed.has(chatId)) continue;
-    listed.add(chatId); // The Vault passes a branch once for each of its memories.
-    siblings.push({ id: chatId, title: name, full: name });
-  }
   const uses = new Map<string, number>();
   for (const { title } of siblings) uses.set(title, (uses.get(title) ?? 0) + 1);
   const taken = new Set(siblings.flatMap(({ title }) => (uses.get(title) === 1 ? [title] : [])));
-  return new Map(
-    siblings.map(({ id, title, full }) => {
-      if (uses.get(title) === 1) return [id, title];
-      let name = full;
-      for (let number = 1; taken.has(name); number++) name = `${full} (${number})`;
-      taken.add(name);
-      return [id, name];
-    }),
-  );
+  const names = new Map<string, string>();
+  const claim = (id: string, base: string) => {
+    let name = base;
+    for (let number = 1; taken.has(name); number++) name = `${base} (${number})`;
+    taken.add(name);
+    names.set(id, name);
+  };
+  for (const { id, title, full } of siblings) {
+    if (uses.get(title) === 1) names.set(id, title);
+    else claim(id, full);
+  }
+  // A branch that is not listed comes last, in id order: it never renames a listed one, nor do its memories renumber it.
+  const unlisted = branches.filter((branch) => !names.has(branch.chatId));
+  for (const { chatId, name } of unlisted.sort((left, right) => (left.chatId < right.chatId ? -1 : 1)))
+    if (!names.has(chatId)) claim(chatId, name);
+  return names;
 }
 
 /** The Vault's names for groups of branches, in name order. Other lists keep `label`. */
