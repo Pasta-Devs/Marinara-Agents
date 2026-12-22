@@ -127,7 +127,8 @@ type ImportContract = {
   mode?: LtmMode;
   modes?: LtmMode[];
   chatId?: string;
-  selectionKey: string;
+  /** Absent on an import started in setup, which has no row group. */
+  selectionKey?: string;
 };
 
 // Chat Messages comes first and is the tab Sources opens on; messages, characters and lorebooks reuse kindIcons; summaries use ScrollText.
@@ -1541,7 +1542,7 @@ export default function SourcesWorkspace({
           ...(effectiveAction !== "refresh" && modeFilter !== "all" ? { mode: modeFilter } : {}),
           ...(effectiveModes?.length ? { modes: effectiveModes } : {}),
           ...(props.chatId ? { chatId: props.chatId } : {}),
-          // Hidden rows keep their retry ticks in their own group.
+          // Marks an import of hidden rows, which leaves the ticks alone when it completes.
           selectionKey:
             selectionKeyOverride ??
             (ids.every((id) => hiddenRows.some((row) => row.sourceId === id)) ? hiddenSelectionKey : selectionKey),
@@ -1579,6 +1580,8 @@ export default function SourcesWorkspace({
       if (task.status === "completed") {
         const result = task.result as LtmImportSourceNotesResponse;
         setSelections((current) => {
+          // A tick on a hidden row means Show selected, so a failed one is retried from the results or its own buttons.
+          if (!contract.selectionKey || contract.selectionKey.endsWith(":hidden")) return current;
           // One row group holds ticks at a time, so retry ticks never join another group's.
           const groupKeys = [selectionKey, importedSelectionKey, hiddenSelectionKey];
           const elsewhere =
@@ -3550,7 +3553,11 @@ export default function SourcesWorkspace({
                             hiddenPreview.error,
                             localizeUi("ui.longTermMemory.sourcesworkspace.sourcePreviewCouldNotLoad"),
                           )}
-                          <Button onClick={() => void hiddenPreview.refetch()} data-ltm-source-action="retry-hidden">
+                          <Button
+                            disabled={hiddenPreview.isFetching}
+                            onClick={() => void hiddenPreview.refetch()}
+                            data-ltm-source-action="retry-hidden"
+                          >
                             <RefreshCw aria-hidden="true" size="0.75rem" />
                             {localizeUi("ui.longTermMemory.sourcesworkspace.retryRow")}
                           </Button>
