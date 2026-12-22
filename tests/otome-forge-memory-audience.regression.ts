@@ -174,6 +174,7 @@ import {
   type OtomeMemory,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
 import { pastFacts } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/knowledge.ts";
+import { fingerprintOf } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/recall-index.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import {
   overviewParagraphs,
@@ -2523,8 +2524,138 @@ async function upkeep(t: HearthWorld, memory = createOtomeMemory({ runtime: t.ru
   return memory;
 }
 
+async function avasPast(t: HearthWorld) {
+  const player = await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (current) => ({
+    ...current,
+    name: "Ava",
+    bible: fakePlayerBible({ backstory: "Ava nearly drowned.", traumas: [], fears: ["Tarantulas"] }),
+  }));
+  assert.ok(player);
+  return pastFacts(player)[0]!.id;
+}
+
+async function riverScene(segments: Beat["segments"], reply: FakeReply) {
+  const t = await storyWorld({ runKey: "r-report-aaaaaa", replies: [reply] });
+  const fact = await avasPast(t);
+  const at = "2026-11-01T10:00:00.000Z";
+  const nodes: ChapterNode[] = [{ i: 0, kind: "beat", guide: "On the riverbank.", cast: [KAI] }];
+  await completeMain(t, 1, at, { lead: KAI, nodes }, [{ segments, shown: true }]);
+  return { t, fact, at };
+}
+
+test("Kai can learn from a report he reads aloud, but his own words cannot count as Ava telling him", async () => {
+  const text = "It says you nearly drowned.";
+  const quote = `Kai: ${text}`;
+  for (const via of ["told", "learned"]) {
+    const { t, fact, at } = await riverScene(
+      [
+        { speaker: "", text: "Kai opens a rescue report." },
+        { speaker: "Kai", text },
+      ],
+      json({
+        summary: "Kai reads the rescue report.",
+        learned: [{ li: KAI, fact: 1, via, quote }],
+      }),
+    );
+    const memory = await upkeep(t);
+    try {
+      const expected = via === "learned" ? [{ fact, via, ref: "main-1", at, proof: fingerprintOf(quote) }] : undefined;
+      assert.deepEqual((await t.state()).lis[KAI]!.learned, expected, via);
+    } finally {
+      memory.dispose();
+    }
+  }
+});
+
+const riverDisclosure = { li: KAI, fact: 1, via: "told", quote: "Ava: I nearly drowned." };
+
+function disclosureScene() {
+  return riverScene(
+    [
+      { speaker: "Kai", text: "Why avoid the river?" },
+      { speaker: "Ava", text: "I nearly drowned." },
+    ],
+    json({ summary: "Ava told Kai she nearly drowned.", learned: [riverDisclosure] }),
+  );
+}
+
+async function editRiverLine(t: HearthWorld, at: number, speaker: string, text: string, thought = false) {
+  const saved = await t.call(
+    "POST",
+    "/runs/:run/chapters/:key/beats/:i/lines",
+    { rewrites: 0, lines: [{ at, speaker, text, thought }] },
+    { key: "main-1", i: "0" },
+  );
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+}
+
+test("a late summary cannot teach Kai a disclosure that became a private thought during the call", async () => {
+  const { t } = await disclosureScene();
+  // Change only the played line before returning the paid reply. The chapter's completion stamp stays the same.
+  const resolveModel = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolveModel(request);
+    return {
+      ...model,
+      async chatComplete(messages, options) {
+        const reply = await model.chatComplete(messages, options);
+        await editRiverLine(t, 1, "Ava", "I nearly drowned.", true);
+        return reply;
+      },
+    };
+  };
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
+  try {
+    assert.equal(await memory.maintain({ runId: t.runId }), true);
+    const status = await idle(t, memory);
+    const request = JSON.parse(t.calls[0]!.messages.at(-1)!.content);
+    assert.ok(request.source.content.includes(riverDisclosure.quote));
+    assert.deepEqual(request.privateBackground.listeners, [{ id: KAI, name: "Kai" }]);
+    const edited = await t.store.readDoc(beatId(t.runId, "main-1", 0), normalizeBeat);
+    assert.equal(edited!.segments[1]!.thought, true);
+    assert.equal((await t.state()).lis[KAI]!.learned, undefined);
+    assert.equal(status.reason, "source-changed");
+  } finally {
+    memory.dispose();
+  }
+});
+
+test("editing another line keeps Kai's knowledge until the disclosure itself becomes a private thought", async () => {
+  const { t, fact, at } = await disclosureScene();
+  const memory = await upkeep(t);
+  try {
+    const learned = [{ fact, via: "told", ref: "main-1", at, proof: fingerprintOf(riverDisclosure.quote) }];
+    assert.deepEqual((await t.state()).lis[KAI]!.learned, learned);
+    await editRiverLine(t, 0, "Kai", "Why stay away from the river?");
+    assert.deepEqual((await t.state()).lis[KAI]!.learned, learned);
+    await editRiverLine(t, 1, "Ava", "I nearly drowned.", true);
+    assert.equal((await t.state()).lis[KAI]!.learned, undefined);
+    assert.equal(t.calls.length, 1, "edits do not need another summary");
+  } finally {
+    memory.dispose();
+  }
+});
+
+test("questions, denials and partial matches send no private background to the summary model", async () => {
+  const { t } = await riverScene(
+    [
+      { speaker: "Kai", text: "Ava, you nearly drowned?" },
+      { speaker: "Ava", text: "I never nearly drowned." },
+      { speaker: "Ava", text: "I nearly slipped." },
+      { speaker: "Kai", text: "I heard a sailor drowned." },
+    ],
+    json({ summary: "Ava denied the rumour." }),
+  );
+  const memory = await upkeep(t);
+  try {
+    assert.equal(JSON.parse(t.calls[0]!.messages.at(-1)!.content).privateBackground, undefined);
+  } finally {
+    memory.dispose();
+  }
+});
+
 test("a chapter summary can credit only the listener who heard or discovered a private fact in played canon", async () => {
-  const told = { li: KAI, fact: 1, via: "told", quote: "Ava: I nearly drowned." };
+  const told = riverDisclosure;
   const indirect = "Mireille reads the rescue report and learns that Ava nearly drowned.";
   const discovered = { li: MIR, fact: 1, via: "learned", quote: indirect };
   const reports = [
@@ -2555,13 +2686,7 @@ test("a chapter summary can credit only the listener who heard or discovered a p
     runKey: "r-listeners-aaaaaa",
     replies: reports.map((learned) => json({ summary: "Ava and Kai walked along the river.", learned })),
   });
-  const player = await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (current) => ({
-    ...current,
-    name: "Ava",
-    bible: fakePlayerBible({ backstory: "Ava nearly drowned.", traumas: [], fears: ["Tarantulas"] }),
-  }));
-  assert.ok(player);
-  const fact = pastFacts(player)[0]!.id;
+  const fact = await avasPast(t);
   const nodes: ChapterNode[] = [KAI, MIR].map((li, i) => ({
     i,
     kind: "beat",
@@ -2570,7 +2695,7 @@ test("a chapter summary can credit only the listener who heard or discovered a p
   }));
   const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
   const date = (n: number) => `2026-11-0${n}T10:00:00.000Z`;
-  const first = [{ fact, via: "told", ref: "main-1", at: date(1) }];
+  const first = [{ fact, via: "told", ref: "main-1", at: date(1), proof: fingerprintOf(told.quote) }];
   try {
     for (let n = 1; n <= reports.length; n++) {
       await completeMain(t, n, date(n), { lead: KAI, nodes }, [
@@ -2619,7 +2744,7 @@ test("a chapter summary can credit only the listener who heard or discovered a p
         assert.match(messages[0]!.content, /learned/u);
         const { source, privateBackground } = JSON.parse(messages.at(-1)!.content);
         assert.deepEqual(privateBackground, {
-          facts: ["Ava nearly drowned."],
+          facts: [["nearly", "drowned"]],
           listeners: [
             { id: KAI, name: "Kai" },
             { id: MIR, name: "Mireille" },
@@ -2637,7 +2762,7 @@ test("a chapter summary can credit only the listener who heard or discovered a p
     assert.ok(reloaded);
     assert.deepEqual(reloaded.state.lis[KAI]!.learned, first);
     assert.deepEqual(reloaded.state.lis[MIR]!.learned, [
-      { fact, via: "learned", ref: `main-${reports.length}`, at: date(reports.length) },
+      { fact, via: "learned", ref: `main-${reports.length}`, at: date(reports.length), proof: fingerprintOf(indirect) },
     ]);
   } finally {
     memory.dispose();

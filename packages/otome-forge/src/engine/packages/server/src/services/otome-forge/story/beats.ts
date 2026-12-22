@@ -161,6 +161,7 @@ import {
 import { wornLookUrl } from "../schemas/common.js";
 import { OtomeForgeError, runNotFound, notFound, conflict, locked, badRequest } from "../http.js";
 import { PROLOGUE_KEY, beatId, chapterId, mainChapterKey, runDocTarget, stateId, unitId, worldId } from "../ids.js";
+import { remainingProofs } from "../memory/knowledge.js";
 import { fitChapterMemory } from "../memory/limit.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
@@ -184,6 +185,7 @@ import {
   chapterSoFar,
   readBeat,
   readChapter,
+  readStorySources,
   recallText,
 } from "./canon.js";
 import { prologueProblem } from "./prologue.js";
@@ -2660,7 +2662,36 @@ export async function editLines(
     return withEditedLines(stored, edits, cast);
   });
   if (!beat) throw notFound("beat");
-  if (!run.state.chapters[key]?.completed) {
+  if (run.state.chapters[key]?.completed) {
+    // Also advance the state revision when the summary is still in flight. Its writer will
+    // have to recheck this chapter before a late disclosure can be saved.
+    await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, async (state) => {
+      const progress = state.chapters[key];
+      if (
+        !progress?.completed ||
+        !Object.values(state.lis).some((li) => li.learned?.some((entry) => entry.ref === key))
+      )
+        return state;
+      const [source] = await readStorySources(
+        deps.store,
+        runId,
+        { ...state, chapters: { [key]: progress } },
+        run.player.name,
+      );
+      if (!source) return state;
+      const proofs = remainingProofs(source);
+      const lis = { ...state.lis };
+      for (const [id, current] of Object.entries(lis)) {
+        if (!current.learned) continue;
+        const learned = current.learned.filter((entry) => entry.ref !== key || proofs.get(entry.proof)?.includes(id));
+        if (learned.length !== current.learned.length) {
+          const { learned: _old, ...rest } = current;
+          lis[id] = learned.length ? { ...rest, learned } : rest;
+        }
+      }
+      return { ...state, lis };
+    });
+  } else {
     // At most one scene is written ahead, and none after a scene not written yet.
     for (let next = i + 1; next < chapter.nodes.length; next += 1) {
       const ahead = await readBeat(deps.store, runId, key, next);

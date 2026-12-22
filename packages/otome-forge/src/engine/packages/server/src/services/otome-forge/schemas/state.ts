@@ -405,8 +405,10 @@ export const FIRST_SENTENCE_MAX = 400;
  */
 const HisNoteSchema = z.object({ text: short(HIS_NOTE_MAX * 2), at: z.string().max(40) });
 
+const fingerprint = z.string().regex(/^[A-Za-z0-9_-]{22}$/u);
 const LearnedSchema = z.object({
-  fact: z.string().regex(/^[A-Za-z0-9_-]{22}$/u),
+  fact: fingerprint,
+  proof: fingerprint,
   via: z.enum(["told", "learned"]),
   ref: short(256),
   at: z.string().min(1).max(40),

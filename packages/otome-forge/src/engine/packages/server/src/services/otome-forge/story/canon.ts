@@ -406,14 +406,21 @@ async function cameosOf(
   runId: string,
   chapter: Chapter,
   others: ReadonlyMap<string, string>,
+  protagonist: string,
+  speakerOf: (speaker: string) => [string, string] | null | undefined,
 ): Promise<string[]> {
   if (chapter.kind !== "story" || chapter.hisSide || !others.size) return [];
+  const scenes = await playedScenes(store, runId, chapter.key, chapter.nodes.length, protagonist);
+  if (!scenes) return [];
   const speakers = new Set<string>();
-  for (let i = 0; i < chapter.nodes.length; i += 1) {
-    const beat = await readBeat(store, runId, chapter.key, i);
-    for (const segment of beat?.segments ?? []) if (segment.speaker) speakers.add(segment.speaker.trim());
+  for (const scene of scenes) {
+    for (const segment of scene) {
+      if (segment.thought) continue;
+      const owner = speakerOf(segment.speaker.trim());
+      if (owner) speakers.add(owner[0]);
+    }
   }
-  return [...others].filter(([, name]) => speakers.has(name)).map(([li]) => li);
+  return [...others.keys()].filter((li) => speakers.has(li));
 }
 
 /**
@@ -460,7 +467,8 @@ const storyline = (chapter: Chapter) => kindOf(chapter) === "chapter" && !chapte
  * Every completed chapter of the run in story order: a main chapter at its number, any other kind just after the main
  * chapters completed before it.
  */
-async function readCompleted(store: Pick<OtomeStore, "readDoc">, runId: string, state: RunState) {
+async function readCompleted(store: Pick<OtomeStore, "readDoc">, runId: string, state: RunState, playerName?: string) {
+  const protagonist = playerName ?? (await store.readDoc(playerId(runId), normalizePlayer))?.name ?? "";
   const done = Object.entries(state.chapters)
     .filter(([, progress]) => progress.completed)
     .map(([key, progress]) => ({ key, completed: progress.completed! }));
@@ -477,6 +485,15 @@ async function readCompleted(store: Pick<OtomeStore, "readDoc">, runId: string, 
     const name = (await nameOf(li))?.trim();
     if (name) cast.set(li, name);
   }
+  const speakers = new Map<string, [string, string] | null>();
+  const speakerOf = (speaker: string) => {
+    if (!speaker) return;
+    if (!speakers.has(speaker)) {
+      const owners = [...cast].filter(([, name]) => sameName(speaker, name));
+      speakers.set(speaker, owners.length === 1 && !sameName(speaker, protagonist) ? owners[0]! : null);
+    }
+    return speakers.get(speaker);
+  };
   const chapters: Completed[] = [];
   for (const { key, completed } of done) {
     const chapter = await readChapter(store, runId, key);
@@ -489,7 +506,7 @@ async function readCompleted(store: Pick<OtomeStore, "readDoc">, runId: string, 
     // company, or an earlier Date Night double date's second love interest.
     const company =
       chapter.kind === "date" && chapter.date ? dateCast(chapter.date).filter((li) => others.has(li)) : [];
-    const cameos = own ? [...company, ...(await cameosOf(store, runId, chapter, others))] : [];
+    const cameos = own ? [...company, ...(await cameosOf(store, runId, chapter, others, protagonist, speakerOf))] : [];
     const audience = own ? [...own, ...cameos] : undefined;
     const guests = cameos.map((li) => cast.get(li)!);
     chapters.push({
@@ -503,7 +520,7 @@ async function readCompleted(store: Pick<OtomeStore, "readDoc">, runId: string, 
     });
   }
   chapters.sort((a, b) => a.order - b.order || a.chapter.key.localeCompare(b.chapter.key));
-  return { chapters, cast };
+  return { chapters, cast, speakerOf };
 }
 
 export async function completedChapters(...args: Parameters<typeof readCompleted>): Promise<Completed[]> {
@@ -716,16 +733,7 @@ export async function readStorySources(
   state: RunState,
   protagonist: string,
 ): Promise<StorySource[]> {
-  const { chapters, cast } = await readCompleted(store, runId, state);
-  const speakers = new Map<string, [string, string] | null>();
-  const speakerOf = (speaker: string) => {
-    if (!speaker) return;
-    if (!speakers.has(speaker)) {
-      const owners = [...cast].filter(([, name]) => sameName(speaker, name));
-      speakers.set(speaker, owners.length === 1 && !sameName(speaker, protagonist) ? owners[0]! : null);
-    }
-    return speakers.get(speaker);
-  };
+  const { chapters, cast, speakerOf } = await readCompleted(store, runId, state, protagonist);
   const tags = chapterTags(chapters);
   const sources: StorySource[] = [];
   for (const completed of chapters) {
@@ -764,7 +772,7 @@ export async function readStorySources(
         const answer = next && !next.thought ? speakerOf(next.speaker.trim()) : undefined;
         const listeners = present.filter(
           (li) =>
-            li !== owner?.[0] &&
+            // Speakers may themselves discover something, for example when reading a letter aloud.
             !gone.has(li) &&
             (listening.has(li) || answer?.[0] === li || (!speaker && segment.text.includes(cast.get(li)!))),
         );
@@ -1175,8 +1183,8 @@ export async function storyMeasureOf(store: Pick<OtomeStore, "readDoc">, runId: 
     store.readDoc(playerId(runId), normalizePlayer),
     store.readDoc(memoryId(runId), savedStory),
   ]);
-  const chapters = state ? await completedChapters(store, runId, state) : [];
   const protagonist = player?.name ?? "";
+  const chapters = state ? await completedChapters(store, runId, state, protagonist) : [];
   const tags = chapterTags(chapters);
   return storyMeasure(chapters, saved, tags, await besideBlocks(store, runId, chapters, saved, tags, protagonist));
 }
@@ -1228,7 +1236,7 @@ export async function recallText(
       ]);
       return {
         state,
-        chapters: state ? await completedChapters(deps.store, runId, state) : [],
+        chapters: state ? await completedChapters(deps.store, runId, state, player?.name ?? "") : [],
         protagonist: player?.name ?? "",
       };
     })().catch((error: unknown) => {

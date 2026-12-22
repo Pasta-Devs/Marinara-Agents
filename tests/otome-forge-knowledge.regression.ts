@@ -44,6 +44,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import {
   knownPast,
+  learningCheck,
   pastFacts,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/knowledge.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
@@ -272,7 +273,7 @@ test("private knowledge follows a sentence across bible edits, never its positio
   const bible = fakePlayerBible({ backstory: fact + " I grew up inland.", traumas: [fact], fears: [] });
   const unit = { name: "Kai" };
   const id = pastFacts({ bible })[0]!.id;
-  const state = { learned: [{ fact: id, via: "told" as const, ref: "main-1", at }] };
+  const state = { learned: [{ fact: id, proof: id, via: "told" as const, ref: "main-1", at }] };
   assert.equal(knownPast({ bible }, unit, {}), "");
   assert.equal(pastFacts({ bible }).length, 2, "one fact can appear in more than one field");
   assert.ok(knownPast({ bible }, unit, state).includes(fact));
@@ -290,6 +291,32 @@ test("private knowledge follows a sentence across bible edits, never its positio
   assert.equal(knownPast({}, unit, state), "");
 });
 
+test("a denial, a partial mention or an unrelated passage cannot disclose a bible fact (#3069)", () => {
+  const { player, units } = inputs();
+  player.bible = fakePlayerBible({ backstory: "I nearly drowned at 8.", traumas: [], fears: ["Tarantulas"] });
+  const lines = [
+    "I never nearly drowned at 8.",
+    "I nearly drowned.",
+    "I nearly drowned at 18.",
+    "I nearly drowned at 8.",
+  ];
+  const quotes = lines.map((line) => player.name + ": " + line);
+  const source = {
+    id: "main-1",
+    kind: "chapter" as const,
+    order: 1,
+    title: "Lake",
+    content: quotes.join("\n"),
+    witnesses: lines.map((text) => ({ speaker: player.name, fromPlayer: true, text, listeners: [KAI] })),
+  };
+  assert.equal(learningCheck(source, quotes.slice(0, 3).join("\n"), player, units), undefined);
+  const check = learningCheck(source, source.content, player, units)!;
+  assert.deepEqual(check.privateBackground.facts, [["nearly", "drowned", "8"]]);
+  const reports = quotes.map((quote) => ({ li: KAI, via: "told", quote, fact: 1 }));
+  assert.deepEqual(check.verified(reports.slice(0, 3)), []);
+  assert.equal(check.verified(reports).length, 1);
+});
+
 function privatePast() {
   const input = { ...inputs(), memory: "" };
   const { player, units, state } = input;
@@ -297,7 +324,7 @@ function privatePast() {
   const facts = pastFacts(player);
   const lines = units.map((unit, i) => {
     const liState = state.lis[unit.id]!;
-    liState.learned = [{ fact: facts[i]!.id, via: i ? "learned" : "told", ref: "main-1", at }];
+    liState.learned = [{ fact: facts[i]!.id, proof: facts[i]!.id, via: i ? "learned" : "told", ref: "main-1", at }];
     const line = knownPast(player, unit, liState);
     assert.ok(line.includes(unit.name), "each fact is attributed to its own reader");
     for (const [j, fact] of facts.entries()) {

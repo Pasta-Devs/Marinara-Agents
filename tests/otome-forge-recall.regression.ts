@@ -125,6 +125,7 @@ import {
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { ensureBondStory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/bond.ts";
 import {
+  readStorySources,
   recallAtPlaces,
   recallText,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
@@ -2744,6 +2745,73 @@ test("#2615: every earlier chapter close enough comes back while the room holds 
 // ── #2676: memory by place ──
 
 const PIER = "The Old Pier";
+
+test("#3069: only the guest who spoke on the chosen branch remembers the visit", async () => {
+  const t = await storyWorld({ runKey: "r-forkguest-aaaaaa", replies: [] });
+  const key = "story-item-fork-0001";
+  await complete(
+    t,
+    {
+      key,
+      kind: "story",
+      li: KAI,
+      lead: KAI,
+      title: "The call",
+      nodes: [{ i: 0, kind: "beat", guide: "Who visits?", cast: [KAI, MIR, SOL] }],
+    },
+    "Someone approaches.",
+    "2026-10-28T07:00:00.000Z",
+  );
+  const line = "I left my typewriter here by choice.";
+  await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, key, 0)), normalizeBeat, (beat) => ({
+    ...beat,
+    segments: [
+      { speaker: "Sol", text: "I miss the pier.", thought: true },
+      { speaker: "Kai", text: "Who did you invite?" },
+      { speaker: "Sol", text: "I came anyway.", place: PIER },
+    ],
+    choices: [
+      {
+        id: "guest",
+        kind: "small",
+        at: 1,
+        options: ["Mireille", "Sol"].map((speaker, index) => ({
+          id: String(index),
+          text: speaker,
+          selection: { kind: "dialogue" as const, text: speaker },
+          segments: [{ speaker, text: line, place: PIER }],
+        })),
+      },
+    ],
+    choiceCanon: { guest: "0" },
+    easedOff: { at: 1 },
+  }));
+  const audience = async (name: string) =>
+    (await readStorySources(t.store, t.runId, await t.state(), name))[0]?.audience;
+  assert.deepEqual(await audience("Ines"), [KAI, MIR]);
+  assert.deepEqual(await audience("Mireille"), [KAI], "a name shared with the protagonist is ambiguous");
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
+  for (const li of [MIR, SOL]) {
+    const scene = await recallText({ store: t.store, memory }, t.runId, {
+      job: "narration",
+      sceneCast: [li],
+      cast: [li],
+      scenePlace: PIER,
+      query: { plan: "Ask about the typewriter." },
+    });
+    assert.equal(scene.text.includes(line), li === MIR);
+    if (li === MIR) {
+      assert.ok(scene.evidence?.text.includes(line));
+      assert.ok(scene.evidence.text.includes(PIER));
+    } else assert.equal(scene.evidence, undefined);
+  }
+  memory.dispose();
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, SOL)), normalizeUnit, (unit) => ({
+    ...unit,
+    name: "Mireille Vale",
+  }));
+  assert.deepEqual(await audience("Ines"), [KAI], "a shared first name grants neither guest access");
+});
 
 test("#3069: a return to the pier recalls both earlier chapters and what Kai actually said", async () => {
   const t = await harbour("r-sharedpier-aaaaaa");

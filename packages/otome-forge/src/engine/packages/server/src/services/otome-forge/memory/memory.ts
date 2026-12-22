@@ -618,7 +618,7 @@ export function createOtomeMemory({
     const promises = state && sourceId ? promisesAsk(units, open) : "";
     const events = sourceId && mainChapterNumber(sourceId) !== null ? PUBLIC_EVENTS_ASK : "";
     const asks = [events, firsts, promises].filter(Boolean).join("\n");
-    const base = { units, sourceId, open, firsts, promises };
+    const base = { units, sourceId, source, open, firsts, promises };
     if (source?.witnesses?.length && state?.chapters[source.id]?.completed && input.source?.content) {
       const player = await store.readDoc(playerId(runId), normalizePlayer);
       const check = player && learningCheck(source, input.source.content, player, units);
@@ -1069,14 +1069,17 @@ export function createOtomeMemory({
         const learned = asks.check?.verified(reply.learned);
         const ref = asks.sourceId;
         if (ref && learned?.length) {
-          await store.updateDoc(runDocTarget("state", stateId(request.runId)), normalizeState, (state) => {
+          await store.updateDoc(runDocTarget("state", stateId(request.runId)), normalizeState, async (state) => {
             const at = state.chapters[ref]?.completed;
-            if (!at) return state;
+            // Do this inside each revision-checked attempt. A line edit may have landed while
+            // the provider was reading, or while another write was winning the previous attempt.
+            const currentSource = (await readSources(request.runId)).find((candidate) => candidate.id === ref);
+            if (!at || !currentSource || currentSource.content !== asks.source?.content) return state;
             const lis = { ...state.lis };
-            for (const { li, fact, via } of learned) {
+            for (const { li, fact, proof, via } of learned) {
               const current = lis[li];
               if (!current || current.learned?.some((entry) => entry.fact === fact)) continue;
-              lis[li] = { ...current, learned: [...(current.learned ?? []), { fact, via, ref, at }] };
+              lis[li] = { ...current, learned: [...(current.learned ?? []), { fact, proof, via, ref, at }] };
             }
             return { ...state, lis };
           });
