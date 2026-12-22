@@ -85,7 +85,7 @@ import {
   scopeTargetLabel as formatScopeTargetLabel,
 } from "../display-labels";
 import { selectLtmPluralForm, useLtmTranslation, type LtmTranslationFunction } from "../localization";
-import { LtmWorkspace, type LtmWorkspacePane } from "../LtmWorkspace";
+import { LtmWorkspace, ltmBoundedListCss, ltmRowRevealCss, type LtmWorkspacePane } from "../LtmWorkspace";
 import { LinkedMemories } from "./LinkedMemories";
 import { MemoryGraph } from "./MemoryGraph";
 import { MemoryTimeline } from "./MemoryTimeline";
@@ -3036,13 +3036,8 @@ export default function MemoryVault({
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
         }
-        @container ltm-workspace (min-width: 48rem) {
-          [data-ltm-surface="vault"] [data-ltm-memory-list] {
-            max-height: calc(100vh - 12rem);
-            max-height: max(10rem, calc(100dvh - 12rem));
-            overflow-y: auto;
-          }
-        }
+        ${ltmBoundedListCss("ltm-workspace", '[data-ltm-surface="vault"] [data-ltm-memory-list]')}
+        ${ltmRowRevealCss}
       `}</style>
       {error || notice ? (
         <div data-ltm-vault-feedback className="contents">

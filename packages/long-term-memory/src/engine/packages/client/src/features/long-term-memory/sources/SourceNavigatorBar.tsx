@@ -1,93 +1,56 @@
-import type { ReactNode, Ref } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import { useId, useRef, useState, type ReactNode, type Ref } from "react";
+import { ChevronDown, RefreshCw, Search } from "lucide-react";
 import type { LtmMode } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { Select } from "../../../components/ui/Select";
-import { Tabs } from "../../../components/ui/Tabs";
-import { Button, ShowMore, Spinner, inputClass } from "../shared-controls";
+import { Button, IconButton, ShowMore, inputClass } from "../shared-controls";
 import type { LtmTranslationFunction } from "../localization";
 
-export type SourceStatusFilter = "all" | "ready" | "imported" | "hidden";
-
-/** The status tabs' id prefix; the results list under them is `${prefix}-panel-${filter}`. */
-export const sourceStatusIdPrefix = (source: string) => `ltm-source-status-${source}`;
-
-const statusLabelKeys: Record<SourceStatusFilter, string> = {
-  all: "ui.longTermMemory.sourcesworkspace.all",
-  ready: "ui.longTermMemory.sourcesworkspace.readyToImport",
-  imported: "ui.longTermMemory.sourcesworkspace.alreadyImported",
-  hidden: "ui.longTermMemory.sourcesworkspace.hiddenTab",
-};
-
 /**
- * The one navigator header every source list uses: title and count, then one wrapping row of search, Mode, Reload and the status
- * tabs. The Hidden tab shows only when the caller passes a hidden count; lorebooks cannot be hidden, so theirs has none.
- * Callers pass what only they have (destination panel, Import all new, Branch, outdated sources, the selection
- * bar) as slots. "Load more" is `SourceLoadMore`, under the list.
+ * The one navigator header every source list uses: one filter line with search, one filter button that
+ * opens Mode plus whatever else the caller puts in `filterContent` (Branch, Find sources in), and an icon-only Reload.
+ * The caller says what the button reads (`filterSummary`); lorebooks pass `onToggleSelection` for their Select/Done
+ * button, flat sources tick rows in place and pass none. "Load more" is `SourceLoadMore`, under the list.
  */
 export function SourceNavigatorBar({
   localizeUi,
-  title,
-  count,
-  selectionMode,
   onToggleSelection,
+  selectionMode = false,
   top,
   query,
   onQueryChange,
   searchRef,
-  filterStart,
+  filterSummary,
+  filterContent,
   modeFilter,
   modeLocked,
   onModeChange,
   reloading,
   onReload,
   afterFilters,
-  source,
-  statusFilter,
-  statusCounts,
-  onStatusChange,
-  children,
 }: {
   localizeUi: LtmTranslationFunction;
-  title: string;
-  count: number;
-  selectionMode: boolean;
-  onToggleSelection: () => void;
+  selectionMode?: boolean;
+  onToggleSelection?: () => void;
   top?: ReactNode;
   query: string;
   onQueryChange: (value: string) => void;
   searchRef?: Ref<HTMLInputElement>;
-  filterStart?: ReactNode;
+  filterSummary: string;
+  filterContent?: ReactNode;
   modeFilter: LtmMode | "all";
   modeLocked: boolean;
   onModeChange: (mode: LtmMode | "all") => void;
   reloading: boolean;
   onReload: () => void;
   afterFilters?: ReactNode;
-  source: string;
-  statusFilter: SourceStatusFilter;
-  statusCounts: Record<Exclude<SourceStatusFilter, "hidden">, number> & { hidden?: number };
-  onStatusChange: (filter: SourceStatusFilter) => boolean | void | Promise<boolean | void>;
-  children?: ReactNode;
 }) {
-  const statusFilters: SourceStatusFilter[] =
-    statusCounts.hidden === undefined ? ["all", "ready", "imported"] : ["all", "ready", "imported", "hidden"];
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const panelId = useId();
+  const filterToggleRef = useRef<HTMLButtonElement>(null);
   return (
     <header className="space-y-3 border-b border-[var(--border)] bg-[var(--secondary)]/25 p-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[var(--muted-foreground)]">{count}</span>
-          <Button className="mari-editor-action--compact" onClick={onToggleSelection}>
-            {localizeUi(
-              selectionMode
-                ? "ui.longTermMemory.sourcesworkspace.doneSelecting"
-                : "ui.longTermMemory.sourcesworkspace.selectSources",
-            )}
-          </Button>
-        </div>
-      </div>
       {top}
-      {/* One wrapping row: search, chat type, Reload, then the status control. */}
+      {/* One wrapping row: search, one filter button, Reload. The button opens the panel under the row. */}
       <div className="flex flex-wrap items-center gap-2" data-ltm-source-filters>
         <label className="relative block" style={{ flex: "1 1 12rem" }}>
           <Search
@@ -105,47 +68,84 @@ export function SourceNavigatorBar({
             onChange={(event) => onQueryChange(event.target.value)}
           />
         </label>
-        {filterStart}
-        <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
-          {localizeUi("ui.longTermMemory.transferworkbench.mode")}
-          {/* While a task runs the field stays focusable and dimmed and ignores a pick, as a locked button does. */}
-          <Select<LtmMode | "all">
-            label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByMode")}
-            className={`${inputClass} w-36${modeLocked ? " opacity-50" : ""}`}
-            value={modeFilter}
-            onChange={(mode) => {
-              if (!modeLocked) onModeChange(mode);
-            }}
-            options={[
-              { value: "all", label: localizeUi("ui.longTermMemory.sourcesworkspace.all") },
-              { value: "game", label: localizeUi("ui.longTermMemory.sourcesworkspace.game") },
-              { value: "conversation", label: localizeUi("ui.longTermMemory.sourcesworkspace.conversation") },
-              { value: "roleplay", label: localizeUi("ui.longTermMemory.sourcesworkspace.roleplay") },
-            ]}
+        <Button
+          className="max-w-full"
+          aria-expanded={filtersOpen}
+          aria-controls={panelId}
+          ref={filterToggleRef}
+          data-ltm-source-filter-toggle
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          <span className="min-w-0 truncate">{filterSummary}</span>
+          <ChevronDown
+            aria-hidden="true"
+            size="0.875rem"
+            className={`shrink-0 transition-transform${filtersOpen ? " rotate-180" : ""}`}
           />
-        </label>
-        <Button disabled={reloading} onClick={onReload} data-ltm-source-action="refresh-preview">
-          {reloading ? <Spinner size="0.75rem" /> : <RefreshCw aria-hidden="true" size="0.75rem" />}
-          {localizeUi("ui.longTermMemory.sourcesworkspace.reloadList")}
         </Button>
-        <div style={{ flex: "1 1 20rem" }}>
-          <Tabs<SourceStatusFilter>
-            label={localizeUi("ui.longTermMemory.sourcesworkspace.sourceStatus")}
-            idPrefix={sourceStatusIdPrefix(source)}
-            value={statusFilter}
-            onChange={(filter) => void onStatusChange(filter)}
-            tabClassName="!min-h-11"
-            items={statusFilters.map((filter) => ({
-              id: filter,
-              label: localizeUi(statusLabelKeys[filter]),
-              count: statusCounts[filter],
-              buttonProps: { "data-ltm-source-status-filter": filter },
-            }))}
-          />
+        <IconButton
+          icon={RefreshCw}
+          iconClassName={reloading ? "animate-spin motion-reduce:animate-none" : undefined}
+          label={localizeUi("ui.longTermMemory.sourcesworkspace.reloadList")}
+          disabled={reloading}
+          onClick={onReload}
+          data-ltm-source-action="refresh-preview"
+        />
+        {onToggleSelection ? (
+          <Button className="mari-editor-action--compact" onClick={onToggleSelection}>
+            {localizeUi(
+              selectionMode
+                ? "ui.longTermMemory.sourcesworkspace.doneSelecting"
+                : "ui.longTermMemory.sourcesworkspace.selectSources",
+            )}
+          </Button>
+        ) : null}
+        {/* Always mounted so the toggle's aria-controls resolves; the layout sits on the inner div so no display class overrides `hidden`. */}
+        <div
+          id={panelId}
+          role="group"
+          aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.filters")}
+          hidden={!filtersOpen}
+          className="w-full"
+          data-ltm-source-filter-panel
+          onKeyDown={(event) => {
+            // An open picker in the panel (Find sources in) owns its own Escape.
+            if (
+              event.key !== "Escape" ||
+              event.defaultPrevented ||
+              event.currentTarget.querySelector('[aria-expanded="true"]')
+            )
+              return;
+            event.preventDefault();
+            event.stopPropagation();
+            setFiltersOpen(false);
+            filterToggleRef.current?.focus();
+          }}
+        >
+          <div className="flex w-full flex-wrap items-start gap-3 rounded-md border border-[var(--border)] p-3">
+            <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
+              {localizeUi("ui.longTermMemory.transferworkbench.mode")}
+              {/* While a task runs the field stays focusable and dimmed and ignores a pick, as a locked button does. */}
+              <Select<LtmMode | "all">
+                label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByMode")}
+                className={`${inputClass} w-36${modeLocked ? " opacity-50" : ""}`}
+                value={modeFilter}
+                onChange={(mode) => {
+                  if (!modeLocked) onModeChange(mode);
+                }}
+                options={[
+                  { value: "all", label: localizeUi("ui.longTermMemory.sourcesworkspace.all") },
+                  { value: "game", label: localizeUi("ui.longTermMemory.sourcesworkspace.game") },
+                  { value: "conversation", label: localizeUi("ui.longTermMemory.sourcesworkspace.conversation") },
+                  { value: "roleplay", label: localizeUi("ui.longTermMemory.sourcesworkspace.roleplay") },
+                ]}
+              />
+            </label>
+            {filterContent}
+          </div>
         </div>
       </div>
       {afterFilters}
-      {children}
     </header>
   );
 }

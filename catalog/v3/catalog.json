@@ -2768,7 +2768,7 @@
         },
         "id": "long-term-memory",
         "name": "Long-Term Memory",
-        "version": "1.8.1",
+        "version": "1.8.2",
         "description": "Remembers important things from your chats, characters, and lorebooks, and brings them back when they matter. Enable it per chat from Chat Settings → Agents → Long-Term Memory. In Roleplay and Game, you can also add it from Chat Settings → Agents → Misc Agents.",
         "engine": {
           "min": "2.5.3",
@@ -2835,13 +2835,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "09d4fa46326a4f53223f5526d23f9ba124c412ed9cc763c509343ea57951b2a7",
-            "bytes": 620126
+            "sha256": "5a30a4aed160cb5491e8c6d98327be9894bab7e741fad45b78ff1e6e43f85fb6",
+            "bytes": 620161
           },
           {
             "path": "client.js",
-            "sha256": "32c8038d2830cbed0ff9356d6f5b971a7845d6c94dbe7e6518045f145c745703",
-            "bytes": 1217320
+            "sha256": "c60b30c3b796ac051d3c169557c67979494733a20ce9a7ddd8331d03b8326c0f",
+            "bytes": 1231615
           },
           {
             "path": "assets/onboarding/activity-log-small.webp",
@@ -3000,9 +3000,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.8.1.zip",
-        "sha256": "9717fded027a436ec8158d99ac090415953e45747fba4e47b759ca23b99dc83e",
-        "bytes": 3724738
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.8.2.zip",
+        "sha256": "fb52460fe64d4dca51a8d7b61623d9a665cb57b8980b2b5dcc5625f634be4864",
+        "bytes": 3739068
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },

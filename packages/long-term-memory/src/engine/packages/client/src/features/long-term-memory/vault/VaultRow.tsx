@@ -82,6 +82,8 @@ export const VaultRow = memo(function VaultRow({
       data-ltm-note-type={note.type}
       data-ltm-note-source={note.type === "source" || undefined}
       data-ltm-note-actions-open={actionsOpen || undefined}
+      data-ltm-row-reveal
+      data-ltm-row-selected={selected || undefined}
       className={`group relative border-b border-[var(--border)]/70 p-2 ${selected ? "bg-[var(--primary)]/10" : ""}`}
     >
       {selected ? (
@@ -210,6 +212,7 @@ export const VaultRow = memo(function VaultRow({
           <div
             data-ltm-note-actions-desktop
             data-ltm-row-actions="inline"
+            data-ltm-row-hover-actions
             className="shrink-0 flex-col items-start gap-1 pt-1 text-[var(--muted-foreground)]"
           >
             <IconButton

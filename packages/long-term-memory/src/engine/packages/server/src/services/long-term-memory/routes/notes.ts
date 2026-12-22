@@ -514,6 +514,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
           return {
             id,
             label: display.label || "Untitled character",
+            name: display.label || "Untitled character",
             ...(display.comment ? { comment: display.comment } : {}),
           };
         })

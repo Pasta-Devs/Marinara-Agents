@@ -1,5 +1,14 @@
 # Long-Term Memory changelog
 
+## 1.8.2 — 2026-12-22
+
+- Sources is now one tidy column. Tick the sources you want and press "Import n selected"; "Import all new" is gone. One button opens the filters, and hidden and already imported sources sit in their own groups under the list.
+- The import bar shows where sources are saved and in how much detail. Press either one to change it.
+- On a wide panel, the list and the chosen source's preview (or a lorebook's entries) sit side by side.
+- Hidden messages: each row shows its first message, and an eye button unhides it from the AI.
+- With a mouse, row icons in the Vault and on wide Sources show only on the row you point at, tab to or open. On a touch screen they stay visible.
+- Sources rows show a character's plain name, without the "(1)" that tells two same-named cards apart, and avatars use the first letter of each word. (#3064)
+
 ## 1.8.1 — 2026-12-22
 
 - Vault: a memory from another branch names that branch once on its row, and a row's place pills stay on one line. Long chat and branch names are cut to share the line; hover a pill for the full name.
