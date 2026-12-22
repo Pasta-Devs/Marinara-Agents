@@ -176,25 +176,21 @@ const scopeTargetsQuery = z
     includeAllChats: queryBoolean,
   })
   .strict();
-function numberDuplicateLabels<T extends { id: string; label: string; comment?: string }>(
-  items: T[],
-  keyOf: (item: T) => string = (item) => item.comment ?? "",
-  numbered: (label: string, number: number) => string = (label, number) => `${label} (${number})`,
-) {
+function numberDuplicateLabels<T extends { id: string; label: string; comment?: string }>(items: T[]) {
   const totals = new Map<string, number>();
   const seen = new Map<string, number>();
   for (const item of items) {
-    const key = `${item.label}\u0000${keyOf(item)}`;
+    const key = `${item.label}\u0000${item.comment ?? ""}`;
     totals.set(key, (totals.get(key) ?? 0) + 1);
   }
   return items.map((item) => {
-    const key = `${item.label}\u0000${keyOf(item)}`;
+    const key = `${item.label}\u0000${item.comment ?? ""}`;
     if ((totals.get(key) ?? 0) < 2) return item;
     const number = seen.get(key) ?? 0;
     seen.set(key, number + 1);
     return {
       ...item,
-      label: number ? numbered(item.label, number) : item.label,
+      label: number ? `${item.label} (${number})` : item.label,
     };
   });
 }
@@ -423,17 +419,28 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         if (subject.ref?.kind === "persona") personaIds.add(subject.ref.id);
       }
     }
-    // The Engine hands packages a branch's title as its name, so a conversation's own name is the name of its chat
-    // without a branch title: the one its branches were made from. A conversation with no such chat keeps a branch's.
-    const conversationNames = new Map<string, string>();
+    const chatMetadata = new Map(eligibleChats.map((chat) => [chat.id, parseLtmChatMetadata(chat.metadata)]));
+    const isBranch = (id: string) => {
+      const branchName = chatMetadata.get(id)?.branchName;
+      return typeof branchName === "string" && Boolean(branchName.trim());
+    };
+    // Game sessions share a group too, so a group names a conversation only when one chat in it is not a branch.
+    const groupRoots = new Map<string, string | null>();
     for (const chat of eligibleChats) {
-      if (!chat.groupId || conversationNames.has(chat.groupId)) continue;
-      const branchName = parseLtmChatMetadata(chat.metadata).branchName;
-      if (typeof branchName === "string" && branchName.trim()) continue;
-      if (chat.name?.trim()) conversationNames.set(chat.groupId, chat.name.trim());
+      if (!chat.groupId || isBranch(chat.id)) continue;
+      groupRoots.set(chat.groupId, groupRoots.has(chat.groupId) ? null : chat.id);
     }
-    // Branches nobody renamed share the Engine's "New Branch", so they are numbered within their conversation ("New
-    // Branch 2"), not across every chat.
+    /** The chat a branch was made from: the first one up its parent links that is not a branch, else its group's. */
+    const branchRoot = (chat: { id: string; groupId: string | null }) => {
+      const seen = new Set([chat.id]);
+      let id = chatMetadata.get(chat.id)?.branchParentChatId;
+      while (typeof id === "string" && chatById.has(id) && !seen.has(id)) {
+        if (!isBranch(id)) return id;
+        seen.add(id);
+        id = chatMetadata.get(id)?.branchParentChatId;
+      }
+      return (chat.groupId && groupRoots.get(chat.groupId)) || null;
+    };
     const namedChats = numberDuplicateLabels(
       [...chatIds]
         .map((id) => chatById.get(id))
@@ -441,16 +448,28 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         .map((chat) => ({
           id: chat.id,
           label: getLtmChatDisplayName(chat) || "Untitled chat",
-          chatName: (chat.groupId && conversationNames.get(chat.groupId)) || chat.name?.trim() || "Untitled chat",
+          chatName: chat.name?.trim() || "Untitled chat",
           mode: ltmModeForChatMode(chat.mode),
           groupId: chat.groupId,
           personaId: chat.personaId,
           characterIds: normalizeLtmChatCharacterIds(chat.characterIds),
         }))
         .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
-      (chat) => chat.chatName,
-      (label, number) => `${label} ${number + 1}`,
     );
+    // The Engine hands packages a branch's title as its name, so every branch nobody renamed is "New Branch". The Vault
+    // reads `branchPlace` instead: the chat the branch was made from, and its title numbered within that chat.
+    const namedChatLabels = new Map(namedChats.map((chat) => [chat.id, chat.label]));
+    const branchTitles = new Map<string, number>();
+    const placedChats = namedChats.map((chat) => {
+      const root = isBranch(chat.id) ? branchRoot(chat) : null;
+      const rootLabel = root && (namedChatLabels.get(root) ?? chatById.get(root)?.name?.trim());
+      if (!rootLabel) return chat;
+      const title = getLtmChatDisplayName(chatById.get(chat.id));
+      const key = `${root}\u0000${title}`;
+      const number = (branchTitles.get(key) ?? 0) + 1;
+      branchTitles.set(key, number);
+      return { ...chat, branchPlace: { chat: rootLabel, label: number > 1 ? `${title} ${number}` : title } };
+    });
     const memoryPresence: LtmScope[] = [];
     for (const note of notes) {
       if (note.type === "source") continue;
@@ -477,7 +496,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     return {
       currentScope: currentChat ? resolveChatLtmScope(currentChat) : null,
       memoryPresence,
-      chats: namedChats,
+      chats: placedChats,
       groups: numberDuplicateLabels(
         [...groupIds]
           .map((id) => {
@@ -488,7 +507,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
               id,
               chatIds: members.map((chat) => chat.id),
               label:
-                conversationNames.get(id) ||
+                chatById.get(groupRoots.get(id) ?? "")?.name?.trim() ||
                 namedChats.find((chat) => chat.id === members[0]?.id)?.label?.trim() ||
                 "Untitled group",
             };

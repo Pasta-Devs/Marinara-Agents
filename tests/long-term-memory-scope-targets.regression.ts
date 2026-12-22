@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildScopeIndexes,
   buildScopeMemoryPresence,
+  chatPlaceLabel,
   deriveScopeBranchChats,
   deriveScopeConversations,
   indexById,
@@ -192,6 +193,22 @@ assert.equal(
   libraryTargetsById.get("character:missing"),
   undefined,
   "an unknown id resolves to nothing, as the scan did",
+);
+
+assert.deepEqual(
+  [
+    {
+      label: "New Branch (472)",
+      chatName: "New Branch",
+      groupId: "g",
+      branchPlace: { chat: "Luna", label: "New Branch" },
+    },
+    { label: "New Branch (472)", chatName: "New Branch", groupId: "g" },
+    { label: "Luna (1)", chatName: "Luna", groupId: "g" },
+    { label: "Quest", chatName: "Quest", groupId: "g" },
+  ].map(chatPlaceLabel),
+  ["Luna - New Branch", "New Branch (472)", "Luna (1)", "Quest"],
+  "a place names a branch's chat, and never repeats a name that only adds a number",
 );
 
 process.stdout.write("Long-Term Memory scope target regression: grouped chats and filtered branches stay aligned\n");

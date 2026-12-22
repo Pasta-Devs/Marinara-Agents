@@ -95,6 +95,8 @@ import {
   deriveScopeBranchChats,
   deriveScopeConversations,
   indexById,
+  chatPlaceLabel,
+  chatPlaceParts,
   uniqueById,
 } from "../scope-targets";
 import type { AvailabilityChatTarget } from "../AvailabilityTabRail";
@@ -213,28 +215,11 @@ const prefixes: Record<LtmNoteType, string> = {
   tone: "tone",
 };
 
-/** "Chat - Branch", or the branch alone when the chat name would only repeat it. */
-function withChatName(label: string, chatName?: string | null) {
-  const name = chatName?.trim();
-  return name && name !== label ? `${name} - ${label}` : label;
-}
-
-/** A branch reads "Chat - Branch" wherever an existing branch assignment is named. */
-function branchChatLabel(chat: { label: string; chatName?: string | null; groupId?: string | null }) {
-  return chat.groupId ? withChatName(chat.label, chat.chatName) : chat.label;
-}
-
-/** A branch's chat name and its own label, kept apart for a row pill. The chat name is left out when it only repeats the label. */
-function branchChatParts(chat: { label: string; chatName?: string | null; groupId?: string | null }): RowPlace {
-  const name = chat.groupId ? chat.chatName?.trim() : undefined;
-  return name && name !== chat.label ? { chat: name, label: chat.label } : { label: chat.label };
-}
-
 function targetDisplayLabel(target: Target | null | undefined) {
   if (!target) return "";
   const comment = target.comment?.trim();
   if (comment) return `${target.label} - ${comment}`;
-  return withChatName(target.label, target.chatName);
+  return target.chatName ? `${target.chatName} - ${target.label}` : target.label;
 }
 
 /** The notes an archive changed, with the status each had, so Undo can put them back. */
@@ -1171,7 +1156,7 @@ export default function MemoryVault({
     const labels = [
       ...getLtmScopeChatIds(note.scope).map((id) => {
         const target = confirmationScopeTargets.chats.find((candidate) => candidate.id === id);
-        return target?.chatName?.trim() || targetLabel(confirmationScopeTargets.chats, id);
+        return target ? chatPlaceLabel(target) : id;
       }),
       ...getLtmScopeGroupIds(note.scope).map((id) => targetLabel(confirmationScopeTargets.groups, id)),
       ...(note.scope.characterIds ?? []).map((id) => targetLabel(confirmationScopeTargets.characters, id)),
@@ -1219,12 +1204,15 @@ export default function MemoryVault({
               },
             ]
           : []),
-        ...(scopeTargets.data?.chats ?? []).map((chat) => ({
-          id: `chat:${chat.id}`,
-          label: chat.label,
-          chatName: chat.chatName,
-          scope: { chatId: chat.id, chatIds: [chat.id] },
-        })),
+        ...(scopeTargets.data?.chats ?? []).map((chat) => {
+          const place = chatPlaceParts(chat);
+          return {
+            id: `chat:${chat.id}`,
+            label: place.label,
+            chatName: place.chat,
+            scope: { chatId: chat.id, chatIds: [chat.id] },
+          };
+        }),
         ...(scopeTargets.data?.groups ?? []).map((group) => ({
           id: `group:${group.id}`,
           label: localizeUi("ui.longTermMemory.memoryvault.groupBranches", {
@@ -1517,7 +1505,7 @@ export default function MemoryVault({
       ...(scopeTargets.data?.chats ?? []).map((chat) => ({
         kind: "chat" as const,
         id: chat.id,
-        label: branchChatLabel(chat),
+        label: chatPlaceLabel(chat),
       })),
       ...(scopeTargets.data?.groups ?? []).map((group) => ({
         kind: "group" as const,
@@ -1610,7 +1598,7 @@ export default function MemoryVault({
         (chat) =>
           ({
             id: chat.id,
-            label: branchChatLabel(chat),
+            label: chatPlaceLabel(chat),
             mode: chat.mode,
             groupId: chat.groupId ?? undefined,
             characterIds: chat.characterIds,
@@ -1661,7 +1649,7 @@ export default function MemoryVault({
       .filter((entry) => !(fromBranchChatId && entry.kind === "chat" && entry.id === fromBranchChatId))
       .map((entry) => {
         const chat = entry.kind === "chat" ? scopeIndexes.chatsById.get(entry.id) : undefined;
-        return chat ? branchChatParts(chat) : { label: entry.label };
+        return chat ? chatPlaceParts(chat) : { label: entry.label };
       });
   };
   // Tidy with AI follows the place picker when it names a chat (a chat with branches is a group: entry), as the place

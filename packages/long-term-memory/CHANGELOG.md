@@ -2,15 +2,11 @@
 
 ## Unreleased
 
-- A memory from another branch now names that branch once on its Vault row.
-- A Vault row's place pills now stay on one line. A branch's pill shares that line between the chat's name and the branch's name: a short name shows whole and the other gets the rest, and when both are long, each is cut to about half. Hovering a pill shows the full name.
-- A branch you never renamed now shows with its chat's name in the Vault's place lists and pills, as in "Dragon Story - New Branch 2", instead of "New Branch - New Branch (472)". Branches are numbered within their own chat, and a chat's group of branches takes the chat's name.
-- Linked memories in the Vault editor show their titles when the linked memory is saved somewhere else.
-- The arrows in the Vault editor's side panel now show whether each section is open.
-- Review cards show a risk label only for medium- and high-risk suggestions.
-- Review cards no longer show internal source tags as the quoted evidence.
-- Review cards say what a suggestion does once instead of twice.
-- You can now edit a suggestion's keywords and links on the Review page before adding it.
+- Vault: a memory from another branch names that branch once on its row, and a row's place pills stay on one line. Long chat and branch names are cut to share the line; hover a pill for the full name.
+- Vault: a branch you never renamed shows with its chat's name, as in "Dragon Story - New Branch 2", instead of "New Branch - New Branch (472)".
+- Vault editor: linked memories show their titles when the linked memory is saved somewhere else, and each arrow in the side panel turns only with its own section.
+- Review: cards show a risk label only for medium- and high-risk suggestions, no longer quote internal source tags as evidence, and say what a suggestion does once instead of twice.
+- Review: you can now edit a new memory's keywords and links, and a suggested link's relation and target, before adding it. (#3063)
 
 ## 1.8.0 — 2026-12-17
 

@@ -290,6 +290,17 @@ async function main(routeScenario: RouteScenario) {
         groupId: "renamed-branch-family",
         metadata: { branchName: "Final Branch" },
       },
+      // Two sessions of one game share a group and neither is a branch. The branch belongs to the session it was made from.
+      { ...chats[0], id: "session-1", name: "Quest — Session 1", mode: "game", groupId: "quest", metadata: {} },
+      { ...chats[0], id: "session-2", name: "Quest — Session 2", mode: "game", groupId: "quest", metadata: {} },
+      {
+        ...chats[0],
+        id: "session-1-branch",
+        name: "New Branch",
+        mode: "game",
+        groupId: "quest",
+        metadata: { branchName: "New Branch", branchParentChatId: "session-1" },
+      },
       // The Engine hands packages a branch's title as its name, so unnamed branches all arrive as "New Branch".
       { ...chats[0], id: "chat-dragon", name: "Dragon Story", groupId: "dragon-family", metadata: {} },
       ...["chat-dragon-branch-1", "chat-dragon-branch-2"].map((id) => ({
@@ -3220,23 +3231,36 @@ async function main(routeScenario: RouteScenario) {
           chatIds: ["chat-renamed-branch"],
         },
       );
-      const branchLabels = Object.fromEntries(
-        allScopeTargets
-          .json()
-          .chats.filter((chat: any) =>
-            ["chat-dragon-branch-1", "chat-dragon-branch-2", "chat-lone-branch"].includes(chat.id),
-          )
-          .map((chat: any) => [chat.id, `${chat.chatName} - ${chat.label}`]),
-      );
+      const chatTargets = new Map<string, any>(allScopeTargets.json().chats.map((chat: any) => [chat.id, chat]));
+      const branchPlaces = [
+        "chat-dragon",
+        "chat-dragon-branch-1",
+        "chat-dragon-branch-2",
+        "chat-lone-branch",
+        "session-1",
+        "session-2",
+        "session-1-branch",
+      ].map((id) => {
+        const place = chatTargets.get(id)?.branchPlace;
+        return [id, place ? `${place.chat} - ${place.label}` : null];
+      });
       assert.deepEqual(
-        branchLabels,
+        Object.fromEntries(branchPlaces),
         {
+          "chat-dragon": null,
           "chat-dragon-branch-1": "Dragon Story - New Branch",
           "chat-dragon-branch-2": "Dragon Story - New Branch 2",
-          "chat-lone-branch": "New Branch - New Branch",
+          "chat-lone-branch": null,
+          "session-1": null,
+          "session-2": null,
+          "session-1-branch": "Quest — Session 1 - New Branch",
         },
-        "unnamed branches carry their conversation's name and are numbered within it",
+        "a branch carries the chat it was made from and is numbered within it; a game session is not a branch",
       );
+      const branchLabels = [...chatTargets.values()]
+        .filter((chat) => chat.chatName === "New Branch")
+        .map((chat) => chat.label);
+      assert.equal(new Set(branchLabels).size, 4, "a label shown without its chat still tells unnamed branches apart");
       assert.equal(
         allScopeTargets.json().groups.find((group: any) => group.id === "dragon-family")?.label,
         "Dragon Story",

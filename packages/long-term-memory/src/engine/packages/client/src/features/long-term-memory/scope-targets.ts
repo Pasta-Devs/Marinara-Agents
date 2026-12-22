@@ -14,6 +14,8 @@ export type ScopeTargetChat = {
   personaId: string | null;
   characterIds: string[];
   chatName?: string | null;
+  /** A branch only: the chat it was made from, and its own title numbered within that chat. */
+  branchPlace?: { chat: string; label: string };
 };
 export type ScopeTargetGroup = { id: string; label: string; chatIds: string[] };
 export type ScopeTargetCharacter = {
@@ -46,6 +48,24 @@ export type ScopeIndexes = {
   characterIdsByChatId: Map<string, Set<string>>;
   chatsByCharacterId: Map<string, ScopeTargetChat[]>;
 };
+
+/** A chat's place name in two parts: a branch's chat and its own title. `chat` is left out when it would only repeat the title. */
+export function chatPlaceParts(
+  chat: Pick<ScopeTargetChat, "label" | "chatName" | "branchPlace"> & { groupId?: string | null },
+): { chat?: string; label: string } {
+  if (chat.branchPlace) return chat.branchPlace;
+  const name = chat.groupId ? chat.chatName?.trim() : undefined;
+  // "Luna (1)" is "Luna" numbered to tell two chats apart, so the name adds nothing to it.
+  return name && chat.label !== name && !chat.label.startsWith(`${name} (`)
+    ? { chat: name, label: chat.label }
+    : { label: chat.label };
+}
+
+/** "Chat - Branch", or the chat's own name. */
+export function chatPlaceLabel(chat: Parameters<typeof chatPlaceParts>[0]) {
+  const { chat: name, label } = chatPlaceParts(chat);
+  return name ? `${name} - ${label}` : label;
+}
 
 /** Places a picker list renders before its "Show N more" row, so a hover or keystroke never re-renders thousands. */
 export const placeListLimit = 100;

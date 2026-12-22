@@ -8601,7 +8601,13 @@ async function main() {
         const longBranch = "Escape through the northern pass before the winter storm closes every road";
         const namedBranches = [
           { id: "branch-a", label: longBranch, chatName: longChat, groupId: "group-long" },
-          { id: "branch-b", label: "New Branch 2", chatName: "Dragon Story", groupId: "group-dragon" },
+          {
+            id: "branch-b",
+            label: "New Branch (7)",
+            chatName: "New Branch",
+            groupId: "group-dragon",
+            branchPlace: { chat: "Dragon Story", label: "New Branch 2" },
+          },
         ];
         await branchPage.route("**/api/long-term-memory/scope-targets*", async (route) => {
           const response = await route.fetch();
