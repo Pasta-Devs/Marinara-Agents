@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.2 — 2026-12-22
 
 - Sources is now one tidy column. Tick the sources you want and press "Import n selected"; "Import all new" is gone. One button opens the filters, and hidden and already imported sources sit in their own groups under the list.
 - The import bar shows where sources are saved and in how much detail. Press either one to change it.
