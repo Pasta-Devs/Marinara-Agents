@@ -542,6 +542,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.3",
+          "date": "2026-12-23",
+          "notes": "- Sources: when importing a hidden source fails, its row is no longer ticked for \"Show selected\". Retry it with \"Retry failed\" on the results or with the row's own Import or Re-extract button.\n- Sources: the Hidden group's Retry button is off while the list loads. (#3071)",
+          "highlight": false
+        },
+        {
           "version": "1.8.2",
           "date": "2026-12-22",
           "notes": "- Sources is now one tidy column. Tick the sources you want and press \"Import n selected\"; \"Import all new\" is gone. One button opens the filters, and hidden and already imported sources sit in their own groups under the list.\n- The import bar shows where sources are saved and in how much detail. Press either one to change it.\n- On a wide panel, the list and the chosen source's preview (or a lorebook's entries) sit side by side.\n- Hidden messages: each row shows its first message, and an eye button unhides it from the AI.\n- With a mouse, row icons in the Vault and on wide Sources show only on the row you point at, tab to or open. On a touch screen they stay visible.\n- Sources rows show a character's plain name, without the \"(1)\" that tells two same-named cards apart, and avatars use the first letter of each word. (#3064)",
@@ -653,12 +659,6 @@
           "version": "1.6.20",
           "date": "2026-12-05",
           "notes": "- Editing more than 100 selected memories at once now works. The edit goes out in groups of 100 instead of failing.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.19",
-          "date": "2026-12-04",
-          "notes": "- You can now settle a conflict with a saved memory on the Review page by choosing which text to keep.\n- Risky suggestions on the Review page now say why they are risky.\n- \"Add to memory\" now adds on the first press, and says what is stopping it when it can't.\n- The Review page can show only blocked suggestions, and marks the sources that hold one.\n- Rejected suggestions now look and work the same everywhere on the Review page.\n- Rejection reasons on the Review page are written in plain words.\n- Rejected suggestions that need extracting again now carry the Re-extract button.\n- When a name matches two characters, the Review page shows enough of each to tell them apart.",
           "highlight": false
         }
       ]

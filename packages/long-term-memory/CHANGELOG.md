@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.3 — 2026-12-23
 
 - Sources: when importing a hidden source fails, its row is no longer ticked for "Show selected". Retry it with "Retry failed" on the results or with the row's own Import or Re-extract button.
 - Sources: the Hidden group's Retry button is off while the list loads. (#3071)
