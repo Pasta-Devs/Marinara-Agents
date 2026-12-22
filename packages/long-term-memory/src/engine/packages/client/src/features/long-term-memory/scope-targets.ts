@@ -76,6 +76,18 @@ export function chatPlaceLabel(chat: Parameters<typeof chatPlaceParts>[0]) {
   return name ? `${name} - ${label}` : label;
 }
 
+/** What tells a branch apart from the others in its conversation: its own title, with its chat where two share one. */
+export function siblingBranchName(chats: ScopeTargetChat[], chatId: string, fallback: string) {
+  const chat = chats.find((candidate) => candidate.id === chatId);
+  if (!chat) return fallback;
+  const title = (candidate: ScopeTargetChat) => candidate.branchPlace?.label ?? candidate.label;
+  const shared = chats.some(
+    (other) => other !== chat && other.groupId === chat.groupId && title(other) === title(chat),
+  );
+  if (!shared) return title(chat);
+  return chatPlaceParts(chat).chat ? chatPlaceLabel(chat) : chat.label;
+}
+
 /** The Vault's names for groups of branches, in name order. Other lists keep `label`. */
 export function withPlaceGroupLabels<T extends { groups: ScopeTargetGroup[] }>(data: T): T {
   return {

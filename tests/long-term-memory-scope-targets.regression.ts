@@ -9,6 +9,7 @@ import {
   indexById,
   type ScopeTargetChat,
   type ScopeTargetGroup,
+  siblingBranchName,
   uniqueById,
   withPlaceGroupLabels,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/scope-targets.js";
@@ -211,6 +212,37 @@ assert.deepEqual(
   ].map(chatPlaceLabel),
   ["Luna - New Branch", "Luna", "New Branch (472)", "Luna (1)", "Quest"],
   "a place names a branch's chat, and never repeats a name",
+);
+
+const branchChat = (id: string, label: string, chat?: string, title?: string) =>
+  ({
+    id,
+    label,
+    groupId: "g",
+    ...(chat && title ? { branchPlace: { chat, label: title } } : {}),
+  }) as ScopeTargetChat;
+const siblings = [
+  branchChat("one", "New Branch (3)", "Session 1", "New Branch"),
+  branchChat("two", "New Branch (4)", "Session 2", "New Branch"),
+  branchChat("three", "New Branch (5)", "Session 1", "New Branch 2"),
+  branchChat("lost-1", "New Branch (6)"),
+  branchChat("lost-2", "New Branch (7)"),
+  branchChat("luna", "Luna"),
+  branchChat("luna-branch", "Luna (1)", "Luna", "Luna"),
+];
+assert.deepEqual(
+  [...siblings.map((chat) => chat.id), "missing"].map((id) => siblingBranchName(siblings, id, "New Branch")),
+  [
+    "Session 1 - New Branch",
+    "Session 2 - New Branch",
+    "New Branch 2",
+    "New Branch (6)",
+    "New Branch (7)",
+    "Luna",
+    "Luna (1)",
+    "New Branch",
+  ],
+  "no two branches of one conversation share a name",
 );
 
 assert.deepEqual(

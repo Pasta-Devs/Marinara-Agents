@@ -97,6 +97,7 @@ import {
   indexById,
   chatPlaceLabel,
   chatPlaceParts,
+  siblingBranchName,
   uniqueById,
   withPlaceGroupLabels,
 } from "../scope-targets";
@@ -939,9 +940,13 @@ export default function MemoryVault({
   }, [props.chatId, target]);
   const activeBranchFilter =
     branchFilter?.contextKey === contextKey && target?.id === `chat:${props.chatId}` ? branchFilter.chatId : null;
-  // Unnamed branches share one title, so a branch is called by its numbered place name when it has one.
-  const branchName = (branch: { chatId: string; name: string }) =>
-    scopeTargets.data?.chats.find((chat) => chat.id === branch.chatId)?.branchPlace?.label ?? branch.name;
+  // Unnamed branches share one title, so a branch is called by its numbered name.
+  const branchNames = useMemo(() => {
+    const names = new Map([...(inheritedFrom?.values() ?? [])].map((branch) => [branch.chatId, branch.name]));
+    for (const [id, name] of names) names.set(id, siblingBranchName(scopeTargets.data?.chats ?? [], id, name));
+    return names;
+  }, [inheritedFrom, scopeTargets.data]);
+  const branchName = (branch: { chatId: string; name: string }) => branchNames.get(branch.chatId) ?? branch.name;
   const activeBranch = activeBranchFilter
     ? [...(inheritedFrom?.values() ?? [])].find((branch) => branch.chatId === activeBranchFilter)
     : undefined;

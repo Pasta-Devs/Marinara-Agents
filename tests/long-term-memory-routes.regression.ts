@@ -301,6 +301,23 @@ async function main(routeScenario: RouteScenario) {
         groupId: "quest",
         metadata: { branchName: "New Branch", branchParentChatId: "session-1" },
       },
+      // Its session is gone, and the other sessions of its game are not where it came from.
+      {
+        ...chats[0],
+        id: "deleted-session-branch",
+        name: "Lost Branch",
+        mode: "game",
+        groupId: "quest-2",
+        metadata: { branchName: "Lost Branch", branchParentChatId: "deleted-session" },
+      },
+      {
+        ...chats[0],
+        id: "quest-2-session",
+        name: "Quest 2 — Session 2",
+        mode: "game",
+        groupId: "quest-2",
+        metadata: {},
+      },
       // The Engine hands packages a branch's title as its name, so unnamed branches all arrive as "New Branch".
       ...["chat-dragon-branch-1", "chat-dragon-branch-2"].map((id) => ({
         ...chats[0],
@@ -309,6 +326,13 @@ async function main(routeScenario: RouteScenario) {
         groupId: "dragon-family",
         metadata: { branchName: "New Branch" },
       })),
+      {
+        ...chats[0],
+        id: "chat-dragon-named-branch",
+        name: "New Branch 2",
+        groupId: "dragon-family",
+        metadata: { branchName: "New Branch 2" },
+      },
       // Listed after its branches, so the group's earlier name is a branch's.
       { ...chats[0], id: "chat-dragon", name: "Dragon Story", groupId: "dragon-family", metadata: {} },
       // Two more chats of that name: one on its own, and one whose group sorts before "dragon-family" but whose id sorts after.
@@ -3247,7 +3271,9 @@ async function main(routeScenario: RouteScenario) {
         "chat-dragon",
         "chat-dragon-branch-1",
         "chat-dragon-branch-2",
+        "chat-dragon-named-branch",
         "chat-lone-branch",
+        "deleted-session-branch",
         "session-1",
         "session-2",
         "session-1-branch",
@@ -3260,8 +3286,10 @@ async function main(routeScenario: RouteScenario) {
         {
           "chat-dragon": null,
           "chat-dragon-branch-1": "Dragon Story (1) - New Branch",
-          "chat-dragon-branch-2": "Dragon Story (1) - New Branch 2",
+          "chat-dragon-branch-2": "Dragon Story (1) - New Branch 3",
+          "chat-dragon-named-branch": "Dragon Story (1) - New Branch 2",
           "chat-lone-branch": null,
+          "deleted-session-branch": null,
           "session-1": null,
           "session-2": null,
           "session-1-branch": "Quest — Session 1 - New Branch",
