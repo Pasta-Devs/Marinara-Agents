@@ -1005,6 +1005,8 @@ assert.match(workspace, /data-ltm-import-result-modes=/u);
 assert.match(workspace, /data-ltm-retry-modes/u);
 assert.match(workspace, /\.\.\.\(contract\.modes\?\.length \? \{ modes: contract\.modes \} : \{\}\)/u);
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.retryUsesModes"], "Retries with {{modes}}");
+// Sources rows name a character plainly; the numbered label is for the pickers.
+assert.match(workspace, /\[character\.id, character\.name \?\? character\.label\]/u);
 // Re-extract locks on any running source task, stays focusable and points at the lock reason.
 assert.match(workspace, /const reextractLocked = importRunning \|\| !availabilityReady;/u);
 assert.match(workspace, /const reextractActionProps = lockedActionProps\(reextractLocked, reextractReasonId\);/u);

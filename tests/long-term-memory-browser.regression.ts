@@ -6063,6 +6063,15 @@ async function main() {
             .first()
             .focus();
           await actionsOpacity(quietId, "1");
+          // Wide Sources rows follow the same rule.
+          await mousePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="sources"]').click();
+          await mousePage.locator('[data-ltm-source-tab="characters"]').click();
+          await mousePage.locator("[data-ltm-source-row-icons]").first().waitFor();
+          await mousePage.mouse.move(0, 0);
+          await mousePage.waitForFunction(() => {
+            const icons = document.querySelector("[data-ltm-source-row-icons]");
+            return Boolean(icons) && getComputedStyle(icons!).opacity === "0";
+          });
           await mouseContext.close();
         }
       }
@@ -14848,8 +14857,8 @@ async function main() {
           iconBoxes[0] && iconBoxes[1] && iconBoxes[0].x === iconBoxes[1].x && iconBoxes[1].y > iconBoxes[0].y,
           `a wide row stacks Import above Hide (${JSON.stringify(iconBoxes)})`,
         );
-        // The rows fade their icons with the Vault's rule (ltmRowRevealCss), which a touch screen skips: an unchosen row
-        // keeps its icons here, and the mouse case is proven on the Vault.
+        // The rows fade their icons with the Vault's rule (ltmRowRevealCss), which a touch screen skips, so an unchosen row
+        // keeps its icons here.
         const secondRow = page.locator(`[data-ltm-source-id="${secondId}"][data-ltm-source-row-status]`);
         assert.equal(await secondRow.getAttribute("data-ltm-row-reveal"), "true");
         assert.equal(await secondRow.getAttribute("data-ltm-row-selected"), null);

@@ -1741,7 +1741,7 @@ export default function SourcesWorkspace({
     </>
   );
 
-  // A menu action that keeps the row hands focus back to its More button, so the keyboard stays on the row or its pane.
+  // A menu action that keeps the row hands focus back to its More button, so the keyboard stays on the row.
   const rowMoreOf = (element: HTMLElement) =>
     element.closest<HTMLElement>('[role="listitem"]')?.querySelector<HTMLElement>("[data-ltm-source-row-more]") ?? null;
   const focusRowMore = (element: HTMLElement) => {
@@ -1796,12 +1796,13 @@ export default function SourcesWorkspace({
     ].filter(Boolean);
     const avatarName = whoNames[0] ?? range?.chatName ?? row.title;
     // The first letter or digit of each word, so "Rin (Kitsune)" reads "RK", not "R(".
-    const initials = avatarName
-      .split(/\s+/u)
-      .flatMap((word) => word.match(/[\p{L}\p{N}]/u) ?? [])
-      .slice(0, 2)
-      .map((letter) => letter.toUpperCase())
-      .join("");
+    const initials =
+      avatarName
+        .split(/\s+/u)
+        .flatMap((word) => word.match(/[\p{L}\p{N}]/u) ?? [])
+        .slice(0, 2)
+        .map((letter) => letter.toUpperCase())
+        .join("") || [...avatarName.trim()].slice(0, 1).join("");
     const rangeLabel = !range
       ? ""
       : "label" in range
@@ -1851,7 +1852,12 @@ export default function SourcesWorkspace({
       {ready || (hiddenRow && row.status === "pending") ? (
         <IconButton
           icon={retry ? RotateCcw : FileInput}
-          label={localizeUi("ui.longTermMemory.sourcesworkspace.importValue1", { value1: row.title })}
+          label={localizeUi(
+            retry
+              ? "ui.longTermMemory.sourcesworkspace.retryValue1"
+              : "ui.longTermMemory.sourcesworkspace.importValue1",
+            { value1: row.title },
+          )}
           {...importActionProps}
           onClick={(event) => {
             stopRowAction(event);
@@ -2186,7 +2192,7 @@ export default function SourcesWorkspace({
             aria-current={splitPane && open ? "true" : undefined}
             aria-controls={open ? regionId : undefined}
             data-ltm-source-open={row.sourceId}
-            className="min-w-0 flex-1 text-left focus-visible:outline-none"
+            className="min-w-0 flex-1 overflow-hidden text-left focus-visible:outline-none"
           >
             <span className="flex flex-wrap items-center gap-2">
               {range ? (
@@ -2219,7 +2225,7 @@ export default function SourcesWorkspace({
             </span>
           </button>
           {splitPane && open ? (
-            // Screen-reader and keyboard users reach the pane's actions without tabbing past every later row.
+            // Screen-reader and keyboard users reach the preview without tabbing past every later row.
             <button
               type="button"
               data-ltm-source-skip
@@ -2301,7 +2307,7 @@ export default function SourcesWorkspace({
     const { statusChip, rangeLabel, metaParts, initials } = facts;
     const regionId = `ltm-source-region-${row.sourceId}`;
     const meta = [rangeLabel, ...metaParts].filter(Boolean).join(" · ");
-    // The row in the list carries the source's actions, so the pane only reads it.
+    // The row in the list carries Import, Re-extract and Hide; the pane shows the source and, once imported, its management.
     return (
       <section
         id={regionId}

@@ -1902,6 +1902,7 @@
   "ui.longTermMemory.sourcesworkspace.groupUpdateOne": "{{count}}개에 업데이트 있음",
   "ui.longTermMemory.sourcesworkspace.groupUpdateOther": "{{count}}개에 업데이트 있음",
   "ui.longTermMemory.sourcesworkspace.importRow": "가져오기",
+  "ui.longTermMemory.sourcesworkspace.retryValue1": "{{value1}} 다시 시도",
   "ui.longTermMemory.sourcesworkspace.retryRow": "다시 시도",
   "ui.longTermMemory.sourcesworkspace.chooseLorebookPreview": "항목을 보려면 로어북을 선택하세요",
   "ui.longTermMemory.sourcesworkspace.choosePreview": "미리 볼 소스를 고르세요",

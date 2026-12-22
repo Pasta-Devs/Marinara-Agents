@@ -561,6 +561,8 @@ async function main(routeScenario: RouteScenario) {
                   comment: "",
                 },
                 { id: "character-nyra", data: { name: "Nyra" }, comment: "" },
+                { id: "character-rin-one", data: { name: "Rin" }, comment: "" },
+                { id: "character-rin-two", data: { name: "Rin" }, comment: "" },
                 {
                   id: "__professor_mari__",
                   data: { name: "Professor Mari" },
@@ -3153,11 +3155,19 @@ async function main(routeScenario: RouteScenario) {
       assert.equal(
         allScopeTargets
           .json()
-          .characters.some(
-            (character: any) =>
-              character.id === "character-nyra" && character.label === "Nyra" && character.name === "Nyra",
-          ),
+          .characters.some((character: any) => character.id === "character-nyra" && character.label === "Nyra"),
         true,
+      );
+      assert.deepEqual(
+        allScopeTargets
+          .json()
+          .characters.filter((character: any) => character.id.startsWith("character-rin"))
+          .map((character: any) => [character.label, character.name]),
+        [
+          ["Rin", "Rin"],
+          ["Rin (1)", "Rin"],
+        ],
+        "cards that share a name are numbered for the pickers and keep their plain name",
       );
       assert.deepEqual(allScopeTargets.json().localCharacters, []);
       assert.equal(

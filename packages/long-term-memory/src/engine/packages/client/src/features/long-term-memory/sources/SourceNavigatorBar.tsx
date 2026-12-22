@@ -5,10 +5,6 @@ import { Select } from "../../../components/ui/Select";
 import { Button, IconButton, ShowMore, inputClass } from "../shared-controls";
 import type { LtmTranslationFunction } from "../localization";
 
-export type SourceStatusFilter = "all" | "ready" | "imported" | "hidden";
-
-/** The status tabs' id prefix; the results list under them is `${prefix}-panel-${filter}`. */
-
 /**
  * The one navigator header every source list uses: one filter line with search, one filter button that
  * opens Mode plus whatever else the caller puts in `filterContent` (Branch, Find sources in), and an icon-only Reload.
@@ -31,7 +27,6 @@ export function SourceNavigatorBar({
   reloading,
   onReload,
   afterFilters,
-  children,
 }: {
   localizeUi: LtmTranslationFunction;
   selectionMode?: boolean;
@@ -48,7 +43,6 @@ export function SourceNavigatorBar({
   reloading: boolean;
   onReload: () => void;
   afterFilters?: ReactNode;
-  children?: ReactNode;
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const panelId = useId();
@@ -152,7 +146,6 @@ export function SourceNavigatorBar({
         </div>
       </div>
       {afterFilters}
-      {children}
     </header>
   );
 }

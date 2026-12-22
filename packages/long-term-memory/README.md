@@ -31,10 +31,10 @@ In Sources, Chat Messages does not list messages you hid from the AI by hand. Th
 appear only in the "Hidden messages" window for the chat or branch you are viewing, where you can unhide them; once unhidden
 they are listed and imported like any other message.
 
-To take a chat piece, chat summary or character off a Sources list without importing it, press its "Hide from list"
-button in its More actions menu, or tick several rows and press Hide selected. Hidden rows leave "Ready to import" and
+To take a chat piece, chat summary or character off a Sources list without importing it, press "Hide from list"
+on its row (the crossed-out eye on a wide panel, or in More actions on a narrow one), or tick several rows and press Hide selected. Hidden rows leave "Ready to import" and
 "Already imported", their counts and background import. They wait in the "Hidden" group at the foot of the list, where
-you can press "Show in list" to put them back, or import one from its More actions menu. Lorebook entries cannot be hidden.
+you can press "Show in list" to put them back, or import one from its row. Lorebook entries cannot be hidden.
 
 ## Setup and Tour
 

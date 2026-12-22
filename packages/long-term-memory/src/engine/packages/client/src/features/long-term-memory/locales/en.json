@@ -1902,6 +1902,7 @@
   "ui.longTermMemory.sourcesworkspace.groupUpdateOne": "{{count}} has an update",
   "ui.longTermMemory.sourcesworkspace.groupUpdateOther": "{{count}} have an update",
   "ui.longTermMemory.sourcesworkspace.importRow": "Import",
+  "ui.longTermMemory.sourcesworkspace.retryValue1": "Retry {{value1}}",
   "ui.longTermMemory.sourcesworkspace.retryRow": "Retry",
   "ui.longTermMemory.sourcesworkspace.chooseLorebookPreview": "Choose a lorebook to see its entries",
   "ui.longTermMemory.sourcesworkspace.choosePreview": "Choose a source to preview it",
