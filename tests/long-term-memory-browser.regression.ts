@@ -8555,12 +8555,13 @@ async function main() {
         const branchPage = await browserContext.newPage();
         await branchPage.setViewportSize({ width: 1280, height: 900 });
         const inheritedIds = { "branch-a": "world_second_mobile", "branch-b": "world_merge_target_mobile" };
+        const longBranch = "Escape through the northern pass before the winter storm closes every road";
         await branchPage.route("**/api/long-term-memory/branch-memories/desktop-chat", (route) =>
           route.fulfill({
             json: {
               branches: [
-                { chatId: "branch-a", name: "Branch A", noteIds: [inheritedIds["branch-a"]] },
-                { chatId: "branch-b", name: "Branch B", noteIds: [inheritedIds["branch-b"]] },
+                { chatId: "branch-a", name: longBranch, noteIds: [inheritedIds["branch-a"]] },
+                { chatId: "branch-b", name: "New Branch", noteIds: [inheritedIds["branch-b"]] },
               ],
             },
           }),
@@ -8598,7 +8599,6 @@ async function main() {
         );
         // Branch A has a long chat name and a long branch name; branch B a short chat name and an unnamed branch.
         const longChat = "The Very Long Dragon Adventure Through The Northern Mountains And Far Beyond";
-        const longBranch = "Escape through the northern pass before the winter storm closes every road";
         const namedBranches = [
           { id: "branch-a", label: longBranch, chatName: longChat, groupId: "group-long" },
           {
@@ -8684,12 +8684,12 @@ async function main() {
           0,
           "a from-branch row names its branch once",
         );
-        assert.equal(await chipA.getAttribute("aria-label"), "From branch Branch A: show only its memories");
+        assert.equal(await chipA.getAttribute("aria-label"), `From branch ${longBranch}: show only its memories`);
         const allRows = await branchPage.locator("[data-ltm-note-id]").count();
         await chipA.click();
         const bar = branchPage.locator('[data-ltm-branch-filter="branch-a"]');
         await bar.waitFor({ timeout: 5_000 });
-        assert.match(await bar.innerText(), /Showing memories from branch Branch A/u);
+        assert.ok((await bar.innerText()).includes(`Showing memories from branch ${longBranch}`));
         await branchPage.waitForFunction(() => document.activeElement?.closest("[data-ltm-branch-filter]"));
         // With the filter on, the bar names the branch and the row has no button, so its place chip returns.
         assert.equal(
