@@ -716,8 +716,9 @@ function hangoutPlanPrompt(topic?: string) {
  * Retaken for #2720, which adds a line on people's motives to the writing rules.
  * Retaken for #2735, in which story prompts open with the writer's role and the content contract's
  * school-role sentence allows a university student.
+ * Retaken for #3069. The hangout plan now carries the rules for return visits and earlier accounts.
  */
-const BEFORE_TOPIC = "5b7e5a9aa033f13e";
+const BEFORE_TOPIC = "51969d66b9568904";
 
 test("#2502: a hangout's topic goes in its plan's task in the player's words; without one the prompt is as it was", () => {
   const digest = (messages: unknown) =>

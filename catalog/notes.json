@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.88.0",
+          "date": "2026-12-22",
+          "notes": "- When you return to a familiar place with a love interest, Hearth can remind the writer where you went together and what they said there. It can find an earlier explanation even if the chapter summary left it out.\n- Tell one love interest about your past and Hearth can remember who heard it. Another can learn it later, even from a letter. The chapter summary checks for new revelations and leaves earlier ones alone.",
+          "highlight": true
+        },
+        {
           "version": "0.87.1",
           "date": "2026-12-20",
           "notes": "- On Dates and in Memories, Allow means a theme can appear when it fits. The planner uses the premise and your choices to decide what belongs in the scene. The narrator follows that plan and your limits.\n- An ordinary conversation choice on a Date could hide a planned scene. Hearth now checks which paths contain the marked lines. If the narrator cites a reason to change the plan, Hearth looks for a complete match in the supplied context. It cannot tell whether that reason applies. If the writer puts its own refusal there, Hearth can now show “Your model declined this scene” without spending a correction on it.",
@@ -965,12 +971,6 @@
           "version": "0.78.0",
           "date": "2026-12-16",
           "notes": "- New in the reader: **Edit lines**, a pencil beside Rewrite and Ease off (and beside a line in the Backlog). Change the words of a line you have read and who says it: any love interest or friend, anyone already speaking in the scene, narration, or someone's thoughts. Saving makes no model call. The next scenes and the story's memory follow your lines, and chapter summaries already written stay as they are. If the next scene was already written ahead, it is written again from your lines (1 call) and its key moment, if it has one, is painted again. (#2924)",
-          "highlight": true
-        },
-        {
-          "version": "0.77.0",
-          "date": "2026-12-16",
-          "notes": "- Settings → Images has a new Explicit pictures connection, shown under NSFW: Explicit Heat with the Explicit image rating. Pick one and it paints the story CGs and selfies that show nudity or sex, while every other picture stays on the connection it uses now. Until you pick one, Scene art paints them as before. If that connection can't paint one, the picture says so and offers Retry. (#2923)",
           "highlight": true
         }
       ]

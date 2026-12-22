@@ -1335,6 +1335,7 @@ async function generateBeat(
       // and go in its cached part (S/prompts.ts beatMessages).
       cast: everyone,
       sceneCast: [...node.cast, ...friendly],
+      scenePlace: node.place,
       ...(pov ? { reader: pov } : {}),
       // #2459: the epilogue is everyone's, as a main chapter is.
       cached: chapter.kind === "main" || chapter.ending ? {} : { li: friendly[0] ?? chapter.li ?? chapter.lead },
@@ -1561,6 +1562,7 @@ async function generateBeat(
     cast: cards,
     memory: memory.text,
     recalls: memory.recalls?.text ?? "",
+    evidence: memory.evidence?.text,
     pool: memory.pool?.text ?? "",
     // The arc's line for a main chapter goes in the story context, as P5 sends it (#2066).
     arc:

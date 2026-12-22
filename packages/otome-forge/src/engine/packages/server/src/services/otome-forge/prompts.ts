@@ -365,6 +365,7 @@ import type { StickerLookup } from "./art/stickers.js";
 import { CARE_NOTE_SENTENCES_MAX, CARE_NOTE_WORDS_MAX } from "./care/care-line.js";
 import type { OtomeMessage } from "./generation.js";
 import { chapterOwner, mainChapterNumber } from "./ids.js";
+import { knownPast } from "./memory/knowledge.js";
 import { relationshipLines } from "./memory/relationships.js";
 import { STORY_NODES_MAX, STORY_NODES_MIN, prestigeKindsFor } from "./items/replies.js";
 import type { SummaryJob, SummaryRequest } from "./memory/memory.js";
@@ -489,6 +490,9 @@ function playerBibleLines(bible: PlayerBible): string[] {
     text("Backstory", bible.backstory),
     list("Old wounds", bible.traumas),
     list("Fears", bible.fears),
+    bible.backstory.trim() || bible.traumas.length || bible.fears.length
+      ? "The protagonist's backstory, old wounds and fears are private author context. Each character knows only what is marked as known to them or what they learned on the page. Never let them guess, hint at or disclose the rest, or treat a fact they already know as a new revelation."
+      : "",
     list("Strengths", bible.strengths),
     list("Flaws", bible.flaws),
     list("Likes", bible.likes),
@@ -2808,6 +2812,14 @@ export function friendsBlock(friends: readonly FriendCard[], units: readonly Uni
     : "";
 }
 
+// The same guidance for the plan and all its scenes. The current node never changes this cached block.
+function chapterMemory(memory: string): string {
+  const text = memory.trim();
+  return text
+    ? `STORY MEMORY\nReturning visitors need no introduction to a familiar place. Never infer a first visit from silence. Keep who said what, including reasons, negations and timing. Distinguish choices from constraints. Show changes without rewriting the past or forcing a recap.\n${text}`
+    : "";
+}
+
 /** The story context every story prompt opens with (see above), the same for each of a chapter's calls. */
 export function storyContext({
   world,
@@ -2820,6 +2832,7 @@ export function storyContext({
   standalone,
 }: StoryContextInput): string {
   const purpose = arc && number ? (arc.plan.find((entry) => entry.n === number)?.purpose ?? arc.goal) : "";
+  const history = chapterMemory(memory);
   const centralMystery = world.centralMystery !== false;
   return [
     // #2735: the model's role comes first; each prompt's own task, with its own "You are
@@ -2857,7 +2870,7 @@ export function storyContext({
           ...(arc.directions?.trim() ? [`Directions for the whole arc: ${arc.directions.trim()}`] : []),
         ]
       : []),
-    ...(memory.trim() ? ["", `STORY MEMORY\n${memory.trim()}`] : []),
+    ...(history ? ["", history] : []),
   ]
     .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
     .join("\n");
@@ -3113,7 +3126,7 @@ export function arcPlanMessages(
     "ARCS BEFORE THIS ONE (do not repeat them)",
     previous.length ? previous.map(plannedArcLine).join("\n") : "(none: this is the first)",
     "",
-    memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
+    chapterMemory(memory),
     "",
     ...(surveyBlock ? [surveyBlock, ""] : []),
     `Plan arc ${number}, covering main chapters ${from} onward.`,
@@ -3513,6 +3526,7 @@ export function chapterPlanMessages({
           upsetLine(leadUnit, liStateOf(state, lead)),
           // The Lead's notebook only: never the Foil's or the others' (their bibles below are a planner's view).
           knowsAboutYou(leadUnit, liStateOf(state, lead)),
+          knownPast(player, leadUnit, liStateOf(state, lead)),
         ]
           .filter(Boolean)
           .join("\n")
@@ -3783,6 +3797,8 @@ export interface BeatMessagesInput {
   memory: string;
   /** The recalls' text (recallText with `cached`): the recalls and the canon only some may know, or "". */
   recalls?: string;
+  /** Shared visits and spoken lines for this node alone. */
+  evidence?: string;
   /** The chapter's small memories (recallText's `pool`), the same for each of its scenes, or "". */
   pool?: string;
   /** A main chapter's arc (#1980), for the story context, or null. */
@@ -3904,6 +3920,7 @@ export function beatMessages({
   memory,
   recalls = "",
   pool = "",
+  evidence,
   arc = null,
   prologue = "",
   hisSide = "",
@@ -3985,7 +4002,8 @@ export function beatMessages({
       ? [storyHandOff(handOff, "scene")]
       : []),
     "",
-    ...nodeCastLines(present, player, looks),
+    ...nodeCastLines(present, { player, looks, state, chapter, node }),
+    ...(evidence ? [evidence] : []),
     "",
     groupIntimacyFor(world, present, state),
     // A main chapter's own (#2127): no other chapter's scenes ever carry them.
@@ -4101,12 +4119,23 @@ function chapterPart(
   return [pool.trim(), recalls.trim(), cast.trim()].filter(Boolean).join("\n\n");
 }
 
+/** #3069: each person's own knowledge, kept out of the cached chapter cards and off-screen characters' prompts. */
+function pastLines(player: Player, state: RunState, cast: readonly Unit[]): string[] {
+  return cast.map((unit) => knownPast(player, unit, liStateOf(state, unit.id))).filter(Boolean);
+}
+
 /** #2710: who is in this node (their cards are the chapter's, in its cached part), and who changed looks since. */
-function nodeCastLines(present: readonly Unit[], player: Player, looks: SceneLooks | undefined): string[] {
+function nodeCastLines(
+  present: readonly Unit[],
+  { player, looks, state, chapter, node }: Pick<BeatMessagesInput, "player" | "looks" | "state" | "chapter" | "node">,
+): string[] {
+  // A confrontation may name a partner outside the node. His Side retells a moment before later disclosures.
+  const cast = chapter.hisSide ? [] : present.filter((unit) => node.cast.includes(unit.id));
   return [
     present.length
       ? `LOVE INTERESTS IN THIS NODE: ${listNames(present.map((unit) => unit.name))}`
       : "No love interest is in this node.",
+    ...pastLines(player, state, cast),
     ...movedLines(player, present, looks),
   ];
 }
@@ -4592,6 +4621,7 @@ function arcPlanUser(input: ArcPlanInput, heading: string, task: string[]): stri
           bibleBlock(unit, state, [li], input.world),
           upsetLine(unit, liStateOf(state, li)),
           knowsAboutYou(unit, liStateOf(state, li)),
+          knownPast(input.player, unit, liStateOf(state, li)),
         ]
           .filter(Boolean)
           .join("\n")
@@ -4804,7 +4834,8 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     .filter(Boolean)
     .join("\n");
   const rest = [
-    ...nodeCastLines(present, player, input.looks),
+    ...nodeCastLines(present, input),
+    ...(input.evidence ? [input.evidence] : []),
     "",
     groupIntimacyFor(world, present, state),
     ...thoughtsLines(player, chapter.kind === "main" ? chapter.thoughts : undefined, "scene"),
@@ -4899,7 +4930,8 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     .filter(Boolean)
     .join("\n");
   const rest = [
-    ...nodeCastLines(present, player, input.looks),
+    ...nodeCastLines(present, input),
+    ...(input.evidence ? [input.evidence] : []),
     "",
     groupIntimacyFor(world, present, state),
     ...thoughtsLines(player, chapter.kind === "main" ? chapter.thoughts : undefined, "scene"),
@@ -4961,12 +4993,15 @@ export const OVERVIEW_WORDING =
 
 /** The most a chapter summary may run to (#2066). Said in the prompt; the reply's own allowance stays 10240 tokens. */
 export const CHAPTER_SUMMARY_WORDS = 1000;
+const SUMMARY_CONTINUITY =
+  "Record who visited each important place. Attribute claims to their speaker and preserve stated reasons, negations, timing and later corrections. Never guess at a cause.";
+
 /**
  * What every chapter summary adds to the kit's detail prompt (#2066): one chapter, as played, in at most 1000 words, with
  * the lines and choices that matter. Every choice is named here because the timeline is the only record of them that
  * reaches a prompt. A love interest's own chapter keeps its privacy in its own words.
  */
-export const CHAPTER_SUMMARY_WORDING = `Summarize this one chapter, as it was played, in at most ${CHAPTER_SUMMARY_WORDS} words, in the past tense and in story order: what happened; the most important lines of dialogue, quoted with who said them; and every choice the protagonist made, including any big choice, a judgment they made and whom they sided with over whom. When the source's title says it is someone's own private chapter, begin the summary with "Private: only <their name> and the protagonist know this." When its title says someone else also appears in it, name them in that opening instead ("Private: only <their name>, <who also appears> and the protagonist know this.") and say in the summary which parts each of them was there for.`;
+export const CHAPTER_SUMMARY_WORDING = `Summarize this one chapter, as it was played, in at most ${CHAPTER_SUMMARY_WORDS} words, in the past tense and in story order: what happened; the most important lines of dialogue, quoted with who said them; and every choice the protagonist made, including any big choice, a judgment they made and whom they sided with over whom. ${SUMMARY_CONTINUITY} When the source's title says it is someone's own private chapter, begin the summary with "Private: only <their name> and the protagonist know this." When its title says someone else also appears in it, name them in that opening instead ("Private: only <their name>, <who also appears> and the protagonist know this.") and say in the summary which parts each of them was there for.`;
 
 /**
  * What gives way and what stays when the timeline is condensed or shortened (timelineFoldWording, and its shortening).
@@ -4974,7 +5009,7 @@ export const CHAPTER_SUMMARY_WORDING = `Summarize this one chapter, as it was pl
  * replaced asked to keep every big choice, every turn of every relationship and everything that changed, which fought
  * the 5000 words, so condensed heads kept coming back too long.
  */
-const TIMELINE_KEEP_WORDING = `Fitting the length comes first: to fit, leave details out entirely rather than shortening everything a little. Keep only what still matters most, in story order: the biggest choices the protagonist made and whom they sided with; where each relationship stands now; what changed for good and still matters (who knows a secret, a promise, something lost or won); the threads still open; and the names of the people who still matter. Drop everything else: scenes, dialogue, smaller events, and people who no longer matter. Compress the oldest parts the most; a chapter long past may shrink to a sentence or merge with the ones around it. A part that begins "Private: only … know this." stays private: keep that opening for it.`;
+const TIMELINE_KEEP_WORDING = `Fitting the length comes first: to fit, leave details out entirely rather than shortening everything a little. Keep only what still matters most, in story order: the biggest choices the protagonist made and whom they sided with; where each relationship stands now; what changed for good and still matters (who knows a secret, a promise, something lost or won); the threads still open; and the names of the people who still matter. ${SUMMARY_CONTINUITY} Drop everything else: scenes, dialogue, smaller events, and people who no longer matter. Compress the oldest parts the most; a chapter long past may shrink to a sentence or merge with the ones around it. A part that begins "Private: only … know this." stays private: keep that opening for it.`;
 
 /**
  * What condensing the timeline asks for (#2066): everything but the newest chapters (S/memory/timeline.ts
@@ -5295,6 +5330,7 @@ export function chatReplyMessages({
   // #2504: his notes can change from reply to reply, so they go after the cached part (notes, in `now`).
   const known = knowsAboutYou(unit, { known: liState.known });
   const notes = notesLine(unit, liState);
+  const past = friend ? "" : knownPast(player, unit, liState);
   const example = stickers?.his[0] ?? stickers?.yours[0];
   const stickerRule = example
     ? [
@@ -5401,6 +5437,7 @@ export function chatReplyMessages({
   // after the older memories its newest messages bring back (#2430), which change from reply to reply.
   const now = [
     ...(notes ? [notes, ""] : []),
+    ...(past ? [past, ""] : []),
     ...(recalls.trim()
       ? [`OLDER MEMORIES THE THREAD BRINGS BACK (part of what you know of the story)\n${recalls.trim()}`, ""]
       : []),
@@ -5846,7 +5883,7 @@ export interface NoteDay {
 
 export interface NoteInput {
   world: Pick<World, "content" | "images" | "language" | "setting" | "premise" | "writingStyle" | "bannedPhrases">;
-  player: Pick<Player, "name" | "pronouns">;
+  player: Pick<Player, "name" | "pronouns" | "about" | "bible">;
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   liState: LiState;
   savedPreferences?: readonly Preference[];
@@ -5907,6 +5944,7 @@ function noteUserTurn(
     otomeSceneCard(unit, { ...liState, bondPlayed }),
     betweenYou(unit, { ...liState, bondPlayed }),
     ...(known ? [known] : []),
+    knownPast(player, unit, liState),
     "",
     "TODAY",
     `${today.weekday} ${timeWords(today.hour)}.${today.special.length ? ` ${today.special.join(" ")}` : ""}`,
@@ -6862,6 +6900,7 @@ export function datePlanMessages({
     bibleBlock(unit, state, [unit.id], world),
     ...(known ? [known] : []),
     ...others.flatMap((other) => ["", bibleBlock(other, state, [other.id], world)]),
+    ...pastLines(player, state, [unit, ...others]),
     ...(group
       ? [
           "",
@@ -6890,7 +6929,7 @@ export function datePlanMessages({
       .filter(Boolean)
       .join("\n"),
     "",
-    memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
+    chapterMemory(memory),
     ...(planned.trim()
       ? [
           "",
@@ -7301,8 +7340,8 @@ const relabel = (contract: string, heading: string) => contract.replace(/^CONTEN
  */
 export function sharedState(liState: LiState): LiState {
   const shared = (ref: string) => sharedRef(ref.split("/")[0] ?? "");
-  // #2504: nor his notes from his own thread.
-  const { notes: _notes, ...own } = liState;
+  // Neither his own thread's notes nor what he learned of the protagonist's past belongs to the group.
+  const { notes: _notes, learned: _learned, ...own } = liState;
   return {
     ...own,
     grievances: liState.grievances.filter((grievance) => shared(grievance.opened)),
@@ -7615,12 +7654,13 @@ export function storyPlanMessages({ world, player, unit, state, item, memory }: 
     `${name.toUpperCase()} (stage ${stage}; whose Character Story this is)`,
     bibleBlock(unit, state, [li], world),
     ...(known ? [known] : []),
+    ...pastLines(player, state, [unit]),
     "",
     "LEDGERS",
     // As recall's cast [li]: no other love interest's own chapter reaches the plan.
     ledgerBlock(state, [unit], [li]) || "(none yet)",
     "",
-    memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
+    chapterMemory(memory),
     "",
     "THE MEMORY",
     `Title: ${item.title}`,
@@ -7809,9 +7849,10 @@ export function bondPlanMessages({ world, player, unit, state, rank, reveal, mem
     `${name.toUpperCase()} (stage ${liState.stage}, bond rank ${rank.level} of 20; whose bond story this is)`,
     bibleBlock(unit, state, [li], world),
     ...(known ? [known] : []),
+    ...pastLines(player, state, [unit]),
     ...(tastes ? [tastes] : []),
     "",
-    memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
+    chapterMemory(memory),
     "",
     `Plan bond rank ${rank.level}'s story with ${name} now (id ${li}).`,
     otomeContractReminder("planner"),
@@ -7917,7 +7958,7 @@ export function friendPlanMessages({
     "THE LOVE INTERESTS",
     units.map((unit) => `id ${unit.id}: ${unit.name}${unit.bible ? `, ${unit.bible.role}` : ""}`).join("\n"),
     "",
-    memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
+    chapterMemory(memory),
     ...(topic
       ? [
           "",

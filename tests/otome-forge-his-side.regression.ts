@@ -867,10 +867,11 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken (#2735): story prompts open with the writer's role and the content contract's school-role sentence allows a
   // university student.
   // Both scenes use the revised chapter opening and the narrator's own pacing instructions.
-  assert.equal(sha(mainMessages), "f02a64315e55b1f79cadf942ec16b1022264a330fdabb411f9e3362612435326", "a main chapter");
+  // #3069 adds the rules for return visits and earlier accounts to both scenes' story memory.
+  assert.equal(sha(mainMessages), "aa043699d1886a077df6ada65262622f7417b1fab589afa3c1d035ced87fe170", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "886710cf340668159f1e473444d1e24c57ecf3a1b65a2a1cde38749f93810f4a",
+    "f5a2c320eabedcee0265fd5fd9c713db9f93331fc5ebfdb114af0535a392e5d8",
     "a Character Story, even with a scene handed to it",
   );
 });

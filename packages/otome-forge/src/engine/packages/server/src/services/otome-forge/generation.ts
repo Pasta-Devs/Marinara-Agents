@@ -93,7 +93,11 @@ export interface GenerateJsonRequest<T extends object> {
    * recalls' and its chapter's small memories' text too): what the fit may leave out when the prompt does not fit (see
    * the header). Without it nothing in the prompt gives way.
    */
-  memory?: ForgeMemoryContext & { recalls?: ForgeMemoryContext; pool?: ForgeMemoryContext };
+  memory?: ForgeMemoryContext & {
+    recalls?: ForgeMemoryContext;
+    pool?: ForgeMemoryContext;
+    evidence?: ForgeMemoryContext;
+  };
   /**
    * How long a prompt with cache marks asks to stay cached (see the header): five minutes unless it asks for an hour.
    * The connection's Extended token caching (1 hour) wins over it when on.
@@ -451,7 +455,7 @@ export async function generateJson<T extends object>(
   const messages = request.memory
     ? forgeComposeMemoryPrompt(
         () => lored,
-        [request.memory.recalls, request.memory.pool, request.memory].filter(Boolean),
+        [request.memory.recalls, request.memory.pool, request.memory, request.memory.evidence].filter(Boolean),
       )
     : lored;
   /**

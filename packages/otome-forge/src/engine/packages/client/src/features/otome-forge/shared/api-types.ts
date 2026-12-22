@@ -1113,6 +1113,8 @@ export interface LiState {
   asked: string | null;
   /** What the protagonist has told him (he may know it; scene cards carry it). `ref` is `${key}/${i}`. */
   disclosures: Array<{ text: string; at: string; ref: string }>;
+  /** Private to this run and love interest. A fact is a fingerprint of a sentence in the protagonist's bible. */
+  learned?: Array<{ fact: string; via: "told" | "learned"; ref: string; at: string }>;
   /** Ids of his bible secrets the protagonist has learned. */
   revealed: string[];
   /** The main chapter number he last led, or null if he never has. */

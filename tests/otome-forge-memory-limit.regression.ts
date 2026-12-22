@@ -34,7 +34,7 @@ import {
 const kai = "li-kai-ab12",
   sol = "li-sol-cd34";
 const textOf = (memory: StoryContext) =>
-  [memory.text, memory.pool?.text, memory.recalls?.text].filter(Boolean).join("\n\n");
+  [memory.text, memory.pool?.text, memory.recalls?.text, memory.evidence?.text].filter(Boolean).join("\n\n");
 
 test("chapter 107 can use the original arc summaries and the right private notes after repeated condensation", async () => {
   const run = "r-memory107-abcdef";
@@ -152,9 +152,13 @@ test("all memory sizes bound one prompt across old snapshots, pending scenes, co
     },
     { renderMemory },
   );
+  const evidence = forgeMemoryContext(
+    { details: [{ kind: "evidence", title: "Shared visits", content: "秘".repeat(500) + "The pier again." }] },
+    { renderMemory },
+  );
   const stored = chapterContextOf({ ...main, memoryTokens: 30_000 });
   for (const memoryTokens of [10000, 15000, 20000, 25000, 30000]) {
-    const live = fitStoryMemory({ ...main, recalls, pool, memoryTokens });
+    const live = fitStoryMemory({ ...main, recalls, pool, evidence, memoryTokens });
     const frozen = frozenContext(stored, live);
     for (const story of [live, frozen]) {
       const text = textOf(story);
@@ -174,6 +178,7 @@ test("all memory sizes bound one prompt across old snapshots, pending scenes, co
         assert.ok(estimateTextTokens(sent) + 80 <= memoryTokens);
         assert.match(sent, /She closed the door\.$/u);
         assert.match(sent, /The green key/u);
+        assert.match(sent, /The pier again/u);
         assert.doesNotMatch(sent, /[\ud800-\udfff]/u);
       }
       for (const group of [false, true]) {

@@ -133,6 +133,7 @@ import {
   beatId,
   chapterId,
   memoryId,
+  playerId,
   runDocTarget,
   runIdOf,
   stateId,
@@ -172,6 +173,7 @@ import {
   timelineOutputTokens,
   type OtomeMemory,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
+import { pastFacts } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/knowledge.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import {
   overviewParagraphs,
@@ -200,6 +202,7 @@ import { recallText } from "../packages/otome-forge/src/engine/packages/server/s
 import {
   createFakeDocuments,
   createFakeRuntime,
+  fakePlayerBible,
   within,
   type FakeReply,
   type FakeRuntimeOptions,
@@ -756,6 +759,8 @@ test("the timeline grows with no call and is condensed only past the story's par
     assert.doesNotMatch(system, /period or cycle/iu, "no summary is told to leave out a period or cycle");
     assert.equal(system.includes(CHAPTER_SUMMARY_WORDING), detail, "a chapter summary: at most 1000 words, said");
     assert.match(CHAPTER_SUMMARY_WORDING, /at most 1000 words/u);
+    assert.match(system, /who visited each important place/u, "keep visits through summary and condensation");
+    assert.match(system, /speaker.*reasons, negations, timing and later corrections/u, "preserve attributed claims");
     assert.equal(system.includes(timelineFoldWording(4300)), !detail, "condensing: at most 4300 words, said");
     if (!detail) {
       // The length first, and that it must come back far shorter; what gives way, and what never does.
@@ -2452,8 +2457,14 @@ async function cook(t: HearthWorld, li: string, gameId: string, dish: CookDish, 
   );
 }
 
-/** Main chapter `n` of one scene, read to its end at `completed`; `changes` make it another chapter. */
-async function completeMain(t: HearthWorld, n: number, completed: string, changes: Partial<Chapter> = {}) {
+/** Main chapter `n`, read to its end at `completed`; `changes` make it another chapter. */
+async function completeMain(
+  t: HearthWorld,
+  n: number,
+  completed: string,
+  changes: Partial<Chapter> = {},
+  scenes: Partial<Beat>[] = [{}],
+) {
   const chapter: Chapter = {
     key: `main-${n}`,
     kind: "main",
@@ -2484,10 +2495,16 @@ async function completeMain(t: HearthWorld, n: number, completed: string, change
     written: { at: completed, connectionId: "conn-text", model: "fake" },
     rewrites: 0,
   };
-  await t.store.mutateDoc(runDocTarget("beat", beatId(t.runId, chapter.key, 0)), normalizeBeat, () => beat);
+  for (const [i, scene] of scenes.entries()) {
+    await t.store.mutateDoc(runDocTarget("beat", beatId(t.runId, chapter.key, i)), normalizeBeat, () => ({
+      ...beat,
+      ...scene,
+      i,
+    }));
+  }
   await changeState(t, (state) => ({
     ...state,
-    chapters: { ...state.chapters, [chapter.key]: { beatsRead: 1, completed, applied: [] } },
+    chapters: { ...state.chapters, [chapter.key]: { beatsRead: scenes.length, completed, applied: [] } },
   }));
 }
 
@@ -2505,6 +2522,127 @@ async function upkeep(t: HearthWorld, memory = createOtomeMemory({ runtime: t.ru
   assert.equal((await idle(t, memory)).phase, "ready");
   return memory;
 }
+
+test("a chapter summary can credit only the listener who heard or discovered a private fact in played canon", async () => {
+  const told = { li: KAI, fact: 1, via: "told", quote: "Ava: I nearly drowned." };
+  const indirect = "Mireille reads the rescue report and learns that Ava nearly drowned.";
+  const discovered = { li: MIR, fact: 1, via: "learned", quote: indirect };
+  const reports = [
+    [
+      told,
+      { ...told, li: MIR },
+      { ...told, li: SOL },
+      { ...told, li: MIR, quote: "Ava: I like bread." },
+      { ...told, li: MIR, quote: "Ava: I nearly drowned in a lake." },
+      { ...told, li: MIR, quote: "Ava (thought): I still remember the water." },
+      { ...told, li: MIR, quote: "Ava: I almost died in the river." },
+    ],
+    undefined,
+    [],
+    discovered, // The optional field must be an array.
+    [
+      { ...discovered, li: "Mireille" },
+      { ...discovered, fact: 0 },
+      { ...discovered, fact: 2 },
+      { ...discovered, via: "told" },
+      { ...discovered, via: "guess" },
+      { ...discovered, quote: "" },
+      { ...discovered, quote: "Ava nearly drowned." },
+    ],
+    [told, discovered],
+  ];
+  const t = await storyWorld({
+    runKey: "r-listeners-aaaaaa",
+    replies: reports.map((learned) => json({ summary: "Ava and Kai walked along the river.", learned })),
+  });
+  const player = await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (current) => ({
+    ...current,
+    name: "Ava",
+    bible: fakePlayerBible({ backstory: "Ava nearly drowned.", traumas: [], fears: ["Tarantulas"] }),
+  }));
+  assert.ok(player);
+  const fact = pastFacts(player)[0]!.id;
+  const nodes: ChapterNode[] = [KAI, MIR].map((li, i) => ({
+    i,
+    kind: "beat",
+    guide: "On the riverbank.",
+    cast: i ? [li] : [li, MIR, SOL],
+  }));
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
+  const date = (n: number) => `2026-11-0${n}T10:00:00.000Z`;
+  const first = [{ fact, via: "told", ref: "main-1", at: date(1) }];
+  try {
+    for (let n = 1; n <= reports.length; n++) {
+      await completeMain(t, n, date(n), { lead: KAI, nodes }, [
+        {
+          segments: [
+            { speaker: "Kai", text: "Why avoid the river?" },
+            { speaker: "Ava", text: "I nearly drowned." },
+          ],
+        },
+        n === 1
+          ? {
+              segments: [
+                { speaker: "Mireille", text: "Tell me about the river." },
+                { speaker: "Ava", text: "I still remember the water.", thought: true },
+                { speaker: "Ava", text: "I like bread." },
+                { speaker: "", text: "Mireille leaves.", exits: [MIR] },
+                { speaker: "Ava", text: "I nearly drowned in a lake." },
+              ],
+              choices: [
+                {
+                  id: "fork",
+                  kind: "small",
+                  at: 1,
+                  options: ["wait", "tell"].map((id) => ({
+                    id,
+                    text: id,
+                    selection: { kind: "action" as const, text: id },
+                    segments: id === "tell" ? [{ speaker: "Ava", text: "I almost died in the river." }] : [],
+                  })),
+                },
+              ],
+              choiceCanon: { fork: "wait" },
+            }
+          : {
+              segments: [
+                { speaker: "Mireille", text: "I found a file." },
+                { speaker: "", text: indirect },
+              ],
+            },
+      ]);
+      await upkeep(t, memory);
+      assert.equal(t.calls.length, n, "optional evidence must never trigger a retry");
+      const lis = (await t.state()).lis;
+      if (n === 1) {
+        const { messages } = t.calls[0]!;
+        assert.match(messages[0]!.content, /learned/u);
+        const { source, privateBackground } = JSON.parse(messages.at(-1)!.content);
+        assert.deepEqual(privateBackground, {
+          facts: ["Ava nearly drowned."],
+          listeners: [
+            { id: KAI, name: "Kai" },
+            { id: MIR, name: "Mireille" },
+          ],
+        });
+        assert.ok(source.content.includes(told.quote));
+        assert.match(source.content, /Ava \(thought\): I still remember the water/u);
+        assert.doesNotMatch(source.content, /almost died/u);
+      }
+      assert.deepEqual(lis[KAI]!.learned, first, "later summaries preserve the original disclosure");
+      assert.equal(lis[SOL]!.learned, undefined, "an absent character gains nothing");
+      if (n < reports.length) assert.equal(lis[MIR]!.learned, undefined, "no proof from her scene");
+    }
+    const reloaded = await readRun(createOtomeStore(t.fake.documents), t.runId);
+    assert.ok(reloaded);
+    assert.deepEqual(reloaded.state.lis[KAI]!.learned, first);
+    assert.deepEqual(reloaded.state.lis[MIR]!.learned, [
+      { fact, via: "learned", ref: `main-${reports.length}`, at: date(reports.length) },
+    ]);
+  } finally {
+    memory.dispose();
+  }
+});
 
 /** The Hearth's POST routes on a fake router, each answering with its body. */
 function hearthRoutes(t: HearthWorld, runKey: string) {

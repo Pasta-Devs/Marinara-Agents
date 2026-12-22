@@ -130,8 +130,8 @@ function fitPool(pool: ForgeMemoryContext, room: number): ForgeMemoryContext | u
 export function fitStoryMemory(context: StoryContext, reserved = 0): StoryContext {
   // Budget for the surrounding prompt too. Group chat has the longest fixed wrappers
   // (WHAT EVERYONE KNOWS OF THE STORY and OLDER MEMORIES together take 68 tokens).
-  const size = (context.memoryTokens ?? MEMORY_TOKENS_DEFAULT) - reserved - 80;
   const count = (part?: ForgeMemoryContext) => cost(part?.text ?? "");
+  const size = (context.memoryTokens ?? MEMORY_TOKENS_DEFAULT) - reserved - count(context.evidence) - 80;
   // Count each independently, including its heading, and allow for the two joins in the prompt.
   if (count(context) + count(context.pool) + count(context.recalls) + 2 <= size) return context;
   const pool = context.pool && fitPool(context.pool, Math.floor(size / 4));
@@ -145,7 +145,11 @@ export function fitStoryMemory(context: StoryContext, reserved = 0): StoryContex
 // restoring any frozen context, without shortening the chapter's saved copy.
 export function fitChapterMemory(context: StoryContext, scenes: readonly string[], memoryTokens: number) {
   const limit = Math.min(context.memoryTokens ?? memoryTokens, memoryTokens);
-  const other = cost(context.text) + cost(context.pool?.text ?? "") + cost(context.recalls?.text ?? "");
+  const other =
+    cost(context.text) +
+    cost(context.pool?.text ?? "") +
+    cost(context.recalls?.text ?? "") +
+    cost(context.evidence?.text ?? "");
   // Keep up to a third for the timeline and live notes even in a very long chapter.
   // Allow for the chapter heading, scene separators and the memory wrappers.
   let room = limit - Math.min(other, Math.floor(limit / 3)) - 100;

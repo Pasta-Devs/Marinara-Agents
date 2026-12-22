@@ -198,6 +198,8 @@ export interface SavedStory {
   covered: ReadonlySet<string>;
   /** Each source's saved summary by its key: its first record, as the kit's keepFirstCanon keeps it. */
   summaries: ReadonlyMap<string, string>;
+  /** Avoid replaying an original account after the player corrected its summary. */
+  edited?: ReadonlySet<string>;
   /**
    * An overview of an earlier form waits for its rebuild, or the rebuild has not finished: a chapter's saved
    * story context is not replaced from what the story holds meanwhile (S/story/beats.ts).
@@ -236,13 +238,21 @@ export function savedStory(data: unknown): SavedStory {
   const covered = new Set<string>();
   for (const stamp of stamps) if (Array.isArray(stamp) && typeof stamp[0] === "string") covered.add(stamp[0]);
   const summaries = new Map<string, string>();
+  const edited = new Set<string>();
   for (const record of Array.isArray(saved?.records) ? (saved.records as unknown[]) : []) {
-    const { key, content: summary } = (record ?? {}) as { key?: unknown; content?: unknown };
+    const { key, content: summary, playerEdited } = (record ?? {}) as SavedRecord;
     if (typeof key === "string" && !summaries.has(key) && typeof summary === "string" && summary.trim()) {
       summaries.set(key, summary.trim());
+      if (playerEdited === true) edited.add(key);
     }
   }
-  return { timeline: typeof content === "string" ? content : "", covered, summaries, rebuilding };
+  return {
+    timeline: typeof content === "string" ? content : "",
+    covered,
+    summaries,
+    rebuilding,
+    ...(edited.size ? { edited } : {}),
+  };
 }
 
 /** A source key (JSON [kind, id]) as its kind and id, or null for anything else. */
@@ -323,7 +333,7 @@ export function editedSummary(data: unknown, key: string, text: string): Record<
   const edited = records.map((record) => {
     if (record.key !== key) return record;
     const { embedding: _vector, embeddingSpaceId: _space, ...rest } = record;
-    return { ...rest, content: text.trim() };
+    return { ...rest, content: text.trim(), playerEdited: true };
   });
   const at = timeline?.entries.findIndex((entry) => entry.key === key) ?? -1;
   if (!timeline || at < 0) return { ...saved, records: edited };

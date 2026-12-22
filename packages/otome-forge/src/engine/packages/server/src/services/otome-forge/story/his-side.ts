@@ -121,6 +121,7 @@ export function stateAtMoment(state: RunState, li: LiId, note: HisSideNote): Run
   const { stage, trust, tension, rupture } = note;
   const known = current.known.filter(then);
   const disclosures = current.disclosures.filter(then);
+  const learned = current.learned?.filter(then);
   // #2504: and only the notes he had written by then.
   const notes = current.notes?.filter(then);
   // A bond story played after the moment goes too, so his card counts only the ranks he had reached then
@@ -135,7 +136,18 @@ export function stateAtMoment(state: RunState, li: LiId, note: HisSideNote): Run
     chapters,
     lis: {
       ...state.lis,
-      [li]: { ...current, stage, trust, tension, rupture, grievances, disclosures, known, ...(notes ? { notes } : {}) },
+      [li]: {
+        ...current,
+        stage,
+        trust,
+        tension,
+        rupture,
+        grievances,
+        disclosures,
+        known,
+        ...(learned ? { learned } : {}),
+        ...(notes ? { notes } : {}),
+      },
     },
   };
 }

@@ -179,7 +179,12 @@
 import { forgeCanonicalSegments } from "@forge-kit/player-choices-server.mjs";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeMemoryContext, type ForgeMemoryContext } from "@forge-kit/story-memory-fit.mjs";
-import type { ForgeMemorySource, ForgeRecallOptions, ForgeRecallResult } from "@forge-kit/story-memory.mjs";
+import {
+  forgeRecallQuery,
+  type ForgeMemorySource,
+  type ForgeRecallOptions,
+  type ForgeRecallResult,
+} from "@forge-kit/story-memory.mjs";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type {
   Beat,
@@ -193,6 +198,7 @@ import type {
 import { CLIMAX_MOVES, climaxOf, isSoloMain } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { birthdayOfKey, playerBirthdayYear } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { clearAirOfKey, dateCast } from "../../../../../client/src/features/otome-forge/shared/dates.js";
+import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { homeSceneOf } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { figurineLiOf } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { EPILOGUE_KEY } from "../../../../../client/src/features/otome-forge/shared/friends.js";
@@ -329,24 +335,28 @@ export const readBeat = (store: Pick<OtomeStore, "readDoc">, runId: string, key:
   store.readDoc(beatId(runId, key, i), normalizeBeat);
 
 /**
- * The chapter's canon before node `before`, one rendered scene per node; null when an earlier beat is missing or waits
+ * The chapter's canon before node `before`, one scene per node; null when an earlier beat is missing or waits
  * for a big choice (nothing may be written on top of an unsettled past).
  */
-export async function chapterScenes(
+async function playedScenes(
   store: Pick<OtomeStore, "readDoc">,
   runId: string,
   key: string,
   before: number,
   protagonist: string,
-): Promise<string[] | null> {
-  const scenes: string[] = [];
+): Promise<Segment[][] | null> {
+  const scenes: Segment[][] = [];
   for (let i = 0; i < before; i += 1) {
     const beat = await readBeat(store, runId, key, i);
     const segments = beat && canonicalSegments(beat, protagonist);
     if (!segments) return null;
-    scenes.push(renderSegments(segments));
+    scenes.push(segments);
   }
   return scenes;
+}
+
+export async function chapterScenes(...args: Parameters<typeof playedScenes>): Promise<string[] | null> {
+  return (await playedScenes(...args))?.map(renderSegments) ?? null;
 }
 
 /** chapterScenes as one text. */
@@ -450,11 +460,7 @@ const storyline = (chapter: Chapter) => kindOf(chapter) === "chapter" && !chapte
  * Every completed chapter of the run in story order: a main chapter at its number, any other kind just after the main
  * chapters completed before it.
  */
-export async function completedChapters(
-  store: Pick<OtomeStore, "readDoc">,
-  runId: string,
-  state: RunState,
-): Promise<Completed[]> {
+async function readCompleted(store: Pick<OtomeStore, "readDoc">, runId: string, state: RunState) {
   const done = Object.entries(state.chapters)
     .filter(([, progress]) => progress.completed)
     .map(([key, progress]) => ({ key, completed: progress.completed! }));
@@ -496,7 +502,12 @@ export async function completedChapters(
       ...(guests.length ? { guests } : {}),
     });
   }
-  return chapters.sort((a, b) => a.order - b.order || a.chapter.key.localeCompare(b.chapter.key));
+  chapters.sort((a, b) => a.order - b.order || a.chapter.key.localeCompare(b.chapter.key));
+  return { chapters, cast };
+}
+
+export async function completedChapters(...args: Parameters<typeof readCompleted>): Promise<Completed[]> {
+  return (await readCompleted(...args)).chapters;
 }
 
 /**
@@ -690,29 +701,97 @@ export function chapterTags(chapters: readonly Completed[]): Map<string, StoryTa
   );
 }
 
-/**
- * A chapter as a memory source, with its tag (chapterTags) for the recall pool (S/memory/memory.ts), which tells a date
- * or Character Story under it. The kit keeps only the fields it knows, so the tag reaches no record, fingerprint or
- * summary prompt.
- */
-export type StorySource = ForgeMemorySource & { tag?: StoryTag };
+// These lines and tags stay in the local source cache. The kit stores and embeds no extra copy of them.
+type Spoken = { li: string; name: string; text: string; place: string; question?: string };
+type WitnessLine = { text: string; speaker: string; fromPlayer: boolean; listeners: string[] };
+export type StorySource = ForgeMemorySource & { tag?: StoryTag; spoken?: Spoken[]; witnesses?: WitnessLine[] };
 
 /**
  * The chapters as memory sources (their whole canon), in the order given; one not settled yet is left out. A love
  * interest's own chapter carries its audience (see the header).
  */
-async function sourcesOf(
+export async function readStorySources(
   store: Pick<OtomeStore, "readDoc">,
   runId: string,
-  chapters: readonly Completed[],
+  state: RunState,
   protagonist: string,
 ): Promise<StorySource[]> {
+  const { chapters, cast } = await readCompleted(store, runId, state);
+  const speakers = new Map<string, [string, string] | null>();
+  const speakerOf = (speaker: string) => {
+    if (!speaker) return;
+    if (!speakers.has(speaker)) {
+      const owners = [...cast].filter(([, name]) => sameName(speaker, name));
+      speakers.set(speaker, owners.length === 1 && !sameName(speaker, protagonist) ? owners[0]! : null);
+    }
+    return speakers.get(speaker);
+  };
   const tags = chapterTags(chapters);
   const sources: StorySource[] = [];
   for (const completed of chapters) {
     const { chapter, order, audience } = completed;
-    const content = await chapterCanon(store, runId, chapter, protagonist);
-    if (!content?.trim()) continue;
+    const scenes = await playedScenes(store, runId, chapter.key, chapter.nodes.length, protagonist);
+    if (!scenes) continue;
+    const content = scenes.map(renderSegments).join("\n\n");
+    if (!content.trim()) continue;
+    // Like Who said what, only credit an unambiguous spoken line. A planned location or a
+    // background on an unplayed branch cannot establish that these two met there.
+    const spoken: Spoken[] = [];
+    const witnesses: WitnessLine[] = [];
+    for (const [i, segments] of scenes.entries()) {
+      const node = chapter.nodes[i]!;
+      if (chapter.hisSide) continue;
+      const present = node.cast.filter((id) => cast.has(id) && (!audience || audience.includes(id)));
+      const listening = new Set<string>();
+      const gone = new Set<string>();
+      let place = "";
+      for (const [at, segment] of segments.entries()) {
+        place = segment.place?.trim() || place;
+        const speaker = segment.speaker.trim();
+        const owner = speakerOf(speaker);
+        if (owner && !segment.thought) {
+          listening.add(owner[0]);
+          gone.delete(owner[0]);
+        }
+        for (const id of segment.exits ?? []) {
+          listening.delete(id);
+          gone.add(id);
+        }
+        if (segment.thought || segment.text === EASE_OFF_MARKER || segment.text.startsWith("[Canonical ")) continue;
+        // A planned appearance alone proves nothing. Look for a participant, their immediate
+        // reply, or a narrated discovery that names them. A call counts here but not as a visit.
+        const next = segments[at + 1];
+        const answer = next && !next.thought ? speakerOf(next.speaker.trim()) : undefined;
+        const listeners = present.filter(
+          (li) =>
+            li !== owner?.[0] &&
+            !gone.has(li) &&
+            (listening.has(li) || answer?.[0] === li || (!speaker && segment.text.includes(cast.get(li)!))),
+        );
+        if (listeners.length)
+          witnesses.push({
+            text: segment.text,
+            speaker: segment.speaker,
+            fromPlayer: !!protagonist && speaker === protagonist,
+            listeners,
+          });
+        if (node.moment === "call" || !owner || !present.includes(owner[0])) continue;
+        // The thing being discussed may be named only in the question immediately before the answer.
+        const prior = segments[at - 1];
+        const question =
+          node.cast.length === 1 &&
+          prior &&
+          !prior.thought &&
+          protagonist &&
+          prior.speaker.trim() === protagonist &&
+          !prior.exits?.includes(owner[0]) &&
+          (!prior.place || prior.place === place) &&
+          /[?？؟]/u.test(prior.text)
+            ? prior.text
+            : undefined;
+        spoken.push({ li: owner[0], name: owner[1], text: segment.text, place, question });
+      }
+    }
     const guests = completed.guests;
     const tag = tags.get(chapter.key);
     sources.push({
@@ -723,19 +802,11 @@ async function sourcesOf(
       order,
       ...(audience ? { audience } : {}),
       ...(tag ? { tag } : {}),
+      ...(spoken.length ? { spoken } : {}),
+      ...(witnesses.length ? { witnesses } : {}),
     });
   }
   return sources;
-}
-
-/** Every completed chapter of the run as a memory source, in story order. */
-export async function readStorySources(
-  store: Pick<OtomeStore, "readDoc">,
-  runId: string,
-  state: RunState,
-  protagonist: string,
-): Promise<StorySource[]> {
-  return sourcesOf(store, runId, await completedChapters(store, runId, state), protagonist);
 }
 
 // The story before a prompt
@@ -760,6 +831,8 @@ export function mayKnow({ reader, cast }: Knowing, audience: readonly string[] |
 export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
   /** Private notes follow this scene. The shared chapter context still uses the full cast. */
   sceneCast?: readonly string[];
+  /** A cue for this scene alone, independent of the places its chapter plan recalled. */
+  scenePlace?: string;
   debugMode?: boolean;
   /** Closed conversations the phone prompt can actually show at the current memory size. */
   listedAt?: (memoryTokens: number) => string[];
@@ -834,6 +907,8 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
  * earlier chapters it recalls in detail, by key (see the header).
  */
 export type StoryContext = ForgeMemoryContext & {
+  /** Private to this scene. Kept out of both the saved context and the shared prompt prefix. */
+  evidence?: ForgeMemoryContext;
   recalls?: ForgeMemoryContext;
   recalled?: string[];
   recallPieces?: Chapter["recallPieces"];
@@ -1125,6 +1200,7 @@ export async function recallText(
 ): Promise<StoryContext> {
   const {
     sceneCast,
+    scenePlace,
     debugMode,
     listedAt,
     continues,
@@ -1305,6 +1381,8 @@ export async function recallText(
   }
 
   // The recall pool. Memory that fell behind catches up in the background; a failed summary waits for Retry.
+  const viewers = new Set([...(sceneCast ?? recall.cast ?? []), ...(recall.reader ? [recall.reader] : [])]);
+  const viewer = viewers.size === 1 ? [...viewers][0] : undefined;
   const memory = deps.memory;
   // #2615 (`apart`, see the header): its older small memories and its earlier chapters are chosen by meaning under one
   // wait for the query's vectors, so a reply never waits twice.
@@ -1313,6 +1391,18 @@ export async function recallText(
     ? await memory
         .recall({
           ...recall,
+          ...(!unread && viewer && story.state?.lis[viewer] && (sceneCast || chooseBy)
+            ? {
+                evidence: {
+                  viewer,
+                  places: sceneCast ? [scenePlace] : (places ?? []),
+                  query: sceneCast
+                    ? recall.query
+                    : { cues: chooseBy, speakers: [protagonist, ...forgeRecallQuery(recall.query).speakers] },
+                  edited: saved?.edited,
+                },
+              }
+            : {}),
           ...(listedAt ? { listed: listedAt(memoryTokens) } : {}),
           ...(deadline ? { deadline } : {}),
           runId,
@@ -1697,11 +1787,17 @@ export async function recallText(
   }
   // Only an individual may read their notebook. A chapter plan can have a single lead but its
   // shared context survives into scenes with a different cast. Keep the notes on the live side.
-  const viewers = new Set([...(sceneCast ?? recall.cast ?? []), ...(recall.reader ? [recall.reader] : [])]);
-  const viewer = viewers.size === 1 ? [...viewers][0] : undefined;
   const extra = story.state
     ? await continuity(deps.store, runId, story.state, chapters, saved, viewer, memoryTokens)
     : [];
+  if (result?.evidence) {
+    if (sceneCast) {
+      context.evidence = forgeMemoryContext(
+        { details: [result.evidence], maxContext: context.maxContext },
+        { renderMemory },
+      );
+    } else extra.push(result.evidence);
+  }
   return fitStoryMemory(withContinuity(context, extra, !!cached || !!recall.apart));
 }
 
