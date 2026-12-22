@@ -3310,6 +3310,31 @@ async function main(routeScenario: RouteScenario) {
         assert.equal(group?.placeLabel ?? group?.label, name, "the Vault names a group after its chat");
         assert.equal(chatTargets.get(branchId!)?.branchPlace?.chat, name, "a branch gives its chat the group's name");
       }
+      // Without all chats, the twin's branch is listed but the twin is not, while a memory lists the other "Dragon Story".
+      storagePrototype.listNotes = async function (...args: any[]) {
+        const notes = await originalListNotes.apply(this, args);
+        return [...notes, { ...notes[0], id: "note_dragon_place", scope: { chatIds: ["chat-dragon"] } }];
+      };
+      let fewScopeTargets: any;
+      try {
+        fewScopeTargets = await app.inject({
+          method: "GET",
+          url: "/api/long-term-memory/scope-targets?chatId=chat-dragon-twin-branch",
+          headers,
+        });
+      } finally {
+        storagePrototype.listNotes = originalListNotes;
+      }
+      assert.equal(fewScopeTargets.statusCode, 200, fewScopeTargets.body);
+      const fewChats = new Map<string, any>(fewScopeTargets.json().chats.map((chat: any) => [chat.id, chat]));
+      const twinGroup = fewScopeTargets.json().groups.find((group: any) => group.id === "a-dragon-family");
+      assert.equal(fewChats.has("chat-dragon-twin"), false, "the twin itself is not listed");
+      assert.equal(fewChats.get("chat-dragon")?.label, "Dragon Story");
+      assert.deepEqual(
+        [fewChats.get("chat-dragon-twin-branch")?.branchPlace?.chat, twinGroup?.placeLabel ?? twinGroup?.label],
+        ["Dragon Story (1)", "Dragon Story (1)"],
+        "a chat that is not listed has one name on its branches and its group, and shares it with no listed chat",
+      );
       assert.equal(
         allScopeTargets.json().groups.some((group: any) => group.id === "professor-mari-only"),
         false,
