@@ -53,7 +53,7 @@ import type { RunView } from "../../shared/api-types";
 import { normalizeOtomeAudio } from "../../shared/audio";
 import { useDates, type DateOpen } from "../dates/DateNight";
 import { Dates } from "./Dates";
-import { Hangouts, type HangoutInvite } from "./Hangouts";
+import { Hangouts, useHangouts, type HangoutInvite } from "./Hangouts";
 import { albumKeepsakes } from "../../lib/album-keepsakes";
 import { PLAYER_STICKER_OWNER } from "../../shared/stickers";
 import type { KittenView } from "../../shared/kitty";
@@ -149,6 +149,13 @@ interface AlbumProps {
   /** #2458: a friend's invitation to hang out, accepted in Messages: Hangouts opens its plan with them chosen. */
   hangoutInvite?: HangoutInvite | null;
   onHangoutInviteDone?: () => void;
+}
+
+/** Follow a plan started here or already pending when the player opens a story. */
+export function AlbumPlanWatcher({ view }: { view: RunView }) {
+  useDates(view.runKey, view);
+  useHangouts(view.runKey, view);
+  return null;
 }
 
 export function Album({

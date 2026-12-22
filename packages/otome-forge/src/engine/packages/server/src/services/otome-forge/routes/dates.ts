@@ -47,16 +47,10 @@
 // with several (#2303), that is so while any of them holds one.
 import { z } from "zod";
 import { GIFT_IDS } from "../../../../../client/src/features/otome-forge/shared/shop.js";
-import {
-  DATE_PLACE_IDS,
-  STORY_PLACE,
-  type DatePlanning,
-} from "../../../../../client/src/features/otome-forge/shared/dates.js";
+import { DATE_PLACE_IDS, STORY_PLACE } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { HANGOUT_TOPIC_MAX } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import {
-  conflict,
   debugModeOf,
-  errorReply,
   parseBody,
   runParam,
   type OtomeRequest,
@@ -86,6 +80,7 @@ import { PHOTO_ID, isPhotoId } from "../../../../../client/src/features/otome-fo
 import { CG_PEOPLE_MAX } from "../prompts.js";
 import { toChapterView } from "../schemas/story.js";
 import { cancellableSave } from "../story/beats.js";
+import { registerBackgroundPlans } from "./background-plans.js";
 
 const LOOK_ID = z.string().min(1).max(80);
 // #2303: a date won from Wish, with one love interest or several.
@@ -113,7 +108,6 @@ const PlannedBody = z.object({
   plan: z.string().trim().max(HANGOUT_TOPIC_MAX).optional(),
   background: z.boolean().optional(),
 });
-const CancelDatePlan = z.object({ id: z.string().min(1).max(64) });
 const NoFields = z.object({});
 const KeyBody = z.object({ key: z.string().min(1).max(40) });
 // #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
@@ -153,8 +147,8 @@ const keyParam = (request: OtomeRequest) =>
 export const registerDateRoutes: RegisterRoutes = (router, deps) => {
   const { handle } = deps;
   // Like chapter planning, status is local to this server. A completed plan lives in the saved dates instead.
-  const plans = (deps.datePlans ??= new Map<string, DatePlanning>());
-  let serial = 0;
+  const plans = (deps.datePlans ??= new Map());
+  const begin = registerBackgroundPlans(router, deps, "/runs/:run/dates/planned/cancel", plans, datePlanLane);
 
   router.get(
     "/runs/:run/dates",
@@ -214,40 +208,14 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       await checkPlannedDate(deps, runId, input);
       await herLookFor(deps, runId, input.herLook);
       if (input.background) {
-        if (plans.get(runId)?.state === "planning") throw conflict("A date is already being planned.");
-        const plan: DatePlanning = { id: `${Date.now()}-${++serial}`, cast: input.cast, state: "planning" };
-        plans.set(runId, plan);
-        let stop: AbortSignal | undefined;
-        void cancellableSave(deps, datePlanLane(runId), (signal) => {
-          stop = signal;
-          return startPlannedDate(deps, runId, input, { debugMode, signal, background: true });
-        })
-          .catch((error: unknown) => {
-            if (plans.get(runId) === plan && !stop?.aborted) {
-              // The provider may echo the player's private prompt in its message. Keep only the localized code.
-              plans.set(runId, { ...plan, state: "failed", code: errorReply(error).body.code });
-            }
-          })
-          .finally(() => {
-            if (plans.get(runId) === plan) plans.delete(runId);
-          });
-        return { plan };
+        return begin(runId, input.cast, (signal) =>
+          startPlannedDate(deps, runId, input, { debugMode, signal, background: true }),
+        );
       }
       const { chapter, date, resumed } = await cancellableSave(deps, runId, (signal) =>
         startPlannedDate(deps, runId, input, { debugMode, signal }),
       );
       return { chapter: toChapterView(chapter), date, resumed };
-    }),
-  );
-
-  router.post(
-    "/runs/:run/dates/planned/cancel",
-    handle(async (request) => {
-      const { id } = parseBody(CancelDatePlan, request.body);
-      const { runId } = runParam(request);
-      const current = plans.get(runId);
-      if (current?.state === "planning" && current.id === id) deps.cancellation?.cancel(datePlanLane(runId));
-      return { ok: true };
     }),
   );
 

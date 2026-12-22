@@ -42,6 +42,9 @@ import type {
 import { cutoutsSettled } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import { paintClaimed } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
+import { registerClawRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/claw.ts";
+import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
+import { answerInvite } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/upset.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import {
   chatTarget,
@@ -76,7 +79,10 @@ import { endedGuard } from "../packages/otome-forge/src/engine/packages/server/s
 import { listArcs } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/arc.ts";
 import { endingView } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/ending.ts";
 import { askWingman } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/friend-rewards.ts";
-import { waitingRank } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/friend-stories.ts";
+import {
+  hangoutPlanLane,
+  waitingRank,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/friend-stories.ts";
 import { friendCards } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/friends.ts";
 import { introduceLoveInterest } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/introduce.ts";
 import {
@@ -89,9 +95,11 @@ import {
   json,
   planReply,
   seedFriend,
+  storyRoutes,
   storyWorld,
 } from "./fixtures/otome-forge-story.ts";
-import { artWorld, routesOf } from "./fixtures/otome-forge-art.ts";
+import { artWorld, routesOf, until } from "./fixtures/otome-forge-art.ts";
+import { type FakeReply, within } from "./fixtures/otome-forge-fakes.ts";
 
 test("a friend's levels follow the love interests' first four steps, five stars at 1,100", () => {
   assert.deepEqual(
@@ -749,6 +757,26 @@ const hangoutPlan = () => ({
   memento: "Kaveh and Ines on the quay, lanterns behind them.",
 });
 
+type HangoutWorld = Awaited<ReturnType<typeof storyWorld>>;
+
+async function seedInvite(t: HangoutWorld, invite: string) {
+  await seedFriend(t);
+  await t.store.mutateDoc(chatTarget(t.runId, KAVEH), normalizeThread, (thread) => ({
+    ...thread,
+    li: KAVEH,
+    messages: [
+      {
+        id: invite,
+        who: "li",
+        text: "Walk with me?",
+        at: "2026-11-27T10:00:00.000Z",
+        invite: { status: "pending", kind: "hangout" },
+      },
+    ],
+  }));
+  return { friends: [KAVEH], place: "partner-choice", herLook: "base", invite: { message: invite } };
+}
+
 test("#2502: Plan a hangout takes a topic of 300 characters at most, and Cancel keeps no plan and no answer", async () => {
   let cancel = () => {};
   const t = await storyWorld({
@@ -764,22 +792,7 @@ test("#2502: Plan a hangout takes a topic of 300 characters at most, and Cancel 
     ],
   });
   cancel = () => void t.call("POST", "/runs/:run/cancel");
-  await seedFriend(t);
-  const invite = "m-hangout-0001abcd";
-  await t.store.mutateDoc(chatTarget(t.runId, KAVEH), normalizeThread, (thread) => ({
-    ...thread,
-    li: KAVEH,
-    messages: [
-      {
-        id: invite,
-        who: "li",
-        text: "Walk with me?",
-        at: "2026-11-27T10:00:00.000Z",
-        invite: { status: "pending", kind: "hangout" },
-      },
-    ],
-  }));
-  const body = { friends: [KAVEH], place: "partner-choice", herLook: "base", invite: { message: invite } };
+  const body = await seedInvite(t, "m-hangout-0001abcd");
   const long = await t.call("POST", "/runs/:run/hangouts", { ...body, topic: "x".repeat(301) });
   assert.equal(long.status, 400, JSON.stringify(long.body));
   assert.equal(t.calls.length, 0, "refused before anything is planned");
@@ -809,22 +822,7 @@ test("#2939: a hangout cancelled before its save keeps nothing and its invitatio
     cancellation: true,
     replies: [json(hangoutPlan()), json(hangoutPlan())],
   });
-  await seedFriend(t);
-  const invite = "m-hangout-0002abcd";
-  await t.store.mutateDoc(chatTarget(t.runId, KAVEH), normalizeThread, (thread) => ({
-    ...thread,
-    li: KAVEH,
-    messages: [
-      {
-        id: invite,
-        who: "li",
-        text: "Walk with me?",
-        at: "2026-11-27T10:00:00.000Z",
-        invite: { status: "pending", kind: "hangout" },
-      },
-    ],
-  }));
-  const body = { friends: [KAVEH], place: "partner-choice", herLook: "base", invite: { message: invite } };
+  const body = await seedInvite(t, "m-hangout-0002abcd");
   const saved = chapterId(t.runId, hangoutKey(1));
   const cancel = () => t.deps.cancellation!.cancel(t.runId);
   const { getById, create } = t.fake.documents;
@@ -859,5 +857,225 @@ test("#2939: a hangout cancelled before its save keeps nothing and its invitatio
     });
   } finally {
     Object.assign(t.fake.documents, { getById, create });
+  }
+});
+
+// #3072: the client can leave the Album as soon as the server accepts the request.
+async function backgroundHangout(runKey: string, replies: FakeReply[] = [json(hangoutPlan())]) {
+  const t = await storyWorld({ runKey, replies, cancellation: true });
+  const body = await seedInvite(t, "m-hangout-0003abcd");
+  const runs = runRoutes(t.deps, runKey);
+  const begin = (fields: object = {}) =>
+    t.call("POST", "/runs/:run/hangouts", { ...body, background: true, ...fields });
+  const list = async () => (await t.call("GET", "/runs/:run/hangouts")).body;
+  const cancel = (id: string) => t.call("POST", "/runs/:run/hangouts/cancel", { id });
+  const invite = async () => (await readThread(t.store, t.runId, KAVEH))!.messages[0]!.invite;
+  return { ...t, runs, begin, list, cancel, invite, message: body.invite.message };
+}
+
+function pause() {
+  let release = () => {};
+  const wait = new Promise<void>((done) => (release = done));
+  return { release, wait };
+}
+
+test("#3072: a hangout survives leaving the Album while a game finishes on the foreground queue", async () => {
+  const key = "r-hangout-cc0001";
+  const t = await backgroundHangout(key);
+  const gate = pause();
+  const models = t.runtime.languageModels;
+  const resolve = models.resolveForRequest.bind(models);
+  let planning = false;
+  models.resolveForRequest = async (request) => {
+    planning = true;
+    await gate.wait;
+    return resolve(request);
+  };
+  try {
+    const response = await within(t.begin({ invite: undefined }), "acceptance before the model", 1000);
+    const plan = response.body.plan;
+    assert.deepEqual([response.status, plan.state, plan.cast], [200, "planning", [KAVEH]]);
+    await until(() => planning, "the hangout planner");
+    assert.equal((await t.runs("GET", "/runs/:run")).body.view.hangoutPlanning, true);
+    assert.deepEqual((await storyRoutes(t.deps, key)("GET", "/runs/:run/hangouts")).body.plan, plan);
+    assert.equal((await t.begin()).status, 409);
+    assert.equal((await t.begin({ background: false })).status, 409);
+    await t.call("POST", "/runs/:run/cancel");
+    const play = routesOf(registerClawRoutes, t.deps, key);
+    const round = { li: KAI, first: "me", caught: [], cheered: false, round: "c-test-aaaaaa" };
+    const game = await within(
+      runForeground(t.runId, () => play("POST", "/runs/:run/claw/finish", round)),
+      "claw round",
+      1000,
+    );
+    assert.equal(game.status, 200, JSON.stringify(game.body));
+    assert.equal(game.body.replay, false);
+    assert.deepEqual((await t.list()).plan, plan);
+  } finally {
+    gate.release();
+  }
+  await until(async () => !(await t.list()).plan, "completed hangout");
+  assert.equal((await t.runs("GET", "/runs/:run")).body.view.hangoutPlanning, undefined);
+  const list = await t.list();
+  assert.equal(list.hangouts.length, 1);
+  assert.equal(list.hangouts[0].key, hangoutKey(1));
+  assert.equal((await t.state()).claw.rounds.length, 1);
+  assert.equal((await t.invite())?.status, "pending");
+});
+
+test("#3072: a failed invitation keeps its topic private, and retry accepts it just once", async () => {
+  const topic = "A private topic echoed by the provider";
+  const t = await backgroundHangout("r-hangout-cc0002", [new Error(topic), json(hangoutPlan())]);
+  assert.equal((await t.begin({ place: "bad-place" })).status, 400);
+  assert.equal((await t.list()).plan, undefined);
+  const first = (await t.begin({ topic })).body.plan;
+  await until(async () => (await t.list()).plan?.state === "failed", "provider failure");
+  const failed = (await t.list()).plan;
+  assert.deepEqual(failed, { id: first.id, cast: [KAVEH], state: "failed", code: "provider" });
+  assert.equal((await t.invite())?.status, "pending");
+  const retry = (await t.begin({ topic })).body.plan;
+  assert.notEqual(retry.id, first.id);
+  await t.cancel(first.id);
+  await until(async () => !(await t.list()).plan, "retried invitation");
+  assert.equal((await t.invite())?.scene, hangoutKey(1));
+  assert.equal((await t.begin()).body.chapter.key, hangoutKey(1));
+  assert.equal(t.calls.length, 2);
+});
+
+test("#3072: cancel while waiting to save frees the slot, but cancel during a write keeps its invitation", async () => {
+  const t = await backgroundHangout("r-hangout-cc0003", [json(hangoutPlan()), json(hangoutPlan())]);
+  const gate = pause();
+  const busy = runForeground(t.runId, () => gate.wait);
+  const create = t.fake.documents.create;
+  try {
+    const first = (await t.begin()).body.plan;
+    await until(() => t.calls.length === 1, "first plan");
+    await t.cancel(first.id);
+    await until(async () => !(await t.list()).plan, "cancel before the save");
+    assert.equal((await t.invite())?.status, "pending");
+    const next = (await t.begin()).body.plan;
+    await until(() => t.calls.length === 2, "second plan");
+    t.fake.documents.create = async (input) => {
+      if (input.id === chapterId(t.runId, hangoutKey(1))) await t.cancel(next.id);
+      return create(input);
+    };
+    gate.release();
+    await until(async () => !(await t.list()).plan, "cancel as the write lands");
+    assert.equal((await t.list()).hangouts.length, 1);
+    assert.deepEqual(await t.invite(), { status: "accepted", kind: "hangout", scene: hangoutKey(1) });
+  } finally {
+    gate.release();
+    await busy;
+    t.fake.documents.create = create;
+  }
+});
+
+test("#3072: a failed invitation write drops only a hangout the thread did not accept", async () => {
+  const t = await backgroundHangout("r-hangout-cc0006", [json(hangoutPlan()), json(hangoutPlan())]);
+  const update = t.fake.documents.update;
+  const chat = chatTarget(t.runId, KAVEH).id;
+  let attempts = 0;
+  t.fake.documents.update = async (input) => {
+    if (input.id !== chat) return update(input);
+    if (++attempts === 1) throw new Error("Could not save the invitation");
+    await update(input);
+    throw new Error("Lost the reply after saving");
+  };
+  try {
+    await t.begin();
+    await until(async () => (await t.list()).plan?.state === "failed", "invitation write rejected");
+    assert.equal((await t.invite())?.status, "pending");
+    assert.deepEqual((await t.list()).hangouts, []);
+    await t.begin();
+    await until(async () => !(await t.list()).plan, "acceptance confirmed by rereading the thread");
+    assert.equal(attempts, 2);
+    assert.deepEqual(await t.invite(), { status: "accepted", kind: "hangout", scene: hangoutKey(1) });
+    assert.equal((await t.list()).hangouts.length, 1);
+    assert.equal((await t.begin()).body.chapter.key, hangoutKey(1));
+    assert.equal(t.calls.length, 2);
+  } finally {
+    t.fake.documents.update = update;
+  }
+});
+
+test("#3072: declining an invitation in Messages while the hangout saves leaves no chapter", async () => {
+  const t = await backgroundHangout("r-hangout-cc0005");
+  const create = t.fake.documents.create;
+  t.fake.documents.create = async (input) => {
+    if (input.id === chapterId(t.runId, hangoutKey(1)))
+      await answerInvite(t.deps, t.runId, KAVEH, { message: t.message, accept: false });
+    return create(input);
+  };
+  try {
+    await t.begin();
+    await until(async () => (await t.list()).plan?.state === "failed", "invitation declined");
+    assert.equal((await t.list()).plan.code, "conflict");
+    assert.deepEqual((await t.list()).hangouts, []);
+    assert.equal((await t.invite())?.status, "declined");
+  } finally {
+    t.fake.documents.create = create;
+  }
+});
+
+test("#3072: a late decline cannot report success after the background plan accepts the invitation", async () => {
+  const t = await backgroundHangout("r-hangout-cc0007");
+  const read = t.fake.documents.getById;
+  t.fake.documents.getById = async (packageId, id) => {
+    const current = await read(packageId, id);
+    if (id === chatTarget(t.runId, KAVEH).id) {
+      // The thread was pending when Decline read it. Let the plan finish before Decline writes.
+      t.fake.documents.getById = read;
+      await t.begin();
+      await until(async () => !(await t.list()).plan, "acceptance saved");
+    }
+    return current;
+  };
+  await assert.rejects(() => answerInvite(t.deps, t.runId, KAVEH, { message: t.message, accept: false }), {
+    code: "conflict",
+  });
+  assert.equal((await t.invite())?.status, "accepted");
+  assert.equal((await t.list()).hangouts.length, 1);
+});
+
+test("#3072: a grievance blocks a pending hangout, and deleting the run removes a late write", async () => {
+  const t = await backgroundHangout("r-hangout-cc0004", [json(hangoutPlan()), json(hangoutPlan())]);
+  const gate = pause();
+  const busy = runForeground(t.runId, () => gate.wait);
+  try {
+    await t.begin();
+    await until(() => t.calls.length === 1, "hangout before grievance");
+    await t.store.updateDoc(
+      runDocTarget("state", stateIdOf(t.runId)),
+      normalizeState,
+      (state) => applyFriendHurts(state, [{ li: KAVEH, text: "Rude.", severity: "major" }], { at: "x", arc: 1 }).state,
+    );
+  } finally {
+    gate.release();
+    await busy;
+  }
+  await until(async () => (await t.list()).plan?.state === "failed", "hangout locked");
+  assert.equal((await t.list()).plan.code, "locked");
+  assert.deepEqual((await t.list()).hangouts, []);
+  assert.equal((await t.invite())?.status, "pending");
+  await seedFriend(t);
+  const create = t.fake.documents.create;
+  const saved = chapterId(t.runId, hangoutKey(1));
+  let removed = false;
+  t.fake.documents.create = async (input) => {
+    if (input.id === saved) {
+      const result = await t.runs("POST", "/runs/:run/delete", { confirmTitle: "The Lantern Court" });
+      removed = result.status === 200;
+    }
+    return create(input);
+  };
+  try {
+    await t.begin();
+    await until(() => removed, "run deleted");
+    await runForeground(hangoutPlanLane(t.runId), async () => undefined);
+    await t.settle();
+    assert.equal(t.deps.hangoutPlans?.has(t.runId), false);
+    assert.equal(await t.store.readDoc(saved, normalizeChapter), null);
+  } finally {
+    t.fake.documents.create = create;
   }
 });

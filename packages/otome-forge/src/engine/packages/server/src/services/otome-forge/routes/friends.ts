@@ -30,8 +30,9 @@ import {
   notFound,
   badRequest,
   conflict,
+  locked,
 } from "../http.js";
-import { isChapterKey, runDocTarget, sideCastId, unitId } from "../ids.js";
+import { chapterId, isChapterKey, runDocTarget, sideCastId, unitId } from "../ids.js";
 import { readThread } from "../phone/chat.js";
 import { settleInvites } from "../phone/upset.js";
 import { normalizeSideCast } from "../schemas/side-cast.js";
@@ -41,12 +42,19 @@ import { FriendBibleSchema, normalizeUnit } from "../schemas/unit.js";
 import { toChapterView } from "../schemas/story.js";
 import { nextEndingStep } from "../story/ending.js";
 import { askWingman } from "../story/friend-rewards.js";
-import { hangoutCompany, openMendStory, openRankStory, startHangout } from "../story/friend-stories.js";
+import {
+  hangoutCompany,
+  hangoutPlanLane,
+  openMendStory,
+  openRankStory,
+  startHangout,
+} from "../story/friend-stories.js";
 import { addFriend, currentArc, metPeople, withCast } from "../story/friends.js";
 import { mementoPromptFor, mementoView, paintMemento } from "../story/hangout-memento.js";
 import { readChapter } from "../story/canon.js";
 import { mainChapters } from "../story/chapters.js";
 import { herLookFor } from "./wardrobe.js";
+import { registerBackgroundPlans } from "./background-plans.js";
 import { CG_PEOPLE_MAX } from "../prompts.js";
 
 const Pronouns = z.object({
@@ -82,6 +90,7 @@ const HangoutBody = z.object({
   invite: z.object({ message: z.string().min(1).max(60) }).optional(),
   /** #2502: what she wants to talk about with them, in the player's words (the planner gives it a place). */
   topic: z.string().trim().max(HANGOUT_TOPIC_MAX).optional(),
+  background: z.boolean().optional(),
 });
 // #2719: a reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts
 // withCaptionLines).
@@ -162,11 +171,16 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
     }),
   );
 
-  // Hangouts (Album → Hangouts): every one planned so far, newest first, and a new one.
+  // Hangout numbers come from the saved list. A legacy synchronous client and a new one must never claim the same key.
+  const synchronous = new Set<string>();
+  const plans = (deps.hangoutPlans ??= new Map());
+  const begin = registerBackgroundPlans(router, deps, "/runs/:run/hangouts/cancel", plans, hangoutPlanLane);
   router.get(
     "/runs/:run/hangouts",
     handle(async (request) => {
       const { runId } = runParam(request);
+      // Capture before the reads so a plan completing during them earns one last poll.
+      const plan = plans.get(runId);
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
       const hangouts = (await store.listRun("chapter", runId))
@@ -176,6 +190,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
         chapter ? [chapter] : [],
       );
       return {
+        ...(plan ? { plan } : {}),
         hangouts: chapters
           .sort((a, b) => b.plannedAt.localeCompare(a.plannedAt))
           .map((chapter) => {
@@ -204,7 +219,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
       // Who comes, and the invitation she accepts, before her look is worn or anything is planned, as a date does.
-      hangoutCompany(run, body.friends);
+      const { company } = hangoutCompany(run, body.friends);
       if (body.invite) {
         const open = await invitedHangout(runId, body.friends[0]!, body.invite.message);
         if (open) return { chapter: toChapterView(open) };
@@ -217,16 +232,60 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       await herLookFor(deps, runId, body.herLook);
       // #2939: a Cancel before the write that saves it keeps nothing and leaves the invitation waiting; one while it
       // lands answers with the hangout it saved, and accepts the invitation with it.
-      const chapter = await cancellableSave(deps, runId, (signal) =>
-        startHangout(
+      const beforeBackgroundSave = async () => {
+        const latest = await readRun(store, runId);
+        if (!latest) throw runNotFound();
+        if (latest.state.ended) throw locked("This story has ended.");
+        if (JSON.stringify(latest.world.content) !== JSON.stringify(run.world.content))
+          throw locked("Content settings changed while the hangout was being planned.");
+        hangoutCompany(latest, company);
+        if (body.invite && (await invitedHangout(runId, company[0]!, body.invite.message)))
+          throw conflict("That invitation was answered already.");
+      };
+      const start = async (signal?: AbortSignal) => {
+        const chapter = await startHangout(
           deps,
           runId,
-          { friends: body.friends, place, topic: body.topic, herLook: body.herLook },
-          { debugMode, ...(signal ? { signal } : {}) },
-        ),
-      );
-      if (body.invite) await settleInvites(deps, runId, body.friends[0]!, "accepted", body.invite.message, chapter.key);
-      return { chapter: toChapterView(chapter) };
+          { friends: company, place, topic: body.topic, herLook: body.herLook },
+          { debugMode, signal, ...(body.background ? { beforeBackgroundSave } : {}) },
+        );
+        // A delete clears the slot before sweeping the chapters, even if a create is already landing.
+        if (body.background && !plans.has(runId)) {
+          await store.removeDoc(chapterId(runId, chapter.key));
+          throw runNotFound();
+        }
+        if (body.invite) {
+          const message = body.invite.message;
+          const friend = company[0]!;
+          let failure: unknown;
+          const thread = await settleInvites(deps, runId, friend, "accepted", message, chapter.key).catch(
+            (error: unknown) => {
+              if (!body.background) throw error;
+              // A write can fail after it landed. Keep the chapter if the invitation already points to it.
+              failure = error;
+              return readThread(store, runId, friend);
+            },
+          );
+          const invite = thread?.messages.find((entry) => entry.id === message)?.invite;
+          if (body.background && (invite?.status !== "accepted" || invite.scene !== chapter.key)) {
+            // A failed write or a competing decline must leave no extra chapter for a retry.
+            await store.removeDoc(chapterId(runId, chapter.key));
+            throw failure ?? conflict("That invitation was answered already.");
+          }
+        }
+        return chapter;
+      };
+      if (synchronous.has(runId) || plans.get(runId)?.state === "planning")
+        throw conflict("A hangout is already being planned.");
+      if (body.background) return begin(runId, company, start);
+      synchronous.add(runId);
+      try {
+        const chapter = await cancellableSave(deps, runId, start);
+        plans.delete(runId);
+        return { chapter: toChapterView(chapter) };
+      } finally {
+        synchronous.delete(runId);
+      }
     }),
   );
 

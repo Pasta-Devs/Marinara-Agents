@@ -138,7 +138,7 @@ import {
   withCaptionLines,
   wornOutfitLine,
 } from "../prompts.js";
-import { generateJson, runContentWrite, runForeground } from "../generation.js";
+import { generateJson, runForeground, saveBackgroundPlan } from "../generation.js";
 import { runNotFound, liNotFound, conflict, badRequest, notFound, locked, busy, noConnection } from "../http.js";
 import { chapterId, runDocTarget, stateId, worldId } from "../ids.js";
 import { makeRoom, normalizeWorld } from "../schemas/world.js";
@@ -908,19 +908,7 @@ export async function planDate(
     }
     return { chapter: saved ?? chapter, state };
   };
-  if (!background) return save();
-  // Cancel can release the invitation while a phone reply or a settings change still owns the queue.
-  // Once save starts, wait for the real outcome: its last write might already be landing (#2939).
-  signal?.throwIfAborted();
-  return new Promise((resolve, reject) => {
-    const stopWaiting = () => reject(signal?.reason);
-    signal?.addEventListener("abort", stopWaiting, { once: true });
-    const start = () => {
-      signal?.removeEventListener("abort", stopWaiting);
-      return save();
-    };
-    void runForeground(runId, () => runContentWrite(runId, start)).then(resolve, reject);
-  });
+  return background ? saveBackgroundPlan(runId, signal, save) : save();
 }
 
 /**

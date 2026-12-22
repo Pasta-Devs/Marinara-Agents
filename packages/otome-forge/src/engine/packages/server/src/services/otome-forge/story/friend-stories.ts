@@ -3,13 +3,13 @@
 //                                      level reaches it, while no grievance of theirs stands. Level 5's is their
 //                                      finale; it also picks out a look for her (its `look`), her reward.
 // POST /runs/:run/friends/:id/mend   → their make-up story while their grievance stands and has had its space.
-// POST /runs/:run/hangouts {friends, place, herLook, topic?} → a hangout with any of her friends whose grievance does
+// POST /runs/:run/hangouts {friends, place, herLook, topic?, background?} → a hangout with friends whose grievance does
 //                                      not stand: her look worn first, then three scenes planned (#2502: around
 //                                      what she wants to talk about, when the player says). #2939: a Cancel
 //                                      before the write that saves it keeps nothing; one while it lands answers
 //                                      with the hangout saved.
 // Each is a `story-` chapter (SH/friends.ts keys) with `friendStory`, planned by friendPlanMessages through the run's
-// foreground queue (readOrGenerate): two taps plan once, and a chapter already planned is returned as it is. Its
+// foreground queue (readOrGenerate), except #3072: a background hangout uses its own queue until the final save. Its
 // nodes hold no love interest (cast []): the friends come through the story context (S/prompts.ts friendsBlock) and
 // the scene framing (friendStoryFraming). What finishing one pays is S/state/rewards.ts's (readBeatToEnd).
 // #2615: a friend's story's plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts),
@@ -36,7 +36,7 @@ import {
   hangoutKey,
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
-import { generateJson, readOrGenerate } from "../generation.js";
+import { generateJson, readOrGenerate, saveBackgroundPlan } from "../generation.js";
 import { notFound, locked, badRequest, conflict } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import { friendPlanMessages, type FriendPlanFor } from "../prompts.js";
@@ -64,6 +64,16 @@ export const FriendPlanSchema = z.object({
   memento: z.string().optional(),
 });
 type FriendPlanReply = z.infer<typeof FriendPlanSchema>;
+
+/** #3072: neither a date nor a game shares the hangout's queue or Cancel. */
+export const hangoutPlanLane = (runId: string) => `${runId}#hangout-plan`;
+
+interface FriendPlanOptions {
+  debugMode: boolean;
+  signal?: AbortSignal;
+  /** Recheck a background hangout in the run's save queue, after the player has been free to play. */
+  beforeBackgroundSave?: () => Promise<void>;
+}
 
 /** The reply as a chapter's plan, or the first rule it breaks. */
 export function normalizeFriendPlan(
@@ -151,10 +161,10 @@ export async function planFriendChapter(
     story: Pick<Chapter, "friendStory" | "ending">;
     look?: boolean;
   },
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+  { debugMode, signal, beforeBackgroundSave }: FriendPlanOptions,
 ): Promise<Chapter> {
   const read = () => deps.store.readDoc(chapterId(runId, key), normalizeChapter);
-  return readOrGenerate(runId, read, async () => {
+  return readOrGenerate(beforeBackgroundSave ? hangoutPlanLane(runId) : runId, read, async () => {
     signal?.throwIfAborted();
     const reader = story.friendStory?.friends ?? [];
     const ownFriend = story.friendStory && story.friendStory.kind !== "hangout" ? reader[0] : undefined;
@@ -227,7 +237,7 @@ export async function planFriendChapter(
       connectionId,
       ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     };
-    return (
+    const save = async () =>
       (await deps.store.mutateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) => {
         if (current?.key) return current;
         // #2939: a hangout cancelled before this write keeps nothing; once it lands, it is saved, and the route
@@ -235,8 +245,12 @@ export async function planFriendChapter(
         // Cancel would stay beside the next; the others' keys are fixed, and a plan kept is opened by the next tap.
         if (story.friendStory?.kind === "hangout") signal?.throwIfAborted();
         return chapter;
-      })) ?? chapter
-    );
+      })) ?? chapter;
+    if (!beforeBackgroundSave) return save();
+    return saveBackgroundPlan(runId, signal, async () => {
+      await beforeBackgroundSave();
+      return save();
+    });
   });
 }
 
@@ -339,7 +353,7 @@ export async function startHangout(
   deps: ChapterDeps,
   runId: string,
   { friends, place, topic, herLook }: { friends: LiId[]; place: string; topic?: string; herLook?: string },
-  options: { debugMode: boolean; signal?: AbortSignal },
+  options: FriendPlanOptions,
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");

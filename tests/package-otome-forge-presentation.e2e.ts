@@ -4122,10 +4122,11 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
   await page.screenshot({ path: testInfo.outputPath("friends-bible.png") });
 });
 
-test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from the Album, and End the Story", async ({
+test("#2458, #2459, #3072: a friend's rank story and Wingman, End the Story, and Pinball while a hangout plans", async ({
   page,
   isMobile,
 }, testInfo) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: isMobile ? 390 : 1280, height: isMobile ? 844 : 720 });
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   const fixture = createSceneStub({ images: false, audio: false });
@@ -4150,6 +4151,14 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
     },
   };
   const calls: Call[] = [];
+  let pending: string | null = null;
+  let failed = false;
+  let finished = false;
+  const progressOf = () => ({
+    id: pending,
+    cast: [kaveh.id],
+    ...(failed ? { state: "failed", code: "conflict" } : { state: "planning" }),
+  });
   const answer = (call: Call): Answer | undefined => {
     const path = call.path.replace(/^\/api\/otome-forge/u, "");
     if (path === `/runs/${RUN}/hangouts` && call.method === "GET") {
@@ -4161,19 +4170,46 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
         memento: false,
         friendStory: { kind: "hangout", friends: [kaveh.id] },
       };
-      return { status: 200, json: { hangouts: [hangout], free: [kaveh.id] } };
+      const current = { ...hangout, key: "story-hangout-2", title: "Back home", state: "in-progress" };
+      return {
+        status: 200,
+        json: {
+          hangouts: finished ? [current, hangout] : [hangout],
+          free: [kaveh.id],
+          ...(pending ? { plan: progressOf() } : {}),
+        },
+      };
+    }
+    if (path === `/runs/${RUN}/play`) {
+      return {
+        status: 200,
+        json: {
+          dayKey: now().slice(0, 10),
+          starlight: { earned: 0, cap: 400 },
+          affection: { earned: {}, cap: 150 },
+          plush: {},
+          lis: {},
+        },
+      };
     }
     if (path === `/runs/${RUN}/album`) {
       return { status: 200, json: { cgs: [], memories: [], timeline: [], favorites: [], soundtrack: [], tells: {} } };
     }
+    if (path === `/runs/${RUN}/wardrobe`) {
+      const base = { id: "base", owner: "me", name: "", art: null, worn: true, wearable: true, unopened: false };
+      const me = [base, { ...base, id: "my-wardrobe-1-a1", name: "Evening coat", worn: false }];
+      return { status: 200, json: { him: {}, me, couples: [], noticed: null, noticing: false } };
+    }
     if (path === `/runs/${RUN}/hangouts` && call.method === "POST") {
-      // #2502: the first plan is still being written when Close stops it; the next is refused.
-      const first = posts(calls, "/hangouts").length === 1;
-      return {
-        status: 409,
-        json: { error: "Stop here.", code: "conflict" },
-        ...(first ? { wait: new Promise<void>(() => undefined) } : {}),
-      };
+      const attempt = posts(calls, "/hangouts").length;
+      if (attempt === 2) return { status: 409, json: { error: "Stop here.", code: "conflict" } };
+      failed = false;
+      pending = `hangout-plan-${attempt}`;
+      return { status: 200, json: { plan: progressOf() } };
+    }
+    if (path === `/runs/${RUN}/hangouts/cancel`) {
+      if (call.body?.id === pending) pending = null;
+      return { status: 200, json: { ok: true } };
     }
     if (path === `/runs/${RUN}/cancel`) return { status: 200, json: { ok: true } };
     if (path === `/runs/${RUN}/friends/${kaveh.id}/wingman`) {
@@ -4231,8 +4267,12 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
   await expect.poll(() => posts(calls, "/ending").length).toBe(1);
   await page.getByRole("dialog").getByRole("button", { name: "Not now", exact: true }).click();
   // A hangout: Kaveh, somewhere he chooses, in what she wears now.
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Album", exact: true }).click();
-  await root.getByRole("tab", { name: "Hangouts", exact: true }).click();
+  const menu = root.getByRole("navigation", { name: "Game menu" });
+  const openHangouts = async () => {
+    await menu.getByRole("button", { name: "Album", exact: true }).click();
+    await root.getByRole("tab", { name: "Hangouts", exact: true }).click();
+  };
+  await openHangouts();
   // #2477: Plan a hangout stands apart from the hangouts under it, as wide as its label, on the desktop and the phone.
   const planButton = root.getByRole("button", { name: "Plan a hangout", exact: true });
   const hangout = root.getByRole("listitem").filter({ hasText: "The lantern market" });
@@ -4295,26 +4335,55 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
   await page.emulateMedia({ reducedMotion: "reduce" });
   await plan.getByRole("button", { name: "Kaveh", exact: true }).click();
   await plan.getByText("Let Kaveh choose", { exact: true }).click();
-  // #2502: what she wants to talk about goes with the plan, trimmed; Close stops a plan being written.
-  await plan
-    .getByRole("textbox", { name: "What do you want to talk about? (optional)", exact: true })
-    .fill("  Whether he misses home.  ");
+  // #2502: what she wants to talk about goes with the plan, trimmed.
+  const topic = plan.getByRole("textbox", { name: "What do you want to talk about? (optional)", exact: true });
+  await topic.fill("  Whether he misses home.  ");
+  const cancels = posts(calls, `/runs/${RUN}/cancel`).length;
   await go.click();
-  await expect(plan.getByText("Planning your hangout…", { exact: true })).toBeVisible();
+  await expect(plan).toBeHidden();
+  const progress = root.getByText(/Planning a hangout with Kaveh/u);
+  await expect(progress).toBeVisible();
+  await expect(planButton).toBeDisabled();
   await expect
     .poll(() => posts(calls, "/hangouts").map((call) => call.body))
     .toEqual([
       expect.objectContaining({
+        background: true,
         friends: [kaveh.id],
         place: "partner-choice",
         herLook: "base",
         topic: "Whether he misses home.",
       }),
     ]);
-  const cancels = posts(calls, `/runs/${RUN}/cancel`).length;
-  await plan.getByRole("button", { name: "Close", exact: true }).click();
-  await expect.poll(() => posts(calls, `/runs/${RUN}/cancel`).length).toBe(cancels + 1);
-  await expect(plan).toBeHidden();
+  // #3072: leave and come back while planning, then let the plan finish during a game.
+  await menu.getByRole("button", { name: "Games", exact: true }).click();
+  await openHangouts();
+  await expect(progress).toBeVisible();
+  await progress.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: testInfo.outputPath("hangout-planning.png") });
+  await menu.getByRole("button", { name: "Games", exact: true }).click();
+  await root.getByRole("button", { name: "Play: Pinball with Ilvar Thorne" }).click();
+  await root.getByRole("button", { name: "Play", exact: true }).click();
+  const launch = root.getByRole("button", { name: "Launch", exact: true });
+  await expect(launch).toBeEnabled();
+  await launch.click({ delay: 300 });
+  await expect(launch).toHaveAttribute("aria-disabled", "true");
+  pending = null;
+  finished = true;
+  const reads = () => calls.filter((call) => call.method === "GET" && call.path.endsWith("/hangouts")).length;
+  await expect.poll(reads, { timeout: 15_000 }).toBeGreaterThan(reads());
+  // Launch disappears on his turn. The table stays visible for both players.
+  await expect(root.getByRole("img", { name: "The pinball table", exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("hangout-pinball.png") });
+  await root.getByRole("button", { name: "Back", exact: true }).first().click();
+  await openHangouts();
+  const ready = root.getByRole("listitem").filter({ hasText: "Back home" });
+  await expect(ready.getByRole("button", { name: "Continue", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(progress).toHaveCount(0);
+  await ready.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: testInfo.outputPath("hangout-ready.png") });
+  expect(posts(calls, `/runs/${RUN}/cancel`)).toHaveLength(cancels);
+  expect(calls.some((call) => call.path.includes("/chapters/story-hangout-2"))).toBe(false);
   // Planned again with nothing to talk about: no topic is sent, and a refusal says why.
   await planButton.click();
   await plan.getByRole("button", { name: "Kaveh", exact: true }).click();
@@ -4324,6 +4393,45 @@ test("#2458, #2459: a friend's rank story and Wingman, a hangout planned from th
   const sent = posts(calls, "/hangouts").map((call) => call.body as Json);
   expect(sent).toHaveLength(2);
   expect(sent[1]).not.toHaveProperty("topic");
+  // This plan is accepted, then fails in the background. Try again must restore the whole draft.
+  await plan.getByText("Night aquarium", { exact: true }).click();
+  await plan.getByText("Evening coat", { exact: true }).click();
+  await topic.fill("His sketches of the harbour.");
+  await go.click();
+  await expect(plan).toBeHidden();
+  await expect(progress).toBeVisible();
+  failed = true;
+  const panel = root.locator(".of-hangouts");
+  await expect(panel.getByRole("alert")).toContainText(/Kaveh/u, { timeout: 15_000 });
+  await panel.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(plan.getByRole("button", { name: "Kaveh", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(plan.getByRole("radio", { name: /Night aquarium/u })).toBeChecked();
+  await expect(plan.getByRole("radio", { name: "Evening coat", exact: true })).toBeChecked();
+  await expect(topic).toHaveValue("His sketches of the harbour.");
+  await go.click();
+  await expect(plan).toBeHidden();
+  await expect(progress).toBeVisible();
+  const retry = posts(calls, "/hangouts")
+    .slice(2)
+    .map((call) => call.body);
+  expect(retry).toEqual(
+    Array(2).fill(
+      expect.objectContaining({
+        background: true,
+        friends: [kaveh.id],
+        place: "aquarium",
+        herLook: "my-wardrobe-1-a1",
+        topic: "His sketches of the harbour.",
+      }),
+    ),
+  );
+  // Cancel only the retry. The first hangout is still waiting for the player.
+  await root.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(progress).toHaveCount(0);
+  await expect(planButton).toBeEnabled();
+  await expect(ready).toBeVisible();
+  expect(posts(calls, "/hangouts/cancel").map((call) => call.body?.id)).toEqual(["hangout-plan-4"]);
+  expect(posts(calls, `/runs/${RUN}/cancel`)).toHaveLength(cancels);
 });
 
 test("#2459: an ended story keeps Story, Wardrobe and the Album, and its Messages can only be read", async ({
