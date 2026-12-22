@@ -311,6 +311,16 @@ async function main(routeScenario: RouteScenario) {
       })),
       // Listed after its branches, so the group's earlier name is a branch's.
       { ...chats[0], id: "chat-dragon", name: "Dragon Story", groupId: "dragon-family", metadata: {} },
+      // Two more chats of that name: one on its own, and one whose group sorts before "dragon-family" but whose id sorts after.
+      { ...chats[0], id: "a-dragon-solo", name: "Dragon Story", groupId: null, metadata: {} },
+      { ...chats[0], id: "chat-dragon-twin", name: "Dragon Story", groupId: "a-dragon-family", metadata: {} },
+      {
+        ...chats[0],
+        id: "chat-dragon-twin-branch",
+        name: "Side Story",
+        groupId: "a-dragon-family",
+        metadata: { branchName: "Side Story" },
+      },
       {
         ...chats[0],
         id: "chat-lone-branch",
@@ -3249,8 +3259,8 @@ async function main(routeScenario: RouteScenario) {
         Object.fromEntries(branchPlaces),
         {
           "chat-dragon": null,
-          "chat-dragon-branch-1": "Dragon Story - New Branch",
-          "chat-dragon-branch-2": "Dragon Story - New Branch 2",
+          "chat-dragon-branch-1": "Dragon Story (1) - New Branch",
+          "chat-dragon-branch-2": "Dragon Story (1) - New Branch 2",
           "chat-lone-branch": null,
           "session-1": null,
           "session-2": null,
@@ -3263,8 +3273,15 @@ async function main(routeScenario: RouteScenario) {
         .map((chat) => chat.label);
       assert.equal(new Set(branchLabels).size, 4, "a label shown without its chat still tells unnamed branches apart");
       const dragonFamily = allScopeTargets.json().groups.find((group: any) => group.id === "dragon-family");
-      assert.equal(dragonFamily?.placeLabel ?? dragonFamily?.label, "Dragon Story", "the Vault names the group");
-      assert.notEqual(dragonFamily?.label, "Dragon Story", "other lists keep the group's earlier name");
+      assert.match(dragonFamily?.label, /^New Branch/u, "other lists keep the group's earlier name");
+      for (const [groupId, branchId, name] of [
+        ["dragon-family", "chat-dragon-branch-1", "Dragon Story (1)"],
+        ["a-dragon-family", "chat-dragon-twin-branch", "Dragon Story (2)"],
+      ]) {
+        const group = allScopeTargets.json().groups.find((candidate: any) => candidate.id === groupId);
+        assert.equal(group?.placeLabel ?? group?.label, name, "the Vault names a group after its chat");
+        assert.equal(chatTargets.get(branchId!)?.branchPlace?.chat, name, "a branch gives its chat the group's name");
+      }
       assert.equal(
         allScopeTargets.json().groups.some((group: any) => group.id === "professor-mari-only"),
         false,

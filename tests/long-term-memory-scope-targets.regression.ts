@@ -204,12 +204,13 @@ assert.deepEqual(
       groupId: "g",
       branchPlace: { chat: "Luna", label: "New Branch" },
     },
+    { label: "Luna (2)", chatName: "Luna", groupId: "g", branchPlace: { chat: "Luna", label: "Luna" } },
     { label: "New Branch (472)", chatName: "New Branch", groupId: "g" },
     { label: "Luna (1)", chatName: "Luna", groupId: "g" },
     { label: "Quest", chatName: "Quest", groupId: "g" },
   ].map(chatPlaceLabel),
-  ["Luna - New Branch", "New Branch (472)", "Luna (1)", "Quest"],
-  "a place names a branch's chat, and never repeats a name that only adds a number",
+  ["Luna - New Branch", "Luna", "New Branch (472)", "Luna (1)", "Quest"],
+  "a place names a branch's chat, and never repeats a name",
 );
 
 assert.deepEqual(

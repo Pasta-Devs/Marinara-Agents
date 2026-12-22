@@ -59,7 +59,10 @@ export type ScopeIndexes = {
 export function chatPlaceParts(
   chat: Pick<ScopeTargetChat, "label" | "chatName" | "branchPlace"> & { groupId?: string | null },
 ): { chat?: string; label: string } {
-  if (chat.branchPlace) return chat.branchPlace;
+  if (chat.branchPlace) {
+    const { chat: root, label } = chat.branchPlace;
+    return root.trim() === label.trim() ? { label } : chat.branchPlace;
+  }
   const name = chat.groupId ? chat.chatName?.trim() : undefined;
   // "Luna (1)" is "Luna" numbered to tell two chats apart, so the name adds nothing to it.
   return name && chat.label !== name && !chat.label.startsWith(`${name} (`)

@@ -503,20 +503,18 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
           id,
           chatIds: members.map((chat) => chat.id),
           label,
+          rootLabel: namedChatLabels.get(groupRoots.get(id) ?? ""),
           rootName: chatById.get(groupRoots.get(id) ?? "")?.name?.trim() || label,
         };
       })
       .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id));
-    // `placeLabel` is the Vault's name for the group; Sources and the rest keep `label`.
-    const rootNames = new Map(
-      numberDuplicateLabels(
-        groups
-          .map((group) => ({ id: group.id, label: group.rootName }))
-          .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
-      ).map((group) => [group.id, group.label]),
-    );
-    const placedGroups = numberDuplicateLabels(groups).map(({ rootName: _, ...group }) => {
-      const placeLabel = rootNames.get(group.id)!;
+    // `placeLabel` is the Vault's name for the group; Sources and the rest keep `label`. It is the chat's own numbered
+    // label, as in `branchPlace`, so only a group whose chat is not listed is numbered here.
+    const usedLabels = new Set(groups.map((group) => group.rootLabel));
+    const placedGroups = numberDuplicateLabels(groups).map(({ rootLabel, rootName, ...group }) => {
+      let placeLabel = rootLabel ?? rootName;
+      for (let number = 1; !rootLabel && usedLabels.has(placeLabel); number++) placeLabel = `${rootName} (${number})`;
+      usedLabels.add(placeLabel);
       return placeLabel === group.label ? group : { ...group, placeLabel };
     });
     return {
