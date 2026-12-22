@@ -2745,6 +2745,45 @@ test("#2615: every earlier chapter close enough comes back while the room holds 
 
 const PIER = "The Old Pier";
 
+test("#3069: a return to the pier recalls both earlier chapters and what Kai actually said", async () => {
+  const t = await harbour("r-sharedpier-aaaaaa");
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, background: t.background });
+  const reason = "The typewriter works. I choose to write by hand.";
+  for (const [key, text] of [
+    ["main-1", reason],
+    ["main-2", "We meet here again."],
+  ] as const) {
+    await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, key, 0)), normalizeBeat, (beat) => ({
+      ...beat,
+      segments: [
+        { speaker: "Kai", text, place: PIER },
+        { speaker: "Kai", text: "The typewriter hides a will.", thought: true, place: PIER },
+      ],
+    }));
+  }
+  const scene = (sceneCast: string[]) =>
+    recallText({ store: t.store, memory }, t.runId, {
+      job: "narration",
+      cast: [KAI, MIR],
+      sceneCast,
+      scenePlace: "the OLD-pier",
+      cached: {},
+      continues: "main",
+      recalled: [],
+      query: { plan: "Ask about the typewriter." },
+    });
+  const kai = await scene([KAI]);
+  assert.ok(kai.evidence?.text.includes(PIER), "remember a shared visit without a picture or an embedding");
+  assert.match(kai.evidence.text, /Chapter 1.*Chapter 2/u);
+  assert.ok(kai.evidence.text.includes(reason));
+  assert.doesNotMatch(kai.evidence.text, /hides a will/u);
+  assert.ok(!kai.text.includes(reason), "the chapter's shared context must stay unchanged");
+  assert.equal((await scene([MIR])).evidence, undefined);
+  assert.equal((await scene([KAI, MIR])).evidence, undefined);
+  memory.dispose();
+  t.recall.dispose();
+});
+
 /** #2676: chapter `key`'s scene was set at `place`, as its written beat saves it, and the story has been there. */
 async function setAt(t: Pick<World, "store" | "runId">, key: string, place = PIER) {
   await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, key, 0)), normalizeBeat, (beat) => ({
