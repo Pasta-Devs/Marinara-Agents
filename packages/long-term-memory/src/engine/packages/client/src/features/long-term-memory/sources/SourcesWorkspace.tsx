@@ -1541,7 +1541,10 @@ export default function SourcesWorkspace({
           ...(effectiveAction !== "refresh" && modeFilter !== "all" ? { mode: modeFilter } : {}),
           ...(effectiveModes?.length ? { modes: effectiveModes } : {}),
           ...(props.chatId ? { chatId: props.chatId } : {}),
-          selectionKey: selectionKeyOverride ?? selectionKey,
+          // Hidden rows keep their retry ticks in their own group.
+          selectionKey:
+            selectionKeyOverride ??
+            (ids.every((id) => hiddenRows.some((row) => row.sourceId === id)) ? hiddenSelectionKey : selectionKey),
         };
     setImportError("");
     const sourceTitleById = new Map(
@@ -1575,10 +1578,14 @@ export default function SourcesWorkspace({
       });
       if (task.status === "completed") {
         const result = task.result as LtmImportSourceNotesResponse;
-        setSelections((current) => ({
-          ...current,
-          [contract.selectionKey]: retryableSourceIds(result),
-        }));
+        setSelections((current) => {
+          // One row group holds ticks at a time, so retry ticks never join another group's.
+          const groupKeys = [selectionKey, importedSelectionKey, hiddenSelectionKey];
+          const elsewhere =
+            groupKeys.includes(contract.selectionKey) &&
+            groupKeys.some((key) => key !== contract.selectionKey && current[key]?.length);
+          return { ...current, [contract.selectionKey]: elsewhere ? [] : retryableSourceIds(result) };
+        });
         void invalidateAfterMutation().catch(() => undefined);
         void (contract.source === "lorebooks" ? lorebookPreview.refetch() : preview.refetch()).catch(() => undefined);
         if (
@@ -3537,6 +3544,18 @@ export default function SourcesWorkspace({
                           count: hiddenSourceCount,
                         })}
                       </summary>
+                      {hiddenPreview.isError ? (
+                        <StatusSurface tone="danger">
+                          {errorMessage(
+                            hiddenPreview.error,
+                            localizeUi("ui.longTermMemory.sourcesworkspace.sourcePreviewCouldNotLoad"),
+                          )}
+                          <Button onClick={() => void hiddenPreview.refetch()} data-ltm-source-action="retry-hidden">
+                            <RefreshCw aria-hidden="true" size="0.75rem" />
+                            {localizeUi("ui.longTermMemory.sourcesworkspace.retryRow")}
+                          </Button>
+                        </StatusSurface>
+                      ) : null}
                       <div className="divide-y divide-[var(--border)]">
                         {hiddenRows.map((row) => renderFlatSourceRow(row, "hidden"))}
                       </div>

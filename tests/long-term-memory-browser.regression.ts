@@ -15376,9 +15376,11 @@ async function main() {
         const visibilityRequests: { source: string; sourceIds: string[]; hidden: boolean }[] = [];
         const hidePreviewRoute = "**/api/long-term-memory/import/preview";
         const visibilityRoute = "**/api/long-term-memory/import/source-visibility";
+        let failHiddenList = true;
         await page.route(hidePreviewRoute, async (route) => {
           const body = route.request().postDataJSON() ?? {};
           if (body.source !== "messages") return route.continue();
+          if (body.hidden && failHiddenList) return route.fulfill({ status: 500, json: { error: "Hidden list down" } });
           const listed = await (await route.fetch()).json();
           // The fixture server ignores search for messages, and no row here matches one.
           const found = body.query ? [] : listed.samples;
@@ -15476,6 +15478,10 @@ async function main() {
           assert.deepEqual(visibilityRequests.at(-1)?.sourceIds, ["chat-long:messages:m1", "chat-long:messages:m121"]);
           // With every row hidden, the Hidden group holds them.
           await openHiddenGroup();
+          const retryHidden = hiddenGroup.locator('[data-ltm-source-action="retry-hidden"]');
+          await retryHidden.waitFor();
+          failHiddenList = false;
+          await retryHidden.click();
           await messageRow("m1").waitFor();
           await messageRow("m121").waitFor();
           assert.equal(
@@ -15523,6 +15529,59 @@ async function main() {
             }
           };
           await checkHiddenRowMenus();
+          // A hidden row whose import can be retried stays ticked in the Hidden group, not in Ready.
+          const failedImportRoute = "**/api/long-term-memory/import/source-notes";
+          await page.route(failedImportRoute, async (route) =>
+            route.fulfill({
+              json: {
+                operationId: "00000000-0000-4000-8000-000000000009",
+                batchStatus: "failed",
+                source: "messages",
+                imported: [],
+                writeFailures: [
+                  {
+                    sourceId: "chat-long:messages:m1",
+                    title: "messages 1–120",
+                    sourceWriteStatus: "failed",
+                    extractionStatus: "not_started",
+                    retryable: true,
+                    error: { code: "source_write_failed", message: "Write failed" },
+                  },
+                ],
+                missingSourceIds: [],
+                counts: {
+                  requested: 1,
+                  sourceNotesWritten: 0,
+                  succeeded: 0,
+                  failed: 0,
+                  cancelled: 0,
+                  missing: 0,
+                  sourceWriteFailed: 1,
+                },
+              },
+            }),
+          );
+          const hiddenIcons = messagesPreview.locator('[data-ltm-source-row-icons="chat-long:messages:m1"]');
+          if (!(await hiddenIcons.isVisible()))
+            await messagesPreview.locator('[data-ltm-source-row-more="chat-long:messages:m1"]').click();
+          await messagesPreview
+            .locator('[data-ltm-source-action="import"][data-ltm-source-id="chat-long:messages:m1"]')
+            .click();
+          await page.getByRole("button", { name: "Back to preview" }).click();
+          await openHiddenGroup();
+          await messagesPreview.locator('[data-ltm-source-action="show-selected"]').waitFor();
+          assert.equal(
+            await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m1"]').isChecked(),
+            true,
+            "the failed hidden row is ticked for retry",
+          );
+          assert.equal(
+            await messagesPreview.locator('[data-ltm-source-action="import-selected"]').count(),
+            0,
+            "its retry tick is not a Ready selection",
+          );
+          await messagesPreview.locator('[data-ltm-source-select="chat-long:messages:m1"]').uncheck();
+          await page.unroute(failedImportRoute);
           if (await page.locator("[data-ltm-source-preview-pane]").first().isVisible()) {
             await dockDetailPanel(page, "24rem");
             await page.locator("[data-ltm-source-preview-pane]").first().waitFor({ state: "hidden" });
