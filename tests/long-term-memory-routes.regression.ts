@@ -302,7 +302,6 @@ async function main(routeScenario: RouteScenario) {
         metadata: { branchName: "New Branch", branchParentChatId: "session-1" },
       },
       // The Engine hands packages a branch's title as its name, so unnamed branches all arrive as "New Branch".
-      { ...chats[0], id: "chat-dragon", name: "Dragon Story", groupId: "dragon-family", metadata: {} },
       ...["chat-dragon-branch-1", "chat-dragon-branch-2"].map((id) => ({
         ...chats[0],
         id,
@@ -310,6 +309,8 @@ async function main(routeScenario: RouteScenario) {
         groupId: "dragon-family",
         metadata: { branchName: "New Branch" },
       })),
+      // Listed after its branches, so the group's earlier name is a branch's.
+      { ...chats[0], id: "chat-dragon", name: "Dragon Story", groupId: "dragon-family", metadata: {} },
       {
         ...chats[0],
         id: "chat-lone-branch",
@@ -3261,10 +3262,9 @@ async function main(routeScenario: RouteScenario) {
         .filter((chat) => chat.chatName === "New Branch")
         .map((chat) => chat.label);
       assert.equal(new Set(branchLabels).size, 4, "a label shown without its chat still tells unnamed branches apart");
-      assert.equal(
-        allScopeTargets.json().groups.find((group: any) => group.id === "dragon-family")?.label,
-        "Dragon Story",
-      );
+      const dragonFamily = allScopeTargets.json().groups.find((group: any) => group.id === "dragon-family");
+      assert.equal(dragonFamily?.placeLabel ?? dragonFamily?.label, "Dragon Story", "the Vault names the group");
+      assert.notEqual(dragonFamily?.label, "Dragon Story", "other lists keep the group's earlier name");
       assert.equal(
         allScopeTargets.json().groups.some((group: any) => group.id === "professor-mari-only"),
         false,

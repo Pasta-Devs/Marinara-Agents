@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link2, Plus } from "lucide-react";
 import { type LtmLink } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
@@ -167,13 +167,17 @@ export function LinkListEditor({
 }) {
   const { t: localizeUi } = useLtmTranslation();
   const relationId = useId();
+  const section = useRef<HTMLElement>(null);
+  // Several link editors can be open at once, so focus is only ever looked up inside this one.
   const [target, setTarget] = useState<string | null>(null);
   const [relation, setRelation] = useState<LtmLink["relation"]>("involves");
+  // The draft schema's limit; one more would only fail when the suggestion is added.
+  const full = links.length >= 250;
   const linkedIds = new Set(links.map((link) => link.target));
   const available = targets.filter((item) => !linkedIds.has(item.id));
   const targetLabel = target ? (targets.find((item) => item.id === target)?.label ?? target) : "";
   return (
-    <section data-ltm-review-links className="space-y-2">
+    <section ref={section} data-ltm-review-links className="space-y-2">
       <h4 className="text-xs font-medium">{localizeUi("ui.longTermMemory.memoryvault.linkedMemories")}</h4>
       <div className="flex flex-wrap gap-1.5">
         {links.map((link, index) =>
@@ -207,7 +211,7 @@ export function LinkListEditor({
             removeLabel={localizeUi("ui.longTermMemory.memoryvault.clearLinkTarget")}
             onRemove={() => {
               flushSync(() => setTarget(null));
-              document.querySelector<HTMLInputElement>('[data-ltm-picker-search="review-link"]')?.focus();
+              section.current?.querySelector<HTMLInputElement>('[data-ltm-picker-search="review-link"]')?.focus();
             }}
           >
             {targetLabel}
@@ -225,9 +229,9 @@ export function LinkListEditor({
         <RelationSelect id={relationId} value={relation} onChange={setRelation} relationLabel={relationLabel} />
         <Button
           data-ltm-review-link-add
-          disabled={!target}
+          disabled={!target || full}
           onClick={() => {
-            if (!target) return;
+            if (!target || full) return;
             onAdd({ target, relation });
             setTarget(null);
             onBlur?.();
@@ -236,6 +240,11 @@ export function LinkListEditor({
           <Link2 aria-hidden="true" size="1rem" className="shrink-0" />
           {localizeUi("ui.longTermMemory.memoryvault.link")}
         </Button>
+        {full ? (
+          <p role="status" className="text-xs text-[var(--muted-foreground)]">
+            {localizeUi("ui.longTermMemory.reviewqueue.linkLimit")}
+          </p>
+        ) : null}
       </div>
     </section>
   );
@@ -259,8 +268,9 @@ export function LinkTargetEditor({
 }) {
   const { t: localizeUi } = useLtmTranslation();
   const [picking, setPicking] = useState(false);
+  const section = useRef<HTMLElement>(null);
   return (
-    <section data-ltm-review-link-editor className="space-y-2">
+    <section ref={section} data-ltm-review-link-editor className="space-y-2">
       <RelationSelect
         value={link.relation}
         onChange={(relation) => {
@@ -275,7 +285,7 @@ export function LinkTargetEditor({
           (id) => {
             onChange({ ...link, target: id });
             flushSync(() => setPicking(false));
-            document.querySelector<HTMLButtonElement>("[data-ltm-review-link-change]")?.focus();
+            section.current?.querySelector<HTMLButtonElement>("[data-ltm-review-link-change]")?.focus();
             onBlur?.();
           },
           localizeUi,
@@ -289,7 +299,7 @@ export function LinkTargetEditor({
             data-ltm-review-link-change
             onClick={() => {
               flushSync(() => setPicking(true));
-              document.querySelector<HTMLInputElement>('[data-ltm-picker-search="review-link"]')?.focus();
+              section.current?.querySelector<HTMLInputElement>('[data-ltm-picker-search="review-link"]')?.focus();
             }}
           >
             {localizeUi("ui.longTermMemory.reviewqueue.changeLinkTarget")}

@@ -910,7 +910,7 @@ export default function ReviewQueue({
   const rowTextCache = useMemo(
     () => new Map<string, { mutation: LtmDraftMutation; variant: string; changeSummary: string }>(),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- replacementEntries and missingContextTitle stand for humanizeText's inputs
-    [localizeUi, noteById, replacementEntries, missingContextTitle, rows],
+    [localizeUi, noteById, replacementEntries, missingContextTitle, linkTitleById, rows],
   );
   const reviewDraftTitle = (item: LtmDraftReviewDraft) => draftDisplayTitle(item, localizeUi);
   useEffect(
@@ -2400,6 +2400,22 @@ export default function ReviewQueue({
             ) : null}
             {isEditableMutation(mutation) ? (
               <h4 className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.headingEdit")}</h4>
+            ) : null}
+            {(mutation.kind === "create_note" || mutation.kind === "add_link") && !linkTargetNotes.data ? (
+              linkTargetNotes.isError && !linkTargetNotes.isFetching ? (
+                <div role="alert" data-ltm-link-targets-error className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-[var(--destructive)]">
+                    {localizeUi("ui.longTermMemory.memoryvault.memoriesCouldNotLoad")}
+                  </span>
+                  <Button onClick={() => void linkTargetNotes.refetch()}>
+                    {localizeUi("ui.longTermMemory.activityview.retry")}
+                  </Button>
+                </div>
+              ) : (
+                <p role="status" className="text-xs text-[var(--muted-foreground)]">
+                  {localizeUi("ui.longTermMemory.memoryvault.loadingMemories")}
+                </p>
+              )
             ) : null}
             <MutationEditor
               mutation={mutation}

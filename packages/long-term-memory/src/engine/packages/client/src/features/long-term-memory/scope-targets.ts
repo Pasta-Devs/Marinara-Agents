@@ -17,7 +17,13 @@ export type ScopeTargetChat = {
   /** A branch only: the chat it was made from, and its own title numbered within that chat. */
   branchPlace?: { chat: string; label: string };
 };
-export type ScopeTargetGroup = { id: string; label: string; chatIds: string[] };
+export type ScopeTargetGroup = {
+  id: string;
+  label: string;
+  chatIds: string[];
+  /** A group of branches only: named after the chat they were made from, when that differs from `label`. */
+  placeLabel?: string;
+};
 export type ScopeTargetCharacter = {
   id: string;
   label: string;
@@ -65,6 +71,16 @@ export function chatPlaceParts(
 export function chatPlaceLabel(chat: Parameters<typeof chatPlaceParts>[0]) {
   const { chat: name, label } = chatPlaceParts(chat);
   return name ? `${name} - ${label}` : label;
+}
+
+/** The Vault's names for groups of branches, in name order. Other lists keep `label`. */
+export function withPlaceGroupLabels<T extends { groups: ScopeTargetGroup[] }>(data: T): T {
+  return {
+    ...data,
+    groups: data.groups
+      .map((group) => (group.placeLabel ? { ...group, label: group.placeLabel } : group))
+      .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
+  };
 }
 
 /** Places a picker list renders before its "Show N more" row, so a hover or keystroke never re-renders thousands. */

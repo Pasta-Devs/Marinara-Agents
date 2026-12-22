@@ -10,6 +10,7 @@ import {
   type ScopeTargetChat,
   type ScopeTargetGroup,
   uniqueById,
+  withPlaceGroupLabels,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/scope-targets.js";
 import { getLtmChatDisplayName } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/chat-scope.js";
 import {
@@ -209,6 +210,17 @@ assert.deepEqual(
   ].map(chatPlaceLabel),
   ["Luna - New Branch", "New Branch (472)", "Luna (1)", "Quest"],
   "a place names a branch's chat, and never repeats a name that only adds a number",
+);
+
+assert.deepEqual(
+  withPlaceGroupLabels({
+    groups: [
+      { id: "a", label: "New Branch", placeLabel: "Luna", chatIds: [] },
+      { id: "b", label: "Kira", chatIds: [] },
+    ],
+  }).groups.map((group) => group.label),
+  ["Kira", "Luna"],
+  "the Vault reads a group by the chat its branches came from, in name order",
 );
 
 process.stdout.write("Long-Term Memory scope target regression: grouped chats and filtered branches stay aligned\n");

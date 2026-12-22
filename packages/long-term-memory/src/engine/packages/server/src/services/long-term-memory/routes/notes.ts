@@ -493,27 +493,37 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         })
         .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
     );
+    const groups = [...groupIds]
+      .map((id) => {
+        const members = eligibleChats.filter(
+          (chat) => chat.groupId === id && (includeAllChats || chatIds.has(chat.id)),
+        );
+        const label = namedChats.find((chat) => chat.id === members[0]?.id)?.label?.trim() || "Untitled group";
+        return {
+          id,
+          chatIds: members.map((chat) => chat.id),
+          label,
+          rootName: chatById.get(groupRoots.get(id) ?? "")?.name?.trim() || label,
+        };
+      })
+      .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id));
+    // `placeLabel` is the Vault's name for the group; Sources and the rest keep `label`.
+    const rootNames = new Map(
+      numberDuplicateLabels(
+        groups
+          .map((group) => ({ id: group.id, label: group.rootName }))
+          .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
+      ).map((group) => [group.id, group.label]),
+    );
+    const placedGroups = numberDuplicateLabels(groups).map(({ rootName: _, ...group }) => {
+      const placeLabel = rootNames.get(group.id)!;
+      return placeLabel === group.label ? group : { ...group, placeLabel };
+    });
     return {
       currentScope: currentChat ? resolveChatLtmScope(currentChat) : null,
       memoryPresence,
       chats: placedChats,
-      groups: numberDuplicateLabels(
-        [...groupIds]
-          .map((id) => {
-            const members = eligibleChats.filter(
-              (chat) => chat.groupId === id && (includeAllChats || chatIds.has(chat.id)),
-            );
-            return {
-              id,
-              chatIds: members.map((chat) => chat.id),
-              label:
-                chatById.get(groupRoots.get(id) ?? "")?.name?.trim() ||
-                namedChats.find((chat) => chat.id === members[0]?.id)?.label?.trim() ||
-                "Untitled group",
-            };
-          })
-          .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
-      ),
+      groups: placedGroups,
       characters: namedCharacters,
       localCharacters: [],
       personas: numberDuplicateLabels(

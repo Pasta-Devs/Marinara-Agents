@@ -98,6 +98,7 @@ import {
   chatPlaceLabel,
   chatPlaceParts,
   uniqueById,
+  withPlaceGroupLabels,
 } from "../scope-targets";
 import type { AvailabilityChatTarget } from "../AvailabilityTabRail";
 import { SearchPicker, type PickerItem } from "../picker";
@@ -807,7 +808,7 @@ export default function MemoryVault({
     return () => onSaveRequest?.(null);
   });
 
-  const scopeTargets = useQuery(scopeTargetsQueryOptions(props.chatId));
+  const scopeTargets = useQuery({ ...scopeTargetsQueryOptions(props.chatId), select: withPlaceGroupLabels });
   useEffect(() => {
     if (!target && scopeTargets.isSuccess) {
       const currentChat = scopeTargets.data?.chats.find((chat) => chat.id === props.chatId);
@@ -938,9 +939,13 @@ export default function MemoryVault({
   }, [props.chatId, target]);
   const activeBranchFilter =
     branchFilter?.contextKey === contextKey && target?.id === `chat:${props.chatId}` ? branchFilter.chatId : null;
-  const activeBranchName = activeBranchFilter
-    ? [...(inheritedFrom?.values() ?? [])].find((branch) => branch.chatId === activeBranchFilter)?.name
+  // Unnamed branches share one title, so a branch is called by its numbered place name when it has one.
+  const branchName = (branch: { chatId: string; name: string }) =>
+    scopeTargets.data?.chats.find((chat) => chat.id === branch.chatId)?.branchPlace?.label ?? branch.name;
+  const activeBranch = activeBranchFilter
+    ? [...(inheritedFrom?.values() ?? [])].find((branch) => branch.chatId === activeBranchFilter)
     : undefined;
+  const activeBranchName = activeBranch && branchName(activeBranch);
   const settings = useQuery(settingsQueryOptions);
   const noteEvents = useQuery({
     queryKey: [...queryKeys.activity, "note", draft?.id],
@@ -3546,14 +3551,14 @@ export default function MemoryVault({
                           fromBranchText={
                             inheritedFrom?.has(note.id) && !activeBranchFilter
                               ? localizeUi("ui.longTermMemory.memoryvault.fromBranch", {
-                                  value1: inheritedFrom.get(note.id)!.name,
+                                  value1: branchName(inheritedFrom.get(note.id)!),
                                 })
                               : undefined
                           }
                           fromBranchLabel={
                             inheritedFrom?.has(note.id) && !activeBranchFilter
                               ? localizeUi("ui.longTermMemory.memoryvault.fromBranchShowOnly", {
-                                  value1: inheritedFrom.get(note.id)!.name,
+                                  value1: branchName(inheritedFrom.get(note.id)!),
                                 })
                               : undefined
                           }
