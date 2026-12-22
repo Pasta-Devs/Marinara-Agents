@@ -405,10 +405,20 @@ export const FIRST_SENTENCE_MAX = 400;
  */
 const HisNoteSchema = z.object({ text: short(HIS_NOTE_MAX * 2), at: z.string().max(40) });
 
+const fingerprint = z.string().regex(/^[A-Za-z0-9_-]{22}$/u);
+const LearnedSchema = z.object({
+  fact: fingerprint,
+  proof: fingerprint,
+  via: z.enum(["told", "learned"]),
+  ref: short(256),
+  at: z.string().min(1).max(40),
+});
+
 function normalizeLiState(raw: unknown): LiState {
+  const learned = keepNewest(validItems(LearnedSchema, field(raw, "learned")), LIST_MAX);
   // #2504: his notes stay absent while he has none, so a state without them reads exactly as before.
   const notes = keepNewest(validItems(HisNoteSchema, field(raw, "notes")), HIS_NOTES_KEPT);
-  const liState = readFields<Omit<LiState, "notes">>(
+  const liState = readFields<Omit<LiState, "notes" | "learned">>(
     {
       points: (value) => wholeNumber(value, 0, 0),
       stage: (value) => wholeNumber(value, FIRST_STAGE, FIRST_STAGE, LAST_STAGE),
@@ -444,7 +454,7 @@ function normalizeLiState(raw: unknown): LiState {
     defaultLiState,
     isRecord(raw) ? raw : undefined,
   );
-  return notes.length ? { ...liState, notes } : liState;
+  return { ...liState, ...(notes.length ? { notes } : {}), ...(learned.length ? { learned } : {}) };
 }
 
 const defaultLedgers = (): Ledgers => ({ relationship: [], conflicts: [], offscreen: [], promises: [] });

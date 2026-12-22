@@ -171,6 +171,7 @@ import {
   isItemStoryKey,
   mainChapterNumber,
   memoryId,
+  playerId,
   runDocTarget,
   stateId,
   unitId,
@@ -185,10 +186,13 @@ import {
   normalizeState,
   readCastUnits,
 } from "../schemas/state.js";
+import { normalizePlayer } from "../schemas/player.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 import { latestMain } from "../state/rewards.js";
+import { sharedEvidence, type EvidenceQuery } from "./evidence.js";
+import { LEARNED_ASK, learningCheck } from "./knowledge.js";
 import { PUBLIC_EVENTS_ASK } from "./public.js";
 import { mayKnow, storyMeasureOf, storyOrderAt, tagText, whereOf, type StorySource } from "../story/canon.js";
 import {
@@ -266,6 +270,7 @@ const SummarySchema = z.object({
   summary: z.string().min(1),
   firsts: z.unknown().optional(),
   promises: z.unknown().optional(),
+  learned: z.unknown().optional(),
 });
 
 /** The longest failed summary's message kept on the status: a proxy's error page can be long. */
@@ -299,12 +304,6 @@ const timelineTooLong = (tokens: number, foldWords: number) => ({
 });
 
 /** How many characters of its source a detail request carries (the kit's `range`); a piece of one is the smallest. */
-/** The id of the source a chapter summary request summarizes (its chapter key), when the kit's message carries one. */
-const sourceIdOf = (request: SummaryRequest): string | undefined => {
-  const { source } = JSON.parse(request.messages.at(-1)?.content ?? "{}") as { source?: { id?: unknown } };
-  return typeof source?.id === "string" ? source.id : undefined;
-};
-
 const pieceLength = (request: SummaryRequest) => {
   const { source } = JSON.parse(request.messages.at(-1)?.content ?? "{}") as {
     source?: { range?: { from: number; to: number } };
@@ -405,6 +404,8 @@ export interface RecallPoolOptions {
 }
 
 export type OtomeRecallOptions = ForgeRecallOptions & {
+  /** A local lookup for one participant, separate from the chapter-wide pool. */
+  evidence?: EvidenceQuery;
   pool?: RecallPoolOptions;
   debugMode?: boolean;
   /**
@@ -511,6 +512,7 @@ export interface RecallItem {
  */
 export type OtomeRecallResult = Omit<ForgeRecallResult, "recent"> & {
   recalls?: RecallItem[];
+  evidence?: ReturnType<typeof sharedEvidence>;
   /** With `apart` (#2430), the older memories chosen by meaning that the pool leaves out, in story order. */
   pinned?: RecallItem[];
   /** The recall pool could not be read: it is empty this once (a chapter's is chosen again next time). */
@@ -600,17 +602,46 @@ export function createOtomeMemory({
    * then #2673 the promises, with the newest open ones its source may close (closablePromises: all of its own love
    * interest's, by the source's audience, else only the shared ones), whose ids are the only ones its reply may close.
    */
-  async function asksOf(request: SummaryRequest) {
+  async function asksOf(request: SummaryRequest, job: SummaryJob) {
     const { runId } = request;
     const state = await store.readDoc(stateId(runId), normalizeState);
     const units = state ? await readCastUnits(store, runId, state) : [];
-    const sourceId = sourceIdOf(request);
-    const source = sourceId ? (await readSources(runId)).find((candidate) => candidate.id === sourceId) : undefined;
+    const input = JSON.parse(request.messages.at(-1)?.content ?? "{}") as {
+      source?: { id?: string; content?: string };
+    };
+    const sourceId = input.source?.id;
+    const source: StorySource | undefined = sourceId
+      ? (await readSources(runId)).find((candidate) => candidate.id === sourceId)
+      : undefined;
     const open = state ? closablePromises(state, units, source?.audience?.[0]) : [];
     const firsts = state ? romanticFirstsAsk(units, state) : "";
     const promises = state && sourceId ? promisesAsk(units, open) : "";
     const events = sourceId && mainChapterNumber(sourceId) !== null ? PUBLIC_EVENTS_ASK : "";
-    return { units, sourceId, open, firsts, promises, text: [events, firsts, promises].filter(Boolean).join("\n") };
+    const asks = [events, firsts, promises].filter(Boolean).join("\n");
+    const base = { units, sourceId, source, open, firsts, promises };
+    if (source?.witnesses?.length && state?.chapters[source.id]?.completed && input.source?.content) {
+      const player = await store.readDoc(playerId(runId), normalizePlayer);
+      const check = player && learningCheck(source, input.source.content, player, units);
+      if (check) {
+        const messages = withRules(request, job, [asks, LEARNED_ASK].filter(Boolean).join("\n"));
+        const last = messages.at(-1)!;
+        const data = { ...input, privateBackground: check.privateBackground };
+        // Keep private data in the user message. Skip this optional check on a small connection
+        // if the instructions alone would leave less than a short passage for the chapter.
+        const fits =
+          !job.maxContext ||
+          promptRoom(job.maxContext, [
+            ...messages.slice(0, -1),
+            { ...last, content: JSON.stringify({ ...data, source: { ...input.source, content: "" } }) },
+          ]) >=
+            summaryReserve(job.maxOutputTokens) + 256;
+        if (fits) {
+          messages[messages.length - 1] = { ...last, content: JSON.stringify(data) };
+          return { ...base, messages, check };
+        }
+      }
+    }
+    return { ...base, messages: withRules(request, job, asks), check: undefined };
   }
 
   /**
@@ -1021,8 +1052,8 @@ export function createOtomeMemory({
       const job = running.get(request.runId) ?? (await summaryJob(request.runId));
       if (!job) return false;
       if (!job.maxContext) return true;
-      const asks = request.kind === "detail" ? (await asksOf(request)).text : "";
-      if (promptRoom(job.maxContext, withRules(request, job, asks)) >= summaryReserve(job.maxOutputTokens)) return true;
+      const messages = request.kind === "detail" ? (await asksOf(request, job)).messages : withRules(request, job);
+      if (promptRoom(job.maxContext, messages) >= summaryReserve(job.maxOutputTokens)) return true;
       if (pieceLength(request) <= 1) failures.set(request.runId, tooSmall(job.maxContext, "write a summary"));
       return false;
     },
@@ -1033,8 +1064,26 @@ export function createOtomeMemory({
       if (request.kind === "detail") {
         // A chapter's summary also reports the romantic firsts not recorded yet; each is saved once, never overwritten.
         // #2673: and the promises made, kept or broken in this piece, saved before the next piece is asked.
-        const asks = await asksOf(request);
-        const reply = await call(request, job, request.kind, withRules(request, job, asks.text));
+        const asks = await asksOf(request, job);
+        const reply = await call(request, job, request.kind, asks.messages);
+        const learned = asks.check?.verified(reply.learned);
+        const ref = asks.sourceId;
+        if (ref && learned?.length) {
+          await store.updateDoc(runDocTarget("state", stateId(request.runId)), normalizeState, async (state) => {
+            const at = state.chapters[ref]?.completed;
+            // Do this inside each revision-checked attempt. A line edit may have landed while
+            // the provider was reading, or while another write was winning the previous attempt.
+            const currentSource = (await readSources(request.runId)).find((candidate) => candidate.id === ref);
+            if (!at || !currentSource || currentSource.content !== asks.source?.content) return state;
+            const lis = { ...state.lis };
+            for (const { li, fact, proof, via } of learned) {
+              const current = lis[li];
+              if (!current || current.learned?.some((entry) => entry.fact === fact)) continue;
+              lis[li] = { ...current, learned: [...(current.learned ?? []), { fact, proof, via, ref, at }] };
+            }
+            return { ...state, lis };
+          });
+        }
         if (asks.firsts) await recordFirsts(request.runId, asks.units, reply.firsts, asks.sourceId);
         if (asks.promises && asks.sourceId)
           await recordPromises(request.runId, asks.units, reply.promises, asks.sourceId, asks.open);
@@ -1101,7 +1150,7 @@ export function createOtomeMemory({
   ): Promise<{ recalls: RecallItem[]; pinned: RecallItem[] }> {
     const listed = new Set(options.listed ?? []);
     // The completed main chapters' numbers, as the sources have them: where each memory falls is told from these.
-    // ponytail: a completed main chapter whose canon cannot be read is no source (S/story/canon.ts sourcesOf), so a
+    // ponytail: a completed main chapter whose canon cannot be read is no source (S/story/canon.ts readStorySources), so a
     // memory after the chapter before it says "after chapter 3" where a chapter there says "between chapters 3 and 4".
     // The upgrade path is the story's reader handing the completed main chapters over with the sources.
     const mains = new Set(
@@ -1222,7 +1271,15 @@ export function createOtomeMemory({
       const sources = await readSources(options.runId);
       const knowing = options.reader || options.cast ? options : { cast: [] };
       // A chapter's small memories are everyone's in it (see the header); the rest of the recall stays the call's own.
-      const { pool, debugMode: _debug, apart: _apart, untitled: _untitled, deadline: _deadline, ...kit } = options;
+      const {
+        pool,
+        evidence,
+        debugMode: _debug,
+        apart: _apart,
+        untitled: _untitled,
+        deadline: _deadline,
+        ...kit
+      } = options;
       const pooled = pool ? { cast: [...pool.cast] } : knowing;
       // The caller sends the story's chapters itself (S/story/canon.ts), so the newest of all (the kit's `latest`) is
       // never ranked as a detail.
@@ -1268,6 +1325,7 @@ export function createOtomeMemory({
         details: [],
         text: "",
         recalls: recalled?.recalls ?? [],
+        ...(evidence ? { evidence: sharedEvidence(sources, evidence) } : {}),
         ...(recalled?.pinned.length ? { pinned: recalled.pinned } : {}),
         ...(recalled ? {} : { poolFailed: true }),
       };

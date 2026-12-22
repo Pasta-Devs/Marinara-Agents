@@ -340,6 +340,7 @@ declare module "@forge-kit/story-memory.mjs" {
     log?: (error: unknown) => void;
   }): ForgeStoryMemory;
   /** What recall searches with: cues (latest last), a recent window, plan text and the speakers' names. */
+  export function forgeRecallTerms(text: string): Set<string>;
   export function forgeRecallQuery(value: unknown): {
     cues: string[];
     window: string;

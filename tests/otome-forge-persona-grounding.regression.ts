@@ -206,6 +206,7 @@ test("#2570: a protagonist with their own bible is grounded in it, and never in 
       "Backstory: MC-BACKSTORY: raised by the lighthouse keeper's widow.",
       "Old wounds: the night the north light went dark",
       "Fears: being left behind",
+      "The protagonist's backstory, old wounds and fears are private author context. Each character knows only what is marked as known to them or what they learned on the page. Never let them guess, hint at or disclose the rest, or treat a fact they already know as a new revelation.",
       "Strengths: patient",
       "Flaws: proud",
       "Likes: salt air",
@@ -231,6 +232,7 @@ test("#2570: a protagonist with their own bible is grounded in it, and never in 
     }),
   });
   assert.doesNotMatch(spare, /Backstory:|Old wounds:|Fears:|Likes:|Dislikes:|In love:|How they talk:/u);
+  assert.doesNotMatch(spare, /private author context/u);
 
   // Every protagonist block: the bible carries their traits and goal, so the lines of their own are left out.
   const player = normalizePlayer({

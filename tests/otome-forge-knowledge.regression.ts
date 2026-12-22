@@ -24,21 +24,29 @@ import {
   beatMessages,
   betweenYou,
   bibleMessages,
+  bondPlanMessages,
   chapterPlanMessages,
   chatReplyMessages,
   closerMessages,
   confrontationMessages,
   datePlanMessages,
+  groupChatMessages,
   noteMessages,
   noticedMessages,
   premiseMessages,
   prestigePlanMessages,
   repairPlanMessages,
   routePlanMessages,
+  sharedState,
   stageGoal,
   storyPlanMessages,
   worldPlanMessages,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import {
+  knownPast,
+  learningCheck,
+  pastFacts,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/knowledge.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import {
   defaultLiState,
@@ -47,6 +55,8 @@ import {
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { CAST, HE, KAI, MIR, SHE, at, bible } from "./fixtures/otome-forge-story.ts";
+import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
+import { BOND_RANKS } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/bond.ts";
 import { levelFloor } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
 
 const text = (messages: Array<{ content: string }>) => messages.map((message) => message.content).join("\n");
@@ -227,6 +237,170 @@ test("P5 gives other characters, major ones too, real parts and nodes without a 
     assert.ok(!prompt.includes(ALONE), `${kind} never plans a node without its love interest`);
     assert.match(prompt, /Kai is in every node/, kind);
   }
+});
+
+test("chapter planners and narrators share the rules for return visits and earlier accounts (#3069)", () => {
+  const memory = "Kai told Ines at the quay that he chose to leave the lamp unlit.";
+  const evidence = '[Chapter 1] Kai said "I left the wick dry on purpose."';
+  const input = { ...inputs(), memory };
+  const plan = chapterPlanMessages({ ...input, number: 2, lead: KAI });
+  const scene = (kind: ChapterNode["kind"]) => {
+    const node = { i: 0, kind, guide: "They reach the quay.", cast: [KAI] };
+    const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+    return { ...input, chapter, node, storySoFar: [], li: KAI, evidence };
+  };
+  const writers = [
+    beatMessages(scene("beat")),
+    confrontationMessages(scene("confrontation")),
+    closerMessages(scene("closer")),
+  ];
+  for (const prompt of writers) {
+    assert.equal(prompt[0]!.content, plan[0]!.content, "a stable story context");
+    assert.ok(!text(prompt.slice(0, -1)).includes(evidence), "no private quote in the shared chapter");
+    assert.ok(prompt.at(-1)!.content.includes(evidence), "the quote goes with this scene's task");
+    assert.ok(!prompt.at(-1)!.cacheBreakpoint);
+  }
+  const date = datePlanMessages({ ...input, unit: input.units[0]!, place: "observatory", makeItRight: null });
+  for (const prompt of [plan, ...writers, date]) {
+    assert.match(text(prompt), /familiar place.*first visit/u);
+    assert.match(text(prompt), /who said what, including reasons, negations and timing/u);
+    assert.equal(text(prompt).split(memory).length, 2, "one copy of the memory");
+  }
+});
+
+test("private knowledge follows a sentence across bible edits, never its position or a different story (#3069)", () => {
+  const fact = "I nearly drowned.";
+  const bible = fakePlayerBible({ backstory: fact + " I grew up inland.", traumas: [fact], fears: [] });
+  const unit = { name: "Kai" };
+  const id = pastFacts({ bible })[0]!.id;
+  const state = { learned: [{ fact: id, proof: id, via: "told" as const, ref: "main-1", at }] };
+  assert.equal(knownPast({ bible }, unit, {}), "");
+  assert.equal(pastFacts({ bible }).length, 2, "one fact can appear in more than one field");
+  assert.ok(knownPast({ bible }, unit, state).includes(fact));
+  const edited = { ...bible, traumas: [], backstory: "I grew up inland. " + fact };
+  assert.ok(knownPast({ bible: edited }, unit, state).includes(fact));
+  const long = {
+    ...edited,
+    backstory: Array.from({ length: 8 }, (_, i) => "Line " + i + " " + "ink ".repeat(110) + ".").join(" "),
+  };
+  const full = { learned: pastFacts({ bible: long }).map(({ id }) => ({ ...state.learned[0]!, fact: id })) };
+  const reminder = knownPast({ bible: long }, unit, full);
+  assert.match(reminder, /Backstory #8/u);
+  assert.ok(reminder.length < 1300);
+  assert.equal(knownPast({ bible: { ...edited, backstory: "I grew up inland. I love swimming." } }, unit, state), "");
+  assert.equal(knownPast({}, unit, state), "");
+});
+
+test("a denial, a partial mention or an unrelated passage cannot disclose a bible fact (#3069)", () => {
+  const { player, units } = inputs();
+  player.bible = fakePlayerBible({ backstory: "I nearly drowned at 8.", traumas: [], fears: ["Tarantulas"] });
+  const lines = [
+    "I never nearly drowned at 8.",
+    "I nearly drowned.",
+    "I nearly drowned at 18.",
+    "I nearly drowned at 8.",
+  ];
+  const quotes = lines.map((line) => player.name + ": " + line);
+  const source = {
+    id: "main-1",
+    kind: "chapter" as const,
+    order: 1,
+    title: "Lake",
+    content: quotes.join("\n"),
+    witnesses: lines.map((text) => ({ speaker: player.name, fromPlayer: true, text, listeners: [KAI] })),
+  };
+  assert.equal(learningCheck(source, quotes.slice(0, 3).join("\n"), player, units), undefined);
+  const check = learningCheck(source, source.content, player, units)!;
+  assert.deepEqual(check.privateBackground.facts, [["nearly", "drowned", "8"]]);
+  const reports = quotes.map((quote) => ({ li: KAI, via: "told", quote, fact: 1 }));
+  assert.deepEqual(check.verified(reports.slice(0, 3)), []);
+  assert.equal(check.verified(reports).length, 1);
+});
+
+function privatePast() {
+  const input = { ...inputs(), memory: "" };
+  const { player, units, state } = input;
+  player.bible = fakePlayerBible();
+  const facts = pastFacts(player);
+  const lines = units.map((unit, i) => {
+    const liState = state.lis[unit.id]!;
+    liState.learned = [{ fact: facts[i]!.id, proof: facts[i]!.id, via: i ? "learned" : "told", ref: "main-1", at }];
+    const line = knownPast(player, unit, liState);
+    assert.ok(line.includes(unit.name), "each fact is attributed to its own reader");
+    for (const [j, fact] of facts.entries()) {
+      assert.equal(line.includes(fact.text), i === j, "learning one fact leaves the others private");
+    }
+    return line;
+  });
+  const check = (messages: ReturnType<typeof beatMessages>, ...readers: string[]) => {
+    for (const [i, line] of lines.entries()) {
+      assert.equal(text(messages).split(line).length - 1, Number(readers.includes(units[i]!.id)), units[i]!.name);
+    }
+  };
+  return { input, check, kai: units.find((unit) => unit.id === KAI)!, mir: units.find((unit) => unit.id === MIR)! };
+}
+
+test("private knowledge in all three scene tasks follows only the current cast, never a retelling (#3069)", () => {
+  const { input, check } = privatePast();
+  const node = { i: 0, kind: "beat" as const, guide: "The lanterns flare.", cast: [KAI, MIR] };
+  const next = { ...node, i: 1, cast: [KAI] };
+  const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node, next] };
+  const scene = { ...input, chapter, node, storySoFar: [], li: KAI };
+  const writers = { beat: beatMessages, confrontation: confrontationMessages, closer: closerMessages };
+  for (const kind of ["beat", "confrontation", "closer"] as const) {
+    const write = (current: ChapterNode) => writers[kind]({ ...scene, node: { ...current, kind } });
+    const together = write(node);
+    const alone = write(next);
+    check(together, KAI, MIR);
+    check(alone, KAI);
+    check(together.slice(0, -1));
+    assert.ok(!together.at(-1)!.cacheBreakpoint);
+    check(write({ ...node, cast: [] }));
+  }
+  const hisSide = {
+    arc: 1,
+    ref: "main-1",
+    moment: "truth" as const,
+    stage: 2,
+    trust: 0,
+    tension: 0,
+    open: [],
+    rupture: null,
+    at,
+  };
+  check(beatMessages({ ...scene, chapter: { ...chapter, kind: "story", li: KAI, hisSide } }));
+});
+
+test("only each planner's leads and private correspondents get their knowledge of the protagonist (#3069)", () => {
+  const { input, check, kai, mir } = privatePast();
+  const { state, units } = input;
+  const owner = { ...input, unit: kai, li: KAI, liState: state.lis[KAI]! };
+  assert.ok(!("learned" in sharedState(owner.liState)), "shared state omits private knowledge");
+  check(chapterPlanMessages({ ...input, number: 2, lead: KAI }), KAI);
+  check(chapterPlanMessages({ ...input, number: 2, lead: "" }));
+  check(routePlanMessages({ ...owner, stage: 2 }), KAI);
+  check(repairPlanMessages({ ...owner, grievance: { id: "g1", text: "Left in the dark.", by: "li" } }), KAI);
+  check(storyPlanMessages({ ...owner, item: { title: "Rain", premise: "A quiet night." } }), KAI);
+  check(bondPlanMessages({ ...owner, rank: BOND_RANKS[0]!, reveal: "The lamp is his." }), KAI);
+  check(datePlanMessages({ ...owner, place: "observatory", makeItRight: null, others: [mir] }), KAI, MIR);
+  check(bannerPlanMessages({ ...input, kind: "memories", featured: kai, earlierTitles: [] }));
+  const chat = { ...owner, tail: [], memories: [], story: "" };
+  const reply = chatReplyMessages(chat);
+  check(reply, KAI);
+  check(reply.slice(0, -1));
+  const members = units.map((unit) => ({ unit, liState: state.lis[unit.id]!, stickers: [] }));
+  check(groupChatMessages({ ...chat, members, yours: [] }));
+  check(
+    noteMessages({
+      ...owner,
+      today: { weekday: "Wednesday", hour: 9, special: [] },
+      recalled: "",
+      offscreen: "",
+      recent: [],
+      curt: false,
+    }),
+    KAI,
+  );
 });
 
 test("every scene writer asks the protagonist to sit with what matters to them, in thought", () => {

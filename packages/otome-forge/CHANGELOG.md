@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.88.0 — 2026-12-22
+
+- When you return to a familiar place with a love interest, Hearth can remind the writer where you went together and what they said there. It can find an earlier explanation even if the chapter summary left it out.
+- Tell one love interest about your past and Hearth can remember who heard it. Another can learn it later, even from a letter. The chapter summary checks for new revelations and leaves earlier ones alone.
+
 ## 0.87.1 — 2026-12-20
 
 - On Dates and in Memories, Allow means a theme can appear when it fits. The planner uses the premise and your choices to decide what belongs in the scene. The narrator follows that plan and your limits.

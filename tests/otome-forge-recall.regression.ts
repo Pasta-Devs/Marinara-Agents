@@ -125,6 +125,7 @@ import {
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { ensureBondStory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/bond.ts";
 import {
+  readStorySources,
   recallAtPlaces,
   recallText,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
@@ -2744,6 +2745,227 @@ test("#2615: every earlier chapter close enough comes back while the room holds 
 // ── #2676: memory by place ──
 
 const PIER = "The Old Pier";
+
+test("#3069: only the guest who spoke on the chosen branch remembers the visit", async () => {
+  const t = await storyWorld({ runKey: "r-forkguest-aaaaaa", replies: [] });
+  const key = "story-item-fork-0001";
+  await complete(
+    t,
+    {
+      key,
+      kind: "story",
+      li: KAI,
+      lead: KAI,
+      title: "The call",
+      nodes: [{ i: 0, kind: "beat", guide: "Who visits?", cast: [KAI, MIR, SOL] }],
+    },
+    "Someone approaches.",
+    "2026-10-28T07:00:00.000Z",
+  );
+  const line = "I left my typewriter here by choice.";
+  await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, key, 0)), normalizeBeat, (beat) => ({
+    ...beat,
+    segments: [
+      { speaker: "Sol", text: "I miss the pier.", thought: true },
+      { speaker: "Kai", text: "Who did you invite?" },
+      { speaker: "Sol", text: "I came anyway.", place: PIER },
+    ],
+    choices: [
+      {
+        id: "guest",
+        kind: "small",
+        at: 1,
+        options: ["Mireille", "Sol"].map((speaker, index) => ({
+          id: String(index),
+          text: speaker,
+          selection: { kind: "dialogue" as const, text: speaker },
+          segments: [{ speaker, text: line, place: PIER }],
+        })),
+      },
+    ],
+    choiceCanon: { guest: "0" },
+    easedOff: { at: 1 },
+  }));
+  const audience = async (name: string) =>
+    (await readStorySources(t.store, t.runId, await t.state(), name))[0]?.audience;
+  assert.deepEqual(await audience("Ines"), [KAI, MIR]);
+  assert.deepEqual(await audience("Mireille"), [KAI], "a name shared with the protagonist is ambiguous");
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
+  for (const li of [MIR, SOL]) {
+    const scene = await recallText({ store: t.store, memory }, t.runId, {
+      job: "narration",
+      sceneCast: [li],
+      cast: [li],
+      scenePlace: PIER,
+      query: { plan: "Ask about the typewriter." },
+    });
+    assert.equal(scene.text.includes(line), li === MIR);
+    if (li === MIR) {
+      assert.ok(scene.evidence?.text.includes(line));
+      assert.ok(scene.evidence.text.includes(PIER));
+    } else assert.equal(scene.evidence, undefined);
+  }
+  memory.dispose();
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, SOL)), normalizeUnit, (unit) => ({
+    ...unit,
+    name: "Mireille Vale",
+  }));
+  assert.deepEqual(await audience("Ines"), [KAI], "a shared first name grants neither guest access");
+});
+
+test("#3069: a return to the pier recalls both earlier chapters and what Kai actually said", async () => {
+  const t = await harbour("r-sharedpier-aaaaaa");
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, background: t.background });
+  const reason = "The typewriter works. I choose to write by hand.";
+  for (const [key, text] of [
+    ["main-1", reason],
+    ["main-2", "We meet here again."],
+  ] as const) {
+    await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, key, 0)), normalizeBeat, (beat) => ({
+      ...beat,
+      segments: [
+        { speaker: "Kai", text, place: PIER },
+        { speaker: "Kai", text: "The typewriter hides a will.", thought: true, place: PIER },
+      ],
+    }));
+  }
+  await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, "main-3", 0)), normalizeBeat, (beat) => ({
+    ...beat,
+    segments: [
+      { speaker: "Ines", text: "Which way?" },
+      { speaker: "Kai", text: "The typewriter is missing.", place: PIER },
+    ],
+    choices: [
+      {
+        id: "fork",
+        kind: "small",
+        at: 0,
+        options: ["stay", "go"].map((id) => ({
+          id,
+          text: id,
+          selection: { kind: "action" as const, text: id },
+          segments: id === "stay" ? [] : [{ speaker: "Kai", text: "The typewriter broke.", place: PIER }],
+        })),
+      },
+    ],
+    choiceCanon: { fork: "stay" },
+    easedOff: { at: 0 },
+  }));
+  const scene = (sceneCast: string[]) =>
+    recallText({ store: t.store, memory }, t.runId, {
+      job: "narration",
+      cast: [KAI, MIR],
+      sceneCast,
+      scenePlace: "the OLD-pier",
+      cached: {},
+      continues: "main",
+      recalled: [],
+      query: { plan: "Ask about the typewriter." },
+    });
+  const kai = await scene([KAI]);
+  assert.ok(kai.evidence?.text.includes(PIER), "remember a shared visit without a picture or an embedding");
+  assert.match(kai.evidence.text, /Chapter 1.*Chapter 2/u);
+  assert.ok(kai.evidence.text.includes(reason));
+  assert.doesNotMatch(kai.evidence.text, /hides a will|Chapter 3|missing|broke/u);
+  assert.ok(!kai.text.includes(reason), "the chapter's shared context must stay unchanged");
+  assert.equal((await scene([MIR])).evidence, undefined);
+  assert.equal((await scene([KAI, MIR])).evidence, undefined);
+  const plan = await recallText({ store: t.store, memory }, t.runId, {
+    job: "structured",
+    cast: [KAI],
+    cached: {},
+    chooseBy: ["Ines wants to ask Kai about the typewriter at The Old Pier."],
+  });
+  assert.ok(plan.recalls?.text.includes(reason));
+  assert.match(plan.recalls.text, /Already visited together.*The Old Pier/u);
+  assert.ok(!plan.text.includes(reason));
+  assert.equal(await memory.edit(t.runId, keyOf("main-1"), "Kai gave the typewriter away."), "saved");
+  const corrected = (await scene([KAI])).evidence!.text;
+  assert.match(corrected, /Chapter 2/u);
+  assert.doesNotMatch(corrected, /Chapter 1|write by hand/u);
+  memory.dispose();
+  t.recall.dispose();
+});
+
+test("#3069: the scene guide retrieves a whole exchange even when the plan missed it", async () => {
+  const plan = planReply();
+  const prompt = "Ines asks Kai about the typewriter.";
+  plan.nodes[0] = { ...plan.nodes[0], place: PIER, guide: prompt };
+  const replies = Array.from(
+    { length: 10 },
+    () => (messages: CapabilityLanguageModelMessage[]) => json(isPlanner(messages) ? plan : beatReply()),
+  );
+  const t = await harbour("r-sharedanswer-aaaaaa", { replies });
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, background: t.background });
+  t.deps.memory = memory;
+  const question = "Why is your typewriter gathering dust?";
+  const answer = "It works. I choose to write by hand.";
+  await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, "main-1", 0)), normalizeBeat, (beat) => ({
+    ...beat,
+    segments: [
+      { speaker: "Ines", text: question, place: PIER },
+      { speaker: "Kai", text: answer },
+      ...Array.from({ length: 50 }, (_, i) => ({ speaker: "Kai", text: "Ines, I found the ledger on page " + i })),
+    ],
+  }));
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const served = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-7", i: "0" });
+  assert.equal(served.status, 200, JSON.stringify(served.body));
+  await t.settle();
+  const planner = t.calls.find((call) => isPlanner(call.messages))!;
+  const scene = t.calls.find((call) => isScene(call.messages))!;
+  assert.ok(!JSON.stringify(planner.messages).includes(answer));
+  assert.ok(!JSON.stringify(scene.messages.slice(0, -1)).includes(answer));
+  const task = scene.messages.at(-1)!.content;
+  assert.ok(task.includes(question) && task.includes(answer), task);
+  assert.match(task, /Already visited together.*The Old Pier/u);
+  assert.doesNotMatch(task, /found the ledger on page/u);
+  const saved = await t.store.readDoc(chapterId(t.runId, "main-7"), normalizeChapter);
+  assert.ok(!JSON.stringify(saved?.context).includes(answer));
+  memory.dispose();
+  t.recall.dispose();
+});
+
+test("#3069: a specific topic outranks old scene cues, and different rooms stay distinct", async () => {
+  const t = await harbour("r-sharedrooms-aaaaaa");
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, background: t.background });
+  const wing = "The Observatory " + "West ".repeat(14);
+  const reason = "I stopped using that typewriter on purpose.";
+  await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, "main-1", 0)), normalizeBeat, (beat) => ({
+    ...beat,
+    segments: [
+      reason,
+      "Too late, Ines. Why?",
+      "Where is Ines?",
+      "I read the paper. Your keys are on the table.",
+      "Tell me the truth, Ines.",
+      "Ines!",
+      ...Array.from({ length: 50 }, (_, i) => "Another ordinary night " + i),
+    ].map((text) => ({ speaker: "Kai", text, place: wing + "1" })),
+  }));
+  const read = (plan: string, recent = "") =>
+    recallText({ store: t.store, memory }, t.runId, {
+      job: "narration",
+      sceneCast: [KAI],
+      cast: [KAI],
+      scenePlace: wing + "2",
+      cached: {},
+      recalled: [],
+      query: { plan, cues: [recent, plan], speakers: ["Kai", "Ines"] },
+    });
+  const result = await read(
+    "Kai asks Ines about the typewriter.",
+    "Ines: You were late! Kai: Truth is, I forgot the paper and keys on the table.",
+  );
+  assert.ok(result.evidence?.text.includes(reason));
+  assert.doesNotMatch(result.evidence.text, /Observatory|paper|Ines/u);
+  assert.equal((await read("Ines and Kai.")).evidence, undefined);
+  const recent = await read("Ines and Kai.", "Ines: And your typewriter?");
+  assert.ok(recent.evidence?.text.includes(reason));
+  memory.dispose();
+  t.recall.dispose();
+});
 
 /** #2676: chapter `key`'s scene was set at `place`, as its written beat saves it, and the story has been there. */
 async function setAt(t: Pick<World, "store" | "runId">, key: string, place = PIER) {
