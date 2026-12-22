@@ -9,13 +9,14 @@ import {
   type LtmDraftPreflightResponse,
   type LtmDraftReviewDraft,
   type LtmDraftReviewResponse,
+  type LtmLink,
   type LtmNote,
   type LtmRejectedSuggestionsClearResponse,
   type LtmRejectedSuggestion,
   type LtmRejectedSuggestionsResponse,
   type LtmSavedSubjectIdentityChoice,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { errorMessage, invalidateLtmQueries, queryKeys, request, requestNotesByIds } from "../api";
+import { errorMessage, invalidateLtmQueries, queryKeys, request, requestAllNotes, requestNotesByIds } from "../api";
 import { humanizeLabel, labelKeys, localizedLabel, noteTypeLabel, reviewCodeText } from "../display-labels";
 import {
   addKeepsSavedText,
@@ -37,6 +38,7 @@ import {
   revealFocusUnderStickyBar,
 } from "../shared-controls";
 import type { LongTermMemoryDestinationProps } from "../types";
+import type { PickerItem } from "../picker";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { LtmWorkspace, type LtmWorkspacePane } from "../LtmWorkspace";
 import IdentityRepairItem from "./IdentityRepairItem";
@@ -71,7 +73,8 @@ import {
   writePersistedReviewState,
 } from "./review-state";
 import type { ReviewRow } from "./review-state";
-import { MutationEditor, importanceOptions } from "./MutationEditor";
+import { visibleEvidence } from "./evidence-tags";
+import { MutationEditor, importanceOptions, isEditableMutation } from "./MutationEditor";
 import { AmbiguousLinkChoice, ConflictValue, ReviewProgress, SelectionCheckbox } from "./ReviewControls";
 import { ExtractionDetails, hasExtractionDetails } from "./ExtractionDetails";
 
@@ -336,6 +339,37 @@ export default function ReviewQueue({
     placeholderData: keepPreviousData,
   });
   const noteById = useMemo(() => new Map((notes.data ?? []).map((note) => [note.id, note])), [notes.data]);
+  // The link picker lists saved memories, read once a row with a link editor (a new memory or a link) is open.
+  const linkEditorOpen = useMemo(
+    () =>
+      (review.data?.sources ?? []).some((source) =>
+        source.drafts.some(({ draft }) =>
+          draft.mutations.some(
+            (mutation) =>
+              expandedMutationIds.has(mutation.id) && (mutation.kind === "create_note" || mutation.kind === "add_link"),
+          ),
+        ),
+      ),
+    [review.data?.sources, expandedMutationIds],
+  );
+  const linkTargetNotes = useQuery({
+    queryKey: [...queryKeys.notes, "review-link-targets"],
+    queryFn: () => requestAllNotes<LtmNote>("/notes?"),
+    enabled: linkEditorOpen,
+  });
+  const linkTargetItems = useMemo<PickerItem[]>(
+    () =>
+      (linkTargetNotes.data ?? [])
+        .filter((note) => note.type !== "source")
+        .map((note) => ({
+          id: note.id,
+          kind: "memory" as const,
+          label: note.title?.trim() || localizeUi("ui.longTermMemory.memoryvault.untitledMemory"),
+          comment: noteTypeLabel(note.type, localizeUi),
+        })),
+    [linkTargetNotes.data, localizeUi],
+  );
+  const linkTitleById = useMemo(() => new Map(linkTargetItems.map((item) => [item.id, item.label])), [linkTargetItems]);
   const reviewContextBusy =
     review.isSuccess && rejectedSuggestions.isSuccess && !notes.isError && (!notes.isSuccess || notes.isFetching);
   const reviewContextLoading = reviewContextBusy && !notes.isSuccess;
@@ -840,8 +874,25 @@ export default function ReviewQueue({
   // target is a saved memory or one created in this draft, both named by `replacements`.
   const linkText = (relation: string, target: string, aspect?: string) =>
     `${localizedLabel(relation, localizeUi, labelKeys.relation)} "${
-      replacementEntries.replacements.get(target) ?? localizeUi("ui.longTermMemory.reviewqueue.linkedMemoryFallback")
+      replacementEntries.replacements.get(target) ??
+      linkTitleById.get(target) ??
+      localizeUi("ui.longTermMemory.reviewqueue.linkedMemoryFallback")
     }"${aspect ? ` (${humanizeLabel(aspect)})` : ""}`;
+  // A change's name: a section reads as its own name, the other kinds through the locale.
+  const changeLabel = (change: { kind: string; key: string }) =>
+    change.kind === "section"
+      ? humanizeLabel(change.key)
+      : change.kind === "keywords"
+        ? localizeUi("ui.longTermMemory.memoryvault.keywords")
+        : change.kind === "link"
+          ? localizeUi("ui.longTermMemory.reviewqueue.changeKindLink")
+          : change.kind === "status"
+            ? localizeUi("ui.longTermMemory.reviewqueue.changeKindStatus")
+            : change.kind === "subjects"
+              ? localizeUi("ui.longTermMemory.reviewqueue.changeKindSubjects")
+              : change.kind === "title"
+                ? localizeUi("ui.longTermMemory.reviewqueue.changeKindTitle")
+                : humanizeLabel(change.kind);
   const changeAfterText = (change: { kind: string; key: string; after: string }) => {
     const split = change.key.indexOf(":");
     if (change.kind !== "link" || split < 0) return change.after;
@@ -859,7 +910,7 @@ export default function ReviewQueue({
   const rowTextCache = useMemo(
     () => new Map<string, { mutation: LtmDraftMutation; variant: string; changeSummary: string }>(),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- replacementEntries and missingContextTitle stand for humanizeText's inputs
-    [localizeUi, noteById, replacementEntries, missingContextTitle, rows],
+    [localizeUi, noteById, replacementEntries, missingContextTitle, linkTitleById, rows],
   );
   const reviewDraftTitle = (item: LtmDraftReviewDraft) => draftDisplayTitle(item, localizeUi);
   useEffect(
@@ -1859,9 +1910,11 @@ export default function ReviewQueue({
       whereText,
       localizeUi("ui.longTermMemory.reviewqueue.metaFromSource", { source: sourceTitle }),
     ].filter(Boolean);
-    // ponytail: evidence is `source_note:<id>` plus whatever the extractor kept; the first entry that reads as
-    // prose (has a space, is not a source reference) is shown as the quote, else the card says where it is from.
-    const evidenceQuote = row.mutation.evidence
+    // ponytail: evidence is `source_note:<id>` plus whatever the extractor kept, and imports add internal tags
+    // (`chat_name:...`); those are never shown. The first remaining entry that reads as prose (has a space, is not
+    // a source reference) is the quote, else the card says where it is from.
+    const shownEvidence = visibleEvidence(row.mutation.evidence);
+    const evidenceQuote = shownEvidence
       .map((value) => value.trim())
       .find((value) => !value.startsWith("source_note:") && /\s/u.test(value));
     const previewChange = previewChanges[0];
@@ -1919,7 +1972,7 @@ export default function ReviewQueue({
       window.requestAnimationFrame(() =>
         reviewRef.current
           ?.querySelector<HTMLElement>(
-            `[data-ltm-review-mutation="${row.mutation.id}"] [data-ltm-review-mutation-details] :is(textarea, input)`,
+            `[data-ltm-review-mutation="${row.mutation.id}"] [data-ltm-review-mutation-details] :is(textarea, input, [role="combobox"])`,
           )
           ?.focus(),
       );
@@ -1986,12 +2039,18 @@ export default function ReviewQueue({
                     {localizedLabel(importance, localizeUi, labelKeys.importance)}
                   </Chip>
                 ) : null}
-                <Chip>
-                  {localizeUi("ui.longTermMemory.reviewqueue.confidenceChip", {
-                    risk: localizedLabel(row.mutation.risk, localizeUi, labelKeys.risk),
-                    percent: Math.round(row.mutation.confidence * 100),
-                  })}
-                </Chip>
+                {row.mutation.risk !== "low" ? (
+                  <Chip
+                    data-ltm-review-risk={row.mutation.risk}
+                    title={localizeUi("ui.longTermMemory.reviewqueue.confidenceTitle", {
+                      percent: Math.round(row.mutation.confidence * 100),
+                    })}
+                  >
+                    {localizeUi("ui.longTermMemory.reviewqueue.riskChip", {
+                      risk: localizedLabel(row.mutation.risk, localizeUi, labelKeys.risk),
+                    })}
+                  </Chip>
+                ) : null}
                 {riskReasons.map((reason) => (
                   <Chip key={reason} data-ltm-review-risk-reason={reason}>
                     {localizeUi(
@@ -2040,14 +2099,19 @@ export default function ReviewQueue({
                 className={`absolute right-2 top-3 shrink-0 transition-transform ${expanded ? "rotate-90" : ""}`}
               />
             </button>
-            <ul
-              aria-label={localizeUi("ui.longTermMemory.reviewqueue.changeActionsLabel")}
-              className="m-0 mt-2 flex list-none flex-wrap gap-1 px-2 text-xs"
-            >
-              <li>
-                <Chip data-ltm-review-operation={mutation.kind}>{mutationLabel}</Chip>
-              </li>
-            </ul>
+            {/* The effect chip above already says what create, append and update do; the operation chip stays for the rest. */}
+            {mutation.kind === "create_note" ||
+            mutation.kind === "append_section" ||
+            mutation.kind === "update_section" ? null : (
+              <ul
+                aria-label={localizeUi("ui.longTermMemory.reviewqueue.changeActionsLabel")}
+                className="m-0 mt-2 flex list-none flex-wrap gap-1 px-2 text-xs"
+              >
+                <li>
+                  <Chip data-ltm-review-operation={mutation.kind}>{mutationLabel}</Chip>
+                </li>
+              </ul>
+            )}
             <div className="mt-1 px-2">
               <Button
                 data-ltm-review-disclosure={row.mutation.id}
@@ -2072,10 +2136,10 @@ export default function ReviewQueue({
                       selectLtmPluralForm(locale, previewChanges.length) === "one"
                         ? "ui.longTermMemory.reviewqueue.evidenceAndPreviewChangesOne"
                         : "ui.longTermMemory.reviewqueue.evidenceAndPreviewChangesOther",
-                      { evidence: row.mutation.evidence.length, count: previewChanges.length },
+                      { evidence: shownEvidence.length, count: previewChanges.length },
                     )
                   : localizeUi("ui.longTermMemory.reviewqueue.evidenceAndPreviewSummary", {
-                      evidence: row.mutation.evidence.length,
+                      evidence: shownEvidence.length,
                     })}
               </Button>
             </div>
@@ -2101,21 +2165,23 @@ export default function ReviewQueue({
                 <Check data-ltm-review-action-icon aria-hidden="true" size="1rem" />
                 <span data-ltm-review-action-text>{rowActionText}</span>
               </button>
-              <button
-                type="button"
-                data-ltm-control="button"
-                data-ltm-review-edit={row.mutation.id}
-                aria-label={localizeUi("ui.longTermMemory.reviewqueue.editChangeForTitle", { title: targetTitle })}
-                className={`mari-editor-action ${runBusy ? "opacity-50" : ""}`}
-                style={{ minHeight: 44, minWidth: 44 }}
-                aria-disabled={runBusy || undefined}
-                onClick={() => {
-                  if (!runBusy) openEditor();
-                }}
-              >
-                <Pencil aria-hidden="true" size="1rem" />
-                {localizeUi("ui.longTermMemory.reviewqueue.rowEdit")}
-              </button>
+              {isEditableMutation(mutation) ? (
+                <button
+                  type="button"
+                  data-ltm-control="button"
+                  data-ltm-review-edit={row.mutation.id}
+                  aria-label={localizeUi("ui.longTermMemory.reviewqueue.editChangeForTitle", { title: targetTitle })}
+                  className={`mari-editor-action ${runBusy ? "opacity-50" : ""}`}
+                  style={{ minHeight: 44, minWidth: 44 }}
+                  aria-disabled={runBusy || undefined}
+                  onClick={() => {
+                    if (!runBusy) openEditor();
+                  }}
+                >
+                  <Pencil aria-hidden="true" size="1rem" />
+                  {localizeUi("ui.longTermMemory.reviewqueue.rowEdit")}
+                </button>
+              ) : null}
               <Button
                 data-ltm-review-discard={row.mutation.id}
                 aria-label={localizeUi("ui.longTermMemory.reviewqueue.discardProposalNamed", {
@@ -2166,8 +2232,8 @@ export default function ReviewQueue({
             <div data-ltm-review-preview className="text-xs">
               <div className="mt-2 space-y-2">
                 <div data-ltm-review-evidence className="space-y-1">
-                  <span className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.evidence_3ef3540")}</span>
-                  {row.mutation.evidence.map((evidence, index) => (
+                  <h4 className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.evidence_3ef3540")}</h4>
+                  {shownEvidence.map((evidence, index) => (
                     <blockquote
                       key={`${evidence}-${index}`}
                       className="break-words border-l border-[var(--border)] py-0.5 pl-3 leading-5 text-[var(--foreground)]"
@@ -2178,12 +2244,10 @@ export default function ReviewQueue({
                 </div>
                 {previewChanges.length ? (
                   <div data-ltm-review-changes className="space-y-1">
+                    <h4 className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.headingChanges")}</h4>
                     {previewChanges.map((change) => (
                       <p key={`${change.kind}-${change.key}`}>
-                        <span className="font-medium">
-                          {humanizeLabel(change.kind)}
-                          {change.kind === "link" ? "" : ` ${humanizeLabel(change.key)}`}:
-                        </span>{" "}
+                        <span className="font-medium">{changeLabel(change)}:</span>{" "}
                         {change.before
                           ? localizeUi("ui.longTermMemory.reviewqueue.value1", {
                               value1: change.before,
@@ -2334,9 +2398,31 @@ export default function ReviewQueue({
                 {localizeUi("ui.longTermMemory.reviewqueue.appearanceProposalHelp")}
               </p>
             ) : null}
+            {isEditableMutation(mutation) ? (
+              <h4 className="font-medium">{localizeUi("ui.longTermMemory.reviewqueue.headingEdit")}</h4>
+            ) : null}
+            {(mutation.kind === "create_note" || mutation.kind === "add_link") && !linkTargetNotes.data ? (
+              linkTargetNotes.isError && !linkTargetNotes.isFetching ? (
+                <div role="alert" data-ltm-link-targets-error className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-[var(--destructive)]">
+                    {localizeUi("ui.longTermMemory.memoryvault.memoriesCouldNotLoad")}
+                  </span>
+                  <Button onClick={() => void linkTargetNotes.refetch()}>
+                    {localizeUi("ui.longTermMemory.activityview.retry")}
+                  </Button>
+                </div>
+              ) : (
+                <p role="status" className="text-xs text-[var(--muted-foreground)]">
+                  {localizeUi("ui.longTermMemory.memoryvault.loadingMemories")}
+                </p>
+              )
+            ) : null}
             <MutationEditor
               mutation={mutation}
               canEditTitle={canEditTitle}
+              linkTargets={linkTargetItems}
+              linkLabel={(link) => linkText(link.relation, link.target, link.aspect)}
+              relationLabel={(relation) => localizedLabel(relation, localizeUi, labelKeys.relation)}
               onChange={(next) => updateMutation(row.mutation, next)}
               onBlur={() => queueMicrotask(() => flushReviewStateRef.current())}
             />

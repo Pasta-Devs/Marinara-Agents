@@ -1,5 +1,13 @@
 # Long-Term Memory changelog
 
+## 1.8.1 — 2026-12-22
+
+- Vault: a memory from another branch names that branch once on its row, and a row's place pills stay on one line. Long chat and branch names are cut to share the line; hover a pill for the full name.
+- Vault: a branch you never renamed shows with its chat's name, as in "Dragon Story - New Branch 2", instead of "New Branch - New Branch (472)".
+- Vault editor: linked memories show their titles when the linked memory is saved somewhere else, and each arrow in the side panel turns only with its own section.
+- Review: cards show a risk label only for medium- and high-risk suggestions, no longer quote internal source tags as evidence, and say what a suggestion does once instead of twice.
+- Review: you can now edit a new memory's keywords and links, and a suggested link's relation and target, before adding it. (#3063)
+
 ## 1.8.0 — 2026-12-17
 
 - Your memories move to Long-Term Memory's own folder in Marinara's data folder, data/package-data/long-term-memory/long-term-memory. The first start after the update copies everything there from data/long-term-memory, checks every copy, and leaves the old folder as it was. Long-Term Memory no longer reads or writes the old folder, so you can delete it yourself once your memories are all there.

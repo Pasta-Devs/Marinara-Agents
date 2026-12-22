@@ -399,7 +399,10 @@ assert.doesNotMatch(availabilityTabRail, /border-t border-\[var\(--marinara-edit
 assert.doesNotMatch(availabilityTabRail, /aria-expanded/u);
 assert.doesNotMatch(availabilityTabRail, /group-open:rotate-90/u);
 assert.doesNotMatch([vault, workspaceScreen].join("\n"), /currentIds=/u);
-assert.match(vault, /useQuery\(scopeTargetsQueryOptions\(props\.chatId\)\)/u);
+assert.match(
+  vault,
+  /useQuery\(\{\s*\.\.\.scopeTargetsQueryOptions\(props\.chatId\),\s*select: withPlaceGroupLabels,?\s*\}\)/u,
+);
 assert.doesNotMatch(workspace, /id: `branch:\$\{chat\.id\}`/u);
 assert.match(workspace, /destinationScopeLimitReached/u);
 assert.match(workspace, /hasDestinationScopeCapacity\(target\.destinationScope\)/u);
@@ -1042,7 +1045,9 @@ assert.match(api, /if \(!requestedIds\.length\) return \[\] as T\[\]/u);
 assert.match(api, /new URLSearchParams/u);
 assert.match(api, /undefined, signal/u);
 assert.match(api, /const missingIds = requestedIds\.filter/u);
-assert.doesNotMatch(reviewQueue, /requestAllNotes/u);
+// Review reads only its cards' context. The whole library loads only for the link picker, once a link editor opens.
+assert.equal(reviewQueue.match(/requestAllNotes</gu)?.length ?? 0, 1);
+assert.match(reviewQueue, /queryFn: \(\) => requestAllNotes<LtmNote>\("\/notes\?"\),\s*enabled: linkEditorOpen,/u);
 assert.match(reviewQueue, /requestNotesByIds<LtmNote>\(contextNoteIds, signal, true\)/u);
 assert.match(reviewQueue, /"review-context", contextNoteIds/u);
 assert.match(reviewQueue, /row\.disposition !== "new"/u);
@@ -1693,7 +1698,7 @@ for (const value of [
 
 // A memory another package or Advanced Memory added says so in the Vault list and editor header.
 assert.match(vaultRow, /originLabel\?: string/u, "VaultRow takes a plain origin label");
-assert.match(vaultRow, /originLabel \? <Chip>\{originLabel\}<\/Chip>/u, "VaultRow renders the origin chip");
+assert.match(vaultRow, /originLabel \? <Chip[^>]*>\{originLabel\}<\/Chip>/u, "VaultRow renders the origin chip");
 assert.match(vault, /function originLabelKey\(/u, "the vault derives the origin from the note");
 assert.match(
   vault,

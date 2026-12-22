@@ -200,6 +200,8 @@ jobs:
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-timeline-layout.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-review-queue-ambiguous-link.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-review-conflict-settle.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-review-evidence.regression.ts
+          npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-review-list-editors.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-source-task.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-source-pagination.regression.ts
           npx tsx --tsconfig tests/tsconfig.regressions.json tests/long-term-memory-debug-activity.regression.ts

@@ -95,7 +95,11 @@ import {
   deriveScopeBranchChats,
   deriveScopeConversations,
   indexById,
+  chatPlaceLabel,
+  chatPlaceParts,
+  siblingBranchNames,
   uniqueById,
+  withPlaceGroupLabels,
 } from "../scope-targets";
 import type { AvailabilityChatTarget } from "../AvailabilityTabRail";
 import { SearchPicker, type PickerItem } from "../picker";
@@ -114,7 +118,7 @@ import {
   splitBulkAvailabilityTarget,
   withWholeChatBranches,
 } from "./vault-shared";
-import type { AvailabilityTargets, PickerTarget, Target } from "./vault-shared";
+import type { AvailabilityTargets, PickerTarget, RowPlace, Target } from "./vault-shared";
 import { MemoryAvailabilityWorkbench } from "./MemoryAvailabilityWorkbench";
 import { BulkAvailabilityWorkbench } from "./BulkAvailabilityWorkbench";
 import { useVaultBackup } from "./useVaultBackup";
@@ -213,16 +217,11 @@ const prefixes: Record<LtmNoteType, string> = {
   tone: "tone",
 };
 
-/** A branch reads "Chat - Branch" wherever an existing branch assignment is named. */
-function branchChatLabel(chat: { label: string; chatName?: string | null; groupId?: string | null }) {
-  return chat.groupId && chat.chatName?.trim() ? `${chat.chatName.trim()} - ${chat.label}` : chat.label;
-}
-
 function targetDisplayLabel(target: Target | null | undefined) {
   if (!target) return "";
   const comment = target.comment?.trim();
   if (comment) return `${target.label} - ${comment}`;
-  return target.chatName?.trim() ? `${target.chatName.trim()} - ${target.label}` : target.label;
+  return target.chatName ? `${target.chatName} - ${target.label}` : target.label;
 }
 
 /** The notes an archive changed, with the status each had, so Undo can put them back. */
@@ -810,7 +809,7 @@ export default function MemoryVault({
     return () => onSaveRequest?.(null);
   });
 
-  const scopeTargets = useQuery(scopeTargetsQueryOptions(props.chatId));
+  const scopeTargets = useQuery({ ...scopeTargetsQueryOptions(props.chatId), select: withPlaceGroupLabels });
   useEffect(() => {
     if (!target && scopeTargets.isSuccess) {
       const currentChat = scopeTargets.data?.chats.find((chat) => chat.id === props.chatId);
@@ -941,9 +940,16 @@ export default function MemoryVault({
   }, [props.chatId, target]);
   const activeBranchFilter =
     branchFilter?.contextKey === contextKey && target?.id === `chat:${props.chatId}` ? branchFilter.chatId : null;
-  const activeBranchName = activeBranchFilter
-    ? [...(inheritedFrom?.values() ?? [])].find((branch) => branch.chatId === activeBranchFilter)?.name
+  // Unnamed branches share one title, so a branch is called by its numbered name.
+  const branchNames = useMemo(
+    () => siblingBranchNames(scopeTargets.data?.chats ?? [], [...(inheritedFrom?.values() ?? [])]),
+    [inheritedFrom, scopeTargets.data],
+  );
+  const branchName = (branch: { chatId: string; name: string }) => branchNames.get(branch.chatId) ?? branch.name;
+  const activeBranch = activeBranchFilter
+    ? [...(inheritedFrom?.values() ?? [])].find((branch) => branch.chatId === activeBranchFilter)
     : undefined;
+  const activeBranchName = activeBranch && branchName(activeBranch);
   const settings = useQuery(settingsQueryOptions);
   const noteEvents = useQuery({
     queryKey: [...queryKeys.activity, "note", draft?.id],
@@ -956,6 +962,31 @@ export default function MemoryVault({
   const notesById = useMemo(
     () => new Map((notes.data?.linkContext ?? []).map((note) => [note.id, note])),
     [notes.data],
+  );
+  // A link can point at a memory saved to another place, which the place's own list leaves out (a memory from another
+  // branch lists none of its source notes). Those targets are fetched by id for their titles only: they join neither the
+  // navigator list nor bulk selection.
+  const outsideLinkIds = useMemo(
+    () => [...new Set((draft?.links ?? []).map((link) => link.target).filter((id) => !notesById.has(id)))].sort(),
+    [draft?.links, notesById],
+  );
+  const outsideLinkNotes = useQuery({
+    queryKey: [...queryKeys.notes, "link-titles", outsideLinkIds],
+    enabled: notes.isSuccess && outsideLinkIds.length > 0,
+    queryFn: () => requestNotesByIds<LtmNote>(outsideLinkIds, undefined, true),
+  });
+  const linkTitlesById = useMemo(() => {
+    const titles = new Map(notesById);
+    for (const note of outsideLinkNotes.data ?? []) titles.set(note.id, note);
+    return titles;
+  }, [notesById, outsideLinkNotes.data]);
+  /** Link targets the host answered without: the memory was deleted. */
+  const deletedLinkIds = useMemo(
+    () =>
+      outsideLinkNotes.data
+        ? new Set(outsideLinkIds.filter((id) => !outsideLinkNotes.data.some((note) => note.id === id)))
+        : undefined,
+    [outsideLinkIds, outsideLinkNotes.data],
   );
   // The link picker lists every memory the host knows except this one and the ones already linked.
   const linkPickerItems = useMemo<PickerItem[]>(
@@ -1134,7 +1165,7 @@ export default function MemoryVault({
     const labels = [
       ...getLtmScopeChatIds(note.scope).map((id) => {
         const target = confirmationScopeTargets.chats.find((candidate) => candidate.id === id);
-        return target?.chatName?.trim() || targetLabel(confirmationScopeTargets.chats, id);
+        return target ? chatPlaceLabel(target) : id;
       }),
       ...getLtmScopeGroupIds(note.scope).map((id) => targetLabel(confirmationScopeTargets.groups, id)),
       ...(note.scope.characterIds ?? []).map((id) => targetLabel(confirmationScopeTargets.characters, id)),
@@ -1182,12 +1213,15 @@ export default function MemoryVault({
               },
             ]
           : []),
-        ...(scopeTargets.data?.chats ?? []).map((chat) => ({
-          id: `chat:${chat.id}`,
-          label: chat.label,
-          chatName: chat.chatName,
-          scope: { chatId: chat.id, chatIds: [chat.id] },
-        })),
+        ...(scopeTargets.data?.chats ?? []).map((chat) => {
+          const place = chatPlaceParts(chat);
+          return {
+            id: `chat:${chat.id}`,
+            label: place.label,
+            chatName: place.chat,
+            scope: { chatId: chat.id, chatIds: [chat.id] },
+          };
+        }),
         ...(scopeTargets.data?.groups ?? []).map((group) => ({
           id: `group:${group.id}`,
           label: localizeUi("ui.longTermMemory.memoryvault.groupBranches", {
@@ -1480,7 +1514,7 @@ export default function MemoryVault({
       ...(scopeTargets.data?.chats ?? []).map((chat) => ({
         kind: "chat" as const,
         id: chat.id,
-        label: branchChatLabel(chat),
+        label: chatPlaceLabel(chat),
       })),
       ...(scopeTargets.data?.groups ?? []).map((group) => ({
         kind: "group" as const,
@@ -1573,7 +1607,7 @@ export default function MemoryVault({
         (chat) =>
           ({
             id: chat.id,
-            label: branchChatLabel(chat),
+            label: chatPlaceLabel(chat),
             mode: chat.mode,
             groupId: chat.groupId ?? undefined,
             characterIds: chat.characterIds,
@@ -1609,13 +1643,23 @@ export default function MemoryVault({
     persona: localizeUi("ui.longTermMemory.memoryvault.unavailablePersona"),
   };
   // Row line: where the memory is available and who it is about, as plain values for the memoized row.
-  const rowPlaces = (note: LtmNote) => {
+  const rowPlaces = (note: LtmNote): RowPlace[] | undefined => {
     if (note.type === "source") return undefined;
-    if (!hasExplicitScope(note.scope)) return [localizeUi("ui.longTermMemory.memoryvault.availableEverywhere")];
+    if (!hasExplicitScope(note.scope))
+      return [{ label: localizeUi("ui.longTermMemory.memoryvault.availableEverywhere") }];
     const entries = availabilityEntries(note.scope, pickerTargets, unavailablePlaceLabels, availabilityTargets.chats);
     // The memory is exactly where the writer is looking, so a chip for that place says nothing.
     const viewed = new Set([target?.id, secondaryTarget?.id].filter((id) => id && id !== "all"));
-    return entries.filter((entry) => !viewed.has(`${entry.kind}:${entry.id}`)).map((entry) => entry.label);
+    // The "From branch" button names that branch, so its chip would say the same thing twice. While one branch is
+    // filtered the button is absent and the chip stays.
+    const fromBranchChatId = activeBranchFilter ? undefined : inheritedFrom?.get(note.id)?.chatId;
+    return entries
+      .filter((entry) => !viewed.has(`${entry.kind}:${entry.id}`))
+      .filter((entry) => !(fromBranchChatId && entry.kind === "chat" && entry.id === fromBranchChatId))
+      .map((entry) => {
+        const chat = entry.kind === "chat" ? scopeIndexes.chatsById.get(entry.id) : undefined;
+        return chat ? chatPlaceParts(chat) : { label: entry.label };
+      });
   };
   // Tidy with AI follows the place picker when it names a chat (a chat with branches is a group: entry), as the place
   // or as "Combine with place": it reads the memories that list's scopes all match, and names each suggestion's
@@ -2983,7 +3027,8 @@ export default function MemoryVault({
         [data-ltm-surface="vault"][data-ltm-vault-view="timeline"] [data-ltm-workspace-container] {
           display: none;
         }
-        [data-ltm-surface="vault"] details[open] > summary [data-ltm-availability-chevron] {
+        [data-ltm-surface="vault"] details[open] > summary [data-ltm-availability-chevron],
+        [data-ltm-surface="vault"] details[open] > summary [data-ltm-chevron] {
           transform: rotate(90deg);
         }
         @container ltm-note-workbench (min-width: 28rem) {
@@ -3510,14 +3555,14 @@ export default function MemoryVault({
                           fromBranchText={
                             inheritedFrom?.has(note.id) && !activeBranchFilter
                               ? localizeUi("ui.longTermMemory.memoryvault.fromBranch", {
-                                  value1: inheritedFrom.get(note.id)!.name,
+                                  value1: branchName(inheritedFrom.get(note.id)!),
                                 })
                               : undefined
                           }
                           fromBranchLabel={
                             inheritedFrom?.has(note.id) && !activeBranchFilter
                               ? localizeUi("ui.longTermMemory.memoryvault.fromBranchShowOnly", {
-                                  value1: inheritedFrom.get(note.id)!.name,
+                                  value1: branchName(inheritedFrom.get(note.id)!),
                                 })
                               : undefined
                           }
@@ -4249,7 +4294,7 @@ export default function MemoryVault({
                                     ) : null}
                                   </section>
                                 ) : null}
-                                <details className="group space-y-2 border-t border-[var(--border)] px-3 py-3">
+                                <details className="space-y-2 border-t border-[var(--border)] px-3 py-3">
                                   <summary
                                     data-ltm-tab-focus
                                     className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium [&::-webkit-details-marker]:hidden"
@@ -4257,7 +4302,8 @@ export default function MemoryVault({
                                     <ChevronRight
                                       aria-hidden="true"
                                       size="0.875rem"
-                                      className="shrink-0 transition-transform group-open:rotate-90"
+                                      data-ltm-chevron
+                                      className="shrink-0 transition-transform"
                                     />
                                     {localizeUi("ui.longTermMemory.memoryvault.renameDetails")}
                                   </summary>
@@ -4276,7 +4322,7 @@ export default function MemoryVault({
                                   </div>
                                 </details>
                                 <details
-                                  className="group space-y-2 border-t border-[var(--border)] px-3 py-3"
+                                  className="space-y-2 border-t border-[var(--border)] px-3 py-3"
                                   data-ltm-linked-memories
                                 >
                                   <summary
@@ -4286,7 +4332,8 @@ export default function MemoryVault({
                                     <ChevronRight
                                       aria-hidden="true"
                                       size="0.875rem"
-                                      className="shrink-0 transition-transform group-open:rotate-90"
+                                      data-ltm-chevron
+                                      className="shrink-0 transition-transform"
                                     />
                                     {localizeUi("ui.longTermMemory.memoryvault.linkedMemories")}
                                     <span className="text-[var(--muted-foreground)]">
@@ -4309,7 +4356,8 @@ export default function MemoryVault({
                                     outgoing={outgoingLinks}
                                     extractedFrom={draft.links.filter((link) => link.relation === "extracted_from")}
                                     incoming={incomingLinks}
-                                    notesById={notesById}
+                                    notesById={linkTitlesById}
+                                    deletedIds={deletedLinkIds}
                                     memoryLabel={memoryLabel}
                                     relationLabel={relationLabel}
                                     onOpen={(noteId) => void openLinkedNote(noteId)}
@@ -4332,7 +4380,7 @@ export default function MemoryVault({
                                         }}
                                         data-ltm-link-target={linkTarget}
                                       >
-                                        {memoryLabel(notesById.get(linkTarget))}
+                                        {memoryLabel(linkTitlesById.get(linkTarget))}
                                       </RemovableChip>
                                     ) : (
                                       <SearchPicker
@@ -4358,7 +4406,7 @@ export default function MemoryVault({
                                         label: relationLabel(relation),
                                       }))}
                                     />
-                                    <details className="group">
+                                    <details>
                                       <summary
                                         data-ltm-tab-focus
                                         className="flex min-h-11 w-full cursor-pointer list-none items-center gap-1 text-xs underline underline-offset-2 [&::-webkit-details-marker]:hidden"
@@ -4366,7 +4414,8 @@ export default function MemoryVault({
                                         <ChevronRight
                                           aria-hidden="true"
                                           size="0.875rem"
-                                          className="shrink-0 transition-transform group-open:rotate-90"
+                                          data-ltm-chevron
+                                          className="shrink-0 transition-transform"
                                         />
                                         {localizeUi("ui.longTermMemory.memoryvault.moreLinkTypes")}
                                       </summary>

@@ -277,7 +277,15 @@ async function main() {
                   risk: "low",
                   confidence: 0.9,
                   summary: title,
-                  evidence: ["source_note:source_mobile_review"],
+                  // A chat import's evidence: the source note plus the importer's internal tags, whose chat name
+                  // has a space ("chat_name:New Branch"). Review shows none of the tags.
+                  evidence: [
+                    "source_note:source_mobile_review",
+                    "chat:chat-a",
+                    "chat_name:New Branch",
+                    "message_entry:message-1",
+                    "message_range:1-4",
+                  ],
                   note: {
                     id: `world_${mutationId.slice(-3)}`,
                     title,
@@ -304,7 +312,7 @@ async function main() {
         id: reviewMutationIds.second,
         kind: "update_section",
         claimKind: "change",
-        risk: "low",
+        risk: "medium",
         confidence: 0.9,
         summary: "Update the existing mobile world memory",
         evidence: ["source_note:source_mobile_review", "Rika: I have kept the lighthouse key."],
@@ -320,7 +328,7 @@ async function main() {
         id: reviewMutationIds.partial,
         kind: "create_note",
         claimKind: "static",
-        risk: "low",
+        risk: "high",
         confidence: 0.9,
         summary: "Pending partial review memory",
         evidence: ["source_note:source_mobile_review"],
@@ -2569,7 +2577,27 @@ async function main() {
       // "Clear linked memory" focuses the link search box that takes the chip's place. The removal's next frame leaves
       // focus there instead of moving it on to "Record info" (#2904).
       await page.locator("[data-ltm-details-toggle]").click();
+      // Each side-panel chevron follows its own section: with "Keywords and links" open and "Linked memories"
+      // closed, the Linked memories arrow stays unturned until that section opens.
+      assert.equal(
+        await page.locator("[data-ltm-memory-options]").evaluate((panel) => (panel as HTMLDetailsElement).open),
+        true,
+      );
+      const linkedChevron = page.locator("[data-ltm-linked-memories] > summary [data-ltm-chevron]");
+      assert.equal(
+        // Tailwind 4's `group-open:rotate-90` sets the separate `rotate` property, so read both.
+        await linkedChevron.evaluate((chevron) => {
+          const style = getComputedStyle(chevron);
+          return `${style.transform} ${style.rotate}`;
+        }),
+        "none none",
+        "a closed Linked memories section keeps its arrow unturned inside an open Keywords and links section",
+      );
       await page.locator("[data-ltm-linked-memories] > summary").click();
+      await page.waitForFunction(() => {
+        const chevron = document.querySelector("[data-ltm-linked-memories] > summary [data-ltm-chevron]");
+        return chevron !== null && getComputedStyle(chevron).transform !== "none";
+      });
       await page.locator('[data-ltm-picker="link"] [data-ltm-picker-option]').first().click();
       await page.getByRole("button", { name: "Clear linked memory", exact: true }).focus();
       await page.keyboard.press("Enter");
@@ -8527,12 +8555,13 @@ async function main() {
         const branchPage = await browserContext.newPage();
         await branchPage.setViewportSize({ width: 1280, height: 900 });
         const inheritedIds = { "branch-a": "world_second_mobile", "branch-b": "world_merge_target_mobile" };
+        const longBranch = "Escape through the northern pass before the winter storm closes every road";
         await branchPage.route("**/api/long-term-memory/branch-memories/desktop-chat", (route) =>
           route.fulfill({
             json: {
               branches: [
-                { chatId: "branch-a", name: "Branch A", noteIds: [inheritedIds["branch-a"]] },
-                { chatId: "branch-b", name: "Branch B", noteIds: [inheritedIds["branch-b"]] },
+                { chatId: "branch-a", name: longBranch, noteIds: [inheritedIds["branch-a"]] },
+                { chatId: "branch-b", name: "New Branch", noteIds: [inheritedIds["branch-b"]] },
               ],
             },
           }),
@@ -8551,9 +8580,47 @@ async function main() {
             });
           },
         );
+        // Each inherited memory is saved to its own branch, so its scope names that branch's chat.
+        await branchPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/notes") && url.searchParams.has("ids"),
+          async (route) => {
+            const response = await route.fetch();
+            const branchOf = new Map(Object.entries(inheritedIds).map(([chatId, noteId]) => [noteId, chatId]));
+            await route.fulfill({
+              response,
+              json: ((await response.json()) as { id: string; scope: object }[]).map((note) =>
+                branchOf.has(note.id) ? { ...note, scope: { chatIds: [branchOf.get(note.id)] } } : note,
+              ),
+            });
+          },
+        );
         await branchPage.route("**/api/long-term-memory/chat-memories/*", (route) =>
           route.fulfill({ json: { chatMemories: null } }),
         );
+        // Branch A has a long chat name and a long branch name; branch B a short chat name and an unnamed branch.
+        const longChat = "The Very Long Dragon Adventure Through The Northern Mountains And Far Beyond";
+        const namedBranches = [
+          { id: "branch-a", label: longBranch, chatName: longChat, groupId: "group-long" },
+          {
+            id: "branch-b",
+            label: "New Branch (7)",
+            chatName: "New Branch",
+            groupId: "group-dragon",
+            branchPlace: { chat: "Dragon Story", label: "New Branch 2" },
+          },
+        ];
+        await branchPage.route("**/api/long-term-memory/scope-targets*", async (route) => {
+          const response = await route.fetch();
+          const body = (await response.json()) as { chats: { id: string }[] };
+          const others = body.chats.filter((chat) => !namedBranches.some((branch) => branch.id === chat.id));
+          const branches = namedBranches.map((branch) => ({
+            mode: "conversation",
+            personaId: null,
+            characterIds: [],
+            ...branch,
+          }));
+          await route.fulfill({ response, json: { ...body, chats: [...others, ...branches] } });
+        });
         await branchPage.goto(`http://127.0.0.1:${address.port}/`);
         await branchPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         const mountBranchPage = (view: "detail" | "settings") =>
@@ -8611,13 +8678,59 @@ async function main() {
           true,
         );
         assert.ok((await chipA.boundingBox())!.height >= 44, "a 44px touch target");
-        assert.equal(await chipA.getAttribute("aria-label"), "From branch Branch A: show only its memories");
+        // The button names the branch, so the row's place line does not repeat it as a chip.
+        assert.equal(
+          await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] [data-ltm-row-place]`).count(),
+          0,
+          "a from-branch row names its branch once",
+        );
+        assert.equal(await chipA.getAttribute("aria-label"), `From branch ${longBranch}: show only its memories`);
         const allRows = await branchPage.locator("[data-ltm-note-id]").count();
         await chipA.click();
         const bar = branchPage.locator('[data-ltm-branch-filter="branch-a"]');
         await bar.waitFor({ timeout: 5_000 });
-        assert.match(await bar.innerText(), /Showing memories from branch Branch A/u);
+        assert.ok((await bar.innerText()).includes(`Showing memories from branch ${longBranch}`));
         await branchPage.waitForFunction(() => document.activeElement?.closest("[data-ltm-branch-filter]"));
+        // With the filter on, the bar names the branch and the row has no button, so its place chip returns.
+        assert.equal(
+          await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] [data-ltm-row-place]`).count(),
+          1,
+          "the branch chip shows while the branch is filtered",
+        );
+        // The place pills stay on one line. A branch pill shares it: both long names are cut at about half each.
+        const placePill = (chatId: string) =>
+          branchPage.locator(
+            `[data-ltm-note-id="${inheritedIds[chatId as keyof typeof inheritedIds]}"] [data-ltm-row-place]`,
+          );
+        const measurePill = (chatId: string) =>
+          placePill(chatId).evaluate((pill) => {
+            const chips = pill.closest("[data-ltm-row-chips]")!.getBoundingClientRect();
+            const box = pill.getBoundingClientRect();
+            // No named helper here: tsx wraps one in `__name`, which the page does not have.
+            const [chat, branch] = ["[data-ltm-row-place-chat]", "[data-ltm-row-place-branch]"]
+              .map((selector) => pill.querySelector(selector) as HTMLElement)
+              .map((element) => ({
+                width: element.getBoundingClientRect().width,
+                cut: element.scrollWidth > element.clientWidth,
+              }));
+            return {
+              text: pill.textContent?.replace(/\u00a0/gu, " "),
+              title: pill.getAttribute("title"),
+              oneLine: chips.height === box.height && box.right <= chips.right + 0.5,
+              lineHeight: box.height,
+              chat: chat!,
+              branch: branch!,
+            };
+          });
+        const longPill = await measurePill("branch-a");
+        assert.equal(longPill.title, `${longChat} - ${longBranch}`, "hovering shows both names in full");
+        assert.equal(longPill.text, `${longChat} - ${longBranch}`, "the text keeps both names for screen readers");
+        assert.equal(longPill.oneLine, true, "a long chat and a long branch keep the pill row one line");
+        assert.equal(longPill.chat.cut && longPill.branch.cut, true, "both long names are cut");
+        assert.ok(
+          Math.abs(longPill.chat.width - longPill.branch.width) <= 2,
+          `both long names get half the pill (${longPill.chat.width} vs ${longPill.branch.width})`,
+        );
         assert.deepEqual(
           await branchPage
             .locator("[data-ltm-note-id]")
@@ -8631,6 +8744,30 @@ async function main() {
           document.activeElement?.matches('[data-ltm-row-from-branch="branch-a"]'),
         );
         assert.equal(await branchPage.locator("[data-ltm-note-id]").count(), allRows, "Show all restores the list");
+        // A short chat name and an unnamed branch fit, so the pill shows both whole on the same one line.
+        await branchPage.locator('[data-ltm-row-from-branch="branch-b"]').click();
+        const barB = branchPage.locator('[data-ltm-branch-filter="branch-b"]');
+        await barB.waitFor({ timeout: 5_000 });
+        const shortPill = await measurePill("branch-b");
+        assert.equal(shortPill.text, "Dragon Story - New Branch 2");
+        assert.equal(shortPill.oneLine, true);
+        assert.equal(shortPill.chat.cut || shortPill.branch.cut, false, "a short chat and branch show whole");
+        assert.equal(shortPill.lineHeight, longPill.lineHeight, "both pills are one line tall");
+        await barB.getByRole("button", { name: "Show all", exact: true }).click();
+        await barB.waitFor({ state: "detached", timeout: 5_000 });
+        // The inherited memory links to one that this chat's place leaves out; the editor still names it.
+        await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] button`).first().click();
+        await branchPage.locator("[data-ltm-details-toggle]").click();
+        await branchPage.locator("[data-ltm-linked-memories] > summary").click();
+        const linkedSection = branchPage.locator("[data-ltm-linked-memories]");
+        await linkedSection.getByRole("button", { name: outsideChatNote.title, exact: true }).waitFor({
+          timeout: 5_000,
+        });
+        assert.doesNotMatch(
+          await linkedSection.innerText(),
+          /Untitled memory/u,
+          "a link outside the place has its title",
+        );
         await branchPage.close();
       }
       // Activity is its own page in the memory workspace, with its "Record recall explanations" switch on it.
@@ -11517,11 +11654,30 @@ async function main() {
       assert.equal(await firstMutation.locator("[data-ltm-review-quote]").count(), 0);
       assert.match(await firstMutation.locator("[data-ltm-review-evidence-summary]").innerText(), /^From /u);
       assert.match(await firstMutation.locator("[data-ltm-review-meta]").innerText(), / from /u);
-      // Every card names what adding it does with one action chip, and Discard is a labelled button.
-      assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 1);
+      // A create-memory card says what adding it does once, with the effect chip; Discard is a labelled button.
+      assert.equal(await firstMutation.locator("[data-ltm-review-disposition]").count(), 1);
+      assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 0);
       // soup/review-manual-fix: a plain low-risk card has no known reason, so it shows none.
       assert.equal(await firstMutation.locator("[data-ltm-review-risk-reason]").count(), 0);
+      // A low-risk card shows no risk chip and no confidence.
+      assert.equal(await firstMutation.locator("[data-ltm-review-risk]").count(), 0);
+      assert.doesNotMatch(await firstMutation.innerText(), /confidence/iu);
       assert.equal(await firstMutation.getByRole("button", { name: /^Discard suggestion /u }).innerText(), "Discard");
+      assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
+      // The card's chat-import tags are not evidence a reader can use: the quote above shows none (the chat name
+      // has a space), the disclosure counts only the source line, and the expanded Evidence list names the source
+      // once.
+      assert.doesNotMatch(await firstMutation.innerText(), /chat_name|message_entry|message_range|chat:/u);
+      assert.match(await firstMutation.locator("[data-ltm-review-disclosure]").innerText(), /\(1 evidence/u);
+      await firstMutation.locator("[data-ltm-review-disclosure]").click();
+      const firstEvidenceList = firstMutation.locator("[data-ltm-review-evidence] blockquote");
+      assert.equal(await firstEvidenceList.count(), 1);
+      assert.match(await firstEvidenceList.innerText(), /^Source: /u);
+      assert.doesNotMatch(
+        await firstMutation.locator("[data-ltm-review-evidence]").innerText(),
+        /chat_name|message_entry|message_range|chat:|New Branch/u,
+      );
+      await firstMutation.locator("[data-ltm-review-disclosure]").click();
       assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
       // An accept keeps the queue on screen while its memory context reloads, and every action waits for the
       // reloaded context (#1584).
@@ -11656,14 +11812,11 @@ async function main() {
       assert.match(reviewText, /Second mobile review memory/u);
       assert.match(reviewText, /Second mobile review memory text\./u);
       assert.match(reviewText, /World/u);
-      assert.match(reviewText, /Update section/u);
       assert.match(reviewText, /Major/u);
-      // Each card carries one action chip; the update card quotes the line it came from.
+      // An update card shows its effect chip and no operation chip; it quotes the line it came from.
       const secondReviewMutation = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"]`);
-      assert.equal(
-        await secondReviewMutation.locator("[data-ltm-review-operation]").getAttribute("data-ltm-review-operation"),
-        "update_section",
-      );
+      assert.equal(await secondReviewMutation.locator("[data-ltm-review-disposition]").count(), 1);
+      assert.equal(await secondReviewMutation.locator("[data-ltm-review-operation]").count(), 0);
       assert.equal(
         await secondReviewMutation.locator("[data-ltm-review-evidence-summary][data-ltm-review-quote]").innerText(),
         "\u201cRika: I have kept the lighthouse key.\u201d",
@@ -12030,6 +12183,13 @@ async function main() {
           .evaluateAll((chips) =>
             chips.map((chip) => `${chip.getAttribute("data-ltm-review-risk-reason")}:${chip.textContent}`),
           );
+      // A medium- or high-risk card names its risk in words; the confidence is the chip's tooltip.
+      const riskChipOf = (mutationId: string) =>
+        page
+          .locator(`[data-ltm-review-mutation="${mutationId}"] [data-ltm-review-risk]`)
+          .evaluateAll((chips) => chips.map((chip) => `${chip.textContent}|${chip.getAttribute("title")}`));
+      assert.deepEqual(await riskChipOf(reviewMutationIds.partial), ["High risk|90% confidence"]);
+      assert.deepEqual(await riskChipOf(reviewMutationIds.second), ["Medium risk|90% confidence"]);
       assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), ["conflict:Conflicts with a saved memory"]);
       assert.deepEqual(await riskReasonOf(reviewMutationIds.second), [
         "duplicate:Looks like an open thread you already have",
@@ -12394,6 +12554,20 @@ async function main() {
         link: { target: "world_second_mobile", relation: "caused_by" },
       };
       linkCardDraft.mutations = [linkCardMutation] as typeof linkCardDraft.mutations;
+      // soup/review-clarity: a proposed memory carries keywords and links the reviewer can edit before adding.
+      const listEditDraftId = "10000000-0000-4000-8000-000000000062";
+      const listEditMutationId = "10000000-0000-4000-8000-000000000063";
+      const listEditMutation: any = makeReviewDraft(listEditDraftId, listEditMutationId, "List edit memory")
+        .mutations[0];
+      listEditMutation.note.keywords = ["lighthouse", "harbor"];
+      listEditMutation.note.links = [
+        { target: "world_second_mobile", relation: "involves" },
+        { target: "source_link_cards", relation: "extracted_from" },
+      ];
+      const listEditDraft = makeReviewDraft(listEditDraftId, listEditMutationId, "List edit memory", [
+        listEditMutation,
+      ]);
+      listEditDraft.source.sourceNoteId = "source_link_cards";
       reviewSources.push({
         sourceNoteId: "source_link_cards",
         modes: ["roleplay"],
@@ -12406,8 +12580,30 @@ async function main() {
             candidateRejections: [],
             deduplications: [],
           },
+          {
+            draft: listEditDraft,
+            freshness: "fresh",
+            blockReasons: [],
+            diagnostics: [],
+            candidateRejections: [],
+            deduplications: [],
+          },
         ],
         targets: [
+          {
+            noteId: listEditMutation.note.id,
+            title: "List edit memory",
+            noteType: "world",
+            rows: [
+              {
+                draftId: listEditDraftId,
+                mutation: listEditMutation,
+                disposition: "new",
+                diagnostics: [],
+                changes: [],
+              },
+            ],
+          },
           {
             noteId: "world_second_mobile",
             title: "Second mobile memory",
@@ -12476,6 +12672,53 @@ async function main() {
       const linkCardText = await linkCard.innerText();
       assert.match(linkCardText, /Caused by "Second mobile review memory"/u, linkCardText);
       assert.doesNotMatch(linkCardText, /caused_by|world_second_mobile/u, linkCardText);
+      // An add-link card keeps its operation chip: the effect chip says only that it merges.
+      assert.equal(
+        await linkCard.locator("[data-ltm-review-operation]").getAttribute("data-ltm-review-operation"),
+        "add_link",
+      );
+      // soup/review-clarity: an add-link card edits its relation before it is added.
+      await linkCard.locator("[data-ltm-review-edit]").click();
+      const linkEditor = linkCard.locator("[data-ltm-review-link-editor]");
+      await linkEditor.waitFor();
+      assert.match(await linkCard.innerText(), /Edit before adding/u);
+      const relationSelect = linkEditor.getByRole("combobox", { name: "Relationship" });
+      // The test host has no Engine Select, so the package's fallback native select stands in for it.
+      assert.equal(await relationSelect.inputValue(), "caused_by");
+      await relationSelect.selectOption("triggered_by");
+      await page.waitForFunction(
+        (id) =>
+          document.querySelector<HTMLSelectElement>(
+            `[data-ltm-review-mutation="${id}"] [data-ltm-review-link-editor] select`,
+          )?.value === "triggered_by",
+        linkCardMutation.id,
+      );
+      // soup/review-clarity: a proposed memory's keywords and links are editable; the source link stays fixed.
+      // The workbench shows one draft at a time, so pick the second draft from the list first.
+      await showWorkspacePane("navigator");
+      await page.locator(`[data-ltm-review-draft-select="${listEditDraftId}"]`).click();
+      await showWorkspacePane("workbench");
+      const listEditCard = page.locator(`[data-ltm-review-mutation="${listEditMutationId}"]`);
+      await listEditCard.locator("[data-ltm-review-mutation-toggle]").click();
+      await listEditCard.locator("[data-ltm-review-edit]").click();
+      const keywordsOf = () =>
+        listEditCard
+          .locator("[data-ltm-review-keyword]")
+          .evaluateAll((chips) => chips.map((chip) => chip.getAttribute("data-ltm-review-keyword")));
+      await listEditCard.locator("[data-ltm-review-keywords]").waitFor();
+      assert.deepEqual(await keywordsOf(), ["lighthouse", "harbor"]);
+      assert.equal(await listEditCard.locator("[data-ltm-review-link-fixed]").count(), 1, "the source link is fixed");
+      assert.equal(await listEditCard.locator("[data-ltm-review-link]").count(), 1);
+      await listEditCard.locator('[data-ltm-review-keyword="harbor"] button').click();
+      await listEditCard.locator("[data-ltm-keyword-input]").fill("dock, Lighthouse");
+      await listEditCard.locator("[data-ltm-keyword-add]").click();
+      assert.deepEqual(await keywordsOf(), ["lighthouse", "dock"], "a repeat is not added twice");
+      await listEditCard.locator("[data-ltm-keyword-input]").fill("x".repeat(81));
+      await listEditCard.locator("[data-ltm-keyword-add]").click();
+      assert.equal(await listEditCard.locator("[data-ltm-keyword-error]").count(), 1);
+      await listEditCard.locator('[data-ltm-review-link="involves:world_second_mobile"] button').click();
+      assert.equal(await listEditCard.locator("[data-ltm-review-link]").count(), 0);
+      assert.equal(await listEditCard.locator("[data-ltm-review-link-fixed]").count(), 1, "the source link stays");
       reviewSources.splice(reviewSources.length - 1, 1);
       linkCardSourceNote = false;
       await showWorkspacePane("navigator");

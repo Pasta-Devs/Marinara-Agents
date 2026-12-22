@@ -2,10 +2,19 @@ import { useId, type ReactNode } from "react";
 import {
   type LtmDraftMutation,
   type LtmImportance,
+  type LtmLink,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import {
+  getLtmActiveKeywords,
+  getLtmKeywordIntent,
+  removeLtmKeyword,
+  setLtmManualKeywords,
+} from "../../../../../shared/src/features/agents/long-term-memory/keywords.js";
 import { humanizeLabel, labelKeys, localizedLabel } from "../display-labels";
+import type { PickerItem } from "../picker";
 import { InfoPopover, inputClass } from "../shared-controls";
 import { Select } from "../../../components/ui/Select";
+import { KeywordListEditor, LinkListEditor, LinkTargetEditor } from "./ListEditors";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { MAX_APPEND_TEXT_LENGTH, MAX_SECTION_TEXT_LENGTH } from "./review-state";
 
@@ -58,14 +67,31 @@ function ImportanceField({
   );
 }
 
+/** The suggestions the Review page can edit; a title, status or subjects change is added or discarded as it is. */
+export function isEditableMutation(mutation: LtmDraftMutation) {
+  return (
+    mutation.kind === "create_note" ||
+    mutation.kind === "append_section" ||
+    mutation.kind === "update_section" ||
+    mutation.kind === "add_link"
+  );
+}
+
 export function MutationEditor({
   mutation,
   canEditTitle,
+  linkTargets,
+  linkLabel,
+  relationLabel,
   onChange,
   onBlur,
 }: {
   mutation: LtmDraftMutation;
   canEditTitle: boolean;
+  /** Saved memories a link can point at. */
+  linkTargets: readonly PickerItem[];
+  linkLabel: (link: LtmLink) => string;
+  relationLabel: (relation: string) => string;
   onChange: (mutation: LtmDraftMutation) => void;
   onBlur?: () => void;
 }) {
@@ -198,6 +224,63 @@ export function MutationEditor({
             />
           </div>
         ))}
+        <KeywordListEditor
+          keywords={getLtmActiveKeywords(mutation.note)}
+          onAdd={(values) =>
+            onChange({
+              ...mutation,
+              note: {
+                ...mutation.note,
+                ...setLtmManualKeywords(mutation.note, [...getLtmKeywordIntent(mutation.note).manual, ...values]),
+              },
+            })
+          }
+          onRemove={(keyword) =>
+            onChange({ ...mutation, note: { ...mutation.note, ...removeLtmKeyword(mutation.note, keyword) } })
+          }
+          onBlur={onBlur}
+        />
+        <LinkListEditor
+          links={mutation.note.links}
+          linkLabel={linkLabel}
+          relationLabel={relationLabel}
+          targets={linkTargets.filter((item) => item.id !== mutation.note.id)}
+          onAdd={(link) =>
+            onChange({
+              ...mutation,
+              note: {
+                ...mutation.note,
+                links: mutation.note.links.some(
+                  (item) => item.target === link.target && item.relation === link.relation,
+                )
+                  ? mutation.note.links
+                  : [...mutation.note.links, link],
+              },
+            })
+          }
+          onRemove={(index) =>
+            onChange({
+              ...mutation,
+              note: { ...mutation.note, links: mutation.note.links.filter((_, i) => i !== index) },
+            })
+          }
+          onBlur={onBlur}
+        />
+      </div>
+    );
+  }
+
+  if (mutation.kind === "add_link") {
+    return (
+      <div data-ltm-mutation-editor className="pt-3">
+        <LinkTargetEditor
+          link={mutation.link}
+          linkLabel={linkLabel}
+          relationLabel={relationLabel}
+          targets={linkTargets.filter((item) => item.id !== mutation.noteId)}
+          onChange={(link) => onChange({ ...mutation, link })}
+          onBlur={onBlur}
+        />
       </div>
     );
   }

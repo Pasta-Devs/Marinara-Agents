@@ -419,6 +419,32 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         if (subject.ref?.kind === "persona") personaIds.add(subject.ref.id);
       }
     }
+    const chatMetadata = new Map(eligibleChats.map((chat) => [chat.id, parseLtmChatMetadata(chat.metadata)]));
+    const isBranch = (id: string) => {
+      const branchName = chatMetadata.get(id)?.branchName;
+      return typeof branchName === "string" && Boolean(branchName.trim());
+    };
+    // Game sessions share a group too, so a group names a conversation only when one chat in it is not a branch.
+    const groupRoots = new Map<string, string | null>();
+    for (const chat of eligibleChats) {
+      if (!chat.groupId || isBranch(chat.id)) continue;
+      groupRoots.set(chat.groupId, groupRoots.has(chat.groupId) ? null : chat.id);
+    }
+    /**
+     * The chat a branch was made from: the first one up its parent links that is not a branch. The group's chat stands in
+     * only where no parent was recorded; a deleted parent leaves the branch without one.
+     */
+    const branchRoot = (chat: { id: string; groupId: string | null }) => {
+      const seen = new Set([chat.id]);
+      let id = chatMetadata.get(chat.id)?.branchParentChatId;
+      while (typeof id === "string" && id) {
+        if (!chatById.has(id) || seen.has(id)) return null;
+        if (!isBranch(id)) return id;
+        seen.add(id);
+        id = chatMetadata.get(id)?.branchParentChatId;
+      }
+      return (chat.groupId && groupRoots.get(chat.groupId)) || null;
+    };
     const namedChats = numberDuplicateLabels(
       [...chatIds]
         .map((id) => chatById.get(id))
@@ -434,6 +460,42 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         }))
         .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
     );
+    // The Engine hands packages a branch's title as its name, so every branch nobody renamed is "New Branch". The Vault
+    // reads `branchPlace` instead: the chat the branch was made from, and its title numbered within that chat.
+    const rootNames = new Map(namedChats.map((chat) => [chat.id, chat.label]));
+    const usedRootNames = new Set(rootNames.values());
+    /** One name per chat for its branches and its group: its numbered label, or a free one when it is not listed. */
+    const rootName = (id: string) => {
+      const known = rootNames.get(id);
+      if (known) return known;
+      const base = getLtmChatDisplayName(chatById.get(id)) || "Untitled chat";
+      let name = base;
+      for (let number = 1; usedRootNames.has(name); number++) name = `${base} (${number})`;
+      usedRootNames.add(name);
+      rootNames.set(id, name);
+      return name;
+    };
+    const branches = namedChats.flatMap((chat) => {
+      const root = isBranch(chat.id) ? branchRoot(chat) : null;
+      return root ? [{ id: chat.id, root, title: getLtmChatDisplayName(chatById.get(chat.id)) }] : [];
+    });
+    // Every title in use is taken before any number is given out, so a branch the user called "New Branch 2" keeps it.
+    const takenTitles = new Set(branches.map(({ root, title }) => `${root}\u0000${title}`));
+    const titled = new Set<string>();
+    const branchPlaces = new Map(
+      branches.map(({ id, root, title }) => {
+        let label = title;
+        if (titled.has(`${root}\u0000${title}`))
+          for (let number = 2; takenTitles.has(`${root}\u0000${label}`); number++) label = `${title} ${number}`;
+        titled.add(`${root}\u0000${title}`);
+        takenTitles.add(`${root}\u0000${label}`);
+        return [id, { chat: rootName(root), label }] as const;
+      }),
+    );
+    const placedChats = namedChats.map((chat) => {
+      const branchPlace = branchPlaces.get(chat.id);
+      return branchPlace ? { ...chat, branchPlace } : chat;
+    });
     const memoryPresence: LtmScope[] = [];
     for (const note of notes) {
       if (note.type === "source") continue;
@@ -457,24 +519,30 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         })
         .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
     );
+    const groups = [...groupIds]
+      .map((id) => {
+        const members = eligibleChats.filter(
+          (chat) => chat.groupId === id && (includeAllChats || chatIds.has(chat.id)),
+        );
+        const label = namedChats.find((chat) => chat.id === members[0]?.id)?.label?.trim() || "Untitled group";
+        return {
+          id,
+          chatIds: members.map((chat) => chat.id),
+          label,
+        };
+      })
+      .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id));
+    // `placeLabel` is the Vault's name for the group, the same as in `branchPlace`; Sources and the rest keep `label`.
+    const placedGroups = numberDuplicateLabels(groups).map((group) => {
+      const root = groupRoots.get(group.id);
+      const placeLabel = root ? rootName(root) : group.label;
+      return placeLabel === group.label ? group : { ...group, placeLabel };
+    });
     return {
       currentScope: currentChat ? resolveChatLtmScope(currentChat) : null,
       memoryPresence,
-      chats: namedChats,
-      groups: numberDuplicateLabels(
-        [...groupIds]
-          .map((id) => {
-            const members = eligibleChats.filter(
-              (chat) => chat.groupId === id && (includeAllChats || chatIds.has(chat.id)),
-            );
-            return {
-              id,
-              chatIds: members.map((chat) => chat.id),
-              label: namedChats.find((chat) => chat.id === members[0]?.id)?.label?.trim() || "Untitled group",
-            };
-          })
-          .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
-      ),
+      chats: placedChats,
+      groups: placedGroups,
       characters: namedCharacters,
       localCharacters: [],
       personas: numberDuplicateLabels(

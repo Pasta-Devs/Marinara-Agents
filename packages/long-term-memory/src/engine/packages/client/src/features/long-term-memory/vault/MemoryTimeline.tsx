@@ -15,6 +15,7 @@ import type { LtmNote } from "../../../../../shared/src/features/agents/long-ter
 import { labelKeys, localizedLabel } from "../display-labels";
 import { lastInjectionQueryOptions, scopeTargetsQueryOptions, storyTimelineQueryOptions } from "../api";
 import { lastInjectionNoteIds } from "../LastInjectionSummary";
+import { chatPlaceLabel } from "../scope-targets";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { Button, Chip, compactInputClass, lockedActionProps } from "../shared-controls";
 import {
@@ -786,10 +787,7 @@ export function MemoryTimeline({
   );
   const chatNames = useMemo(() => {
     const names = new Map<string, string>();
-    for (const chat of scopeTargets.data?.chats ?? []) {
-      const name = chat.chatName?.trim();
-      names.set(chat.id, chat.groupId && name ? `${name} - ${chat.label}` : chat.label);
-    }
+    for (const chat of scopeTargets.data?.chats ?? []) names.set(chat.id, chatPlaceLabel(chat));
     return names;
   }, [scopeTargets.data?.chats]);
 
