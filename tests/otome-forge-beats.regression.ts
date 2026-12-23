@@ -553,6 +553,31 @@ test("#3083: a Rewrite sent again after one that failed halfway leaves no scene 
   assert.equal(labels(t, "beat/main-1/1"), 2, "the next scene is written again, from the new one");
 });
 
+test("#3083: a Rewrite refused as it is saved keeps the scene written ahead", async () => {
+  const t = await plannedWorld("r-rewr-ffffff", (i) => (i === 0 ? twoChoices() : beatReply()));
+  await t.call("POST", beatPath, {}, node(0));
+  await t.call("POST", `${beatPath}/choose`, { choice: "choice-2", option: "option-2" }, node(0));
+  await t.settle();
+  const ahead = await readBeat(t.store, t.runId, "main-1", 1);
+  assert.ok(ahead, "the lookahead wrote the next scene");
+  // Another tab reads the scene to its end just before the rewrite takes back its pick.
+  const update = t.fake.documents.update;
+  t.fake.documents.update = async (...args) => {
+    if (args[0].id !== stateId(t.runId)) return update(...args);
+    t.fake.documents.update = update;
+    await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (current) => ({
+      ...current,
+      chapters: { ...current.chapters, "main-1": { ...current.chapters["main-1"]!, beatsRead: 1 } },
+    }));
+    return update(...args);
+  };
+  assert.equal((await t.call("POST", beatPath, { rewrite: true, rewrites: 0 }, node(0))).status, 409);
+  await t.settle();
+  assert.equal((await readBeat(t.store, t.runId, "main-1", 0))?.rewrites, 0);
+  assert.equal((await readBeat(t.store, t.runId, "main-1", 1))?.written.at, ahead.written.at);
+  assert.equal(labels(t, "beat/main-1/1"), 1, "it is not written again");
+});
+
 test("0.38.0: Rewrite of the scene just read to its end takes back its read and Starlight, until the next one opens", async () => {
   const t = await plannedWorld("r-rewr-bbbbbb");
   const state = async () => (await t.store.readDoc(stateId(t.runId), normalizeState))!;
