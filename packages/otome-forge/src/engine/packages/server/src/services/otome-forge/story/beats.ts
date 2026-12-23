@@ -1697,8 +1697,15 @@ async function generateBeat(
     }
   }
   const save = async () => {
-    if (replacing) await checkLookahead(deps, runId, key, i);
+    if (replacing) {
+      await checkLookahead(deps, runId, key, i);
+      const current = await readBeat(deps.store, runId, key, i);
+      if (!current || !untouched(current, replacing)) throw conflict(REWRITE_STALE);
+    }
     signal?.throwIfAborted();
+    // #3083: the scene written ahead from the replaced one goes before the new version is saved. Whoever finds that
+    // version (a Rewrite sent again) finds nothing left of the old one, even when this stopped halfway.
+    if (replacing) await dropBeatsAfter(deps, runId, chapter, i);
     const target = runDocTarget("beat", beatId(runId, key, i));
     // Keep the CG as it was when replaced. It may have been painted during generation.
     let replaced = null as Beat | null;
@@ -1724,10 +1731,7 @@ async function generateBeat(
       await deps.store.removeDoc(beatId(runId, key, i));
       throw basisChanged();
     }
-    if (replaced) {
-      await dropBeatsAfter(deps, runId, chapter, i);
-      releaseArt(deps, runId, replaced);
-    }
+    if (replaced) releaseArt(deps, runId, replaced);
     paintScene(deps, runId, saved, { debugMode, review });
     return saved;
   };

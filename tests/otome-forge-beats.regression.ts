@@ -530,6 +530,29 @@ test("#3083: a Rewrite sent again for the version it replaces writes once; one t
   assert.equal(labels(t, "beat/main-1/0"), 5);
 });
 
+test("#3083: a Rewrite sent again after one that failed halfway leaves no scene written ahead from the old one", async () => {
+  const t = await plannedWorld("r-rewr-eeeeee");
+  await t.call("POST", beatPath, {}, node(0));
+  await t.settle();
+  assert.equal(labels(t, "beat/main-1/1"), 1, "the lookahead wrote the next scene");
+  const remove = t.fake.documents.remove;
+  t.fake.documents.remove = async () => {
+    t.fake.documents.remove = remove;
+    throw new Error("The store went away.");
+  };
+  const ask = () => t.call("POST", beatPath, { rewrite: true, rewrites: 0 }, node(0));
+  assert.equal((await ask()).status, 500);
+  assert.equal(
+    (await readBeat(t.store, t.runId, "main-1", 0))?.rewrites,
+    0,
+    "the scene on screen is still the saved one",
+  );
+  const again = await ask();
+  assert.deepEqual([again.status, again.body.beat.rewrites], [200, 1]);
+  await t.settle();
+  assert.equal(labels(t, "beat/main-1/1"), 2, "the next scene is written again, from the new one");
+});
+
 test("0.38.0: Rewrite of the scene just read to its end takes back its read and Starlight, until the next one opens", async () => {
   const t = await plannedWorld("r-rewr-bbbbbb");
   const state = async () => (await t.store.readDoc(stateId(t.runId), normalizeState))!;
