@@ -1494,8 +1494,12 @@ const MARGIN_SPEAKER_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAOUlEQVR4nO3OwQkAIAwEwRSbYu1KWxAkHMI89r1Tq7uSRecAAAC3gP0YAAAAAAAAwP+A0QAAAOKAA55OP2qkAtg9AAAAAElFTkSuQmCC";
 const FAINT_MARGIN_SPEAKER_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAO0lEQVR4nO3OwQkAIAwAsbprh3UrdYUiUoQ87n2JmTlO0VXbGAAAoAJYlwEAAAAAAAD8D3gaAABAO2ADrmo/axi39IwAAAAASUVORK5CYII=";
+// 32x32: a head and shoulders (162 pixels) on a flat green backdrop, all opaque.
 const OPAQUE_SPEAKER_PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAADklEQVR4nGNg+A+FMAYAQ84H+fei4u8AAAAASUVORK5CYII=";
+  "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAUElEQVR42u3WQQoAIAhEUQ/rYbtVrQuCQsysj7ieB85CkRo8AAAASAsoqt0eBYzhJgSAlIDwEv4JmN3d3AeP8C2EV/gyAgCA6wF8RAAAPA9o9URUO9yrJy4AAAAASUVORK5CYII=";
+// 32x32, the size of every source it answers for (the reader refuses any other): the same figure, backdrop cleared.
+const CLEANED_SPEAKER_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAASklEQVR42u3WsQ0AIAwDwQybYdnK9EgUQAQK+eL7K1zYmru9zAAAAJAZoKGrAE0CUAfwfIQ1AVosFKDNQgA6DACA/AAeEQAAfwM64kHhuXgM9boAAAAASUVORK5CYII=";
 const LI_SPEAKER_PORTRAIT = `data:image/png;base64,${SPEAKER_PNG}`;
 
 function namedSpeakerStub(segments: Json[]) {
@@ -1565,7 +1569,7 @@ async function speakerRoutes(
   await page.route("**/api/sprites/cleanup/status", (route) => route.fulfill({ json: { cleanupRevision: revision } }));
   await page.route("**/api/sprites/cleanup", (route) => {
     cleanup.push(route.request().postDataJSON());
-    return route.fulfill({ json: { cells: [{ base64: SPEAKER_PNG }] } });
+    return route.fulfill({ json: { cells: [{ base64: CLEANED_SPEAKER_PNG }] } });
   });
   return {
     cleanup,
@@ -2353,7 +2357,7 @@ for (const revision of [2, 0]) {
     await expect(root.getByRole("img", { name: "Arin Vale", exact: true })).toBeVisible();
     await expect(root.locator('.of-face-img[data-front="true"]')).toHaveAttribute(
       "src",
-      `data:image/png;base64,${SPEAKER_PNG}`,
+      `data:image/png;base64,${CLEANED_SPEAKER_PNG}`,
     );
     await next(root);
     await next(root);
@@ -2476,7 +2480,7 @@ for (const [kind, source] of [
     await expect(root.getByRole("img", { name: "Arin Vale", exact: true })).toBeVisible();
     await expect(root.locator('.of-face-img[data-front="true"]')).toHaveAttribute(
       "src",
-      `data:image/png;base64,${SPEAKER_PNG}`,
+      `data:image/png;base64,${CLEANED_SPEAKER_PNG}`,
     );
     expect(assets.cleanup).toHaveLength(1);
     expect(assets.paid).toEqual([]);
