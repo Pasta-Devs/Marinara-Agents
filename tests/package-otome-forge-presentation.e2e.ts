@@ -4154,6 +4154,8 @@ test("#2458, #2459, #3072: a friend's rank story and Wingman, End the Story, and
   let pending: string | null = null;
   let failed = false;
   let finished = false;
+  let releaseHangout!: () => void;
+  const heldHangout = new Promise<void>((resolve) => (releaseHangout = resolve));
   const progressOf = () => ({
     id: pending,
     cast: [kaveh.id],
@@ -4173,6 +4175,7 @@ test("#2458, #2459, #3072: a friend's rank story and Wingman, End the Story, and
       const current = { ...hangout, key: "story-hangout-2", title: "Back home", state: "in-progress" };
       return {
         status: 200,
+        ...(finished ? { wait: heldHangout } : {}),
         json: {
           hangouts: finished ? [current, hangout] : [hangout],
           free: [kaveh.id],
@@ -4373,7 +4376,16 @@ test("#2458, #2459, #3072: a friend's rank story and Wingman, End the Story, and
   const reads = () => calls.filter((call) => call.method === "GET" && call.path.endsWith("/hangouts")).length;
   await expect.poll(reads, { timeout: 15_000 }).toBeGreaterThan(reads());
   // Launch disappears on his turn. The table stays visible for both players.
-  await expect(root.getByRole("img", { name: "The pinball table", exact: true })).toBeVisible();
+  const table = root.getByRole("img", { name: "The pinball table", exact: true });
+  await expect(table).toBeVisible();
+  // Only after the watcher receives the completed hangout does refreshHangout refetch the run.
+  const refreshed = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" && new URL(response.url()).pathname === `/api/otome-forge/runs/${RUN}`,
+  );
+  releaseHangout();
+  await (await refreshed).finished();
+  await expect(table).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("hangout-pinball.png") });
   await root.getByRole("button", { name: "Back", exact: true }).first().click();
   await openHangouts();
@@ -4435,7 +4447,7 @@ test("#2458, #2459, #3072: a friend's rank story and Wingman, End the Story, and
 });
 
 for (const change of ["declined", "held", "pending", "accepted"] as const) {
-  test(`#3072: retry keeps the Hangout draft after the invitation is ${change}`, async ({ page, isMobile }) => {
+  test(`#3072: retry checks the latest Hangout invitation (${change})`, async ({ page, isMobile }) => {
     await page.setViewportSize({ width: isMobile ? 390 : 1280, height: isMobile ? 844 : 720 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     const fixture = expressionRepaintFixture();
@@ -4458,7 +4470,7 @@ for (const change of ["declined", "held", "pending", "accepted"] as const) {
       friendStory: { kind: "hangout", friends: cast },
     };
     let failed = false;
-    let resumed = false;
+    let free = cast;
     const answer = (call: Call): Answer | undefined => {
       const ok = (json: Json) => ({ status: 200, json });
       if (call.path.endsWith("/phone"))
@@ -4477,10 +4489,6 @@ for (const change of ["declined", "held", "pending", "accepted"] as const) {
           seenAt: null,
         });
       if (call.path.endsWith("/seen")) return ok({});
-      if (call.path.endsWith("/invite")) {
-        message.invite.status = "declined";
-        return ok({ status: "declined" });
-      }
       if (call.path.endsWith("/album"))
         return ok({ cgs: [], memories: [], timeline: [], favorites: [], soundtrack: [], tells: {} });
       if (call.path.endsWith("/wardrobe")) {
@@ -4496,29 +4504,26 @@ for (const change of ["declined", "held", "pending", "accepted"] as const) {
       if (call.path.endsWith("/hangouts")) {
         const attempt = posts(calls, "/hangouts").length;
         const plan = { id: String(attempt), cast, state: "planning" };
-        if (call.method === "POST") {
-          resumed = message.invite.status === "accepted" && call.body?.invite?.message === message.id;
-          return ok(resumed ? { chapter } : { plan });
+        if (call.method === "POST") return ok({ plan });
+        if (message.invite.status === "accepted")
+          return ok({ free, hangouts: [{ ...chapter, state: "in-progress", memento: false }] });
+        if (failed && attempt === 1) {
+          const invitation = message.invite.status === "pending" ? "pending" : "closed";
+          return ok({ free, hangouts: [], invitation, plan: { ...plan, state: "failed", code: "conflict" } });
         }
-        const free = failed && change === "held" ? [ren.id] : cast;
-        if (failed && attempt === 1) Object.assign(plan, { state: "failed", code: "conflict" });
-        const hangouts =
-          message.invite.status === "accepted" ? [{ ...chapter, state: "in-progress", memento: false }] : [];
-        return ok({ hangouts, free, ...(attempt && !resumed ? { plan } : {}) });
+        return ok({ free, hangouts: [], ...(attempt ? { plan } : {}) });
       }
       return fixture.answer(call);
     };
     await stubRoutes(page, answer, calls);
     const root = await openOtome(page);
-    const thread = async () => {
-      await root
-        .locator(".of-home-rail")
-        .getByRole("button", { name: /Messages/u })
-        .click();
-      await root.locator(".of-threads").getByRole("button", { name: /Kaveh/u }).click();
-      return root.getByRole("group", { name: "Kaveh’s invitation" });
-    };
-    await (await thread()).getByRole("button", { name: "Accept" }).click();
+    await root
+      .locator(".of-home-rail")
+      .getByRole("button", { name: /Messages/u })
+      .click();
+    await root.locator(".of-threads").getByRole("button", { name: /Kaveh/u }).click();
+    const invite = root.getByRole("group", { name: "Kaveh’s invitation" });
+    await invite.getByRole("button", { name: "Accept" }).click();
     const plan = page.getByRole("dialog", { name: "Plan a hangout" });
     const go = plan.getByRole("button", { name: "Hang out", exact: true });
     const topic = plan.getByRole("textbox", { name: /What do you want to talk about/u });
@@ -4531,47 +4536,42 @@ for (const change of ["declined", "held", "pending", "accepted"] as const) {
     await expect(plan).toBeHidden();
     const panel = root.locator(".of-hangouts");
     await expect(panel.getByText(/Planning a hangout with Kaveh/u)).toBeVisible();
-    // A lost response can leave the plan marked failed even though acceptance was saved.
-    if (change === "accepted") Object.assign(message.invite, { status: "accepted", scene: chapter.key });
+    const draft = { background: true, place: "aquarium", herLook: "my-wardrobe-1-a1", topic: "The new gallery." };
+    expect(posts(calls, "/hangouts")[0]!.body).toMatchObject({
+      ...draft,
+      friends: cast,
+      invite: { message: message.id },
+    });
     failed = true;
     await expect(panel.getByRole("alert")).toContainText("Kaveh", { timeout: 15_000 });
-    if (change === "declined" || change === "accepted") {
-      const album = root
-        .getByRole("navigation", { name: "Game menu" })
-        .getByRole("button", { name: "Album", exact: true });
-      await album.click();
-      const invite = await thread();
-      if (change === "declined") {
-        await invite.getByRole("button", { name: "Decline" }).click();
-        await expect(invite).toContainText("You said no.");
-      } else {
-        await expect(invite.getByRole("button", { name: "Hang out with Kaveh" })).toBeVisible();
-      }
-      await root.getByRole("button", { name: "Back", exact: true }).first().click();
-      await album.click();
-      await root.getByRole("tab", { name: "Hangouts", exact: true }).click();
-    }
+    // Both Messages and the failed plan still show a pending invitation. Only the server knows what changed.
+    if (change === "declined") message.invite.status = "declined";
+    if (change === "held" || change === "accepted") free = [ren.id];
+    if (change === "accepted") Object.assign(message.invite, { status: "accepted", scene: chapter.key });
+    const refreshed = page.waitForResponse(
+      (response) => response.request().method() === "GET" && new URL(response.url()).pathname.endsWith("/hangouts"),
+    );
     await panel.getByRole("button", { name: "Try again", exact: true }).click();
+    await refreshed;
+    if (change === "accepted") {
+      await expect(panel.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+      await expect(panel.getByRole("listitem")).toHaveCount(1);
+      await expect(panel.getByRole("heading", { name: chapter.title })).toBeVisible();
+      await expect(panel.getByRole("alert")).toHaveCount(0);
+      await expect(plan).toHaveCount(0);
+      expect(posts(calls, "/hangouts")).toHaveLength(1);
+      return;
+    }
     await expect(guest).toHaveAttribute("aria-pressed", "true");
     await expect(plan.getByRole("radio", { name: /Night aquarium/u })).toBeChecked();
     await expect(plan.getByRole("radio", { name: "Evening coat", exact: true })).toBeChecked();
     await expect(topic).toHaveValue("The new gallery.");
     await go.click();
     await expect(plan).toBeHidden();
-    const [first, retry] = posts(calls, "/hangouts").map((call) => call.body!);
-    const draft = { background: true, place: "aquarium", herLook: "my-wardrobe-1-a1", topic: "The new gallery." };
-    expect(first).toMatchObject({ ...draft, friends: cast, invite: { message: message.id } });
+    const retry = posts(calls, "/hangouts")[1]!.body;
     expect(retry).toMatchObject({ ...draft, friends: change === "held" ? [ren.id] : cast });
-    if (change === "pending" || change === "accepted") expect(retry).toHaveProperty("invite", { message: message.id });
+    if (change === "pending") expect(retry).toHaveProperty("invite", { message: message.id });
     else expect(retry).not.toHaveProperty("invite");
-    if (change === "accepted") {
-      await expect(panel.getByRole("alert")).toHaveCount(0);
-      await expect(panel.getByRole("listitem")).toHaveCount(1);
-      await expect(panel.getByRole("heading", { name: chapter.title })).toBeVisible();
-      await expect(panel.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
-      await expect(panel.getByRole("button", { name: "Plan a hangout", exact: true })).toBeEnabled();
-      expect(posts(calls, "/hangouts")).toHaveLength(2);
-    }
   });
 }
 

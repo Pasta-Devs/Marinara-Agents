@@ -931,8 +931,9 @@ test("#3072: a failed invitation keeps its topic private, and retry accepts it j
   assert.equal((await t.list()).plan, undefined);
   const first = (await t.begin({ topic })).body.plan;
   await until(async () => (await t.list()).plan?.state === "failed", "provider failure");
-  const failed = (await t.list()).plan;
+  const { plan: failed, invitation } = await t.list();
   assert.deepEqual(failed, { id: first.id, cast: [KAVEH], state: "failed", code: "provider" });
+  assert.equal(invitation, "pending");
   assert.equal((await t.invite())?.status, "pending");
   const retry = (await t.begin({ topic })).body.plan;
   assert.notEqual(retry.id, first.id);
@@ -1032,7 +1033,7 @@ test("#3072: the Album keeps earlier hangouts visible while the next invitation 
     chapters: { [first]: { beatsRead: 3, completed: "x", applied: [] } },
   }));
   const gate = pause();
-  const update = t.fake.documents.update;
+  const { update, getById } = t.fake.documents;
   const detail = () => t.call("GET", "/runs/:run/chapters/:key", {}, { key: hangoutKey(2) });
   let accepting = false;
   t.fake.documents.update = async (input) => {
@@ -1051,9 +1052,16 @@ test("#3072: the Album keeps earlier hangouts visible while the next invitation 
     assert.equal(listing.hangouts[0].key, first);
     assert.equal(listing.hangouts[0].state, "done");
     assert.equal((await detail()).status, 404);
+    t.fake.documents.getById = async (packageId, id) => {
+      if (id === chatTarget(t.runId, KAVEH).id) throw new Error("Thread unavailable");
+      return getById(packageId, id);
+    };
+    const outage = await t.call("GET", "/runs/:run/hangouts");
+    assert.equal(outage.status, 200);
+    assert.deepEqual(outage.body.hangouts, listing.hangouts);
   } finally {
+    Object.assign(t.fake.documents, { update, getById });
     gate.release();
-    t.fake.documents.update = update;
   }
   await until(async () => !(await t.list()).plan, "invitation accepted");
   assert.equal((await t.list()).hangouts.length, 2);
@@ -1086,8 +1094,20 @@ for (const committed of [false, true]) {
       await t.begin();
       await until(() => t.deps.hangoutPlans?.get(t.runId)?.state === "failed", "failed acceptance check");
       assert.equal(reread, true);
+      const outage = await t.call("GET", "/runs/:run/hangouts");
+      assert.equal(outage.status, 200);
+      assert.equal(outage.body.invitation, "unavailable");
+      assert.equal(outage.body.plan.state, "failed");
+      assert.deepEqual(outage.body.hangouts, []);
     } finally {
       Object.assign(t.fake.documents, { update, getById });
+    }
+    if (committed) {
+      const album = await t.list();
+      assert.equal(album.plan, undefined, "the Album verified this failed plan's acceptance");
+      assert.equal(album.invitation, undefined);
+      assert.equal(t.deps.hangoutPlans?.has(t.runId), false);
+      assert.equal("pendingInvite" in album.hangouts[0].friendStory, false);
     }
     const restarted = storyRoutes({ ...t.deps, hangoutPlans: new Map() }, key);
     const recovered = (await restarted("GET", "/runs/:run/hangouts")).body;
@@ -1108,6 +1128,46 @@ for (const committed of [false, true]) {
     }
   });
 }
+
+test("#3072: recovering an accepted invitation through a grievance keeps the same friend's newer failure", async () => {
+  const t = await backgroundHangout("r-hangout-cc0014", [json(hangoutPlan()), new Error("Try later")]);
+  const update = t.fake.documents.update;
+  const chapter = chapterId(t.runId, hangoutKey(1));
+  t.fake.documents.update = async (input) => {
+    if (input.id === chapter) throw new Error("Interrupted after acceptance");
+    return update(input);
+  };
+  try {
+    await t.begin();
+    await until(() => !t.deps.hangoutPlans?.has(t.runId), "first invitation accepted");
+  } finally {
+    t.fake.documents.update = update;
+  }
+  assert.equal((await t.store.readDoc(chapter, normalizeChapter))?.friendStory?.pendingInvite, t.message);
+  const message = "m-hangout-0004abcd";
+  await t.store.updateDoc(chatTarget(t.runId, KAVEH), normalizeThread, (thread) => ({
+    ...thread,
+    messages: [
+      ...thread.messages,
+      { ...thread.messages[0]!, id: message, invite: { status: "pending", kind: "hangout" } },
+    ],
+  }));
+  const { plan } = (await t.begin({ invite: { message } })).body;
+  await until(() => t.deps.hangoutPlans?.get(t.runId)?.state === "failed", "second invitation failed");
+  await t.store.updateDoc(
+    runDocTarget("state", stateIdOf(t.runId)),
+    normalizeState,
+    (state) => applyFriendHurts(state, [{ li: KAVEH, text: "Rude.", severity: "major" }], { at: "x", arc: 1 }).state,
+  );
+  const recovered = await t.begin();
+  assert.equal(recovered.status, 200, JSON.stringify(recovered.body));
+  assert.equal(recovered.body.chapter.key, hangoutKey(1));
+  assert.equal(t.calls.length, 2);
+  const album = await t.list();
+  assert.deepEqual(album.plan, { ...plan, state: "failed", code: "provider" });
+  assert.equal(album.invitation, "pending");
+  assert.equal(t.deps.hangoutPlans?.get(t.runId)?.id, plan.id);
+});
 
 test("#3072: the save compares current settings with the actual hangout prompt after a temporary change", async () => {
   const t = await backgroundHangout("r-hangout-cc0011");
@@ -1156,6 +1216,7 @@ test("#3072: declining an invitation in Messages while the hangout saves leaves 
     await t.begin();
     await until(async () => (await t.list()).plan?.state === "failed", "invitation declined");
     assert.equal((await t.list()).plan.code, "conflict");
+    assert.equal((await t.list()).invitation, "closed");
     assert.deepEqual((await t.list()).hangouts, []);
     assert.equal((await t.invite())?.status, "declined");
   } finally {

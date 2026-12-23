@@ -21,7 +21,6 @@ import type {
   ChapterView,
   LiId,
   Paint,
-  PhoneHistoryPage,
   RunFriendView,
   RunLiView,
   RunView,
@@ -44,7 +43,12 @@ export interface HangoutInvite {
   message: string;
 }
 
-type HangoutsView = { hangouts: HangoutEntry[]; free: LiId[]; plan?: BackgroundPlan };
+type HangoutsView = {
+  hangouts: HangoutEntry[];
+  free: LiId[];
+  plan?: BackgroundPlan;
+  invitation?: "pending" | "closed" | "unavailable";
+};
 type HangoutDraft = { friends: LiId[]; invite: HangoutInvite | null; place: PlacePick; look: string; topic: string };
 const draftKey = (runKey: string, id: string) => [...runQueryKey(runKey), "hangout-draft", id] as const;
 
@@ -96,15 +100,20 @@ export function Hangouts({
   // A conflict may be a temporary save failure. Retry the original invitation unless Messages shows it closed.
   const saved =
     plan?.state === "failed" ? queryClient.getQueryData<HangoutDraft>(draftKey(runKey, plan.id)) : undefined;
-  const retry = () => {
-    if (!saved) return;
-    const asked = saved.invite;
-    if (asked) {
-      const thread = queryClient.getQueryData<PhoneHistoryPage>(threadQueryKey(runKey, asked.friend));
-      const answer = thread?.messages.find((entry) => entry.id === asked.message)?.invite;
-      // An accepted invitation recovers its saved chapter. A decline or lapse only frees the form.
-      const closed = answer && answer.status !== "pending" && !(answer.status === "accepted" && answer.scene);
-      if (closed || !hangouts.data?.free.includes(asked.friend)) {
+  const retry = async () => {
+    if (!saved || !plan) return;
+    if (saved.invite) {
+      // The reply may have changed in another tab, or be older than the cached Messages page.
+      const fresh = await hangouts.refetch();
+      if (!fresh.isSuccess) return;
+      const { plan: latest, invitation, free } = fresh.data;
+      if (!latest) {
+        // Messages confirmed that the Hangout was already saved. It now has a Continue button.
+        refreshHangout(queryClient, runKey, plan.cast);
+        return;
+      }
+      if (latest.id !== plan.id || invitation === "unavailable") return;
+      if (invitation === "closed" || !free.includes(saved.invite.friend)) {
         setDialog({ ...saved, invite: null });
         return;
       }
@@ -141,8 +150,13 @@ export function Hangouts({
               list="hangouts"
               plan={plan}
               names={names(plan.cast.map(nameOf).filter(Boolean))}
-              {...(saved ? { onRetry: retry } : {})}
+              {...(saved ? { onRetry: () => void retry(), checking: hangouts.isFetching } : {})}
             />
+          ) : null}
+          {hangouts.data?.invitation === "unavailable" ? (
+            <p className="of-hint" role="status">
+              {t("ui.otomeForge.hangouts.checkInvite")}
+            </p>
           ) : null}
         </>
       )}
@@ -392,12 +406,14 @@ export function PlanStatus({
   plan,
   names,
   onRetry,
+  checking,
 }: {
   runKey: string;
   list: "dates" | "hangouts";
   plan: BackgroundPlan;
   names: string;
   onRetry?: () => void;
+  checking?: boolean;
 }) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
@@ -416,7 +432,7 @@ export function PlanStatus({
           {otome.stepErrorMessage(plan.code)}
         </p>
         {onRetry ? (
-          <button type="button" className="of-button of-button--quiet of-glass" onClick={onRetry}>
+          <button type="button" className="of-button of-button--quiet of-glass" disabled={checking} onClick={onRetry}>
             {t("ui.otomeForge.common.retry")}
           </button>
         ) : null}

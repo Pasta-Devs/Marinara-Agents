@@ -180,17 +180,36 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { runId } = runParam(request);
       // Capture before the reads so a plan completing during them earns one last poll.
-      const plan = plans.get(runId);
+      const current = plans.get(runId);
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
       const hangouts = (await store.listRun("chapter", runId))
         .map((record) => record.data as { key?: unknown })
         .flatMap((data) => (typeof data.key === "string" && data.key.startsWith("story-hangout-") ? [data.key] : []));
-      const chapters = (await Promise.all(hangouts.map((key) => readChapter(store, runId, key)))).flatMap((chapter) =>
-        chapter ? [chapter] : [],
-      );
+      const chapters = (
+        await Promise.all(hangouts.map((key) => readChapter(store, runId, key, { listing: true })))
+      ).flatMap((chapter) => (chapter ? [chapter] : []));
+      // Retry needs the current answer even if the player answered elsewhere or the message left the cached page.
+      // Keep the private message id on the server. An already committed Hangout replaces the failure notice.
+      const planningStatus = async () => {
+        if (!current) return {};
+        const { inviteMessage, ...plan } = current;
+        if (!inviteMessage) return { plan };
+        const friend = current.cast[0]!;
+        const thread = await readThread(store, runId, friend).catch(() => undefined);
+        if (thread === undefined) return { plan, invitation: "unavailable" };
+        const answer = thread?.messages.find((entry) => entry.id === inviteMessage)?.invite;
+        if (answer?.status !== "accepted" || !answer.scene)
+          return { plan, invitation: answer?.status === "pending" ? "pending" : "closed" };
+        const saved = chapters.some(
+          (chapter) => chapter.key === answer.scene && chapter.friendStory?.friends[0] === friend,
+        );
+        if (!saved) return { plan, invitation: "unavailable" };
+        if (plans.get(runId) === current) plans.delete(runId);
+        return {};
+      };
       return {
-        ...(plan ? { plan } : {}),
+        ...(await planningStatus()),
         hangouts: chapters
           .sort((a, b) => b.plannedAt.localeCompare(a.plannedAt))
           .map((chapter) => {
@@ -218,8 +237,6 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
-      // Who comes, and the invitation she accepts, before her look is worn or anything is planned, as a date does.
-      const { company } = hangoutCompany(run, body.friends);
       const previous = plans.get(runId);
       const clearFailure = () => {
         if (previous?.state === "failed" && plans.get(runId) === previous) plans.delete(runId);
@@ -236,15 +253,16 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
           .catch(() => undefined);
       };
       if (body.invite) {
+        if (!run.friends?.some((friend) => friend.id === body.friends[0])) throw notFound("friend");
         const open = await invitedHangout(runId, body.friends[0]!, body.invite.message);
         if (open) {
-          if (open.friendStory?.pendingInvite) {
-            await confirm(open.key);
-            if (previous?.cast[0] === company[0]) clearFailure();
-          }
+          if (open.friendStory?.pendingInvite) await confirm(open.key);
+          if (previous?.cast[0] === body.friends[0] && previous.inviteMessage === body.invite.message) clearFailure();
           return { chapter: toChapterView(open) };
         }
       }
+      // Eligibility gates a new plan. It cannot revoke a Hangout saved before a friend needed space.
+      const { company } = hangoutCompany(run, body.friends);
       const first = run.friends?.find((unit) => unit.id === body.friends[0])?.name ?? "";
       const place = placeText(body.place, first);
       const { debugMode } = mode(request);
@@ -305,7 +323,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       };
       if (synchronous.has(runId) || plans.get(runId)?.state === "planning")
         throw conflict("A hangout is already being planned.");
-      if (body.background) return begin(runId, company, start);
+      if (body.background) return begin(runId, company, start, body.invite?.message);
       synchronous.add(runId);
       try {
         const chapter = await cancellableSave(deps, runId, start);

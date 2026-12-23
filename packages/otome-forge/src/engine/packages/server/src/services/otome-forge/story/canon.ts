@@ -329,12 +329,22 @@ export function renderSegments(segments: readonly Segment[]): string {
   return lines.join("\n");
 }
 
-export async function readChapter(store: Pick<OtomeStore, "readDoc">, runId: string, key: string) {
+export async function readChapter(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  key: string,
+  options?: { listing?: boolean },
+) {
   const chapter = await store.readDoc(chapterId(runId, key), normalizeChapter);
   const story = chapter?.friendStory;
   if (story?.kind === "hangout" && story.pendingInvite) {
     // The thread decides whether this chapter was accepted, even after an interrupted save or a restart.
-    const thread = await readThread(store, runId, story.friends[0]!);
+    // A temporary Messages outage must not hide independent chapters. A writer must still distinguish
+    // a failed read from an unaccepted chapter before reclaiming its key.
+    const thread = await readThread(store, runId, story.friends[0]!).catch((error: unknown) => {
+      if (options?.listing) return null;
+      throw error;
+    });
     const invite = thread?.messages.find((entry) => entry.id === story.pendingInvite && entry.who === "li")?.invite;
     if (invite?.kind !== "hangout" || invite.status !== "accepted" || invite.scene !== key) return null;
   }

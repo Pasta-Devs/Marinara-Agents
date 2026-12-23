@@ -11,7 +11,7 @@ export function registerBackgroundPlans(
   router: OtomeRouter,
   deps: RouteDeps,
   cancelPath: string,
-  plans: Map<string, BackgroundPlan>,
+  plans: Map<string, BackgroundPlan & { inviteMessage?: string }>,
   lane: (runId: string) => string,
 ) {
   router.post(
@@ -24,7 +24,7 @@ export function registerBackgroundPlans(
       return { ok: true };
     }),
   );
-  return (runId: string, cast: string[], start: (signal?: AbortSignal) => Promise<unknown>) => {
+  return (runId: string, cast: string[], start: (signal?: AbortSignal) => Promise<unknown>, inviteMessage?: string) => {
     if (plans.get(runId)?.state === "planning") throw conflict("A plan is already in progress.");
     const plan: BackgroundPlan = { id: `${Date.now()}-${++serial}`, cast, state: "planning" };
     plans.set(runId, plan);
@@ -36,7 +36,12 @@ export function registerBackgroundPlans(
       .catch((error: unknown) => {
         if (plans.get(runId) === plan && !stop?.aborted) {
           // A provider error can echo private instructions. Keep only the localized code.
-          plans.set(runId, { ...plan, state: "failed", code: errorReply(error).body.code });
+          plans.set(runId, {
+            ...plan,
+            state: "failed",
+            code: errorReply(error).body.code,
+            ...(inviteMessage ? { inviteMessage } : {}),
+          });
         }
       })
       .finally(() => {

@@ -167,7 +167,7 @@ export interface RouteDeps {
   cancellation?: ForgeStoryCancellation;
   /** Player invitations in progress or failed, until saved, cancelled, retried or deleted. */
   datePlans?: Map<string, BackgroundPlan>;
-  hangoutPlans?: Map<string, BackgroundPlan>;
+  hangoutPlans?: Map<string, BackgroundPlan & { inviteMessage?: string }>;
   /** The package's background lane (line packs); without it nothing is written in the background. */
   background?: BackgroundQueue;
   /**
