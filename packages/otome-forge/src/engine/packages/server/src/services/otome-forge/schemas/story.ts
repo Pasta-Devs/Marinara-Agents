@@ -343,6 +343,7 @@ export function normalizeChapter(data: unknown): Chapter | null {
           place: short(200).optional(),
           look: z.object({ name: short(80), outfitLine: short(600) }).optional(),
           herLook: z.string().min(1).max(80).optional(),
+          pendingInvite: z.string().min(1).max(60).optional(),
           memento: z.object({ brief: short(1200), art: PaintSchema.optional() }).optional(),
         })
         .optional(),
@@ -547,7 +548,7 @@ export function toChapterView(chapter: Chapter): ChapterView {
     ...rest
   } = chapter;
   // #2458: a friend's story shows its kind, friends, level, place and memento's paint; never the plan's look or brief.
-  const { look: _look, memento, ...story } = friendStory ?? { kind: "rank", friends: [] };
+  const { look: _look, pendingInvite: _pending, memento, ...story } = friendStory ?? { kind: "rank", friends: [] };
   return {
     ...rest,
     ...(friendStory ? { friendStory: { ...story, ...(memento?.art ? { memento: { art: memento.art } } : {}) } } : {}),

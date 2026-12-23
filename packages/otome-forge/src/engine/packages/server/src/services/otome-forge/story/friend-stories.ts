@@ -44,7 +44,7 @@ import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { mendOpen } from "../state/friends.js";
 import { clean, planTags, type ChapterDeps } from "./chapters.js";
-import { recallAtPlaces, recallText, type RecallTextOptions } from "./canon.js";
+import { readChapter, recallAtPlaces, recallText, type RecallTextOptions } from "./canon.js";
 import { dressed } from "./scene-looks.js";
 import { BASE_LOOK } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { friendCards } from "./friends.js";
@@ -72,7 +72,7 @@ interface FriendPlanOptions {
   debugMode: boolean;
   signal?: AbortSignal;
   /** Recheck a background hangout in the run's save queue, after the player has been free to play. */
-  beforeBackgroundSave?: () => Promise<void>;
+  beforeBackgroundSave?: (planned: RunDocuments) => Promise<void>;
 }
 
 /** The reply as a chapter's plan, or the first rule it breaks. */
@@ -248,7 +248,7 @@ export async function planFriendChapter(
       })) ?? chapter;
     if (!beforeBackgroundSave) return save();
     return saveBackgroundPlan(runId, signal, async () => {
-      await beforeBackgroundSave();
+      await beforeBackgroundSave(run);
       return save();
     });
   });
@@ -352,19 +352,34 @@ export function hangoutCompany(run: RunDocuments, friends: readonly LiId[]) {
 export async function startHangout(
   deps: ChapterDeps,
   runId: string,
-  { friends, place, topic, herLook }: { friends: LiId[]; place: string; topic?: string; herLook?: string },
+  {
+    friends,
+    place,
+    topic,
+    herLook,
+    pendingInvite,
+  }: { friends: LiId[]; place: string; topic?: string; herLook?: string; pendingInvite?: string },
   options: FriendPlanOptions,
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
   const { company, coming } = hangoutCompany(run, friends);
   const saved = await savedKeys(deps, runId, "story-hangout-");
+  // Only one hangout can be saved at a time. If both acceptance and its read-back failed, check the last
+  // chapter again before assigning the next number. A failed read leaves it intact for another attempt.
+  const key = hangoutKey(saved.length);
+  const last = saved.find((entry) => entry.key === key);
+  let next = saved.length + 1;
+  if (last?.friendStory?.pendingInvite && !(await readChapter(deps.store, runId, key))) {
+    await deps.store.removeDoc(chapterId(runId, key));
+    next--;
+  }
   return planFriendChapter(
     deps,
     runId,
     run,
     {
-      key: hangoutKey(saved.length + 1),
+      key: hangoutKey(next),
       planFor: { kind: "hangout", friends: coming, place, ...(topic ? { topic } : {}) },
       nodes: FRIEND_STORY_NODES.hangout,
       cast: [],
@@ -373,6 +388,7 @@ export async function startHangout(
         friendStory: {
           kind: "hangout",
           friends: company,
+          ...(pendingInvite ? { pendingInvite } : {}),
           ...(place ? { place } : {}),
           // Her everyday look too: a hangout picked in it starts her in it, never in what the last chapter left.
           ...(herLook ? { herLook } : {}),

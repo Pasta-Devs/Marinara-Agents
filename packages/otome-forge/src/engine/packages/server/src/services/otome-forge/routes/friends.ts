@@ -36,10 +36,10 @@ import { chapterId, isChapterKey, runDocTarget, sideCastId, unitId } from "../id
 import { readThread } from "../phone/chat.js";
 import { settleInvites } from "../phone/upset.js";
 import { normalizeSideCast } from "../schemas/side-cast.js";
-import { readRun } from "../schemas/state.js";
+import { readRun, type RunDocuments } from "../schemas/state.js";
 import { field } from "../schemas/common.js";
 import { FriendBibleSchema, normalizeUnit } from "../schemas/unit.js";
-import { toChapterView } from "../schemas/story.js";
+import { normalizeChapter, toChapterView } from "../schemas/story.js";
 import { nextEndingStep } from "../story/ending.js";
 import { askWingman } from "../story/friend-rewards.js";
 import {
@@ -220,9 +220,28 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       if (!run) throw runNotFound();
       // Who comes, and the invitation she accepts, before her look is worn or anything is planned, as a date does.
       const { company } = hangoutCompany(run, body.friends);
+      // After a confirmed acceptance, further reads do not depend on retaining the phone message.
+      const confirm = async (key: string) => {
+        await store
+          .updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) => {
+            if (!current?.friendStory) throw notFound("hangout");
+            const { pendingInvite: _message, ...friendStory } = current.friendStory;
+            return { ...current, friendStory };
+          })
+          // This is cleanup only. If it fails, readChapter still verifies the saved acceptance.
+          .catch(() => undefined);
+      };
       if (body.invite) {
         const open = await invitedHangout(runId, body.friends[0]!, body.invite.message);
-        if (open) return { chapter: toChapterView(open) };
+        if (open) {
+          if (open.friendStory?.pendingInvite) {
+            const previous = plans.get(runId);
+            await confirm(open.key);
+            if (previous?.state === "failed" && previous.cast[0] === company[0] && plans.get(runId) === previous)
+              plans.delete(runId);
+          }
+          return { chapter: toChapterView(open) };
+        }
       }
       const first = run.friends?.find((unit) => unit.id === body.friends[0])?.name ?? "";
       const place = placeText(body.place, first);
@@ -232,11 +251,11 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       await herLookFor(deps, runId, body.herLook);
       // #2939: a Cancel before the write that saves it keeps nothing and leaves the invitation waiting; one while it
       // lands answers with the hangout it saved, and accepts the invitation with it.
-      const beforeBackgroundSave = async () => {
+      const beforeBackgroundSave = async (planned: RunDocuments) => {
         const latest = await readRun(store, runId);
         if (!latest) throw runNotFound();
         if (latest.state.ended) throw locked("This story has ended.");
-        if (JSON.stringify(latest.world.content) !== JSON.stringify(run.world.content))
+        if (JSON.stringify(latest.world.content) !== JSON.stringify(planned.world.content))
           throw locked("Content settings changed while the hangout was being planned.");
         hangoutCompany(latest, company);
         if (body.invite && (await invitedHangout(runId, company[0]!, body.invite.message)))
@@ -246,7 +265,13 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
         const chapter = await startHangout(
           deps,
           runId,
-          { friends: company, place, topic: body.topic, herLook: body.herLook },
+          {
+            friends: company,
+            place,
+            topic: body.topic,
+            herLook: body.herLook,
+            pendingInvite: body.background ? body.invite?.message : undefined,
+          },
           { debugMode, signal, ...(body.background ? { beforeBackgroundSave } : {}) },
         );
         // A delete clears the slot before sweeping the chapters, even if a create is already landing.
@@ -272,6 +297,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
             await store.removeDoc(chapterId(runId, chapter.key));
             throw failure ?? conflict("That invitation was answered already.");
           }
+          if (body.background) await confirm(chapter.key);
         }
         return chapter;
       };

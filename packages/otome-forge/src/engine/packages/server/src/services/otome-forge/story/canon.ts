@@ -245,6 +245,7 @@ import {
 } from "../memory/timeline.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeState } from "../schemas/state.js";
+import { readThread } from "../phone/chat.js";
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -328,8 +329,17 @@ export function renderSegments(segments: readonly Segment[]): string {
   return lines.join("\n");
 }
 
-export const readChapter = (store: Pick<OtomeStore, "readDoc">, runId: string, key: string) =>
-  store.readDoc(chapterId(runId, key), normalizeChapter);
+export async function readChapter(store: Pick<OtomeStore, "readDoc">, runId: string, key: string) {
+  const chapter = await store.readDoc(chapterId(runId, key), normalizeChapter);
+  const story = chapter?.friendStory;
+  if (story?.kind === "hangout" && story.pendingInvite) {
+    // The thread decides whether this chapter was accepted, even after an interrupted save or a restart.
+    const thread = await readThread(store, runId, story.friends[0]!);
+    const invite = thread?.messages.find((entry) => entry.id === story.pendingInvite && entry.who === "li")?.invite;
+    if (invite?.kind !== "hangout" || invite.status !== "accepted" || invite.scene !== key) return null;
+  }
+  return chapter;
+}
 
 export const readBeat = (store: Pick<OtomeStore, "readDoc">, runId: string, key: string, i: number) =>
   store.readDoc(beatId(runId, key, i), normalizeBeat);

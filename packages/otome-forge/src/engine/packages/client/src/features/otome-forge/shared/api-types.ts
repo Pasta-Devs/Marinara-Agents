@@ -1495,6 +1495,8 @@ export interface Chapter {
     look?: { name: string; outfitLine: string };
     /** #2509: a hangout's look she was dressed in for it (BASE_LOOK or one of her looks), never worn at home. */
     herLook?: string;
+    /** The message being accepted. Until confirmed, only the matching accepted invitation can open this chapter. */
+    pendingInvite?: string;
     /** A hangout's memento: its English picture brief, and its paint once she asked for it (POST .../memento). */
     memento?: { brief: string; art?: Paint };
   };
@@ -1847,7 +1849,9 @@ export type ChapterView = Omit<
   music?: Pick<ChapterMusic, "track">;
   nodes: Array<Pick<ChapterNode, "i" | "kind" | "moment" | "cg" | "gate">>;
   /** #2458: a friend's story without its plan's look or memento brief; a memento shows its paint once asked for. */
-  friendStory?: Omit<NonNullable<Chapter["friendStory"]>, "look" | "memento"> & { memento?: { art: Paint } };
+  friendStory?: Omit<NonNullable<Chapter["friendStory"]>, "look" | "memento" | "pendingInvite"> & {
+    memento?: { art: Paint };
+  };
 };
 
 /**

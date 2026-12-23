@@ -124,6 +124,7 @@ import type { RecallIndex } from "../memory/recall-index.js";
 import {
   chapterContextOf,
   readBeat,
+  readChapter,
   recallAtPlaces,
   recallText,
   type RecallTextOptions,
@@ -1193,7 +1194,7 @@ export function arcChoiceFor(state: RunState): NonNullable<StoryView["arcChoice"
 /** GET /runs/:run/chapters/:key: the plan as the client sees it, and each node's beat state. */
 export async function chapterDetail(deps: { store: OtomeStore }, runId: string, key: string): Promise<ChapterDetail> {
   const [chapter, state] = await Promise.all([
-    deps.store.readDoc(chapterId(runId, key), normalizeChapter),
+    readChapter(deps.store, runId, key),
     deps.store.readDoc(stateId(runId), normalizeState),
   ]);
   if (!chapter) throw notFound("chapter");

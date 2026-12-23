@@ -21,6 +21,7 @@ import type {
   ChapterView,
   LiId,
   Paint,
+  PhoneHistoryPage,
   RunFriendView,
   RunLiView,
   RunView,
@@ -92,19 +93,17 @@ export function Hangouts({
     setDialog(null);
     if (invite) onInviteDone?.();
   }, [pending, invite, onInviteDone]);
-  const retry = () => {
-    if (plan?.state !== "failed") return;
-    const saved = queryClient.getQueryData<HangoutDraft>(draftKey(runKey, plan.id));
-    // The player may have declined in Messages, or the friend may now need space.
-    if (
-      saved?.invite &&
-      (plan.code === "conflict" || plan.code === "not-found" || !hangouts.data?.free.includes(saved.invite.friend))
-    ) {
-      setDialog({ ...saved, invite: null });
-    } else {
-      setDialog(saved ?? "new");
-    }
-  };
+  // A conflict may be a temporary save failure. Retry the original invitation unless Messages shows it closed.
+  const saved =
+    plan?.state === "failed" ? queryClient.getQueryData<HangoutDraft>(draftKey(runKey, plan.id)) : undefined;
+  const asked = saved?.invite;
+  const status = asked
+    ? queryClient
+        .getQueryData<PhoneHistoryPage>(threadQueryKey(runKey, asked.friend))
+        ?.messages.find((entry) => entry.id === asked.message)?.invite?.status
+    : undefined;
+  const canRetry =
+    saved && (!asked || (hangouts.data?.free.includes(asked.friend) && (!status || status === "pending")));
   const friends = view.friends ?? [];
   const nameOf = (id: LiId) => friends.find((friend) => friend.id === id)?.name ?? "";
 
@@ -135,7 +134,7 @@ export function Hangouts({
               list="hangouts"
               plan={plan}
               names={names(plan.cast.map(nameOf).filter(Boolean))}
-              onRetry={retry}
+              {...(canRetry ? { onRetry: () => setDialog(saved) } : {})}
             />
           ) : null}
         </>

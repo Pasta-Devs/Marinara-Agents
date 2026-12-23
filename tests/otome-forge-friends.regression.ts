@@ -33,6 +33,7 @@ import {
   sideCastId,
   stateId as stateIdOf,
   unitId,
+  worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { normalizeChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import type {
@@ -996,6 +997,126 @@ test("#3072: a failed invitation write drops only a hangout the thread did not a
   } finally {
     t.fake.documents.update = update;
   }
+});
+
+test("#3072: the Album keeps earlier hangouts visible while the next invitation is being accepted", async () => {
+  const t = await backgroundHangout("r-hangout-cc0008", [json(hangoutPlan()), json(hangoutPlan())]);
+  const first = (await t.begin({ invite: undefined, background: false })).body.chapter.key;
+  await t.store.updateDoc(runDocTarget("state", stateIdOf(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: { [first]: { beatsRead: 3, completed: "x", applied: [] } },
+  }));
+  const gate = pause();
+  const update = t.fake.documents.update;
+  const detail = () => t.call("GET", "/runs/:run/chapters/:key", {}, { key: hangoutKey(2) });
+  let accepting = false;
+  t.fake.documents.update = async (input) => {
+    if (input.id === chatTarget(t.runId, KAVEH).id) {
+      accepting = true;
+      await gate.wait;
+    }
+    return update(input);
+  };
+  try {
+    const { plan } = (await t.begin()).body;
+    await until(() => accepting, "invitation acceptance");
+    const listing = await within(t.list(), "Album during invitation acceptance", 1000);
+    assert.deepEqual(listing.plan, plan);
+    assert.equal(listing.hangouts.length, 1);
+    assert.equal(listing.hangouts[0].key, first);
+    assert.equal(listing.hangouts[0].state, "done");
+    assert.equal((await detail()).status, 404);
+  } finally {
+    gate.release();
+    t.fake.documents.update = update;
+  }
+  await until(async () => !(await t.list()).plan, "invitation accepted");
+  assert.equal((await t.list()).hangouts.length, 2);
+  assert.equal((await t.invite())?.scene, hangoutKey(2));
+  assert.equal((await detail()).status, 200);
+});
+
+for (const committed of [false, true]) {
+  test(`#3072: retry after a failed thread reread keeps one hangout (write ${committed ? "committed" : "failed"})`, async () => {
+    const key = `r-hangout-cc00${committed ? "10" : "09"}`;
+    const t = await backgroundHangout(key, [json(hangoutPlan()), json(hangoutPlan())]);
+    const { update, getById } = t.fake.documents;
+    const chat = chatTarget(t.runId, KAVEH).id;
+    let offline = false;
+    let reread = false;
+    t.fake.documents.update = async (input) => {
+      if (input.id !== chat) return update(input);
+      if (committed) await update(input);
+      offline = true;
+      throw new Error("Lost connection while saving");
+    };
+    t.fake.documents.getById = async (packageId, id) => {
+      if (offline && id === chat) {
+        reread = true;
+        throw new Error("Thread still unavailable");
+      }
+      return getById(packageId, id);
+    };
+    try {
+      await t.begin();
+      await until(() => t.deps.hangoutPlans?.get(t.runId)?.state === "failed", "failed acceptance check");
+      assert.equal(reread, true);
+    } finally {
+      Object.assign(t.fake.documents, { update, getById });
+    }
+    const restarted = storyRoutes({ ...t.deps, hangoutPlans: new Map() }, key);
+    const recovered = (await restarted("GET", "/runs/:run/hangouts")).body;
+    assert.equal(recovered.hangouts.length, committed ? 1 : 0);
+    if (committed) assert.equal("pendingInvite" in recovered.hangouts[0].friendStory, false);
+    const retry = await t.begin();
+    assert.equal(retry.status, 200, JSON.stringify(retry.body));
+    await until(async () => (await t.list()).plan?.state !== "planning", "recovered invitation");
+    const listing = await t.list();
+    assert.equal(listing.hangouts.length, 1);
+    assert.equal((await t.store.listRun("chapter", t.runId)).length, 1, "no hidden duplicate");
+    assert.deepEqual(await t.invite(), { status: "accepted", kind: "hangout", scene: listing.hangouts[0].key });
+    assert.equal(listing.plan, undefined);
+    if (committed) {
+      assert.equal(retry.body.chapter.key, hangoutKey(1));
+      assert.equal("pendingInvite" in retry.body.chapter.friendStory, false);
+      assert.equal(t.calls.length, 1);
+    }
+  });
+}
+
+test("#3072: the save compares current settings with the actual hangout prompt after a temporary change", async () => {
+  const t = await backgroundHangout("r-hangout-cc0011");
+  const change = (darkness: "gentle" | "angst") =>
+    t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+      ...world,
+      content: { ...world.content, darkness },
+    }));
+  const gate = pause();
+  const busy = runForeground(t.runId, () => gate.wait);
+  const read = t.fake.documents.getById;
+  t.fake.documents.getById = async (packageId, id) => {
+    // The route saw Angst, but the settings change before the planner reads the world.
+    if (id === chatTarget(t.runId, KAVEH).id) {
+      t.fake.documents.getById = read;
+      await change("gentle");
+    }
+    return read(packageId, id);
+  };
+  try {
+    await t.begin();
+    await until(() => t.calls.length === 1, "plan under temporary content settings");
+    assert.ok(t.calls[0]!.messages.some(({ content }) => content.includes("Darkness: Gentle")));
+    await change("angst");
+  } finally {
+    t.fake.documents.getById = read;
+    gate.release();
+    await busy;
+  }
+  await until(async () => (await t.list()).plan?.state !== "planning", "content check");
+  const listing = await t.list();
+  assert.equal(listing.plan?.code, "locked");
+  assert.deepEqual(listing.hangouts, []);
+  assert.equal((await t.invite())?.status, "pending");
 });
 
 test("#3072: declining an invitation in Messages while the hangout saves leaves no chapter", async () => {
