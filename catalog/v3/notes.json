@@ -542,6 +542,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.5",
+          "date": "2026-12-23",
+          "notes": "- Sources: rows are only as tall as their text, and with a mouse the search box and buttons are smaller, so the list fits more. Touch screens keep the larger buttons.\n- Sources: \"Select all\" is now a checkbox at the top of the ready list. Avatars sit evenly between checkbox and text, with a border so they show in dark mode.\n- Sources: the Ready to import, Already imported and Hidden headings have an arrow, so you can see they collapse.\n- Sources: the \"Saving source to\" window shows the chosen places once, with its title, info button and Close on one line. A \"Default agent connection\" line that had nothing to do with saving is gone.\n- Chat types: \"Enable another chat type before disabling the last one\" now shows for a few seconds when you try to turn off the last one, not all the time.\n- Hidden messages: with a mouse, a row's buttons show only while you point at it, tab to it or have it open. (#3076)",
+          "highlight": false
+        },
+        {
           "version": "1.8.4",
           "date": "2026-12-23",
           "notes": "- On a wide screen, Long-Term Memory now fills the whole width instead of stopping at 1440px with empty space on both sides. The lists on the left of Memories, Review, Sources and Activity get wider too, so longer titles fit.",
@@ -653,12 +659,6 @@
           "version": "1.6.22",
           "date": "2026-12-10",
           "notes": "- The Vault's \"need fixing\" bar now goes away on its own once the background reindex has finished, and no longer asks for a reindex after a change that left the memories' text as it was, such as restoring a rejected suggestion.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.21",
-          "date": "2026-12-09",
-          "notes": "- Reindex no longer fails for good when a memory's text has a very long run of letters with no spaces. That run is left out of the keywords and the memory is indexed with the rest.",
           "highlight": false
         }
       ]
@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.89.0",
+          "date": "2026-12-23",
+          "notes": "- You can play a game or leave the Album while Hearth plans a Hangout with friends. When you’re ready, open Album → Hangouts and choose Continue. You can also cancel a pending plan or try again if it fails.",
+          "highlight": true
+        },
+        {
           "version": "0.88.0",
           "date": "2026-12-22",
           "notes": "- When you return to a familiar place with a love interest, Hearth can remind the writer where you went together and what they said there. It can find an earlier explanation even if the chapter summary left it out.\n- Tell one love interest about your past and Hearth can remember who heard it. Another can learn it later, even from a letter. The chapter summary checks for new revelations and leaves earlier ones alone.",
@@ -966,12 +972,6 @@
           "date": "2026-12-16",
           "notes": "- Each main chapter's planner is now told to word its questions in Before this chapter so they give away nothing that happens in the chapter, and to ask something no earlier chapter asked. It reads your 12 newest answers from earlier chapters, with their questions, to know what was asked. (#2932)",
           "highlight": false
-        },
-        {
-          "version": "0.78.0",
-          "date": "2026-12-16",
-          "notes": "- New in the reader: **Edit lines**, a pencil beside Rewrite and Ease off (and beside a line in the Backlog). Change the words of a line you have read and who says it: any love interest or friend, anyone already speaking in the scene, narration, or someone's thoughts. Saving makes no model call. The next scenes and the story's memory follow your lines, and chapter summaries already written stay as they are. If the next scene was already written ahead, it is written again from your lines (1 call) and its key moment, if it has one, is painted again. (#2924)",
-          "highlight": true
         }
       ]
     },

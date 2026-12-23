@@ -14,7 +14,7 @@
 // Date Night's places or a place the story has painted) and, if she likes, what they do. Each love interest comes on
 // one such date per local week (from Monday); it pays as a won date does, its affection split among everyone on it.
 // Pure TypeScript: types, constants and pure functions.
-import type { ActivityGrant, Grievance, LiId, LiState, OtomeErrorCode, Paint } from "./api-types";
+import type { ActivityGrant, BackgroundPlan, Grievance, LiId, LiState, Paint } from "./api-types";
 import type { MusicMood } from "./faces";
 import type { GiftId } from "./shop";
 import type { ItemView } from "./wish";
@@ -193,9 +193,7 @@ export interface DateEntry {
 }
 
 /** #3034: one player invitation per run, until saved or cancelled. The player's words stay private. */
-export type DatePlanning = { id: string; cast: LiId[] } & (
-  { state: "planning" } | { state: "failed"; code?: OtomeErrorCode }
-);
+export type DatePlanning = BackgroundPlan;
 
 /** GET /runs/:run/dates */
 export interface DatesView {

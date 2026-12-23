@@ -294,6 +294,12 @@ export async function answerInvite(
       throw conflict("You took it back, so that invitation has lapsed.");
     }
   }
-  await settleInvites(deps, runId, li, answer, message, scene);
+  const thread = await settleInvites(deps, runId, li, answer, message, scene);
+  // A background hangout can accept the invitation while a decline is in flight.
+  if (
+    invited.invite.kind === "hangout" &&
+    thread?.messages.find((entry) => entry.id === message)?.invite?.status !== answer
+  )
+    throw conflict("That invitation was answered already.");
   return { status: answer, ...(scene ? { scene } : {}) };
 }

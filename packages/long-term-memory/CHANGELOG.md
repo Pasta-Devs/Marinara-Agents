@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.5 — 2026-12-23
 
 - Sources: rows are only as tall as their text, and with a mouse the search box and buttons are smaller, so the list fits more. Touch screens keep the larger buttons.
 - Sources: "Select all" is now a checkbox at the top of the ready list. Avatars sit evenly between checkbox and text, with a border so they show in dark mode.

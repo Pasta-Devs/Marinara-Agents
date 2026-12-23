@@ -14,7 +14,7 @@
 // has no dates at all.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, CalendarHeart, Heart, MapPin, Paintbrush, RotateCcw, Wine } from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { Avatar } from "../../components/Avatar";
@@ -51,7 +51,7 @@ import { PlacePicker, paintedPlaces, type PlacePick } from "../dates/PlacePicker
 import { TextField } from "../setup/parts";
 import { useWardrobe } from "../wardrobe/Wardrobe";
 import { RarityStars } from "../wish/TenPullGrid";
-import { PlanDialog, WhoTiles } from "./Hangouts";
+import { PlanDialog, PlanStatus, WhoTiles } from "./Hangouts";
 
 interface DatesProps {
   runKey: string;
@@ -80,10 +80,6 @@ export function Dates({ runKey, view, actions, onOpenDate }: DatesProps) {
   const markSeen = useMarkSeen(runKey);
   const [inviting, setInviting] = useState<"new" | DateDraft | null>(null);
   const queryClient = useQueryClient();
-  const cancel = useMutation({
-    mutationFn: (id: string) => otome.post(`${runPath(runKey)}/dates/planned/cancel`, { id }),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: datesQueryKey(runKey) }),
-  });
   const namesOf = (entry: Pick<DateEntry, "li" | "second" | "cast">) =>
     names(dateCast(entry).flatMap((li) => view.lis.filter((item) => item.id === li).map((item) => item.name)));
 
@@ -141,45 +137,23 @@ export function Dates({ runKey, view, actions, onOpenDate }: DatesProps) {
             <CalendarHeart size={16} strokeWidth={2} aria-hidden="true" />
             {t("ui.otomeForge.album.datesInvite")}
           </button>
-          {planning ? (
-            <>
-              <p id="of-album-dates-invite-hint" role="status" className="of-hint">
-                {t("ui.otomeForge.album.datesInviteBackground", { names: company })}
-              </p>
-              <button
-                type="button"
-                className="of-button of-button--quiet of-glass"
-                disabled={cancel.isPending}
-                onClick={() => cancel.mutate(plan.id)}
-              >
-                {t("ui.otomeForge.reader.cancel")}
-              </button>
-              {cancel.error && cancel.variables === plan.id ? (
-                <p className="of-error" role="alert">
-                  {otome.errorMessage(cancel.error)}
-                </p>
-              ) : null}
-            </>
-          ) : (
+          {!planning ? (
             <p id="of-album-dates-invite-hint" className="of-hint">
               {free.length ? t("ui.otomeForge.album.datesInviteHint") : t("ui.otomeForge.album.datesInviteWeek")}
             </p>
-          )}
-          {plan?.state === "failed" ? (
-            <>
-              <p className="of-error" role="alert">
-                {t("ui.otomeForge.album.datesInviteFailed", { names: company })} {otome.stepErrorMessage(plan.code)}
-              </p>
-              {free.length ? (
-                <button
-                  type="button"
-                  className="of-button of-button--quiet of-glass"
-                  onClick={() => setInviting(queryClient.getQueryData<DateDraft>(draftKey(runKey, plan.id)) ?? "new")}
-                >
-                  {t("ui.otomeForge.common.retry")}
-                </button>
-              ) : null}
-            </>
+          ) : null}
+          {plan ? (
+            <PlanStatus
+              runKey={runKey}
+              list="dates"
+              plan={plan}
+              names={company}
+              {...(free.length
+                ? {
+                    onRetry: () => setInviting(queryClient.getQueryData<DateDraft>(draftKey(runKey, plan.id)) ?? "new"),
+                  }
+                : {})}
+            />
           ) : null}
         </div>
       )}
@@ -415,7 +389,7 @@ function PlanDate({
       );
       refreshPlannedDate(queryClient, runKey);
       void queryClient.invalidateQueries({ queryKey });
-      return result.chapter.key;
+      return;
     }
     const accepted = result.plan;
     queryClient.setQueryData(draftKey(runKey, accepted.id), {
@@ -427,12 +401,9 @@ function PlanDate({
     });
     queryClient.setQueryData<DatesView>(queryKey, (before) => before && { ...before, plan: accepted });
     void queryClient.invalidateQueries({ queryKey: datesQueryKey(runKey) });
-    return accepted.id;
   };
   return (
     <PlanDialog
-      runKey={runKey}
-      background
       title={t("ui.otomeForge.album.datesInvite")}
       go={t("ui.otomeForge.album.datesInviteGo")}
       planning={t("ui.otomeForge.album.datesInvitePlanning")}
@@ -445,7 +416,6 @@ function PlanDate({
         if (given) void queryClient.invalidateQueries({ queryKey: wardrobeQueryKey(runKey) });
       }}
       onClose={onClose}
-      onPlanned={onClose}
     >
       <WhoTiles
         legend={t("ui.otomeForge.album.datesInviteWho")}

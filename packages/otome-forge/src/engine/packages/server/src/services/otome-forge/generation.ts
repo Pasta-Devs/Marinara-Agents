@@ -555,6 +555,26 @@ export function runContentWrite<T>(runId: string, write: () => Promise<T>): Prom
   return runForeground(`${runId}#content`, write);
 }
 
+// A date or hangout waits for the foreground and settings queues only when ready to save.
+// Cancel can release the slot while queued. Once the write starts, wait for its real outcome (#2939).
+export function saveBackgroundPlan<T>(
+  runId: string,
+  signal: AbortSignal | undefined,
+  save: () => Promise<T>,
+): Promise<T> {
+  signal?.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const stopWaiting = () => reject(signal?.reason);
+    signal?.addEventListener("abort", stopWaiting, { once: true });
+    const start = () => {
+      signal?.removeEventListener("abort", stopWaiting);
+      signal?.throwIfAborted();
+      return save();
+    };
+    void runForeground(runId, () => runContentWrite(runId, start)).then(resolve, reject);
+  });
+}
+
 /**
  * GF's readOrGenerate: the stored result when there is one, otherwise `generate` in the run's queue, which first reads
  * again so a task queued behind the one that wrote it never writes it twice. `generate` should save what it returns.

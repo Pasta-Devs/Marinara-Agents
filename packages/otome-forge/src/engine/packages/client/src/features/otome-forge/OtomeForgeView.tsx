@@ -34,7 +34,7 @@ import { localDay } from "./lib/tap-mood";
 import { OtomePropsContext, readOtomeProps } from "./props";
 import { BibleView, FriendBibleView, PlayerBibleView } from "./screens/BibleView";
 import { ClawMachine } from "./screens/dates/ClawMachine";
-import { DateNight, DatePlanWatcher, type DateOpen } from "./screens/dates/DateNight";
+import { DateNight, type DateOpen } from "./screens/dates/DateNight";
 import type { HangoutInvite } from "./screens/album/Hangouts";
 import { DatesHub, type DateActivity } from "./screens/dates/DatesHub";
 import { KittyCards } from "./screens/dates/KittyCards";
@@ -50,7 +50,7 @@ import { ClosesLanding } from "./screens/phone/CloseAndRemember";
 import { PhoneScreen, useDailyMessages, type PhoneOpen } from "./screens/phone/PhoneScreen";
 import { StickerNotice } from "./screens/phone/StickerPicker";
 import { Placeholder } from "./screens/Placeholder";
-import { Album, type AlbumTab } from "./screens/album/Album";
+import { Album, AlbumPlanWatcher, type AlbumTab } from "./screens/album/Album";
 import { Reader } from "./screens/reader/Reader";
 import { RemindMe } from "./screens/remind/RemindMe";
 import {
@@ -545,7 +545,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   return (
     <OtomeAudioProvider run={view} cue={playsHomeCue(screen, settingsReturn) ? "home" : null}>
       <OtomeHapticsProvider run={view}>
-        {view?.forge.phase === "ready" && !view.ended ? <DatePlanWatcher view={view} /> : null}
+        {view?.forge.phase === "ready" && !view.ended ? <AlbumPlanWatcher view={view} /> : null}
         {/* The reader (and a date's scenes) are full-stage: their own header carries the way out. */}
         {screen === "reader" || (screen === "date-night" && immersive) ? null : (
           <TopBar

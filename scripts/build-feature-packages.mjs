@@ -649,7 +649,7 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.8.4",
+    version: "1.8.5",
     // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.866, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
     // minEngineVersion to the first Engine release that carries 1.866 once it exists.
@@ -986,7 +986,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.88.0",
+    version: "0.89.0",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
