@@ -457,6 +457,46 @@ test("Wardrobe follows a damaged saved sprite through the free Engine repair wit
   assert.deepEqual(t.paid, []);
 });
 
+test("Wardrobe catches a repair that finishes between reading the saved look and checking the queue", async () => {
+  for (const fails of [false, true]) {
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => (finish = resolve));
+    let calls = 0;
+    const cutouts: CutoutClient = {
+      async cleanupRevision() {
+        // The second read has taken its snapshot. Finish the first read's job before it checks the queue.
+        if (calls) {
+          finish();
+          await cutoutsSettled();
+        }
+        return 3;
+      },
+      async cutOut() {
+        calls++;
+        await gate;
+        if (fails) throw new Error("offline");
+        return { id: "fixed", url: gallery("fixed"), cleanupRevision: 3 };
+      },
+      deleteGalleryImage: async () => assert.fail("the old image stays referenced"),
+    };
+    const t = await wardrobeHome(fails ? "r-m4hfailed-aaaaaa" : "r-m4hfinish-aaaaaa", { cutouts, items: [HIS] });
+    await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+      ...unit,
+      cutouts: { [HIS.art!.url!]: { state: "ready", at, url: gallery("old"), cleanupRevision: 2 } },
+    }));
+    const wardrobe = async () => (await t.call("GET", "/runs/:run/wardrobe")).body;
+    await wardrobe();
+    await until(() => calls === 1, "the repair to start");
+    const during = await wardrobe();
+    assert.equal(during.him[KAI][1].url, gallery("old"));
+    assert.equal(wardrobeWorking(during), true, "the response still has the old snapshot");
+    const after = await wardrobe();
+    assert.equal(after.him[KAI][1].url, gallery(fails ? "old" : "fixed"));
+    assert.equal(wardrobeWorking(after), false, "neither success nor failure keeps polling");
+    assert.equal(calls, 1);
+  }
+});
+
 test("the Wardrobe's cut-outs wait behind Home's, and the run view does not poll for them", async () => {
   // Each cleanup is held until released, so the queue's order shows.
   const cuts: string[] = [];

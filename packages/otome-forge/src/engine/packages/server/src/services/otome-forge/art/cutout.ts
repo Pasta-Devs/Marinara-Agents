@@ -167,7 +167,9 @@ type CutoutOwner = LiId | "player" | `side:${string}`;
 
 const live = new Set<string>();
 // A transient refresh failure keeps the previous cut-out. Retry after an Engine restart instead of every Home poll.
-const refreshAttempts = new Set<string>();
+// Number completions so a Wardrobe snapshot can tell if its old image changed while the view was loading.
+const refreshAttempts = new Map<string, number>();
+let completed = 0;
 let chain: Promise<void> = Promise.resolve();
 const liveKey = (runId: string, li: LiId, url: string) => `${runId}|${li}|${url}`;
 // A view's cut-outs: `quiet` until Home or the reader asks for one too; `waiting` joins `chain` one at a time, so what
@@ -323,38 +325,44 @@ async function cutOne(deps: CutoutDeps, runId: string, li: CutoutOwner, url: str
 /**
  * Reads the host's cached cleanup revision, then queues missing or obsolete derivatives, one at a time. Returns a
  * view of the unit with queued cut-outs pending so Home and the reader poll until their replacement is saved.
- * `later` (a view's lists) queues them behind everything else and keeps them out of cutoutsPending.
+ * A list view queues them behind everything else and keeps them out of cutoutsPending.
  */
 export async function queueCutouts<T extends Pick<Unit, "id" | "cutouts">>(
   deps: CutoutDeps,
   runId: string,
   unit: T,
   urls: string[],
-  { later = false }: { later?: boolean } = {},
+  view?: { started: number; refreshing: boolean },
 ): Promise<T> {
   if (!urls.some(Boolean)) return unit;
   const revision = await clientOf(deps).cleanupRevision?.();
   const cutouts = { ...unit.cutouts };
   for (const url of new Set(urls)) {
     const key = liveKey(runId, unit.id, url);
-    if (!later) hurry(key);
+    if (!view) hurry(key);
     if (!url || isEngineAvatar(url) || !needsCutout(unit.cutouts[url], revision)) continue;
     const refreshKey = `${key}|${revision}`;
-    if (unit.cutouts[url] && refreshAttempts.has(refreshKey) && !live.has(key)) continue;
+    const finished = refreshAttempts.get(refreshKey);
+    if (unit.cutouts[url] && finished !== undefined && !live.has(key)) {
+      if (view && unit.cutouts[url]?.url && finished > view.started) view.refreshing = true;
+      continue;
+    }
+    // A saved image has no browser preview. Poll while it is being replaced, even on a quiet queue.
+    if (view && unit.cutouts[url]?.url) view.refreshing = true;
     // The response must show pending while an obsolete cached image is replaced, so Home and the reader keep polling.
     cutouts[url] = { ...unit.cutouts[url], state: "pending", at: unit.cutouts[url]?.at ?? "" };
     if (live.has(key)) continue;
-    refreshAttempts.add(refreshKey);
     live.add(key);
     const job = () =>
       cutOne(deps, runId, unit.id, url, revision)
         .catch((error: unknown) => deps.runtime.logger.error(error, "Otome Hearth could not save a cut-out"))
         .finally(() => {
+          refreshAttempts.set(refreshKey, ++completed);
           live.delete(key);
           quiet.delete(key);
           settled.delete(key);
         });
-    if (!later) {
+    if (!view) {
       void enqueue(key, job);
       continue;
     }
@@ -371,6 +379,7 @@ export async function queueCutouts<T extends Pick<Unit, "id" | "cutouts">>(
  * cut out in the background and a later read shows it. The client cleans the rest in the browser meanwhile.
  */
 export function viewCutouts(deps: CutoutDeps, runId: string) {
+  const view = { started: completed, refreshing: false };
   const asked = new Map<Pick<Unit, "id" | "cutouts">, string[]>();
   return {
     ready(owner: Pick<Unit, "id" | "cutouts">, url: string): string | undefined {
@@ -378,15 +387,8 @@ export function viewCutouts(deps: CutoutDeps, runId: string) {
       return readyCutout(owner, url);
     },
     async queue() {
-      const refreshing = await Promise.all(
-        [...asked].map(async ([owner, urls]) => {
-          const queued = await queueCutouts(deps, runId, owner, urls, { later: true });
-          // Only queued records are replaced in the returned view. A saved image has no browser preview to
-          // take over, so the open Wardrobe needs another read even if the repair has already finished.
-          return urls.some((url) => owner.cutouts[url]?.url && queued.cutouts[url] !== owner.cutouts[url]);
-        }),
-      );
-      return refreshing.some(Boolean);
+      await Promise.all([...asked].map(([owner, urls]) => queueCutouts(deps, runId, owner, urls, view)));
+      return view.refreshing;
     },
   };
 }
