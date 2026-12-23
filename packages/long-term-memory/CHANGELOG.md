@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- On a wide screen, Long-Term Memory now fills the whole width instead of stopping at 1440px with empty space on both sides. The lists on the left of Memories, Review, Sources and Activity get wider too, so longer titles fit.
+
 ## 1.8.3 — 2026-12-23
 
 - Sources: when importing a hidden source fails, its row is no longer ticked for "Show selected". Retry it with "Retry failed" on the results or with the row's own Import or Re-extract button.

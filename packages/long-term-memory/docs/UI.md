@@ -424,7 +424,7 @@ Sources is one column inside its card below `48rem` of workspace: the filters, t
 preview inline, right under it, as a region the row's button owns (`aria-expanded`,
 `aria-controls`); choosing the row again or pressing Esc closes it and focus returns to the row. Each row there has its
 own Import (or Retry) button and More actions menu. From `48rem` (Sources measures its own column, as the row actions
-do) the card splits in two: the filters and the list on the left (the shell's `minmax(17rem, 20rem)` column), and the
+do) the card splits in two: the filters and the list on the left (the shell's `minmax(17rem, clamp(20rem, 23%, 28rem))` column), and the
 chosen source's preview on the right. Choosing a row there marks it (`aria-current`, a tint and an accent bar) and fills
 the right pane without expanding the row; with nothing chosen the pane says "Choose a source to preview it", centred in the pane. The row
 then trades its Import and More buttons for icon buttons stacked on its right, as a Vault row's are: Import (or Retry, or
