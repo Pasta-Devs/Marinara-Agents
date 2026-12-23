@@ -8,11 +8,13 @@
 // after the server has heard the read reached it; a paint that waits for consent is painted on a tap, as is a recurring
 // side character's sprite (SceneArt.sides). #2503: a main chapter whose plan asked about the protagonist asks
 // its questions first, and its first beat is asked for once they are answered; a beat refused as `needs-answer` (a
-// chapter planned ahead) reads the chapter again, which brings them.
+// chapter planned ahead) reads the chapter again, which brings them. #3083: a scene's request and a Rewrite's are sent
+// again when the app comes back from the background (lib/ask-again.ts); the reader shows the writing state meanwhile.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { otomeErrorCode, useOtomeApi } from "../api";
 import type { ImagePrompt } from "../components/PromptReviewDialog";
+import { askAgainOnReturn } from "../lib/ask-again";
 import {
   autoDelay,
   buildTimeline,
@@ -437,12 +439,9 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       setNotice(null);
       setHeld(null);
       try {
-        const response = await otome.post<BeatResponse>(
-          `${base}/beats/${index}`,
-          {},
-          {
-            signal: controller.signal,
-          },
+        const response = await askAgainOnReturn(
+          (signal) => otome.post<BeatResponse>(`${base}/beats/${index}`, {}, { signal }),
+          controller.signal,
         );
         if (controller.signal.aborted) return;
         const { beat: next, confrontation: shown } = readerBeat(response);
@@ -521,12 +520,11 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     setNotice(null);
     setLoad({ status: "loading", node, writing: true });
     try {
-      const response = await otome.post<BeatResponse>(
-        `${base}/beats/${node}`,
-        { rewrite: true },
-        {
-          signal: controller.signal,
-        },
+      // It names the version it replaces, so asking again never rewrites the scene twice.
+      const { rewrites } = ready.beat;
+      const response = await askAgainOnReturn(
+        (signal) => otome.post<BeatResponse>(`${base}/beats/${node}`, { rewrite: true, rewrites }, { signal }),
+        controller.signal,
       );
       if (controller.signal.aborted) return;
       rewriteFrom.current = null;

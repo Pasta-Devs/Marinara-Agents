@@ -14,9 +14,9 @@
 // and Before this chapter (#2503): the plan's questions about the protagonist before the first scene, on a phone and a
 // desktop, again when a chapter planned ahead has its first scene refused for them, and closed when they were answered
 // in another tab. #2591: the ways on at an arc's end and End the Story show beside a side story still open (a look's
-// first-wear scene).
+// first-wear scene). #3083: a scene's request and a Rewrite's sent again when the page comes back from the background.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-reader.e2e.ts
-import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
+import { expect, test, type Locator, type Page, type Route } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { normalizeForgeAudio } from "../sources/forge-kit/audio-settings.mjs";
@@ -837,6 +837,164 @@ for (const unrecorded of [false, true]) {
   });
 }
 
+/**
+ * #3083: the page as a phone leaves it when the app is minimized, and as it finds it on the way back. No browser test
+ * can minimize a real app, so the page's visibility and its event are set by hand.
+ */
+async function setMinimized(page: Page, minimized: boolean) {
+  await page.evaluate((hidden) => {
+    const states = { visibilityState: hidden ? "hidden" : "visible", hidden };
+    for (const [name, value] of Object.entries(states))
+      Object.defineProperty(document, name, { configurable: true, get: () => value });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, minimized);
+}
+
+/** Opens chapter 1's first scene. `answer` takes each request for it: a phone's cut request is one left unanswered. */
+async function openFirstScene(page: Page, answer: (route: Route, ask: number) => unknown) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const stub = createStoryStub({ memory: MEMORY_READY });
+  await stubRoutes(page, stub);
+  const asks: Json[] = [];
+  const dropped: Json[] = [];
+  const isScene = (url: string) => url.endsWith("/chapters/main-1/beats/0");
+  await page.route("**/api/otome-forge/**/beats/0", async (route) => {
+    asks.push(route.request().postDataJSON());
+    await answer(route, asks.length);
+  });
+  page.on("requestfailed", (request) => {
+    if (isScene(request.url())) dropped.push(request.postDataJSON());
+  });
+  const root = await openStory(page);
+  await root.getByRole("button", { name: "Choose who leads" }).click();
+  await page
+    .getByRole("dialog", { name: "Who walks with you this chapter?" })
+    .getByRole("button", { name: /Ilvar Thorne/ })
+    .click();
+  await root.getByRole("button", { name: "Begin" }).click();
+  return { stub, root, asks, dropped };
+}
+
+const writingScene = (root: Locator) => root.getByText("Writing the next scene…", { exact: true });
+const failedScene = (root: Locator) => root.getByRole("heading", { name: "This scene couldn’t be written" });
+
+for (const leaves of ["minimized", "offline"]) {
+  test(`Otome Hearth #3083: a scene request that never settles is sent again when the page comes back (${leaves})`, async ({
+    page,
+    context,
+  }) => {
+    const { stub, root, asks, dropped } = await openFirstScene(page, (route, ask) =>
+      ask === 1 ? undefined : route.fallback(),
+    );
+    await expect(writingScene(root)).toBeVisible();
+    // The page stayed visible and online so far: these say so, and nothing is sent again.
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("online"));
+    });
+    await page.waitForTimeout(500);
+    expect(asks).toHaveLength(1);
+    const leave = (away: boolean) => (leaves === "offline" ? context.setOffline(away) : setMinimized(page, away));
+    await leave(true);
+    await expect(writingScene(root)).toBeVisible();
+    expect(asks, "nothing is sent while the page is away").toHaveLength(1);
+    await leave(false);
+    await expect(line(root)).toContainText("Rain needles the glass dome.");
+    expect(asks).toHaveLength(2);
+    expect(asks[1], "the same plain request").toEqual(asks[0]);
+    expect(dropped, "the request that never settled is dropped").toHaveLength(1);
+    expect(posts(stub, "/cancel"), "coming back never cancels the write").toHaveLength(0);
+    // The scene is here: leaving and coming back again asks for nothing.
+    await leave(true);
+    await leave(false);
+    await page.waitForTimeout(300);
+    expect(asks).toHaveLength(2);
+  });
+}
+
+test("Otome Hearth #3083: a scene request cut while the app is minimized shows no failure, and the scene on the return", async ({
+  page,
+}) => {
+  let cut!: () => void;
+  const minimized = new Promise<void>((resolve) => (cut = resolve));
+  const { stub, root, asks, dropped } = await openFirstScene(page, async (route, ask) => {
+    if (ask > 1) return route.fallback();
+    await minimized;
+    await route.abort("connectionreset");
+  });
+  await expect(writingScene(root)).toBeVisible();
+  await setMinimized(page, true);
+  cut();
+  await expect.poll(() => dropped.length).toBe(1);
+  await page.waitForTimeout(300);
+  await expect(failedScene(root)).toHaveCount(0);
+  await expect(writingScene(root)).toBeVisible();
+  expect(asks).toHaveLength(1);
+  await setMinimized(page, false);
+  await expect(line(root)).toContainText("Rain needles the glass dome.");
+  expect(asks).toHaveLength(2);
+  expect(posts(stub, "/cancel")).toHaveLength(0);
+});
+
+test("Otome Hearth #3083: a scene is asked for again at most three times, then the failure notice and Try again", async ({
+  page,
+}) => {
+  let down = false;
+  const { root, asks } = await openFirstScene(page, (route) => (down ? route.abort("connectionrefused") : undefined));
+  await expect(writingScene(root)).toBeVisible();
+  // Three returns ask again; the fourth has no ask left.
+  for (let back = 1; back <= 4; back += 1) {
+    await setMinimized(page, true);
+    await setMinimized(page, false);
+    await expect.poll(() => asks.length).toBe(Math.min(back, 3) + 1);
+  }
+  await expect(failedScene(root)).toBeVisible();
+  // Try again starts over. A server that is down fails each ask at once, so one return uses all three.
+  await root.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(writingScene(root)).toBeVisible();
+  await expect.poll(() => asks.length).toBe(5);
+  await setMinimized(page, true);
+  down = true;
+  await setMinimized(page, false);
+  await expect(failedScene(root)).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(asks).toHaveLength(8);
+});
+
+test("Otome Hearth #3083: a Rewrite cut while the app is minimized shows the rewritten scene on the return, rewritten once", async ({
+  page,
+}) => {
+  const scene = structuredClone(BEATS[0]!);
+  let writes = 0;
+  const { stub, root, asks } = await openFirstScene(page, async (route, ask) => {
+    const body = route.request().postDataJSON();
+    // As the server answers (S/story/beats.ts serveBeat): a rewrite writes only while the scene is the version it names.
+    const writing = body.rewrite && (body.rewrites === undefined || body.rewrites === scene.rewrites);
+    if (writing) {
+      writes += 1;
+      scene.rewrites += 1;
+      scene.segments[0].text = `Snow, not rain, on version ${scene.rewrites}.`;
+    }
+    // The write lands; its answer never reaches the page.
+    if (ask !== 2) await route.fulfill({ json: { beat: scene } });
+  });
+  await expect(line(root)).toContainText("Rain needles the glass dome.");
+  await setReaderControlsExpanded(root);
+  await root.getByRole("button", { name: /^Rewrite this scene/u }).click();
+  await expect(writingScene(root)).toBeVisible();
+  await expect.poll(() => writes).toBe(1);
+  await setMinimized(page, true);
+  await setMinimized(page, false);
+  await expect(line(root)).toContainText("Snow, not rain, on version 1.");
+  expect(asks.slice(1)).toMatchObject([
+    { rewrite: true, rewrites: 0 },
+    { rewrite: true, rewrites: 0 },
+  ]);
+  expect(asks).toHaveLength(3);
+  expect(writes).toBe(1);
+  expect(posts(stub, "/cancel")).toHaveLength(0);
+});
+
 test("Otome Hearth waits: What happened so far… while a chapter is planned, Who said what? while a scene is written", async ({
   page,
 }, testInfo) => {
@@ -1336,8 +1494,12 @@ const MARGIN_SPEAKER_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAOUlEQVR4nO3OwQkAIAwEwRSbYu1KWxAkHMI89r1Tq7uSRecAAAC3gP0YAAAAAAAAwP+A0QAAAOKAA55OP2qkAtg9AAAAAElFTkSuQmCC";
 const FAINT_MARGIN_SPEAKER_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAO0lEQVR4nO3OwQkAIAwAsbprh3UrdYUiUoQ87n2JmTlO0VXbGAAAoAJYlwEAAAAAAAD8D3gaAABAO2ADrmo/axi39IwAAAAASUVORK5CYII=";
+// 32x32: a head and shoulders (162 pixels) on a flat green backdrop, all opaque.
 const OPAQUE_SPEAKER_PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAADklEQVR4nGNg+A+FMAYAQ84H+fei4u8AAAAASUVORK5CYII=";
+  "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAUElEQVR42u3WQQoAIAhEUQ/rYbtVrQuCQsysj7ieB85CkRo8AAAASAsoqt0eBYzhJgSAlIDwEv4JmN3d3AeP8C2EV/gyAgCA6wF8RAAAPA9o9URUO9yrJy4AAAAASUVORK5CYII=";
+// 32x32, the size of every source it answers for (the reader refuses any other): the same figure, backdrop cleared.
+const CLEANED_SPEAKER_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAASklEQVR42u3WsQ0AIAwDwQybYdnK9EgUQAQK+eL7K1zYmru9zAAAAJAZoKGrAE0CUAfwfIQ1AVosFKDNQgA6DACA/AAeEQAAfwM64kHhuXgM9boAAAAASUVORK5CYII=";
 const LI_SPEAKER_PORTRAIT = `data:image/png;base64,${SPEAKER_PNG}`;
 
 function namedSpeakerStub(segments: Json[]) {
@@ -1407,7 +1569,7 @@ async function speakerRoutes(
   await page.route("**/api/sprites/cleanup/status", (route) => route.fulfill({ json: { cleanupRevision: revision } }));
   await page.route("**/api/sprites/cleanup", (route) => {
     cleanup.push(route.request().postDataJSON());
-    return route.fulfill({ json: { cells: [{ base64: SPEAKER_PNG }] } });
+    return route.fulfill({ json: { cells: [{ base64: CLEANED_SPEAKER_PNG }] } });
   });
   return {
     cleanup,
@@ -2195,7 +2357,7 @@ for (const revision of [2, 0]) {
     await expect(root.getByRole("img", { name: "Arin Vale", exact: true })).toBeVisible();
     await expect(root.locator('.of-face-img[data-front="true"]')).toHaveAttribute(
       "src",
-      `data:image/png;base64,${SPEAKER_PNG}`,
+      `data:image/png;base64,${CLEANED_SPEAKER_PNG}`,
     );
     await next(root);
     await next(root);
@@ -2318,7 +2480,7 @@ for (const [kind, source] of [
     await expect(root.getByRole("img", { name: "Arin Vale", exact: true })).toBeVisible();
     await expect(root.locator('.of-face-img[data-front="true"]')).toHaveAttribute(
       "src",
-      `data:image/png;base64,${SPEAKER_PNG}`,
+      `data:image/png;base64,${CLEANED_SPEAKER_PNG}`,
     );
     expect(assets.cleanup).toHaveLength(1);
     expect(assets.paid).toEqual([]);

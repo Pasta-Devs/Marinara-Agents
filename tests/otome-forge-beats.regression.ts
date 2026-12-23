@@ -50,6 +50,7 @@
 // the lookahead too, and an Ease off of one never written; a Rewrite or an Ease off of a written one is not held); each
 // answer then reaches the P6, P12 or P12c of the node it was asked for, with its task, and every other prompt is byte
 // for byte as without questions.
+// #3083: a Rewrite sent again for the version of the scene it replaces is answered by the scene the first one wrote.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -484,6 +485,125 @@ test("Rewrite is for the scene on screen, picks included, and takes them back; i
   await t.call("POST", `${beatPath}/choose`, { choice: "choice-2", option: "option-2" }, node(1));
   await t.call("POST", `${beatPath}/choose`, { choice: "choice-1", option: "option-1" }, node(1));
   assert.equal((await state()).lis[KAI]!.trust, before.lis[KAI]!.trust + 1);
+});
+
+test("#3083: a Rewrite sent again for the version it replaces writes once; one that names none rewrites each time", async () => {
+  const t = await plannedWorld("r-rewr-dddddd");
+  await t.call("POST", beatPath, {}, node(0));
+  await t.settle();
+  assert.equal(labels(t, "beat/main-1/0"), 1);
+
+  // The page comes back while the first ask is still writing: the second waits behind it.
+  const ask = (rewrites?: number) =>
+    t.call("POST", beatPath, { rewrite: true, ...(rewrites === undefined ? {} : { rewrites }) }, node(0));
+  const [first, second] = await Promise.all([ask(0), ask(0)]);
+  assert.deepEqual([first.status, first.body.beat.rewrites], [200, 1]);
+  assert.deepEqual(second.body, first.body, "both asks answer with the one rewritten scene");
+  assert.equal(labels(t, "beat/main-1/0"), 2, "one Rewrite, one model call");
+
+  // It comes back once the scene is saved, while the server writes the next one ahead: nothing waits for that write.
+  await t.settle();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolve(request);
+    return {
+      ...model,
+      chatComplete: async (messages, options) => {
+        const ahead = String(messages.at(-1)!.content).includes("Narrate node 2 of");
+        if (ahead) await gate;
+        return model.chatComplete(messages, options);
+      },
+    };
+  };
+  assert.equal((await ask(1)).body.beat.rewrites, 2, "the next tap names the scene on screen and rewrites it");
+  const late = await Promise.race([ask(1), new Promise<null>((done) => setTimeout(() => done(null), 2_000))]);
+  assert.equal(late?.body.beat.rewrites, 2, "answered while the lookahead is still being written");
+  assert.equal(labels(t, "beat/main-1/0"), 3);
+  release();
+  await t.settle();
+
+  // A client from before #3083 names no version: every request rewrites, as it did.
+  assert.equal((await ask()).body.beat.rewrites, 3);
+  assert.equal((await ask()).body.beat.rewrites, 4);
+  assert.equal(labels(t, "beat/main-1/0"), 5);
+});
+
+test("#3083: a Rewrite sent again after one that failed halfway leaves no scene written ahead from the old one", async () => {
+  let takes = 0;
+  const t = await plannedWorld("r-rewr-eeeeee", (i) =>
+    i ? beatReply() : beatReply({ segments: [{ speaker: "", text: `The lamp hisses, take ${(takes += 1)}.` }] }),
+  );
+  await t.call("POST", beatPath, {}, node(0));
+  await t.settle();
+  assert.equal(labels(t, "beat/main-1/1"), 1, "the lookahead wrote the next scene");
+  const remove = t.fake.documents.remove;
+  t.fake.documents.remove = async () => {
+    t.fake.documents.remove = remove;
+    throw new Error("The store went away.");
+  };
+  const ask = () => t.call("POST", beatPath, { rewrite: true, rewrites: 0 }, node(0));
+  assert.equal((await ask()).status, 500);
+  assert.equal(
+    (await readBeat(t.store, t.runId, "main-1", 0))?.rewrites,
+    0,
+    "the scene on screen is still the saved one",
+  );
+  const again = await ask();
+  assert.deepEqual([again.status, again.body.beat.rewrites], [200, 1]);
+  await t.settle();
+  assert.equal(labels(t, "beat/main-1/1"), 2, "the next scene is written again");
+  const next = t.calls
+    .findLast((call) => call.messages.at(-1)!.content.includes("Narrate node 2 of"))!
+    .messages.at(-1)!.content;
+  assert.ok(next.includes("take 3.") && !next.includes("take 1."), "from the saved scene, not the replaced one");
+});
+
+test("#3083: a Rewrite refused as it is saved keeps the scene written ahead", async () => {
+  const t = await plannedWorld("r-rewr-ffffff", (i) => (i === 0 ? twoChoices() : beatReply()));
+  await t.call("POST", beatPath, {}, node(0));
+  await t.call("POST", `${beatPath}/choose`, { choice: "choice-2", option: "option-2" }, node(0));
+  await t.settle();
+  const ahead = await readBeat(t.store, t.runId, "main-1", 1);
+  assert.ok(ahead, "the lookahead wrote the next scene");
+  // Another tab reads the scene to its end just before the rewrite takes back its pick.
+  const update = t.fake.documents.update;
+  t.fake.documents.update = async (...args) => {
+    if (args[0].id !== stateId(t.runId)) return update(...args);
+    t.fake.documents.update = update;
+    await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (current) => ({
+      ...current,
+      chapters: { ...current.chapters, "main-1": { ...current.chapters["main-1"]!, beatsRead: 1 } },
+    }));
+    return update(...args);
+  };
+  assert.equal((await t.call("POST", beatPath, { rewrite: true, rewrites: 0 }, node(0))).status, 409);
+  await t.settle();
+  assert.equal((await readBeat(t.store, t.runId, "main-1", 0))?.rewrites, 0);
+  assert.equal((await readBeat(t.store, t.runId, "main-1", 1))?.written.at, ahead.written.at);
+  assert.equal(labels(t, "beat/main-1/1"), 1, "it is not written again");
+
+  // Another tab picks again while the rewrite is being written: what the scene did is not taken back even for a moment.
+  const u = await plannedWorld("r-rewr-gggggg", (i) => (i === 0 ? twoChoices() : beatReply()));
+  await u.call("POST", beatPath, {}, node(0));
+  const choose = (choice: string) => u.call("POST", `${beatPath}/choose`, { choice, option: "option-1" }, node(0));
+  assert.equal((await choose("choice-2")).status, 200);
+  await u.settle();
+  const resolve = u.runtime.languageModels.resolveForRequest;
+  u.runtime.languageModels.resolveForRequest = async (request) => {
+    u.runtime.languageModels.resolveForRequest = resolve;
+    assert.equal((await choose("choice-1")).status, 200);
+    return resolve(request);
+  };
+  let stateWrites = 0;
+  const write = u.fake.documents.update;
+  u.fake.documents.update = async (...args) => {
+    if (args[0].id === stateId(u.runId)) stateWrites += 1;
+    return write(...args);
+  };
+  assert.equal((await u.call("POST", beatPath, { rewrite: true, rewrites: 0 }, node(0))).status, 409);
+  assert.equal(stateWrites, 1, "the pick's own write is the only one");
 });
 
 test("0.38.0: Rewrite of the scene just read to its end takes back its read and Starlight, until the next one opens", async () => {
