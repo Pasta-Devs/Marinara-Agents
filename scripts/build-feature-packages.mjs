@@ -1286,6 +1286,9 @@ export async function selfCheck() {
       write: false,
     });
     const [bundle] = result.outputFiles;
+    // The two server files are of one build. A build that stops before the phone file is made leaves none, so that a run
+    // that reuses the files (MARINARA_REUSE_FEATURE_RUNTIME) fails instead of shipping an old one beside this server.
+    await rm(join(dirname(output), PHONE_SERVER_FILE), { force: true });
     await writeFile(output, readsUndeclaredRequire(bundle.text) ? `${REQUIRE_BANNER}\n${bundle.text}` : bundle.text);
     await writeFile(metafile, JSON.stringify(result.metafile));
     const { assertServerHostGates } = await import("./server-host-gates.mjs");

@@ -5,6 +5,7 @@ on:
     types: [opened, reopened, synchronize, ready_for_review]
     paths:
       - ".github/workflows/package-phone-servers.yml"
+      - "packages/*/manifest.json"
       - "packages/*/phone-server.js"
       - "packages/*/server.mjs"
       - "scripts/phone-server.mjs"
