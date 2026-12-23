@@ -222,8 +222,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       const { company } = hangoutCompany(run, body.friends);
       const previous = plans.get(runId);
       const clearFailure = () => {
-        if (previous?.state === "failed" && previous.cast[0] === company[0] && plans.get(runId) === previous)
-          plans.delete(runId);
+        if (previous?.state === "failed" && plans.get(runId) === previous) plans.delete(runId);
       };
       // After a confirmed acceptance, further reads do not depend on retaining the phone message.
       const confirm = async (key: string) => {
@@ -241,7 +240,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
         if (open) {
           if (open.friendStory?.pendingInvite) {
             await confirm(open.key);
-            clearFailure();
+            if (previous?.cast[0] === company[0]) clearFailure();
           }
           return { chapter: toChapterView(open) };
         }

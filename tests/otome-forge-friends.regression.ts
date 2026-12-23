@@ -957,6 +957,17 @@ test("#3072: a synchronous retry accepts a pending invitation and clears the fai
   assert.equal((await t.invite())?.scene, retry.body.chapter.key);
 });
 
+test("#3072: a synchronous hangout replaces the previous failed plan even for different guests", async () => {
+  const t = await backgroundHangout("r-hangout-cc0013");
+  t.deps.hangoutPlans!.set(t.runId, { id: "earlier", state: "failed", cast: ["li-ren-0010"], code: "provider" });
+  assert.equal((await t.list()).plan.id, "earlier");
+  const saved = await t.begin({ background: false, invite: undefined });
+  assert.equal(saved.status, 200);
+  const album = await t.list();
+  assert.equal(album.plan, undefined);
+  assert.equal(album.hangouts[0].key, saved.body.chapter.key);
+});
+
 test("#3072: cancel while waiting to save frees the slot, but cancel during a write keeps its invitation", async () => {
   const t = await backgroundHangout("r-hangout-cc0003", [json(hangoutPlan()), json(hangoutPlan())]);
   const gate = pause();

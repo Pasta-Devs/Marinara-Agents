@@ -101,9 +101,10 @@ export function Hangouts({
     const asked = saved.invite;
     if (asked) {
       const thread = queryClient.getQueryData<PhoneHistoryPage>(threadQueryKey(runKey, asked.friend));
-      const status = thread?.messages.find((entry) => entry.id === asked.message)?.invite?.status;
-      // A closed invitation cannot be accepted again. Keep the form and let the player choose who is free.
-      if ((status && status !== "pending") || !hangouts.data?.free.includes(asked.friend)) {
+      const answer = thread?.messages.find((entry) => entry.id === asked.message)?.invite;
+      // An accepted invitation recovers its saved chapter. A decline or lapse only frees the form.
+      const closed = answer && answer.status !== "pending" && !(answer.status === "accepted" && answer.scene);
+      if (closed || !hangouts.data?.free.includes(asked.friend)) {
         setDialog({ ...saved, invite: null });
         return;
       }
