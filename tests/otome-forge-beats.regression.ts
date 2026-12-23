@@ -531,7 +531,10 @@ test("#3083: a Rewrite sent again for the version it replaces writes once; one t
 });
 
 test("#3083: a Rewrite sent again after one that failed halfway leaves no scene written ahead from the old one", async () => {
-  const t = await plannedWorld("r-rewr-eeeeee");
+  let takes = 0;
+  const t = await plannedWorld("r-rewr-eeeeee", (i) =>
+    i ? beatReply() : beatReply({ segments: [{ speaker: "", text: `The lamp hisses, take ${(takes += 1)}.` }] }),
+  );
   await t.call("POST", beatPath, {}, node(0));
   await t.settle();
   assert.equal(labels(t, "beat/main-1/1"), 1, "the lookahead wrote the next scene");
@@ -550,7 +553,11 @@ test("#3083: a Rewrite sent again after one that failed halfway leaves no scene 
   const again = await ask();
   assert.deepEqual([again.status, again.body.beat.rewrites], [200, 1]);
   await t.settle();
-  assert.equal(labels(t, "beat/main-1/1"), 2, "the next scene is written again, from the new one");
+  assert.equal(labels(t, "beat/main-1/1"), 2, "the next scene is written again");
+  const next = t.calls
+    .findLast((call) => call.messages.at(-1)!.content.includes("Narrate node 2 of"))!
+    .messages.at(-1)!.content;
+  assert.ok(next.includes("take 3.") && !next.includes("take 1."), "from the saved scene, not the replaced one");
 });
 
 test("#3083: a Rewrite refused as it is saved keeps the scene written ahead", async () => {
