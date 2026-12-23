@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 341
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.5.0",
-    "engineCommit": "25f8df7b0a388fe36f657d69c6fcaa9f27e066ed"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "blackjack",
   "name": "Blackjack",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Play Blackjack against the house with Conversation characters. Install to use /blackjack manually in any Conversation chat, or type a message like \"let's play blackjack\" to open the table setup. Where Chat Settings → Agents → Commands lists Blackjack, characters can start a game while its switch is on.",
   "engine": {
     "min": "2.3.0",
@@ -23,6 +23,7 @@
   "entrypoints": {
     "agents": "agents.json",
     "server": "server.mjs",
+    "phoneServer": "phone-server.js",
     "client": "client.js"
   },
   "contributions": {
@@ -49,6 +50,11 @@
       "path": "server.mjs",
       "sha256": "232ab158d582d9db36e5a26061d1af44cad22bc75f04b9c05a7381f8c6df88af",
       "bytes": 16900
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "28b7d1ee10c3c5c8af4858548cc3238aea4b156d537cf5489c837d7c8b751040",
+      "bytes": 17646
     },
     {
       "path": "client.js",

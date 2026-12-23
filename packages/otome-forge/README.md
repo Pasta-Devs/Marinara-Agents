@@ -22,7 +22,7 @@ For now it is offered to Engine `staging` testers only: an Engine on the `stagin
 2. Restart Marinara Engine when it asks you to.
 3. Open **Home → Otome Hearth**.
 
-It needs Marinara Engine 2.5.1 or later with Capability API 1.386, and at least one text connection. An image connection, an audio connection that makes music and the Engine's voice settings are optional: everything works without images or sound. To play from a phone or another device, see [Playing from a phone or another device](#playing-from-a-phone-or-another-device).
+It needs a Marinara Engine release after 2.5.4 (Capability API 1.877), and at least one text connection. An image connection, an audio connection that makes music and the Engine's voice settings are optional: everything works without images or sound. To play from a phone or another device, see [Playing from a phone or another device](#playing-from-a-phone-or-another-device).
 
 On desktop, **Enter fullscreen** fills the Home browser panel across Otome Hearth, including the story reader and Wish. **Exit fullscreen** returns ordinary screens to their portrait layout; Settings continues to use the available panel. The control preserves your draft and reading position and does not change the browser's own fullscreen mode.
 

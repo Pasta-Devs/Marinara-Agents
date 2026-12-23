@@ -1,5 +1,10 @@
 # Quartermaster changelog
 
+## 0.3.9 — 2026-12-23
+
+- Quartermaster also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Quartermaster they have.
+
 ## 0.3.8 — 2026-12-20
 - You can retry a portrait change after a failed persona save, even after a restart.
   A delayed save now uses the latest appearance setting for the next reply.

@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 341
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.5.0",
-    "engineCommit": "25f8df7b0a388fe36f657d69c6fcaa9f27e066ed"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "chess",
   "name": "Chess",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Play Chess with a Conversation character. Install to use /chess manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
@@ -23,6 +23,7 @@
   "entrypoints": {
     "agents": "agents.json",
     "server": "server.mjs",
+    "phoneServer": "phone-server.js",
     "client": "client.js"
   },
   "contributions": {
@@ -47,6 +48,11 @@
       "path": "server.mjs",
       "sha256": "e05a4184e990de83e932816fb6607aac625fd706610b0f4054f1f8e66eed0ab3",
       "bytes": 48190
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "c893128da041c9d5206c174eaca17ca1432a9090689ce0afcfe72287f5788090",
+      "bytes": 503294
     },
     {
       "path": "client.js",

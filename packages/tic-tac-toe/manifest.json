@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 341
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.5.0",
-    "engineCommit": "25f8df7b0a388fe36f657d69c6fcaa9f27e066ed"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "tic-tac-toe",
   "name": "Tic-Tac-Toe",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Play Tic-Tac-Toe with a Conversation character. Install to use /tictactoe manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
@@ -23,6 +23,7 @@
   "entrypoints": {
     "agents": "agents.json",
     "server": "server.mjs",
+    "phoneServer": "phone-server.js",
     "client": "client.js"
   },
   "contributions": {
@@ -50,6 +51,11 @@
       "path": "server.mjs",
       "sha256": "ea51fe1861505f82082baa016e1c0040a494ee552fcef14634e04d24690e9fee",
       "bytes": 6897
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "de34f62a3faf378005eded75f9c869ad674b4c136bf7079c3894502d419adaf2",
+      "bytes": 462789
     },
     {
       "path": "client.js",

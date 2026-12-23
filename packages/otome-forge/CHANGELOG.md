@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.89.2 — 2026-12-23
+
+- Otome Hearth also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Otome Hearth they have.
+
 ## 0.89.1 — 2026-12-23
 
 - Wardrobe and the story keep the original picture if background removal leaves a blank sprite. For supported PNGs, Hearth also checks whether most of the figure disappeared against a bright, solid background. Update Marinara Engine too so Hearth can rebuild cut-outs from earlier cleanup revisions without spending image credits.

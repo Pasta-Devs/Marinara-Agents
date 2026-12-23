@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 341
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.5.0",
-    "engineCommit": "25f8df7b0a388fe36f657d69c6fcaa9f27e066ed"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "uno",
   "name": "UNO",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Play UNO with Conversation characters. Install to use /uno manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
@@ -23,6 +23,7 @@
   "entrypoints": {
     "agents": "agents.json",
     "server": "server.mjs",
+    "phoneServer": "phone-server.js",
     "client": "client.js"
   },
   "contributions": {
@@ -47,6 +48,11 @@
       "path": "server.mjs",
       "sha256": "1601723015076df7bb883b2d14d5e6e038b54c391b216cc722adb7fe73c15a64",
       "bytes": 23952
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "da2503de7b8a1dd472b9e16003e61aeed9101e3f171f170b7b4efa000dcf282a",
+      "bytes": 479952
     },
     {
       "path": "client.js",

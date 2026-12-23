@@ -1,3 +1,8 @@
+## 1.29.2 — 2026-12-23
+
+- Gacha Forge also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Gacha Forge they have.
+
 ## 1.29.1 — 2026-12-20
 
 - A conversation stays on the newest message when its text wraps during a Vigor refill or a message notice. If you scroll up to read older messages, you keep your place.

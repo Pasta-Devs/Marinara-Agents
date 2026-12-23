@@ -1,5 +1,10 @@
 # Memory-nag release notes
 
+## 1.3.1 — 2026-12-23
+
+- Memory Nag also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Memory Nag they have.
+
 ## 1.3.0 — 2026-12-17
 
 Memory Nag now saves open threads by default: promises not yet kept, errands, debts and deadlines, planned visits, secrets, unanswered questions. It no longer fills the vault with things that already happened. Each memory says what is pending and what would settle it, and threads are resolved once the story settles them. Chats that kept the old default prompt switch to the new one; a prompt you wrote yourself stays. Scans no longer show the model when each message was sent, so memories stop taking the real date as the story's date. Older memories stay in the vault until a scan resolves them. (#2949)

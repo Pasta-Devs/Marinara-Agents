@@ -1,3 +1,8 @@
+## 1.9.2 — 2026-12-23
+
+- World Maps also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the World Maps they have.
+
 ## 1.9.1 — 2026-12-18
 - The last three dropdowns that were still the browser's own are now the one Marinara Engine uses, like the editor's in 1.9.0: Prompt option and each location type's semantic base kind on the agent page, and Show in bar in the Story Location bar's options. On a phone they open as a sheet from the bottom. The choices and what they save are unchanged. (#2987)
 

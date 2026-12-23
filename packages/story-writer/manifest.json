@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 386
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.5.1",
-    "engineCommit": "54e6848c818ae4150f108ab9614986bb7610891d"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "story-writer",
   "name": "Story Writer",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "A co-writing book. Pick a connection, your characters, personas and lorebooks, describe the story, and the model writes it chapter by chapter while you guide it with an author's note and edit anything on the page. Install it, restart Marinara Engine when prompted, then open Home → Story Writer.",
   "engine": {
     "min": "2.5.1",
@@ -22,6 +22,7 @@
   "entrypoints": {
     "agents": "agents.json",
     "server": "server.mjs",
+    "phoneServer": "phone-server.js",
     "client": "client.js"
   },
   "contributions": {
@@ -54,6 +55,11 @@
       "path": "server.mjs",
       "sha256": "c1c55a0242b90f82568f80d7bacad1689a148f1c80d8c00d1cf22d78d451c9d8",
       "bytes": 26852
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "605da9e0f9f7ef91bed3a4ce3dca4c435c58d09f3d5e301f0fc275af40575f08",
+      "bytes": 29033
     },
     {
       "path": "client.js",

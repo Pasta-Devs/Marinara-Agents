@@ -1,3 +1,8 @@
+## 1.1.5 — 2026-12-23
+
+- Wordle also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Wordle they have.
+
 ## 1.1.4 — 2026-12-17
 
 - Nothing changes in play. Character hooks the game never used are gone from the shared host code it builds from.

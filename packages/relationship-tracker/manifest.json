@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 14
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.4.4",
-    "engineCommit": "7f3286e36196ea3ce591b2b494cdef190a8f740c"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "relationship-tracker",
   "name": "Relationship Tracker",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Tracks how the characters and your persona feel about each other. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
   "engine": {
     "min": "2.4.4",
@@ -22,6 +22,7 @@
   "entrypoints": {
     "agents": "agents.json",
     "server": "server.mjs",
+    "phoneServer": "phone-server.js",
     "client": "client.js"
   },
   "contributions": {
@@ -40,6 +41,11 @@
       "path": "server.mjs",
       "sha256": "7c5c1abc7c2dcfd4b49ad6dd973713161a7d373c51faa15b0d35e245bac7c3e1",
       "bytes": 11608
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "6496f2062dbfe4a06fa53e3282ccb901c3f0dd837e3049d47154624d78a83f9b",
+      "bytes": 79077
     },
     {
       "path": "state.mjs",

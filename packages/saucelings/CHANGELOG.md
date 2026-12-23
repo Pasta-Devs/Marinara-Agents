@@ -1,5 +1,10 @@
 # Saucelings release notes
 
+## 0.23.4 — 2026-12-23
+
+- Saucelings also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Saucelings they have.
+
 ## 0.23.3 — 2026-12-15
 
 - Saucelings sends its requests through Marinara Engine's own request code, so they carry the headers the Engine expects. In a browser on another device where you saved admin access, the Nook, its pictures and the connection lists in Settings now load. Before, a current Engine could refuse them.
