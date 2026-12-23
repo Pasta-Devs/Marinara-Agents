@@ -12,6 +12,7 @@ reviews:
     - "!packages/**/agents.json"
     - "!packages/**/client.js"
     - "!packages/**/server.mjs"
+    - "!packages/**/phone-server.js"
     - "!sources/engine/**"
   path_instructions:
     - path: "packages/**/manifest.json"

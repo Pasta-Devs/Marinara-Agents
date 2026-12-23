@@ -26,6 +26,7 @@ import {
 import { buildReleaseNotesDocument, listPackagesWithChangelogs } from "./catalog-release-notes.mjs";
 import { INCOMPLETE_PACKAGE_IDS, STAGING_ONLY_PACKAGE_IDS } from "./catalog-incomplete.mjs";
 import { assertPackagePrivateImportBoundary } from "./package-engine-boundary.mjs";
+import { assertPhoneServers, phoneServerApi } from "./phone-server.mjs";
 import {
   assertDeclaredFilesMatchManifest,
   assertEveryPackageManifestIntegrity,
@@ -490,6 +491,12 @@ for (const ref of new Set([`origin/${process.env.GITHUB_BASE_REF || "staging"}`,
   }
 }
 
+const packagesRoot = join(repoRoot, "packages");
+const packageManifests = (await readdir(packagesRoot)).map((id) => join(packagesRoot, id, "manifest.json"));
+assertPhoneServers(
+  await Promise.all(packageManifests.filter(existsSync).map(async (path) => JSON.parse(await readFile(path, "utf8")))),
+);
+
 for (const entry of catalog.packages) {
   const { manifest, category, artifact, iconUrl, documentationUrl } = entry;
   if (!manifest?.id || ids.has(manifest.id)) throw new Error(`Duplicate or missing package id: ${manifest?.id}`);
@@ -514,10 +521,12 @@ for (const entry of catalog.packages) {
     if (manifest.schemaVersion !== 2) {
       throw new Error("Hierarchical Maps must use capability package manifest v2");
     }
-    if (JSON.stringify(manifest.capabilityApi) !== JSON.stringify(hierarchicalMapsBoundary.capabilityApi)) {
+    // The boundary records what the package's own code needs; its phone server file may need a newer API.
+    const declared = phoneServerApi(hierarchicalMapsBoundary);
+    if (JSON.stringify(manifest.capabilityApi) !== JSON.stringify(declared.capabilityApi)) {
       throw new Error("Hierarchical Maps capability API does not match engine-boundary.json");
     }
-    if (JSON.stringify(manifest.builtAgainst) !== JSON.stringify(hierarchicalMapsBoundary.builtAgainst)) {
+    if (JSON.stringify(manifest.builtAgainst) !== JSON.stringify(declared.builtAgainst)) {
       throw new Error("Hierarchical Maps build provenance does not match engine-boundary.json");
     }
   }
@@ -525,10 +534,12 @@ for (const entry of catalog.packages) {
     if (manifest.schemaVersion !== 2) {
       throw new Error("Long-Term Memory must use capability package manifest v2");
     }
-    if (JSON.stringify(manifest.capabilityApi) !== JSON.stringify(longTermMemoryBoundary.capabilityApi)) {
+    // The boundary records what the package's own code needs; its phone server file may need a newer API.
+    const declared = phoneServerApi(longTermMemoryBoundary);
+    if (JSON.stringify(manifest.capabilityApi) !== JSON.stringify(declared.capabilityApi)) {
       throw new Error("Long-Term Memory capability API does not match engine-boundary.json");
     }
-    if (JSON.stringify(manifest.builtAgainst) !== JSON.stringify(longTermMemoryBoundary.builtAgainst)) {
+    if (JSON.stringify(manifest.builtAgainst) !== JSON.stringify(declared.builtAgainst)) {
       throw new Error("Long-Term Memory build provenance does not match engine-boundary.json");
     }
     // The Agent activity card is a Capability API 1.820 slot; a manifest that lost it would drop the card silently.
@@ -811,7 +822,8 @@ for (const entry of catalog.packages) {
   }
   await assertDeclaredFilesMatchManifest({ manifest, packageRoot, artifactPath });
 
-  for (const entrypoint of [manifest.entrypoints.server, manifest.entrypoints.client].filter(Boolean)) {
+  const { server, phoneServer, client } = manifest.entrypoints;
+  for (const entrypoint of [server, phoneServer, client].filter(Boolean)) {
     const syntax = spawnSync(
       process.execPath,
       ["--check", await resolveContainedPortablePath(packageRoot, entrypoint, `Runtime entrypoint for ${manifest.id}`)],

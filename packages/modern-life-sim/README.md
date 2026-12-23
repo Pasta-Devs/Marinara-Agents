@@ -36,9 +36,11 @@ This is an **alpha** and the package is **staging only**: Engine `staging` teste
 
 0.3.3 fixes pictures, personas, cards and connections on a Marinara installed with its Android app.
 
+0.3.4 also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+
 All generation — cast readings, scene lines, backgrounds and outfit pictures — runs through the Engine profile's own configured model and image connections. The package adds no external services and sends nothing anywhere else. The numbers (bonds, money, time, outcomes) are always decided by the package's code; the model only writes the words.
 
 ## Requirements
 
-- Marinara Engine 2.4.4 or newer, below 4.0.0.
+- A Marinara Engine release after 2.5.4 (Capability API 1.877), below 4.0.0. An older one keeps the version it has.
 - A text connection for the model. An image connection is optional: without one, places show their illustrated cards instead of generated backgrounds.

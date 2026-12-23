@@ -1,0 +1,73 @@
+name: Package Phone Servers
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - ".github/workflows/package-phone-servers.yml"
+      - "packages/*/manifest.json"
+      - "packages/*/phone-server.js"
+      - "packages/*/server.mjs"
+      - "scripts/phone-server.mjs"
+      - "tests/package-phone-servers.regression.mjs"
+
+concurrency:
+  group: package-phone-servers-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  package-phone-servers:
+    name: Package phone servers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Marinara Agents
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout Marinara Engine staging
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Pasta-Devs/Marinara-Engine
+          ref: staging
+          path: engine
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: engine/package.json
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install Agents dependencies
+        run: npm ci
+
+      - name: Install Engine dependencies
+        env:
+          # onnxruntime-node's postinstall downloads a CUDA add-on from api.nuget.org, and a NuGet timeout fails the
+          # install; the phone core needs none of it, as the Engine's own CI has decided.
+          ONNXRUNTIME_NODE_INSTALL: skip
+        run: pnpm --dir engine install --frozen-lockfile
+
+      - name: Build Engine shared package
+        run: pnpm --dir engine --filter @marinara-engine/shared build
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      # The phone core is the Engine's, built from staging in the test. Pull Request Checks has no Engine checkout and no
+      # browser, so it cannot run this.
+      - name: Run every phone server file on the Engine's phone core
+        env:
+          MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
+        run: node --test tests/package-phone-servers.regression.mjs

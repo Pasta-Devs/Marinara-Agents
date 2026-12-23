@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.89.3 — 2026-12-23
+
+- Otome Hearth also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Otome Hearth they have.
+
 ## 0.89.2 — 2026-12-23
 
 - You can leave the app while a scene is being written. When you come back, Hearth asks for the scene again, so it no longer stays on “Writing the next scene…” after your phone cut the connection. Hearth does the same for a scene you chose to Rewrite, and one tap never rewrites it twice. Only Cancel stops the writing.

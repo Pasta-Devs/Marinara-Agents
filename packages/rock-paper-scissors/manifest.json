@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 341
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.5.0",
-    "engineCommit": "25f8df7b0a388fe36f657d69c6fcaa9f27e066ed"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "rock-paper-scissors",
   "name": "Rock-Paper-Scissors",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Play Rock-Paper-Scissors with a Conversation character. Install to use /rps manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
@@ -23,6 +23,7 @@
   "entrypoints": {
     "agents": "agents.json",
     "server": "server.mjs",
+    "phoneServer": "phone-server.js",
     "client": "client.js"
   },
   "contributions": {
@@ -49,6 +50,11 @@
       "path": "server.mjs",
       "sha256": "dadb333854f7c886092f6e9719c8973ac78c948adf40b58fecd60cc1e8c39da5",
       "bytes": 6990
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "47523273e065023fbbdafc6d603643d2796a9b5fd50e3891ad7e9a361b25570c",
+      "bytes": 462884
     },
     {
       "path": "client.js",

@@ -2,7 +2,7 @@
 
 Relationship Tracker is a standalone Roleplay tracker by Crimson Orc. It tracks brief relationships between the character cards assigned to a group chat, plus each character's one-way perception of the active persona, and draws them as an editable relationship web inside the Tracker Panel. It does not modify Marinara Engine or another agent.
 
-Requires Marinara Engine **2.4.4+**.
+Requires a Marinara Engine release after **2.5.4** (Capability API 1.877). An older Engine keeps the version it has.
 
 ## Install and enable
 

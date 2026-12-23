@@ -4,6 +4,7 @@
     "packages/**/agents.json",
     "packages/**/client.js",
     "packages/**/server.mjs",
+    "packages/**/phone-server.js",
     "sources/engine/**"
   ],
   "review_focus": [
@@ -25,7 +26,7 @@
   },
   "repo_concerns": [
     "Package logic, default prompts, package-owned runtime code, metadata, artwork, manifests, artifacts, and catalog entries belong in this repository. Package loading, capability APIs and shared contracts, Engine UI and settings, storage, provider and model routing, orchestration, and compatibility handling belong in Marinara-Engine; a package change that patches or reimplements host behavior crosses that boundary.",
-    "Bundles (packages/**/client.js, packages/**/server.mjs), artifacts, catalogs, file hashes, checksums, and catalog sizes are generated. Their source or build scripts change and they are rebuilt; they are never hand-edited.",
+    "Bundles (packages/**/client.js, packages/**/server.mjs, packages/**/phone-server.js), artifacts, catalogs, file hashes, checksums, and catalog sizes are generated. Their source or build scripts change and they are rebuilt; they are never hand-edited.",
     "Changes to package permissions, archive handling, install or update behavior, executable client or server code, or Engine snapshots are security-sensitive and need explicit validation notes.",
     "About Me is a core Conversation feature and must never be published as an Agent package.",
     "Changed behavior with realistic regression risk needs the smallest runnable regression proof or manual proof; a missing one is a proof gap under pre-merge checks, not a finding."

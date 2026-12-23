@@ -29,7 +29,7 @@ This file is a thin maintainer note for contributors using coding agents. Canoni
 ## Repository-Specific Cautions
 
 - Keep edits non-destructive and preserve unrelated work in dirty worktrees.
-- Treat `packages/**/client.js`, `packages/**/server.mjs`, `artifacts/*.zip`, `catalog/catalog.json`, `catalog/v*/catalog.json`, file hashes, checksums, and catalog sizes as generated outputs. Change their source or build scripts, then rebuild them; do not hand-edit generated bundles, catalogs, or hashes.
+- Treat `packages/**/client.js`, `packages/**/server.mjs`, `packages/**/phone-server.js`, `artifacts/*.zip`, `catalog/catalog.json`, `catalog/v*/catalog.json`, file hashes, checksums, and catalog sizes as generated outputs. Change their source or build scripts, then rebuild them; do not hand-edit generated bundles, catalogs, or hashes.
 - Every downloadable package must be listed in the README's official catalog, have a compatible manifest, and pass archive/hash validation.
 - Follow [CONTRIBUTING.md § Package user documentation](CONTRIBUTING.md#package-user-documentation) for package READMEs, topic guides and screenshots. New packages need a user-facing README; behavior changes need matching guidance. Adopt the convention gradually for existing packages and verify instructions against the implemented user flow.
 - About Me is a core Conversation feature and must never be published as an Agent package.

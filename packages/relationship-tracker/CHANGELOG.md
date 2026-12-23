@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2 — 2026-12-23
+
+- Relationship Tracker also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Relationship Tracker they have.
+
 ## 0.9.1 — 2026-12-19
 
 - On phones, opening the keyboard could close it again before you could type. The tracker now keeps the field in focus and preserves your draft when the keyboard opens.

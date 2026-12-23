@@ -316,15 +316,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 9
+          "minor": 877
         },
         "builtAgainst": {
-          "engineVersion": "2.4.6",
-          "engineCommit": "3ec25a04e39f5eda3eea138c1c1941a169bb88be"
+          "engineVersion": "2.5.4",
+          "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
         },
         "id": "modern-life-sim",
         "name": "Modern Life Sim",
-        "version": "0.3.3",
+        "version": "0.3.4",
         "description": "A modern life sim in its own Home tab: a town on a clock, a job, rent and needs, and a cast drawn from your character cards whose relationships grow scene by scene, with a visual-novel narrator for the scenes that matter. Install it, restart Marinara Engine when prompted, then open Home → Life Sim.",
         "engine": {
           "min": "2.4.4",
@@ -336,7 +336,8 @@
         "entrypoints": {
           "agents": "agents.json",
           "client": "client.js",
-          "server": "server.mjs"
+          "server": "server.mjs",
+          "phoneServer": "phone-server.js"
         },
         "contributions": {
           "slots": [
@@ -363,8 +364,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "782374460dcf682d4f8824b20c0d8efc566a0cabebaa6eef2bd3f492b2a99404",
-            "bytes": 1288127
+            "sha256": "68d86f9f44032c44bbf18d7e830fdbe79512060e55e3a20c100e653dc20c5148",
+            "bytes": 1288208
+          },
+          {
+            "path": "phone-server.js",
+            "sha256": "42948eee4278b6721ebda7863644b10092c237f908d2e43a9d8e5ad67f853700",
+            "bytes": 1296490
           },
           {
             "path": "life-sim-icon.png",
@@ -383,9 +389,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/modern-life-sim.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/modern-life-sim-0.3.3.zip",
-        "sha256": "56fbea2deb717d357a79dee653bea719ac71c68d64b42f720923302fe5e94de9",
-        "bytes": 2258389
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/modern-life-sim-0.3.4.zip",
+        "sha256": "892e0d87df7e8ac26d43a0eaa8a536ea26d36594ac18d8c321251d553d8d9cde",
+        "bytes": 3555259
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md"
     }

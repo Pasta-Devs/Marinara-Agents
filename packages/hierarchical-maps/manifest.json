@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 865
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.5.3",
-    "engineCommit": "0e25eaa23f7cef2aa33ff2cb2f53607701d64a6d"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "hierarchical-maps",
   "name": "World Maps",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "description": "Adds world maps to Roleplay and Game, from whole regions down to single rooms, with art and travel between places. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay and Game modes.",
   "engine": {
     "min": "2.5.1",
@@ -23,6 +23,7 @@
   "entrypoints": {
     "agents": "agents.json",
     "server": "server.mjs",
+    "phoneServer": "phone-server.js",
     "client": "client.js"
   },
   "contributions": {
@@ -48,6 +49,11 @@
       "path": "server.mjs",
       "sha256": "74f7f078c7b4ef2e1c164156928538aaa943a890a8ea7e2733711f9880f8fcff",
       "bytes": 137687
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "57c24560c51f36848772b263c79776a0558bf04b820a071ab18030b634feb2b3",
+      "bytes": 596275
     },
     {
       "path": "client.js",

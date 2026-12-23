@@ -2448,6 +2448,20 @@
               "replace": "var oy=[{version:null,fixed:[\"The newest message stays in view when the chat changes size.\"]},{version:\"1.29.0\",fixed:["
             }
           ]
+        },
+        {
+          "version": "1.29.2",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.29.1\"",
+              "replace": "ds=\"1.29.2\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,changed:[\"Gacha Forge also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\"]},{version:\"1.29.1\",fixed:["
+            }
+          ]
         }
       ]
     },

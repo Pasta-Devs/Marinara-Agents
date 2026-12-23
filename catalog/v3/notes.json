@@ -100,6 +100,12 @@
     "blackjack": {
       "versions": [
         {
+          "version": "1.0.6",
+          "date": "2026-12-23",
+          "notes": "- Blackjack also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Blackjack they have.",
+          "highlight": false
+        },
+        {
           "version": "1.0.5",
           "date": "2026-12-17",
           "notes": "- Nothing changes in play. Character hooks the game never used are gone from the shared host code it builds from.",
@@ -155,6 +161,16 @@
           "version": "1.1.0",
           "date": "2026-09-14",
           "notes": "- On compatible Engines, report only changed or removed tracker values while preserving unchanged state and locked rows. Older Engines retain the full-output format.",
+          "highlight": false
+        }
+      ]
+    },
+    "chess": {
+      "versions": [
+        {
+          "version": "1.0.10",
+          "date": "2026-12-23",
+          "notes": "- Chess also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Chess they have.",
           "highlight": false
         }
       ]
@@ -305,8 +321,24 @@
         }
       ]
     },
+    "eightball": {
+      "versions": [
+        {
+          "version": "1.0.10",
+          "date": "2026-12-23",
+          "notes": "- 8-Ball Pool also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the 8-Ball Pool they have.",
+          "highlight": false
+        }
+      ]
+    },
     "gacha-forge": {
       "versions": [
+        {
+          "version": "1.29.2",
+          "date": "2026-12-23",
+          "notes": "- Gacha Forge also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Gacha Forge they have.",
+          "highlight": false
+        },
         {
           "version": "1.29.1",
           "date": "2026-12-20",
@@ -420,17 +452,17 @@
           "date": "2026-10-28",
           "notes": "- **Chapters → What happens next** can offer the season's story event beside the next chapter and any Character Story, when the next chapter is not forged yet; otherwise **Events → Story events** starts it as before. It starts like a Character Story: its map opens and the next chapter waits. While it is open, its card takes the chapter's place.\n- Pre-forge now writes story events too: scenes ahead at no Vigor cost, each fight designed after the scene before it, art in **Story and images**, and the pre-forge bar with Cancel on the event's map. Written scenes can be played while the rest is written. It stops once the event ends.",
           "highlight": true
-        },
-        {
-          "version": "1.25.2",
-          "date": "2026-10-28",
-          "notes": "- Backing out of a fight while it loads and entering another now loads the new fight, not the one you left. A fight request that never answers no longer blocks later fights.\n- In Formation, a swap seats both units before either one's passive fires, so a revive, Swap, Shuffle or Echo it sets off never puts a fourth unit in a row, and revived units are drawn where they are. Fights started earlier keep their rules.\n- On a small model, replies are much less likely to fail while memory catches up: the oldest chapter summaries, or the oldest chapters of the full story history, are left out only when the reply would not fit otherwise. The previous chapter, the scene so far and your decisions always stay.\n- Story memory no longer stops for good when a chapter it already remembers reads differently later: it keeps its first memory and goes on.\n- Seasonal event fights load again after a chapter was regenerated, and a fight that can't be set up now says why.",
-          "highlight": false
         }
       ]
     },
     "hierarchical-maps": {
       "versions": [
+        {
+          "version": "1.9.2",
+          "date": "2026-12-23",
+          "notes": "- World Maps also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the World Maps they have.",
+          "highlight": false
+        },
         {
           "version": "1.9.1",
           "date": "2026-12-18",
@@ -541,6 +573,12 @@
     },
     "long-term-memory": {
       "versions": [
+        {
+          "version": "1.8.6",
+          "date": "2026-12-23",
+          "notes": "- Long-Term Memory also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Long-Term Memory they have.",
+          "highlight": false
+        },
         {
           "version": "1.8.5",
           "date": "2026-12-23",
@@ -654,17 +692,17 @@
           "date": "2026-12-12",
           "notes": "- Sources, Chat Messages no longer lists the messages you hid from the AI by hand. They appear only in the Hidden messages window for the chat or branch you are viewing, where you can unhide them, and an unhidden message is listed like any other.",
           "highlight": false
-        },
-        {
-          "version": "1.6.22",
-          "date": "2026-12-10",
-          "notes": "- The Vault's \"need fixing\" bar now goes away on its own once the background reindex has finished, and no longer asks for a reindex after a change that left the memories' text as it was, such as restoring a rejected suggestion.",
-          "highlight": false
         }
       ]
     },
     "memory-nag": {
       "versions": [
+        {
+          "version": "1.3.1",
+          "date": "2026-12-23",
+          "notes": "- Memory Nag also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Memory Nag they have.",
+          "highlight": false
+        },
         {
           "version": "1.3.0",
           "date": "2026-12-17",
@@ -854,6 +892,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.89.3",
+          "date": "2026-12-23",
+          "notes": "- Otome Hearth also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Otome Hearth they have.",
+          "highlight": false
+        },
+        {
           "version": "0.89.2",
           "date": "2026-12-23",
           "notes": "- You can leave the app while a scene is being written. When you come back, Hearth asks for the scene again, so it no longer stays on “Writing the next scene…” after your phone cut the connection. Hearth does the same for a scene you chose to Rewrite, and one tap never rewrites it twice. Only Cancel stops the writing.",
@@ -966,12 +1010,6 @@
           "date": "2026-12-17",
           "notes": "- Two new image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in Image prompt style under Settings → Images and in setup's Connections step. Pony starts every picture's prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and adds score_5 to score_1 with the usual quality negatives to the negative prompt. Pony (AutismMix) starts with the same score tags, and its own negatives are only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. Otome Hearth still adds the negatives it uses for framing and ratings with either style. The score tags come before your own Image style, except on a NovelAI connection, which keeps NovelAI's own tag order. Thanks to Teashrock for the request. (#2938)",
           "highlight": true
-        },
-        {
-          "version": "0.79.1",
-          "date": "2026-12-16",
-          "notes": "- Pressing Cancel just as a won date or a date invitation finished planning could still use the gift, keep the date and accept the invitation. A Cancel before the date is saved now keeps nothing: the gift isn't used and the invitation stays open. Close on a hangout at that moment no longer leaves the hangout behind either. A Cancel or Close that comes while the date or hangout is being saved is too late: it is kept, with its gift spent, and waits in the Album. (#2939)",
-          "highlight": false
         }
       ]
     },
@@ -991,6 +1029,16 @@
         }
       ]
     },
+    "poker": {
+      "versions": [
+        {
+          "version": "1.0.10",
+          "date": "2026-12-23",
+          "notes": "- Poker also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Poker they have.",
+          "highlight": false
+        }
+      ]
+    },
     "procedural-music": {
       "versions": [
         {
@@ -1003,6 +1051,12 @@
     },
     "quartermaster": {
       "versions": [
+        {
+          "version": "0.3.9",
+          "date": "2026-12-23",
+          "notes": "- Quartermaster also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Quartermaster they have.",
+          "highlight": false
+        },
         {
           "version": "0.3.8",
           "date": "2026-12-20",
@@ -1116,17 +1170,17 @@
           "date": "2026-10-25",
           "notes": "- Accepting or keeping a pending item change and then switching chats before it finishes no\n  longer shows that chat's result in the chat you switched to.\n- The \"Only you can change it — becomes shown\" help now says removals are skipped too.",
           "highlight": false
-        },
-        {
-          "version": "0.1.29",
-          "date": "2026-10-25",
-          "notes": "- Hide items and outfits from their ⋯ menu. Hidden ones get their own Bag tab and are kept from\n  the agent: it only sees a hidden item while you're wearing it.\n- New Hidden Items settings choose what the agent may do to a hidden item, and whether it asks\n  first. Asking shows the change side by side so you can accept it or keep the old details.\n- Lock an item's description from the item editor so the agent can't change it.\n- Feed appearance has seven options, including equipped item names and descriptions. Outfit\n  portraits follow the same setting.\n- Build Wardrobe can use hidden items when you allow it, and always asks you about each one first.\n- Optional Delete button on item and outfit cards (Settings → Display, saved per device).\n- Re-equipping an outfit whose item was deleted now brings the item back with its default slot.",
-          "highlight": true
         }
       ]
     },
     "relationship-tracker": {
       "versions": [
+        {
+          "version": "0.9.2",
+          "date": "2026-12-23",
+          "notes": "- Relationship Tracker also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Relationship Tracker they have.",
+          "highlight": false
+        },
         {
           "version": "0.9.1",
           "date": "2026-12-19",
@@ -1207,8 +1261,24 @@
         }
       ]
     },
+    "rock-paper-scissors": {
+      "versions": [
+        {
+          "version": "1.0.10",
+          "date": "2026-12-23",
+          "notes": "- Rock-Paper-Scissors also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Rock-Paper-Scissors they have.",
+          "highlight": false
+        }
+      ]
+    },
     "saucelings": {
       "versions": [
+        {
+          "version": "0.23.4",
+          "date": "2026-12-23",
+          "notes": "- Saucelings also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Saucelings they have.",
+          "highlight": false
+        },
         {
           "version": "0.23.3",
           "date": "2026-12-15",
@@ -1428,6 +1498,12 @@
     "story-writer": {
       "versions": [
         {
+          "version": "0.10.1",
+          "date": "2026-12-23",
+          "notes": "- Story Writer also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Story Writer they have.",
+          "highlight": false
+        },
+        {
           "version": "0.10.0",
           "date": "2026-12-17",
           "notes": "- Writing has an Illustration system prompt above Picture prompt prefix: the instructions the story's connection follows when Illustrate writes a picture prompt. Change them when your image model wants another kind of prompt, such as Danbooru tags for NovelAI. Reset to default brings back the original instructions, and an empty field uses them too. Profiles keep it, and stories and profiles from earlier versions start with the original. When a picture prompt names no one from your cast, as a prompt of tags may not, the pictures of the characters and personas the passage names go with it as references instead. Thanks to shrebo for the request. (#2954)",
@@ -1513,8 +1589,34 @@
         }
       ]
     },
+    "tic-tac-toe": {
+      "versions": [
+        {
+          "version": "1.0.10",
+          "date": "2026-12-23",
+          "notes": "- Tic-Tac-Toe also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Tic-Tac-Toe they have.",
+          "highlight": false
+        }
+      ]
+    },
+    "uno": {
+      "versions": [
+        {
+          "version": "1.0.10",
+          "date": "2026-12-23",
+          "notes": "- UNO also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the UNO they have.",
+          "highlight": false
+        }
+      ]
+    },
     "wordle": {
       "versions": [
+        {
+          "version": "1.1.5",
+          "date": "2026-12-23",
+          "notes": "- Wordle also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Wordle they have.",
+          "highlight": false
+        },
         {
           "version": "1.1.4",
           "date": "2026-12-17",

@@ -1,3 +1,9 @@
+## In the phone apps (1.29.2)
+
+Gacha Forge also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+
+This release requires Engine Capability API 1.877, so it installs on the first Engine release after v2.5.4. Older Engines keep the Gacha Forge they have.
+
 ## Reading a conversation while Home updates (1.29.1)
 
 A conversation stays on the newest message when its text wraps during a Vigor refill or a message notice. If you scroll up to read older messages, you keep your place.
@@ -261,7 +267,7 @@ A chapter or Character Story may end with one optional big choice. It is always 
 
 Turning choices off affects newly written scenes. Existing choice points and saved decisions remain intact. Previously written linear scenes stay playable.
 
-Requires Engine Capability API 1.868 since 1.29.0 (1.866 in 1.28.0, 1.376 before it). Earlier releases described below retain their historical behavior.
+Requires Engine Capability API 1.877 since 1.29.2 (1.868 in 1.29.0, 1.866 in 1.28.0, 1.376 before it). Earlier releases described below retain their historical behavior.
 
 Gacha Forge is a standalone gacha game mode: describe a world and it builds the rest — banners to pull on, a cast the model writes and paints for you, and the story, battles and events that grow around them. Lorebooks feed the forge when you have them; a hand-written scenario is enough.
 

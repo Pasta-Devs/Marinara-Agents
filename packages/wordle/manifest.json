@@ -2,15 +2,15 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 386
+    "minor": 877
   },
   "builtAgainst": {
-    "engineVersion": "2.5.1",
-    "engineCommit": "54e6848c818ae4150f108ab9614986bb7610891d"
+    "engineVersion": "2.5.4",
+    "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "wordle",
   "name": "Wordle",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "A daily Wordle race with Conversation characters. Install to use /wordle manually in any Conversation chat, or type a message like \"let's play wordle\" to open today's game. Where Chat Settings → Agents → Commands lists Wordle, characters can start today's game while its switch is on.",
   "engine": {
     "min": "2.5.1",
@@ -23,6 +23,7 @@
   "entrypoints": {
     "agents": "agents.json",
     "server": "server.mjs",
+    "phoneServer": "phone-server.js",
     "client": "client.js"
   },
   "contributions": {
@@ -49,6 +50,11 @@
       "path": "server.mjs",
       "sha256": "f6f6e5de713dc1866d2d4e34767c9aa983591716d69fea5c2a340de4175a28a0",
       "bytes": 65540
+    },
+    {
+      "path": "phone-server.js",
+      "sha256": "a204765ae014f3eb2c186caededc16ed9ff026c5f8d9927d03d453961a6f3e37",
+      "bytes": 521739
     },
     {
       "path": "client.js",

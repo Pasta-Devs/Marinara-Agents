@@ -22,6 +22,15 @@ version published during the run can still open it. If you set
 `MARINARA_AGENT_CATALOG_URL`, the runner declines nothing and the Engine offers
 that catalog's updates as usual.
 
+Every package's `phone-server.js` can be run the way a phone runs it, on the Engine's
+phone core in WebKit and Chromium. The Engine checkout must be on `staging` with its
+pnpm dependencies installed and its shared package built (`pnpm build:shared`):
+
+```bash
+npx playwright install chromium webkit
+MARINARA_ENGINE_ROOT=../Marinara-Engine node --test tests/package-phone-servers.regression.mjs
+```
+
 Noodle prompt-boundary escaping and hinted-identity redaction can be checked with
 the Engine TypeScript runner:
 

@@ -25,6 +25,22 @@
               "reason": "Every loopback Engine request carries the Android local secret; HOST can name another address, which gets none (#2358)"
             }
           ]
+        },
+        {
+          "version": "0.3.4",
+          "commits": [],
+          "edits": [
+            {
+              "find": "import cP from\"node:https\";",
+              "replace": "var cP={get request(){return process.getBuiltinModule(\"node:https\").request}};",
+              "reason": "A phone has no node:https. Only an Engine that serves HTTPS itself needs it, so it is loaded when such a request is made"
+            },
+            {
+              "find": "seeRequest({port:T?.localPort,",
+              "replace": "seeRequest({port:Number.parseInt(process.env.PORT,10)||7860,",
+              "reason": "The port the Engine listens on, read as the Engine reads it: on a phone a request's socket names another one"
+            }
+          ]
         }
       ]
     }

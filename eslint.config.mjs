@@ -54,6 +54,7 @@ export default tseslint.config(
       "node_modules/**",
       "packages/*/client.js",
       "packages/*/server.mjs",
+      "packages/*/phone-server.js",
       "sources/engine/**",
     ],
   },

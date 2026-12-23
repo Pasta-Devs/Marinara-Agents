@@ -1,5 +1,10 @@
 # Long-Term Memory changelog
 
+## 1.8.6 — 2026-12-23
+
+- Long-Term Memory also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Long-Term Memory they have.
+
 ## 1.8.5 — 2026-12-23
 
 - Sources: rows are only as tall as their text, and with a mouse the search box and buttons are smaller, so the list fits more. Touch screens keep the larger buttons.

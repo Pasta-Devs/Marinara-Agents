@@ -36,7 +36,7 @@ Marinara Engine automatically follows the matching Agent channel: Engine `stagin
 - Node.js 24+
 - Git
 - `zip` and `unzip`
-- A neighboring Marinara Engine checkout when rebuilding Engine-derived feature packages
+- A neighboring Marinara Engine checkout when rebuilding a package with server code, on `staging` from 2026-12-23 or newer (Capability API 1.877)
 
 Typical layout:
 
@@ -46,7 +46,7 @@ Developer/
 └── Marinara-Agents/
 ```
 
-Set `MARINARA_ENGINE_ROOT` when the Engine checkout is elsewhere.
+Set `MARINARA_ENGINE_ROOT` when the Engine checkout is elsewhere. An older checkout has no `scripts/build-package-phone-server.mjs`, which makes the [phone server files](#phone-server-files). The builders then stop before they write anything and name the checkout they used.
 
 `sources/engine/` is package-owned code: Engine source captured into this repository that the feature builds use. It does not have to match Engine `staging`; change it like any other package source. `sources/engine/packages/shared/dist/` is a tracked compiled snapshot that `sources/package-shared.ts` imports as a build input. Host-service migration is tracked in Marinara-Engine#6385.
 
@@ -148,6 +148,17 @@ The first two builders accept package IDs for a focused rebuild; the ruleset bui
 
 The catalog `generatedAt` field is preserved across rebuilds rather than stamped with the current time. This keeps a no-op rebuild byte-identical and stops the timestamp from being a guaranteed merge conflict between concurrent package PRs. A rebuild that touches nothing substantive should leave `catalog/**/catalog.json` unchanged — if `git status` shows only a `generatedAt` diff, discard it. To intentionally refresh the timestamp (for example when promoting a release), run the builder with `MARINARA_CATALOG_STAMP_GENERATED_AT=1`.
 
+### Phone server files
+
+The phone apps can run the Engine on the phone itself, in a web view and without Node. A package's `server.mjs` can't load there, so a package with server code ships a second file, `phone-server.js`, which its manifest names as `entrypoints.phoneServer`. The package's builder makes both in one run, from the same entry and sources, and takes the tool for the second from the Engine checkout. Treat it like `server.mjs`: change the source and rebuild. The Engine's guide says what a server can use on a phone: [Capability API 1.877: a server file for phones](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1877-a-server-file-for-phones).
+
+`scripts/phone-server.mjs` holds the rules:
+
+- A package with a phone file declares Capability API 1.877, or its own when that is newer. The build adds this to the manifest.
+- `PACKAGES_WITHOUT_PHONE_SERVER` names each package that has server code and no phone file, with the reason. The build fails when a package outside this list can't run on a phone, and prints what the Engine's tool found. It also fails when a listed package now builds: take it off the list and give it a new version. `validate-catalog.mjs` checks the committed manifests against the same list.
+
+`tests/package-phone-servers.regression.mjs` starts every phone file on the Engine's phone core and asks one route of each package. Add a route there when a package gets its first phone file. A new builder that writes a `server.mjs` calls `loadPhoneServerTool` before it writes anything, then `buildPhoneServer` and `withPhoneServer`.
+
 ### Release notes
 
 A package documents its own releases in `packages/<id>/CHANGELOG.md`, newest first:
@@ -217,7 +228,7 @@ When a feature is built from a neighboring Engine checkout, use the Engine branc
 
 Feature implementations belong under `packages/<id>/src/`. Hierarchical Maps keeps its Engine-shaped source tree at `packages/hierarchical-maps/src/engine/` and builds from that package-owned tree without copying captured generic Engine dependencies into its build root. Do not move Maps implementation files back into `sources/engine/`.
 
-Hierarchical Maps also owns `packages/hierarchical-maps/engine-boundary.json`. It records the capability API and exact Engine source baseline used for the package manifest. Its private-import inventory must remain empty: the feature builder and catalog validator reject any private Engine import. An import of the host client overlay's API client or UI controls (`PUBLIC_HOST_CLIENT_PATHS` in `scripts/client-host-gates.mjs`) is not private: those adapters are the host contract. Update the paired Engine baseline only when the package intentionally depends on a newer public host contract.
+Hierarchical Maps also owns `packages/hierarchical-maps/engine-boundary.json`. It records the capability API and exact Engine source baseline the package's own code needs. The manifest declares those, or the ones its [phone server file](#phone-server-files) needs when they are newer. Its private-import inventory must remain empty: the feature builder and catalog validator reject any private Engine import. An import of the host client overlay's API client or UI controls (`PUBLIC_HOST_CLIENT_PATHS` in `scripts/client-host-gates.mjs`) is not private: those adapters are the host contract. Update the paired Engine baseline only when the package intentionally depends on a newer public host contract.
 
 ## Validation
 
@@ -335,7 +346,7 @@ A new package must include:
 
 1. A unique directory and `manifest.json` under `packages/`.
 2. At least one Agent definition matching the package ID. A `ruleset` package is the exception: it ships a validated `ruleset.json` data asset instead of an Agent definition, declares `entrypoints: {}`, no permissions, and no restart, and is built by `node scripts/build-ruleset-packages.mjs`.
-3. Correct category, modes, entrypoints, permissions, compatibility, and restart requirement.
+3. Correct category, modes, entrypoints, permissions, compatibility, and restart requirement. A package with server code also ships a [phone server file](#phone-server-files), or is on the list of those that can't.
 4. Reproducible package payloads and a generated ZIP artifact.
 5. A catalog entry with valid hashes, sizes, and documentation URL.
 6. A row in the matching README store section and a package README following [Package user documentation](#package-user-documentation). Update linked Engine documentation when host setup or integration changes.

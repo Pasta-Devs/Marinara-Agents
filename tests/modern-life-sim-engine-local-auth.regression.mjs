@@ -2,6 +2,7 @@
 // app's local secret, so the loopback client's reads and paints failed with 401. The committed server.mjs runs with a
 // fake host; only the Engine's answers are faked. HOST can point the client at another address, which never gets it.
 // The committed bundle must also be what its bundle-patches.json replays, so a forge kit change is rebuilt into it.
+// The Engine's port comes from PORT, as the Engine reads it, and never from the request.
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -48,7 +49,9 @@ async function resourceRequests(env) {
         ]),
       ),
     );
-    const resources = await handlers.get("/resources")({ headers: {}, url: "/resources" }, { code() {} });
+    // On a phone a request's socket names port 80, and the Engine still answers its own API on PORT (#3085).
+    const request = { headers: {}, url: "/resources", raw: { socket: { localPort: 80 } } };
+    const resources = await handlers.get("/resources")(request, { code() {} });
     assert.deepEqual(resources.problems, [], JSON.stringify(resources.problems));
     return sent;
   } finally {
@@ -72,6 +75,8 @@ test("every Engine request carries the local secret beside the admin secret, and
     assert.equal(url.origin, "http://192.168.1.20:7860");
     assert.equal(headers["x-marinara-android-secret"], undefined, "another address never gets the secret");
   }
+  const [{ url }] = await resourceRequests({});
+  assert.equal(url.origin, "http://127.0.0.1:7860", "the Engine's port when PORT is not set");
   // Without a secret the requests are as they were.
   for (const { headers } of await resourceRequests({ PORT: "7860" }))
     assert.deepEqual(headers, { accept: "application/json" });

@@ -4,7 +4,7 @@ A per-chat RPG character sheet and inventory manager with equip slots around you
 portrait, a full inventory with item locations, saved outfits, and AI-generated images — in a
 draggable floating dock, plus a native Tracker Panel view.
 
-**Requires a Marinara Engine release after 2.5.3** (Capability API 1.867). Roleplay only (no Game
+**Requires a Marinara Engine release after 2.5.4** (Capability API 1.877). Roleplay only (no Game
 Mode yet), persona only (no party/NPC support yet).
 
 ## Install and enable
@@ -302,6 +302,12 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.9
+- Quartermaster also runs in the Marinara phone apps when Marinara runs on the phone itself.
+  Nothing changes on a computer.
+- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep
+  the Quartermaster they have.
 
 ### 0.3.8
 - You can retry a portrait change after a failed persona save, even after a restart.
