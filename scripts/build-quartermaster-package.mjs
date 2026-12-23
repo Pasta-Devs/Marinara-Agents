@@ -22,6 +22,7 @@ import { withPackageActivationGuidance } from "./catalog-package-guidance.mjs";
 import { writeEnglishPackageLocale } from "./package-locales.mjs";
 import { createDeterministicZip } from "./deterministic-zip.mjs";
 import { catalogArtworkUrl } from "./catalog-artwork.mjs";
+import { buildPhoneServer, loadPhoneServerTool, PHONE_SERVER_FILE, withPhoneServer } from "./phone-server.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageRoot = join(repoRoot, "packages/quartermaster");
@@ -40,7 +41,7 @@ const PACKAGE_ID = "quartermaster";
 // release (0.1.0-dev.2 < 0.1.0), so once a plain 0.1.0 is installed, no
 // prerelease build can ever look newer to Download Agents. Never reset the
 // version back down afterward, even across a long dev-iteration stretch.
-const VERSION = "0.3.8";
+const VERSION = "0.3.9";
 // Declared against the exact staging Engine this scaffold was built and tested
 // against. Do not lower this to reach stable users — see CONTRIBUTING.md.
 const ENGINE_MIN = "2.5.3";
@@ -70,6 +71,8 @@ const ARTIFACT_BASE_URL =
   "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts";
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
+// Asked for before anything is written: a checkout without the tool stops the build.
+const phoneServerTool = await loadPhoneServerTool();
 
 // Windows checkouts with core.autocrlf=true re-materialize committed LF files
 // as CRLF on any git-mediated working-tree write (checkout, merge, stash
@@ -147,6 +150,14 @@ try {
   await rm(serverSyntaxCheckDir, { recursive: true, force: true });
 }
 
+// ── Phone server file: the same server, built for the phone apps ─────────────
+const phoneServer = await buildPhoneServer({
+  tool: phoneServerTool,
+  packageId: PACKAGE_ID,
+  packageRoot,
+  entry: serverPath,
+});
+
 // ── Bundled slot icons: hand-picked binary assets, hashed as-is ─────────────
 // Generic equip-slot artwork (see server.mjs's SLOT_ICON_DIR comment) —
 // pre-generated WebP images committed under packages/quartermaster/icons/,
@@ -172,7 +183,7 @@ for (const agent of agentDefinitions) {
 const agentsBuffer = Buffer.from(`${JSON.stringify(agentDefinitions, null, 2)}\n`);
 await writeFile(join(packageRoot, "agents.json"), agentsBuffer);
 
-const manifest = {
+const serverManifest = {
   schemaVersion: 2,
   capabilityApi: CAPABILITY_API,
   builtAgainst: BUILT_AGAINST,
@@ -237,6 +248,7 @@ const manifest = {
   // activate on (re)start, confirmed live when install failed without this.
   restartRequired: true,
 };
+const manifest = withPhoneServer(serverManifest, phoneServer);
 
 await writeFile(join(packageRoot, "client.js"), clientBuffer);
 await writeFile(join(packageRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -249,6 +261,7 @@ const archive = createDeterministicZip([
   { name: "agents.json", data: agentsBuffer },
   { name: "client.js", data: clientBuffer },
   { name: "server.mjs", data: serverBuffer },
+  ...(phoneServer ? [{ name: PHONE_SERVER_FILE, data: phoneServer }] : []),
   ...iconFiles.map((file) => ({ name: file.path, data: file.data })),
 ]);
 await mkdir(artifactsDir, { recursive: true });

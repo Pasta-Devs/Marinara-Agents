@@ -21,9 +21,18 @@ import {
   sharedTreeShakingPlugin,
 } from "./esbuild-host-plugins.mjs";
 import { assertClientHostGates } from "./client-host-gates.mjs";
+import {
+  assertPhoneServer,
+  buildPhoneServer,
+  loadPhoneServerTool,
+  PHONE_SERVER_FILE,
+  withPhoneServer,
+} from "./phone-server.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const engineRoot = resolve(process.env.MARINARA_ENGINE_ROOT || join(repoRoot, "../Marinara-Engine"));
+// Asked for before anything is written: a checkout without the tool stops the build.
+const phoneServerTool = await loadPhoneServerTool(engineRoot);
 
 // Tool binaries run as JS entrypoints under the current Node instead of via
 // `pnpm exec`: pnpm is a .cmd on Windows that bare spawnSync cannot start, and
@@ -649,7 +658,7 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.8.5",
+    version: "1.8.6",
     // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.866, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
     // minEngineVersion to the first Engine release that carries 1.866 once it exists.
@@ -683,7 +692,7 @@ const features = [
   },
   {
     id: "memory-nag",
-    version: "1.3.0",
+    version: "1.3.1",
     minEngineVersion: "2.4.4",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Memory Nag",
@@ -738,7 +747,7 @@ const features = [
   },
   {
     id: "saucelings",
-    version: "0.23.3",
+    version: "0.23.4",
     // Home widgets need capability API 1.35+, first released in Engine 2.5.0 (2.4.6 shipped 1.18).
     minEngineVersion: "2.5.0",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
@@ -796,7 +805,7 @@ const features = [
   },
   {
     id: "hierarchical-maps",
-    version: "1.9.1",
+    version: "1.9.2",
     minEngineVersion: "2.5.1",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "World Maps",
@@ -873,7 +882,7 @@ const features = [
   ].map(([id, name, description, clientName, command, aliases, playerLabel]) => ({
     id,
     name,
-    version: "1.0.9",
+    version: "1.0.10",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -900,7 +909,7 @@ const features = [
   {
     id: "blackjack",
     name: "Blackjack",
-    version: "1.0.5",
+    version: "1.0.6",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -927,7 +936,7 @@ const features = [
   {
     id: "wordle",
     name: "Wordle",
-    version: "1.1.4",
+    version: "1.1.5",
     // Package storage and routes (api.runtime.persistence, registerPrivilegedRoutes) arrived in capability API 1.386.
     minEngineVersion: "2.5.1",
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -954,7 +963,7 @@ const features = [
   },
   {
     id: "story-writer",
-    version: "0.10.0",
+    version: "0.10.1",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -986,7 +995,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.89.1",
+    version: "0.89.2",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -1250,16 +1259,10 @@ export async function selfCheck() {
     const entry = join(temporary, "entry.mjs");
     const metafile = join(temporary, "meta.json");
     await writeFile(entry, source);
-    // Only the vendored shared modules the server uses, as on the client (contract C6).
-    const result = await runEsbuild({
+    // Where the bundle takes its sources from, the same for the computer's file and the phone's.
+    const sources = {
       absWorkingDir: engineRoot,
-      entryPoints: [entry],
-      bundle: true,
-      platform: "node",
-      format: "esm",
-      target: "node22",
       minify: true,
-      external: HOST_SERVER_EXTERNALS,
       alias: {
         "@marinara-engine/shared": sharedBundleEntry,
         "@forge-kit": forgeKitRoot,
@@ -1267,10 +1270,20 @@ export async function selfCheck() {
         "@social-kit": socialKitRoot,
       },
       nodePaths: engineNodePath.split(delimiter),
+      // Only the vendored shared modules the server uses, as on the client (contract C6).
+      plugins: [sharedTreeShakingPlugin({ roots: sharedRoots, files: [packageSharedEntry] })],
+    };
+    const result = await runEsbuild({
+      ...sources,
+      entryPoints: [entry],
+      bundle: true,
+      platform: "node",
+      format: "esm",
+      target: "node22",
+      external: HOST_SERVER_EXTERNALS,
       metafile: true,
       outfile: output,
       write: false,
-      plugins: [sharedTreeShakingPlugin({ roots: sharedRoots, files: [packageSharedEntry] })],
     });
     const [bundle] = result.outputFiles;
     await writeFile(output, readsUndeclaredRequire(bundle.text) ? `${REQUIRE_BANNER}\n${bundle.text}` : bundle.text);
@@ -1284,6 +1297,14 @@ export async function selfCheck() {
       overlayRoot: hostRuntime ? hostRuntimeOverlayRoot : null,
       packageSourceRoot:
         feature.packageSourceRoot ?? (feature.id === "hierarchical-maps" ? hierarchicalMapsSourceRoot : null),
+    });
+    // The phone has no Engine install to take HOST_SERVER_EXTERNALS from, so the tool bundles those too.
+    await buildPhoneServer({
+      tool: phoneServerTool,
+      packageId: feature.id,
+      packageRoot: dirname(output),
+      entry,
+      ...sources,
     });
     if (feature.ownedSourcePaths?.length) {
       await capturePackageSources(metafile, prepared.buildRoot, [
@@ -2266,6 +2287,8 @@ for (const feature of selectedFeatures) {
     throw new Error(`Missing package-owned server source for ${feature.id}`);
   }
   const serverBuffer = await readFile(serverPath);
+  const phoneServerPath = join(sourceDir, PHONE_SERVER_FILE);
+  const phoneServerBuffer = existsSync(phoneServerPath) ? await readFile(phoneServerPath) : null;
   const hasClient = Boolean(
     feature.clientName ||
     feature.clientImport ||
@@ -2301,7 +2324,7 @@ for (const feature of selectedFeatures) {
           : feature.id === "saucelings"
             ? saucelingsBoundary
             : null;
-  const manifest = {
+  const serverManifest = {
     schemaVersion: boundary || feature.capabilityApi ? 2 : 1,
     ...(boundary
       ? {
@@ -2386,6 +2409,8 @@ for (const feature of selectedFeatures) {
     ...(feature.legacyDataFolders ? { legacyDataFolders: feature.legacyDataFolders } : {}),
     restartRequired: true,
   };
+  const manifest = withPhoneServer(serverManifest, phoneServerBuffer);
+  assertPhoneServer(manifest);
   await writeFile(join(sourceDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   await writeEnglishPackageLocale(sourceDir, manifest, [agentDefinition]);
 
@@ -2394,6 +2419,7 @@ for (const feature of selectedFeatures) {
     await writeFile(join(temporary, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
     await writeFile(join(temporary, "agents.json"), agentsBuffer);
     await writeFile(join(temporary, "server.mjs"), serverBuffer);
+    if (phoneServerBuffer) await writeFile(join(temporary, PHONE_SERVER_FILE), phoneServerBuffer);
     if (clientBuffer) await writeFile(join(temporary, "client.js"), clientBuffer);
     for (const asset of assetPayloads) {
       const destination = resolve(temporary, asset.path);
@@ -2407,6 +2433,7 @@ for (const feature of selectedFeatures) {
       "manifest.json",
       "agents.json",
       "server.mjs",
+      ...(phoneServerBuffer ? [PHONE_SERVER_FILE] : []),
       ...(clientBuffer ? ["client.js"] : []),
       ...assetPayloads.map((asset) => asset.path),
     ];

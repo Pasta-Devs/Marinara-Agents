@@ -14,11 +14,14 @@ import { withPackageActivationGuidance } from "./catalog-package-guidance.mjs";
 import { resolveContainedPortablePath } from "./catalog-path-safety.mjs";
 import { writeEnglishPackageLocale } from "./package-locales.mjs";
 import { createDeterministicZip } from "./deterministic-zip.mjs";
+import { buildPhoneServer, loadPhoneServerTool, withPhoneServer } from "./phone-server.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageRoot = join(repoRoot, "packages/relationship-tracker");
 const artifactsDir = join(repoRoot, "artifacts");
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
+// Asked for before anything is written: a checkout without the tool stops the build.
+const phoneServerTool = await loadPhoneServerTool();
 
 const uiEnglish = JSON.parse(await readFile(join(packageRoot, "src/locales/en.json"), "utf8"));
 for (const key of [
@@ -54,7 +57,13 @@ await writeFile(
     ),
 );
 
-const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));
+const phoneServer = await buildPhoneServer({
+  tool: phoneServerTool,
+  packageId: "relationship-tracker",
+  packageRoot,
+  entry: join(packageRoot, "server.mjs"),
+});
+const manifest = withPhoneServer(JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8")), phoneServer);
 manifest.description = withPackageActivationGuidance(manifest.id, manifest.description);
 
 const agentDefinitions = JSON.parse(await readFile(join(packageRoot, "agents.json"), "utf8"));

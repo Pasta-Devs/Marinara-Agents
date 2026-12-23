@@ -4,4 +4,5 @@ catalog
 sources/engine
 packages/*/client.js
 packages/*/server.mjs
+packages/*/phone-server.js
 package-lock.json

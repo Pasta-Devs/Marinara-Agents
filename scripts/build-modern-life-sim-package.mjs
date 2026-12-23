@@ -16,15 +16,24 @@ import { withPackageActivationGuidance } from "./catalog-package-guidance.mjs";
 import { resolveContainedPortablePath } from "./catalog-path-safety.mjs";
 import { writeEnglishPackageLocale } from "./package-locales.mjs";
 import { createDeterministicZip } from "./deterministic-zip.mjs";
+import { buildPhoneServer, loadPhoneServerTool, withPhoneServer } from "./phone-server.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageRoot = join(repoRoot, "packages/modern-life-sim");
 const artifactsDir = join(repoRoot, "artifacts");
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
+// Asked for before anything is written: a checkout without the tool stops the build.
+const phoneServerTool = await loadPhoneServerTool();
 
 await rebuildGachaBundles(new URL("../packages/modern-life-sim/", import.meta.url));
 
-const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));
+const phoneServer = await buildPhoneServer({
+  tool: phoneServerTool,
+  packageId: "modern-life-sim",
+  packageRoot,
+  entry: join(packageRoot, "server.mjs"),
+});
+const manifest = withPhoneServer(JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8")), phoneServer);
 manifest.description = withPackageActivationGuidance(manifest.id, manifest.description);
 
 const agentDefinitions = JSON.parse(await readFile(join(packageRoot, "agents.json"), "utf8"));
