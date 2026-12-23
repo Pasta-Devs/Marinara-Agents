@@ -1891,14 +1891,16 @@ async function dropBeatsAfter(deps: BeatDeps, runId: string, chapter: Chapter, i
 }
 
 /**
- * POST .../beats/:i {rewrite?}: the stored beat, or a newly written one, then the lookahead.
+ * POST .../beats/:i {rewrite?, rewrites?}: the stored beat, or a newly written one, then the lookahead. #3083: a
+ * rewrite that names the version it replaces (`rewrites`) is answered by any other version, so a request sent again
+ * after its first answer was lost gets the scene the first one wrote.
  */
 export async function serveBeat(
   deps: BeatDeps,
   runId: string,
   key: string,
   i: number,
-  { rewrite = false, debugMode, review }: PaintMode & { rewrite?: boolean },
+  { rewrite = false, rewrites, debugMode, review }: PaintMode & { rewrite?: boolean; rewrites?: number },
 ): Promise<Beat> {
   const { run, chapter } = await load(deps, runId, key);
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
@@ -1906,10 +1908,13 @@ export async function serveBeat(
   // #2459: an ended story only replays what was written: no rewrite, no lookahead, no new art.
   const ended = !!run.state.ended;
   if (ended && rewrite) throw locked("This story has ended. It still opens to look at.");
-  const stored = rewrite ? null : await readBeat(deps.store, runId, key, i);
+  /** Whether a stored scene answers this request as it is. */
+  const answers = (beat: Beat) => !rewrite || (rewrites !== undefined && beat.rewrites !== rewrites);
+  const found = await readBeat(deps.store, runId, key, i);
+  const stored = found && answers(found) ? found : null;
   if (await ruptureHolds(deps, runId, chapter, run.state, i, stored)) throw locked(ROUTE_LOCKED);
   let beat: Beat | null;
-  if (rewrite) {
+  if (rewrite && !stored) {
     beat = await cancellable(deps, runId, (signal) =>
       runForeground(runId, async () => {
         // A Cancel while this waited in the queue: nothing is dropped and nothing is written.
@@ -1920,6 +1925,8 @@ export async function serveBeat(
         ]);
         const progress = state?.chapters[key];
         if (!current) throw notFound("beat");
+        // The same request, waiting here behind its first ask, finds the scene that one wrote.
+        if (answers(current)) return current;
         // The scene being read, or the one just read to its end, while its picks and read are on record to be
         // taken back (S/story/rewrite-undo.ts).
         const read = progress?.beatsRead ?? 0;

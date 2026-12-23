@@ -20,10 +20,12 @@
 //                                                                 its plan's questions about the protagonist, one per
 //                                                                 question in order, with no model call; 409 `conflict`
 //                                                                 once they are answered or the chapter is finished
-// POST /runs/:run/chapters/:key/beats/:i {rewrite?, reviewImagePrompts?} → {beat, confrontation?: ConfrontationView};
-//                                                                 then the next node is queued (a confrontation
-//                                                                 node carries its stance game; S/routes/arcs.ts
-//                                                                 takes its stances)
+// POST /runs/:run/chapters/:key/beats/:i {rewrite?, rewrites?, reviewImagePrompts?} → {beat, confrontation?:
+//                                                                 ConfrontationView}; then the next node is queued (a
+//                                                                 confrontation node carries its stance game;
+//                                                                 S/routes/arcs.ts takes its stances). #3083: a rewrite
+//                                                                 names the version it replaces (`rewrites`), so one
+//                                                                 sent again answers with the scene that replaced it
 // POST /runs/:run/chapters/:key/beats/:i/choose {choice, option, own?} → {beat: BeatView, remembered, rememberedBy,
 //                                                                 affection} (#2046: how far the pick moved each love
 //                                                                 interest's affection points); option "own" with
@@ -142,7 +144,11 @@ const ArcBody = z.object({
 const AnswersBody = z.object({
   answers: z.array(z.string().trim().min(1).max(QUESTION_ANSWER_MAX)).min(1).max(QUESTIONS_MAX),
 });
-const BeatBody = z.object({ rewrite: z.boolean().optional() });
+const BeatBody = z.object({
+  rewrite: z.boolean().optional(),
+  /** The version of the scene a rewrite replaces (Beat.rewrites); absent, every request rewrites. */
+  rewrites: z.number().int().min(0).max(10_000).optional(),
+});
 const ChooseBody = z.object({
   choice: z.string().min(1).max(40),
   option: z.string().min(1).max(40),
@@ -324,11 +330,12 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/chapters/:key/beats/:i",
     handle(async (request) => {
-      const { rewrite } = parseBody(BeatBody, request.body);
+      const { rewrite, rewrites } = parseBody(BeatBody, request.body);
       const { runId } = runParam(request);
       const { key, i } = beatParams(request);
       const beat = await serveBeat(deps, runId, key, i, {
         rewrite,
+        rewrites,
         debugMode: debugModeOf(request),
         review: reviewModeOf(request),
       });
