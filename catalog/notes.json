@@ -542,6 +542,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.4",
+          "date": "2026-12-23",
+          "notes": "- On a wide screen, Long-Term Memory now fills the whole width instead of stopping at 1440px with empty space on both sides. The lists on the left of Memories, Review, Sources and Activity get wider too, so longer titles fit.",
+          "highlight": false
+        },
+        {
           "version": "1.8.3",
           "date": "2026-12-23",
           "notes": "- Sources: when importing a hidden source fails, its row is no longer ticked for \"Show selected\". Retry it with \"Retry failed\" on the results or with the row's own Import or Re-extract button.\n- Sources: the Hidden group's Retry button is off while the list loads. (#3071)",
@@ -653,12 +659,6 @@
           "version": "1.6.21",
           "date": "2026-12-09",
           "notes": "- Reindex no longer fails for good when a memory's text has a very long run of letters with no spaces. That run is left out of the keywords and the memory is indexed with the rest.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.20",
-          "date": "2026-12-05",
-          "notes": "- Editing more than 100 selected memories at once now works. The edit goes out in groups of 100 instead of failing.",
           "highlight": false
         }
       ]
