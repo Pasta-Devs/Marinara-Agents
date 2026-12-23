@@ -220,6 +220,11 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       if (!run) throw runNotFound();
       // Who comes, and the invitation she accepts, before her look is worn or anything is planned, as a date does.
       const { company } = hangoutCompany(run, body.friends);
+      const previous = plans.get(runId);
+      const clearFailure = () => {
+        if (previous?.state === "failed" && previous.cast[0] === company[0] && plans.get(runId) === previous)
+          plans.delete(runId);
+      };
       // After a confirmed acceptance, further reads do not depend on retaining the phone message.
       const confirm = async (key: string) => {
         await store
@@ -235,10 +240,8 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
         const open = await invitedHangout(runId, body.friends[0]!, body.invite.message);
         if (open) {
           if (open.friendStory?.pendingInvite) {
-            const previous = plans.get(runId);
             await confirm(open.key);
-            if (previous?.state === "failed" && previous.cast[0] === company[0] && plans.get(runId) === previous)
-              plans.delete(runId);
+            clearFailure();
           }
           return { chapter: toChapterView(open) };
         }
@@ -307,7 +310,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       synchronous.add(runId);
       try {
         const chapter = await cancellableSave(deps, runId, start);
-        plans.delete(runId);
+        clearFailure();
         return { chapter: toChapterView(chapter) };
       } finally {
         synchronous.delete(runId);

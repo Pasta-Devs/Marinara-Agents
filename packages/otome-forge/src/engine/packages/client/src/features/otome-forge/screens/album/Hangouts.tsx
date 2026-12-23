@@ -96,14 +96,20 @@ export function Hangouts({
   // A conflict may be a temporary save failure. Retry the original invitation unless Messages shows it closed.
   const saved =
     plan?.state === "failed" ? queryClient.getQueryData<HangoutDraft>(draftKey(runKey, plan.id)) : undefined;
-  const asked = saved?.invite;
-  const status = asked
-    ? queryClient
-        .getQueryData<PhoneHistoryPage>(threadQueryKey(runKey, asked.friend))
-        ?.messages.find((entry) => entry.id === asked.message)?.invite?.status
-    : undefined;
-  const canRetry =
-    saved && (!asked || (hangouts.data?.free.includes(asked.friend) && (!status || status === "pending")));
+  const retry = () => {
+    if (!saved) return;
+    const asked = saved.invite;
+    if (asked) {
+      const thread = queryClient.getQueryData<PhoneHistoryPage>(threadQueryKey(runKey, asked.friend));
+      const status = thread?.messages.find((entry) => entry.id === asked.message)?.invite?.status;
+      // A closed invitation cannot be accepted again. Keep the form and let the player choose who is free.
+      if ((status && status !== "pending") || !hangouts.data?.free.includes(asked.friend)) {
+        setDialog({ ...saved, invite: null });
+        return;
+      }
+    }
+    setDialog(saved);
+  };
   const friends = view.friends ?? [];
   const nameOf = (id: LiId) => friends.find((friend) => friend.id === id)?.name ?? "";
 
@@ -134,7 +140,7 @@ export function Hangouts({
               list="hangouts"
               plan={plan}
               names={names(plan.cast.map(nameOf).filter(Boolean))}
-              {...(canRetry ? { onRetry: () => setDialog(saved) } : {})}
+              {...(saved ? { onRetry: retry } : {})}
             />
           ) : null}
         </>

@@ -943,6 +943,20 @@ test("#3072: a failed invitation keeps its topic private, and retry accepts it j
   assert.equal(t.calls.length, 2);
 });
 
+test("#3072: a synchronous retry accepts a pending invitation and clears the failed plan", async () => {
+  const t = await backgroundHangout("r-hangout-cc0012", [new Error("Try later"), json(hangoutPlan())]);
+  await t.begin();
+  await until(async () => (await t.list()).plan?.state === "failed", "failed background plan");
+  assert.equal((await t.invite())?.status, "pending");
+  const retry = await t.begin({ background: false });
+  assert.equal(retry.status, 200);
+  const album = await t.list();
+  assert.equal(album.plan, undefined);
+  assert.equal(album.hangouts.length, 1);
+  assert.equal(album.hangouts[0].key, retry.body.chapter.key);
+  assert.equal((await t.invite())?.scene, retry.body.chapter.key);
+});
+
 test("#3072: cancel while waiting to save frees the slot, but cancel during a write keeps its invitation", async () => {
   const t = await backgroundHangout("r-hangout-cc0003", [json(hangoutPlan()), json(hangoutPlan())]);
   const gate = pause();
