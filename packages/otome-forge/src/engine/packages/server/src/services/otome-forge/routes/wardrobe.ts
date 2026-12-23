@@ -217,6 +217,7 @@ export const noticingLooks = (runId: string) =>
 export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<WardrobeView> {
   // Asked before the reads: a line that lands while they run then answers "on its way", never "none and done".
   const noticingNow = noticingLooks(runId);
+  const cutouts = viewCutouts(deps, runId);
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
   const allItems = await readItems(deps.store, runId);
@@ -225,7 +226,6 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
   // A look won from Wish and not looked at yet carries its dot.
   const unseen = new Set(run.state.owned.unseen);
   const marked = (look: LookView): LookView => (unseen.has(look.id) ? { ...look, new: true } : look);
-  const cutouts = viewCutouts(deps, runId);
   const player = { id: "player", cutouts: run.player.cutouts ?? {} };
   /** `url` as shown: its wearer's cut-out once ready (pushed onto `cut`), else as painted. */
   const shown = (wearer: Pick<Unit, "id" | "cutouts">, url: string, cut: string[]) => {
@@ -311,8 +311,9 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
         canPaintPair: complete && !!hisOutfit && !!herOutfit && !!run.world.images.connectionId,
       };
     });
-  await cutouts.queue();
+  const refreshing = await cutouts.queue();
   return {
+    ...(refreshing ? { refreshingCutouts: true } : {}),
     him,
     me,
     couples,

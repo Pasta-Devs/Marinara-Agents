@@ -131,6 +131,8 @@ export interface WardrobeView {
   noticed: Noticed | null;
   /** A love interest is noticing her new look right now (P19 is being written): read the wardrobe again shortly. */
   noticing: boolean;
+  /** A newer Engine is rebuilding a saved cut-out currently shown in this Wardrobe. */
+  refreshingCutouts?: boolean;
   /**
    * #2128: the Shop's gifts she owns, gift id → how many: only those she has and the story's Heat offers (SH/shop.ts
    * giftsFor). Date Night gives them from here.
@@ -317,6 +319,7 @@ export function wardrobeWorking(wardrobe: WardrobeView | undefined): boolean {
   return (
     !!wardrobe &&
     (wardrobe.noticing ||
+      wardrobe.refreshingCutouts ||
       [...Object.values(wardrobe.him).flat(), ...wardrobe.me].some((look) => look.art?.state === "pending") ||
       wardrobe.couples.some((couple) => couple.pair?.state === "pending") ||
       !!wardrobe.figurines?.some((figurine) => figurine.art?.state === "pending" || figurine.cutting))

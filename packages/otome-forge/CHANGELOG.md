@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.89.1 — 2026-12-23
+
+- Wardrobe and the story keep the original picture if background removal leaves a blank sprite. For supported PNGs, Hearth also checks whether most of the figure disappeared against a bright, solid background. Update Marinara Engine too so Hearth can rebuild cut-outs from earlier cleanup revisions without spending image credits.
+
 ## 0.89.0 — 2026-12-23
 
 - You can play a game or leave the Album while Hearth plans a Hangout with friends. When you’re ready, open Album → Hangouts and choose Continue. You can also cancel a pending plan or try again if it fails.

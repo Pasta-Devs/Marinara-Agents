@@ -16,6 +16,7 @@
 // among them; its prompt carries each line only under its setting, and the note's stays without any of them; a night
 // saved after its run was deleted is removed again, and one that cannot be is never dropped silently.
 import assert from "node:assert/strict";
+import { lookPng } from "./fixtures/otome-look-png.ts";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
@@ -829,6 +830,36 @@ test("an older host keeps a cached cut-out; a failed refresh keeps it visible wi
   );
 });
 
+test("a successful cleanup response must still contain the figure before it can replace the original (#3081)", async () => {
+  let uploads = 0;
+  let result = lookPng(true);
+  const client = createCutoutClient({
+    baseUrl: "http://127.0.0.1:9",
+    fetch: async (url) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/api/sprites/cleanup/status") return Response.json({ cleanupRevision: 2 });
+      if (path === "/look.png") return new Response(lookPng(false), { headers: { "content-type": "image/png" } });
+      if (path === "/api/sprites/cleanup")
+        return Response.json({ cells: [{ base64: result.toString("base64") }], cleanupRevision: 2 });
+      if (path === "/api/global-gallery/upload") {
+        uploads++;
+        return Response.json({ id: "saved", url: "/saved.png" });
+      }
+      assert.fail(`unexpected fetch ${path}`);
+    },
+  });
+  for (const bad of ["empty", "specks", "faint", "head", false] as const) {
+    result = lookPng(bad);
+    await assert.rejects(client.cutOut("/look.png"), /cleanup/, String(bad));
+  }
+  result = lookPng(true).subarray(0, 40);
+  await assert.rejects(client.cutOut("/look.png"), /cleanup/);
+  assert.equal(uploads, 0);
+  result = lookPng(true);
+  assert.equal((await client.cutOut("/look.png")).url, "/saved.png");
+  assert.equal(uploads, 1);
+});
+
 test("the loopback client requests repaired built-in keying only when the host advertises it", async () => {
   for (const revision of [undefined, 2]) {
     const bodies: Array<Record<string, unknown>> = [];
@@ -846,7 +877,7 @@ test("the loopback client requests repaired built-in keying only when the host a
         if (path === "/api/sprites/cleanup") {
           bodies.push(JSON.parse(String(init?.body)));
           return Response.json({
-            cells: [{ base64: Buffer.from("cut-out bytes").toString("base64") }],
+            cells: [{ base64: lookPng(true).toString("base64") }],
             cleanupRevision: revision,
           });
         }
@@ -957,7 +988,7 @@ test("concurrent status reads share one request and later Home reads recover int
       if (path === "/api/sprites/cleanup") {
         cleanup.push(JSON.parse(String(init?.body)));
         return Response.json({
-          cells: [{ base64: Buffer.from("preserved cut-out").toString("base64") }],
+          cells: [{ base64: lookPng(true).toString("base64") }],
           cleanupRevision: 2,
         });
       }
@@ -1000,7 +1031,7 @@ test("an auto AI cut-out after two failed status reads remains eligible for repa
         const body = JSON.parse(String(init?.body));
         cleanup.push(body);
         return Response.json({
-          cells: [{ base64: Buffer.from("cut-out bytes").toString("base64") }],
+          cells: [{ base64: lookPng(true).toString("base64") }],
           engine: body.engine,
           backgroundRemoverProcessed: body.engine === "auto" ? 1 : 0,
           builtinProcessed: body.engine === "builtin" ? 1 : 0,

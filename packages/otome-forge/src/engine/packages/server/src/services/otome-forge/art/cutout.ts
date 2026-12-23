@@ -17,6 +17,7 @@
 // is pruning it with the expressions kit's stale sets.
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type { Cutout, LiId, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { usableCutout } from "../../../../../client/src/features/otome-forge/shared/cutout.js";
 import { isEngineAvatar } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { playerId, runDocTarget, sideCastId, unitId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -25,6 +26,7 @@ import { readyCutout } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import type { OtomeStore } from "../store.js";
 import { galleryRef, loopbackBaseUrl, withEngineLocalAuth, type PaintedImage } from "./image-client.js";
+import { readRgba } from "./on-matte.js";
 
 /** The Engine's own cleanup settings for a sprite sheet (sprites.routes.ts uses 35 for its cells). */
 export const CUTOUT_STRENGTH = 35;
@@ -45,12 +47,6 @@ type Fetch = typeof fetch;
 const SOURCE_TYPES = new Set(["image/png", "image/jpeg", "image/jpg", "image/webp"]);
 const readRevision = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
-
-/** Width and height from a PNG's IHDR chunk, or nothing for bytes that are not a PNG. */
-function pngSize(bytes: Buffer): { width?: number; height?: number } {
-  const signature = bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
-  return signature && bytes.length >= 24 ? { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) } : {};
-}
 
 /** The loopback client: read, clean up, upload. */
 export function createCutoutClient({
@@ -98,7 +94,8 @@ export function createCutoutClient({
       const source = await fetchImpl(`${baseUrl}${url}`, { signal: timeout() });
       const mime = (source.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
       if (!source.ok || !SOURCE_TYPES.has(mime)) throw new Error(`could not read ${url.slice(0, 80)}`);
-      const base64 = Buffer.from(await source.arrayBuffer()).toString("base64");
+      const original = Buffer.from(await source.arrayBuffer());
+      const base64 = original.toString("base64");
       const cleaned = (await json("/api/sprites/cleanup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -111,17 +108,22 @@ export function createCutoutClient({
       const out = cleaned?.cells?.[0]?.base64;
       if (typeof out !== "string" || !out) throw new Error("the cleanup returned no image");
       const png = Buffer.from(out.replace(/^data:[^,]*,/, ""), "base64");
-      const { width, height } = pngSize(png);
+      const cut = readRgba(png);
+      // Already transparent sprites can come back byte for byte. Let other requests run before decoding a second PNG.
+      let before = null;
+      if (cut && mime === "image/png" && !original.equals(png)) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        before = readRgba(original, true);
+      }
+      if (!cut || !usableCutout(cut, before)) throw new Error("sprite cleanup returned an unusable cut-out");
       // ponytail: repeats image-client's gallery upload (its uploadToGallery is internal); the upgrade path is the
       // image client exposing uploadToGallery.
       const form = new FormData();
       form.append("prompt", "Otome Hearth cut-out");
       form.append("provider", "sprite-cleanup");
       form.append("model", engine);
-      if (width && height) {
-        form.append("width", String(width));
-        form.append("height", String(height));
-      }
+      form.append("width", String(cut.width));
+      form.append("height", String(cut.height));
       form.append("file", new Blob([png], { type: "image/png" }), "cutout.png");
       const saved = (await json("/api/global-gallery/upload", { method: "POST", body: form })) as {
         id?: unknown;
@@ -165,7 +167,9 @@ type CutoutOwner = LiId | "player" | `side:${string}`;
 
 const live = new Set<string>();
 // A transient refresh failure keeps the previous cut-out. Retry after an Engine restart instead of every Home poll.
-const refreshAttempts = new Set<string>();
+// Number completions so a Wardrobe snapshot can tell if its old image changed while the view was loading.
+const refreshAttempts = new Map<string, number>();
+let completed = 0;
 let chain: Promise<void> = Promise.resolve();
 const liveKey = (runId: string, li: LiId, url: string) => `${runId}|${li}|${url}`;
 // A view's cut-outs: `quiet` until Home or the reader asks for one too; `waiting` joins `chain` one at a time, so what
@@ -321,38 +325,44 @@ async function cutOne(deps: CutoutDeps, runId: string, li: CutoutOwner, url: str
 /**
  * Reads the host's cached cleanup revision, then queues missing or obsolete derivatives, one at a time. Returns a
  * view of the unit with queued cut-outs pending so Home and the reader poll until their replacement is saved.
- * `later` (a view's lists) queues them behind everything else and keeps them out of cutoutsPending.
+ * A list view queues them behind everything else and keeps them out of cutoutsPending.
  */
 export async function queueCutouts<T extends Pick<Unit, "id" | "cutouts">>(
   deps: CutoutDeps,
   runId: string,
   unit: T,
   urls: string[],
-  { later = false }: { later?: boolean } = {},
+  view?: { started: number; refreshing: boolean },
 ): Promise<T> {
   if (!urls.some(Boolean)) return unit;
   const revision = await clientOf(deps).cleanupRevision?.();
   const cutouts = { ...unit.cutouts };
   for (const url of new Set(urls)) {
     const key = liveKey(runId, unit.id, url);
-    if (!later) hurry(key);
+    if (!view) hurry(key);
     if (!url || isEngineAvatar(url) || !needsCutout(unit.cutouts[url], revision)) continue;
     const refreshKey = `${key}|${revision}`;
-    if (unit.cutouts[url] && refreshAttempts.has(refreshKey) && !live.has(key)) continue;
+    const finished = refreshAttempts.get(refreshKey);
+    if (unit.cutouts[url] && finished !== undefined && !live.has(key)) {
+      if (view && unit.cutouts[url]?.url && finished > view.started) view.refreshing = true;
+      continue;
+    }
+    // A saved image has no browser preview. Poll while it is being replaced, even on a quiet queue.
+    if (view && unit.cutouts[url]?.url) view.refreshing = true;
     // The response must show pending while an obsolete cached image is replaced, so Home and the reader keep polling.
     cutouts[url] = { ...unit.cutouts[url], state: "pending", at: unit.cutouts[url]?.at ?? "" };
     if (live.has(key)) continue;
-    refreshAttempts.add(refreshKey);
     live.add(key);
     const job = () =>
       cutOne(deps, runId, unit.id, url, revision)
         .catch((error: unknown) => deps.runtime.logger.error(error, "Otome Hearth could not save a cut-out"))
         .finally(() => {
+          refreshAttempts.set(refreshKey, ++completed);
           live.delete(key);
           quiet.delete(key);
           settled.delete(key);
         });
-    if (!later) {
+    if (!view) {
       void enqueue(key, job);
       continue;
     }
@@ -369,14 +379,17 @@ export async function queueCutouts<T extends Pick<Unit, "id" | "cutouts">>(
  * cut out in the background and a later read shows it. The client cleans the rest in the browser meanwhile.
  */
 export function viewCutouts(deps: CutoutDeps, runId: string) {
+  const view = { started: completed, refreshing: false };
   const asked = new Map<Pick<Unit, "id" | "cutouts">, string[]>();
   return {
     ready(owner: Pick<Unit, "id" | "cutouts">, url: string): string | undefined {
       asked.set(owner, [...(asked.get(owner) ?? []), url]);
       return readyCutout(owner, url);
     },
-    queue: () =>
-      Promise.all([...asked].map(([owner, urls]) => queueCutouts(deps, runId, owner, urls, { later: true }))),
+    async queue() {
+      await Promise.all([...asked].map(([owner, urls]) => queueCutouts(deps, runId, owner, urls, view)));
+      return view.refreshing;
+    },
   };
 }
 
