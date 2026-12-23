@@ -427,8 +427,8 @@ own Import (or Retry) button and More actions menu. From `48rem` (Sources measur
 do) the card splits in two: the filters and the list on the left (the shell's `minmax(17rem, clamp(20rem, 23%, 28rem))` column), and the
 chosen source's preview on the right. Choosing a row there marks it (`aria-current`, a tint and an accent bar) and fills
 the right pane without expanding the row; with nothing chosen the pane says "Choose a source to preview it", centred in the pane. The row
-then trades its Import and More buttons for icon buttons stacked on its right, as a Vault row's are: Import (or Retry, or
-Re-extract once imported) above Hide from list (Show in list on a hidden row). The pane holds the same preview region an
+then trades its Import and More buttons for icon buttons side by side on its right: Import (or Retry, or
+Re-extract once imported), then Hide from list (Show in list on a hidden row). The pane holds the same preview region an
 open row shows inline. With a mouse the icons show only while the row is pointed at, holds focus or is chosen
 (`ltmRowRevealCss` in `LtmWorkspace.tsx`, the Vault's rule); on touch they always show. The chosen row also holds a "Go to preview" button, visible only while focused, that moves focus to the pane's title
 so the keyboard need not pass the later rows. Ticking stays separate from choosing, and the
@@ -447,20 +447,22 @@ rests on the screen's bottom edge and pins there while the page scrolls. It sits
 "Import all new". The bar reads "Saving source to: This chat ·
 Standard detail" on its left, where the destination ("This chat") and the detail ("Standard detail") are underlined buttons with a chevron. Its right end holds the buttons for the ticks: with nothing ticked it shows "Tick the sources you want to import" there instead. With n ticked it shows a primary "Import n selected" (at most 100 parts per import;
 the hint "You can choose up to 100 parts per import." shows only when the ticks reach 100), plus Clear, Refresh selected and
-Hide / Show selected. The destination button opens the destination picker ("Available in: This chat" and a Close button) and the detail button opens the
+Hide / Show selected. The destination button opens the destination picker (one heading line with "Make memories available in", its info button and Close; then the chat types on one line; then the chosen places as removable chips, shown once; then the place list) and the detail button opens the
 Import detail choice (Standard or Detailed, with a one-line hint for Detailed), each as a pop-up anchored to its button, not inside the bar. The pop-up
 is drawn on the page body so the card cannot clip it, opens upward from the button (below only when it does not fit above and there is more room below),
 lines up with the button's left edge, stays inside the window with a small margin, and scrolls inside itself when it is taller than the room. The destination pop-up is at most 32rem wide and the detail pop-up is as wide as its content; below 48rem both take the window's width, the destination still no wider than 32rem. Both start closed, only one is open at a time, focus moves into the pop-up, Esc or a press outside closes it (Esc returns focus to its button), Tab past its last control closes it and carries on from the button, and the bar neither grows nor moves while a pop-up is open. At every width the bar sits flush on the bottom of the screen, also when the page is scrolled to the end. A lorebook card's bar never shows that idle line: it keeps the same summary, and its own import buttons sit with the entries. With a chat open the destination starts as that chat.
 With no chat open it starts as the source being browsed (character or persona), and when none can be derived (a source scope
 of All) the bar reads "Saving source to: Choose". Import then stays focusable (`aria-disabled`) and its reason is
 a screen-reader-only status in the bar that `aria-describedby` reads, with no warning sentence
-and no second link. The picker also shows the default agent connection (the modes the memories
-are available in) as its first line. Changing the destination never clears the entries you
+and no second link. Changing the destination never clears the entries you
 ticked: the selection key is the source, its target and the mode filter, not the destination.
 The Last import panel, a Manage operation
 and a finished import's result take over the card until they are closed.
-A ready source row always shows its checkbox. The Ready group has a "Select all" (it reads "Clear" once every loaded ready
-row is ticked) that ticks only the rows loaded so far, and at most the first 100 of them (so it reads "Clear" after a capped Select all). The row also shows an avatar (initials of the chat's first
+A ready source row always shows its checkbox. Each group heading starts with a chevron that turns when the group is open. The Ready group opens with a "Select all" checkbox in line with the row ticks. It
+ticks only the rows loaded so far, and at most the first 100 of them (it shows ticked after a capped Select all), shows a dash
+when only some are ticked, and unticks them all when pressed again. With a mouse and no touch screen, the controls in the list
+column are 2.25rem high and a row's icons 2rem; with a touch screen they keep 2.75rem. On a wide panel a row's icons sit side by side, so
+a row is as tall as its text. The row also shows an avatar (initials of the chat's first
 character, else of the chat or source title: the first letter or digit of each of the first two words that have one) and one meta line, "{who} · {n} messages". Each part comes from what the
 preview and scope targets already carry, so a part the client does not have is left out: who needs exactly one chat with
 that name, and the count (the span of message numbers) needs a message range. A row with no part keeps its summary.
@@ -501,7 +503,8 @@ returns them to the list as ordinary message rows (a message with an empty body 
 Sources skips empty messages, so it does not come back). While the viewed chat has messages you hid by hand, a Hidden messages (n) button
 sits next to the Hidden group. It opens a dialog with one row for each whole run ("Messages 18–28", "Message 73"), each showing its first message
 on one line, with a tick, an eye button that unhides it from the AI and an arrow that opens all its lines, plus a
-Select all and an Unhide selected (n). The lines come from the package's read-only
+Select all and an Unhide selected (n). With a mouse and no touch screen, a row's eye and arrow show only while the row is
+pointed at, holds focus or is open, as the Sources and Vault row icons do. The lines come from the package's read-only
 `GET /hand-hidden-messages/:chatId`; the unhide is the Engine's own `PATCH /api/chats/:id/messages/bulk-hidden`, sent
 from the client with `hidden: false`, so the messages stay the choice you made. The dialog reports how many the Engine
 changed (messages already shown or gone are not counted), keeps its list current, and refreshes the Sources rows and

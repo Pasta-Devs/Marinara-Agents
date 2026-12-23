@@ -112,7 +112,9 @@ assert.match(workspaceScreen, /createPortal\([\s\S]*document\.body/u);
 assert.match(workspaceScreen, /data-ltm-destination-toggle/u);
 assert.match(workspaceScreen, /data-ltm-import-detail-toggle/u);
 assert.doesNotMatch(workspaceScreen, /data-ltm-import-options|importOptions/u);
-assert.match(workspaceScreen, /data-ltm-destination-scope-summary/u);
+// #3076: the pop-up shows the chosen places once, as chips, and says nothing about connections.
+assert.match(workspaceScreen, /data-ltm-destination-chips/u);
+assert.doesNotMatch(workspaceScreen, /data-ltm-destination-scope-summary|data-ltm-import-mode-summary/u);
 assert.doesNotMatch(
   workspace,
   /<StatusSurface busy>\s*<Loader2 aria-hidden="true" size="0\.875rem" className="animate-spin" \/>/u,
@@ -1542,8 +1544,8 @@ assert.match(availabilityTabRail, /aria-disabled=\{disabled \|\| undefined\}/u);
 assert.match(sourceScopeCombobox, /aria-disabled=\{disabled \|\| undefined\}/u);
 assert.match(sourceScopeCombobox, /const choose = \(id: string\) => \{\s+if \(disabled\) return;/u);
 // The destination panel's chat-mode group is the shared ModeCheckboxes (#soup shared picker).
-assert.match(sharedControls, /disabled=\{isLast\}/u);
-assert.match(sharedControls, /aria-disabled=\{disabled \|\| undefined\}/u);
+// #3076: the last box is aria-disabled, never `disabled`, so trying to clear it can say why.
+assert.match(sharedControls, /aria-disabled=\{disabled \|\| isLast \|\| undefined\}/u);
 assert.match(sharedControls, /onChange=\{\(\) => \{\s+if \(disabled\) return;/u);
 assert.match(workspaceScreen, /<ModeCheckboxes[\s\S]*disabled=\{availabilityDisabled \|\| disabled\}/u);
 assert.match(workspaceScreen, /describedBy=\{disabled \? `\$\{labelId\}-lock` : undefined\}/u);

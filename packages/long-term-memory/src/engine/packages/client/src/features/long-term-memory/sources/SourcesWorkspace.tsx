@@ -72,7 +72,7 @@ import {
 } from "../shared-controls";
 import { humanizeLabel, labelKeys, localizedLabel } from "../display-labels";
 import { kindIcons } from "../picker";
-import { ltmBoundedListCss, ltmListColumn, ltmRowRevealCss } from "../LtmWorkspace";
+import { ltmBoundedListCss, ltmListColumn, ltmMouseOnlyQuery, ltmRowRevealCss } from "../LtmWorkspace";
 import type { LongTermMemoryDestinationProps } from "../types";
 import { selectLtmPluralForm, useLtmTranslation, type LtmTranslationFunction } from "../localization";
 import {
@@ -1831,7 +1831,10 @@ export default function SourcesWorkspace({
     <span
       aria-hidden="true"
       data-ltm-source-avatar
-      className={`flex shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] font-semibold text-[var(--muted-foreground)] ${className}`}
+      // It overlaps the checkbox's touch target, so presses pass through it to the target or the row.
+      className={`pointer-events-none flex shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] font-semibold text-[var(--muted-foreground)] ${className}`}
+      // The fill alone is nearly the card's own colour in a dark theme.
+      style={{ border: "1px solid color-mix(in srgb, var(--muted-foreground) 50%, transparent)" }}
     >
       {initials}
     </span>
@@ -1855,10 +1858,10 @@ export default function SourcesWorkspace({
     </Button>
   );
 
-  // Beside the preview pane a row carries its actions as icons, stacked as a Vault row's are: Import (or Retry) or
-  // Re-extract, then Hide or Show.
+  // Beside the preview pane a row carries its actions as icons side by side, so they never make it taller than its text:
+  // Import (or Retry) or Re-extract, then Hide or Show.
   const renderRowIcons = (row: PreviewRow, { ready, hiddenRow, retry }: SourceRowFacts) => (
-    <div className="flex shrink-0 flex-col gap-1" data-ltm-source-row-icons={row.sourceId} data-ltm-row-hover-actions>
+    <div className="flex shrink-0" data-ltm-source-row-icons={row.sourceId} data-ltm-row-hover-actions>
       {ready || (hiddenRow && row.status === "pending") ? (
         <IconButton
           icon={retry ? RotateCcw : FileInput}
@@ -2176,13 +2179,19 @@ export default function SourcesWorkspace({
           data-ltm-source-focused={open || undefined}
           data-ltm-row-reveal
           data-ltm-row-selected={open || undefined}
-          className={`group flex items-start gap-2 p-3 ${open ? "bg-[var(--primary)]/10" : ""}`}
+          className={`group flex items-center gap-2 p-2 ${open ? "bg-[var(--primary)]/10" : ""}`}
           // The chosen row of the two-pane layout also carries a bar, so it reads without the tint.
           style={splitPane && open ? { boxShadow: "inset 3px 0 0 var(--primary)" } : undefined}
           onClick={() => setFocusedFlatSourceId(splitPane ? row.sourceId : open ? null : row.sourceId)}
         >
           {ready || hiddenRow || row.status !== "covered" ? (
-            <label className={sourceCheckboxHitClass} onClick={(event) => event.stopPropagation()}>
+            // The 2.75rem target reaches into the row's padding and under the avatar, so it adds no height and the avatar
+            // sits as far from the box as from the text.
+            <label
+              className={sourceCheckboxHitClass}
+              style={{ margin: "-0.25rem -0.875rem -0.25rem -0.5rem" }}
+              onClick={(event) => event.stopPropagation()}
+            >
               <input
                 type="checkbox"
                 className={sourceCheckboxClass}
@@ -2194,7 +2203,7 @@ export default function SourcesWorkspace({
               />
             </label>
           ) : null}
-          {renderRowAvatar(initials, "mt-1 h-8 w-8 text-xs")}
+          {renderRowAvatar(initials, "h-8 w-8 text-xs")}
           {/* The row's onClick opens and closes the preview, so Enter and Space on this button do too. */}
           <button
             type="button"
@@ -2592,8 +2601,6 @@ export default function SourcesWorkspace({
       targets={destinationTargets}
       selectedIds={selectedDestinationTargetIds}
       onChange={changeDestinationIds}
-      mode={modeFilter}
-      source={source}
       availabilityModes={effectiveAvailabilityModes}
       onAvailabilityModesChange={(modes) => void changeAvailabilityModes(modes)}
       modesError={modesError}
@@ -2947,7 +2954,10 @@ export default function SourcesWorkspace({
     </div>
   );
   const sourceGroupSummaryClass =
-    "min-h-11 cursor-pointer list-none border-b border-[var(--border)] bg-[var(--secondary)]/25 px-3 py-3 text-xs font-semibold";
+    "flex min-h-11 cursor-pointer list-none items-center gap-2 border-b border-[var(--border)] bg-[var(--secondary)]/25 px-3 py-3 text-xs font-semibold";
+  const sourceGroupChevron = (
+    <ChevronRight aria-hidden="true" size="0.875rem" className="shrink-0" data-ltm-source-group-chevron />
+  );
   const updatedImportedCount = importedRows.filter((row) => row.freshness === "source_updated").length;
   const tickedCount = selectedIds.size;
   // One bar for every selection: nothing ticked, it only says what to do; ticked, it holds the buttons for them.
@@ -3083,6 +3093,35 @@ export default function SourcesWorkspace({
         /* The list keeps the Vault's height from 48rem, so a long list scrolls inside its pane. */
         ${ltmBoundedListCss("ltm-sources", '[data-ltm-surface="sources"] [data-ltm-source-results]')}
         ${ltmRowRevealCss}
+        [data-ltm-source-group][open] > summary > [data-ltm-source-group-chevron] {
+          transform: rotate(90deg);
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          [data-ltm-source-group-chevron] {
+            transition: transform 0.15s;
+          }
+        }
+        /* With a mouse the narrow list column takes smaller controls; !important beats Button's inline height. */
+        @media ${ltmMouseOnlyQuery} {
+          [data-ltm-source-list-pane] :is([data-ltm-control], .mari-editor-field, label, [data-ltm-source-scope-row]) {
+            min-height: 2.25rem !important;
+          }
+          [data-ltm-source-list-pane] [data-ltm-control="icon-button"] {
+            width: 2.25rem;
+            min-width: 2.25rem;
+            height: 2.25rem;
+          }
+          [data-ltm-source-row-icons] [data-ltm-control="icon-button"] {
+            width: 2rem;
+            min-width: 2rem;
+            height: 2rem;
+            min-height: 2rem !important;
+          }
+          [data-ltm-source-group] > summary {
+            min-height: 2.25rem;
+            padding-block: 0.625rem;
+          }
+        }
         /* The import bar closes the page: without the scroller's bottom padding, or the space-y margin the card takes
            from the screen-reader status after it, its sticky bottom: 0 is the screen edge. */
         .mari-editor-content:has([data-ltm-surface="sources"]) {
@@ -3467,20 +3506,31 @@ export default function SourcesWorkspace({
                     }}
                   >
                     <summary className={sourceGroupSummaryClass}>
+                      {sourceGroupChevron}
                       {localizeUi("ui.longTermMemory.sourcesworkspace.readyToImportCount", {
                         count: previewData?.totals.ready ?? selectableRows.length,
                       })}
                     </summary>
                     {selectableRows.length ? (
-                      <div className="flex items-center justify-end border-b border-[var(--border)] px-3 py-1">
-                        <Button onClick={() => void toggleAllReady()} data-ltm-source-select-all>
-                          {localizeUi(
-                            allReadySelected
-                              ? "ui.longTermMemory.sourcesworkspace.clearTicks"
-                              : "ui.longTermMemory.sourcesworkspace.selectAll",
-                          )}
-                        </Button>
-                      </div>
+                      <label
+                        className="flex min-h-11 cursor-pointer items-center gap-2 border-b border-[var(--border)] text-xs font-medium"
+                        // In line with the rows' own ticks.
+                        style={{ paddingInline: "0.875rem" }}
+                        data-ltm-source-select-all-row
+                      >
+                        <input
+                          type="checkbox"
+                          ref={(box) => {
+                            if (box)
+                              box.indeterminate = !allReadySelected && readyIds.some((id) => selectedIds.has(id));
+                          }}
+                          className={sourceCheckboxClass}
+                          checked={allReadySelected}
+                          onChange={() => void toggleAllReady()}
+                          data-ltm-source-select-all
+                        />
+                        {localizeUi("ui.longTermMemory.sourcesworkspace.selectAll")}
+                      </label>
                     ) : null}
                     <div className="divide-y divide-[var(--border)]">
                       {selectableRows.map((row) => renderFlatSourceRow(row, "ready"))}
@@ -3498,11 +3548,12 @@ export default function SourcesWorkspace({
                     }}
                   >
                     <summary className={sourceGroupSummaryClass}>
+                      {sourceGroupChevron}
                       {localizeUi("ui.longTermMemory.sourcesworkspace.alreadyImportedCount", {
                         count: previewData?.totals.imported ?? importedRows.length,
                       })}
                       {updatedImportedCount ? (
-                        <Chip tone="warning" data-ltm-source-update-chip className="ml-2">
+                        <Chip tone="warning" data-ltm-source-update-chip>
                           {localizeUi(
                             selectLtmPluralForm(locale, updatedImportedCount) === "one"
                               ? "ui.longTermMemory.sourcesworkspace.groupUpdateOne"
@@ -3543,6 +3594,7 @@ export default function SourcesWorkspace({
                       }}
                     >
                       <summary className={sourceGroupSummaryClass}>
+                        {sourceGroupChevron}
                         {localizeUi("ui.longTermMemory.sourcesworkspace.hiddenGroupCount", {
                           count: hiddenSourceCount,
                         })}

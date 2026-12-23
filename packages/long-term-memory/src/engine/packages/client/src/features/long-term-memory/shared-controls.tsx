@@ -875,9 +875,11 @@ export function ModalDialog({
   );
 }
 
+const LAST_MODE_NOTE_MS = 6000;
+
 /**
  * The one chat-type group: a checkbox per mode. At `minSelected` (default 1) the last checked box cannot be
- * cleared, and a one-line note at the group says so. `dataPrefix` keeps a surface's own data attributes
+ * cleared; trying to shows a one-line note at the group for a few seconds, or until the choice changes. `dataPrefix` keeps a surface's own data attributes
  * (`data-<prefix>-modes-fieldset`, `-modes`, `-mode-label`, `-mode-checkbox`).
  */
 export function ModeCheckboxes<Mode extends string>({
@@ -914,8 +916,15 @@ export function ModeCheckboxes<Mode extends string>({
   fieldsetProps?: Record<string, string | boolean | undefined>;
 }) {
   const { t: localizeUi } = useLtmTranslation();
-  const noteId = useId();
+  // A new object per refused try, so another try starts the time again.
+  const [refused, setRefused] = useState<object | null>(null);
+  useEffect(() => {
+    if (!refused) return;
+    const timer = window.setTimeout(() => setRefused(null), LAST_MODE_NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [refused]);
   const atMinimum = minSelected > 0 && selected.length <= minSelected;
+  const showNote = refused !== null && atMinimum;
   const prefixed = (name: string, value: string | true = true) =>
     dataPrefix ? { [`data-${dataPrefix}-${name}`]: value } : {};
   return (
@@ -936,15 +945,16 @@ export function ModeCheckboxes<Mode extends string>({
                 type="checkbox"
                 className={`${sourceCheckboxClass}${disabled ? " opacity-50" : ""}`}
                 checked={checked}
-                disabled={isLast}
-                aria-disabled={disabled || undefined}
-                aria-describedby={
-                  [disabled ? describedBy : undefined, isLast ? noteId : undefined].filter(Boolean).join(" ") ||
-                  undefined
-                }
+                aria-disabled={disabled || isLast || undefined}
+                aria-describedby={disabled ? describedBy : undefined}
                 {...prefixed("mode-checkbox", mode)}
                 onChange={() => {
                   if (disabled) return;
+                  if (isLast) {
+                    setRefused({});
+                    return;
+                  }
+                  setRefused(null);
                   onChange(checked ? selected.filter((value) => value !== mode) : [...selected, mode]);
                 }}
               />
@@ -953,11 +963,12 @@ export function ModeCheckboxes<Mode extends string>({
           );
         })}
       </div>
-      {atMinimum ? (
-        <p id={noteId} className="text-xs text-[var(--muted-foreground)]" data-ltm-last-mode-note>
-          {localizeUi("ui.longTermMemory.memoryvault.lastModeRequired")}
-        </p>
-      ) : null}
+      {/* Always mounted, so the note is announced when it appears. */}
+      <p role="status" className={showNote ? "text-xs text-[var(--muted-foreground)]" : "sr-only"}>
+        {showNote ? (
+          <span data-ltm-last-mode-note>{localizeUi("ui.longTermMemory.memoryvault.lastModeRequired")}</span>
+        ) : null}
+      </p>
       {error ? (
         <p role="alert" className="text-xs text-[var(--destructive)]">
           {error}

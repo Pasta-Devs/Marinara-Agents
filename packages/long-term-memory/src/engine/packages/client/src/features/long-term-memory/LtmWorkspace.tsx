@@ -23,16 +23,19 @@ export const ltmBoundedListCss = (container: string, selector: string) => `
           }
         }`;
 
+/** A mouse and no touch screen, a laptop's included: the one case where a control may go under the 2.75rem touch target. */
+export const ltmMouseOnlyQuery = "(hover: hover) and (pointer: fine) and (not (any-pointer: coarse))";
+
 // With a mouse, a row's action icons wait until the row is pointed at, focused or chosen, so a long list reads as
 // titles. They only fade, so they keep their place, their tab stop and their click. Touch has no hover, so they stay
 // wherever there is a touch screen, a laptop's included: a tap must never land on a button nobody can see.
 export const ltmRowRevealCss = `
-        @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+        @media ${ltmMouseOnlyQuery} {
           [data-ltm-row-reveal]:not(:hover):not(:focus-within):not([data-ltm-row-selected]) [data-ltm-row-hover-actions] {
             opacity: 0;
           }
         }
-        @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) and (prefers-reduced-motion: no-preference) {
+        @media ${ltmMouseOnlyQuery} and (prefers-reduced-motion: no-preference) {
           [data-ltm-row-hover-actions] {
             transition: opacity 120ms ease-out;
           }

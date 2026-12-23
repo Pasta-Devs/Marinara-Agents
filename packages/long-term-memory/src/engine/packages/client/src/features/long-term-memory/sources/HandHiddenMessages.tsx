@@ -323,7 +323,13 @@ function HandHiddenDialog({
               // What the run is, without opening it: its first message that has text.
               const sample = run.messages.find((line) => line.text);
               return (
-                <li key={runKey(run)} data-ltm-hand-hidden-run>
+                // Sources' own stylesheet (ltmRowRevealCss) fades the buttons until the row is pointed at, focused or open.
+                <li
+                  key={runKey(run)}
+                  data-ltm-hand-hidden-run
+                  data-ltm-row-reveal
+                  data-ltm-row-selected={open || undefined}
+                >
                   <div className="flex min-h-11 items-center gap-1 py-1">
                     <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-1 text-sm">
                       <input
@@ -354,32 +360,34 @@ function HandHiddenDialog({
                         )}
                       </span>
                     </label>
-                    <IconButton
-                      icon={Eye}
-                      {...locked}
-                      label={`${localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenUnhide")}: ${runLabel(run)}`}
-                      onClick={() => void unhide([run])}
-                      data-ltm-hand-hidden-unhide
-                    />
-                    {/* Changes nothing, so it stays usable while an unhide is busy. */}
-                    <IconButton
-                      icon={open ? ChevronDown : ChevronRight}
-                      label={`${localizeUi(
-                        open
-                          ? "ui.longTermMemory.sourcesworkspace.handHiddenHideMessages"
-                          : "ui.longTermMemory.sourcesworkspace.handHiddenShowMessages",
-                      )}: ${runLabel(run)}`}
-                      aria-expanded={open}
-                      aria-controls={open ? `${id}-preview-${runKey(run)}` : undefined}
-                      onClick={() =>
-                        setOpenRuns((current) => {
-                          const next = new Set(current);
-                          if (!next.delete(runKey(run))) next.add(runKey(run));
-                          return next;
-                        })
-                      }
-                      data-ltm-hand-hidden-toggle
-                    />
+                    <span className="flex shrink-0 gap-1" data-ltm-row-hover-actions>
+                      <IconButton
+                        icon={Eye}
+                        {...locked}
+                        label={`${localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenUnhide")}: ${runLabel(run)}`}
+                        onClick={() => void unhide([run])}
+                        data-ltm-hand-hidden-unhide
+                      />
+                      {/* Changes nothing, so it stays usable while an unhide is busy. */}
+                      <IconButton
+                        icon={open ? ChevronDown : ChevronRight}
+                        label={`${localizeUi(
+                          open
+                            ? "ui.longTermMemory.sourcesworkspace.handHiddenHideMessages"
+                            : "ui.longTermMemory.sourcesworkspace.handHiddenShowMessages",
+                        )}: ${runLabel(run)}`}
+                        aria-expanded={open}
+                        aria-controls={open ? `${id}-preview-${runKey(run)}` : undefined}
+                        onClick={() =>
+                          setOpenRuns((current) => {
+                            const next = new Set(current);
+                            if (!next.delete(runKey(run))) next.add(runKey(run));
+                            return next;
+                          })
+                        }
+                        data-ltm-hand-hidden-toggle
+                      />
+                    </span>
                   </div>
                   {open ? (
                     <HandHiddenPreview

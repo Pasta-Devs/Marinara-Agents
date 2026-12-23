@@ -2448,8 +2448,12 @@ async function main() {
       const modeBoxes = page.locator("[data-ltm-mode-filter] input[type=checkbox]");
       const modeBoxCount = await modeBoxes.count();
       for (let index = 1; index < modeBoxCount; index += 1) await modeBoxes.nth(index).uncheck();
-      await page.locator("[data-ltm-mode-filter] [data-ltm-last-mode-note]").waitFor();
-      assert.equal(await modeBoxes.first().isDisabled(), true, "the last checked chat type is disabled");
+      const lastModeNote = page.locator("[data-ltm-mode-filter] [data-ltm-last-mode-note]");
+      assert.equal(await lastModeNote.count(), 0, "#3076: no note until someone tries to clear the last chat type");
+      assert.equal(await modeBoxes.first().getAttribute("aria-disabled"), "true");
+      await modeBoxes.first().click({ force: true });
+      await lastModeNote.waitFor();
+      assert.equal(await modeBoxes.first().isChecked(), true, "the last checked chat type stays checked");
       for (let index = 1; index < modeBoxCount; index += 1) await modeBoxes.nth(index).check();
       await page.locator("[data-ltm-mode-filter] [data-ltm-last-mode-note]").waitFor({ state: "detached" });
       await openWorldGroup();
@@ -6072,6 +6076,117 @@ async function main() {
             const icons = document.querySelector("[data-ltm-source-row-icons]");
             return Boolean(icons) && getComputedStyle(icons!).opacity === "0";
           });
+          // #3076: a row's height comes from its text, and the avatar sits evenly between the checkbox and the text.
+          const sourceRow = mousePage
+            .locator("[data-ltm-source-row-status]")
+            .filter({ has: mousePage.locator("[data-ltm-source-row-icons]") })
+            .first();
+          const [rowBox, tickBox, avatarBox, textBox, selectAllBox, searchBox] = await Promise.all(
+            [
+              sourceRow,
+              sourceRow.locator("[data-ltm-source-select]"),
+              sourceRow.locator("[data-ltm-source-avatar]"),
+              sourceRow.locator("[data-ltm-source-open]"),
+              mousePage.locator("[data-ltm-source-select-all]"),
+              mousePage.locator("[data-ltm-source-search]"),
+            ].map(async (target) => (await target.boundingBox())!),
+          );
+          const avatarMiddle = avatarBox!.y + avatarBox!.height / 2;
+          const rowLayout = {
+            extraHeight: rowBox!.height - textBox!.height,
+            gapDifference: avatarBox!.x - tickBox!.x - tickBox!.width - (textBox!.x - avatarBox!.x - avatarBox!.width),
+            middleDifference: Math.max(
+              Math.abs(avatarMiddle - tickBox!.y - tickBox!.height / 2),
+              Math.abs(avatarMiddle - textBox!.y - textBox!.height / 2),
+            ),
+            selectAllOffset: selectAllBox!.x - tickBox!.x,
+            search: searchBox!.height,
+          };
+          const layoutNote = JSON.stringify(rowLayout);
+          assert.ok(rowLayout.extraHeight <= 17, `a row adds only its padding to its text (${layoutNote})`);
+          assert.ok(Math.abs(rowLayout.gapDifference) <= 1, `the avatar has even gaps (${layoutNote})`);
+          assert.ok(rowLayout.middleDifference <= 1, `checkbox, avatar and text share a middle (${layoutNote})`);
+          assert.ok(Math.abs(rowLayout.selectAllOffset) <= 1, `Select all lines up with the ticks (${layoutNote})`);
+          assert.ok(rowLayout.search <= 38, `the search box is compact with a mouse (${layoutNote})`);
+          if (visualOutputDir)
+            await mousePage.screenshot({ path: join(visualOutputDir, "sources-row-layout-mouse.png") });
+          assert.equal(
+            await sourceRow
+              .locator("[data-ltm-source-avatar]")
+              .evaluate((avatar) => getComputedStyle(avatar).borderTopWidth),
+            "1px",
+            "the avatar has a border",
+          );
+          // Every group heading shows that it collapses: a chevron that turns with the group.
+          const groupHeading = mousePage.locator('[data-ltm-source-group="ready"] > summary');
+          const chevronTurns = (want: string) =>
+            mousePage.waitForFunction((expected) => {
+              const chevrons = [...document.querySelectorAll("[data-ltm-source-group] > summary > svg")];
+              const turned = getComputedStyle(chevrons[0]!).transform !== "none";
+              return (
+                chevrons.length === document.querySelectorAll("[data-ltm-source-group]").length &&
+                (turned ? "open" : "closed") === expected
+              );
+            }, want);
+          await chevronTurns("open");
+          await groupHeading.click();
+          await chevronTurns("closed");
+          await groupHeading.click();
+          await chevronTurns("open");
+          // The Hidden messages rows follow the same rule: quiet until pointed at, and an open row keeps its buttons.
+          const mouseHidden = await mouseContext.newPage();
+          await mouseHidden.setViewportSize({ width: 1440, height: 900 });
+          await mouseHidden.route("**/api/long-term-memory/hand-hidden-messages/**", (route) =>
+            route.fulfill({
+              json: {
+                runs: [3, 8].map((number) => ({
+                  first: number,
+                  last: number,
+                  messageIds: [`mouse-hm${number}`],
+                  messages: [{ number, name: "Aster", text: `Line ${number}.`, cut: false }],
+                })),
+              },
+            }),
+          );
+          await mouseHidden.goto(`http://127.0.0.1:${address.port}/`);
+          await mouseHidden.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await mouseHidden.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = {
+            agent: { name: "Long-Term Memory" },
+            chatId: "desktop-chat",
+            chatName: "desktop chat",
+            chatMode: "conversation",
+            enabledForChat: true,
+            confirmAction: () => true,
+          };
+          document.body.append(element);
+        })()`);
+          await mouseHidden.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
+          await mouseHidden.locator("[data-ltm-hand-hidden-open]").click();
+          const hiddenRows = mouseHidden.locator("[data-ltm-hand-hidden-run]");
+          await hiddenRows.first().waitFor();
+          const hiddenActionsBecome = (want: string[]) =>
+            mouseHidden.waitForFunction(
+              (expected) =>
+                [...document.querySelectorAll("[data-ltm-hand-hidden-run] [data-ltm-row-hover-actions]")]
+                  .map((actions) => getComputedStyle(actions).opacity)
+                  .join() === expected,
+              want.join(),
+            );
+          await mouseHidden.mouse.move(0, 0);
+          await hiddenActionsBecome(["0", "0"]);
+          await hiddenRows.first().hover();
+          await hiddenActionsBecome(["1", "0"]);
+          if (visualOutputDir)
+            await mouseHidden.screenshot({ path: join(visualOutputDir, "hidden-messages-mouse.png") });
+          await hiddenRows.first().locator("[data-ltm-hand-hidden-toggle]").click();
+          await mouseHidden.locator("[data-ltm-hand-hidden-close]").focus();
+          await mouseHidden.mouse.move(0, 0);
+          await hiddenActionsBecome(["1", "0"]);
+          await hiddenRows.nth(1).locator("[data-ltm-hand-hidden-unhide]").focus();
+          await hiddenActionsBecome(["1", "1"]);
           await mouseContext.close();
         }
       }
@@ -11273,12 +11388,16 @@ async function main() {
         const noteRead = recalledPage.waitForRequest((request) =>
           /\/notes\/world_legacy_global$/u.test(new URL(request.url()).pathname),
         );
+        const noteList = recalledPage.waitForResponse((response) => {
+          const url = new URL(response.url());
+          return /\/notes$/u.test(url.pathname) && url.searchParams.get("limit") === "500";
+        });
         await recalledSummary.locator('[data-ltm-recalled-open-vault="world_legacy_global"]').click();
         await recalledPage.locator('[data-ltm-surface="vault"]').first().waitFor({ timeout: 5_000 });
         await noteRead;
-        // The opened Vault lists notes with no place on this page, not the main page: let it finish, then drop its
+        // The opened Vault lists notes with no place on this page, not the main page: wait for that list, then drop its
         // queries so the later "last notes query" assertion keeps reading the main page's own list.
-        await recalledPage.waitForLoadState("networkidle");
+        await noteList;
         noteQueries.length = noteQueriesBeforeRecalled;
         await recalledPage.close();
       }
@@ -14204,6 +14323,47 @@ async function main() {
       };
       const destinationPopup = await expectPopup(destinationScope, destinationToggle, "destination");
       assert.ok(destinationPopup.rect.width <= 512 + 1, "the destination pop-up is at most 32rem wide");
+      // #3076: one heading line (title, info, Close), the chat types on one line, and each chosen place once.
+      {
+        const layout = await destinationScope.evaluate((panel) => {
+          const [head, title, info, close, legend, mode, chips] = [
+            "[data-ltm-destination-head]",
+            "[data-ltm-destination-head] h3",
+            "[data-ltm-destination-head] [data-ltm-info]",
+            "[data-ltm-destination-close]",
+            "legend",
+            "[data-ltm-availability-mode-label]",
+            "[data-ltm-destination-chips]",
+          ].map((selector) => panel.querySelector(selector)!.getBoundingClientRect());
+          return {
+            headFromTop: head!.top - panel.getBoundingClientRect().top,
+            centres: [title, info, close].map((box) => box!.top + box!.height / 2 - head!.top - head!.height / 2),
+            infoAfterTitle: info!.left - title!.right,
+            legendBesideModes: mode!.left >= legend!.right && Math.abs(mode!.top - legend!.top) < 12,
+            aboveChips: chips!.top - panel.getBoundingClientRect().top,
+            text: (panel as HTMLElement).innerText,
+          };
+        });
+        assert.ok(layout.headFromTop <= 14, `the heading is at the top ${JSON.stringify(layout)}`);
+        for (const centre of layout.centres) assert.ok(Math.abs(centre) <= 2, `one line ${JSON.stringify(layout)}`);
+        assert.ok(layout.infoAfterTitle >= 0 && layout.infoAfterTitle <= 12, "the info button follows the title");
+        assert.equal(layout.legendBesideModes, true, `chat types stand on one line ${JSON.stringify(layout)}`);
+        assert.ok(layout.aboveChips <= 130, `no dead space at the top (${layout.aboveChips}px)`);
+        assert.doesNotMatch(layout.text, /Default agent connection|Available in:|Selected locations|Enable another/u);
+        assert.equal(await destinationScope.locator("[data-ltm-destination-chips] > *").count(), 1);
+        if (visualOutputDir) await page.screenshot({ path: join(visualOutputDir, "sources-destination-popup.png") });
+        // The last chat type stays on; the reason shows only after the try, then goes away by itself.
+        const note = destinationScope.locator("[data-ltm-last-mode-note]");
+        const lastMode = destinationScope.locator("[data-ltm-availability-mode-checkbox]:checked");
+        assert.equal(await lastMode.count(), 1);
+        await lastMode.click({ force: true });
+        await note.waitFor();
+        assert.equal(await lastMode.count(), 1, "the last chat type stays checked");
+        assert.equal(await note.evaluate((line) => line.parentElement!.getAttribute("role")), "status");
+        if (visualOutputDir)
+          await page.screenshot({ path: join(visualOutputDir, "sources-destination-popup-last-type.png") });
+        await note.waitFor({ state: "detached", timeout: 10_000 });
+      }
       await destinationScope.locator("[data-ltm-destination-close]").focus();
       await page.keyboard.press("Escape");
       await expectClosedWithFocus(destinationScope, destinationToggle, "Escape on the destination");
@@ -14452,6 +14612,8 @@ async function main() {
           true,
           `${width}px: the keyboard moves into the destination pop-up`,
         );
+        if (visualOutputDir && width === 390)
+          await page.screenshot({ path: join(visualOutputDir, "sources-destination-popup-390.png") });
         // #1659: with selection mode on and the destination open, the pane tabs (narrow), status filters, Done and
         // the destination rows all keep 2.75rem.
         assert.deepEqual(
@@ -14873,7 +15035,7 @@ async function main() {
           0,
           "the preview is not inline under the row",
         );
-        // The row carries Import and Hide as icons stacked one above the other, as a Vault row's are; the pane only reads.
+        // The row carries Import and Hide as icons side by side; the pane only reads.
         const firstIcons = page.locator(`[data-ltm-source-row-icons="${firstId}"]`);
         const iconBoxes = await Promise.all(
           ['[data-ltm-source-action="import"]', '[data-ltm-source-action="hide-from-list"]'].map((action) =>
@@ -14881,8 +15043,8 @@ async function main() {
           ),
         );
         assert.ok(
-          iconBoxes[0] && iconBoxes[1] && iconBoxes[0].x === iconBoxes[1].x && iconBoxes[1].y > iconBoxes[0].y,
-          `a wide row stacks Import above Hide (${JSON.stringify(iconBoxes)})`,
+          iconBoxes[0] && iconBoxes[1] && iconBoxes[0].y === iconBoxes[1].y && iconBoxes[1].x > iconBoxes[0].x,
+          `a wide row puts Hide beside Import (${JSON.stringify(iconBoxes)})`,
         );
         // The rows fade their icons with the Vault's rule (ltmRowRevealCss), which a touch screen skips, so an unchosen row
         // keeps its icons here.
@@ -14936,6 +15098,16 @@ async function main() {
       assert.equal(
         await touchTargetSize(page.locator('label:has([data-ltm-source-select="character-outside-current-chat"])')),
         "fits",
+      );
+      // #3076: the avatar sits over the target's right edge, and a press there still reaches the checkbox.
+      assert.equal(
+        await page.locator('label:has([data-ltm-source-select="character-outside-current-chat"])').evaluate((label) => {
+          label.scrollIntoView({ block: "center" });
+          const box = label.getBoundingClientRect();
+          return label.contains(document.elementFromPoint(box.right - 2, box.top + box.height / 2));
+        }),
+        true,
+        "the whole checkbox target takes the press",
       );
       const characterRowOpen = page.locator('[data-ltm-source-open="character-outside-current-chat"]');
       assert.equal(await characterRowOpen.getAttribute("aria-expanded"), "false");
@@ -15044,7 +15216,6 @@ async function main() {
         assert.match((await sourceMode.getAttribute("class")) ?? "", /\bopacity-50\b/u);
         assert.equal(await sourceMode.evaluate((control) => control.matches(":disabled")), false);
         await openDestinationPicker(page);
-        // The last selected chat mode is natively disabled for its own reason, so only the others are checked.
         const lockedModeBoxes = page.locator("[data-ltm-destination-scope] [data-ltm-availability-mode-checkbox]");
         assert.equal(
           await lockedModeBoxes.evaluateAll((boxes) =>
@@ -15230,10 +15401,15 @@ async function main() {
         await readyTicks.nth(0).check();
         await readyTicks.nth(1).check();
         assert.equal((await importSelected.innerText()).trim(), "Import 2 selected");
+        const selectAll = messagesPreview.locator("[data-ltm-source-select-all]");
+        assert.equal(
+          await selectAll.evaluate((box) => (box as HTMLInputElement).indeterminate),
+          (await readyTicks.count()) > 2,
+          "Select all shows a dash while only some rows are ticked",
+        );
         await readyTicks.nth(1).uncheck();
         await readyTicks.nth(0).uncheck();
         await importSelected.waitFor({ state: "detached" });
-        const selectAll = messagesPreview.locator("[data-ltm-source-select-all]");
         await selectAll.click();
         const tickCount = await readyTicks.count();
         assert.equal(
@@ -15242,7 +15418,7 @@ async function main() {
           "Select all ticks every loaded ready row",
         );
         assert.equal((await importSelected.innerText()).trim(), `Import ${tickCount} selected`);
-        assert.equal((await selectAll.innerText()).trim(), "Clear");
+        assert.equal(await selectAll.isChecked(), true);
         await selectAll.click();
         await importSelected.waitFor({ state: "detached" });
       }
@@ -15350,12 +15526,17 @@ async function main() {
             (await messagesPreview.locator("[data-ltm-import-limit-hint]").innerText()).trim(),
             "You can choose up to 100 parts per import.",
           );
-          assert.equal((await selectAll.innerText()).trim(), "Clear", "a capped Select all reads Clear");
+          assert.equal(await selectAll.isChecked(), true, "a capped Select all shows ticked");
           assert.equal(await importSelected.getAttribute("aria-disabled"), null, "the capped import is allowed");
           // Ticking a Hidden row asks first, because it drops the Ready ticks.
           const hiddenGroup = messagesPreview.locator('[data-ltm-source-group="hidden"]');
           await hiddenGroup.waitFor();
           if ((await hiddenGroup.getAttribute("open")) === null) await hiddenGroup.locator("> summary").click();
+          assert.equal(await hiddenGroup.locator("> summary > svg").count(), 1, "the Hidden heading has its chevron");
+          if (visualOutputDir) {
+            await hiddenGroup.scrollIntoViewIfNeeded();
+            await page.screenshot({ path: join(visualOutputDir, "sources-hidden-group.png") });
+          }
           const hiddenTick = messagesPreview.locator('[data-ltm-source-select="chat-bulk:messages:b999"]');
           const confirmDialog = page.locator("[data-ltm-confirm-dialog]");
           await hiddenTick.click();
