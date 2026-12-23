@@ -576,6 +576,27 @@ test("#3083: a Rewrite refused as it is saved keeps the scene written ahead", as
   assert.equal((await readBeat(t.store, t.runId, "main-1", 0))?.rewrites, 0);
   assert.equal((await readBeat(t.store, t.runId, "main-1", 1))?.written.at, ahead.written.at);
   assert.equal(labels(t, "beat/main-1/1"), 1, "it is not written again");
+
+  // Another tab picks again while the rewrite is being written: what the scene did is not taken back even for a moment.
+  const u = await plannedWorld("r-rewr-gggggg", (i) => (i === 0 ? twoChoices() : beatReply()));
+  await u.call("POST", beatPath, {}, node(0));
+  const choose = (choice: string) => u.call("POST", `${beatPath}/choose`, { choice, option: "option-1" }, node(0));
+  assert.equal((await choose("choice-2")).status, 200);
+  await u.settle();
+  const resolve = u.runtime.languageModels.resolveForRequest;
+  u.runtime.languageModels.resolveForRequest = async (request) => {
+    u.runtime.languageModels.resolveForRequest = resolve;
+    assert.equal((await choose("choice-1")).status, 200);
+    return resolve(request);
+  };
+  let stateWrites = 0;
+  const write = u.fake.documents.update;
+  u.fake.documents.update = async (...args) => {
+    if (args[0].id === stateId(u.runId)) stateWrites += 1;
+    return write(...args);
+  };
+  assert.equal((await u.call("POST", beatPath, { rewrite: true, rewrites: 0 }, node(0))).status, 409);
+  assert.equal(stateWrites, 1, "the pick's own write is the only one");
 });
 
 test("0.38.0: Rewrite of the scene just read to its end takes back its read and Starlight, until the next one opens", async () => {

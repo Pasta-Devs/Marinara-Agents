@@ -1697,7 +1697,11 @@ async function generateBeat(
     }
   }
   const save = async () => {
-    if (replacing) await checkLookahead(deps, runId, key, i);
+    if (replacing) {
+      await checkLookahead(deps, runId, key, i);
+      const current = await readBeat(deps.store, runId, key, i);
+      if (!current || !untouched(current, replacing)) throw conflict(REWRITE_STALE);
+    }
     signal?.throwIfAborted();
     const target = runDocTarget("beat", beatId(runId, key, i));
     // Keep the CG as it was when replaced. It may have been painted during generation.
@@ -1707,15 +1711,11 @@ async function generateBeat(
     const undone = replacing?.undo?.length ? await revertScene(deps, runId, key, replacing, readAtCheck) : [];
     let saved: Beat | null;
     try {
-      if (replacing) {
-        const current = await readBeat(deps.store, runId, key, i);
-        if (!current || !untouched(current, replacing)) throw conflict(REWRITE_STALE);
-        // #3083: the scene written ahead from the replaced one goes before the new version is saved. Whoever finds that
-        // version (a Rewrite sent again) finds nothing left of the old one, even when this stopped halfway.
-        // ponytail: a pick that lands during this removal still refuses the rewrite, and the scene ahead is written
-        // again (1 call). Upgrade path: replace the one and remove the other in a single write.
-        await dropBeatsAfter(deps, runId, chapter, i);
-      }
+      // #3083: the scene written ahead from the replaced one goes before the new version is saved. Whoever finds that
+      // version (a Rewrite sent again) finds nothing left of the old one, even when this stopped halfway.
+      // ponytail: a pick that lands since the check above still refuses the rewrite, and the scene ahead is written
+      // again (1 call). Upgrade path: replace the one and remove the other in a single write.
+      if (replacing) await dropBeatsAfter(deps, runId, chapter, i);
       saved = await deps.store.mutateDoc(target, normalizeBeat, (stored) => {
         if (!replacing) return stored ?? beat;
         if (!stored || !untouched(stored, replacing)) throw conflict(REWRITE_STALE);
