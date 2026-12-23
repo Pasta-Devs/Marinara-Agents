@@ -892,9 +892,15 @@
     "otome-forge": {
       "versions": [
         {
-          "version": "0.89.2",
+          "version": "0.89.3",
           "date": "2026-12-23",
           "notes": "- Otome Hearth also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Otome Hearth they have.",
+          "highlight": false
+        },
+        {
+          "version": "0.89.2",
+          "date": "2026-12-23",
+          "notes": "- You can leave the app while a scene is being written. When you come back, Hearth asks for the scene again, so it no longer stays on “Writing the next scene…” after your phone cut the connection. Hearth does the same for a scene you chose to Rewrite, and one tap never rewrites it twice. Only Cancel stops the writing.",
           "highlight": false
         },
         {
@@ -1004,12 +1010,6 @@
           "date": "2026-12-17",
           "notes": "- Two new image styles for Pony-family SDXL models, Pony and Pony (AutismMix), in Image prompt style under Settings → Images and in setup's Connections step. Pony starts every picture's prompt with score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres, and adds score_5 to score_1 with the usual quality negatives to the negative prompt. Pony (AutismMix) starts with the same score tags, and its own negatives are only text, watermark, logo and signature, since its author says generic quality negatives make pictures worse. Otome Hearth still adds the negatives it uses for framing and ratings with either style. The score tags come before your own Image style, except on a NovelAI connection, which keeps NovelAI's own tag order. Thanks to Teashrock for the request. (#2938)",
           "highlight": true
-        },
-        {
-          "version": "0.79.1",
-          "date": "2026-12-16",
-          "notes": "- Pressing Cancel just as a won date or a date invitation finished planning could still use the gift, keep the date and accept the invitation. A Cancel before the date is saved now keeps nothing: the gift isn't used and the invitation stays open. Close on a hangout at that moment no longer leaves the hangout behind either. A Cancel or Close that comes while the date or hangout is being saved is too late: it is kept, with its gift spent, and waits in the Album. (#2939)",
-          "highlight": false
         }
       ]
     },
