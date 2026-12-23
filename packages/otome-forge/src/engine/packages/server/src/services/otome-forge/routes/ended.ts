@@ -15,6 +15,7 @@ const STILL_OPEN = new Set([
   "/runs/:run/activate",
   "/runs/:run/delete",
   "/runs/:run/cancel",
+  "/runs/:run/hangouts/cancel",
   "/runs/:run/settings",
   "/runs/:run/audio/settings",
   "/runs/:run/chapters/:key/beats/:i",

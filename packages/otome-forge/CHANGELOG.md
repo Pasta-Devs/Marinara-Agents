@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.89.0 — 2026-12-23
+
+- You can play a game or leave the Album while Hearth plans a Hangout with friends. When you’re ready, open Album → Hangouts and choose Continue. You can also cancel a pending plan or try again if it fails.
+
 ## 0.88.0 — 2026-12-22
 
 - When you return to a familiar place with a love interest, Hearth can remind the writer where you went together and what they said there. It can find an earlier explanation even if the chapter summary left it out.

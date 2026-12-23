@@ -98,6 +98,7 @@ import { imagesOf, livePaints, paintView, updateIfChanged } from "../art/paint.j
 import { withPlaceViews } from "../art/places.js";
 import { runContentWrite, runForeground } from "../generation.js";
 import { datePlanLane } from "../minigames/date-night.js";
+import { hangoutPlanLane } from "../story/friend-stories.js";
 import { ensureQuizScores } from "../minigames/quiz.js";
 import { ensureClearAirScenes } from "../phone/upset.js";
 import { embeddingHost } from "../memory/recall-index.js";
@@ -722,6 +723,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       const liveBefore = livePaints(runId);
       // Capture before the read so a plan completing during this request still refreshes the player's look and gifts.
       const datePlanning = deps.datePlans?.get(runId)?.state === "planning";
+      const hangoutPlanning = deps.hangoutPlans?.get(runId)?.state === "planning";
       const read = await readRun(store, runId);
       if (!read) throw runNotFound();
       const faces = castFaces(runId, read, liveBefore);
@@ -790,6 +792,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         view: {
           ...runView(runKey, runId, shown, await runLocks(store, runId, shown.state), faces),
           ...(datePlanning ? { datePlanning: true as const } : {}),
+          ...(hangoutPlanning ? { hangoutPlanning: true as const } : {}),
           ...(cutoutsPending(runId, [...units, ...friends, queuedPlayer]) ? { cutoutsPending: true as const } : {}),
           stickers: stickerBook(runId, shown),
           ...(designing || (painting && stickersComing(runId, shown)) ? { stickersPending: true as const } : {}),
@@ -836,6 +839,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       deps.cancellation?.cancel(runId);
       deps.cancellation?.cancel(datePlanLane(runId));
       deps.datePlans?.delete(runId);
+      deps.cancellation?.cancel(hangoutPlanLane(runId));
+      deps.hangoutPlans?.delete(runId);
       deps.memory?.invalidate(runId);
       deps.recall?.invalidate(runId);
       // A document's images go as soon as it does (taken from the revision that went), so a sweep that stops part-way

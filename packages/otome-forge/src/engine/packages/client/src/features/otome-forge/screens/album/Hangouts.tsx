@@ -1,28 +1,34 @@
 // Otome Hearth: Album → Hangouts (#2458), the hangouts with her friends, and a new one
 // GET /runs/:run/hangouts lists them, newest first: each opens in the reader (to finish or read again), and a finished
 // one offers its memento (POST .../memento, one image, on the tap; the prompt review first when the Engine reviews
-// prompts). Plan a hangout asks, as Date Night did, where (one of Date Night's places, a place the story has painted,
-// or "they choose"), who comes (any of her friends whose grievance does not stand) and what she wears, then plans it
-// (POST /runs/:run/hangouts: one text call) and opens it. A friend's invitation in Messages opens the same dialog with
-// them chosen and "they choose" picked; accepting it there is the plan (`invite`). #2502: the cards are Album → Dates'
-// (.of-album-date); the plan may say what she wants to talk about (`topic`), and Close stops a plan being written, as
-// Date Night's Cancel does. #2933: the plan dialog's frame (PlanDialog) and its Who comes tiles (WhoTiles) also plan a
-// date she invites love interests on (Album → Dates).
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+// prompts). A friend's invitation in Messages opens PlanHangout with them chosen. The Album follows both
+// Hangouts and Dates across screens. Only the matching plan's Cancel button can stop one after acceptance.
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { BookOpen, Check, Image as ImageIcon, PartyPopper } from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { Avatar } from "../../components/Avatar";
 import { CostHint } from "../../components/CostHint";
 import { Dialog } from "../../components/Dialog";
 import { PaintButton, usePaintOnTap } from "../../components/PaintOnTap";
-import { cancelStoryWork, runPath, storyQueryKey } from "../../hooks/use-reader";
+import { datesQueryKey, hangoutsKey, usePlanList } from "../../hooks/use-items";
+import { runPath, storyQueryKey } from "../../hooks/use-reader";
 import { runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
-import type { ChapterView, LiId, Paint, RunFriendView, RunLiView, RunView } from "../../shared/api-types";
+import type {
+  BackgroundPlan,
+  ChapterView,
+  LiId,
+  Paint,
+  RunFriendView,
+  RunLiView,
+  RunView,
+} from "../../shared/api-types";
 import { BASE_LOOK, PARTNER_CHOICE } from "../../shared/dates";
 import { HANGOUT_TOPIC_MAX } from "../../shared/friends";
+import { useNames } from "../dates/DateNight";
+import { threadQueryKey } from "../phone/PhoneScreen";
 import { LookPicker, wornDateLook } from "../dates/LookPicker";
 import { PlacePicker, paintedPlaces, type PlacePick } from "../dates/PlacePicker";
 import { TextField } from "../setup/parts";
@@ -37,17 +43,30 @@ export interface HangoutInvite {
   message: string;
 }
 
-const hangoutsKey = (runKey: string) => [...runQueryKey(runKey), "hangouts"] as const;
+type HangoutsView = {
+  hangouts: HangoutEntry[];
+  free: LiId[];
+  plan?: BackgroundPlan;
+  invitation?: "pending" | "closed" | "unavailable";
+};
+type HangoutDraft = { friends: LiId[]; invite: HangoutInvite | null; place: PlacePick; look: string; topic: string };
+const draftKey = (runKey: string, id: string) => [...runQueryKey(runKey), "hangout-draft", id] as const;
 
-function useHangouts(runKey: string) {
-  const otome = useOtomeApi();
-  return useQuery({
-    queryKey: hangoutsKey(runKey),
-    queryFn: () => otome.get<{ hangouts: HangoutEntry[]; free: LiId[] }>(`${runPath(runKey)}/hangouts`),
-    refetchOnMount: "always",
-    refetchInterval: (query) =>
-      query.state.data?.hangouts.some((entry) => entry.friendStory?.memento?.art.state === "pending") ? 4000 : false,
-  });
+function refreshHangout(client: QueryClient, runKey: string, cast: LiId[]) {
+  void client.invalidateQueries({ queryKey: storyQueryKey(runKey) });
+  void client.invalidateQueries({ queryKey: runQueryKey(runKey) });
+  // An invitation belongs to the first friend and is accepted only when the chapter is saved.
+  if (cast[0]) void client.invalidateQueries({ queryKey: threadQueryKey(runKey, cast[0]) });
+}
+
+export function useHangouts(runKey: string, watch?: RunView) {
+  return usePlanList<HangoutsView>(
+    runKey,
+    "hangouts",
+    watch,
+    (data) => data.hangouts.some((entry) => entry.friendStory?.memento?.art.state === "pending"),
+    refreshHangout,
+  );
 }
 
 export function Hangouts({
@@ -66,11 +85,41 @@ export function Hangouts({
   const { t } = useTranslation();
   const otome = useOtomeApi();
   const hangouts = useHangouts(runKey);
-  // #2459: an ended story plans nothing, so an invitation is not opened.
-  const [planning, setPlanning] = useState<HangoutInvite | "new" | null>(view.ended ? null : (invite ?? null));
+  const queryClient = useQueryClient();
+  const names = useNames();
+  const [dialog, setDialog] = useState<"new" | HangoutDraft | null>(null);
+  const draft = dialog === "new" ? null : dialog;
+  const plan = hangouts.data?.plan;
+  const pending = plan?.state === "planning";
+  // A second invitation during planning must not open over a game or resubmit when the first plan finishes.
   useEffect(() => {
-    if (invite && !view.ended) setPlanning(invite);
-  }, [invite, view.ended]);
+    if (!pending) return;
+    setDialog(null);
+    if (invite) onInviteDone?.();
+  }, [pending, invite, onInviteDone]);
+  // A conflict may be a temporary save failure. Retry the original invitation unless Messages shows it closed.
+  const saved =
+    plan?.state === "failed" ? queryClient.getQueryData<HangoutDraft>(draftKey(runKey, plan.id)) : undefined;
+  const retry = async () => {
+    if (!saved || !plan) return;
+    if (saved.invite) {
+      // The reply may have changed in another tab, or be older than the cached Messages page.
+      const fresh = await hangouts.refetch();
+      if (!fresh.isSuccess) return;
+      const { plan: latest, invitation, free } = fresh.data;
+      if (!latest) {
+        // Messages confirmed that the Hangout was already saved. It now has a Continue button.
+        refreshHangout(queryClient, runKey, plan.cast);
+        return;
+      }
+      if (latest.id !== plan.id || invitation === "unavailable") return;
+      if (invitation === "closed" || !free.includes(saved.invite.friend)) {
+        setDialog({ ...saved, invite: null });
+        return;
+      }
+    }
+    setDialog(saved);
+  };
   const friends = view.friends ?? [];
   const nameOf = (id: LiId) => friends.find((friend) => friend.id === id)?.name ?? "";
 
@@ -85,15 +134,41 @@ export function Hangouts({
   return (
     <div className="of-hangouts">
       {view.ended ? null : (
-        <button type="button" className="of-button of-button--primary" onClick={() => setPlanning("new")}>
-          <PartyPopper size={16} strokeWidth={2} aria-hidden="true" />
-          {t("ui.otomeForge.hangouts.plan")}
-        </button>
+        <>
+          <button
+            type="button"
+            className="of-button of-button--primary"
+            disabled={pending || !hangouts.data}
+            onClick={() => setDialog("new")}
+          >
+            <PartyPopper size={16} strokeWidth={2} aria-hidden="true" />
+            {t("ui.otomeForge.hangouts.plan")}
+          </button>
+          {plan ? (
+            <PlanStatus
+              runKey={runKey}
+              list="hangouts"
+              plan={plan}
+              names={names(plan.cast.map(nameOf).filter(Boolean))}
+              {...(saved ? { onRetry: () => void retry(), checking: hangouts.isFetching } : {})}
+            />
+          ) : null}
+          {hangouts.data?.invitation === "unavailable" ? (
+            <p className="of-hint" role="status">
+              {t("ui.otomeForge.hangouts.checkInvite")}
+            </p>
+          ) : null}
+        </>
       )}
       {hangouts.isError ? (
-        <p className="of-error" role="alert">
-          {otome.errorMessage(hangouts.error)}
-        </p>
+        <>
+          <p className="of-error" role="alert">
+            {otome.errorMessage(hangouts.error)}
+          </p>
+          <button type="button" className="of-button of-button--quiet of-glass" onClick={() => void hangouts.refetch()}>
+            {t("ui.otomeForge.common.retry")}
+          </button>
+        </>
       ) : !hangouts.data ? (
         <p className="of-hint" role="status">
           {t("ui.otomeForge.hangouts.loading")}
@@ -111,23 +186,19 @@ export function Hangouts({
             />
           ))}
         </ul>
-      ) : (
+      ) : !plan ? (
         <p className="of-empty of-glass">{t("ui.otomeForge.hangouts.none")}</p>
-      )}
-      {planning ? (
+      ) : null}
+      {!view.ended && !pending && hangouts.data && (dialog || invite) ? (
         <PlanHangout
           runKey={runKey}
           view={view}
-          free={hangouts.data?.free ?? friends.map((friend) => friend.id)}
-          invite={planning === "new" ? null : planning}
+          free={hangouts.data.free}
+          draft={draft}
+          invite={draft?.invite ?? invite ?? null}
           onClose={() => {
-            setPlanning(null);
+            setDialog(null);
             onInviteDone?.();
-          }}
-          onPlanned={(key) => {
-            setPlanning(null);
-            onInviteDone?.();
-            onOpenStory(key);
           }}
         />
       ) : null}
@@ -226,55 +297,67 @@ function PlanHangout({
   view,
   free,
   invite,
+  draft,
   onClose,
-  onPlanned,
 }: {
   runKey: string;
   view: RunView;
   free: readonly LiId[];
   invite: HangoutInvite | null;
+  draft: HangoutDraft | null;
   onClose: () => void;
-  onPlanned: (key: string) => void;
 }) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
   const queryClient = useQueryClient();
   const wardrobe = useWardrobe(runKey);
   const friends = (view.friends ?? []).filter((friend) => free.includes(friend.id));
-  const [chosen, setChosen] = useState<LiId[]>(invite ? [invite.friend] : []);
-  const [place, setPlace] = useState<PlacePick | null>(invite ? { place: PARTNER_CHOICE } : null);
-  const [herLook, setHerLook] = useState<string | null>(null);
-  const [topic, setTopic] = useState("");
+  const [picked, setPicked] = useState<LiId[]>(draft?.friends ?? (invite ? [invite.friend] : []));
+  const chosen = picked.filter((li) => free.includes(li));
+  const [place, setPlace] = useState<PlacePick | null>(draft?.place ?? (invite ? { place: PARTNER_CHOICE } : null));
+  const [herLook, setHerLook] = useState<string | null>(draft?.look ?? null);
+  const [topic, setTopic] = useState(draft?.topic ?? "");
   const look = herLook ?? wornDateLook(wardrobe.data?.me);
   const firstName = (view.friends ?? []).find((friend) => friend.id === chosen[0])?.name ?? "";
-  const ready = chosen.length > 0 && !!place;
+  const ready = chosen.length > 0 && !!place && (!invite || chosen[0] === invite.friend);
   const toggle = (id: LiId) => {
     if (invite && id === invite.friend) return;
-    setChosen((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
+    setPicked((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
   };
-  const plan = async (signal: AbortSignal) => {
+  const plan = async () => {
     const where =
       place!.place === "story" && place!.storyPlace ? `story:${place!.storyPlace.name}` : String(place!.place);
-    const { chapter } = await otome.post<{ chapter: ChapterView }>(
+    const result = await otome.post<{ plan: BackgroundPlan } | { chapter: ChapterView }>(
       `${runPath(runKey)}/hangouts`,
       {
+        background: true,
         friends: chosen,
         place: where,
         herLook: look || BASE_LOOK,
         ...(invite ? { invite: { message: invite.message } } : {}),
         ...(topic.trim() ? { topic: topic.trim() } : {}),
       },
-      { signal },
     );
-    if (signal.aborted) return chapter.key;
-    void queryClient.invalidateQueries({ queryKey: hangoutsKey(runKey) });
-    void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
-    void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
-    return chapter.key;
+    const queryKey = hangoutsKey(runKey);
+    await queryClient.cancelQueries({ queryKey });
+    if ("plan" in result) {
+      // Retain the form only in this page's cache, separate from the public planning status.
+      queryClient.setQueryData<HangoutDraft>(draftKey(runKey, result.plan.id), {
+        friends: chosen,
+        invite,
+        place: place!,
+        look,
+        topic,
+      });
+      queryClient.setQueryData<HangoutsView>(queryKey, (before) => before && { ...before, plan: result.plan });
+    } else {
+      // An already accepted invitation, or an older server that finished the plan synchronously.
+      refreshHangout(queryClient, runKey, chosen);
+    }
+    void queryClient.invalidateQueries({ queryKey });
   };
   return (
     <PlanDialog
-      runKey={runKey}
       title={t("ui.otomeForge.hangouts.planTitle")}
       go={t("ui.otomeForge.hangouts.go")}
       planning={t("ui.otomeForge.hangouts.planning")}
@@ -282,7 +365,7 @@ function PlanHangout({
       ready={ready}
       plan={plan}
       onClose={onClose}
-      onPlanned={onPlanned}
+      onFailed={() => void queryClient.invalidateQueries({ queryKey: hangoutsKey(runKey) })}
     >
       <WhoTiles legend={t("ui.otomeForge.hangouts.who")} people={friends} chosen={chosen} onToggle={toggle} />
       <PlacePicker
@@ -316,89 +399,99 @@ function PlanHangout({
   );
 }
 
-interface PlanDialogProps {
+/** Dates and Hangouts have independent plans. A late Cancel carries only the id the player saw. */
+export function PlanStatus({
+  runKey,
+  list,
+  plan,
+  names,
+  onRetry,
+  checking,
+}: {
   runKey: string;
+  list: "dates" | "hangouts";
+  plan: BackgroundPlan;
+  names: string;
+  onRetry?: () => void;
+  checking?: boolean;
+}) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const date = list === "dates";
+  const cancel = useMutation({
+    mutationFn: (id: string) => otome.post(`${runPath(runKey)}/${date ? "dates/planned" : "hangouts"}/cancel`, { id }),
+    onSettled: () =>
+      void queryClient.invalidateQueries({ queryKey: date ? datesQueryKey(runKey) : hangoutsKey(runKey) }),
+  });
+  if (plan.state === "failed")
+    return (
+      <>
+        <p className="of-error" role="alert">
+          {t(date ? "ui.otomeForge.album.datesInviteFailed" : "ui.otomeForge.hangouts.failed", { names })}{" "}
+          {otome.stepErrorMessage(plan.code)}
+        </p>
+        {onRetry ? (
+          <button type="button" className="of-button of-button--quiet of-glass" disabled={checking} onClick={onRetry}>
+            {t("ui.otomeForge.common.retry")}
+          </button>
+        ) : null}
+      </>
+    );
+  return (
+    <>
+      <p id={date ? "of-album-dates-invite-hint" : undefined} role="status" className="of-hint">
+        {t(date ? "ui.otomeForge.album.datesInviteBackground" : "ui.otomeForge.hangouts.background", { names })}
+      </p>
+      <button
+        type="button"
+        className="of-button of-button--quiet of-glass"
+        disabled={cancel.isPending}
+        onClick={() => cancel.mutate(plan.id)}
+      >
+        {t("ui.otomeForge.reader.cancel")}
+      </button>
+      {cancel.error && cancel.variables === plan.id ? (
+        <p className="of-error" role="alert">
+          {otome.errorMessage(cancel.error)}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+interface PlanDialogProps {
   title: string;
-  /** The button that plans it, and what shows while the plan is written. */
   go: string;
   planning: string;
-  /** What planning costs and what it pays, above the choices. */
   cost: string;
   ready: boolean;
-  /** Writes the plan and returns the chapter key, or the accepted background plan's id. */
-  plan: (signal: AbortSignal) => Promise<string>;
-  /** The date planner keeps working after the dialog closes. Only the Dates screen can cancel it. */
-  background?: boolean;
-  /** After a failed plan, with its error (shown in the dialog). */
+  plan: () => Promise<void>;
   onFailed?: (error: unknown) => void;
   onClose: () => void;
-  onPlanned: (key: string) => void;
-  /** The choices. */
   children: ReactNode;
 }
 
-/**
- * A plan's dialog: its cost, an error, the choices, and the button that plans it. Close while a plan is being written
- * stops a hangout. A player invitation (#3034) closes as soon as the server accepts the plan.
- */
-export function PlanDialog({
-  runKey,
-  title,
-  go,
-  planning,
-  cost,
-  ready,
-  plan,
-  background,
-  onFailed,
-  onClose,
-  onPlanned,
-  children,
-}: PlanDialogProps) {
+/** Submit once. Only a mounted dialog closes on acceptance. Leaving never cancels a server plan. */
+export function PlanDialog({ title, go, planning, cost, ready, plan, onFailed, onClose, children }: PlanDialogProps) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const submit = async () => {
-    if (!ready || busy) return;
-    setBusy(true);
-    setError(null);
-    const controller = new AbortController();
-    abortRef.current = controller;
-    try {
-      const key = await plan(controller.signal);
-      if (controller.signal.aborted) return;
-      onPlanned(key);
-    } catch (failure) {
-      if (controller.signal.aborted) return;
-      setError(failure);
-      setBusy(false);
-      onFailed?.(failure);
-    }
-  };
-  const close = () => {
-    if (busy) {
-      abortRef.current?.abort();
-      if (!background) void cancelStoryWork(otome.post, runKey);
-    }
-    onClose();
-  };
+  const { mutate, isPending: busy, error } = useMutation({ mutationFn: plan, onError: onFailed });
   return (
     <Dialog
       wide
       title={title}
-      onClose={close}
+      onClose={onClose}
       actions={
         <>
-          <button type="button" className="of-button of-button--quiet of-glass" onClick={close}>
+          <button type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
             {t("ui.otomeForge.home.close")}
           </button>
           <button
             type="button"
             className="of-button of-button--primary"
             disabled={!ready || busy}
-            onClick={() => void submit()}
+            onClick={() => mutate(undefined, { onSuccess: onClose })}
           >
             {go}
           </button>

@@ -153,6 +153,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/hangouts",
     "POST /api/otome-forge/runs/:run/hangouts/:key/memento",
     "POST /api/otome-forge/runs/:run/hangouts/:key/memento/prompt",
+    "POST /api/otome-forge/runs/:run/hangouts/cancel",
     "POST /api/otome-forge/runs/:run/haptics/connect",
     "POST /api/otome-forge/runs/:run/haptics/keep",
     "POST /api/otome-forge/runs/:run/haptics/play",

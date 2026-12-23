@@ -10,12 +10,12 @@
 // POST /runs/:run/items/:item/seen lets an item won from Wish go from unseen (useMarkSeen): its dot in the
 // Wardrobe or the Album, and the count on the dock, go at once; the server's answer and a read again settle them.
 import { useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useOtomeApi, type RequestBody } from "../api";
 import type { ImagePrompt } from "../components/PromptReviewDialog";
 import { useOtomeProps } from "../props";
 import { homeQueryKey } from "../screens/home/HomeScreen";
-import type { Paint, RunView } from "../shared/api-types";
+import type { BackgroundPlan, LiId, Paint, RunView } from "../shared/api-types";
 import { deckKey, type Arcana } from "../shared/tarot";
 import type { AlbumView, ItemOpenResult, WardrobeView } from "../shared/wardrobe";
 import {
@@ -26,7 +26,7 @@ import {
   type ItemKind,
   type ItemView,
 } from "../shared/wish";
-import { runPath } from "./use-reader";
+import { PLAN_POLL_MS, runPath } from "./use-reader";
 import { runQueryKey } from "./use-run";
 
 export const wishQueryKey = (runKey: string) => ["otome-forge", "wish", runKey] as const;
@@ -38,6 +38,38 @@ export const shopQueryKey = (runKey: string) => ["otome-forge", "shop", runKey] 
 export const tarotQueryKey = (runKey: string) => ["otome-forge", "tarot", runKey] as const;
 /** GET /runs/:run/dates (C/screens/dates/DateNight.tsx useDates): the dates won from Wish, with their place pictures. */
 export const datesQueryKey = (runKey: string) => ["otome-forge", "dates", runKey] as const;
+
+export const hangoutsKey = (runKey: string) => ["otome-forge", "hangouts", runKey] as const;
+
+/** The run follows accepted plans across screens. Only open Album lists need to poll unfinished art. */
+export function usePlanList<T extends { plan?: BackgroundPlan }>(
+  runKey: string,
+  list: "dates" | "hangouts",
+  watch: RunView | undefined,
+  painting: (data: T) => boolean,
+  settled: (client: QueryClient, key: string, cast: LiId[]) => void,
+) {
+  const otome = useOtomeApi();
+  const client = useQueryClient();
+  const queryKey = list === "dates" ? datesQueryKey(runKey) : hangoutsKey(runKey);
+  const flag = list === "dates" ? "datePlanning" : "hangoutPlanning";
+  return useQuery<T>({
+    queryKey,
+    enabled: (query) => !watch || !!watch[flag] || query.state.data?.plan?.state === "planning",
+    queryFn: async () => {
+      const before = client.getQueryData<T>(queryKey)?.plan;
+      const pending = before?.state === "planning" || client.getQueryData<RunView>(runQueryKey(runKey))?.[flag];
+      const data = await otome.get<T>(`${runPath(runKey)}/${list}`);
+      if (pending && data.plan?.state !== "planning") settled(client, runKey, before?.cast ?? []);
+      return data;
+    },
+    refetchOnMount: "always",
+    refetchInterval: ({ state: { data, status } }) => {
+      const planning = data?.plan?.state === "planning" || (watch?.[flag] && status === "error");
+      return (watch ? planning : data && painting(data)) ? PLAN_POLL_MS : false;
+    },
+  });
+}
 
 /**
  * Everything an item can change: what Wish (and its Shop), the Wardrobe, the Album and its Dates, Home, Tarot night's
