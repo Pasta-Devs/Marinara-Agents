@@ -5,7 +5,7 @@
 // colours then paints the face on that backdrop, and the cut-out takes black for the matte: it leaves the glow as a
 // half-transparent halo and clears his dark clothes. So a see-through reference goes to the edit laid on the look's
 // flat chroma matte, as a look painted opaque already is.
-// ponytail: reads only 8-bit, non-interlaced RGBA and grey-with-alpha PNGs, which is what image models and the Engine's
+// ponytail: reads only 8-bit, non-interlaced RGB, RGBA and grey-with-alpha PNGs, which is what image models and the Engine's
 // cut-outs write; anything else (a palette PNG with a transparent colour, a 16-bit PNG, WebP or AVIF with alpha) is sent
 // as it is. The upgrade path is the Engine flattening an edit's references itself, with sharp.
 import { deflateSync, inflateSync } from "node:zlib";
@@ -34,24 +34,33 @@ function chunk(type: string, data: Buffer): Buffer {
 }
 
 /** The 8-bit RGBA pixels of a PNG this file reads, or null for any other picture. */
-function readRgba(png: Buffer): { width: number; height: number; rgba: Buffer } | null {
-  if (png.length < 33 || !png.subarray(0, 8).equals(SIGNATURE)) return null;
+export function readRgba(png: Buffer, includeRgb = false): { width: number; height: number; rgba: Buffer } | null {
+  if (png.length < 33 || !png.subarray(0, 8).equals(SIGNATURE) || png.toString("ascii", 12, 16) !== "IHDR") return null;
   const width = png.readUInt32BE(16);
   const height = png.readUInt32BE(20);
   const [depth, colour, , , interlace] = png.subarray(24, 29);
-  const channels = colour === 6 ? 4 : colour === 4 ? 2 : 0;
+  const channels = colour === 6 ? 4 : colour === 4 ? 2 : includeRgb && colour === 2 ? 3 : 0;
   if (depth !== 8 || !channels || interlace !== 0 || !width || !height) return null;
+  // Bound both the decoded image and inflation before allocating from the file's dimensions.
+  if (width * height > 4096 * 4096) return null;
   const parts: Buffer[] = [];
+  let ended = false;
   for (let at = 8; at + 8 <= png.length;) {
     const length = png.readUInt32BE(at);
     const type = png.toString("latin1", at + 4, at + 8);
-    if (type === "IDAT") parts.push(png.subarray(at + 8, at + 8 + length));
-    if (type === "IEND") break;
+    if (at + 12 + length > png.length) return null;
+    if (type === "IDAT" && length) parts.push(png.subarray(at + 8, at + 8 + length));
+    if (type === "IEND") {
+      ended = true;
+      break;
+    }
     at += 12 + length;
   }
-  const raw = inflateSync(Buffer.concat(parts));
+  if (!ended || !parts.length) return null;
   const stride = width * channels;
-  if (raw.length < height * (stride + 1)) return null;
+  const expected = height * (stride + 1);
+  const raw = inflateSync(Buffer.concat(parts), { maxOutputLength: expected });
+  if (raw.length !== expected) return null;
   const pixels = Buffer.alloc(height * stride);
   for (let y = 0; y < height; y++) {
     const filter = raw[y * (stride + 1)];
@@ -75,6 +84,13 @@ function readRgba(png: Buffer): { width: number; height: number; rgba: Buffer } 
   if (channels === 4) return { width, height, rgba: pixels };
   const rgba = Buffer.alloc(width * height * 4);
   for (let i = 0; i < width * height; i++) {
+    if (channels === 3) {
+      rgba[i * 4] = pixels[i * 3]!;
+      rgba[i * 4 + 1] = pixels[i * 3 + 1]!;
+      rgba[i * 4 + 2] = pixels[i * 3 + 2]!;
+      rgba[i * 4 + 3] = 255;
+      continue;
+    }
     rgba.fill(pixels[i * 2]!, i * 4, i * 4 + 3);
     rgba[i * 4 + 3] = pixels[i * 2 + 1]!;
   }

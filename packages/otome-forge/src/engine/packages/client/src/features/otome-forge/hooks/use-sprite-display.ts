@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client";
+import { usableCutout } from "../shared/cutout";
 import { speakerHasCutoutAlpha } from "../lib/speaker-sprites";
 
 const DISPLAY_KEY = ["otome-forge", "speaker-display"] as const;
@@ -39,7 +40,11 @@ function rasterOf(image: HTMLImageElement) {
   if (!context || !canvas.width || !canvas.height) throw new Error("Speaker sprite could not be decoded");
   context.drawImage(image, 0, 0);
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-  return { transparent: speakerHasCutoutAlpha(pixels, canvas.width, canvas.height), canvas };
+  return {
+    transparent: speakerHasCutoutAlpha(pixels, canvas.width, canvas.height),
+    raster: { width: canvas.width, height: canvas.height, rgba: pixels },
+    canvas,
+  };
 }
 
 /**
@@ -48,14 +53,15 @@ function rasterOf(image: HTMLImageElement) {
  * A picture that does not load shows nothing either way, and a cancelled load still rejects.
  */
 async function displaySprite(url: string, signal: AbortSignal, uncut: boolean): Promise<string> {
-  const source = rasterOf(await imageOf(url, signal));
-  if (source.transparent) return url;
-  const cutout = cleanedSprite(source, signal);
-  if (!uncut) return cutout;
-  return cutout.catch((error: unknown) => {
-    if (signal.aborted) throw error;
+  const image = await imageOf(url, signal);
+  try {
+    const source = rasterOf(image);
+    if (source.transparent) return url;
+    return await cleanedSprite(source, signal);
+  } catch (error) {
+    if (signal.aborted || !uncut) throw error;
     return url;
-  });
+  }
 }
 
 async function cleanedSprite(source: ReturnType<typeof rasterOf>, signal: AbortSignal): Promise<string> {
@@ -78,7 +84,9 @@ async function cleanedSprite(source: ReturnType<typeof rasterOf>, signal: AbortS
   if (!bytes || !/^(?:data:image\/png;base64,)?[a-z0-9+/]+={0,2}$/iu.test(bytes))
     throw new Error("Sprite cleanup returned no PNG");
   const cutout = bytes.startsWith("data:") ? bytes : `data:image/png;base64,${bytes}`;
-  if (!rasterOf(await imageOf(cutout, signal)).transparent) throw new Error("Speaker sprite cleanup stayed opaque");
+  const result = rasterOf(await imageOf(cutout, signal));
+  if (!result.transparent || !usableCutout(result.raster, source.raster))
+    throw new Error("Sprite cleanup returned an unusable cut-out");
   return cutout;
 }
 

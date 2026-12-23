@@ -854,6 +854,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.89.1",
+          "date": "2026-12-23",
+          "notes": "- Wardrobe and the story now keep the original picture if background removal leaves a blank sprite or erases most of a figure against a bright, solid background. Update Marinara Engine too so it can rebuild damaged cut-outs from the original pictures without spending image credits.",
+          "highlight": false
+        },
+        {
           "version": "0.89.0",
           "date": "2026-12-23",
           "notes": "- You can play a game or leave the Album while Hearth plans a Hangout with friends. When you’re ready, open Album → Hangouts and choose Continue. You can also cancel a pending plan or try again if it fails.",
@@ -966,12 +972,6 @@
           "date": "2026-12-16",
           "notes": "- Album → Dates has Invite on a date, above your won dates. Choose who comes, where you go (one of Date Night's places or a place your story has painted), what you wear, a gift and, if you like, what you do there. Each love interest can come on one date you plan a week, counted from Monday, and once you've invited everyone the button waits until Monday. It pays as a new date from Wish does, with its affection shared by everyone on it, and the dates you planned are listed under Dates you planned. (#2933)",
           "highlight": true
-        },
-        {
-          "version": "0.78.1",
-          "date": "2026-12-16",
-          "notes": "- Each main chapter's planner is now told to word its questions in Before this chapter so they give away nothing that happens in the chapter, and to ask something no earlier chapter asked. It reads your 12 newest answers from earlier chapters, with their questions, to know what was asked. (#2932)",
-          "highlight": false
         }
       ]
     },

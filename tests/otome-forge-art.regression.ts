@@ -1,6 +1,7 @@
 // Otome Hearth: painted places and story CGs (S/art/{places,cg}.ts, S/routes/art.ts). Paints run against a fake
 // image client that counts paid calls; the CG's loopback request is checked against the real client.
 import assert from "node:assert/strict";
+import { lookPng } from "./fixtures/otome-look-png.ts";
 import { FACES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/faces.ts";
 import {
   BASE_LOOK,
@@ -1216,7 +1217,8 @@ test("on an Android app install every loopback request to the Engine carries its
       if (path === "/api/sprites/cleanup/status") return Response.json({ cleanupRevision: 2 });
       if (path === "/original.png")
         return new Response(Buffer.from(PNG, "base64"), { headers: { "content-type": "image/png" } });
-      if (path === "/api/sprites/cleanup") return Response.json({ cells: [{ base64: PNG }] });
+      if (path === "/api/sprites/cleanup")
+        return Response.json({ cells: [{ base64: lookPng(true).toString("base64") }] });
       return Response.json({}, { status: path.startsWith("/api/global-gallery/") ? 200 : 404 });
     }) as typeof globalThis.fetch;
     const images = createImageClient({ baseUrl: "http://127.0.0.1:7860", fetch });

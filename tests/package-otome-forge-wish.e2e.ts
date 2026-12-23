@@ -19,7 +19,7 @@
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { crc32, deflateSync } from "node:zlib";
+import { lookPng } from "./fixtures/otome-look-png.ts";
 
 const engineRoot = process.env.MARINARA_ENGINE_ROOT;
 if (!engineRoot) throw new Error("Set MARINARA_ENGINE_ROOT to a compatible Engine checkout");
@@ -71,41 +71,6 @@ const ALBUM_TABS = [
   "Tells",
 ];
 
-/** A meaningful full-body silhouette, with the same retained pixels on a green matte or transparent background. */
-function lookPng(clean: boolean): Buffer {
-  const width = 32;
-  const height = 48;
-  const rows = Buffer.alloc(height * (1 + width * 4));
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const subject =
-        (y < 11 && x >= 10 && x < 22) ||
-        (y >= 11 && y < 30 && x >= 7 && x < 25) ||
-        (y >= 15 && y < 29 && x >= 3 && x < 29) ||
-        (y >= 30 && ((x >= 8 && x < 14) || (x >= 18 && x < 24)));
-      const offset = y * (1 + width * 4) + 1 + x * 4;
-      rows.set(subject ? [90, 80, 160, 255] : [0, 255, 0, clean ? 0 : 255], offset);
-    }
-  }
-  const chunk = (kind: string, bytes: Buffer) => {
-    const name = Buffer.from(kind);
-    const size = Buffer.alloc(4);
-    size.writeUInt32BE(bytes.length);
-    const checksum = Buffer.alloc(4);
-    checksum.writeUInt32BE(crc32(Buffer.concat([name, bytes])));
-    return Buffer.concat([size, name, bytes, checksum]);
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 6], 8);
-  return Buffer.concat([
-    Buffer.from("89504e470d0a1a0a", "hex"),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(rows)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
 const RAW_LOOK = "/api/global-gallery/file/wish-look-green.png";
 const OTHER_LOOK = "/api/global-gallery/file/wardrobe-other-green.png";
 const CLEAN_LOOK = `data:image/png;base64,${lookPng(true).toString("base64")}`;
@@ -751,6 +716,28 @@ test("Otome Hearth look art: Wardrobe cleans LI and persona looks, faces and cou
   expect(calls.filter((call) => call.method === "POST" && !call.path.endsWith("/index/opened"))).toHaveLength(0);
   expect(stub.view.player.outfits).toEqual([]);
   expect(wardrobe.me[0].url).toBe(RAW_LOOK);
+});
+
+test("Otome Hearth look art: Wardrobe keeps the original when cleanup returns a nearly blank PNG", async ({ page }) => {
+  const { answer } = wishStub();
+  const wardrobe = wardrobeView();
+  for (const look of wardrobe.him[ILVAR]) {
+    look.url = RAW_LOOK;
+    look.art = ready(RAW_LOOK);
+  }
+  const cleanup = await stubLookCleanup(page, async () => ({ base64: lookPng("specks").toString("base64") }));
+  await stubRoutes(
+    page,
+    (call) => (call.path.endsWith("/wardrobe") ? { status: 200, json: wardrobe } : answer(call)),
+    [],
+  );
+  const root = await openOtome(page);
+  await openDock(root, "Wardrobe");
+  await lookSettled(page, RAW_LOOK);
+  const picture = root.locator(".of-ward-look .of-ward-frame img").first();
+  await expect(picture).toHaveAttribute("src", RAW_LOOK);
+  await expect(picture).toBeVisible();
+  expect(cleanup).toHaveLength(1);
 });
 
 test("Otome Hearth look art: a look whose cleanup fails shows uncut in the Wardrobe, not its initials", async ({

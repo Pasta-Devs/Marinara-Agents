@@ -311,8 +311,9 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
         canPaintPair: complete && !!hisOutfit && !!herOutfit && !!run.world.images.connectionId,
       };
     });
-  await cutouts.queue();
+  const refreshing = await cutouts.queue();
   return {
+    ...(refreshing ? { refreshingCutouts: true } : {}),
     him,
     me,
     couples,

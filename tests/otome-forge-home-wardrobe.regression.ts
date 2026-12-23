@@ -19,7 +19,10 @@ import type {
   Banner,
   Item,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
-import type { LookView } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
+import {
+  wardrobeWorking,
+  type LookView,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
 import {
   cutoutsPending,
   cutoutsSettled,
@@ -427,6 +430,33 @@ test("the Wardrobe and Wish show each look, face and banner as its saved cut-out
   assert.deepEqual(t.paid, [], "cut-outs are free");
 });
 
+test("Wardrobe follows a damaged saved sprite through the free Engine repair without needing a second visit (#3081)", async () => {
+  const calls: string[] = [];
+  const cutouts: CutoutClient = {
+    cleanupRevision: async () => 3,
+    async cutOut(url) {
+      calls.push(url);
+      return { id: "fixed", url: gallery("fixed"), cleanupRevision: 3 };
+    },
+    deleteGalleryImage: async () => assert.fail("the old image stays referenced"),
+  };
+  const t = await wardrobeHome("r-m4hrepair-aaaaaa", { cutouts, items: [HIS], owned: [HIS.id] });
+  const original = HIS.art!.url!;
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    cutouts: { [original]: { state: "ready", at, url: gallery("damaged"), cleanupRevision: 2 } },
+  }));
+  const wardrobe = async () => (await t.call("GET", "/runs/:run/wardrobe")).body;
+  const before = await wardrobe();
+  assert.equal(wardrobeWorking(before), true, "the current visit polls while a saved picture is being replaced");
+  await cutoutsSettled();
+  const after = await wardrobe();
+  assert.equal(after.him[KAI][1].url, gallery("fixed"));
+  assert.equal(wardrobeWorking(after), false);
+  assert.deepEqual(calls, [original]);
+  assert.deepEqual(t.paid, []);
+});
+
 test("the Wardrobe's cut-outs wait behind Home's, and the run view does not poll for them", async () => {
   // Each cleanup is held until released, so the queue's order shows.
   const cuts: string[] = [];
@@ -446,7 +476,9 @@ test("the Wardrobe's cut-outs wait behind Home's, and the run view does not poll
       : (await t.store.readDoc(unitId(t.runId, owner), normalizeUnit))!;
 
   // The Wardrobe queues his, Sol's and her looks, in that order; his is being cut out.
-  assert.equal((await t.call("GET", "/runs/:run/wardrobe")).status, 200);
+  const first = await t.call("GET", "/runs/:run/wardrobe");
+  assert.equal(first.status, 200);
+  assert.equal(wardrobeWorking(first.body), false, "new looks have a browser preview and do not need polling");
   await until(() => cuts.length === 1, "the first cut-out");
   assert.deepEqual(cuts, [HIS.art!.url]);
   assert.equal(cutoutsPending(t.runId, [await stored(KAI)]), false, "the run view does not poll for a view's cut-out");

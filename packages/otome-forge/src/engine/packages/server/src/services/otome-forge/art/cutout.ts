@@ -17,6 +17,7 @@
 // is pruning it with the expressions kit's stale sets.
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type { Cutout, LiId, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { usableCutout } from "../../../../../client/src/features/otome-forge/shared/cutout.js";
 import { isEngineAvatar } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { playerId, runDocTarget, sideCastId, unitId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -25,6 +26,7 @@ import { readyCutout } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import type { OtomeStore } from "../store.js";
 import { galleryRef, loopbackBaseUrl, withEngineLocalAuth, type PaintedImage } from "./image-client.js";
+import { readRgba } from "./on-matte.js";
 
 /** The Engine's own cleanup settings for a sprite sheet (sprites.routes.ts uses 35 for its cells). */
 export const CUTOUT_STRENGTH = 35;
@@ -45,12 +47,6 @@ type Fetch = typeof fetch;
 const SOURCE_TYPES = new Set(["image/png", "image/jpeg", "image/jpg", "image/webp"]);
 const readRevision = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
-
-/** Width and height from a PNG's IHDR chunk, or nothing for bytes that are not a PNG. */
-function pngSize(bytes: Buffer): { width?: number; height?: number } {
-  const signature = bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
-  return signature && bytes.length >= 24 ? { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) } : {};
-}
 
 /** The loopback client: read, clean up, upload. */
 export function createCutoutClient({
@@ -98,7 +94,8 @@ export function createCutoutClient({
       const source = await fetchImpl(`${baseUrl}${url}`, { signal: timeout() });
       const mime = (source.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
       if (!source.ok || !SOURCE_TYPES.has(mime)) throw new Error(`could not read ${url.slice(0, 80)}`);
-      const base64 = Buffer.from(await source.arrayBuffer()).toString("base64");
+      const original = Buffer.from(await source.arrayBuffer());
+      const base64 = original.toString("base64");
       const cleaned = (await json("/api/sprites/cleanup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -111,17 +108,22 @@ export function createCutoutClient({
       const out = cleaned?.cells?.[0]?.base64;
       if (typeof out !== "string" || !out) throw new Error("the cleanup returned no image");
       const png = Buffer.from(out.replace(/^data:[^,]*,/, ""), "base64");
-      const { width, height } = pngSize(png);
+      const cut = readRgba(png);
+      // Already transparent sprites can come back byte for byte. Let other requests run before decoding a second PNG.
+      let before = null;
+      if (cut && mime === "image/png" && !original.equals(png)) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        before = readRgba(original, true);
+      }
+      if (!cut || !usableCutout(cut, before)) throw new Error("sprite cleanup returned an unusable cut-out");
       // ponytail: repeats image-client's gallery upload (its uploadToGallery is internal); the upgrade path is the
       // image client exposing uploadToGallery.
       const form = new FormData();
       form.append("prompt", "Otome Hearth cut-out");
       form.append("provider", "sprite-cleanup");
       form.append("model", engine);
-      if (width && height) {
-        form.append("width", String(width));
-        form.append("height", String(height));
-      }
+      form.append("width", String(cut.width));
+      form.append("height", String(cut.height));
       form.append("file", new Blob([png], { type: "image/png" }), "cutout.png");
       const saved = (await json("/api/global-gallery/upload", { method: "POST", body: form })) as {
         id?: unknown;
@@ -375,8 +377,17 @@ export function viewCutouts(deps: CutoutDeps, runId: string) {
       asked.set(owner, [...(asked.get(owner) ?? []), url]);
       return readyCutout(owner, url);
     },
-    queue: () =>
-      Promise.all([...asked].map(([owner, urls]) => queueCutouts(deps, runId, owner, urls, { later: true }))),
+    async queue() {
+      const refreshing = await Promise.all(
+        [...asked].map(async ([owner, urls]) => {
+          const queued = await queueCutouts(deps, runId, owner, urls, { later: true });
+          // Only queued records are replaced in the returned view. A saved image has no browser preview to
+          // take over, so the open Wardrobe needs another read even if the repair has already finished.
+          return urls.some((url) => owner.cutouts[url]?.url && queued.cutouts[url] !== owner.cutouts[url]);
+        }),
+      );
+      return refreshing.some(Boolean);
+    },
   };
 }
 
