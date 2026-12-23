@@ -16,14 +16,9 @@ import { AvailabilityTabRail, type AvailabilityPlaceKind } from "../Availability
 import { Button, InfoPopover, ModeCheckboxes, RemovableChip } from "../shared-controls";
 import { labelKeys, localizedLabel } from "../display-labels";
 import { useLtmTranslation } from "../localization";
-import {
-  ALL_LTM_MODES,
-  mergedDestinationScope,
-  sourceModeLabel,
-  targetDisplayLabel,
-  targetFitsDestinationScope,
-} from "./source-shared";
-import type { ScopeTarget, Source } from "./source-shared";
+import { ltmMouseOnlyQuery } from "../LtmWorkspace";
+import { ALL_LTM_MODES, mergedDestinationScope, targetDisplayLabel, targetFitsDestinationScope } from "./source-shared";
+import type { ScopeTarget } from "./source-shared";
 
 const placeId = (target: ScopeTarget) => target.id.split(":").slice(1).join(":");
 
@@ -169,8 +164,6 @@ export function DestinationScopePanel({
   targets,
   selectedIds,
   onChange,
-  mode,
-  source,
   availabilityModes,
   onAvailabilityModesChange,
   modesError = "",
@@ -187,14 +180,12 @@ export function DestinationScopePanel({
   targets: ScopeTarget[];
   selectedIds: string[];
   onChange: (ids: string[]) => void;
-  mode: LtmMode | "all";
-  source: Source;
   availabilityModes: LtmMode[];
   onAvailabilityModesChange: (modes: LtmMode[]) => void;
   modesError?: string;
   availabilityDisabled?: boolean;
   disabled?: boolean;
-  /** The open chat: a destination that is only this chat reads "This chat". */
+  /** The open chat, which reads "This chat" on the button and its chip. */
   currentChatId?: string;
   /** Id of the screen-reader-only status that says why Import waits; the waiting buttons point at it. */
   reasonId: string;
@@ -232,10 +223,13 @@ export function DestinationScopePanel({
     [targets],
   );
   const selectedTargets = sortedTargets.filter((target) => selectedIds.includes(target.id));
-  const destinationSummary = selectedTargets.length
-    ? currentChatId && selectedTargets.length === 1 && selectedTargets[0]?.id === `chat:${currentChatId}`
+  // The button and the chips name a place the same way; the open chat reads "This chat" in both.
+  const targetName = (target: ScopeTarget) =>
+    currentChatId && target.id === `chat:${currentChatId}`
       ? localizeUi("ui.longTermMemory.sourcesworkspace.thisChat")
-      : selectedTargets.map((target) => targetDisplayLabel(target, true)).join(", ")
+      : targetDisplayLabel(target, true);
+  const destinationSummary = selectedTargets.length
+    ? selectedTargets.map(targetName).join(", ")
     : localizeUi("ui.longTermMemory.sourcesworkspace.chooseDestinationShort");
   const currentDestinationScope = mergedDestinationScope(selectedTargets);
   const targetExceedsLimit = (target: ScopeTarget) =>
@@ -285,16 +279,6 @@ export function DestinationScopePanel({
     const target = sortedTargets.find((item) => item.kind === kind && placeId(item) === id);
     if (target) toggle(target.id);
   };
-  const modeSummary =
-    availabilityModes.length > 1
-      ? `${localizeUi("ui.longTermMemory.memoryvault.availableIn")}: ${availabilityModes
-          .map((m) => localizedLabel(m, localizeUi, labelKeys.mode))
-          .join(", ")}`
-      : mode === "all"
-        ? source === "chats" || source === "messages"
-          ? localizeUi("ui.longTermMemory.sourcesworkspace.automatic")
-          : localizeUi("ui.longTermMemory.sourcesworkspace.importsDefaultToRoleplay")
-        : sourceModeLabel(mode, localizeUi);
   const closePanel = () => {
     const toggle = openPanel === "detail" ? detailToggleRef.current : destinationToggleRef.current;
     setOpenPanel(null);
@@ -364,6 +348,23 @@ export function DestinationScopePanel({
            cannot squeeze the place list (and its search results) to nothing. */
         [data-ltm-import-popup] > * {
           flex-shrink: 0;
+        }
+        /* "Chat types" stands on the checkboxes' own line; where they do not fit beside it they wrap below. */
+        [data-ltm-destination-scope] [data-ltm-availability-modes-fieldset] > legend {
+          float: left;
+          margin-right: 0.75rem;
+          line-height: 2.75rem;
+        }
+        [data-ltm-destination-scope] [data-ltm-availability-modes-fieldset] > p {
+          clear: both;
+        }
+        @media ${ltmMouseOnlyQuery} {
+          [data-ltm-destination-scope] [data-ltm-availability-modes-fieldset] > legend {
+            line-height: 2rem;
+          }
+          [data-ltm-destination-scope] [data-ltm-availability-mode-label] {
+            min-height: 2rem;
+          }
         }
         [data-ltm-import-popup]:focus {
           outline: none;
@@ -473,28 +474,17 @@ export function DestinationScopePanel({
           data={{ "data-ltm-destination-scope": true }}
           wide
         >
-          <div className="flex shrink-0 items-center gap-2">
-            <p className="min-w-0 flex-1 truncate text-xs">
-              <span className="font-medium text-[var(--marinara-editor-muted)]">
-                {localizeUi("ui.longTermMemory.memoryvault.availableIn")}:
-              </span>{" "}
-              <span className="font-semibold text-[var(--marinara-editor-text)]" data-ltm-destination-scope-summary>
-                {destinationSummary}
-              </span>
-            </p>
-            <Button className="shrink-0" onClick={closePanel} data-ltm-destination-close>
-              {localizeUi("ui.longTermMemory.memoryvault.close")}
-            </Button>
-          </div>
-          <p className="shrink-0 text-xs text-[var(--muted-foreground)]" data-ltm-import-mode-summary>
-            {modeSummary}
-          </p>
-          <div className="flex shrink-0 items-center gap-2 text-xs font-semibold">
-            <span>{localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}</span>
+          <div className="flex items-center gap-2" data-ltm-destination-head>
+            <h3 className="min-w-0 text-sm font-semibold">
+              {localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}
+            </h3>
             <InfoPopover
               label={localizeUi("ui.longTermMemory.sourcesworkspace.makeMemoriesAvailableIn")}
               content={localizeUi("ui.longTermMemory.sourcesworkspace.bulkDestinationHelp")}
             />
+            <Button className="ml-auto shrink-0" onClick={closePanel} data-ltm-destination-close>
+              {localizeUi("ui.longTermMemory.memoryvault.close")}
+            </Button>
           </div>
           <ModeCheckboxes
             modes={ALL_LTM_MODES}
@@ -506,32 +496,32 @@ export function DestinationScopePanel({
             disabled={availabilityDisabled || disabled}
             describedBy={disabled ? `${labelId}-lock` : undefined}
             dataPrefix="ltm-availability"
-            className="shrink-0 space-y-1.5 border-b border-[var(--border)] pb-2.5"
+            className="min-w-0"
             legendClassName="text-xs font-semibold text-[var(--muted-foreground)]"
             textClassName="text-xs"
           />
           {selectedTargets.length ? (
-            <div className="shrink-0 space-y-2">
-              <p className="text-xs font-semibold">
-                {localizeUi("ui.longTermMemory.sourcesworkspace.selectedLocations")}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {selectedTargets.map((target) => (
-                  <RemovableChip
-                    key={target.id}
-                    disabled={disabled}
-                    removeLabel={localizeUi("ui.longTermMemory.sourcesworkspace.removeLocationValue1", {
-                      value1: targetDisplayLabel(target, true),
-                    })}
-                    onRemove={() => onChange(selectedIds.filter((id) => id !== target.id))}
-                  >
-                    <span className="block truncate">{targetDisplayLabel(target, true)}</span>
-                    {target.comment ? (
-                      <span className="block truncate text-xs text-[var(--muted-foreground)]">{target.comment}</span>
-                    ) : null}
-                  </RemovableChip>
-                ))}
-              </div>
+            <div
+              role="group"
+              aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.selectedLocations")}
+              className="flex flex-wrap gap-1.5"
+              data-ltm-destination-chips
+            >
+              {selectedTargets.map((target) => (
+                <RemovableChip
+                  key={target.id}
+                  disabled={disabled}
+                  removeLabel={localizeUi("ui.longTermMemory.sourcesworkspace.removeLocationValue1", {
+                    value1: targetName(target),
+                  })}
+                  onRemove={() => onChange(selectedIds.filter((id) => id !== target.id))}
+                >
+                  <span className="block truncate">{targetName(target)}</span>
+                  {target.comment ? (
+                    <span className="block truncate text-xs text-[var(--muted-foreground)]">{target.comment}</span>
+                  ) : null}
+                </RemovableChip>
+              ))}
             </div>
           ) : null}
           {sortedTargets.some(targetExceedsLimit) ? (

@@ -1,5 +1,14 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- Sources: rows are only as tall as their text, and with a mouse the search box and buttons are smaller, so the list fits more. Touch screens keep the larger buttons.
+- Sources: "Select all" is now a checkbox at the top of the ready list. Avatars sit evenly between checkbox and text, with a border so they show in dark mode.
+- Sources: the Ready to import, Already imported and Hidden headings have an arrow, so you can see they collapse.
+- Sources: the "Saving source to" window shows the chosen places once, with its title, info button and Close on one line. A "Default agent connection" line that had nothing to do with saving is gone.
+- Chat types: "Enable another chat type before disabling the last one" now shows for a few seconds when you try to turn off the last one, not all the time.
+- Hidden messages: with a mouse, a row's buttons show only while you point at it, tab to it or have it open. (#3076)
+
 ## 1.8.4 — 2026-12-23
 
 - On a wide screen, Long-Term Memory now fills the whole width instead of stopping at 1440px with empty space on both sides. The lists on the left of Memories, Review, Sources and Activity get wider too, so longer titles fit.

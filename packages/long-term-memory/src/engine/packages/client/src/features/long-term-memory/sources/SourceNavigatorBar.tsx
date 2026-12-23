@@ -48,11 +48,11 @@ export function SourceNavigatorBar({
   const panelId = useId();
   const filterToggleRef = useRef<HTMLButtonElement>(null);
   return (
-    <header className="space-y-3 border-b border-[var(--border)] bg-[var(--secondary)]/25 p-3">
+    <header className="space-y-2 border-b border-[var(--border)] bg-[var(--secondary)]/25 p-2">
       {top}
       {/* One wrapping row: search, one filter button, Reload. The button opens the panel under the row. */}
       <div className="flex flex-wrap items-center gap-2" data-ltm-source-filters>
-        <label className="relative block" style={{ flex: "1 1 12rem" }}>
+        <label className="relative block" style={{ flex: "1 1 9rem" }}>
           <Search
             aria-hidden="true"
             size="0.875rem"
@@ -122,7 +122,7 @@ export function SourceNavigatorBar({
             filterToggleRef.current?.focus();
           }}
         >
-          <div className="flex w-full flex-wrap items-start gap-3 rounded-md border border-[var(--border)] p-3">
+          <div className="flex w-full flex-wrap items-start gap-2 rounded-md border border-[var(--border)] p-2">
             <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
               {localizeUi("ui.longTermMemory.transferworkbench.mode")}
               {/* While a task runs the field stays focusable and dimmed and ignores a pick, as a locked button does. */}
@@ -166,7 +166,7 @@ export function SourceLoadMore({
 }) {
   if (!hasNextPage) return null;
   return (
-    <div className="border-t border-[var(--border)] p-3">
+    <div className="border-t border-[var(--border)] p-2">
       <ShowMore busy={fetchingNextPage} disabled={fetching} onClick={onLoadMore} data-ltm-source-action="load-more">
         {localizeUi(
           fetchingNextPage

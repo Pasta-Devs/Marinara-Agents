@@ -1145,7 +1145,6 @@
   "ui.longTermMemory.sourcesworkspace.extractionDidNotFinish": "추출이 끝나지 않음",
   "ui.longTermMemory.sourcesworkspace.rejectedSuggestionCount": "거부된 제안: {{count}}개. 유효한 제안은 계속 검토할 수 있어요.",
   "ui.longTermMemory.sourcesworkspace.reviewRejectedSuggestions": "거부된 제안 검토",
-  "ui.longTermMemory.sourcesworkspace.importsDefaultToRoleplay": "채팅 맥락이 없는 캐릭터와 로어북은 기본적으로 롤플레이로 가져와요. 다른 채팅 유형을 쓰려면 가져오기 전에 위에서 채팅 유형을 선택하세요.",
   "ui.longTermMemory.sourcesworkspace.suggestionsKeptOfTotal": "유지한 제안: {{total}}개 중 {{kept}}개",
   "ui.longTermMemory.sourcesworkspace.extractionCompleted": "추출을 완료했어요.",
   "ui.longTermMemory.sourcesworkspace.sourcesCouldNotBeImported": "소스를 가져올 수 없어요.",
