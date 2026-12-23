@@ -10,7 +10,7 @@
   },
   "id": "long-term-memory",
   "name": "Long-Term Memory",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "description": "Remembers important things from your chats, characters, and lorebooks, and brings them back when they matter. Enable it per chat from Chat Settings → Agents → Long-Term Memory. In Roleplay and Game, you can also add it from Chat Settings → Agents → Misc Agents.",
   "engine": {
     "min": "2.5.3",
@@ -82,8 +82,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "a28d97ebf1be4819a970d4aa18e3cee6d9ffcab3d937de90d131a687c19d9623",
-      "bytes": 1231705
+      "sha256": "4b6fded9beb23cbde9da967a7b7da2fa039b6fb4fd144bfa3e038fca8dad792e",
+      "bytes": 1231723
     },
     {
       "path": "assets/onboarding/activity-log-small.webp",

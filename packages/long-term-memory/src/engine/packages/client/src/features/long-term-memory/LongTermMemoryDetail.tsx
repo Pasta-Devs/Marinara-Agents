@@ -874,7 +874,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
       <div className="mari-editor-content" data-ltm-detail-content>
         <div
           className="mari-editor-content-inner mari-editor-content-inner--wide space-y-5"
-          style={{ maxWidth: "90rem" }}
+          style={{ maxWidth: "none" }}
         >
           <div className="flex min-h-0 min-w-0 gap-5">
             <div className="min-w-0 flex-1 space-y-3">

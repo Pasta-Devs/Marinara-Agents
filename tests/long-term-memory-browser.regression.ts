@@ -6919,6 +6919,27 @@ async function main() {
             `the sort select is not clipped at ${width}px`,
           );
         }
+        // On a wide screen the page fills the room the editor gives it.
+        await widthsPage.setViewportSize({ width: 2560, height: 844 });
+        assert.equal(
+          await widthsPage.locator("[data-ltm-detail-content]").evaluate((content) => {
+            const style = getComputedStyle(content);
+            const room =
+              content.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+            return Math.round(room - content.firstElementChild!.getBoundingClientRect().width);
+          }),
+          0,
+          "the page is not capped at 2560px",
+        );
+        // The list column grows with a wide page and keeps its 20rem on a laptop.
+        const listWidth = () =>
+          widthsPage
+            .locator('[data-ltm-workspace-pane="navigator"]')
+            .first()
+            .evaluate((pane) => Math.round(pane.getBoundingClientRect().width));
+        assert.equal(await listWidth(), 448, "the list column is 28rem at 2560px");
+        await widthsPage.setViewportSize({ width: 1280, height: 844 });
+        assert.equal(await listWidth(), 320, "the list column is 20rem at 1280px");
         await widthsPage.setViewportSize({ width: 1440, height: 844 });
         await widthsPage.locator("[data-ltm-vault-view-graph]").click();
         await widthsPage.locator("[data-ltm-graph-whole]").click();
@@ -14088,7 +14109,7 @@ async function main() {
           "the Sources list is capped like the Vault's",
         );
         assert.equal(sourcesList.overflowY, "auto");
-        // The Vault's list column is minmax(17rem, 20rem); both lists sit in it.
+        // The Vault and Sources share one list column (ltmListColumn); both lists sit in it.
         for (const width of [sourcesList.width, vaultListMetrics.width])
           assert.ok(width >= 271.5 && width <= 320.5, `${width}`);
       }

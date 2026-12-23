@@ -832,7 +832,7 @@ assert.match(vault, /<SearchPicker[\s\S]*testId="link"/u);
 assert.doesNotMatch(vault, /<datalist|TargetPicker/u);
 assert.match(sharedControls, /Escape[\s\S]*closeRef\.current\(true\)/u);
 assert.match(sharedControls, /focus\(\{ preventScroll: true \}\)/u);
-assert.match(workspaceLayout, /minmax\(17rem, 20rem\)/u);
+assert.match(workspaceLayout, /minmax\(17rem, clamp\(20rem, 23%, 28rem\)\)/u);
 assert.match(workspaceLayout, /minmax\(16rem, 22rem\)/u);
 assert.match(workspaceLayout, /prefers-reduced-motion/u);
 assert.match(types, /onSaveRequest\?: \(save:/u);

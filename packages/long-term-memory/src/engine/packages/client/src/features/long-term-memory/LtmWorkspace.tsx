@@ -6,8 +6,8 @@ export type LtmWorkspacePane = "navigator" | "workbench" | "inspector";
 const compactBreakpointRem = 48;
 const wideBreakpointRem = 72;
 
-/** The list column the Vault and Sources both put beside their preview from 48rem. */
-export const ltmListColumn = "minmax(17rem, 20rem)";
+/** The list column the Vault and Sources both put beside their preview from 48rem. It grows on a wide screen. */
+export const ltmListColumn = "minmax(17rem, clamp(20rem, 23%, 28rem))";
 
 /**
  * From 48rem a list scrolls inside its own box instead of growing the page, so a long list never pushes the page far
