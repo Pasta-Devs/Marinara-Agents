@@ -3012,7 +3012,7 @@ for (const outcome of ["ready", "uncut"] as const) {
     const opened = packagePosts();
     expect(opened).toHaveLength(1);
     expect(opened[0]!.path).toBe(`/api/otome-forge/runs/${RUN}/chapters/main-1/beats/0`);
-    expect(Object.keys(opened[0]!.body!).sort()).toEqual(["debugMode", "timeZone"]);
+    expect(Object.keys(opened[0]!.body!).sort()).toEqual(["ask", "debugMode", "timeZone"]);
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
     const reads = () =>
       stub.calls.filter(
