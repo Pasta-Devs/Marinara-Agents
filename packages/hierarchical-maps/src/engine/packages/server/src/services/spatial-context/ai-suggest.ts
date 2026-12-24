@@ -1,4 +1,5 @@
 import { isRecord } from "@helper-kit/readers";
+import { SPATIAL_CONTEXT_LIMITS } from "@marinara-engine/shared";
 import {
   SPATIAL_LORE_LINKS_PER_PLACE,
   type SpatialLoreLinkSuggestion,
@@ -87,6 +88,7 @@ export function readSpatialLoreLinkSuggestions(
     const entryIds = taken.get(place.id)!;
     const count = added.get(place.id) ?? 0;
     if (entryIds.has(entryId) || count >= SPATIAL_LORE_LINKS_PER_PLACE) continue;
+    if (entryIds.size >= SPATIAL_CONTEXT_LIMITS.maxLorebookEntryIdsPerLocation) continue;
     entryIds.add(entryId);
     added.set(place.id, count + 1);
     suggestions.push({ locationId: place.id, entryId, reason: shortText(link.reason, REASON_LENGTH) });

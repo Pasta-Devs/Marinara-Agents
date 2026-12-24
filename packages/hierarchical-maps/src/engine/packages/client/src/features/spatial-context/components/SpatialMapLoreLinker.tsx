@@ -88,7 +88,9 @@ export function SpatialMapLoreLinker({
     );
     return eligibleLorebooks.filter((book) => ids.has(book.id)).map((book) => book.id);
   }, [definition.locations, eligibleLorebooks, entryById]);
-  const lorebookIds = pickedLorebookIds ?? linkedLorebookIds;
+  // A picked book can be disabled or excluded while the panel is open.
+  const lorebookIds =
+    pickedLorebookIds?.filter((id) => eligibleLorebooks.some((book) => book.id === id)) ?? linkedLorebookIds;
   const places = placesInScope(placeOptions, scope, locationId);
   const entryIds = (lorebookEntries ?? [])
     .filter(

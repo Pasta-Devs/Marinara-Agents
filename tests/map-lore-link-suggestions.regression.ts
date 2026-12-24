@@ -97,6 +97,20 @@ assert.deepEqual(suggestions, [
   { locationId: "diner", entryId: "entry-pie", reason: "" },
   { locationId: "diner", entryId: "entry-jukebox", reason: "" },
 ]);
+// A place with 49 links has room for one more, not three.
+const nearlyFull = [{ ...places[0]!, lorebookEntryIds: Array.from({ length: 49 }, (_, index) => `old-${index}`) }];
+assert.deepEqual(
+  readSpatialLoreLinkSuggestions(
+    {
+      links: [
+        { place: "place_1", source: "source_2" },
+        { place: "place_1", source: "source_3" },
+      ],
+    },
+    { places: nearlyFull, entryIdsBySourceKey },
+  ).map(({ entryId }) => entryId),
+  ["entry-beast"],
+);
 assert.deepEqual(readSpatialLoreLinkSuggestions({ links: [] }, { places, entryIdsBySourceKey }), []);
 assert.throws(
   () => readSpatialLoreLinkSuggestions({ note: "no" }, { places, entryIdsBySourceKey }),
