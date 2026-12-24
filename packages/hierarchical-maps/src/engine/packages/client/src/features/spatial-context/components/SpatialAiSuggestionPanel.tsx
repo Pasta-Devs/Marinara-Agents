@@ -79,6 +79,7 @@ export function SpatialAiSuggestionPanel({
           <h3 className="text-xs font-semibold text-[var(--marinara-editor-title)]">Suggestions</h3>
           {pending ? (
             <div className="mt-4 space-y-3" aria-label="Waiting for suggestions">
+              <p className="text-xs text-[var(--marinara-editor-muted)]">A whole map can take a few minutes.</p>
               <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--marinara-editor-surface)]" />
               <div className="h-12 animate-pulse rounded-lg bg-[var(--marinara-editor-surface)]" />
               <div className="h-12 animate-pulse rounded-lg bg-[var(--marinara-editor-surface)]" />

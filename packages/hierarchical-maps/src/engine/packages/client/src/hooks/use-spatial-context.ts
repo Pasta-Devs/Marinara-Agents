@@ -11,7 +11,12 @@ import type {
 import { isRecord } from "@helper-kit/readers";
 import { PackageApiError, packageApi } from "../features/spatial-context/package-api";
 import { spatialResourceKeys } from "../features/spatial-context/use-spatial-resources";
-import type { SpatialLoreLinkRequest, SpatialLoreLinkResponse } from "../../../maps-shared/src/ai-suggestions";
+import type {
+  SpatialLoreLinkRequest,
+  SpatialLoreLinkResponse,
+  SpatialPlaceEditRequest,
+  SpatialPlaceEditResponse,
+} from "../../../maps-shared/src/ai-suggestions";
 import type {
   MapsSpatialContextResponse,
   SpatialGenerationPreferences,
@@ -353,6 +358,13 @@ export function useSuggestSpatialLoreLinks() {
   return useMutation({
     mutationFn: ({ chatId, ...request }: SpatialLoreLinkRequest & { chatId: string }) =>
       packageApi.post<SpatialLoreLinkResponse>(`/chats/${chatId}/spatial-context/lore-links/suggest`, request),
+  });
+}
+
+export function useSuggestSpatialPlaceEdits() {
+  return useMutation({
+    mutationFn: ({ chatId, ...request }: SpatialPlaceEditRequest & { chatId: string }) =>
+      packageApi.post<SpatialPlaceEditResponse>(`/chats/${chatId}/spatial-context/place-edits/suggest`, request),
   });
 }
 

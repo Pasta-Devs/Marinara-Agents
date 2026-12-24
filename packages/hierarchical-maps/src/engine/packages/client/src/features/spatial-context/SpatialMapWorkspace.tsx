@@ -69,6 +69,7 @@ import {
 import { SpatialAiToolPicker, type SpatialAiTool } from "./components/SpatialAiToolPicker";
 import { SpatialMapAiBuilder, type SpatialMapAiBuilderSession } from "./components/SpatialMapAiBuilder";
 import { SpatialMapLoreLinker } from "./components/SpatialMapLoreLinker";
+import { SpatialMapPlaceEditor } from "./components/SpatialMapPlaceEditor";
 import { SpatialLocationIcon } from "./components/SpatialLocationIcon";
 import { PortableLoreImportDialog } from "./components/PortableLoreImportDialog";
 import { useModalKeyboardNavigation } from "./components/use-modal-keyboard-navigation";
@@ -3539,6 +3540,24 @@ export function SpatialMapWorkspace({
             </div>
           </div>
         </section>
+      )}
+
+      {aiBuilderOpen && activeAiTool === "edit" && (
+        <SpatialMapPlaceEditor
+          chatId={chatId ?? ""}
+          chatConnectionId={chat?.connectionId ?? null}
+          definition={draft}
+          preferredLocationId={selected?.id ?? null}
+          debugMode={debugMode}
+          toolPicker={aiToolPicker}
+          onClose={closeAiBuilder}
+          onApply={(next, appliedCount) =>
+            applyAiSuggestions(
+              next,
+              `${appliedCount} ${appliedCount === 1 ? "change" : "changes"} added to the working map.`,
+            )
+          }
+        />
       )}
 
       {aiBuilderOpen && activeAiTool === "lore" && (

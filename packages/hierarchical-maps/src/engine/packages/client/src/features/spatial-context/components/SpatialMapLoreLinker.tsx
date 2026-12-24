@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { AlertCircle, Check } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import {
   resolveSpatialBreadcrumb,
   type Lorebook,
@@ -21,6 +21,7 @@ import { SpatialAiSuggestionPanel } from "./SpatialAiSuggestionPanel";
 import { eligibleSpatialLorebooks, SpatialLorebookChecklist } from "./SpatialLorebookChecklist";
 import { SpatialLocationIcon } from "./SpatialLocationIcon";
 import { SpatialPlaceScopeField } from "./SpatialPlaceScopeField";
+import { SpatialSuggestionReview, useSuggestionTicks } from "./SpatialSuggestionReview";
 
 interface SpatialMapLoreLinkerProps {
   chatId: string;
@@ -77,7 +78,7 @@ export function SpatialMapLoreLinker({
   // Null until the user picks: then the books this map already links to are the ticked ones.
   const [pickedLorebookIds, setPickedLorebookIds] = useState<string[] | null>(null);
   const [result, setResult] = useState<SpatialLoreLinkResponse | null>(null);
-  const [rejected, setRejected] = useState<ReadonlySet<string>>(new Set());
+  const ticks = useSuggestionTicks();
   const [error, setError] = useState<string | null>(null);
 
   const linkedLorebookIds = useMemo(() => {
@@ -124,7 +125,7 @@ export function SpatialMapLoreLinker({
         entryIds: entryIds.slice(0, SPATIAL_SUGGESTION_ENTRY_LIMIT),
         debugMode,
       });
-      setRejected(new Set());
+      ticks.reset();
       setResult(response);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "The AI could not make suggestions.");
@@ -132,16 +133,9 @@ export function SpatialMapLoreLinker({
   };
 
   const suggestions = result?.suggestions ?? [];
-  const accepted = suggestions.filter((suggestion) => !rejected.has(suggestionKey(suggestion)));
+  const accepted = suggestions.filter((suggestion) => ticks.isTicked(suggestionKey(suggestion)));
   const omittedEntryCount =
     (result?.omittedEntryCount ?? 0) + (result ? Math.max(0, entryIds.length - SPATIAL_SUGGESTION_ENTRY_LIMIT) : 0);
-  const toggle = (suggestion: SpatialLoreLinkSuggestion) =>
-    setRejected((current) => {
-      const next = new Set(current);
-      const key = suggestionKey(suggestion);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
 
   return (
     <SpatialAiSuggestionPanel
@@ -174,6 +168,7 @@ export function SpatialMapLoreLinker({
             scope={scope}
             locationId={locationId}
             placeCount={places.length}
+            placeLimit={SPATIAL_SUGGESTION_PLACE_LIMIT}
             disabled={suggest.isPending}
             onScopeChange={(nextScope) => {
               setScope(nextScope);
@@ -213,96 +208,81 @@ export function SpatialMapLoreLinker({
       }
       review={
         result && (
-          <div className="mt-3 flex flex-1 flex-col">
-            <p className="text-xs text-[var(--marinara-editor-muted)]">
-              {suggestions.length === 0
-                ? "The AI found no entry that is missing from these places."
-                : `${suggestions.length} new ${suggestions.length === 1 ? "link" : "links"}. Existing links stay as they are.`}
-              {omittedEntryCount > 0 &&
-                ` ${omittedEntryCount} ${omittedEntryCount === 1 ? "entry" : "entries"} did not fit into the request. Choose fewer lorebooks to include them.`}
-            </p>
-            {suggestions.length > 0 && (
-              <ul className="mt-3 max-h-[60vh] space-y-3 overflow-y-auto pr-1" aria-label="Suggested links">
-                {places.map((location) => {
-                  const rows = suggestions.filter((suggestion) => suggestion.locationId === location.id);
-                  if (rows.length === 0) return null;
-                  const tokens = [
-                    ...location.lorebookEntryIds,
-                    ...rows.filter((row) => !rejected.has(suggestionKey(row))).map((row) => row.entryId),
-                  ].reduce((sum, entryId) => sum + estimatedTokens(entryById.get(entryId)), 0);
-                  return (
-                    <li
-                      key={location.id}
-                      className="rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-2"
-                    >
-                      <p className="flex items-center gap-2 px-2 pt-1 text-xs font-semibold text-[var(--marinara-editor-title)]">
-                        <SpatialLocationIcon icon={location.icon} className="text-base" />
-                        <span className="min-w-0 flex-1 truncate">{location.name || "Untitled location"}</span>
-                      </p>
-                      {rows.map((row) => {
-                        const entry = entryById.get(row.entryId);
-                        return (
-                          <label
-                            key={row.entryId}
-                            className="flex min-h-11 cursor-pointer items-start gap-2 rounded-lg px-2 py-2 text-xs hover:bg-[var(--marinara-chat-chrome-highlight-bg)]"
-                          >
-                            <input
-                              type="checkbox"
-                              className="mt-0.5"
-                              checked={!rejected.has(suggestionKey(row))}
-                              onChange={() => toggle(row)}
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block font-medium text-[var(--marinara-editor-title)]">
-                                {entry?.name || "Untitled entry"}
-                                {lorebookIds.length > 1 && entry && (
-                                  <span className="font-normal text-[var(--marinara-editor-muted)]">
-                                    {" "}
-                                    · {lorebookNames.get(entry.lorebookId)}
-                                  </span>
-                                )}
+          <SpatialSuggestionReview
+            summary={
+              <>
+                {suggestions.length === 0
+                  ? "The AI found no entry that is missing from these places."
+                  : `${suggestions.length} new ${suggestions.length === 1 ? "link" : "links"}. Existing links stay as they are.`}
+                {omittedEntryCount > 0 &&
+                  ` ${omittedEntryCount} ${omittedEntryCount === 1 ? "entry" : "entries"} did not fit into the request. Choose fewer lorebooks to include them.`}
+              </>
+            }
+            listLabel="Suggested links"
+            keys={suggestions.map(suggestionKey)}
+            ticks={ticks}
+            applyLabel={(count) => `Add ${count} ${count === 1 ? "link" : "links"}`}
+            onApply={() => onApply(applySpatialLoreLinks(definition, accepted), accepted.length)}
+          >
+            {places.map((location) => {
+              const rows = suggestions.filter((suggestion) => suggestion.locationId === location.id);
+              if (rows.length === 0) return null;
+              const tokens = [
+                ...location.lorebookEntryIds,
+                ...rows.filter((row) => ticks.isTicked(suggestionKey(row))).map((row) => row.entryId),
+              ].reduce((sum, entryId) => sum + estimatedTokens(entryById.get(entryId)), 0);
+              return (
+                <li
+                  key={location.id}
+                  className="rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-2"
+                >
+                  <p className="flex items-center gap-2 px-2 pt-1 text-xs font-semibold text-[var(--marinara-editor-title)]">
+                    <SpatialLocationIcon icon={location.icon} className="text-base" />
+                    <span className="min-w-0 flex-1 truncate">{location.name || "Untitled location"}</span>
+                  </p>
+                  {rows.map((row) => {
+                    const entry = entryById.get(row.entryId);
+                    return (
+                      <label
+                        key={row.entryId}
+                        className="flex min-h-11 cursor-pointer items-start gap-2 rounded-lg px-2 py-2 text-xs hover:bg-[var(--marinara-chat-chrome-highlight-bg)]"
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={ticks.isTicked(suggestionKey(row))}
+                          onChange={() => ticks.toggle(suggestionKey(row))}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium text-[var(--marinara-editor-title)]">
+                            {entry?.name || "Untitled entry"}
+                            {lorebookIds.length > 1 && entry && (
+                              <span className="font-normal text-[var(--marinara-editor-muted)]">
+                                {" "}
+                                · {lorebookNames.get(entry.lorebookId)}
                               </span>
-                              {row.reason && (
-                                <span className="mt-0.5 block leading-relaxed text-[var(--marinara-editor-muted)]">
-                                  {row.reason}
-                                </span>
-                              )}
+                            )}
+                          </span>
+                          {row.reason && (
+                            <span className="mt-0.5 block leading-relaxed text-[var(--marinara-editor-muted)]">
+                              {row.reason}
                             </span>
-                          </label>
-                        );
-                      })}
-                      {tokens > SPATIAL_LOCATION_LORE_TOKEN_BUDGET && (
-                        <p className="flex items-start gap-2 px-2 pb-1 text-xs text-amber-300">
-                          <AlertCircle size="0.75rem" className="mt-0.5 shrink-0" />
-                          About {tokens.toLocaleString()} tokens of lore here. The narrator reads up to{" "}
-                          {SPATIAL_LOCATION_LORE_TOKEN_BUDGET.toLocaleString()}, so some of it may be skipped.
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {suggestions.length > 0 && (
-              <div className="mt-auto flex flex-wrap justify-end gap-2 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setRejected(accepted.length > 0 ? new Set(suggestions.map(suggestionKey)) : new Set())}
-                  className="mari-editor-action inline-flex min-h-11 px-3 text-xs"
-                >
-                  {accepted.length > 0 ? "Untick all" : "Tick all"}
-                </button>
-                <button
-                  type="button"
-                  disabled={accepted.length === 0}
-                  onClick={() => onApply(applySpatialLoreLinks(definition, accepted), accepted.length)}
-                  className="mari-editor-action mari-editor-action--primary inline-flex min-h-11 px-4 text-xs disabled:opacity-50"
-                >
-                  <Check size="0.8125rem" /> Add {accepted.length} {accepted.length === 1 ? "link" : "links"}
-                </button>
-              </div>
-            )}
-          </div>
+                          )}
+                        </span>
+                      </label>
+                    );
+                  })}
+                  {tokens > SPATIAL_LOCATION_LORE_TOKEN_BUDGET && (
+                    <p className="flex items-start gap-2 px-2 pb-1 text-xs text-amber-300">
+                      <AlertCircle size="0.75rem" className="mt-0.5 shrink-0" />
+                      About {tokens.toLocaleString()} tokens of lore here. The narrator reads up to{" "}
+                      {SPATIAL_LOCATION_LORE_TOKEN_BUDGET.toLocaleString()}, so some of it may be skipped.
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </SpatialSuggestionReview>
         )
       }
     />

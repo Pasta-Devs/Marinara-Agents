@@ -73,3 +73,65 @@ export function applySpatialLoreLinks(
     }),
   };
 }
+
+/** Rewritten text is long, so one edit request takes fewer places than a link request. */
+export const SPATIAL_EDIT_PLACE_LIMIT = 60;
+export const SPATIAL_EDIT_REQUEST_LENGTH = 4_000;
+export const SPATIAL_EDIT_FIELDS = ["name", "description", "modelMemory", "icon"] as const;
+export type SpatialEditField = (typeof SPATIAL_EDIT_FIELDS)[number];
+
+export const spatialEditablePlaceSchema = z
+  .object({
+    id: idSchema,
+    path: z.string().max(8_000),
+    kind: z.string().max(40),
+    name: z.string().max(SPATIAL_CONTEXT_LIMITS.maxNameLength),
+    description: z.string().max(SPATIAL_CONTEXT_LIMITS.maxDescriptionLength),
+    modelMemory: z.string().max(SPATIAL_CONTEXT_LIMITS.maxModelMemoryLength),
+    icon: z.string().max(2_000),
+  })
+  .strict();
+
+export const spatialPlaceEditRequestSchema = z
+  .object({
+    places: z.array(spatialEditablePlaceSchema).min(1).max(SPATIAL_EDIT_PLACE_LIMIT),
+    fields: z.array(z.enum(SPATIAL_EDIT_FIELDS)).min(1).max(SPATIAL_EDIT_FIELDS.length),
+    request: z.string().trim().min(1).max(SPATIAL_EDIT_REQUEST_LENGTH),
+    debugMode: z.boolean().optional(),
+  })
+  .strict();
+
+export type SpatialEditablePlace = z.infer<typeof spatialEditablePlaceSchema>;
+export type SpatialPlaceEditRequest = z.infer<typeof spatialPlaceEditRequestSchema>;
+
+/** One changed field of one place. `before` is the text the model was given. */
+export interface SpatialPlaceEdit {
+  locationId: string;
+  field: SpatialEditField;
+  before: string;
+  after: string;
+}
+
+export interface SpatialPlaceEditResponse {
+  edits: SpatialPlaceEdit[];
+}
+
+/** Writes the edits into the map. A field that no longer holds the text the model was given is left alone. */
+export function applySpatialPlaceEdits(
+  definition: SpatialContextDefinition,
+  edits: readonly SpatialPlaceEdit[],
+): { definition: SpatialContextDefinition; appliedCount: number } {
+  let appliedCount = 0;
+  const locations = definition.locations.map((location) => {
+    const next = { ...location };
+    let changed = false;
+    for (const edit of edits) {
+      if (edit.locationId !== location.id || (location[edit.field] ?? "") !== edit.before) continue;
+      next[edit.field] = edit.after;
+      changed = true;
+      appliedCount += 1;
+    }
+    return changed ? next : location;
+  });
+  return { definition: { ...definition, locations }, appliedCount };
+}

@@ -27,7 +27,9 @@ import {
 } from "../services/spatial-context/ai-draft.js";
 import {
   buildSpatialLoreLinkPrompt,
+  buildSpatialPlaceEditPrompt,
   readSpatialLoreLinkSuggestions,
+  readSpatialPlaceEdits,
   type SpatialSuggestionPrompt,
 } from "../services/spatial-context/ai-suggest.js";
 import {
@@ -91,7 +93,12 @@ import {
   spatialMapDefinitionSchema,
   updateSpatialMapRequestSchema,
 } from "../../../maps-shared/src/maps-model.js";
-import { spatialLoreLinkRequestSchema, type SpatialLoreLinkResponse } from "../../../maps-shared/src/ai-suggestions.js";
+import {
+  spatialLoreLinkRequestSchema,
+  spatialPlaceEditRequestSchema,
+  type SpatialLoreLinkResponse,
+  type SpatialPlaceEditResponse,
+} from "../../../maps-shared/src/ai-suggestions.js";
 import { resolveEffectiveSpatialState } from "../services/spatial-context/state-resolution.js";
 import {
   SPATIAL_HIERARCHY_PROFILE_METADATA_KEY,
@@ -1976,6 +1983,33 @@ export async function spatialContextRoutes(app: FastifyInstance) {
         consideredEntryCount: catalog.grounding.consideredEntryCount,
         omittedEntryCount: catalog.grounding.omittedEntryCount,
       } satisfies SpatialLoreLinkResponse;
+    } catch (error) {
+      return sendPromptRequestError(reply, error);
+    }
+  });
+
+  app.post<{ Params: ChatSpatialParams }>("/:chatId/spatial-context/place-edits/suggest", async (req, reply) => {
+    try {
+      const parsed = spatialPlaceEditRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new SpatialMapPromptRequestError(
+          400,
+          "spatial_ai_request_invalid",
+          "Choose places and fields, and say what should change.",
+          parsed.error.issues,
+        );
+      }
+      const chat = await persistence.getChat(req.params.chatId);
+      if (!chat) throw new SpatialMapPromptRequestError(404, "spatial_chat_missing", "Chat not found.");
+      const { places, fields, request, debugMode = false } = parsed.data;
+      const edits = await requestSuggestions(
+        chat,
+        buildSpatialPlaceEditPrompt({ places, fields, request }),
+        debugMode,
+        (value) => readSpatialPlaceEdits(value, { places, fields }),
+      );
+      logger.info("[spatial/suggest] %d edits for %d places in chat %s", edits.length, places.length, chat.id);
+      return { edits } satisfies SpatialPlaceEditResponse;
     } catch (error) {
       return sendPromptRequestError(reply, error);
     }

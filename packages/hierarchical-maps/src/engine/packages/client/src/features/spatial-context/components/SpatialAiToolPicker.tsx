@@ -1,9 +1,10 @@
 import { cn } from "../package-utils";
 
-export type SpatialAiTool = "add" | "lore";
+export type SpatialAiTool = "add" | "edit" | "lore";
 
 const TOOLS: Array<{ value: SpatialAiTool; label: string }> = [
   { value: "add", label: "Add places" },
+  { value: "edit", label: "Edit places" },
   { value: "lore", label: "Link lore" },
 ];
 

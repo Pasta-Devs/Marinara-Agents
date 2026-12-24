@@ -1,5 +1,4 @@
 import { Select } from "../../../components/ui/Select";
-import { SPATIAL_SUGGESTION_PLACE_LIMIT } from "../../../../../maps-shared/src/ai-suggestions";
 import { cn } from "../package-utils";
 import { hierarchyOptionLabel, type SpatialPlaceOption, type SpatialPlaceScope } from "../place-options";
 
@@ -15,6 +14,8 @@ interface SpatialPlaceScopeFieldProps {
   scope: SpatialPlaceScope;
   locationId: string;
   placeCount: number;
+  /** The most places one request can take. */
+  placeLimit: number;
   disabled: boolean;
   onScopeChange: (scope: SpatialPlaceScope) => void;
   onLocationChange: (locationId: string) => void;
@@ -27,6 +28,7 @@ export function SpatialPlaceScopeField({
   scope,
   locationId,
   placeCount,
+  placeLimit,
   disabled,
   onScopeChange,
   onLocationChange,
@@ -70,9 +72,9 @@ export function SpatialPlaceScopeField({
       <p className="mt-2 text-xs text-[var(--marinara-editor-muted)]">
         {placeCount} {placeCount === 1 ? "place" : "places"}
       </p>
-      {placeCount > SPATIAL_SUGGESTION_PLACE_LIMIT && (
+      {placeCount > placeLimit && (
         <p className="mt-1 text-xs text-amber-300" role="alert">
-          One request can take up to {SPATIAL_SUGGESTION_PLACE_LIMIT} places. Pick a smaller part of the map.
+          One request can take up to {placeLimit} places. Pick a smaller part of the map.
         </p>
       )}
     </fieldset>
