@@ -1346,8 +1346,17 @@ export async function spatialContextRoutes(app: FastifyInstance) {
         "generationPreferencesOverride",
         "targetLocationCount",
         "breakHistoryContinuity",
+        "expansionPlacement",
       ]),
     );
+    const expansionPlacement = z.enum(["inside", "beside"]).safeParse(body.expansionPlacement ?? "inside");
+    if (!expansionPlacement.success) {
+      throw new SpatialMapPromptRequestError(
+        400,
+        "spatial_ai_request_invalid",
+        "Choose whether the new places go inside or next to the location.",
+      );
+    }
     if (!parsed.success) {
       throw new SpatialMapPromptRequestError(
         400,
@@ -1487,6 +1496,7 @@ export async function spatialContextRoutes(app: FastifyInstance) {
           ? buildSpatialMapExpansionPrompt({
               definition: existingDefinition!,
               targetLocationId: parsed.data.targetLocationId!,
+              placement: expansionPlacement.data,
               size: parsed.data.size,
               targetLocations: targetLocationCount,
               groundingMode,
@@ -1531,6 +1541,7 @@ export async function spatialContextRoutes(app: FastifyInstance) {
 
     return {
       request: parsed.data,
+      expansionPlacement: expansionPlacement.data,
       ...(targetLocationCount === undefined ? {} : { targetLocationCount }),
       spatial,
       chat,
@@ -1857,6 +1868,7 @@ export async function spatialContextRoutes(app: FastifyInstance) {
     }
     const {
       request: parsed,
+      expansionPlacement,
       targetLocationCount,
       spatial,
       chat,
@@ -1968,6 +1980,7 @@ export async function spatialContextRoutes(app: FastifyInstance) {
             ? normalizeSpatialMapExpansionPlan(parsedPlan, {
                 definition: existingDefinition!,
                 targetLocationId: parsed.targetLocationId!,
+                placement: expansionPlacement,
                 sourceEntryIdsByKey: loreCatalog.sourceEntryIdsByKey,
                 requireLoreSource: groundingMode === "lore_strict",
                 size: parsed.size,

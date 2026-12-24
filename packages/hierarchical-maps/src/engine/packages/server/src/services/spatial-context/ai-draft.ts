@@ -69,9 +69,13 @@ interface BuildSpatialMapPromptOptions {
   promptTemplates?: SpatialGenerationPromptTemplates;
 }
 
+/** Where an expansion goes: inside the chosen location, or next to it on the same level. */
+export type SpatialExpansionPlacement = "inside" | "beside";
+
 interface NormalizeSpatialMapExpansionOptions {
   definition: SpatialContextDefinition;
   targetLocationId: string;
+  placement?: SpatialExpansionPlacement;
   size: SpatialMapDraftSize;
   targetLocations?: number;
   sourceEntryIdsByKey?: ReadonlyMap<string, string>;
@@ -81,6 +85,7 @@ interface NormalizeSpatialMapExpansionOptions {
 interface BuildSpatialMapExpansionPromptOptions {
   definition: SpatialContextDefinition;
   targetLocationId: string;
+  placement?: SpatialExpansionPlacement;
   size: SpatialMapDraftSize;
   targetLocations?: number;
   sourceContext: string;
@@ -642,24 +647,45 @@ export function normalizeSpatialMapPlan(
   return normalized;
 }
 
+/** Finds what the new places go into. A null container is the top level of the map. */
+function resolveExpansionScope(
+  definition: SpatialContextDefinition,
+  targetLocationId: string,
+  placement: SpatialExpansionPlacement = "inside",
+): { neighbor: SpatialLocation | null; container: SpatialLocation | null; availableDepth: number } {
+  const target = definition.locations.find((location) => location.id === targetLocationId);
+  if (!target || target.status !== "active") {
+    throw new Error("Choose an active location to expand.");
+  }
+  const container =
+    placement === "inside"
+      ? target
+      : (definition.locations.find((location) => location.id === target.parentId) ?? null);
+  const availableDepth =
+    SPATIAL_CONTEXT_LIMITS.maxDepth - (container ? resolveSpatialLocationDepth(definition, container) : 0);
+  if (availableDepth < 1) {
+    throw new Error("This location is already at the maximum nesting depth.");
+  }
+  return { neighbor: placement === "beside" ? target : null, container, availableDepth };
+}
+
 export function normalizeSpatialMapExpansionPlan(
   value: unknown,
   options: NormalizeSpatialMapExpansionOptions,
 ): SpatialContextDefinition {
-  const target = options.definition.locations.find((location) => location.id === options.targetLocationId);
-  if (!target || target.status !== "active") {
-    throw new Error("Choose an active location to expand.");
-  }
+  const { neighbor, container, availableDepth } = resolveExpansionScope(
+    options.definition,
+    options.targetLocationId,
+    options.placement,
+  );
+  const containerId = container?.id ?? null;
+  const containerPresentation = container?.childPresentation ?? "list";
 
   const remainingLocationCapacity = SPATIAL_MAP_LOCATION_LIMIT - options.definition.locations.length;
   if (remainingLocationCapacity < 1) {
     throw new Error("This map already contains the maximum number of locations.");
   }
-  const availableDepth = SPATIAL_CONTEXT_LIMITS.maxDepth - resolveSpatialLocationDepth(options.definition, target);
-  if (availableDepth < 1) {
-    throw new Error("This location is already at the maximum nesting depth.");
-  }
-  const existingChildren = options.definition.locations.filter((location) => location.parentId === target.id);
+  const existingChildren = options.definition.locations.filter((location) => location.parentId === containerId);
   const activeExistingChildren = existingChildren.filter((location) => location.status === "active");
   const externalLinkTargetIdsByKey = new Map(
     activeExistingChildren.map((location) => [alias(location.id), location.id]),
@@ -700,17 +726,17 @@ export function normalizeSpatialMapExpansionPlan(
     if (rootIndex === undefined) return location;
     const base = {
       ...location,
-      parentId: target.id,
+      parentId: containerId,
       sortOrder: firstSortOrder + rootIndex,
     };
-    if (target.childPresentation === "map") {
+    if (containerPresentation === "map") {
       return {
         ...base,
         placement: spatialRadialPlacement(existingChildren.length + rootIndex, combinedSiblingCount),
         layerOrder: undefined,
       };
     }
-    if (target.childPresentation === "layers") {
+    if (containerPresentation === "layers") {
       return {
         ...base,
         placement: undefined,
@@ -728,8 +754,8 @@ export function normalizeSpatialMapExpansionPlan(
     const source = addedLocations
       .filter((location) => generatedRootIds.has(location.id))
       .sort(compareSpatialLocations)[0];
-    let attachmentTarget: SpatialLocation | undefined;
-    if (source && target.childPresentation === "map" && source.placement) {
+    let attachmentTarget: SpatialLocation | undefined = neighbor ?? undefined;
+    if (!attachmentTarget && source && containerPresentation === "map" && source.placement) {
       attachmentTarget = [...activeExistingChildren]
         .filter((location) => location.placement)
         .sort((left, right) => {
@@ -740,7 +766,7 @@ export function normalizeSpatialMapExpansionPlan(
           return leftDistance - rightDistance;
         })[0];
     }
-    if (!attachmentTarget && target.childPresentation === "layers") {
+    if (!attachmentTarget && containerPresentation === "layers") {
       attachmentTarget = [...activeExistingChildren].sort(
         (left, right) => (right.layerOrder ?? right.sortOrder) - (left.layerOrder ?? left.sortOrder),
       )[0];
@@ -755,7 +781,7 @@ export function normalizeSpatialMapExpansionPlan(
                 ...location.links,
                 {
                   targetId: attachmentTarget.id,
-                  label: inferredRouteLabel(target, location, attachmentTarget),
+                  label: container ? inferredRouteLabel(container, location, attachmentTarget) : "Crossing",
                   bidirectional: true,
                   state: "available" as const,
                 },
@@ -804,6 +830,17 @@ function routeGraphPromptLines(): string[] {
   ];
 }
 
+function besidePromptLines(neighbor: SpatialLocation | null, container: SpatialLocation | null): string[] {
+  if (!neighbor) return [];
+  return [
+    `Placement: the new places go next to ${JSON.stringify(neighbor.name)}, not inside it. The selected location is ${
+      container ? "the place that contains both" : "the top level of the map, which has no location of its own"
+    }.`,
+    "Use parentKey null only for a new neighbor of the same scale: a world beside a world, a town beside a town. Nest everything that belongs to a new neighbor inside it with parentKey.",
+    `Link at least one new neighbor to targetKey ${JSON.stringify(neighbor.id)} and name the way across, such as a road, or a portal between worlds. The story can only go where a link leads. When the creator request says there is no way across, set that link's state to hidden or blocked.`,
+  ];
+}
+
 function hierarchyPromptLines(
   mode: SpatialHierarchyProfile["mode"] = "auto",
   profile?: SpatialHierarchyProfile,
@@ -832,33 +869,31 @@ export function buildSpatialMapExpansionPrompt(options: BuildSpatialMapExpansion
   messages: Array<{ role: "system" | "user"; content: string }>;
   maxTokens: number;
 } {
-  const target = options.definition.locations.find((location) => location.id === options.targetLocationId);
-  if (!target || target.status !== "active") {
-    throw new Error("Choose an active location to expand.");
-  }
+  const { neighbor, container, availableDepth } = resolveExpansionScope(
+    options.definition,
+    options.targetLocationId,
+    options.placement,
+  );
+  const containerId = container?.id ?? null;
   const remainingLocationCapacity = SPATIAL_MAP_LOCATION_LIMIT - options.definition.locations.length;
   if (remainingLocationCapacity < 1) {
     throw new Error("This map already contains the maximum number of locations.");
-  }
-  const availableDepth = SPATIAL_CONTEXT_LIMITS.maxDepth - resolveSpatialLocationDepth(options.definition, target);
-  if (availableDepth < 1) {
-    throw new Error("This location is already at the maximum nesting depth.");
   }
 
   const size = resolveSpatialDraftSizeSpec(options.size, options.targetLocations);
   const maxNewLocations = Math.min(size.maxLocations, remainingLocationCapacity);
   const targetLocations = Math.min(size.targetLocations, maxNewLocations);
   const maxNewDepth = Math.min(size.maxDepth, availableDepth);
-  const breadcrumb = resolveSpatialBreadcrumb(options.definition, target.id)
+  const breadcrumb = resolveSpatialBreadcrumb(options.definition, containerId)
     .map((location) => location.name)
     .join(" > ");
   const existingChildIds = new Set(
     options.definition.locations
-      .filter((location) => location.parentId === target.id && location.status === "active")
+      .filter((location) => location.parentId === containerId && location.status === "active")
       .map((location) => location.id),
   );
   const existingChildren = options.definition.locations
-    .filter((location) => location.parentId === target.id && location.status === "active")
+    .filter((location) => location.parentId === containerId && location.status === "active")
     .sort(compareSpatialLocations)
     .slice(0, 50)
     .map((location) => ({
@@ -881,13 +916,25 @@ export function buildSpatialMapExpansionPrompt(options: BuildSpatialMapExpansion
   const selectedContext = JSON.stringify(
     {
       breadcrumb,
-      target: {
-        name: target.name,
-        kind: target.kind,
-        description: target.description,
-        modelMemory: target.modelMemory,
-        childPresentation: target.childPresentation,
-      },
+      target: container
+        ? {
+            name: container.name,
+            kind: container.kind,
+            description: container.description,
+            modelMemory: container.modelMemory,
+            childPresentation: container.childPresentation,
+          }
+        : { name: "Top level of the map", childPresentation: "list" },
+      ...(neighbor
+        ? {
+            placeNextTo: {
+              key: neighbor.id,
+              name: neighbor.name,
+              kind: neighbor.kind,
+              description: neighbor.description,
+            },
+          }
+        : {}),
       existingChildren,
     },
     null,
@@ -920,8 +967,14 @@ export function buildSpatialMapExpansionPrompt(options: BuildSpatialMapExpansion
       : "",
     creatorRequestBlock: options.instructions?.trim()
       ? `Creator request:\n${options.instructions.trim()}`
-      : "Creator request: Add coherent, playable places that deepen the selected location.",
-    selectedMapContextBlock: `Selected map context:\n${selectedContext}`,
+      : neighbor
+        ? "Creator request: Add coherent, playable places next to the existing one named in placeNextTo."
+        : "Creator request: Add coherent, playable places that deepen the selected location.",
+    // Custom prompt templates must keep this block, so the placement rules travel in it.
+    selectedMapContextBlock: [
+      `Selected map context:\n${selectedContext}`,
+      ...besidePromptLines(neighbor, container),
+    ].join("\n"),
     loreCatalogBlock: options.loreCatalog ? `Selected lore catalog:\n${options.loreCatalog}` : "",
     sourceContextBlock: `Chat and setup reference:\n${options.sourceContext}`,
   };

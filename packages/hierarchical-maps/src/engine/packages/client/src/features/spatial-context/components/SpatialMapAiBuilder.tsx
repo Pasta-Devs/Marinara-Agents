@@ -82,9 +82,12 @@ interface SpatialMapAiBuilderProps {
   onApply: (session: SpatialMapAiBuilderSession) => void;
 }
 
+type SpatialExpansionPlacement = "inside" | "beside";
+
 type SpatialMapAiBuilderRequest = {
   operation: SpatialMapDraftOperation;
   targetLocationId: string;
+  expansionPlacement: SpatialExpansionPlacement;
   size: SpatialMapDraftSize;
   targetLocationCount?: number;
   instructions: string;
@@ -235,6 +238,9 @@ export function SpatialMapAiBuilder({
       : (initialSession?.operation ?? initialResult?.operation ?? (hasLocations ? "expand" : "create"));
   const [operation, setOperation] = useState<SpatialMapDraftOperation>(initialOperation);
   const [targetLocationId, setTargetLocationId] = useState(defaultTargetLocationId);
+  const [expansionPlacement, setExpansionPlacement] = useState<SpatialExpansionPlacement>(
+    initialSession?.expansionPlacement ?? "inside",
+  );
   const [size, setSize] = useState<SpatialMapDraftSize>(initialSession?.size ?? initialResult?.size ?? "medium");
   const [targetLocationCount, setTargetLocationCount] = useState(
     initialSession?.targetLocationCount ??
@@ -377,6 +383,7 @@ export function SpatialMapAiBuilder({
         : (initialSession?.operation ?? initialResult?.operation ?? (hasLocations ? "expand" : "create"));
     setOperation(nextOperation);
     setTargetLocationId(initialSession?.targetLocationId ?? initialResult?.targetLocationId ?? defaultTargetLocationId);
+    setExpansionPlacement(initialSession?.expansionPlacement ?? "inside");
     setSize(initialSession?.size ?? initialResult?.size ?? "medium");
     setTargetLocationCount(
       initialSession?.targetLocationCount ??
@@ -424,7 +431,9 @@ export function SpatialMapAiBuilder({
           size: request.size,
           ...(request.targetLocationCount === undefined ? {} : { targetLocationCount: request.targetLocationCount }),
           ...(startOver ? { breakHistoryContinuity: true as const } : {}),
-          ...(!standalone && request.operation === "expand" ? { targetLocationId: request.targetLocationId } : {}),
+          ...(!standalone && request.operation === "expand"
+            ? { targetLocationId: request.targetLocationId, expansionPlacement: request.expansionPlacement }
+            : {}),
           instructions: request.instructions.trim() || undefined,
           groundingMode: request.groundingMode,
           sourceLorebookIds: request.groundingMode === "setup" ? [] : request.sourceLorebookIds,
@@ -468,6 +477,7 @@ export function SpatialMapAiBuilder({
     void runGeneration({
       operation: initialSession.operation,
       targetLocationId: initialSession.targetLocationId,
+      expansionPlacement: initialSession.expansionPlacement,
       size: initialSession.size,
       targetLocationCount: initialSession.targetLocationCount,
       instructions: initialSession.instructions,
@@ -534,6 +544,7 @@ export function SpatialMapAiBuilder({
   const currentRequest: SpatialMapAiBuilderRequest = {
     operation,
     targetLocationId,
+    expansionPlacement,
     size,
     targetLocationCount,
     instructions,
@@ -542,6 +553,7 @@ export function SpatialMapAiBuilder({
     hierarchyMode: operation === "expand" ? hierarchyProfile.mode : hierarchyMode,
     hierarchyProfile: requestedHierarchyProfile,
   };
+  const targetLocation = activeLocations.find((location) => location.id === targetLocationId);
   const requestInvalid =
     (dirty && !allowDirtyGeneratedReplacement) ||
     normalizedTargetLocationCount(targetLocationCountInput) === null ||
@@ -709,11 +721,33 @@ export function SpatialMapAiBuilder({
             <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] px-3 py-2.5">
               <div className="min-w-48 flex-1">
                 <p className="text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-[var(--marinara-editor-muted)]">
-                  Adding beneath
+                  {expansionPlacement === "beside" ? "Adding next to" : "Adding inside"}
                 </p>
                 <p className="mt-0.5 truncate text-xs font-semibold text-[var(--marinara-editor-title)]">
-                  {activeLocations.find((location) => location.id === targetLocationId)?.name ?? "Choose a location"}
+                  {targetLocation?.name ?? "Choose a location"}
                 </p>
+              </div>
+              <div role="group" aria-label="Where to add" className="flex gap-1.5">
+                {(["inside", "beside"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={expansionPlacement === value}
+                    disabled={generationPending}
+                    onClick={() => {
+                      setExpansionPlacement(value);
+                      resetResult();
+                    }}
+                    className={cn(
+                      "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors duration-200 disabled:opacity-60",
+                      expansionPlacement === value
+                        ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]"
+                        : "border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] text-[var(--marinara-editor-muted)]",
+                    )}
+                  >
+                    {value === "inside" ? "Inside" : "Next to"}
+                  </button>
+                ))}
               </div>
               <button
                 type="button"
@@ -766,11 +800,11 @@ export function SpatialMapAiBuilder({
           {operation === "expand" && advancedOpen && (
             <div className="mb-4">
               <label className="text-xs font-semibold text-[var(--marinara-editor-title)]" htmlFor="spatial-ai-target">
-                Expand beneath
+                Location
               </label>
               <Select
                 id="spatial-ai-target"
-                label="Expand beneath"
+                label="Location"
                 value={targetLocationId}
                 disabled={generationPending}
                 onChange={(nextTargetLocationId) => {
@@ -1125,7 +1159,9 @@ export function SpatialMapAiBuilder({
             rows={4}
             placeholder={
               operation === "expand"
-                ? "Add a haunted inn, riverside market, lighthouse, and old sewers beneath the district."
+                ? expansionPlacement === "beside"
+                  ? "Add a neighboring town with its own inn and harbor, or a parallel world with its own cities."
+                  : "Add a haunted inn, riverside market, lighthouse, and old sewers beneath the district."
                 : "A misty coastal city with a harbor, market, haunted inn, lighthouse, and sewers beneath the old district."
             }
             className="mt-2 w-full resize-y rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 py-2 text-sm leading-relaxed outline-none focus:border-[var(--marinara-chat-chrome-button-border-active)] focus:ring-2 focus:ring-[var(--marinara-chat-chrome-highlight-bg)] disabled:cursor-wait disabled:opacity-60"
@@ -1499,6 +1535,7 @@ export function SpatialMapAiBuilder({
                       result,
                       operation,
                       targetLocationId,
+                      expansionPlacement,
                       size,
                       targetLocationCount,
                       instructions,
