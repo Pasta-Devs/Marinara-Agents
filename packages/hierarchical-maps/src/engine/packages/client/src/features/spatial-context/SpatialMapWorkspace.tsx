@@ -2495,7 +2495,10 @@ export function SpatialMapWorkspace({
               <LocalMapCanvas
                 locations={localChildren}
                 selectedId={selectedId}
-                onSelect={(locationId) => selectLocation(locationId, effectiveLayoutEditingMode === null)}
+                // On a phone the first tap stays on the map, where the marker then shows Enter. A second tap opens Details.
+                onSelect={(locationId) =>
+                  selectLocation(locationId, effectiveLayoutEditingMode === null && locationId === selectedId)
+                }
                 onEnter={enterLocation}
                 backgroundImageUrl={localMapBackgroundImageUrl}
                 backgroundPosition={localMapBackgroundPosition}
