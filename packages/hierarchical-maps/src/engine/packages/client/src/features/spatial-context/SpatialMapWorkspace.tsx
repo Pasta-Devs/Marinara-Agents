@@ -2489,19 +2489,24 @@ export function SpatialMapWorkspace({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {localPresentation === "map" ? (
-          <LocalMapCanvas
-            locations={localChildren}
-            selectedId={selectedId}
-            onSelect={(locationId) => selectLocation(locationId, effectiveLayoutEditingMode === null)}
-            onEnter={enterLocation}
-            backgroundImageUrl={localMapBackgroundImageUrl}
-            backgroundPosition={localMapBackgroundPosition}
-            backgroundEditing={effectiveLayoutEditingMode === "background"}
-            onBackgroundMove={queueBackgroundMove}
-            hierarchyProfile={draftHierarchyProfile}
-            editing={effectiveLayoutEditingMode === "places"}
-            onMove={(locationId, placement) => applyDraft(updateSpatialLocation(draft, locationId, { placement }))}
-          />
+          // The canvas stays square (node positions are percentages over the picture), so cap it by the visible height.
+          <div className="flex h-full justify-center" style={{ containerType: "size", minHeight: "16rem" }}>
+            <div className="self-start" style={{ width: "min(100cqw, 100cqh)" }}>
+              <LocalMapCanvas
+                locations={localChildren}
+                selectedId={selectedId}
+                onSelect={(locationId) => selectLocation(locationId, effectiveLayoutEditingMode === null)}
+                onEnter={enterLocation}
+                backgroundImageUrl={localMapBackgroundImageUrl}
+                backgroundPosition={localMapBackgroundPosition}
+                backgroundEditing={effectiveLayoutEditingMode === "background"}
+                onBackgroundMove={queueBackgroundMove}
+                hierarchyProfile={draftHierarchyProfile}
+                editing={effectiveLayoutEditingMode === "places"}
+                onMove={(locationId, placement) => applyDraft(updateSpatialLocation(draft, locationId, { placement }))}
+              />
+            </div>
+          </div>
         ) : localPresentation === "layers" ? (
           <LayerSelector
             locations={localChildren}

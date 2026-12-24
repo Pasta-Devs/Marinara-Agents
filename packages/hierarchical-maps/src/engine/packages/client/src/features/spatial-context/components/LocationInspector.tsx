@@ -610,7 +610,7 @@ export function LocationInspector({
           </Field>
         </div>
 
-        <Field label="Public description" hint="Shown in location context" error={issueFor("description")}>
+        <Field label="Public description" hint="You and the narrator see this" error={issueFor("description")}>
           <textarea
             className={`${INPUT_CLASS} min-h-24 resize-y`}
             value={location.description}
@@ -618,7 +618,11 @@ export function LocationInspector({
           />
         </Field>
 
-        <Field label="Private model memory" hint="AI only" error={issueFor("modelMemory")}>
+        <Field
+          label="Private model memory"
+          hint="Only the narrator, only while you are here"
+          error={issueFor("modelMemory")}
+        >
           <textarea
             className={`${INPUT_CLASS} min-h-28 resize-y`}
             value={location.modelMemory ?? ""}
@@ -627,7 +631,7 @@ export function LocationInspector({
           />
         </Field>
 
-        <Field label="Awareness summary" hint="Short orientation cue" error={issueFor("awarenessSummary")}>
+        <Field label="Awareness summary" hint="Not used by the narrator yet" error={issueFor("awarenessSummary")}>
           <textarea
             className={`${INPUT_CLASS} min-h-20 resize-y`}
             value={location.awarenessSummary ?? ""}

@@ -21,6 +21,7 @@ import {
 } from "@marinara-engine/shared";
 import { cn, generateClientId } from "../../features/spatial-context/package-utils";
 import { SpatialLocationIcon } from "../../features/spatial-context/components/SpatialLocationIcon";
+import { SPATIAL_MARKER_TRANSFORM, SpatialMapMarker } from "../../features/spatial-context/components/SpatialMapMarker";
 import {
   resolveSpatialArtworkImage,
   useSpatialGalleryImages,
@@ -408,10 +409,10 @@ export function GameWorldMap({
         data-marinara-maps-world-scroll={useParentScroll ? "parent" : "self"}
         className={cn(
           "min-h-0 py-2",
-          useParentScroll
-            ? "max-h-none overflow-visible"
-            : cn("overflow-auto overscroll-contain", compact ? "max-h-[40dvh]" : "max-h-80"),
+          useParentScroll ? "max-h-none overflow-visible" : "overflow-auto overscroll-contain",
         )}
+        // Inline: the package ships no stylesheet, and the Engine does not generate these arbitrary heights.
+        style={useParentScroll ? undefined : { maxHeight: compact ? "40dvh" : "min(60dvh, 32rem)" }}
       >
         {visibleLocations.length === 0 ? (
           <div className="flex min-h-36 flex-col items-center justify-center px-5 text-center">
@@ -424,10 +425,19 @@ export function GameWorldMap({
             </p>
           </div>
         ) : presentation === "map" && !showListView ? (
+          // Square canvas, capped by the height of the scroll box minus its py-2 so it shows without scrolling.
           <div
             data-marinara-maps-world-canvas
             data-compact={compact ? "true" : "false"}
-            className="relative aspect-square w-full overflow-hidden rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)]"
+            style={{
+              maxWidth: useParentScroll
+                ? // The story window's own height (SpatialContextRuntimeBar) less the headings above the map.
+                  "max(14rem, calc(min(70dvh, 42rem) - 12.5rem))"
+                : compact
+                  ? "calc(40dvh - 1rem)"
+                  : "calc(min(60dvh, 32rem) - 1rem)",
+            }}
+            className="relative mx-auto aspect-square w-full overflow-hidden rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)]"
           >
             {mapBackgroundImageUrl && (
               <img
@@ -496,35 +506,29 @@ export function GameWorldMap({
                   key={location.id}
                   type="button"
                   onClick={() => setSelectedId(location.id)}
-                  className="absolute z-10 flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
-                  style={{ left: `${placement.x}%`, top: `${placement.y}%` }}
+                  className="absolute z-10 flex w-24 flex-col items-center rounded-lg hover:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
+                  style={{ left: `${placement.x}%`, top: `${placement.y}%`, transform: SPATIAL_MARKER_TRANSFORM }}
                   aria-label={`Inspect ${location.name}${isCurrent ? ", current story location" : ""}${isPending ? ", pending destination" : ""}`}
                   aria-pressed={isSelected}
                 >
-                  <span
-                    className={cn(
-                      "relative flex h-11 w-11 items-center justify-center rounded-full border bg-[var(--marinara-chat-chrome-panel-bg)] text-xl shadow-md transition-[border-color,transform,background-color] duration-200",
-                      isSelected
-                        ? "scale-105 border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--background)]"
-                        : "border-[var(--marinara-chat-chrome-panel-border)] hover:border-[var(--marinara-chat-chrome-button-border-hover)]",
+                  <SpatialMapMarker
+                    icon={location.icon}
+                    name={location.name}
+                    selected={isSelected}
+                    circleClassName={cn(
                       isCurrent &&
                         "ring-2 ring-[var(--marinara-chat-chrome-focus-ring)] ring-offset-1 ring-offset-[var(--background)]",
                     )}
-                    data-marinara-map-selected-location={isSelected ? "true" : undefined}
-                    aria-hidden="true"
-                  >
-                    <SpatialLocationIcon icon={location.icon} className="max-w-9" />
-                    {isPending && (
-                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">
-                        <Route size="0.5625rem" />
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-1 block w-full truncate rounded bg-[var(--marinara-chat-chrome-panel-bg)]/90 px-1 text-center text-[0.625rem] font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
-                    {location.name}
-                  </span>
+                    badge={
+                      isPending && (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">
+                          <Route size="0.5625rem" />
+                        </span>
+                      )
+                    }
+                  />
                   {isCurrent && (
-                    <span className="text-[0.5625rem] font-semibold text-[var(--marinara-chat-chrome-accent)]">
+                    <span className="mt-0.5 rounded bg-[var(--marinara-chat-chrome-panel-bg)] px-1 text-[0.5625rem] font-semibold text-[var(--marinara-chat-chrome-accent)]">
                       You are here
                     </span>
                   )}
