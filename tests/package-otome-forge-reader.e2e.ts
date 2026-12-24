@@ -936,6 +936,38 @@ test("Otome Hearth #3083: a scene request cut while the app is minimized shows n
   expect(posts(stub, "/cancel")).toHaveLength(0);
 });
 
+test("Otome Hearth #3093: a scene that failed while the app was minimized shows the failure on the return, and only Try again asks for a new one", async ({
+  page,
+}) => {
+  // The first ask is cut with the app; its write fails meanwhile, which is what the same ask gets on the return.
+  const { root, asks } = await openFirstScene(page, (route, ask) => {
+    if (ask === 1) return undefined;
+    if (ask === 2)
+      return route.fulfill({
+        status: 502,
+        json: { error: "The model's reply was malformed twice.", code: "bad-format", job: "narration" },
+      });
+    return route.fallback();
+  });
+  await expect(writingScene(root)).toBeVisible();
+  await setMinimized(page, true);
+  await setMinimized(page, false);
+  await expect(failedScene(root)).toBeVisible();
+  await expect(root.getByRole("button", { name: "Switch connection", exact: true })).toBeVisible();
+  expect(asks).toHaveLength(2);
+  expect(asks[0]!.ask, "every ask has an id").toMatch(/^.{1,40}$/u);
+  expect(asks[1], "the same ask").toEqual(asks[0]);
+  // Leaving and coming back again asks for nothing: the failure waits for the player.
+  await setMinimized(page, true);
+  await setMinimized(page, false);
+  await page.waitForTimeout(300);
+  expect(asks).toHaveLength(2);
+  await root.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(line(root)).toContainText("Rain needles the glass dome.");
+  expect(asks).toHaveLength(3);
+  expect(asks[2]!.ask, "a new ask").not.toBe(asks[0]!.ask);
+});
+
 test("Otome Hearth #3083: a scene is asked for again at most three times, then the failure notice and Try again", async ({
   page,
 }) => {
@@ -2980,7 +3012,7 @@ for (const outcome of ["ready", "uncut"] as const) {
     const opened = packagePosts();
     expect(opened).toHaveLength(1);
     expect(opened[0]!.path).toBe(`/api/otome-forge/runs/${RUN}/chapters/main-1/beats/0`);
-    expect(Object.keys(opened[0]!.body!).sort()).toEqual(["debugMode", "timeZone"]);
+    expect(Object.keys(opened[0]!.body!).sort()).toEqual(["ask", "debugMode", "timeZone"]);
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
     const reads = () =>
       stub.calls.filter(

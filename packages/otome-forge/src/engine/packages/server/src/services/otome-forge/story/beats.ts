@@ -3,6 +3,9 @@
 // - A beat is written once (readOrGenerate inside the run's foreground queue): a request that lands behind the
 //   lookahead returns the stored beat. After any beat is served, the next node is queued too, unless this beat ends on
 //   a big choice. Every write runs inside the run's cancellation scope, so Cancel stops it before anything is saved.
+//   #3093: one write per scene at a time. Whoever else asks for it meanwhile gets that write's scene or its failure,
+//   and an ask sent again after its write failed gets the failure (writeOnce, keepFailure): only the player's next tap
+//   writes a failed scene again.
 // - The reply goes through the kit's forgeNormalizeChoiceBeat around Otome's own normalizeBeatBody (segments, five
 //   faces, thoughts, places, music, a CG brief); each option's `effects` are read from the raw reply by the indexes the
 //   kit numbers choices and options with (`choice-<c+1>`, `option-<o+1>`), because its normalizer drops unknown fields.
@@ -1100,6 +1103,58 @@ async function load(deps: BeatDeps, runId: string, key: string): Promise<Loaded>
 const castUnits = (run: RunDocuments) =>
   Object.keys(run.state.lis).flatMap((li) => run.units.filter((unit) => unit.id === li));
 
+/** The scenes waiting to be written or being written (#3093), each by its beat id, a Rewrite's with its version. */
+const sceneWrites = new Map<string, Promise<Beat | null>>();
+
+/**
+ * Runs `work`, the write of `scene`, unless one is waiting or running already: its scene or its failure answers this
+ * call too, so nothing is written behind a write that fails. A lookahead that found nothing to write (null) answers
+ * nobody else: the first of those who waited for it writes, and the others wait again. A Cancel forgets the write at
+ * once, so an ask right after it starts its own.
+ */
+async function writeOnce<T extends Beat | null>(
+  scene: string,
+  signal: AbortSignal | undefined,
+  work: () => Promise<T>,
+): Promise<Beat | T> {
+  const running = sceneWrites.get(scene);
+  const written = running && (await running);
+  if (written) return written;
+  if (sceneWrites.has(scene)) return writeOnce(scene, signal, work);
+  const write = work();
+  const forget = () => {
+    signal?.removeEventListener("abort", forget);
+    if (sceneWrites.get(scene) === write) sceneWrites.delete(scene);
+  };
+  sceneWrites.set(scene, write);
+  signal?.addEventListener("abort", forget, { once: true });
+  write.then(forget, forget);
+  return write;
+}
+
+/** How many failed asks are kept: enough for every open page, and a page only sends its own last ask again. */
+const FAILED_ASKS_MAX = 100;
+
+/**
+ * The asks whose write failed (#3093), oldest first, by story and the id the reader sends with every send of one ask.
+ * In memory only: a restart forgets them, so an ask sent again after it writes the scene.
+ */
+const failedAsks = new Map<string, { error: unknown }>();
+
+/** Runs `write` for `ask`. The same ask sent again after it failed (the page was away) gets that failure instead. */
+async function keepFailure<T>(runId: string, ask: string | undefined, write: () => Promise<T>): Promise<T> {
+  const key = ask && `${runId}/${ask}`;
+  const failed = key && failedAsks.get(key);
+  if (failed) throw failed.error;
+  try {
+    return await write();
+  } catch (error) {
+    if (key) failedAsks.set(key, { error });
+    if (failedAsks.size > FAILED_ASKS_MAX) failedAsks.delete(failedAsks.keys().next().value!);
+    throw error;
+  }
+}
+
 /** Runs `operation` in the run's Cancel scope; a Cancel while it runs is a 409. */
 export async function cancellable<T>(
   deps: BeatDeps,
@@ -1834,18 +1889,20 @@ function queueLookahead(deps: BeatDeps, runId: string, chapter: Chapter, beat: B
   void (async () => {
     if (await readBeat(deps.store, runId, chapter.key, next)) return;
     await cancellable(deps, runId, (signal) =>
-      readOrGenerate(
-        runId,
-        () => readBeat(deps.store, runId, chapter.key, next),
-        async () => {
-          // The beat it follows may have been rewritten or eased off while this waited in the queue.
-          const current = await readBeat(deps.store, runId, chapter.key, beat.i);
-          if (!current || current.written.at !== beat.written.at || cutShort(current)) return null;
-          // A route chapter waits while a rupture stands (no beat of it opens), so nothing is paid for meanwhile.
-          if (await routeLocked(deps, runId, chapter)) return null;
-          if (unanswered(chapter)) return null;
-          return generateBeat(deps, runId, chapter.key, next, { ...mode, signal });
-        },
+      writeOnce(beatId(runId, chapter.key, next), signal, () =>
+        readOrGenerate<Beat | null>(
+          runId,
+          () => readBeat(deps.store, runId, chapter.key, next),
+          async () => {
+            // The beat it follows may have been rewritten or eased off while this waited in the queue.
+            const current = await readBeat(deps.store, runId, chapter.key, beat.i);
+            if (!current || current.written.at !== beat.written.at || cutShort(current)) return null;
+            // A route chapter waits while a rupture stands (no beat of it opens), so nothing is paid for meanwhile.
+            if (await routeLocked(deps, runId, chapter)) return null;
+            if (unanswered(chapter)) return null;
+            return generateBeat(deps, runId, chapter.key, next, { ...mode, signal });
+          },
+        ),
       ),
     );
   })().catch((error: unknown) => {
@@ -1897,16 +1954,22 @@ async function dropBeatsAfter(deps: BeatDeps, runId: string, chapter: Chapter, i
 }
 
 /**
- * POST .../beats/:i {rewrite?, rewrites?}: the stored beat, or a newly written one, then the lookahead. #3083: a
+ * POST .../beats/:i {rewrite?, rewrites?, ask?}: the stored beat, or a newly written one, then the lookahead. #3083: a
  * rewrite that names the version it replaces (`rewrites`) is answered by any other version, so a request sent again
- * after its first answer was lost gets the scene the first one wrote.
+ * after its first answer was lost gets the scene the first one wrote. #3093: or its failure, when it names its `ask`.
  */
 export async function serveBeat(
   deps: BeatDeps,
   runId: string,
   key: string,
   i: number,
-  { rewrite = false, rewrites, debugMode, review }: PaintMode & { rewrite?: boolean; rewrites?: number },
+  {
+    rewrite = false,
+    rewrites,
+    ask,
+    debugMode,
+    review,
+  }: PaintMode & { rewrite?: boolean; rewrites?: number; ask?: string },
 ): Promise<Beat> {
   const { run, chapter } = await load(deps, runId, key);
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
@@ -1919,9 +1982,10 @@ export async function serveBeat(
   const found = await readBeat(deps.store, runId, key, i);
   const stored = found && answers(found) ? found : null;
   if (await ruptureHolds(deps, runId, chapter, run.state, i, stored)) throw locked(ROUTE_LOCKED);
+  const id = beatId(runId, key, i);
   let beat: Beat | null;
   if (rewrite && !stored) {
-    beat = await cancellable(deps, runId, (signal) =>
+    const replace = (signal?: AbortSignal) =>
       runForeground(runId, async () => {
         // A Cancel while this waited in the queue: nothing is dropped and nothing is written.
         signal?.throwIfAborted();
@@ -1944,7 +2008,12 @@ export async function serveBeat(
         if (block) throw conflict(REWRITE_REFUSED[block]);
         await checkLookahead(deps, runId, key, i);
         return generateBeat(deps, runId, key, i, { debugMode, review, signal, replacing: current, readAtCheck: read });
-      }),
+      });
+    // A rewrite that names no version rewrites each time.
+    beat = await keepFailure(runId, ask, () =>
+      cancellable(deps, runId, (signal) =>
+        rewrites === undefined ? replace(signal) : writeOnce(`${id}@${rewrites}`, signal, () => replace(signal)),
+      ),
     );
   } else {
     beat = stored;
@@ -1953,11 +2022,15 @@ export async function serveBeat(
       if (run.state.ended) throw locked("This story has ended. It still opens to look at.");
       if (!writable(run, chapter, i)) throw conflict("This beat cannot be written yet.");
       if (unanswered(chapter)) throw needsAnswer();
-      beat = await cancellable(deps, runId, (signal) =>
-        readOrGenerate(
-          runId,
-          () => readBeat(deps.store, runId, key, i),
-          () => generateBeat(deps, runId, key, i, { debugMode, review, signal }),
+      beat = await keepFailure(runId, ask, () =>
+        cancellable(deps, runId, (signal) =>
+          writeOnce(id, signal, () =>
+            readOrGenerate(
+              runId,
+              () => readBeat(deps.store, runId, key, i),
+              () => generateBeat(deps, runId, key, i, { debugMode, review, signal }),
+            ),
+          ),
         ),
       );
     }
@@ -1965,7 +2038,6 @@ export async function serveBeat(
   if (!beat.shown) {
     // On screen from now on: a beat the lookahead wrote is not, until it is served. A rupture opens no route beat that
     // was never shown (ruptureHolds), and the Rewrite of the scene before it stops once it is.
-    const id = beatId(runId, key, i);
     beat = await runForeground(id, () =>
       deps.store.updateDoc(runDocTarget("beat", id), normalizeBeat, (current) =>
         current && !current.shown ? { ...current, shown: true as const } : current,

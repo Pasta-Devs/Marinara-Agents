@@ -2,7 +2,8 @@
 // A phone freezes a minimized app within seconds. A request that was waiting then either fails or never settles, while
 // the server goes on writing the scene and keeps it (S/story/beats.ts). So a request the page left is sent again on the
 // page's return. Only the page's own events start that: no timer and no polling runs meanwhile (battery rest).
-// The request must be safe to send twice: the server answers a second one with what the first one wrote.
+// The request must be safe to send twice: the server answers a second one with what the first one wrote, or with its
+// failure, which it knows by the ask's id (#3093).
 import { ApiError } from "../../../lib/api-client";
 
 /** How often one wait asks again by itself. After that it fails, so a server that is really down says so, with Retry. */
@@ -15,6 +16,9 @@ const WINDOW_EVENTS = ["pagehide", "pageshow", "offline", "online"] as const;
 // `online` (or Cancel). Ceiling: playing offline on localhost. Upgrade path: count a loopback host as online.
 const pageIsHere = () => document.visibilityState === "visible" && navigator.onLine;
 
+/** An ask's id: the same in each of its requests, another for the next ask. (A page over http has no randomUUID.) */
+const newAsk = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
 /**
  * Sends `ask`, and sends it again when the page comes back after it was hidden or offline while the request waited:
  * the waiting request is dropped (its signal aborts, which stops nothing on the server) and the same one goes out. A
@@ -23,8 +27,12 @@ const pageIsHere = () => document.visibilityState === "visible" && navigator.onL
  * visible and online. A page that stayed gets one request and its answer or error, as before.
  * Aborting `signal` drops the request and ends all of it.
  */
-export function askAgainOnReturn<T>(ask: (signal: AbortSignal) => Promise<T>, signal: AbortSignal): Promise<T> {
+export function askAgainOnReturn<T>(
+  ask: (signal: AbortSignal, id: string) => Promise<T>,
+  signal: AbortSignal,
+): Promise<T> {
   return new Promise<T>((resolve, reject) => {
+    const id = newAsk();
     let request = new AbortController();
     let asksAgain = 0;
     /** The page was hidden or offline since the request was sent. */
@@ -42,7 +50,7 @@ export function askAgainOnReturn<T>(ask: (signal: AbortSignal) => Promise<T>, si
       request = new AbortController();
       const { signal: sent } = request;
       away = !pageIsHere();
-      ask(sent).then(
+      ask(sent, id).then(
         (answer) => {
           if (!sent.aborted) finish(() => resolve(answer));
         },
