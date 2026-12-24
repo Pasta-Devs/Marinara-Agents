@@ -70,6 +70,9 @@ assert.deepEqual(edits, [
   { locationId: "id-diner", field: "modelMemory", before: "", after: "Hot soup." },
 ]);
 assert.deepEqual(read({ places: [{ place: "place_1", description: "x".repeat(4_001) }] }), []);
+// The flag of Scotland is one emoji made of a black flag and invisible letters.
+const scotland = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}";
+assert.equal(read({ places: [{ place: "place_1", icon: scotland }] })[0]?.after, scotland);
 assert.deepEqual(read({ places: [] }), []);
 assert.throws(() => read({ answer: "no" }), /no list of places/u);
 

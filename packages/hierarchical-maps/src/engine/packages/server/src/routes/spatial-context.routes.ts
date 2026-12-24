@@ -1351,11 +1351,14 @@ export async function spatialContextRoutes(app: FastifyInstance) {
       );
     }
     const outputCap = resolved.maxOutputTokens;
-    const maxTokens =
+    const requestedTokens =
       typeof outputCap === "number" && Number.isSafeInteger(outputCap) && outputCap > 0
         ? Math.min(prompt.maxTokens, outputCap)
         : prompt.maxTokens;
-    if (resolved.fitContext(prompt.messages, { maxTokens }).trimmed) {
+    // A small context leaves less room for the answer without counting as trimmed.
+    const fitted = resolved.fitContext(prompt.messages, { maxTokens: requestedTokens });
+    const maxTokens = fitted.maxTokens ?? requestedTokens;
+    if (fitted.trimmed) {
       throw new SpatialMapPromptRequestError(
         400,
         "spatial_ai_context_too_large",
