@@ -440,7 +440,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       setHeld(null);
       try {
         const response = await askAgainOnReturn(
-          (signal) => otome.post<BeatResponse>(`${base}/beats/${index}`, {}, { signal }),
+          (signal, ask) => otome.post<BeatResponse>(`${base}/beats/${index}`, { ask }, { signal }),
           controller.signal,
         );
         if (controller.signal.aborted) return;
@@ -523,7 +523,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       // It names the version it replaces, so asking again never rewrites the scene twice.
       const { rewrites } = ready.beat;
       const response = await askAgainOnReturn(
-        (signal) => otome.post<BeatResponse>(`${base}/beats/${node}`, { rewrite: true, rewrites }, { signal }),
+        (signal, ask) =>
+          otome.post<BeatResponse>(`${base}/beats/${node}`, { rewrite: true, rewrites, ask }, { signal }),
         controller.signal,
       );
       if (controller.signal.aborted) return;

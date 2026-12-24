@@ -148,6 +148,8 @@ const BeatBody = z.object({
   rewrite: z.boolean().optional(),
   /** The version of the scene a rewrite replaces (Beat.rewrites); absent, every request rewrites. */
   rewrites: z.number().int().min(0).max(10_000).optional(),
+  /** #3093: the reader's id for this ask, the same each time it sends it again (S/story/beats.ts keepFailure). */
+  ask: z.string().min(1).max(40).optional(),
 });
 const ChooseBody = z.object({
   choice: z.string().min(1).max(40),
@@ -330,12 +332,13 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/chapters/:key/beats/:i",
     handle(async (request) => {
-      const { rewrite, rewrites } = parseBody(BeatBody, request.body);
+      const { rewrite, rewrites, ask } = parseBody(BeatBody, request.body);
       const { runId } = runParam(request);
       const { key, i } = beatParams(request);
       const beat = await serveBeat(deps, runId, key, i, {
         rewrite,
         rewrites,
+        ask,
         debugMode: debugModeOf(request),
         review: reviewModeOf(request),
       });

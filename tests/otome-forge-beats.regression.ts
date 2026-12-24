@@ -487,6 +487,92 @@ test("Rewrite is for the scene on screen, picks included, and takes them back; i
   assert.equal((await state()).lis[KAI]!.trust, before.lis[KAI]!.trust + 1);
 });
 
+test("#3093: a scene whose write fails is not written again for a request sent again; Try again writes it", async () => {
+  let broken = true;
+  const t = await plannedWorld("r-fail-aaaaaa", () => (broken ? {} : beatReply()));
+  const attempts = () =>
+    t.calls.filter((entry) => entry.messages.some((message) => /Narrate node 1 of/.test(message.content))).length;
+  const ask = (id?: string, body: Record<string, unknown> = {}) =>
+    t.call("POST", beatPath, { ...body, ...(id ? { ask: id } : {}) }, node(0));
+
+  // The page came back while the first ask was still writing: both get that write's failure (a reply and its repair).
+  const waiting = await Promise.all([ask("wait-1"), ask("wait-1"), ask()]);
+  assert.deepEqual(
+    waiting.map((answer) => [answer.status, answer.body.code]),
+    Array.from({ length: 3 }, () => [502, "bad-format"]),
+  );
+  assert.equal(attempts(), 2, "one write, whoever waits for it");
+
+  // It came back after the write had failed: the same ask is answered with that failure.
+  const late = await ask("wait-1");
+  assert.deepEqual([late.status, late.body.code, late.body.job], [502, "bad-format", waiting[0]!.body.job]);
+  assert.equal(attempts(), 2);
+
+  // Try again is a new ask, so it writes; so does opening the scene again.
+  assert.equal((await ask("wait-2")).status, 502);
+  assert.equal(attempts(), 4);
+  assert.equal((await ask("wait-1")).status, 502, "only the last failure is kept");
+  assert.equal(attempts(), 6);
+  broken = false;
+  assert.equal((await ask("wait-3")).status, 200);
+  assert.equal(attempts(), 7);
+  assert.equal((await ask("wait-3")).status, 200, "a written scene answers every ask");
+  assert.equal(attempts(), 7);
+  await t.settle();
+
+  // The same for a Rewrite, which leaves the scene as it was.
+  broken = true;
+  const rewrite = (id: string) => ask(id, { rewrite: true, rewrites: 0 });
+  const both = await Promise.all([rewrite("wait-4"), rewrite("wait-4")]);
+  assert.deepEqual(
+    [...both, await rewrite("wait-4")].map((answer) => answer.status),
+    [502, 502, 502],
+  );
+  assert.equal(attempts(), 9);
+  broken = false;
+  assert.equal((await rewrite("wait-5")).body.beat.rewrites, 1);
+  assert.equal(attempts(), 10);
+});
+
+test("#3093: a reader waiting on the scene written ahead gets its failure; one whose write is cancelled can ask at once", async () => {
+  let broken = false;
+  const t = await plannedWorld("r-fail-bbbbbb", () => (broken ? {} : beatReply()), true);
+  const attempts = () =>
+    t.calls.filter((entry) => entry.messages.some((message) => /Narrate node 2 of/.test(message.content))).length;
+  let release!: () => void;
+  let gate = new Promise<void>((resolve) => (release = resolve));
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolve(request);
+    return {
+      ...model,
+      chatComplete: async (messages, options) => {
+        if (String(messages.at(-1)!.content).includes("Narrate node 2 of")) await gate;
+        return model.chatComplete(messages, options);
+      },
+    };
+  };
+  assert.equal((await t.call("POST", beatPath, {}, node(0))).status, 200);
+  // The next scene is being written ahead when the reader gets there.
+  broken = true;
+  const waiting = t.call("POST", beatPath, { ask: "wait-1" }, node(1));
+  release();
+  assert.equal((await waiting).status, 502);
+  await t.settle();
+  assert.equal(attempts(), 2, "the write ahead and the reader's ask are one");
+
+  // Cancel stops a write; the next ask starts its own while the stopped one is still unwinding.
+  gate = new Promise<void>((resolve) => (release = resolve));
+  broken = false;
+  const stopped = t.call("POST", beatPath, { ask: "wait-2" }, node(1));
+  await new Promise((done) => setTimeout(done, 50));
+  assert.equal((await t.call("POST", "/runs/:run/cancel", {}, {})).status, 200);
+  assert.equal((await stopped).status, 409);
+  const again = t.call("POST", beatPath, { ask: "wait-3" }, node(1));
+  release();
+  assert.equal((await again).status, 200);
+});
+
 test("#3083: a Rewrite sent again for the version it replaces writes once; one that names none rewrites each time", async () => {
   const t = await plannedWorld("r-rewr-dddddd");
   await t.call("POST", beatPath, {}, node(0));
