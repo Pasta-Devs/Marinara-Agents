@@ -88,6 +88,17 @@ export function hasIncompleteJsonStructure(raw: string): boolean {
   return inString || stack.length > 0;
 }
 
+/**
+ * True when the model stopped before the end of its JSON. The lenient parser closes such an answer and returns the half
+ * text as if it were complete, so callers that would write that text somewhere have to ask first.
+ */
+export function isCutOffJsonAnswer(raw: string, finishReason: unknown): boolean {
+  return (
+    OUTPUT_LIMIT_FINISH_REASONS.has(normalizedFinishReason(finishReason).toLowerCase()) ||
+    hasIncompleteJsonStructure(raw.replace(/^\s*```\w*\s*/u, ""))
+  );
+}
+
 export function classifySpatialMapJsonParseFailure(options: {
   raw: string;
   finishReason: unknown;

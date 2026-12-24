@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { resolveSpatialBreadcrumb, type SpatialContextDefinition } from "@marinara-engine/shared";
 import {
@@ -30,7 +30,6 @@ interface SpatialMapPlaceEditorProps {
   definition: SpatialContextDefinition;
   preferredLocationId: string | null;
   debugMode: boolean;
-  toolPicker: ReactNode;
   onClose: () => void;
   onApply: (definition: SpatialContextDefinition, appliedCount: number) => void;
 }
@@ -46,7 +45,6 @@ export function SpatialMapPlaceEditor({
   definition,
   preferredLocationId,
   debugMode,
-  toolPicker,
   onClose,
   onApply,
 }: SpatialMapPlaceEditorProps) {
@@ -109,7 +107,6 @@ export function SpatialMapPlaceEditor({
     <SpatialAiSuggestionPanel
       title="Edit places with AI"
       description="Say what should change. The AI rewrites text of places you already have; it never adds, removes or moves a place."
-      toolPicker={toolPicker}
       generateLabel={edits ? "Suggest again" : "Suggest edits"}
       generateDisabled={
         suggest.isPending ||

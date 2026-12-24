@@ -2384,7 +2384,7 @@ export function SpatialMapWorkspace({
       : isFirstMapDraft
         ? "Enable and save map"
         : "Save";
-  // Only a saved or edited map has places the other AI tools can work on. A first draft or a restart is built first.
+  // The other AI tools need a chat's map with places in it. A map that is still being drafted or restarted is built first.
   const canUseAiTools =
     !templateMode &&
     draft.locations.length > 0 &&
@@ -3542,70 +3542,76 @@ export function SpatialMapWorkspace({
         </section>
       )}
 
-      {aiBuilderOpen && activeAiTool === "edit" && (
-        <SpatialMapPlaceEditor
-          chatId={chatId ?? ""}
-          chatConnectionId={chat?.connectionId ?? null}
-          definition={draft}
-          preferredLocationId={selected?.id ?? null}
-          debugMode={debugMode}
-          toolPicker={aiToolPicker}
-          onClose={closeAiBuilder}
-          onApply={(next, appliedCount) =>
-            applyAiSuggestions(
-              next,
-              `${appliedCount} ${appliedCount === 1 ? "change" : "changes"} added to the working map.`,
-            )
-          }
-        />
+      {/* The tools stay mounted while the panel is open, so switching never drops a running request or a review. */}
+      {aiBuilderOpen && aiToolPicker}
+      {aiBuilderOpen && canUseAiTools && (
+        <div style={{ display: activeAiTool === "edit" ? "contents" : "none" }}>
+          <SpatialMapPlaceEditor
+            chatId={chatId ?? ""}
+            chatConnectionId={chat?.connectionId ?? null}
+            definition={draft}
+            preferredLocationId={selected?.status === "active" ? selected.id : null}
+            debugMode={debugMode}
+            onClose={closeAiBuilder}
+            onApply={(next, appliedCount) =>
+              applyAiSuggestions(
+                next,
+                `${appliedCount} ${appliedCount === 1 ? "change" : "changes"} added to the working map.`,
+              )
+            }
+          />
+        </div>
       )}
 
-      {aiBuilderOpen && activeAiTool === "lore" && (
-        <SpatialMapLoreLinker
+      {aiBuilderOpen && canUseAiTools && (
+        <div style={{ display: activeAiTool === "lore" ? "contents" : "none" }}>
+          <SpatialMapLoreLinker
+            chatId={chatId ?? ""}
+            chatConnectionId={chat?.connectionId ?? null}
+            definition={draft}
+            preferredLocationId={selected?.status === "active" ? selected.id : null}
+            lorebooks={lorebooks}
+            lorebookEntries={lorebookEntriesQuery.entries}
+            lorebookEntriesFailed={lorebookEntriesQuery.isError}
+            excludedLorebookIds={excludedLorebookIds}
+            debugMode={debugMode}
+            onClose={closeAiBuilder}
+            onApply={(next, linkCount) =>
+              applyAiSuggestions(next, `${linkCount} ${linkCount === 1 ? "link" : "links"} added to the working map.`)
+            }
+          />
+        </div>
+      )}
+
+      <div style={{ display: activeAiTool === "add" ? "contents" : "none" }}>
+        <SpatialMapAiBuilder
           chatId={chatId ?? ""}
           chatConnectionId={chat?.connectionId ?? null}
-          definition={draft}
-          preferredLocationId={selected?.id ?? null}
+          standalone={templateMode}
+          debugMode={debugMode}
+          ownerMode={ownerMode}
+          open={aiBuilderOpen}
+          definition={aiBuilderDefinition ?? startOverBuilderDefinition}
+          hierarchyProfile={aiBuilderStartOver ? startOverBuilderProfile : draftHierarchyProfile}
+          generationPreferences={spatial.data?.generationPreferences ?? defaultGenerationPreferences(ownerMode)}
+          currentLocationId={aiBuilderStartOver ? null : currentLocationId}
+          preferredTargetLocationId={aiBuilderStartOver ? null : (selected?.id ?? null)}
+          hasCommittedSpatialHistory={spatial.data?.hasCommittedSpatialHistory ?? false}
+          dirty={dirty}
+          initialResult={pendingSetupReview?.result}
+          initialSession={firstMapGenerationSession}
+          regenerateRequestId={regenerateRequestId}
+          allowDirtyGeneratedReplacement={
+            aiBuilderStartOver || (baseDefinition === null && firstMapGenerationSession !== null)
+          }
+          startOver={aiBuilderStartOver}
+          setupReview={Boolean(pendingSetupReview)}
           lorebooks={lorebooks}
-          lorebookEntries={lorebookEntriesQuery.entries}
           excludedLorebookIds={excludedLorebookIds}
-          debugMode={debugMode}
-          toolPicker={aiToolPicker}
           onClose={closeAiBuilder}
-          onApply={(next, linkCount) =>
-            applyAiSuggestions(next, `${linkCount} ${linkCount === 1 ? "link" : "links"} added to the working map.`)
-          }
+          onApply={applyGeneratedDraft}
         />
-      )}
-
-      <SpatialMapAiBuilder
-        chatId={chatId ?? ""}
-        chatConnectionId={chat?.connectionId ?? null}
-        standalone={templateMode}
-        debugMode={debugMode}
-        ownerMode={ownerMode}
-        open={aiBuilderOpen && activeAiTool === "add"}
-        toolPicker={aiToolPicker}
-        definition={aiBuilderDefinition ?? startOverBuilderDefinition}
-        hierarchyProfile={aiBuilderStartOver ? startOverBuilderProfile : draftHierarchyProfile}
-        generationPreferences={spatial.data?.generationPreferences ?? defaultGenerationPreferences(ownerMode)}
-        currentLocationId={aiBuilderStartOver ? null : currentLocationId}
-        preferredTargetLocationId={aiBuilderStartOver ? null : (selected?.id ?? null)}
-        hasCommittedSpatialHistory={spatial.data?.hasCommittedSpatialHistory ?? false}
-        dirty={dirty}
-        initialResult={pendingSetupReview?.result}
-        initialSession={firstMapGenerationSession}
-        regenerateRequestId={regenerateRequestId}
-        allowDirtyGeneratedReplacement={
-          aiBuilderStartOver || (baseDefinition === null && firstMapGenerationSession !== null)
-        }
-        startOver={aiBuilderStartOver}
-        setupReview={Boolean(pendingSetupReview)}
-        lorebooks={lorebooks}
-        excludedLorebookIds={excludedLorebookIds}
-        onClose={closeAiBuilder}
-        onApply={applyGeneratedDraft}
-      />
+      </div>
 
       {!templateMode &&
         !aiBuilderOpen &&

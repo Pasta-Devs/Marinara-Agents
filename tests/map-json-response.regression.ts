@@ -3,6 +3,7 @@ import {
   buildSpatialMapJsonRepairMessages,
   classifySpatialMapJsonParseFailure,
   hasIncompleteJsonStructure,
+  isCutOffJsonAnswer,
   parseSpatialMapJsonWithRepair,
   spatialMapJsonErrorPayload,
 } from "../packages/hierarchical-maps/src/engine/packages/server/src/services/spatial-context/map-json-response";
@@ -23,6 +24,11 @@ async function main() {
   assert.equal(hasIncompleteJsonStructure('{"description": "unfinished'), true);
   assert.equal(hasIncompleteJsonStructure('{"locations": ]}'), false);
   assert.equal(hasIncompleteJsonStructure('{"locations": []}\nTrailing [text'), false);
+  // An answer that stopped halfway must never be taken for a finished one, fenced or not.
+  assert.equal(isCutOffJsonAnswer('{"places":[{"place":"place_1","description":"The west door is', "stop"), true);
+  assert.equal(isCutOffJsonAnswer('```json\n{"places":[{"place":"place_1"},', undefined), true);
+  assert.equal(isCutOffJsonAnswer('{"places":[]}', "MAX_TOKENS"), true);
+  assert.equal(isCutOffJsonAnswer('```json\n{"places":[]}\n```', "stop"), false);
   const prefixedBalancedMalformed = `Model note [unfinished\n${balancedMalformed}`;
   const bracePrefixedBalancedMalformed = `Model note {unfinished\n${balancedMalformed}`;
   assert.equal(

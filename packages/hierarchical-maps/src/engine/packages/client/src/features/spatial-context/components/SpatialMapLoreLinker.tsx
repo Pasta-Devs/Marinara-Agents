@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import {
   resolveSpatialBreadcrumb,
@@ -31,9 +31,9 @@ interface SpatialMapLoreLinkerProps {
   lorebooks: Lorebook[];
   /** Undefined while the entries are still loading. */
   lorebookEntries: LorebookEntry[] | undefined;
+  lorebookEntriesFailed: boolean;
   excludedLorebookIds: string[];
   debugMode: boolean;
-  toolPicker: ReactNode;
   onClose: () => void;
   onApply: (definition: SpatialContextDefinition, linkCount: number) => void;
 }
@@ -55,9 +55,9 @@ export function SpatialMapLoreLinker({
   preferredLocationId,
   lorebooks,
   lorebookEntries,
+  lorebookEntriesFailed,
   excludedLorebookIds,
   debugMode,
-  toolPicker,
   onClose,
   onApply,
 }: SpatialMapLoreLinkerProps) {
@@ -141,7 +141,6 @@ export function SpatialMapLoreLinker({
     <SpatialAiSuggestionPanel
       title="Link lore with AI"
       description="Find the lorebook entries that belong to each place. The narrator reads a linked entry while the story is at that place."
-      toolPicker={toolPicker}
       generateLabel={result ? "Suggest again" : "Suggest links"}
       generateDisabled={
         suggest.isPending ||
@@ -198,7 +197,9 @@ export function SpatialMapLoreLinker({
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[var(--marinara-editor-muted)]">
               {lorebookEntries === undefined
-                ? "Lorebook entries are still loading."
+                ? lorebookEntriesFailed
+                  ? "The lorebook entries could not be loaded. Reload the page and try again."
+                  : "Lorebook entries are still loading."
                 : lorebookIds.length === 0
                   ? "Choose at least one lorebook."
                   : `${entryIds.length} ${entryIds.length === 1 ? "entry" : "entries"}. Disabled and always-on entries are left out.`}

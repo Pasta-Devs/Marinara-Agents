@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowDown,
@@ -74,7 +74,6 @@ interface SpatialMapAiBuilderProps {
   lorebooks?: Lorebook[];
   excludedLorebookIds?: string[];
   debugMode?: boolean;
-  toolPicker?: ReactNode;
   onClose: () => void;
   onApply: (session: SpatialMapAiBuilderSession) => void;
 }
@@ -169,7 +168,6 @@ export function SpatialMapAiBuilder({
   lorebooks = [],
   excludedLorebookIds = [],
   debugMode = false,
-  toolPicker,
   onClose,
   onApply,
 }: SpatialMapAiBuilderProps) {
@@ -230,6 +228,8 @@ export function SpatialMapAiBuilder({
   const [previewQuery, setPreviewQuery] = useState("");
   const requestInputRef = useRef<HTMLTextAreaElement>(null);
   const handledRegenerationRef = useRef(0);
+  const latestDefinitionRef = useRef(definition);
+  latestDefinitionRef.current = definition;
   const eligibleLorebooks = useMemo(
     () => eligibleSpatialLorebooks(lorebooks, excludedLorebookIds),
     [excludedLorebookIds, lorebooks],
@@ -368,6 +368,7 @@ export function SpatialMapAiBuilder({
   const runGeneration = useCallback(
     async (request: SpatialMapAiBuilderRequest) => {
       setError(null);
+      const requestedFor = latestDefinitionRef.current;
       try {
         const requestInput = {
           operation: standalone ? "create" : request.operation,
@@ -388,6 +389,16 @@ export function SpatialMapAiBuilder({
         const generated = standalone
           ? await generateTemplateDraft.mutateAsync(requestInput)
           : await generateDraft.mutateAsync({ chatId, ...requestInput });
+        // The result holds the whole map as it was, so applying it to a changed map would undo those changes.
+        if (
+          request.operation === "expand" &&
+          latestDefinitionRef.current !== requestedFor &&
+          JSON.stringify(latestDefinitionRef.current) !== JSON.stringify(requestedFor)
+        ) {
+          setResult(null);
+          setError("The map changed while the AI was working. Generate again to use the current map.");
+          return;
+        }
         setResult(withHierarchyProfile(generated, request.hierarchyProfile ?? workingHierarchyProfile));
       } catch (generationError) {
         setResult(null);
@@ -590,8 +601,6 @@ export function SpatialMapAiBuilder({
           <X size="0.875rem" />
         </button>
       </div>
-
-      {toolPicker}
 
       <div className="mari-maps-ai-grid grid min-h-0 gap-px bg-[var(--marinara-editor-divider)]">
         <div className="min-w-0 bg-[var(--marinara-editor-bg)] p-4">

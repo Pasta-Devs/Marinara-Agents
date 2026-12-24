@@ -5,7 +5,6 @@ import { cn } from "../package-utils";
 interface SpatialAiSuggestionPanelProps {
   title: string;
   description: string;
-  toolPicker: ReactNode;
   form: ReactNode;
   generateLabel: string;
   generateDisabled: boolean;
@@ -22,7 +21,6 @@ interface SpatialAiSuggestionPanelProps {
 export function SpatialAiSuggestionPanel({
   title,
   description,
-  toolPicker,
   form,
   generateLabel,
   generateDisabled,
@@ -55,8 +53,6 @@ export function SpatialAiSuggestionPanel({
           <X size="0.875rem" />
         </button>
       </div>
-
-      {toolPicker}
 
       <div className="mari-maps-ai-grid grid min-h-0 gap-px bg-[var(--marinara-editor-divider)]">
         <div className="min-w-0 bg-[var(--marinara-editor-bg)] p-4">

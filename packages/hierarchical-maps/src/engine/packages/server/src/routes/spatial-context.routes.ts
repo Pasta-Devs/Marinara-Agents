@@ -38,6 +38,7 @@ import {
 } from "../services/spatial-context/definition.service.js";
 import {
   buildSpatialMapJsonRepairMessages,
+  isCutOffJsonAnswer,
   parseSpatialMapJsonWithRepair,
   spatialMapJsonErrorPayload,
 } from "../services/spatial-context/map-json-response.js";
@@ -341,6 +342,8 @@ const SPATIAL_LORE_CATALOG_LIMITS: SpatialLoreCatalogLimits = { entries: 100, ch
 // Linking only has to recognise what an entry is about, so it reads less of each and fits far more of them.
 const SPATIAL_LORE_LINK_CATALOG_LIMITS: SpatialLoreCatalogLimits = { entries: 400, characters: 120_000, excerpt: 400 };
 
+const HOST_LORE_ENTRY_BATCH = 100;
+
 interface SpatialLoreCatalogItem {
   sourceKey: string;
   entryId: string;
@@ -367,6 +370,29 @@ class SpatialMapPromptRequestError extends Error {
     super(message);
     this.name = "SpatialMapPromptRequestError";
   }
+}
+
+/** The host answers for at most 100 entries per call and drops the rest without a word, so longer lists go in batches. */
+async function listEligibleEntries(
+  resources: CapabilityResourceHost,
+  lorebookIds: string[],
+  entryIds: string[],
+  exclusions: { excludedLorebookIds: string[]; excludedSourceAgentIds: string[] },
+) {
+  const entries = await resources.listEligibleLorebookEntries({
+    lorebookIds,
+    entryIds: entryIds.slice(0, HOST_LORE_ENTRY_BATCH),
+    ...exclusions,
+  });
+  for (let start = HOST_LORE_ENTRY_BATCH; start < entryIds.length; start += HOST_LORE_ENTRY_BATCH) {
+    const batch = await resources.listEligibleLorebookEntries({
+      lorebookIds: [],
+      entryIds: entryIds.slice(start, start + HOST_LORE_ENTRY_BATCH),
+      ...exclusions,
+    });
+    entries.push(...batch);
+  }
+  return Array.from(new Map(entries.map((entry) => [entry.id, entry])).values());
 }
 
 async function buildSpatialLoreCatalog(
@@ -397,11 +423,7 @@ async function buildSpatialLoreCatalog(
     };
   }
 
-  const orderedEntries = await resources.listEligibleLorebookEntries({
-    lorebookIds: selectedLorebookIds,
-    entryIds: selectedEntryIds,
-    ...exclusions,
-  });
+  const orderedEntries = await listEligibleEntries(resources, selectedLorebookIds, selectedEntryIds, exclusions);
   const items: SpatialLoreCatalogItem[] = [];
   let usedCharacters = 0;
 
@@ -1382,19 +1404,31 @@ export async function spatialContextRoutes(app: FastifyInstance) {
       const raw = result.content?.trim() ?? "";
       logDebugOverride(debugEnabled, "[debug/spatial/suggest] raw response chatId=%s:\n%s", chat.id, raw);
       if (!raw) throw new Error("The model returned an empty response.");
+      const cutOff = () =>
+        new SpatialMapPromptRequestError(
+          502,
+          "spatial_ai_generation_failed",
+          "The model's answer was cut off. Choose fewer places, or raise the connection's Max Output Tokens.",
+        );
+      if (isCutOffJsonAnswer(raw, result.finishReason)) throw cutOff();
+      const repair = spatialMapJsonRepairRequest(resolved, maxTokens, debugEnabled);
+      let repairCutOff = false;
       const parsed = await parseSpatialMapJsonWithRepair({
         raw,
         finishReason: result.finishReason,
         parse: json.parseJsonish,
-        repair: spatialMapJsonRepairRequest(resolved, maxTokens, debugEnabled),
+        repair: async (malformed) => {
+          const repaired = await repair(malformed);
+          repairCutOff = isCutOffJsonAnswer(repaired.content ?? "", repaired.finishReason);
+          return repaired;
+        },
       });
+      if (repairCutOff) throw cutOff();
       if (!parsed.ok) {
         throw new SpatialMapPromptRequestError(
           502,
           "spatial_ai_generation_failed",
-          parsed.failure.kind === "truncated"
-            ? "The model's answer was cut off. Choose fewer places, or raise the connection's Max Output Tokens."
-            : "The model's answer could not be read. Try again.",
+          "The model's answer could not be read. Try again.",
         );
       }
       return read(parsed.value);
