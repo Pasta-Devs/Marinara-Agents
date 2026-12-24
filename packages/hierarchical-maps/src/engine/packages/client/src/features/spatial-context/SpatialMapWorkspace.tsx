@@ -66,7 +66,9 @@ import {
   locationArtworkContext,
   LocationInspector,
 } from "./components/LocationInspector";
+import { SpatialAiToolPicker, type SpatialAiTool } from "./components/SpatialAiToolPicker";
 import { SpatialMapAiBuilder, type SpatialMapAiBuilderSession } from "./components/SpatialMapAiBuilder";
+import { SpatialMapLoreLinker } from "./components/SpatialMapLoreLinker";
 import { SpatialLocationIcon } from "./components/SpatialLocationIcon";
 import { PortableLoreImportDialog } from "./components/PortableLoreImportDialog";
 import { useModalKeyboardNavigation } from "./components/use-modal-keyboard-navigation";
@@ -506,6 +508,7 @@ export function SpatialMapWorkspace({
   const [replaceMapOpen, setReplaceMapOpen] = useState(false);
   const [aiBuilderOpen, setAiBuilderOpen] = useState(false);
   const [aiBuilderStartOver, setAiBuilderStartOver] = useState(false);
+  const [aiTool, setAiTool] = useState<SpatialAiTool>("add");
   const [startOverPending, setStartOverPending] = useState(false);
   const [layoutEditingMode, setLayoutEditingMode] = useState<LayoutEditingMode>(null);
   const [importIdReport, setImportIdReport] = useState<ImportIdReport | null>(null);
@@ -2290,6 +2293,15 @@ export function SpatialMapWorkspace({
     toast.info("Generated map draft discarded.");
   }, [applyDraft, confirmAction, draft, firstMapGenerationSession, ownerMode]);
 
+  const applyAiSuggestions = useCallback(
+    (next: SpatialContextDefinition, message: string) => {
+      applyDraft(next);
+      setAiBuilderOpen(false);
+      toast.success(`${message} Review the map, then Save.`);
+    },
+    [applyDraft],
+  );
+
   const closeAiBuilder = useCallback(() => {
     if (pendingSetupReview) {
       onClearPendingDraftReview?.();
@@ -2371,6 +2383,15 @@ export function SpatialMapWorkspace({
       : isFirstMapDraft
         ? "Enable and save map"
         : "Save";
+  // Only a saved or edited map has places the other AI tools can work on. A first draft or a restart is built first.
+  const canUseAiTools =
+    !templateMode &&
+    draft.locations.length > 0 &&
+    !aiBuilderStartOver &&
+    !pendingSetupReview &&
+    !firstMapGenerationSession;
+  const activeAiTool = canUseAiTools ? aiTool : "add";
+  const aiToolPicker = canUseAiTools ? <SpatialAiToolPicker tool={aiTool} onChange={setAiTool} /> : null;
   const localChildren = sortedChildren(draft, enteredParentId);
   const localMapBackgroundPosition = currentContext?.mapBackgroundPosition ?? {
     x: 50,
@@ -3043,7 +3064,7 @@ export function SpatialMapWorkspace({
                 {firstMapGenerationSession
                   ? "Regenerate with AI"
                   : draft.locations.length > 0
-                    ? "Expand with AI"
+                    ? "AI tools"
                     : "Build with AI"}
               </button>
             )}
@@ -3279,7 +3300,7 @@ export function SpatialMapWorkspace({
                 {firstMapGenerationSession
                   ? "Regenerate with AI"
                   : draft.locations.length > 0
-                    ? "Expand with AI"
+                    ? "AI tools"
                     : "Build with AI"}
               </button>
             )}
@@ -3520,13 +3541,32 @@ export function SpatialMapWorkspace({
         </section>
       )}
 
+      {aiBuilderOpen && activeAiTool === "lore" && (
+        <SpatialMapLoreLinker
+          chatId={chatId ?? ""}
+          chatConnectionId={chat?.connectionId ?? null}
+          definition={draft}
+          preferredLocationId={selected?.id ?? null}
+          lorebooks={lorebooks}
+          lorebookEntries={lorebookEntriesQuery.entries}
+          excludedLorebookIds={excludedLorebookIds}
+          debugMode={debugMode}
+          toolPicker={aiToolPicker}
+          onClose={closeAiBuilder}
+          onApply={(next, linkCount) =>
+            applyAiSuggestions(next, `${linkCount} ${linkCount === 1 ? "link" : "links"} added to the working map.`)
+          }
+        />
+      )}
+
       <SpatialMapAiBuilder
         chatId={chatId ?? ""}
         chatConnectionId={chat?.connectionId ?? null}
         standalone={templateMode}
         debugMode={debugMode}
         ownerMode={ownerMode}
-        open={aiBuilderOpen}
+        open={aiBuilderOpen && activeAiTool === "add"}
+        toolPicker={aiToolPicker}
         definition={aiBuilderDefinition ?? startOverBuilderDefinition}
         hierarchyProfile={aiBuilderStartOver ? startOverBuilderProfile : draftHierarchyProfile}
         generationPreferences={spatial.data?.generationPreferences ?? defaultGenerationPreferences(ownerMode)}

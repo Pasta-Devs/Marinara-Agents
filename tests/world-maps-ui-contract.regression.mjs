@@ -77,6 +77,13 @@ const aiBuilderSource = readFileSync(
   ),
   "utf8",
 );
+const aiConnectionFieldSource = readFileSync(
+  new URL(
+    "../packages/hierarchical-maps/src/engine/packages/client/src/features/spatial-context/components/SpatialAiConnectionField.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
 const connectionSelectorSource = readFileSync(
   new URL(
     "../packages/hierarchical-maps/src/engine/packages/client/src/features/spatial-context/components/SpatialConnectionOverrideSelect.tsx",
@@ -165,13 +172,13 @@ assert.match(
 assert.match(builtClient, /Custom place target/u, "The built client must include the editable expansion target.");
 assert.match(builtServer, /targetLocationCount/u, "The built server must accept and apply the expansion target.");
 assert.match(
-  aiBuilderSource,
+  aiConnectionFieldSource,
   /useUpdateSpatialAgentConfiguration[\s\S]*?connectionId: nextConnectionId \|\| null/u,
   "The in-editor selector must save through the existing World Maps connection override.",
 );
 assert.match(
   aiBuilderSource,
-  /generationPending \|\| updateAgentConfiguration\.isPending \|\| requestInvalid/u,
+  /generationPending \|\| connection\.saving \|\| requestInvalid/u,
   "Generation must wait for an in-editor connection change to finish saving.",
 );
 assert.match(

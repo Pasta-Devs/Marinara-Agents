@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
-  BookOpen,
   Check,
   ChevronDown,
   ChevronRight,
@@ -29,20 +28,17 @@ import type {
 } from "@marinara-engine/shared";
 import { compareSpatialLocations } from "@marinara-engine/shared";
 import {
-  parseAgentSettings,
   useGenerateSpatialMapDraft,
   useGenerateSpatialMapTemplateDraft,
-  useSpatialAgentConfiguration,
-  useSpatialConnections,
   useSpatialGenerationPromptLibraries,
-  useUpdateSpatialAgentConfiguration,
   type MapsGenerateSpatialMapDraftResponse,
 } from "../../../hooks/use-spatial-context";
 import { Select } from "../../../components/ui/Select";
 import { cn } from "../package-utils";
-import { useSpatialMapTranslation } from "../localization";
-import { SpatialConnectionOverrideSelect } from "./SpatialConnectionOverrideSelect";
+import { hierarchyOptionLabel, hierarchyOrderedActiveLocations } from "../place-options";
+import { SpatialAiConnectionField, useSpatialAiConnection } from "./SpatialAiConnectionField";
 import { SpatialLocationIcon } from "./SpatialLocationIcon";
+import { eligibleSpatialLorebooks, SpatialLorebookChecklist } from "./SpatialLorebookChecklist";
 import {
   HIERARCHY_TEMPLATES,
   generationPreferencesWithPromptLibrary,
@@ -78,6 +74,7 @@ interface SpatialMapAiBuilderProps {
   lorebooks?: Lorebook[];
   excludedLorebookIds?: string[];
   debugMode?: boolean;
+  toolPicker?: ReactNode;
   onClose: () => void;
   onApply: (session: SpatialMapAiBuilderSession) => void;
 }
@@ -138,40 +135,6 @@ function operationTitle(operation: SpatialMapDraftOperation): string {
   return "Draft the map with AI";
 }
 
-function hierarchyOrderedActiveLocations(
-  definition: SpatialContextDefinition,
-): Array<{ location: SpatialLocation; depth: number }> {
-  const activeLocations = definition.locations.filter((location) => location.status === "active");
-  const activeIds = new Set(activeLocations.map((location) => location.id));
-  const childrenByParent = new Map<string | null, SpatialLocation[]>();
-
-  for (const location of activeLocations) {
-    const parentId = location.parentId && activeIds.has(location.parentId) ? location.parentId : null;
-    const siblings = childrenByParent.get(parentId) ?? [];
-    siblings.push(location);
-    childrenByParent.set(parentId, siblings);
-  }
-  for (const siblings of childrenByParent.values()) siblings.sort(compareSpatialLocations);
-
-  const ordered: Array<{ location: SpatialLocation; depth: number }> = [];
-  const visited = new Set<string>();
-  const visit = (location: SpatialLocation, depth: number) => {
-    if (visited.has(location.id)) return;
-    visited.add(location.id);
-    ordered.push({ location, depth });
-    for (const child of childrenByParent.get(location.id) ?? []) visit(child, depth + 1);
-  };
-
-  for (const root of childrenByParent.get(null) ?? []) visit(root, 0);
-  for (const location of [...activeLocations].sort(compareSpatialLocations)) visit(location, 0);
-  return ordered;
-}
-
-function hierarchyOptionLabel(location: SpatialLocation, depth: number): string {
-  if (depth === 0) return location.name;
-  return `${"\u00a0\u00a0".repeat(depth)}└─ ${location.name}`;
-}
-
 function withHierarchyProfile(
   result: GenerateSpatialMapDraftResponse | MapsGenerateSpatialMapDraftResponse | null,
   fallbackProfile: SpatialHierarchyProfile,
@@ -206,16 +169,13 @@ export function SpatialMapAiBuilder({
   lorebooks = [],
   excludedLorebookIds = [],
   debugMode = false,
+  toolPicker,
   onClose,
   onApply,
 }: SpatialMapAiBuilderProps) {
   const generateDraft = useGenerateSpatialMapDraft();
   const generateTemplateDraft = useGenerateSpatialMapTemplateDraft();
-  const agentConfiguration = useSpatialAgentConfiguration();
-  const connections = useSpatialConnections();
-  const updateAgentConfiguration = useUpdateSpatialAgentConfiguration();
   const promptLibraries = useSpatialGenerationPromptLibraries();
-  const { t } = useSpatialMapTranslation();
   const generationPreferencesOverride = useMemo(
     () => generationPreferencesWithPromptLibrary(promptLibraries.data?.[ownerMode], generationPreferences, ownerMode),
     [generationPreferences, ownerMode, promptLibraries.data],
@@ -268,18 +228,11 @@ export function SpatialMapAiBuilder({
   const [selectedPreviewId, setSelectedPreviewId] = useState<string | null>(null);
   const [expandedPreviewIds, setExpandedPreviewIds] = useState<Set<string>>(() => new Set());
   const [previewQuery, setPreviewQuery] = useState("");
-  const [connectionId, setConnectionId] = useState("");
-  const [connectionSaved, setConnectionSaved] = useState(false);
-  const [connectionError, setConnectionError] = useState<string | null>(null);
   const requestInputRef = useRef<HTMLTextAreaElement>(null);
   const handledRegenerationRef = useRef(0);
-  const excludedLorebookIdSet = useMemo(() => new Set(excludedLorebookIds), [excludedLorebookIds]);
   const eligibleLorebooks = useMemo(
-    () =>
-      lorebooks
-        .filter((lorebook) => lorebook.enabled !== false && !excludedLorebookIdSet.has(lorebook.id))
-        .sort((left, right) => left.name.localeCompare(right.name)),
-    [excludedLorebookIdSet, lorebooks],
+    () => eligibleSpatialLorebooks(lorebooks, excludedLorebookIds),
+    [excludedLorebookIds, lorebooks],
   );
   const existingIds = useMemo(
     () => new Set(definition.locations.map((location) => location.id)),
@@ -362,17 +315,7 @@ export function SpatialMapAiBuilder({
     ? (result.definition.locations.find((location) => location.id === result.definition.startingLocationId) ?? null)
     : null;
   const generationPending = generateDraft.isPending || generateTemplateDraft.isPending;
-
-  useEffect(() => {
-    if (!agentConfiguration.isSuccess || updateAgentConfiguration.isPending) return;
-    setConnectionId(agentConfiguration.data?.connectionId ?? "");
-  }, [agentConfiguration.data, agentConfiguration.isSuccess, updateAgentConfiguration.isPending]);
-
-  useEffect(() => {
-    if (!connectionSaved) return;
-    const timer = window.setTimeout(() => setConnectionSaved(false), 1_800);
-    return () => window.clearTimeout(timer);
-  }, [connectionSaved]);
+  const connection = useSpatialAiConnection(generationPending);
 
   useEffect(() => {
     if (!open) return;
@@ -506,31 +449,6 @@ export function SpatialMapAiBuilder({
 
   if (!open) return null;
 
-  const changeConnection = async (nextConnectionId: string) => {
-    const configuration = agentConfiguration.data;
-    if (!configuration || updateAgentConfiguration.isPending || generationPending) return;
-    const previousConnectionId = configuration.connectionId ?? "";
-    const settings = parseAgentSettings(configuration.settings);
-    setConnectionId(nextConnectionId);
-    setConnectionSaved(false);
-    setConnectionError(null);
-    try {
-      const saved = await updateAgentConfiguration.mutateAsync({
-        description: configuration.description,
-        phase: "pre_generation",
-        connectionId: nextConnectionId || null,
-        settings: {
-          author: typeof settings.author === "string" && settings.author.trim() ? settings.author : "Pasta Devs",
-        },
-      });
-      setConnectionId(saved.connectionId ?? "");
-      setConnectionSaved(true);
-    } catch (saveError) {
-      setConnectionId(previousConnectionId);
-      setConnectionError(saveError instanceof Error ? saveError.message : t("ui.worldMaps.connection.saveError"));
-    }
-  };
-
   const resetResult = () => {
     setResult(null);
     setError(null);
@@ -565,7 +483,7 @@ export function SpatialMapAiBuilder({
   const resultHierarchyValid = Boolean(
     result && result.hierarchyProfile.types.every((type) => type.label.trim().length > 0),
   );
-  const generationDisabled = generationPending || updateAgentConfiguration.isPending || requestInvalid;
+  const generationDisabled = generationPending || connection.saving || requestInvalid;
   const generate = () => runGeneration(currentRequest);
   const selectedPreviewProvenance = selectedPreviewLocation ? result?.provenance?.[selectedPreviewLocation.id] : null;
   const togglePreviewExpanded = (locationId: string) => {
@@ -673,49 +591,16 @@ export function SpatialMapAiBuilder({
         </button>
       </div>
 
+      {toolPicker}
+
       <div className="mari-maps-ai-grid grid min-h-0 gap-px bg-[var(--marinara-editor-divider)]">
-        <div className="bg-[var(--marinara-editor-bg)] p-4">
-          <div className="mb-4">
-            <label
-              className="text-xs font-semibold text-[var(--marinara-editor-title)]"
-              htmlFor="spatial-ai-connection"
-            >
-              {t("ui.worldMaps.connection.aiLabel")}
-            </label>
-            <SpatialConnectionOverrideSelect
-              id="spatial-ai-connection"
-              ariaLabel={t("ui.worldMaps.connection.aiAriaLabel")}
-              value={connectionId}
-              onChange={(nextConnectionId) => void changeConnection(nextConnectionId)}
-              connections={connections.data ?? []}
-              fallbackConnectionId={standalone ? null : chatConnectionId}
-              fallbackLabel={
-                standalone ? t("ui.worldMaps.connection.useDefault") : t("ui.worldMaps.connection.useChat")
-              }
-              disabled={
-                generationPending ||
-                updateAgentConfiguration.isPending ||
-                !agentConfiguration.isSuccess ||
-                connections.isLoading
-              }
-              className="mt-2 min-h-11 w-full rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)] px-3 text-sm outline-none focus:border-[var(--marinara-chat-chrome-button-border-active)] focus:ring-2 focus:ring-[var(--marinara-chat-chrome-highlight-bg)] disabled:opacity-60"
-            />
-            <div className="mt-1 flex min-h-4 items-start justify-between gap-3 text-[0.625rem] text-[var(--marinara-editor-muted)]">
-              <span>{t("ui.worldMaps.connection.help")}</span>
-              <span className="shrink-0" aria-live="polite">
-                {updateAgentConfiguration.isPending
-                  ? t("ui.worldMaps.connection.saving")
-                  : connectionSaved
-                    ? t("ui.worldMaps.connection.saved")
-                    : ""}
-              </span>
-            </div>
-            {connectionError && (
-              <p className="mt-1 text-xs text-[var(--destructive)]" role="alert">
-                {connectionError}
-              </p>
-            )}
-          </div>
+        <div className="min-w-0 bg-[var(--marinara-editor-bg)] p-4">
+          <SpatialAiConnectionField
+            id="spatial-ai-connection"
+            connection={connection}
+            chatConnectionId={chatConnectionId}
+            standalone={standalone}
+          />
 
           {hasLocations && operation === "expand" && (
             <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] px-3 py-2.5">
@@ -1110,31 +995,15 @@ export function SpatialMapAiBuilder({
                   <p className="text-[0.625rem] text-[var(--marinara-editor-muted)]">
                     Select the lorebooks the map generator may read. Disabled or chat-excluded books are unavailable.
                   </p>
-                  <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
-                    {eligibleLorebooks.map((lorebook) => {
-                      const checked = sourceLorebookIds.includes(lorebook.id);
-                      return (
-                        <label
-                          key={lorebook.id}
-                          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-xs hover:bg-[var(--marinara-chat-chrome-highlight-bg)]"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={generationPending}
-                            onChange={() => {
-                              setSourceLorebookIds((ids) =>
-                                checked ? ids.filter((id) => id !== lorebook.id) : [...ids, lorebook.id],
-                              );
-                              resetResult();
-                            }}
-                          />
-                          <BookOpen size="0.75rem" className="shrink-0 text-[var(--marinara-editor-muted)]" />
-                          <span className="min-w-0 flex-1 truncate">{lorebook.name}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
+                  <SpatialLorebookChecklist
+                    lorebooks={eligibleLorebooks}
+                    selectedIds={sourceLorebookIds}
+                    disabled={generationPending}
+                    onChange={(lorebookIds) => {
+                      setSourceLorebookIds(lorebookIds);
+                      resetResult();
+                    }}
+                  />
                   {sourceLorebookIds.length === 0 && (
                     <p className="text-[0.625rem] text-amber-300">Choose at least one lorebook to generate.</p>
                   )}
@@ -1295,7 +1164,7 @@ export function SpatialMapAiBuilder({
           </div>
         </div>
 
-        <div className="flex min-h-56 flex-col bg-[var(--marinara-editor-bg)] p-4" aria-live="polite">
+        <div className="flex min-h-56 min-w-0 flex-col bg-[var(--marinara-editor-bg)] p-4" aria-live="polite">
           <h3 className="text-xs font-semibold text-[var(--marinara-editor-title)]">Draft preview</h3>
           {generationPending ? (
             <div className="mt-4 space-y-3" aria-label="Generating map draft">
