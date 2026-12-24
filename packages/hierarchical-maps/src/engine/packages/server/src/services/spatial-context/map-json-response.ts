@@ -55,12 +55,14 @@ function normalizedFinishReason(finishReason: unknown): string {
 
 export function hasIncompleteJsonStructure(raw: string): boolean {
   const trimmed = raw.trimStart();
-  if (!trimmed.startsWith("{")) return false;
+  return trimmed.startsWith("{") && endsInsideJson(trimmed);
+}
 
+function endsInsideJson(text: string): boolean {
   const stack: string[] = [];
   let inString = false;
   let escaped = false;
-  for (const character of trimmed) {
+  for (const character of text) {
     if (inString) {
       if (escaped) {
         escaped = false;
@@ -93,10 +95,10 @@ export function hasIncompleteJsonStructure(raw: string): boolean {
  * text as if it were complete, so callers that would write that text somewhere have to ask first.
  */
 export function isCutOffJsonAnswer(raw: string, finishReason: unknown): boolean {
-  return (
-    OUTPUT_LIMIT_FINISH_REASONS.has(normalizedFinishReason(finishReason).toLowerCase()) ||
-    hasIncompleteJsonStructure(raw.replace(/^\s*```\w*\s*/u, ""))
-  );
+  if (OUTPUT_LIMIT_FINISH_REASONS.has(normalizedFinishReason(finishReason).toLowerCase())) return true;
+  // The answer may be a bare list, and may follow a code fence or a sentence.
+  const start = raw.search(/^[ \t]*[{[]/mu);
+  return start >= 0 && endsInsideJson(raw.slice(start));
 }
 
 export function classifySpatialMapJsonParseFailure(options: {

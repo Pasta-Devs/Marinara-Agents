@@ -28,6 +28,9 @@ async function main() {
   assert.equal(isCutOffJsonAnswer('{"places":[{"place":"place_1","description":"The west door is', "stop"), true);
   assert.equal(isCutOffJsonAnswer('```json\n{"places":[{"place":"place_1"},', undefined), true);
   assert.equal(isCutOffJsonAnswer('{"places":[]}', "MAX_TOKENS"), true);
+  assert.equal(isCutOffJsonAnswer('[{"place":"place_1","description":"The west door is', "stop"), true);
+  assert.equal(isCutOffJsonAnswer('Here is the JSON:\n{"places":[{"place":"place_1"', "stop"), true);
+  assert.equal(isCutOffJsonAnswer('[{"place":"place_1"}]\nDone.', "stop"), false);
   assert.equal(isCutOffJsonAnswer('```json\n{"places":[]}\n```', "stop"), false);
   const prefixedBalancedMalformed = `Model note [unfinished\n${balancedMalformed}`;
   const bracePrefixedBalancedMalformed = `Model note {unfinished\n${balancedMalformed}`;
