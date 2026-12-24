@@ -48,6 +48,7 @@ import type {
   MessageReaction,
 } from "@marinara-engine/shared";
 import { cn, generateClientId, getAvatarCropStyle, type AvatarCropValue } from "../../lib/utils";
+import { leaveAmbientAudioSession, returnToAmbientAudioSession } from "../../lib/call-audio-session";
 import {
   CALL_MIC_SILENCE_MS,
   CALL_MIC_MIN_PEAK_RMS,
@@ -1561,6 +1562,9 @@ export function ConversationCallSurface({
       callPlaybackAbortRef.current?.abort();
       ttsService.stop();
       callPlaybackAbortRef.current = null;
+      // The call ended or its screen closed. The session goes back once the microphone is closed.
+      stopLiveMicCapture();
+      returnToAmbientAudioSession();
     };
   }, [session.id, session.status, stopLiveMicCapture]);
 
@@ -2606,6 +2610,7 @@ export function ConversationCallSurface({
     };
     speechRecognitionRef.current = { recognition, captionTurn };
     setRecording(true);
+    leaveAmbientAudioSession();
     try {
       recognition.start();
     } catch (error) {
@@ -2691,6 +2696,7 @@ export function ConversationCallSurface({
     }
     const request = ++micRequest.current;
     setRecording(true);
+    leaveAmbientAudioSession();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {

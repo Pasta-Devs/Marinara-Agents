@@ -60,6 +60,7 @@ test("installed Calls package stays responsive when browser blocks voice playbac
   };
   let ended = false;
   let sent = false;
+  let inputMode = "local_whisper";
   try {
     await request.patch(`/api/chats/${chat.id}/metadata`, { data: { conversationCallsEnabled: true } });
     await page.route("**/api/conversation-calls/chat/*/status", (route) =>
@@ -101,7 +102,7 @@ test("installed Calls package stays responsive when browser blocks voice playbac
           voiceAssignments: [],
           progressivePlayback: false,
           callAudioEnabled: true,
-          callAudioInputMode: "local_whisper",
+          callAudioInputMode: inputMode,
         },
       }),
     );
@@ -165,10 +166,11 @@ test("installed Calls package stays responsive when browser blocks voice playbac
             const stream = context.createMediaStreamDestination().stream;
             const track = stream.getAudioTracks()[0]!;
             const fixture = window as unknown as {
-              captures: { track: MediaStreamTrack; audio: unknown }[];
+              captures: { track: MediaStreamTrack; audio: unknown; session?: string }[];
               grant?: () => void;
             };
-            (fixture.captures ??= []).push({ track, audio });
+            const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession?.type;
+            (fixture.captures ??= []).push({ track, audio, session });
             if (fixture.captures.length === 2)
               await new Promise<void>((resolve) => {
                 fixture.grant = resolve;
@@ -184,6 +186,22 @@ test("installed Calls package stays responsive when browser blocks voice playbac
           (window as unknown as { captures?: { track: MediaStreamTrack }[] }).captures?.map(
             ({ track }) => track.readyState,
           ) ?? [],
+      );
+    // WebKit alone has navigator.audioSession, and its "ambient" type, which the Engine sets, gives no microphone.
+    const setSession = (type: string, refusesChanges = false) =>
+      page.evaluate(
+        ([type, refusesChanges]) => {
+          const value = { type };
+          if (refusesChanges) Object.freeze(value);
+          Object.defineProperty(navigator, "audioSession", { configurable: true, value });
+        },
+        [type, refusesChanges] as const,
+      );
+    const readSession = () =>
+      page.evaluate(() => (navigator as Navigator & { audioSession?: { type: string } }).audioSession?.type);
+    const captureSessions = () =>
+      page.evaluate(() =>
+        (window as unknown as { captures: { session?: string }[] }).captures.map(({ session }) => session ?? "none"),
       );
     const controls = page.getByRole("button", { name: /Character volume:/ });
     await controls.click();
@@ -222,11 +240,16 @@ test("installed Calls package stays responsive when browser blocks voice playbac
     await page.keyboard.up("b");
     await page.evaluate(() => (window as unknown as { grant: () => void }).grant());
     await expect.poll(tracks).toEqual(["ended", "ended"]);
+    // So far as in a browser without audio sessions. From here the page has the Engine's.
+    await setSession("ambient");
     await page.keyboard.down("b");
     await expect.poll(tracks).toEqual(["ended", "ended", "live"]);
     await page.evaluate(() => window.dispatchEvent(new Event("blur")));
     await expect.poll(tracks).toEqual(["ended", "ended", "ended"]);
     await page.keyboard.up("b");
+    // Between two recordings the session stays, so a character's voice is not cut. The Engine may take it back.
+    expect(await readSession()).toBe("auto");
+    await setSession("ambient");
     const box = (await mic.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -241,6 +264,50 @@ test("installed Calls package stays responsive when browser blocks voice playbac
     await page.keyboard.up("b");
     await expect.poll(() => ended).toBe(true);
     await expect(input).toHaveCount(0);
+    expect(await captureSessions()).toEqual(["none", "none", "auto", "auto", "auto"]);
+    await expect.poll(readSession).toBe("ambient");
+
+    // A second call, which listens through the browser's speech recognition.
+    inputMode = "transcribe";
+    ended = false;
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "audioSession", { configurable: true, value: { type: "ambient" } });
+      const recognitions: string[] = [];
+      Object.assign(window, {
+        recognitions,
+        SpeechRecognition: class extends EventTarget {
+          start() {
+            recognitions.push((navigator as Navigator & { audioSession?: { type: string } }).audioSession!.type);
+          }
+          stop() {}
+          abort() {}
+        },
+      });
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "Open call", exact: true }).filter({ visible: true }).click();
+    await expect(mic).toBeVisible();
+    const recognitions = () => page.evaluate(() => (window as unknown as { recognitions: string[] }).recognitions);
+    await mic.focus();
+    await page.keyboard.down("b");
+    await expect.poll(recognitions).toEqual(["auto"]);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.keyboard.up("b");
+    // A session that refuses the change does not stop the call.
+    await setSession("ambient", true);
+    await page.keyboard.down("b");
+    await expect.poll(recognitions).toEqual(["auto", "ambient"]);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.keyboard.up("b");
+    // Any other session is not the Engine's, so the call neither changes it nor gives it back.
+    await setSession("playback");
+    await page.keyboard.down("b");
+    await expect.poll(recognitions).toEqual(["auto", "ambient", "playback"]);
+    await page.getByRole("button", { name: "End call", exact: true }).click();
+    await page.keyboard.up("b");
+    await expect.poll(() => ended).toBe(true);
+    await expect(mic).toHaveCount(0);
+    expect(await readSession()).toBe("playback");
   } finally {
     await page.close();
     // A timed-out test has already closed the request context; don't let cleanup hide the step that hung.

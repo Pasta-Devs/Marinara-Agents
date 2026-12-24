@@ -252,6 +252,7 @@ const slurp2OwnedSourcePaths = [
 const conversationCallsSourceRoot = join(packagesDir, "conversation-calls/src/engine");
 const conversationCallsOwnedSourcePaths = [
   "packages/client/src/components/chat/ConversationCallSurface.tsx",
+  "packages/client/src/lib/call-audio-session.ts",
   "packages/client/src/lib/call-mic-segmenter.ts",
   "packages/client/src/lib/call-reply-stream.ts",
   "packages/client/src/lib/call-speech-queue.ts",
@@ -822,7 +823,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.6.0",
+    version: "1.6.1",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,

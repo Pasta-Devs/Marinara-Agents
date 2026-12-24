@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.6.1 — 2026-12-24
+
+- Fixed: the microphone in calls on an iPhone or iPad. The mic button turned off again, or speech-to-text heard nothing, because Marinara's page used a sound mode that leaves another app's music playing, and an iPhone or iPad gives no microphone in that mode. A call now leaves that mode when you turn the mic on and goes back to it when the call ends. Music from another app may pause in between. (#3097)
+
 ## 1.6.0 — 2026-12-19
 
 - Open Character volume in a call to set up Push to talk. Hold the mic button or a letter key while you speak and release it to send. Open mic still works as before. (#3018)
