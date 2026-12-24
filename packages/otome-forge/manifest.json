@@ -69,13 +69,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "91847c6d590a41540f4c234e9eb28f1b64c3c9e9cfcb7cd246533f2ba43a8182",
-      "bytes": 1062053
+      "sha256": "771f2c3b5f1df7fd96e55206754618c5043da5c19d90091714845b0dd77eb42f",
+      "bytes": 1062127
     },
     {
       "path": "phone-server.js",
-      "sha256": "fc4e806739ca02248fa691ad86e1155f206a6c3dea9b90510dc2eebe3ca1541c",
-      "bytes": 1546946
+      "sha256": "00f510571a19497c8eb452664ac0651fda01ab214d9b17f675f8cd1865ef70c0",
+      "bytes": 1547020
     },
     {
       "path": "client.js",

@@ -1109,7 +1109,8 @@ const sceneWrites = new Map<string, Promise<Beat | null>>();
 /**
  * Runs `work`, the write of `scene`, unless one is waiting or running already: its scene or its failure answers this
  * call too, so nothing is written behind a write that fails. A lookahead that found nothing to write (null) answers
- * nobody else. A Cancel forgets the write at once, so an ask right after it starts its own.
+ * nobody else: the first of those who waited for it writes, and the others wait again. A Cancel forgets the write at
+ * once, so an ask right after it starts its own.
  */
 async function writeOnce<T extends Beat | null>(
   scene: string,
@@ -1119,6 +1120,7 @@ async function writeOnce<T extends Beat | null>(
   const running = sceneWrites.get(scene);
   const written = running && (await running);
   if (written) return written;
+  if (sceneWrites.has(scene)) return writeOnce(scene, signal, work);
   const write = work();
   const forget = () => {
     signal?.removeEventListener("abort", forget);
@@ -1130,21 +1132,25 @@ async function writeOnce<T extends Beat | null>(
   return write;
 }
 
+/** How many failed asks are kept: enough for every open page, and a page only sends its own last ask again. */
+const FAILED_ASKS_MAX = 100;
+
 /**
- * Each story's last ask whose write failed (#3093), by the id the reader sends with every send of one ask. In memory
- * only: a restart, which stops the write, forgets it too.
+ * The asks whose write failed (#3093), oldest first, by story and the id the reader sends with every send of one ask.
+ * In memory only: a restart forgets them, so an ask sent again after it writes the scene.
  */
-const failedAsks = new Map<string, { ask: string; error: unknown }>();
+const failedAsks = new Map<string, { error: unknown }>();
 
 /** Runs `write` for `ask`. The same ask sent again after it failed (the page was away) gets that failure instead. */
 async function keepFailure<T>(runId: string, ask: string | undefined, write: () => Promise<T>): Promise<T> {
-  const failed = failedAsks.get(runId);
-  if (ask && failed?.ask === ask) throw failed.error;
-  failedAsks.delete(runId);
+  const key = ask && `${runId}/${ask}`;
+  const failed = key && failedAsks.get(key);
+  if (failed) throw failed.error;
   try {
     return await write();
   } catch (error) {
-    if (ask) failedAsks.set(runId, { ask, error });
+    if (key) failedAsks.set(key, { error });
+    if (failedAsks.size > FAILED_ASKS_MAX) failedAsks.delete(failedAsks.keys().next().value!);
     throw error;
   }
 }
