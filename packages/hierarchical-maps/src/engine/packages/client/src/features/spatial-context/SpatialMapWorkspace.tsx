@@ -3666,7 +3666,7 @@ export function SpatialMapWorkspace({
             onApply={(next, hierarchyProfile, linkCount) =>
               applyAiSuggestions(
                 next,
-                `${linkCount} ${linkCount === 1 ? "link" : "links"} added to the working map.`,
+                `${linkCount} link ${linkCount === 1 ? "suggestion" : "suggestions"} applied to the working map.`,
                 hierarchyProfile,
               )
             }

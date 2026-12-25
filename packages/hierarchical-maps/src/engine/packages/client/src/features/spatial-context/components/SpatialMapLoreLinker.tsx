@@ -147,6 +147,11 @@ export function SpatialMapLoreLinker({
   };
 
   const suggestions = result?.suggestions ?? [];
+  // A suggestion can also turn on "Also inside" for a link that is there already.
+  const widenedCount = suggestions.filter(({ locationId: id, entryId }) =>
+    definition.locations.find((location) => location.id === id)?.lorebookEntryIds.includes(entryId),
+  ).length;
+  const newCount = suggestions.length - widenedCount;
   const accepted = suggestions.filter((suggestion) => ticks.isTicked(suggestionKey(suggestion)));
   const nextDefinition = applySpatialLoreLinks(definition, accepted);
   const nextProfile = normalizeHierarchyProfile(
@@ -245,7 +250,12 @@ export function SpatialMapLoreLinker({
               <>
                 {suggestions.length === 0
                   ? "The AI found no entry that is missing from these places."
-                  : `${suggestions.length} new ${suggestions.length === 1 ? "link" : "links"}. Existing links stay as they are.`}
+                  : [
+                      ...(newCount > 0 ? [`${newCount} new ${newCount === 1 ? "link" : "links"}.`] : []),
+                      widenedCount > 0
+                        ? `${widenedCount} existing ${widenedCount === 1 ? "link" : "links"} would also count inside.`
+                        : "Existing links stay as they are.",
+                    ].join(" ")}
                 {omittedEntryCount > 0 &&
                   ` ${omittedEntryCount} ${omittedEntryCount === 1 ? "entry" : "entries"} did not fit into the request. Choose fewer lorebooks to include them.`}
                 <SpatialLoreBudgetNote definition={definition} locationIds={otherFullPlaces} />
@@ -254,7 +264,11 @@ export function SpatialMapLoreLinker({
             listLabel="Suggested links"
             keys={suggestions.map(suggestionKey)}
             ticks={ticks}
-            applyLabel={(count) => `Add ${count} ${count === 1 ? "link" : "links"}`}
+            applyLabel={(count) =>
+              widenedCount > 0
+                ? `Apply ${count} ${count === 1 ? "change" : "changes"}`
+                : `Add ${count} ${count === 1 ? "link" : "links"}`
+            }
             onApply={() => onApply(nextDefinition, nextProfile, accepted.length)}
           >
             {places.map((location) => {
