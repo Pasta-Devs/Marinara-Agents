@@ -976,7 +976,9 @@ export function LocationInspector({
           <div className="space-y-3 border-t border-[var(--marinara-chat-chrome-panel-divider)] p-3">
             <p className="text-[0.6875rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
               The narrator reads these entries while the story is at this place.
-              {placesInsideCount > 0 && ` Tick Everywhere inside, and it reads the entry in ${examplesInside} too.`}
+              {placesInsideCount > 0 &&
+                location.status !== "archived" &&
+                ` Tick Everywhere inside, and it reads the entry in ${examplesInside} too.`}
             </p>
 
             {location.lorebookEntryIds.length > 0 && (
