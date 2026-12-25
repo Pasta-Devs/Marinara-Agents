@@ -55,7 +55,8 @@ function normalizedFinishReason(finishReason: unknown): string {
 
 export function hasIncompleteJsonStructure(raw: string): boolean {
   const trimmed = raw.trimStart();
-  return trimmed.startsWith("{") && endsInsideJson(trimmed);
+  if (!trimmed.startsWith("{")) return false;
+  return endsInsideJson(trimmed);
 }
 
 function endsInsideJson(text: string): boolean {
