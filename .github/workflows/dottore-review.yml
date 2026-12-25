@@ -84,7 +84,7 @@ jobs:
   review:
     needs: admission
     if: needs.admission.outputs.admitted == 'true'
-    uses: Pasta-Devs/Marinara-Engine/.github/workflows/dottore-review.yml@b188ab12370fe3ef513a4010c28661a221672f7b
+    uses: Pasta-Devs/Marinara-Engine/.github/workflows/dottore-review.yml@ab0fda86efb641a336c0712d2d985fafeb7866e2
     with:
       pr_number: ${{ inputs.pr_number }}
       comment_body: ${{ inputs.comment_body }}
