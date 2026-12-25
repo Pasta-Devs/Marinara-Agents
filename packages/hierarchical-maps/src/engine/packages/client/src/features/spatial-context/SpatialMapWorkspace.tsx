@@ -3391,7 +3391,14 @@ export function SpatialMapWorkspace({
                   setMobileActionsOpen(false);
                   setLoreTidyOpen(true);
                 }}
-                disabled={aiBuilderOpen || conflict || spatialUpdatePending || isImporting}
+                disabled={
+                  aiBuilderOpen ||
+                  conflict ||
+                  spatialUpdatePending ||
+                  updateTemplate.isPending ||
+                  updateSharedWorld.isPending ||
+                  isImporting
+                }
                 className="mari-editor-action inline-flex min-h-11 w-full justify-center px-3 text-xs disabled:opacity-45"
               >
                 <BookOpen size="0.8125rem" /> Tidy links

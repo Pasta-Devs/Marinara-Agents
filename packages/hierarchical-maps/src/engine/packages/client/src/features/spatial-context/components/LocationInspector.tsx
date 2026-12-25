@@ -451,6 +451,16 @@ export function LocationInspector({
       .filter((group) => group.entries.length > 0);
   }, [inheritedLore, location?.lorebookEntryIds, loreSearch, lorebookEntries, lorebooks]);
   const excludedLorebookIdSet = useMemo(() => new Set(excludedLorebookIds), [excludedLorebookIds]);
+  const loreEntryState = (entryId: string) => {
+    const entry = loreEntryById.get(entryId);
+    const lorebook = entry ? lorebookById.get(entry.lorebookId) : undefined;
+    return {
+      entry,
+      lorebook,
+      excluded: Boolean(lorebook && excludedLorebookIdSet.has(lorebook.id)),
+      disabled: entry?.enabled === false || lorebook?.enabled === false,
+    };
+  };
 
   useEffect(() => {
     setGalleryPickerTarget(null);
@@ -967,10 +977,7 @@ export function LocationInspector({
             {location.lorebookEntryIds.length > 0 && (
               <div className="space-y-2">
                 {location.lorebookEntryIds.map((entryId) => {
-                  const entry = loreEntryById.get(entryId);
-                  const lorebook = entry ? lorebookById.get(entry.lorebookId) : undefined;
-                  const excluded = Boolean(lorebook && excludedLorebookIdSet.has(lorebook.id));
-                  const disabled = entry?.enabled === false || lorebook?.enabled === false;
+                  const { entry, lorebook, excluded, disabled } = loreEntryState(entryId);
                   return (
                     <div
                       key={entryId}
@@ -1044,28 +1051,40 @@ export function LocationInspector({
 
             {inheritedLore.length > 0 && (
               <ul className="space-y-2" aria-label="Lore from the places around">
-                {inheritedLore.map(({ entryId, fromLocationId }) => (
-                  <li
-                    key={entryId}
-                    className="flex items-center gap-2 rounded-lg border border-dashed border-[var(--marinara-chat-chrome-panel-border)] px-3 py-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
-                        {loreEntryById.get(entryId)?.name ?? "Missing lore entry"}
-                      </p>
-                      <p className="mt-0.5 truncate text-[0.625rem] text-[var(--marinara-chat-chrome-panel-muted)]">
-                        from {definition.locations.find(({ id }) => id === fromLocationId)?.name || "Untitled location"}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onSelectLocation(fromLocationId)}
-                      className="mari-chrome-control min-h-11 px-2 text-[0.625rem]"
+                {inheritedLore.map(({ entryId, fromLocationId }) => {
+                  const { entry, excluded, disabled } = loreEntryState(entryId);
+                  return (
+                    <li
+                      key={entryId}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg border border-dashed px-3 py-2",
+                        !entry
+                          ? "border-red-500/30"
+                          : excluded || disabled
+                            ? "border-amber-500/30"
+                            : "border-[var(--marinara-chat-chrome-panel-border)]",
+                      )}
                     >
-                      Go there
-                    </button>
-                  </li>
-                ))}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
+                          {entry?.name ?? "Missing lore entry"}
+                        </p>
+                        <p className="mt-0.5 truncate text-[0.625rem] text-[var(--marinara-chat-chrome-panel-muted)]">
+                          from{" "}
+                          {definition.locations.find(({ id }) => id === fromLocationId)?.name || "Untitled location"}
+                          {excluded ? " · excluded from this chat" : disabled ? " · disabled" : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onSelectLocation(fromLocationId)}
+                        className="mari-chrome-control min-h-11 px-2 text-[0.625rem]"
+                      >
+                        Go there
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
 

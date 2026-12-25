@@ -139,6 +139,15 @@ assert.deepEqual(
     { locationId: "diner", entryId: "entry-maria" },
   ],
 );
+// The same link twice, once with "inside", is one suggestion with it.
+assert.deepEqual(
+  ask([
+    { place: "place_1", source: "source_2" },
+    { place: "place_1", source: "source_2", inside: true },
+    { place: "place_3", source: "source_2" },
+  ]),
+  [{ locationId: "school", entryId: "entry-beast", inside: true }],
+);
 // A link that is there already can be widened once. What a place gets from around it is never suggested for it.
 const schoolLinked = places.map((entry) =>
   entry.id === "school"

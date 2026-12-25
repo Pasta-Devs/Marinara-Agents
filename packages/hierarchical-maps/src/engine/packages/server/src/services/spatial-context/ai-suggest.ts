@@ -115,6 +115,14 @@ export function readSpatialLoreLinkSuggestions(
   for (const { link, place, entryId } of rows) {
     const inside = link.inside === true && place.placesInside > 0;
     const linked = linkedIds.get(place.id)!;
+    const repeated = suggestions.find((entry) => entry.locationId === place.id && entry.entryId === entryId);
+    if (repeated) {
+      if (inside) {
+        repeated.inside = true;
+        insideIds.get(place.id)!.add(entryId);
+      }
+      continue;
+    }
     const count = added.get(place.id) ?? 0;
     if (count >= SPATIAL_LORE_LINKS_PER_PLACE || reachesFromAround(place, entryId)) continue;
     // A link that exists can still be widened to the places inside, once.
