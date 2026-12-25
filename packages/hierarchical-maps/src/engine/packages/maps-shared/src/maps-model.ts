@@ -1002,7 +1002,7 @@ export function normalizeHierarchyProfile(
   );
 }
 
-/** Gives copied places what the profile holds for the originals: their type and their "Also inside" links. */
+/** Gives copied places what the profile holds for the originals: their type and their "Everywhere inside" links. */
 export function copyHierarchyProfileLocations(
   profile: SpatialHierarchyProfile,
   copyIdByOriginalId: ReadonlyMap<string, string>,

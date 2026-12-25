@@ -817,7 +817,7 @@ export function remapPortableLoreReferences(
 }
 
 /**
- * Gives the "Also inside" flags of an imported hierarchy profile the same new entry IDs as the links. It works on the
+ * Gives the "Everywhere inside" flags of an imported hierarchy profile the same new entry IDs as the links. It works on the
  * raw file data and must run before the profile is normalized, which drops every flag that matches no link.
  */
 export function remapPortableLoreInside(

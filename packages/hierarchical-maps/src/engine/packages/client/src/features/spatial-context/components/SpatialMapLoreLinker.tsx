@@ -147,7 +147,7 @@ export function SpatialMapLoreLinker({
   };
 
   const suggestions = result?.suggestions ?? [];
-  // A suggestion can also turn on "Also inside" for a link that is there already.
+  // A suggestion can also turn on "Everywhere inside" for a link that is there already.
   const widenedCount = suggestions.filter(({ locationId: id, entryId }) =>
     definition.locations.find((location) => location.id === id)?.lorebookEntryIds.includes(entryId),
   ).length;
@@ -164,7 +164,7 @@ export function SpatialMapLoreLinker({
     nextDefinition,
   );
   const tokensByPlace = estimatedLoreTokensByPlace(nextDefinition, nextProfile, entryById);
-  // Places with suggestions show their own warning. An "Also inside" link can fill up places without any.
+  // Places with suggestions show their own warning. An "Everywhere inside" link can fill up places without any.
   const suggestedLocationIds = new Set(suggestions.map((suggestion) => suggestion.locationId));
   const otherFullPlaces = placesNewlyOverLoreBudget(
     estimatedLoreTokensByPlace(definition, hierarchyProfile, entryById),
@@ -176,7 +176,7 @@ export function SpatialMapLoreLinker({
   return (
     <SpatialAiSuggestionPanel
       title="Link lore with AI"
-      description="Find the lorebook entries that belong to each place. The narrator reads a linked entry while the story is at that place, or anywhere inside it with Also inside."
+      description="Find the lorebook entries that belong to each place. The narrator reads a linked entry while the story is at that place. An entry that fits a whole building or town can be linked once, for everywhere inside."
       generateLabel={result ? "Suggest again" : "Suggest links"}
       generateDisabled={
         suggest.isPending ||
@@ -253,7 +253,7 @@ export function SpatialMapLoreLinker({
                   : [
                       ...(newCount > 0 ? [`${newCount} new ${newCount === 1 ? "link" : "links"}.`] : []),
                       widenedCount > 0
-                        ? `${widenedCount} existing ${widenedCount === 1 ? "link" : "links"} would also count inside.`
+                        ? `${widenedCount} existing ${widenedCount === 1 ? "link" : "links"} would be read everywhere inside.`
                         : "Existing links stay as they are.",
                     ].join(" ")}
                 {omittedEntryCount > 0 &&
@@ -310,7 +310,7 @@ export function SpatialMapLoreLinker({
                           </span>
                           {row.inside && (
                             <span className="mt-0.5 block font-medium text-[var(--marinara-editor-title)]">
-                              Also inside: {insideCount} {insideCount === 1 ? "place" : "places"}
+                              Everywhere inside: {insideCount} {insideCount === 1 ? "place" : "places"}
                             </span>
                           )}
                           {row.reason && (

@@ -416,10 +416,15 @@ export function LocationInspector({
     () => (location ? createSpatialLoreResolver(definition, hierarchyProfile).inherited(location.id) : []),
     [definition, hierarchyProfile, location],
   );
-  const placesInsideCount = useMemo(
-    () => (location ? (activePlacesInside(definition).get(location.id)?.length ?? 0) : 0),
-    [definition, location],
-  );
+  const namesInside = useMemo(() => {
+    const inside = new Set(location ? activePlacesInside(definition).get(location.id) : []);
+    return definition.locations.filter(({ id }) => inside.has(id)).map(({ name }) => name || "Untitled location");
+  }, [definition, location]);
+  const placesInsideCount = namesInside.length;
+  const examplesInside =
+    placesInsideCount > 3
+      ? `${namesInside.slice(0, 2).join(", ")} and ${placesInsideCount - 2} other places`
+      : namesInside.join(", ");
   const candidateLoreGroups = useMemo(() => {
     const attachedIds = new Set([
       ...(location?.lorebookEntryIds ?? []),
@@ -970,8 +975,8 @@ export function LocationInspector({
           </summary>
           <div className="space-y-3 border-t border-[var(--marinara-chat-chrome-panel-divider)] p-3">
             <p className="text-[0.6875rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
-              The narrator reads these entries while the story is at this place. Turn on Also inside to count an entry
-              for every place inside it too.
+              The narrator reads these entries while the story is at this place.
+              {placesInsideCount > 0 && ` Tick Everywhere inside, and it reads the entry in ${examplesInside} too.`}
             </p>
 
             {location.lorebookEntryIds.length > 0 && (
@@ -1037,7 +1042,7 @@ export function LocationInspector({
                               )
                             }
                           />
-                          <span className="flex-1">Also inside</span>
+                          <span className="flex-1">Everywhere inside</span>
                           <span className="text-[0.625rem] text-[var(--marinara-chat-chrome-panel-muted)]">
                             {placesInsideCount} {placesInsideCount === 1 ? "place" : "places"}
                           </span>

@@ -1,6 +1,6 @@
 import { SPATIAL_CONTEXT_LIMITS, type SpatialContextDefinition, type SpatialLocation } from "@marinara-engine/shared";
 
-// "Also inside": a lore link that counts for every place inside its place too. The link itself stays an ordinary entry
+// "Everywhere inside": a lore link that counts for every place inside its place too. The link itself stays an ordinary entry
 // of `lorebookEntryIds`; the hierarchy profile only says which of those links reach further in.
 
 /** Entry IDs per location ID. */
@@ -126,7 +126,7 @@ export interface SpatialLoreTidyProposal {
 }
 
 /**
- * Finds entries that are linked place by place although one "Also inside" link would do. For each entry it takes the
+ * Finds entries that are linked place by place although one "Everywhere inside" link would do. For each entry it takes the
  * place where that saves the most, counted as links removed minus places that would newly get the entry, then looks at
  * the rest of the map. No place ever loses an entry.
  */

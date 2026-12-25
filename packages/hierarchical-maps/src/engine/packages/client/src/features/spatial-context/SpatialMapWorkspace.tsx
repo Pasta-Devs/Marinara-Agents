@@ -954,7 +954,7 @@ export function SpatialMapWorkspace({
     (next: SpatialContextDefinition) => {
       invalidateArtworkGeneration();
       setDraft(next);
-      // A link that was removed takes its "Also inside" along, so linking the entry again starts without it.
+      // A link that was removed takes its "Everywhere inside" along, so linking the entry again starts without it.
       setDraftHierarchyProfile((profile) =>
         profile.loreInside ? withLoreInside(profile, pruneLoreInside(profile.loreInside, next)) : profile,
       );

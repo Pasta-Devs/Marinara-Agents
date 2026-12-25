@@ -29,7 +29,7 @@ function proposalKey(proposal: SpatialLoreTidyProposal): string {
   return JSON.stringify([proposal.locationId, proposal.entryId]);
 }
 
-/** Offers one "Also inside" link for entries that are linked place by place. Changes only the unsaved map. */
+/** Offers one "Everywhere inside" link for entries that are linked place by place. Changes only the unsaved map. */
 export function SpatialMapLoreTidy({
   definition,
   hierarchyProfile,
@@ -75,7 +75,7 @@ export function SpatialMapLoreTidy({
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)]">Tidy links</h2>
             <p className="text-[0.6875rem] text-[var(--marinara-chat-chrome-panel-muted)]">
-              One link with Also inside replaces the same link on many places.
+              Replace the same link on many places with a single one.
             </p>
           </div>
           <button
@@ -127,7 +127,7 @@ export function SpatialMapLoreTidy({
                         {entryById.get(proposal.entryId)?.name || "Untitled entry"}
                       </span>
                       <span className="mt-0.5 block leading-relaxed text-[var(--marinara-editor-muted)]">
-                        Link it once at {nameById.get(proposal.locationId)}, with Also inside.
+                        One link at {nameById.get(proposal.locationId)}, read everywhere inside.
                       </span>
                     </span>
                   </label>

@@ -202,7 +202,7 @@ for (const [id, entryIds] of everyPlaceReads(campus, campusProfile)) {
 }
 assert.deepEqual(tidy.definition.locations.find(({ id }) => id === "ruin")!.lorebookEntryIds, ["school"]);
 assert.deepEqual(findLoreTidyProposals(tidy.definition, tidy.hierarchyProfile), [], "Tidying twice changes nothing");
-// Links that an "Also inside" link already covers are offered without any place gaining something.
+// Links that an "Everywhere inside" link already covers are offered without any place gaining something.
 assert.deepEqual(findLoreTidyProposals(campus, setLoreInside(campusProfile, "campus", "school", true)), [
   { entryId: "school", locationId: "campus", removedLocationIds: ["hall", "library", "gym"], gainedLocationIds: [] },
 ]);
@@ -231,4 +231,4 @@ assert.equal(tokensBefore.get("lab"), 1_000);
 assert.equal(tokensAfter.get("lab"), 2_500);
 assert.deepEqual(placesNewlyOverLoreBudget(tokensBefore, tokensAfter), ["lab"], "The kitchen was over before");
 
-console.log("World Maps Also inside regression passed.");
+console.log("World Maps Everywhere inside regression passed.");
