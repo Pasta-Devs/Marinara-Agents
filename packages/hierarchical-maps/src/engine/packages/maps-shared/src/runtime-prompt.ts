@@ -8,7 +8,12 @@ import {
   type SpatialContextDefinition,
   type SpatialTravelPromptSummary,
 } from "@marinara-engine/shared";
-import { defaultSpatialTurnPromptTemplates, renderSpatialTurnPromptTemplate } from "./maps-model.js";
+import { createSpatialLoreResolver } from "./lore-inside.js";
+import {
+  defaultSpatialTurnPromptTemplates,
+  renderSpatialTurnPromptTemplate,
+  type SpatialHierarchyProfile,
+} from "./maps-model.js";
 
 const MAX_PROMPT_BREADCRUMB_NODES = 20;
 const MAX_PROMPT_KNOWN_LOCATIONS = 100;
@@ -70,6 +75,7 @@ export function buildOwnerSpatialProjection(
   definition: SpatialContextDefinition | null,
   currentLocationId: string | null,
   acceptedTravel?: ResolvedSpatialTravel | null,
+  hierarchyProfile?: Pick<SpatialHierarchyProfile, "loreInside"> | null,
 ): ResolvedOwnerSpatialProjectionWithKnownLocationLimit | null {
   if (!definition?.enabled || !currentLocationId) return null;
 
@@ -132,7 +138,7 @@ export function buildOwnerSpatialProjection(
     destinations,
     knownLocations,
     omittedKnownLocationCount: Math.max(0, allKnownLocations.length - knownLocations.length),
-    lorebookEntryIds: current.lorebookEntryIds,
+    lorebookEntryIds: createSpatialLoreResolver(definition, hierarchyProfile).entryIds(currentLocationId),
     omittedDestinationCount: Math.max(0, allDestinations.length - destinations.length),
     ...(acceptedTravel ? { travel: acceptedTravel } : {}),
     ...(travelSummary ? { travelSummary } : {}),

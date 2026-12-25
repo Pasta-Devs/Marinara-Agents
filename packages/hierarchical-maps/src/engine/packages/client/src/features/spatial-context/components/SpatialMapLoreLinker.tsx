@@ -14,11 +14,20 @@ import {
   type SpatialLoreLinkResponse,
   type SpatialLoreLinkSuggestion,
 } from "../../../../../maps-shared/src/ai-suggestions";
+import {
+  activePlacesInside,
+  createSpatialLoreResolver,
+  isLoreInside,
+  setLoreInside,
+} from "../../../../../maps-shared/src/lore-inside";
+import { normalizeHierarchyProfile, type SpatialHierarchyProfile } from "../../../../../maps-shared/src/maps-model";
 import { useSuggestSpatialLoreLinks } from "../../../hooks/use-spatial-context";
+import { estimatedLoreTokensByPlace, placesNewlyOverLoreBudget } from "../lore-budget";
 import { hierarchyOrderedActiveLocations, placesInScope, type SpatialPlaceScope } from "../place-options";
 import { SpatialAiConnectionField, useSpatialAiConnection } from "./SpatialAiConnectionField";
 import { SpatialAiSuggestionPanel } from "./SpatialAiSuggestionPanel";
 import { eligibleSpatialLorebooks, SpatialLorebookChecklist } from "./SpatialLorebookChecklist";
+import { SpatialLoreBudgetNote } from "./SpatialLoreBudgetNote";
 import { SpatialLocationIcon } from "./SpatialLocationIcon";
 import { SpatialPlaceScopeField } from "./SpatialPlaceScopeField";
 import { SpatialSuggestionReview, useSuggestionTicks } from "./SpatialSuggestionReview";
@@ -27,6 +36,7 @@ interface SpatialMapLoreLinkerProps {
   chatId: string;
   chatConnectionId: string | null;
   definition: SpatialContextDefinition;
+  hierarchyProfile: SpatialHierarchyProfile;
   preferredLocationId: string | null;
   lorebooks: Lorebook[];
   /** Undefined while the entries are still loading. */
@@ -35,16 +45,11 @@ interface SpatialMapLoreLinkerProps {
   excludedLorebookIds: string[];
   debugMode: boolean;
   onClose: () => void;
-  onApply: (definition: SpatialContextDefinition, linkCount: number) => void;
+  onApply: (definition: SpatialContextDefinition, hierarchyProfile: SpatialHierarchyProfile, linkCount: number) => void;
 }
 
 function suggestionKey(suggestion: SpatialLoreLinkSuggestion): string {
   return JSON.stringify([suggestion.locationId, suggestion.entryId]);
-}
-
-// The Engine counts with its own tokenizer; four characters per token is close enough for a warning.
-function estimatedTokens(entry: LorebookEntry | undefined): number {
-  return Math.ceil((entry?.content.length ?? 0) / 4);
 }
 
 /** Suggests lorebook entries for the places that already exist. Only adds links, and only to the unsaved map. */
@@ -52,6 +57,7 @@ export function SpatialMapLoreLinker({
   chatId,
   chatConnectionId,
   definition,
+  hierarchyProfile,
   preferredLocationId,
   lorebooks,
   lorebookEntries,
@@ -64,6 +70,7 @@ export function SpatialMapLoreLinker({
   const suggest = useSuggestSpatialLoreLinks();
   const connection = useSpatialAiConnection(suggest.isPending);
   const placeOptions = useMemo(() => hierarchyOrderedActiveLocations(definition), [definition]);
+  const placesInside = useMemo(() => activePlacesInside(definition), [definition]);
   const entryById = useMemo(
     () => new Map((lorebookEntries ?? []).map((entry) => [entry.id, entry])),
     [lorebookEntries],
@@ -109,6 +116,7 @@ export function SpatialMapLoreLinker({
   };
   const generate = async () => {
     reset();
+    const resolver = createSpatialLoreResolver(definition, hierarchyProfile);
     try {
       const response = await suggest.mutateAsync({
         chatId,
@@ -121,6 +129,12 @@ export function SpatialMapLoreLinker({
           kind: location.kind,
           description: location.description,
           lorebookEntryIds: location.lorebookEntryIds,
+          parentId: location.parentId,
+          placesInside: placesInside.get(location.id)?.length ?? 0,
+          insideEntryIds: location.lorebookEntryIds.filter((entryId) =>
+            isLoreInside(hierarchyProfile, location.id, entryId),
+          ),
+          inheritedEntryIds: resolver.inherited(location.id).map(({ entryId }) => entryId),
         })),
         entryIds: entryIds.slice(0, SPATIAL_SUGGESTION_ENTRY_LIMIT),
         debugMode,
@@ -134,13 +148,30 @@ export function SpatialMapLoreLinker({
 
   const suggestions = result?.suggestions ?? [];
   const accepted = suggestions.filter((suggestion) => ticks.isTicked(suggestionKey(suggestion)));
+  const nextDefinition = applySpatialLoreLinks(definition, accepted);
+  const nextProfile = normalizeHierarchyProfile(
+    accepted
+      .filter((suggestion) => suggestion.inside)
+      .reduce(
+        (profile, suggestion) => setLoreInside(profile, suggestion.locationId, suggestion.entryId, true),
+        hierarchyProfile,
+      ),
+    nextDefinition,
+  );
+  const tokensByPlace = estimatedLoreTokensByPlace(nextDefinition, nextProfile, entryById);
+  // Places with suggestions show their own warning. An "Also inside" link can fill up places without any.
+  const suggestedLocationIds = new Set(suggestions.map((suggestion) => suggestion.locationId));
+  const otherFullPlaces = placesNewlyOverLoreBudget(
+    estimatedLoreTokensByPlace(definition, hierarchyProfile, entryById),
+    tokensByPlace,
+  ).filter((id) => !suggestedLocationIds.has(id));
   const omittedEntryCount =
     (result?.omittedEntryCount ?? 0) + (result ? Math.max(0, entryIds.length - SPATIAL_SUGGESTION_ENTRY_LIMIT) : 0);
 
   return (
     <SpatialAiSuggestionPanel
       title="Link lore with AI"
-      description="Find the lorebook entries that belong to each place. The narrator reads a linked entry while the story is at that place."
+      description="Find the lorebook entries that belong to each place. The narrator reads a linked entry while the story is at that place, or anywhere inside it with Also inside."
       generateLabel={result ? "Suggest again" : "Suggest links"}
       generateDisabled={
         suggest.isPending ||
@@ -217,21 +248,20 @@ export function SpatialMapLoreLinker({
                   : `${suggestions.length} new ${suggestions.length === 1 ? "link" : "links"}. Existing links stay as they are.`}
                 {omittedEntryCount > 0 &&
                   ` ${omittedEntryCount} ${omittedEntryCount === 1 ? "entry" : "entries"} did not fit into the request. Choose fewer lorebooks to include them.`}
+                <SpatialLoreBudgetNote definition={definition} locationIds={otherFullPlaces} />
               </>
             }
             listLabel="Suggested links"
             keys={suggestions.map(suggestionKey)}
             ticks={ticks}
             applyLabel={(count) => `Add ${count} ${count === 1 ? "link" : "links"}`}
-            onApply={() => onApply(applySpatialLoreLinks(definition, accepted), accepted.length)}
+            onApply={() => onApply(nextDefinition, nextProfile, accepted.length)}
           >
             {places.map((location) => {
               const rows = suggestions.filter((suggestion) => suggestion.locationId === location.id);
               if (rows.length === 0) return null;
-              const tokens = [
-                ...location.lorebookEntryIds,
-                ...rows.filter((row) => ticks.isTicked(suggestionKey(row))).map((row) => row.entryId),
-              ].reduce((sum, entryId) => sum + estimatedTokens(entryById.get(entryId)), 0);
+              const tokens = tokensByPlace.get(location.id) ?? 0;
+              const insideCount = placesInside.get(location.id)?.length ?? 0;
               return (
                 <li
                   key={location.id}
@@ -264,6 +294,11 @@ export function SpatialMapLoreLinker({
                               </span>
                             )}
                           </span>
+                          {row.inside && (
+                            <span className="mt-0.5 block font-medium text-[var(--marinara-editor-title)]">
+                              Also inside: {insideCount} {insideCount === 1 ? "place" : "places"}
+                            </span>
+                          )}
                           {row.reason && (
                             <span className="mt-0.5 block leading-relaxed text-[var(--marinara-editor-muted)]">
                               {row.reason}

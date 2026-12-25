@@ -41,7 +41,7 @@ export function SpatialSuggestionReview({
   const tickedCount = keys.filter(ticks.isTicked).length;
   return (
     <div className="mt-3 flex flex-1 flex-col">
-      <p className="text-xs text-[var(--marinara-editor-muted)]">{summary}</p>
+      <div className="space-y-2 text-xs text-[var(--marinara-editor-muted)]">{summary}</div>
       {keys.length > 0 && (
         <>
           <ul className="mt-3 max-h-[60vh] space-y-3 overflow-y-auto pr-1" aria-label={listLabel}>

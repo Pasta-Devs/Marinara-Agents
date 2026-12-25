@@ -193,6 +193,7 @@ export function SpatialHierarchyProfileFields({
                 ...defaults,
                 showConnections: profile.showConnections,
                 linkPresentations: profile.linkPresentations,
+                ...(profile.loreInside ? { loreInside: profile.loreInside } : {}),
               });
             }}
             className="mari-editor-action inline-flex min-h-11 px-3 text-xs"

@@ -55,6 +55,10 @@ const places = placesInScope(options, "all", "").map((location) => ({
   kind: location.kind,
   description: location.description,
   lorebookEntryIds: location.lorebookEntryIds,
+  parentId: location.parentId,
+  placesInside: location.id === "school" ? 2 : location.id === "town" ? 1 : 0,
+  insideEntryIds: [] as string[],
+  inheritedEntryIds: [] as string[],
 }));
 const entryIdsBySourceKey = new Map(
   ["entry-school", "entry-beast", "entry-maria", "entry-pie", "entry-jukebox"].map((id, index) => [
@@ -115,6 +119,46 @@ assert.deepEqual(readSpatialLoreLinkSuggestions({ links: [] }, { places, entryId
 assert.throws(
   () => readSpatialLoreLinkSuggestions({ note: "no" }, { places, entryIdsBySourceKey }),
   /no list of links/u,
+);
+
+// "inside" goes to a place that has places in it, and spares those places the same link, whatever the order of the answer.
+const ask = (links: unknown[], from = places) =>
+  readSpatialLoreLinkSuggestions({ links }, { places: from, entryIdsBySourceKey }).map(
+    ({ reason: _reason, ...link }) => link,
+  );
+assert.deepEqual(
+  ask([
+    { place: "place_3", source: "source_2" },
+    { place: "place_1", source: "source_2", inside: true },
+    { place: "place_4", source: "source_2" },
+    { place: "place_5", source: "source_3", inside: true },
+  ]),
+  [
+    { locationId: "school", entryId: "entry-beast", inside: true },
+    { locationId: "town", entryId: "entry-beast" },
+    { locationId: "diner", entryId: "entry-maria" },
+  ],
+);
+// A link that is there already can be widened once. What a place gets from around it is never suggested for it.
+const schoolLinked = places.map((entry) =>
+  entry.id === "school"
+    ? { ...entry, lorebookEntryIds: ["entry-school"] }
+    : entry.id === "diner"
+      ? { ...entry, inheritedEntryIds: ["entry-pie"] }
+      : entry,
+);
+const widen = [
+  { place: "place_1", source: "source_1", inside: true },
+  { place: "place_3", source: "source_1" },
+  { place: "place_5", source: "source_4" },
+];
+assert.deepEqual(ask(widen, schoolLinked), [{ locationId: "school", entryId: "entry-school", inside: true }]);
+assert.deepEqual(
+  ask(
+    widen.slice(0, 1),
+    schoolLinked.map((entry) => ({ ...entry, insideEntryIds: entry.lorebookEntryIds })),
+  ),
+  [],
 );
 
 // Applying adds to the end, keeps what was there, and leaves every other place and the input alone.

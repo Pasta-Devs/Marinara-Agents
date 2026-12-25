@@ -21,6 +21,13 @@ export const spatialSuggestionPlaceSchema = z
     kind: z.string().max(40),
     description: z.string().max(SPATIAL_CONTEXT_LIMITS.maxDescriptionLength),
     lorebookEntryIds: z.array(idSchema).max(SPATIAL_CONTEXT_LIMITS.maxLorebookEntryIdsPerLocation),
+    parentId: idSchema.nullable(),
+    /** How many active places are inside this one, at any depth. */
+    placesInside: z.number().int().min(0),
+    /** The linked entries that also count for the places inside. */
+    insideEntryIds: z.array(idSchema).max(SPATIAL_CONTEXT_LIMITS.maxLorebookEntryIdsPerLocation),
+    /** Entries this place gets from the places around it. */
+    inheritedEntryIds: z.array(idSchema).max(SPATIAL_SUGGESTION_ENTRY_LIMIT),
   })
   .strict();
 
@@ -39,6 +46,8 @@ export interface SpatialLoreLinkSuggestion {
   locationId: string;
   entryId: string;
   reason: string;
+  /** The link counts for the places inside too. The entry may already be linked there without that. */
+  inside?: true;
 }
 
 export interface SpatialLoreLinkResponse {

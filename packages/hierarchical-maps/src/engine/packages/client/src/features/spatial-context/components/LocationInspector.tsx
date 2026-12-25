@@ -36,6 +36,12 @@ import { getSpatialDescendantIds, resolveSpatialBreadcrumb } from "@marinara-eng
 import { canonicalizeSpatialDirectLinks, type SpatialDirectLinkDirection } from "../editor-state";
 import { GameMapBindingsPanel } from "./GameMapBindingsPanel";
 import {
+  activePlacesInside,
+  createSpatialLoreResolver,
+  isLoreInside,
+  setLoreInside,
+} from "../../../../../maps-shared/src/lore-inside";
+import {
   DEFAULT_SPATIAL_LINK_PICKER_COLOR,
   SPATIAL_LOCATION_ICON_MAX_LENGTH,
   globalGallerySpatialReferenceId,
@@ -406,8 +412,19 @@ export function LocationInspector({
 
   const lorebookById = useMemo(() => new Map(lorebooks.map((lorebook) => [lorebook.id, lorebook])), [lorebooks]);
   const loreEntryById = useMemo(() => new Map(lorebookEntries.map((entry) => [entry.id, entry])), [lorebookEntries]);
+  const inheritedLore = useMemo(
+    () => (location ? createSpatialLoreResolver(definition, hierarchyProfile).inherited(location.id) : []),
+    [definition, hierarchyProfile, location],
+  );
+  const placesInsideCount = useMemo(
+    () => (location ? (activePlacesInside(definition).get(location.id)?.length ?? 0) : 0),
+    [definition, location],
+  );
   const candidateLoreGroups = useMemo(() => {
-    const attachedIds = new Set(location?.lorebookEntryIds ?? []);
+    const attachedIds = new Set([
+      ...(location?.lorebookEntryIds ?? []),
+      ...inheritedLore.map(({ entryId }) => entryId),
+    ]);
     const query = loreSearch.trim().toLocaleLowerCase();
     const entriesByLorebook = new Map<string, LorebookEntry[]>();
     for (const entry of lorebookEntries) {
@@ -432,7 +449,7 @@ export function LocationInspector({
         };
       })
       .filter((group) => group.entries.length > 0);
-  }, [location?.lorebookEntryIds, loreSearch, lorebookEntries, lorebooks]);
+  }, [inheritedLore, location?.lorebookEntryIds, loreSearch, lorebookEntries, lorebooks]);
   const excludedLorebookIdSet = useMemo(() => new Set(excludedLorebookIds), [excludedLorebookIds]);
 
   useEffect(() => {
@@ -932,7 +949,7 @@ export function LocationInspector({
             <BookOpen size="0.8125rem" className="text-[var(--marinara-chat-chrome-accent)]" />
             <span className="flex-1">Linked lore</span>
             <span className="rounded-full bg-[var(--marinara-chat-chrome-highlight-bg)] px-2 py-0.5 text-[0.625rem] font-medium text-[var(--marinara-chat-chrome-panel-muted)]">
-              {location.lorebookEntryIds.length}
+              {location.lorebookEntryIds.length + inheritedLore.length}
             </span>
             <ChevronRight
               data-marinara-disclosure-indicator
@@ -943,8 +960,8 @@ export function LocationInspector({
           </summary>
           <div className="space-y-3 border-t border-[var(--marinara-chat-chrome-panel-divider)] p-3">
             <p className="text-[0.6875rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
-              These entries activate only while this exact location is current. Parent and child locations do not
-              inherit them.
+              The narrator reads these entries while the story is at this place. Turn on Also inside to count an entry
+              for every place inside it too.
             </p>
 
             {location.lorebookEntryIds.length > 0 && (
@@ -1002,10 +1019,54 @@ export function LocationInspector({
                           Detach
                         </button>
                       </div>
+                      {(placesInsideCount > 0 || isLoreInside(hierarchyProfile, location.id, entryId)) && (
+                        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-[var(--marinara-chat-chrome-panel-text)]">
+                          <input
+                            type="checkbox"
+                            checked={isLoreInside(hierarchyProfile, location.id, entryId)}
+                            onChange={(event) =>
+                              onHierarchyProfileChange(
+                                setLoreInside(hierarchyProfile, location.id, entryId, event.target.checked),
+                              )
+                            }
+                          />
+                          <span className="flex-1">Also inside</span>
+                          <span className="text-[0.625rem] text-[var(--marinara-chat-chrome-panel-muted)]">
+                            {placesInsideCount} {placesInsideCount === 1 ? "place" : "places"}
+                          </span>
+                        </label>
+                      )}
                     </div>
                   );
                 })}
               </div>
+            )}
+
+            {inheritedLore.length > 0 && (
+              <ul className="space-y-2" aria-label="Lore from the places around">
+                {inheritedLore.map(({ entryId, fromLocationId }) => (
+                  <li
+                    key={entryId}
+                    className="flex items-center gap-2 rounded-lg border border-dashed border-[var(--marinara-chat-chrome-panel-border)] px-3 py-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
+                        {loreEntryById.get(entryId)?.name ?? "Missing lore entry"}
+                      </p>
+                      <p className="mt-0.5 truncate text-[0.625rem] text-[var(--marinara-chat-chrome-panel-muted)]">
+                        from {definition.locations.find(({ id }) => id === fromLocationId)?.name || "Untitled location"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onSelectLocation(fromLocationId)}
+                      className="mari-chrome-control min-h-11 px-2 text-[0.625rem]"
+                    >
+                      Go there
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
 
             <div className="relative">

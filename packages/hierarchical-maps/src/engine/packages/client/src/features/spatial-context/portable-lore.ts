@@ -785,33 +785,60 @@ export async function importPortableLoreBundle(options: {
   }
 }
 
-export function remapPortableLoreReferences(
-  definition: SpatialContextDefinition,
-  bundle: PortableLoreBundle,
-  entryIdMap: ReadonlyMap<string, string>,
-): SpatialContextDefinition {
+/** Finds the new ID of an entry that a place links to. An entry without a new one keeps its ID. */
+function portableLoreEntryIdLookup(bundle: PortableLoreBundle, entryIdMap: ReadonlyMap<string, string>) {
   const referencesByLocation = new Map<string, PortableLoreReference[]>();
   for (const reference of bundle.references) {
     const locationReferences = referencesByLocation.get(reference.locationId);
     if (locationReferences) locationReferences.push(reference);
     else referencesByLocation.set(reference.locationId, [reference]);
   }
+  return (locationId: string, entryId: string): string => {
+    const reference = referencesByLocation.get(locationId)?.find((candidate) => candidate.originalEntryId === entryId);
+    return reference?.entryKey ? (entryIdMap.get(reference.entryKey) ?? entryId) : entryId;
+  };
+}
+
+export function remapPortableLoreReferences(
+  definition: SpatialContextDefinition,
+  bundle: PortableLoreBundle,
+  entryIdMap: ReadonlyMap<string, string>,
+): SpatialContextDefinition {
+  const newEntryId = portableLoreEntryIdLookup(bundle, entryIdMap);
   return {
     ...definition,
-    locations: definition.locations.map((location) => {
-      const references = referencesByLocation.get(location.id) ?? [];
-      return {
-        ...location,
-        lorebookEntryIds: Array.from(
-          new Set(
-            location.lorebookEntryIds.map((entryId) => {
-              const reference = references.find((candidate) => candidate.originalEntryId === entryId);
-              return reference?.entryKey ? (entryIdMap.get(reference.entryKey) ?? entryId) : entryId;
-            }),
-          ),
-        ),
-      };
-    }),
+    locations: definition.locations.map((location) => ({
+      ...location,
+      lorebookEntryIds: Array.from(
+        new Set(location.lorebookEntryIds.map((entryId) => newEntryId(location.id, entryId))),
+      ),
+    })),
+  };
+}
+
+/**
+ * Gives the "Also inside" flags of an imported hierarchy profile the same new entry IDs as the links. It works on the
+ * raw file data and must run before the profile is normalized, which drops every flag that matches no link.
+ */
+export function remapPortableLoreInside(
+  rawProfile: unknown,
+  bundle: PortableLoreBundle,
+  entryIdMap: ReadonlyMap<string, string>,
+): unknown {
+  if (!isRecord(rawProfile) || !isRecord(rawProfile.loreInside)) return rawProfile;
+  const newEntryId = portableLoreEntryIdLookup(bundle, entryIdMap);
+  return {
+    ...rawProfile,
+    loreInside: Object.fromEntries(
+      Object.entries(rawProfile.loreInside).map(([locationId, entryIds]) => [
+        locationId,
+        Array.isArray(entryIds)
+          ? entryIds.map((entryId: unknown) =>
+              typeof entryId === "string" ? newEntryId(locationId, entryId) : entryId,
+            )
+          : entryIds,
+      ]),
+    ),
   };
 }
 

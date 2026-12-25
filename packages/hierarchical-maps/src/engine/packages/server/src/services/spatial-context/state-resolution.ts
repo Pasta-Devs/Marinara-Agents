@@ -11,7 +11,11 @@ import {
 } from "@marinara-engine/shared";
 import { getPackagePersistence, logger, newId, newTimeSortableId, now } from "./package-runtime.js";
 import { parseSpatialMetadata } from "./metadata.js";
-import { SPATIAL_MAP_LOCATION_LIMIT, spatialMapDefinitionSchema } from "../../../../maps-shared/src/maps-model.js";
+import {
+  SPATIAL_MAP_LOCATION_LIMIT,
+  spatialMapDefinitionSchema,
+  type SpatialHierarchyProfile,
+} from "../../../../maps-shared/src/maps-model.js";
 import {
   readSpatialSharedWorldLink,
   resolveSpatialWorldSource,
@@ -36,6 +40,7 @@ export interface SpatialMessageAnchor {
 
 export interface EffectiveSpatialState {
   definition: SpatialContextDefinition | null;
+  hierarchyProfile: SpatialHierarchyProfile | null;
   snapshot: SpatialContextSnapshot | null;
   currentLocationId: string | null;
   definitionRevision: number;
@@ -239,13 +244,16 @@ export async function resolveEffectiveSpatialState(
   persistence: CapabilityPersistenceSession = getPackagePersistence(),
 ): Promise<EffectiveSpatialState> {
   const chat = await persistence.getChat(chatId);
-  const definition = chat ? (await resolveSpatialWorldSource(chat, persistence)).definition : null;
+  const source = chat ? await resolveSpatialWorldSource(chat, persistence) : null;
+  const definition = source?.definition ?? null;
+  const hierarchyProfile = source?.hierarchyProfile ?? null;
   const storage = persistence.spatialSnapshots;
 
   if (options.exactAnchor) {
     const snapshot = await storage.getByAnchor(chatId, options.exactAnchor.messageId, options.exactAnchor.swipeIndex);
     return {
       definition,
+      hierarchyProfile,
       snapshot,
       currentLocationId: snapshot?.currentLocationId ?? null,
       definitionRevision: snapshot?.definitionRevision ?? definition?.revision ?? 0,
@@ -280,6 +288,7 @@ export async function resolveEffectiveSpatialState(
     if (!snapshot) continue;
     return {
       definition,
+      hierarchyProfile,
       snapshot,
       currentLocationId: snapshot.currentLocationId,
       definitionRevision: snapshot.definitionRevision,
@@ -292,6 +301,7 @@ export async function resolveEffectiveSpatialState(
   if (bootstrap) {
     return {
       definition,
+      hierarchyProfile,
       snapshot: bootstrap,
       currentLocationId: bootstrap.currentLocationId,
       definitionRevision: bootstrap.definitionRevision,
@@ -303,6 +313,7 @@ export async function resolveEffectiveSpatialState(
   const startingLocationId = definition?.enabled ? definition.startingLocationId : null;
   return {
     definition,
+    hierarchyProfile,
     snapshot: null,
     currentLocationId: startingLocationId,
     definitionRevision: definition?.revision ?? 0,
