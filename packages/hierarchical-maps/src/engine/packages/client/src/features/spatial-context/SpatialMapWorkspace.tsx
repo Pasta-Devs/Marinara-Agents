@@ -19,6 +19,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Settings2,
   Sparkles,
   Trash2,
   Upload,
@@ -374,6 +375,7 @@ interface SpatialMapWorkspaceProps {
   onOpenLorebook?: (lorebookId: string) => void;
   onLorebooksChanged?: () => void | Promise<void>;
   onOpenTemplates?: (options?: { startOver?: boolean }) => void;
+  onOpenSettings?: () => void;
   onClose: () => void;
 }
 
@@ -438,6 +440,7 @@ export function SpatialMapWorkspace({
   onOpenLorebook,
   onLorebooksChanged,
   onOpenTemplates,
+  onOpenSettings,
   onClose,
 }: SpatialMapWorkspaceProps) {
   const sharedWorldMode = sharedWorld !== undefined;
@@ -2037,6 +2040,19 @@ export function SpatialMapWorkspace({
     onClose();
   }, [confirmAction, dirty, onClose, sharedWorldMode, templateMode]);
 
+  const handleOpenSettings = useCallback(async () => {
+    if (dirty) {
+      const discard = await confirmAction({
+        title: "Discard map changes?",
+        message: "You have unsaved world map changes. Open the World Maps settings and discard them?",
+        confirmLabel: "Discard changes",
+        tone: "destructive",
+      });
+      if (!discard) return;
+    }
+    onOpenSettings?.();
+  }, [confirmAction, dirty, onOpenSettings]);
+
   const handleSave = useCallback(
     async (enableForFirstSave = false) => {
       if (!draft || !dirty || issues.length > 0) return;
@@ -3366,6 +3382,20 @@ export function SpatialMapWorkspace({
               >
                 <Link2 size="0.8125rem" />{" "}
                 {createSharedWorld.isPending || linkSharedWorld.isPending ? "Creating shared world" : "Make shared"}
+              </button>
+            )}
+            {!templateMode && onOpenSettings && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileActionsOpen(false);
+                  void handleOpenSettings();
+                }}
+                disabled={aiBuilderOpen || spatialUpdatePending}
+                className="mari-editor-action inline-flex min-h-11 w-full justify-center px-3 text-xs disabled:opacity-45"
+                aria-label="Open World Maps settings"
+              >
+                <Settings2 size="0.8125rem" /> Settings
               </button>
             )}
             {!templateMode && !isFirstMapDraft && (

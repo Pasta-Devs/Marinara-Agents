@@ -198,7 +198,6 @@ export function GameWorldMap({
           ...(selectedRoute.steps.at(-1)?.label ? { label: selectedRoute.steps.at(-1)!.label } : {}),
         }
       : null);
-  const selectedHasChildren = selected ? activeLocations.some((location) => location.parentId === selected.id) : false;
   const viewBreadcrumb = definition ? resolveSpatialBreadcrumb(definition, viewLocation?.id ?? null) : [];
   const currentBreadcrumb = spatial.breadcrumb.map((crumb) => crumb.name).join(" › ");
   const presentation = viewLocation?.childPresentation ?? "map";
@@ -245,16 +244,23 @@ export function GameWorldMap({
     onDestinationQueued?.();
   };
 
+  const canExplore = (location: SpatialLocation) =>
+    location.id !== viewLocation?.id && activeLocations.some((candidate) => candidate.parentId === location.id);
+  // The first click of the pair selects the place; the second one does what its Explore inside button does.
+  const exploreOnDoubleClick = (location: SpatialLocation) =>
+    canExplore(location) ? () => browseTo(location.id) : undefined;
+
   const renderLocationRow = (location: SpatialLocation, layer = false) => {
     const isCurrent = location.id === spatial.currentLocationId;
     const isPending = location.id === pending?.transition.destinationId;
     const isSelected = location.id === selectedId;
-    const hasChildren = activeLocations.some((candidate) => candidate.parentId === location.id);
     return (
       <button
         key={location.id}
         type="button"
         onClick={() => setSelectedId(location.id)}
+        onDoubleClick={exploreOnDoubleClick(location)}
+        style={{ touchAction: "manipulation" }}
         className={cn(
           "flex min-h-11 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
           isSelected
@@ -278,7 +284,7 @@ export function GameWorldMap({
             {isCurrent ? " · You are here" : isPending ? " · Pending" : ""}
           </span>
         </span>
-        {hasChildren && (
+        {canExplore(location) && (
           <ChevronRight size="0.875rem" className="shrink-0 text-[var(--marinara-chat-chrome-panel-muted)]" />
         )}
       </button>
@@ -506,8 +512,14 @@ export function GameWorldMap({
                   key={location.id}
                   type="button"
                   onClick={() => setSelectedId(location.id)}
+                  onDoubleClick={exploreOnDoubleClick(location)}
                   className="absolute z-10 flex w-24 flex-col items-center rounded-lg hover:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
-                  style={{ left: `${placement.x}%`, top: `${placement.y}%`, transform: SPATIAL_MARKER_TRANSFORM }}
+                  style={{
+                    left: `${placement.x}%`,
+                    top: `${placement.y}%`,
+                    transform: SPATIAL_MARKER_TRANSFORM,
+                    touchAction: "manipulation",
+                  }}
                   aria-label={`Inspect ${location.name}${isCurrent ? ", current story location" : ""}${isPending ? ", pending destination" : ""}`}
                   aria-pressed={isSelected}
                 >
@@ -615,7 +627,7 @@ export function GameWorldMap({
               </div>
             )}
             <div className="mt-2 flex flex-wrap justify-end gap-1.5">
-              {selectedHasChildren && selected.id !== viewLocation?.id && (
+              {canExplore(selected) && (
                 <button
                   type="button"
                   onClick={() => browseTo(selected.id)}
