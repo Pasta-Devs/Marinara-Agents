@@ -126,7 +126,7 @@ import { sameName } from "../../../../../client/src/features/otome-forge/shared/
 import { GIFT_AFFECTION, giftsFor, type GiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { cgReferences, cgSubjects, outfitCutouts, writeTapPrompt } from "../art/cg.js";
 import { galleryRef, imageConnectionFor, worldStyle, type ImageClient } from "../art/image-client.js";
-import { imagesOf, updateIfChanged, type ArtDeps } from "../art/paint.js";
+import { imagesOf, paintIsLive, updateIfChanged, type ArtDeps } from "../art/paint.js";
 import { placeKey } from "../art/places.js";
 import {
   type ImagePrompt,
@@ -925,10 +925,11 @@ async function keepDatePlace(deps: DateDeps, runId: string, item: Item): Promise
   await updateIfChanged(deps.store, runDocTarget("world", worldId(runId)), normalizeWorld, (world) => {
     const key = placeKey(place.name, world.places);
     const current = world.places[key];
-    if (current?.art?.state === "ready") return undefined;
+    // A paid paint needs its pending record to save the picture, even when another place must make room.
+    const painting = (savedKey: string) => paintIsLive(runId, `place:${savedKey}`);
+    if (current?.art?.state === "ready" || painting(key)) return undefined;
     const places = { ...world.places };
-    // A date's place is kept like a scene's: at the world's limit the oldest place it does not name makes room.
-    if (!current && !makeRoom(places, (other) => other === key)) return undefined;
+    if (!current && !makeRoom(places, painting)) return undefined;
     const record = current
       ? { ...current, tags: current.tags.trim() ? current.tags : place.tags }
       : { name: place.name, tags: place.tags };

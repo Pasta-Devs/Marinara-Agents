@@ -1225,6 +1225,12 @@ test("#2712: with Use my backgrounds on, a new place takes the library's closest
   assert.equal(changed.status, 200);
   assert.equal(changed.body.world.places["the-harbour-west"].art.url, BG_GLADE);
   assert.equal(Object.keys(changed.body.world.places).length, 2);
+  const stale = await call("POST", "/runs/:run/art/place/background", {
+    place: "West, The Harbour",
+    savedPlace: "West, The Harbour",
+    url: BG_HARBOUR,
+  });
+  assert.equal(stale.status, 404, "a stale picker cannot replace another ordering's saved picture");
   // A second scene can register the reversed name while the first one searches the library.
   const list = t.images.backgrounds!;
   t.images.backgrounds = async () => {

@@ -512,6 +512,11 @@ test("reversing a room and its building finds the same picture unless both names
   assert.equal(placeEntry([pending, tower], room.name), tower);
   assert.equal(placeEntry([pending, tower], tower.name), tower);
   assert.equal(placeEntry([room], "West Tower, Dome"), null);
+
+  const segments = [room, tower].map(({ name }) => ({ speaker: "", text: "Rain.", place: name }));
+  const timeline = buildTimeline(beat({ segments, choices: [] }), {}, "Mira");
+  assert.equal(cgOnLine(timeline, { at: 0 }, 1, [room]), true);
+  assert.equal(cgOnLine(timeline, { at: 0 }, 1, [room, tower]), false);
 });
 
 test("a key image shows from its line until the scene moves to another place, and again on going back (0.21.1)", () => {

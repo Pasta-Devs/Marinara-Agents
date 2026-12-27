@@ -84,9 +84,10 @@ const Edited = {
   prompt: z.string().max(PROMPT_MAX).optional(),
   negativePrompt: z.string().max(PROMPT_MAX).optional(),
 };
-const PlaceBody = z.object({ place: z.string().min(1).max(120), ...Edited });
-const PlacePromptBody = z.object({ place: z.string().min(1).max(120) });
-const BackgroundBody = z.object({ place: z.string().min(1).max(120), url: z.string().min(1).max(2000) });
+const PlaceName = z.string().min(1).max(120);
+const PlacePromptBody = z.object({ place: PlaceName, savedPlace: PlaceName.optional() });
+const PlaceBody = PlacePromptBody.extend(Edited);
+const BackgroundBody = PlacePromptBody.extend({ url: z.string().min(1).max(2000) });
 const BeatRef = { key: z.string().min(1).max(120), i: z.number().int().min(0).max(BEAT_MAX) };
 // A key image's reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts cgPrompt
 // showCaptions), so it has room for the shared prompt and one caption each.
@@ -235,9 +236,10 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/place",
     handle(async (request) => {
-      const { place, prompt, negativePrompt } = parseBody(PlaceBody, request.body);
+      const { place, savedPlace, prompt, negativePrompt } = parseBody(PlaceBody, request.body);
       const { runId } = runParam(request);
       const painted = await paintPlaceNow(deps, runId, place, {
+        savedPlace,
         debugMode: debugModeOf(request),
         edited: { prompt, negativePrompt },
       });
@@ -250,9 +252,9 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/place/background",
     handle(async (request) => {
-      const { place, url } = parseBody(BackgroundBody, request.body);
+      const { place, savedPlace, url } = parseBody(BackgroundBody, request.body);
       const { runId } = runParam(request);
-      const chosen = await chooseBackground(deps, runId, place, url);
+      const chosen = await chooseBackground(deps, runId, place, url, savedPlace);
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
       return { place: chosen, world: toWorldView(withPlaceViews(runId, run.world)) };
@@ -262,9 +264,9 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/place/prompt",
     handle(async (request) => {
-      const { place } = parseBody(PlacePromptBody, request.body);
+      const { place, savedPlace } = parseBody(PlacePromptBody, request.body);
       const { runId } = runParam(request);
-      const { prompt, negativePrompt } = await placePromptFor(deps, runId, place);
+      const { prompt, negativePrompt } = await placePromptFor(deps, runId, place, {}, savedPlace);
       return { prompt, negativePrompt };
     }),
   );

@@ -280,7 +280,12 @@ export function readerBeat(response: BeatResponse): { beat: BeatView; confrontat
  * moves the scene to another place, where that place's background takes over. Going back to its lines shows it
  * again. False with no key image or no line.
  */
-export function cgOnLine(timeline: Timeline | null, cg: { at: number } | null | undefined, index: number): boolean {
+export function cgOnLine(
+  timeline: Timeline | null,
+  cg: { at: number } | null | undefined,
+  index: number,
+  places?: readonly PlaceArt[],
+): boolean {
   const lines = timeline?.lines;
   if (!cg || !lines || index < 0 || index >= lines.length || lines[index]!.main < cg.at) return false;
   const opens = lines.findIndex((line) => line.main >= cg.at);
@@ -293,7 +298,8 @@ export function cgOnLine(timeline: Timeline | null, cg: { at: number } | null | 
   const from = placeAt(opens);
   for (let at = opens + 1; at <= index; at += 1) {
     const place = lines[at]!.segment.place;
-    if (place && (!from || !samePlace(place, from))) return false;
+    if (!place || place === from) continue;
+    if (!from || !samePlace(place, from) || placeEntry(places, place) !== placeEntry(places, from)) return false;
   }
   return true;
 }

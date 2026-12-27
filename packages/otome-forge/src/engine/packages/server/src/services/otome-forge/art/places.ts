@@ -15,7 +15,7 @@
 // #2712: with Settings → Images "Use my backgrounds" on, a place with no picture yet takes the library's closest
 // background instead (art/library.ts), as a choice would, with or without an image connection.
 import type { Paint, PlaceArt, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
+import { placeKey, samePlace } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import { runForeground } from "../generation.js";
 import { runNotFound, notFound, badRequest, conflict, busy, noConnection } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
@@ -25,6 +25,7 @@ import { libraryMatches } from "./library.js";
 import { type ImagePrompt, SCENE_SIZE, placePrompt } from "../prompts.js";
 import {
   imagesOf,
+  paintIsLive,
   paintRecord,
   paintView,
   releaseReplacedImage,
@@ -45,6 +46,15 @@ export { placeKey };
 
 const ownerOf = (key: string): PaintOwner => `place:${key}`;
 const worldTarget = (runId: string) => runDocTarget("world", worldId(runId));
+// A picker or prompt review can stay open while the story changes. Never redirect a choice
+// to another painting if the saved record the player saw has disappeared.
+function selectedKey(name: string, places: World["places"] | undefined, savedPlace?: string): string {
+  if (!savedPlace) return placeKey(name, places);
+  const key = placeKey(savedPlace);
+  if (!samePlace(name, savedPlace) || places?.[key]?.name !== savedPlace) throw notFound("place in this story");
+  return key;
+}
+
 /** A tap holds to the rule automatic paints keep: a place with no tags is never painted. */
 const untagged = () => conflict("This place has no description to paint yet.");
 
@@ -162,7 +172,7 @@ export async function paintBeatPlaces(
     const next = { ...current.places };
     const paints: string[] = [];
     let changed = false;
-    const named = (key: string) => wanted.has(key);
+    const named = (key: string) => wanted.has(key) || paintIsLive(runId, ownerOf(key));
     for (const [key, place] of wanted) {
       // A world at its place limit makes room for a place this beat names (S/schemas/world.ts makeRoom). Before, the
       // place was simply left out, so its scenes showed no background and Paint answered 404 ("No such place in this
@@ -251,10 +261,11 @@ export async function placePromptFor(
   runId: string,
   name: string,
   edited: Partial<ImagePrompt> = {},
+  savedPlace?: string,
 ): Promise<ImagePrompt> {
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
   if (!world) throw runNotFound();
-  const place = world.places[placeKey(name, world.places)];
+  const place = world.places[selectedKey(name, world.places, savedPlace)];
   if (!place) throw notFound("place in this story");
   const style = await worldStyle(imagesOf(deps), world.images, "background");
   return placePrompt({ name: place.name, tags: place.tags, world, style }, edited);
@@ -335,13 +346,18 @@ export async function paintPlaceNow(
   deps: ArtDeps,
   runId: string,
   name: string,
-  { debugMode, edited, active }: { debugMode: boolean; edited?: Partial<ImagePrompt>; active?: () => boolean },
+  {
+    debugMode,
+    edited,
+    active,
+    savedPlace,
+  }: { debugMode: boolean; edited?: Partial<ImagePrompt>; active?: () => boolean; savedPlace?: string },
 ): Promise<PlaceArt> {
-  const key = placeKey(name, (await deps.store.readDoc(worldId(runId), normalizeWorld))?.places);
+  const key = selectedKey(name, (await deps.store.readDoc(worldId(runId), normalizeWorld))?.places, savedPlace);
   const read = async () => {
     const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
     const place = world?.places[key];
-    if (!place) throw notFound("place in this story");
+    if (!place || (savedPlace && place.name !== savedPlace)) throw notFound("place in this story");
     return placeView(runId, key, place);
   };
   return tapPaint(
@@ -361,7 +377,7 @@ export async function paintPlaceNow(
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, worldTarget(runId), normalizeWorld, (current) => {
         const place = current.places[key];
-        if (!place) throw notFound("place in this story");
+        if (!place || (savedPlace && place.name !== savedPlace)) throw notFound("place in this story");
         if (!place.tags.trim()) throw untagged();
         return imageConnectionFor(current.images, "background") === connectionId
           ? { ...current, places: { ...current.places, [key]: { ...place, art: repainting(place.art, at) } } }
@@ -381,19 +397,25 @@ export async function paintPlaceNow(
  * too. A painting it replaces is kept as `painted` (the header). 400 for a url the library does not list, 409 `busy`
  * while the place paints, 404 for a place the story has not been to.
  */
-export async function chooseBackground(deps: ArtDeps, runId: string, name: string, url: string): Promise<PlaceArt> {
+export async function chooseBackground(
+  deps: ArtDeps,
+  runId: string,
+  name: string,
+  url: string,
+  savedPlace?: string,
+): Promise<PlaceArt> {
   const images = imagesOf(deps);
   if (!((await images.backgrounds?.()) ?? []).some((background) => background.url === url)) {
     throw badRequest("That background is not in your Engine library.");
   }
-  const key = placeKey(name, (await deps.store.readDoc(worldId(runId), normalizeWorld))?.places);
+  const key = selectedKey(name, (await deps.store.readDoc(worldId(runId), normalizeWorld))?.places, savedPlace);
   const release = startPaint(runId, ownerOf(key));
   if (!release) throw busy("This place is being painted.");
   try {
     const art: Paint = { state: "ready", at: new Date().toISOString(), url };
     const world = await deps.store.updateDoc(worldTarget(runId), normalizeWorld, (current) => {
       const place = current.places[key];
-      if (!place) throw notFound("place in this story");
+      if (!place || (savedPlace && place.name !== savedPlace)) throw notFound("place in this story");
       // A ready place is never painted again, so it has at most this one painting to keep.
       const painted = place.art?.ref?.startsWith(GALLERY_REF_PREFIX) ? place.art : place.painted;
       return { ...current, places: { ...current.places, [key]: { ...place, art, ...(painted ? { painted } : {}) } } };

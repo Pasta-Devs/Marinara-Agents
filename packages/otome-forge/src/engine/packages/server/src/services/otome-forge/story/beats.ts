@@ -107,6 +107,7 @@ import type {
   StanceResult,
   StateUndo,
   Unit,
+  World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   OWN_OPTION,
@@ -263,9 +264,14 @@ const unanswered = (chapter: Chapter) => !!chapter.questions?.some((entry) => !e
 const ROUTE_LOCKED = "A rupture stands between you: this route chapter waits until it is repaired.";
 
 const str = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
-const nameKey = (value: unknown) => {
+const nameKey = (value: unknown, saved?: World["places"]) => {
   const name = str(value, NAME_MAX);
   if (!name) return "";
+  // An older story may own two pictures under the two orders. Keep its exact labels distinct.
+  if (saved) {
+    const key = placeKey(name, saved);
+    if (Object.hasOwn(saved, key)) return `saved:${key}`;
+  }
   const parts = placePartsKey(name);
   return parts ? `parts:${parts}` : `name:${name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ")}`;
 };
@@ -275,6 +281,7 @@ const nameKey = (value: unknown) => {
 /** What normalizing a reply needs to know about the node and its cast. */
 export interface BeatContext {
   node: ChapterNode;
+  savedPlaces?: World["places"];
   /** A marked scene at the current Explicit Heat, outside a retelling. */
   explicitSources?: readonly string[];
   /**
@@ -335,13 +342,13 @@ interface BeatBody {
 }
 
 /** The reply's places by name (#2710: matched by name alone; no story prompt lists the saved ones any more). */
-function declaredPlaces(raw: unknown) {
+function declaredPlaces(raw: unknown, saved?: World["places"]) {
   const declared = new Map<string, { name: string; tags: string }>();
   for (const entry of Array.isArray(raw) ? raw : []) {
     if (!entry || typeof entry !== "object") continue;
     const place = entry as Record<string, unknown>;
     const name = str(place.name, NAME_MAX);
-    const key = nameKey(name);
+    const key = nameKey(name, saved);
     const known = declared.get(key);
     if (name && !known?.tags) declared.set(key, { name: known?.name ?? name, tags: str(place.tags, 600) });
   }
@@ -590,17 +597,16 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
   if (!raw || typeof raw !== "object") return null;
   const reply = raw as Record<string, unknown>;
   if (!Array.isArray(reply.segments) || !reply.segments.length) return null;
-  const declared = declaredPlaces(reply.places);
+  const declared = declaredPlaces(reply.places, options.context.savedPlaces);
   const used = new Map<string, { name: string; tags: string }>();
   const resolve = (value: unknown) => {
-    const key = nameKey(value);
+    const key = nameKey(value, options.context.savedPlaces);
     if (!key) return "";
     const place = declared.get(key) ?? { name: str(value, NAME_MAX), tags: "" };
-    const canonical = nameKey(place.name);
-    const known = used.get(canonical);
+    const known = used.get(key);
     if (known) return known.name;
     if (used.size >= BEAT_PLACES_MAX) return "";
-    used.set(canonical, place);
+    used.set(key, place);
     return place.name;
   };
   // The place it opens in counts only once a line falls back to it: a scene that names its own place first never lists
@@ -926,7 +932,7 @@ function wearOf(
 /** P6's segment rules, lent to P12 (S/story/confrontation.ts normalizes each of its lists with them). */
 export function segmentLists(context: BeatContext): SegmentLists {
   return {
-    nameKey,
+    nameKey: (name) => nameKey(name, context.savedPlaces),
     list: (raw, start) => normalizeBeatBody(raw, { start, context }),
     shown: (text) => (context.cues || context.sounds ? withoutCues(text) || text : text),
     thoughts: (raw, counts) => thoughtProblem(context, raw, counts),
@@ -1591,6 +1597,7 @@ async function generateBeat(
   const side = sideWithCast(chapter, node, units);
   const context: BeatContext = {
     node,
+    savedPlaces: run.world.places,
     units,
     state: run.state,
     last,

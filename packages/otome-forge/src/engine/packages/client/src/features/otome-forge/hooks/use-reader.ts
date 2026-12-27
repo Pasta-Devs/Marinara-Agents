@@ -340,12 +340,13 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     .slice(0, lineIndex + 1)
     .reverse()
     .find((line) => line.segment.place)?.segment.place;
-  const placeInfo = useMemo(
-    () => placeEntry([...(sceneArt?.places ?? []), ...worldPlaces(view.world)], place),
-    [sceneArt, view.world, place],
-  );
+  const places = useMemo(() => [...(sceneArt?.places ?? []), ...worldPlaces(view.world)], [sceneArt, view.world]);
+  const placeInfo = useMemo(() => placeEntry(places, place), [places, place]);
   const placeUrl = readyUrl(placeInfo?.art);
-  const backgroundKey = sceneId && place ? `${sceneId}:${placePartsKey(place) ?? placeKey(place)}` : "";
+  const backgroundKey =
+    sceneId && place
+      ? `${sceneId}:${placeInfo ? placeKey(placeInfo.name) : (placePartsKey(place) ?? placeKey(place))}`
+      : "";
   // Once a location has opened (or was bypassed), manual repaints cannot interrupt its read.
   const [openedBackgrounds, setOpenedBackgrounds] = useState<ReadonlySet<string>>(() => new Set());
   const paintablePlace = beat?.places.some((entry) => place && samePlace(entry.name, place) && entry.tags.trim());
@@ -792,6 +793,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         } else {
           const result = await otome.post<{ world?: WorldView }>(`${runPath(runKey)}/art/place`, {
             place: target.place,
+            savedPlace: target.place,
             ...edited,
           });
           const world = result?.world;
@@ -825,7 +827,10 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
             ? await otome.post<ImagePrompt>(`${runPath(runKey)}/art/cg/prompt`, { key: target.key, i: target.i })
             : target.kind === "side"
               ? await otome.post<ImagePrompt>(`${runPath(runKey)}/art/side/prompt`, { key: target.key })
-              : await otome.post<ImagePrompt>(`${runPath(runKey)}/art/place/prompt`, { place: target.place });
+              : await otome.post<ImagePrompt>(`${runPath(runKey)}/art/place/prompt`, {
+                  place: target.place,
+                  savedPlace: target.place,
+                });
         setReview({ target, initial, busy: false, error: null });
       } catch (error) {
         setNotice({ failure: error });
@@ -852,7 +857,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     async (place: string, url: string) => {
       const chosen = await otome.post<{ place: PlaceArt; world: WorldView }>(
         `${runPath(runKey)}/art/place/background`,
-        { place, url },
+        { place, savedPlace: place, url },
       );
       patchRun(queryClient, runKey, (shown) => ({ ...shown, world: { ...shown.world, ...chosen.world } }));
       // The scene's own copy of the place too, so a painted picture it replaced never stands in meanwhile.
@@ -1335,6 +1340,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     /** #2509: the looks the stage stands the love interests in (lib/reader-state.ts stageLooks). */
     looks,
     place,
+    places,
     placeInfo,
     placeUrl,
     backgroundKey,

@@ -67,7 +67,10 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
-import { placeKey } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/places.ts";
+import {
+  paintPlaceNow,
+  placeKey,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/places.ts";
 import {
   beatMessages,
   datePlanMessages,
@@ -82,7 +85,7 @@ import { registerClawRoutes } from "../packages/otome-forge/src/engine/packages/
 import { registerDateRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/dates.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
-import { until } from "./fixtures/otome-forge-art.ts";
+import { fakeImages as placeImages, until } from "./fixtures/otome-forge-art.ts";
 import { registerStoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/story.ts";
 import {
   defaultLiState,
@@ -91,7 +94,10 @@ import {
 import { normalizeChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeThread } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/chat.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
-import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import {
+  normalizeWorld,
+  PLACES_MAX,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
   effectsOf,
   normalizeBeatReply,
@@ -1310,6 +1316,58 @@ test("#2303: a pulled date goes to its own place, has its scenes, and a 5★ dat
   assert.notEqual(short.status, 200);
   assert.match(JSON.stringify(v.calls.at(-1)!.messages), /exactly 5 beats/);
 });
+
+for (const [index, scenario] of ["reordered name", "full world", "stopped paint"].entries()) {
+  test(`a 5★ date keeps a live place repaint but can replace a stopped one (${scenario})`, async () => {
+    const full = scenario === "full world";
+    const live = scenario !== "stopped paint";
+    const name = "Regatta Pier, Bay";
+    const key = placeKey(name);
+    const banner = {
+      state: "ready" as const,
+      at,
+      url: "/api/global-gallery/file/pier.png",
+      ref: "global-gallery:pier",
+    };
+    const t = await dateWorld(`r-mg5date-paint${index}`, {
+      images: true,
+      plan: () => datePlan({ beats: [1, 2, 3, 4, 5].map((n) => ({ guide: `G${n}.` })) }),
+    });
+    const art = live
+      ? { ...banner, url: "/api/global-gallery/file/old.png", ref: "global-gallery:old" }
+      : { state: "pending" as const, at };
+    const others = full
+      ? Object.fromEntries(
+          Array.from({ length: PLACES_MAX - 1 }, (_, i) => [`room-${i}`, { name: `Room ${i}`, tags: "empty" }]),
+        )
+      : {};
+    await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+      ...world,
+      places: { [key]: { name, tags: "a pier", art }, ...others },
+    }));
+    await giveDate(t, "dates-0-f", {
+      kind: "date5",
+      place: { name: full ? "Market" : "Bay, Regatta Pier", tags: "pier" },
+      scenes: 5,
+      art: banner,
+    });
+    const start = async () => {
+      await startDate(t, { ...START, item: "dates-0-f" });
+    };
+    if (live) {
+      // Start the date inside the paid call, after the painter checked its claim.
+      const { images, paid, deleted } = placeImages({ before: start });
+      await paintPlaceNow({ ...t.deps, images }, t.runId, name, { debugMode: false });
+      assert.equal(paid.length, 1);
+      assert.deepEqual(deleted, ["old"]);
+    } else await start();
+    const places = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!.places;
+    assert.equal(Object.keys(places).length, full ? PLACES_MAX : 1);
+    if (full) assert.deepEqual(places[placeKey("Market")]?.art, banner);
+    assert.equal(places[key]!.art?.state, "ready");
+    assert.equal(places[key]!.art?.ref, live ? "global-gallery:img1" : banner.ref);
+  });
+}
 
 test("the keepsake paints only when asked, once the date is over, and never twice", async () => {
   const t = await dateWorld("r-mg5date-aa0005", { images: true });

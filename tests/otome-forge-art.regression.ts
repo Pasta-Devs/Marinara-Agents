@@ -199,6 +199,24 @@ test("a reordered room prefers a painted saved place over a blank alternative", 
   assert.equal(t.paid.length, 0);
   assert.deepEqual(readPlace(await t.world(), t.runId, name), ready);
   assert.deepEqual((await t.world()).places, places);
+  // The earlier entry gets its own picture while the player is reviewing a repaint of the second.
+  const first = { ...blank, art: { ...ready.art, url: "/first.png" } };
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: { ...places, [placeKey(first.name)]: first },
+  }));
+  const target = { place: name, savedPlace: ready.name };
+  const repainted = await t.call("POST", "/runs/:run/art/place", target);
+  assert.equal(repainted.body.place.name, ready.name);
+  assert.deepEqual((await t.world()).places[placeKey(first.name)], first);
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: { [placeKey(first.name)]: first },
+  }));
+  for (const route of ["place/prompt", "place"]) {
+    assert.equal((await t.call("POST", "/runs/:run/art/" + route, target)).status, 404);
+  }
+  assert.equal(t.paid.length, 1, "a missing saved target cannot charge for a different picture");
 });
 
 test("reordered places share one registration, consent and paint owner", async () => {

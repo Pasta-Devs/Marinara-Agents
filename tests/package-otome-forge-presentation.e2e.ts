@@ -1750,12 +1750,15 @@ test("Otome Hearth imageless play: old locations and key moments can be painted 
   await paintPlace.click();
   let review = page.getByRole("dialog");
   await expect(review.getByLabel("Prompt", { exact: true })).toHaveValue("Glass dome, night, rain.");
+  const target = { place: "The Observation Room", savedPlace: "The Observation Room" };
+  expect(posts(calls, "/art/place/prompt")[0]!.body).toMatchObject(target);
   await expect(review.getByText("Paints 1 image", { exact: true })).toBeVisible();
   expect(posts(calls, "/art/place")).toEqual([]);
   await review.getByRole("button", { name: "Paint", exact: true }).click();
   await expect(review).toHaveCount(0);
   await expect(paintPlace).toHaveCount(0);
   expect(posts(calls, "/art/place")).toHaveLength(1);
+  expect(posts(calls, "/art/place")[0]!.body).toMatchObject(target);
   await expect(description).toHaveCount(0);
   await next(root);
   await next(root);

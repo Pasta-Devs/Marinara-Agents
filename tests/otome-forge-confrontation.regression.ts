@@ -115,6 +115,10 @@ test("P12's reply is normalized list by list with P6's rules", () => {
     node: { i: 5, kind: "confrontation", guide: "", cast: [KAI] },
     units: [{ id: KAI, name: "Kai" }],
     state,
+    savedPlaces: {
+      "library-tower": { name: "Library, Tower", tags: "shelves" },
+      "tower-library": { name: "Tower, Library", tags: "staircase" },
+    },
     last: false,
   });
   const shape = { li: KAI, node: { place: "The Lamp Room" }, cgOpen: false };
@@ -174,6 +178,15 @@ test("P12's reply is normalized list by list with P6's rules", () => {
   assert.deepEqual(revisited.places[2], { name: "Lighthouse, Room Lamp", tags: "brass" });
   assert.equal(revisited.segments[0]!.place, lamp.name);
   assert.equal(revisited.confrontation.rounds[0]!.his[0]!.place, "Pier, North");
+  // The two labels are distinct records in this older save. Keep both in a list and across rounds.
+  const olderSave = normalize(spread(["Library, Tower", "Tower, Library", "Library, Tower", "Pier", "Tower, Library"]));
+  assert.ok(typeof olderSave === "object", String(olderSave));
+  assert.deepEqual(
+    olderSave.places.map(({ name }) => name),
+    ["Library, Tower", "Tower, Library", "Pier"],
+  );
+  assert.equal(olderSave.segments[1]!.place, "Tower, Library");
+  assert.equal(olderSave.confrontation.rounds[0]!.his[0]!.place, "Tower, Library");
   const four = normalize(spread(five.slice(0, 4)));
   assert.ok(typeof four === "object", String(four));
   const recorded = new Set(four.places.map((place) => place.name));
