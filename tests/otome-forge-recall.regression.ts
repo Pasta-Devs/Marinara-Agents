@@ -2968,14 +2968,14 @@ test("#3069: a specific topic outranks old scene cues, and different rooms stay 
 });
 
 /** #2676: chapter `key`'s scene was set at `place`, as its written beat saves it, and the story has been there. */
-async function setAt(t: Pick<World, "store" | "runId">, key: string, place = PIER) {
+async function setAt(t: Pick<World, "store" | "runId">, key: string, place = PIER, savedAs = place) {
   await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, key, 0)), normalizeBeat, (beat) => ({
     ...beat,
     places: [{ name: place, tags: "" }],
   }));
   await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
-    places: { ...world.places, [placeKey(place)]: { name: place, tags: "" } },
+    places: { ...world.places, [placeKey(savedAs)]: { name: savedAs, tags: "" } },
   }));
 }
 
@@ -3076,10 +3076,12 @@ test("#2676: of two chapters as close, the one set at the planned place comes fi
       ...(places ? { places } : {}),
     });
   const timeline = estimateTextTokens((await recallText({ store: t.store }, t.runId, options)).overview);
-  await setAt(t, "main-2");
+  // Both the earlier beat and the new plan name the pier in reverse order from its saved background.
+  const pier = "The Old Pier, Harbour";
+  await setAt(t, "main-2", pier, "Harbour, The Old Pier");
   // Night 2 fits only as an excerpt, at the planned place or not.
   assert.deepEqual((await plan()).recalled, ["main-1", "main-2", "main-3", "main-4"]);
-  const tight = await plan([PIER]);
+  const tight = await plan([pier]);
   assert.deepEqual(tight.recalled, ["main-1", "main-2", "main-3", "main-4"]);
   assert.ok(estimateTextTokens(tight.overview) <= timeline + recallRoom());
   // At 30k the higher-ranked match fits whole. The other contributes just its matching passage.
@@ -3092,7 +3094,7 @@ test("#2676: of two chapters as close, the one set at the planned place comes fi
     t.runId,
     { ...options, chooseBy: ["lighthouse"] },
     first,
-    [PIER],
+    [pier],
   );
   assert.ok(!placed.text.includes(night1) && placed.text.includes(long));
   assert.deepEqual(placed.recalled, ["main-1", "main-2", "main-3", "main-4"]);

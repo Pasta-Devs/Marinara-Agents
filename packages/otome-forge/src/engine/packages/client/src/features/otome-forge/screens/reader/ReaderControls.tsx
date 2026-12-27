@@ -500,6 +500,7 @@ export function ReaderControls(props: ReaderControlsProps) {
                 aria-label={t("ui.otomeForge.reader.placeBackgroundLabel", { place })}
                 onClick={(event) => {
                   event.stopPropagation();
+                  event.currentTarget.focus({ preventScroll: true });
                   props.onPlaceBackground?.();
                 }}
               >

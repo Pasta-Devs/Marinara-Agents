@@ -141,6 +141,8 @@ export function confrontationOpponent(
 
 /** How beats.ts normalizes one list of segments (its P6 rules), lent to P12's reply. */
 export interface SegmentLists {
+  /** Match place names across lists just as within one list. */
+  nameKey(name: string): string;
   /** The list in its saved shape from `start` (the place it opens in); null when nothing usable is left. */
   list(raw: unknown, start: string): { segments: Segment[]; places: Array<{ name: string; tags: string }> } | null;
   /**
@@ -217,7 +219,7 @@ export function normalizeConfrontationReply(
   const places = new Map<string, { name: string; tags: string }>();
   const keep = (found: ReadonlyArray<{ name: string; tags: string }>) => {
     for (const entry of found) {
-      const key = entry.name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ");
+      const key = lists.nameKey(entry.name);
       const known = places.get(key);
       if (known) {
         if (!known.tags && entry.tags) places.set(key, entry);
@@ -242,6 +244,9 @@ export function normalizeConfrontationReply(
     if (!body) return `${name} needs at least one segment with text`;
     const over = keep(body.places);
     if (over) return `${name}: ${over}`;
+    for (const segment of body.segments) {
+      if (segment.place) segment.place = places.get(lists.nameKey(segment.place))!.name;
+    }
     return forgeSpeakerGenders(reply, body.segments);
   };
 

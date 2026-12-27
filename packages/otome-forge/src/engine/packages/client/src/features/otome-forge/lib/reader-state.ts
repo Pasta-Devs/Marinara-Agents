@@ -26,7 +26,7 @@ import type {
 } from "../shared/api-types";
 import { CLIMAX_MOVES } from "../shared/arcs";
 import { isFace, sameName, type Face } from "../shared/faces";
-import { placeKey } from "../shared/places";
+import { placeKey, placePartsKey, samePlace } from "../shared/places";
 
 /** Milliseconds per character while a line types itself out (none under reduced motion). */
 export const TYPE_MS = 22;
@@ -280,7 +280,12 @@ export function readerBeat(response: BeatResponse): { beat: BeatView; confrontat
  * moves the scene to another place, where that place's background takes over. Going back to its lines shows it
  * again. False with no key image or no line.
  */
-export function cgOnLine(timeline: Timeline | null, cg: { at: number } | null | undefined, index: number): boolean {
+export function cgOnLine(
+  timeline: Timeline | null,
+  cg: { at: number } | null | undefined,
+  index: number,
+  places?: readonly PlaceArt[],
+): boolean {
   const lines = timeline?.lines;
   if (!cg || !lines || index < 0 || index >= lines.length || lines[index]!.main < cg.at) return false;
   const opens = lines.findIndex((line) => line.main >= cg.at);
@@ -293,17 +298,29 @@ export function cgOnLine(timeline: Timeline | null, cg: { at: number } | null | 
   const from = placeAt(opens);
   for (let at = opens + 1; at <= index; at += 1) {
     const place = lines[at]!.segment.place;
-    if (place && (!from || placeKey(place) !== placeKey(from))) return false;
+    if (!place || place === from) continue;
+    if (!from || !samePlace(place, from) || placeEntry(places, place) !== placeEntry(places, from)) return false;
   }
   return true;
 }
 
-/** The record for a beat's place among `places`, matched by name (the server keys them by its own slug). */
+/** Prefer the exact saved name, then a reordered one. For each, the scene and world can both have a copy. */
 export function placeEntry(places: Iterable<PlaceArt> | null | undefined, name: string | undefined): PlaceArt | null {
   if (!name || !places) return null;
   const key = placeKey(name);
-  for (const entry of places) if (typeof entry?.name === "string" && placeKey(entry.name) === key) return entry;
-  return null;
+  const parts = placePartsKey(name);
+  let exact: PlaceArt | null = null;
+  let fallback: PlaceArt | null = null;
+  for (const entry of places) {
+    if (typeof entry?.name !== "string") continue;
+    if (placeKey(entry.name) === key) {
+      if (readyUrl(entry.art)) return entry;
+      exact ??= entry;
+    } else if (!exact && parts && placePartsKey(entry.name) === parts) {
+      if (!fallback || (!readyUrl(fallback.art) && readyUrl(entry.art))) fallback = entry;
+    }
+  }
+  return exact ?? fallback;
 }
 
 /** The world's places, as a list. */

@@ -1900,9 +1900,9 @@ test("Otome Hearth a story CG gives way to the next place's background, not the 
   const corridorUrl = "/__otome-test/corridor.png";
   const ready = (url: string) => ({ state: "ready", at: written.at, url });
   const segments = [
-    seg("", "Rain on the dome.", { place: "The Observation Room" }),
+    seg("", "Rain on the dome.", { place: "Observatory, The Observation Room" }),
     seg("Ilvar Thorne", "Stay.", { expression: "tender" }),
-    seg("", "The lens hums.", { place: "The Observation Room" }),
+    seg("", "The lens hums.", { place: "The Observation Room, Observatory" }),
     seg("Ilvar", "Just a moment longer."),
     seg("", "The corridor below is cold.", { place: "The Lower Corridor" }),
     seg("Ilvar", "Wait for me."),
@@ -1913,7 +1913,7 @@ test("Otome Hearth a story CG gives way to the next place's background, not the 
       {
         ...BEATS[0],
         places: [
-          { name: "The Observation Room", tags: "glass dome, night" },
+          { name: "Observatory, The Observation Room", tags: "glass dome, night" },
           { name: "The Lower Corridor", tags: "stone corridor, lamps" },
         ],
         segments,
@@ -1929,7 +1929,11 @@ test("Otome Hearth a story CG gives way to the next place's background, not the 
       const reply = fixture.answer(call);
       if (call.path === `/api/otome-forge/runs/${RUN}`) {
         (reply.json as Json).view.world.places = {
-          "the-observation-room": { name: "The Observation Room", tags: "glass dome, night", art: ready(roomUrl) },
+          "the-observation-room-observatory": {
+            name: "The Observation Room, Observatory",
+            tags: "glass dome, night",
+            art: ready(roomUrl),
+          },
           "the-lower-corridor": { name: "The Lower Corridor", tags: "stone corridor, lamps", art: ready(corridorUrl) },
         };
       }
@@ -4155,17 +4159,20 @@ test("Otome Hearth Background beside a place chooses one of the Engine's backgro
   page,
 }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const stub = createStoryStub({ done: true });
-  const places: Json = { "the-observation-room": { name: "The Observation Room", tags: "glass dome, night" } };
+  const storyBeats = structuredClone(BEATS);
+  storyBeats[0]!.segments[0].place = "East Tower, Dome";
+  storyBeats[0]!.places[0].name = "East Tower, Dome";
+  const stub = createStoryStub({ done: true, storyBeats });
+  const places: Json = { "dome-east-tower": { name: "Dome, East Tower", tags: "glass dome, night" } };
   const answer = stub.answer;
   stub.answer = (call) => {
     if (call.method === "POST" && call.path === `/api/otome-forge/runs/${RUN}/art/place/background`) {
       stub.calls.push(call);
       const place = {
-        ...places["the-observation-room"],
+        ...places["dome-east-tower"],
         art: { state: "ready", at: new Date().toISOString(), url: call.body!.url },
       };
-      places["the-observation-room"] = place;
+      places["dome-east-tower"] = place;
       const view = (answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}`, body: undefined }).json as Json).view;
       return { status: 200, json: { place, world: { ...view.world, places } } };
     }
@@ -4197,7 +4204,7 @@ test("Otome Hearth Background beside a place chooses one of the Engine's backgro
   await root.getByRole("button", { name: "Replay: The Observation Room" }).click();
   await root.getByRole("button", { name: "Begin" }).click();
   await expect(line(root)).toContainText("Rain needles the glass dome.");
-  const chip = root.getByRole("button", { name: "Choose a background for The Observation Room" });
+  const chip = root.getByRole("button", { name: "Choose a background for East Tower, Dome" });
   expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(24);
   const reach = await chip.evaluate((button) => {
     // In view first: on a phone the row scrolls sideways and the chip may start past its end.
@@ -4216,7 +4223,7 @@ test("Otome Hearth Background beside a place chooses one of the Engine's backgro
     true,
   ]);
   await chip.click();
-  const dialog = page.getByRole("dialog", { name: "A background for The Observation Room" });
+  const dialog = page.getByRole("dialog", { name: "A background for Dome, East Tower" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("Nothing is painted.");
   const tiles = dialog.getByRole("list").getByRole("button");
@@ -4256,7 +4263,7 @@ test("Otome Hearth Background beside a place chooses one of the Engine's backgro
   await tiles.first().click();
   await expect(dialog).toBeHidden();
   expect(posts(stub, "/art/place/background").map((call) => call.body)).toMatchObject([
-    { place: "The Observation Room", url: "/api/backgrounds/file/rain-street.png" },
+    { place: "Dome, East Tower", savedPlace: "Dome, East Tower", url: "/api/backgrounds/file/rain-street.png" },
   ]);
   await expect(root.locator('.of-place[data-on="true"]')).toHaveAttribute("style", /rain-street\.png/u);
   await expect(line(root)).toContainText("Rain needles the glass dome.");

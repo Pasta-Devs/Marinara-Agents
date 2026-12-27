@@ -1213,13 +1213,37 @@ test("#2712: with Use my backgrounds on, a new place takes the library's closest
   await setImages(t.store, t.runId, { connectionId: "conn-image", ask: false, library: true });
   const places = [
     { name: "The Forest Glade", tags: "forest clearing, morning light" },
-    { name: "The Harbour", tags: "harbour at night, boats" },
+    { name: "The Harbour, West", tags: "harbour at night, boats" },
   ];
   await paintBeatPlaces(t.deps, t.runId, places, { debugMode: false });
   const world = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!;
   assert.equal(world.places["the-forest-glade"]!.art?.url, BG_GLADE);
-  assert.equal(world.places["the-harbour"]!.art?.url, BG_HARBOUR);
+  assert.equal(world.places["the-harbour-west"]!.art?.url, BG_HARBOUR);
   assert.equal(t.paid.length, 0, "nothing is painted");
+  const call = routesOf(registerArtRoutes, t.deps, "r-librarybg-aaaaaa");
+  const changed = await call("POST", "/runs/:run/art/place/background", { place: "West, The Harbour", url: BG_GLADE });
+  assert.equal(changed.status, 200);
+  assert.equal(changed.body.world.places["the-harbour-west"].art.url, BG_GLADE);
+  assert.equal(Object.keys(changed.body.world.places).length, 2);
+  const stale = await call("POST", "/runs/:run/art/place/background", {
+    place: "West, The Harbour",
+    savedPlace: "West, The Harbour",
+    url: BG_HARBOUR,
+  });
+  assert.equal(stale.status, 404, "a stale picker cannot replace another ordering's saved picture");
+  // A second scene can register the reversed name while the first one searches the library.
+  const list = t.images.backgrounds!;
+  t.images.backgrounds = async () => {
+    await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (saved) => ({
+      ...saved,
+      places: { ...saved.places, "east-hill-park": { name: "East Hill, Park", tags: "trees" } },
+    }));
+    return list();
+  };
+  await paintBeatPlaces(t.deps, t.runId, [{ name: "Park, East Hill", tags: "forest glade" }], { debugMode: false });
+  const registered = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!.places;
+  assert.equal(registered["east-hill-park"]?.art?.url, BG_GLADE);
+  assert.equal(registered["park-east-hill"], undefined);
   // An empty library, or one that cannot be read, records the place unpainted: the switch never falls back to paying.
   for (const [i, backgrounds] of [async () => [], async () => Promise.reject(new Error("offline"))].entries()) {
     t.images.backgrounds = backgrounds;

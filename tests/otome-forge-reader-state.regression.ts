@@ -502,14 +502,31 @@ test("a place's picture is found by its name, and only a ready paint has one", (
   assert.equal(placeEntry(null, "The Lab"), null);
 });
 
+test("reversing a room and its building finds the same picture unless both names have their own", () => {
+  const room = { name: "Dome, East Tower", tags: "glass", art: { state: "ready" as const, at: "", url: "/dome.png" } };
+  const tower = { ...room, name: "East Tower, Dome", art: { ...room.art, url: "/tower.png" } };
+  const pending = { name: tower.name, tags: tower.tags };
+  assert.equal(placeEntry([room], tower.name), room);
+  assert.equal(placeEntry([room, tower], tower.name), tower);
+  assert.equal(placeEntry([room, pending], tower.name), pending);
+  assert.equal(placeEntry([pending, tower], room.name), tower);
+  assert.equal(placeEntry([pending, tower], tower.name), tower);
+  assert.equal(placeEntry([room], "West Tower, Dome"), null);
+
+  const segments = [room, tower].map(({ name }) => ({ speaker: "", text: "Rain.", place: name }));
+  const timeline = buildTimeline(beat({ segments, choices: [] }), {}, "Mira");
+  assert.equal(cgOnLine(timeline, { at: 0 }, 1, [room]), true);
+  assert.equal(cgOnLine(timeline, { at: 0 }, 1, [room, tower]), false);
+});
+
 test("a key image shows from its line until the scene moves to another place, and again on going back (0.21.1)", () => {
   const scene = beat({
     choices: [],
     segments: [
-      { speaker: "", text: "Rain on the dome.", place: "The Observation Room" },
+      { speaker: "", text: "Rain on the dome.", place: "The Observation Room, East Tower" },
       { speaker: "Ilvar Thorne", text: "You came back.", expression: "cold" },
       { speaker: "Ilvar", text: "Stay.", expression: "tender" },
-      { speaker: "", text: "The lens hums.", place: "the observation room" },
+      { speaker: "", text: "The lens hums.", place: "East Tower, the observation room" },
       { speaker: "Mira", text: "And then I ran." },
       { speaker: "", text: "The corridor is cold.", place: "The Lower Corridor" },
       { speaker: "Ilvar", text: "Wait." },

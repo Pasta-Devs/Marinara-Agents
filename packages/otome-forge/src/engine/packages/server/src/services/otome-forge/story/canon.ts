@@ -449,8 +449,9 @@ async function cameosOf(
  */
 const savedPlaceKeys = (world: Pick<World, "places"> | null, places: ReadonlyArray<string | undefined>) =>
   places.flatMap((name) => {
-    const key = name?.trim() ? placeKey(name) : "";
-    return key && world && Object.hasOwn(world.places, key) ? [key] : [];
+    if (!world || !name?.trim()) return [];
+    const key = placeKey(name, world.places);
+    return Object.hasOwn(world.places, key) ? [key] : [];
   });
 
 /**
@@ -465,10 +466,11 @@ async function wasSetAt(
   runId: string,
   chapter: Chapter,
   places: ReadonlySet<string>,
+  savedPlaces: World["places"],
 ): Promise<boolean> {
   for (let i = 0; i < chapter.nodes.length; i += 1) {
     const beat = await readBeat(store, runId, chapter.key, i).catch(() => null);
-    if (beat?.places.some(({ name }) => places.has(placeKey(name)))) return true;
+    if (beat?.places.some(({ name }) => places.has(placeKey(name, savedPlaces)))) return true;
   }
   return false;
 }
@@ -1681,9 +1683,12 @@ export async function recallText(
       const ending = lastWords(scenes.at(-1) ?? "", ENDING_WORDS);
       // #2676 (see the header): the ones set at a planned place the story has been to, read only when there is one.
       const planned = new Set(savedPlaceKeys(world, places ?? []));
-      const setAt = planned.size
-        ? await Promise.all(offered.map((completed) => wasSetAt(deps.store, runId, completed.chapter, planned)))
-        : [];
+      const setAt =
+        world && planned.size
+          ? await Promise.all(
+              offered.map((completed) => wasSetAt(deps.store, runId, completed.chapter, planned, world.places)),
+            )
+          : [];
       atPlace = new Set(offered.filter((_, at) => setAt[at]));
       // #2615: under the wait for the query's vectors every choice by meaning has (queryDeadline), so a slow embedder
       // never holds the plan up: past it, none is chosen.
