@@ -112,7 +112,7 @@ try {
   const laneEntry = (id, min, maxExclusive) => ({
     manifest: { id, name: id, version: "1.0.1", engine: { min, maxExclusive } },
   });
-  for (const id of ["v2-only", "v3-only", "modern-life-sim"]) {
+  for (const id of ["v2-only", "v3-only", "ruleset-5e-2014"]) {
     await put(`packages/${id}/documentation.json`, { schemaVersion: 1, overview: engine });
     await put(`packages/${id}/CHANGELOG.md`, "## 1.0.1 — 2026-11-24\n- Initial fixture.\n");
   }
@@ -122,14 +122,14 @@ try {
     packages: [
       laneEntry("v2-only", "2.5.0", "3.0.0"),
       laneEntry("v3-only", "3.0.0", "4.0.0"),
-      laneEntry("modern-life-sim", "2.5.0", "4.0.0"),
+      laneEntry("ruleset-5e-2014", "2.5.0", "4.0.0"),
     ],
   };
   await writeCatalogFamily(root, catalog);
   const json = async (path) => JSON.parse(await readFile(join(root, path), "utf8"));
   assert.deepEqual(Object.keys((await json("catalog/v2/docs.json")).packages), ["v2-only"]);
   assert.deepEqual(Object.keys((await json("catalog/v3/docs.json")).packages), ["v3-only"]);
-  assert.deepEqual(Object.keys((await json("catalog/preview/v3/docs.json")).packages), ["modern-life-sim"]);
+  assert.deepEqual(Object.keys((await json("catalog/preview/v3/docs.json")).packages), ["ruleset-5e-2014"]);
   assert.deepEqual(await json("catalog/docs.json"), await json("catalog/v2/docs.json"));
   assert.deepEqual(await json("catalog/preview/docs.json"), await json("catalog/preview/v2/docs.json"));
   const before = await readFile(join(root, "catalog/v3/docs.json"), "utf8");

@@ -92,12 +92,6 @@
       "checks": []
     },
     {
-      "name": "Modern Life Sim package",
-      "prefixes": ["packages/modern-life-sim/"],
-      "guidance": ["packages/modern-life-sim/README.md"],
-      "checks": []
-    },
-    {
       "name": "Noodle package",
       "prefixes": ["packages/noodle/"],
       "guidance": ["packages/noodle/README.md"],
