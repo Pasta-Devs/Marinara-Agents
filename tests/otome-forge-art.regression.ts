@@ -168,6 +168,8 @@ test("reordered room and building names reuse the saved painting without losing 
   assert.deepEqual((await t.world()).places, saved);
   const scene = await t.call("GET", "/runs/:run/art/scene", { key: KEY, i: "1" });
   assert.deepEqual(scene.body.places[0], saved[placeKey(gallery.name)]);
+  await paintBeatPlaces(t.deps, t.runId, [{ ...gallery, name: "North Manor - Gallery" }, again], { debugMode: false });
+  assert.equal(t.paid.length, 1, "a punctuation variant cannot hide the saved comma-separated name");
   await t.write(2, {
     places: ["Gallery, South Manor", "Library, North Manor", "Manor North, Gallery"].map((name) => ({
       ...gallery,
@@ -180,6 +182,23 @@ test("reordered room and building names reuse the saved painting without losing 
   const both = { ...saved, [placeKey(again.name)]: other };
   assert.deepEqual(readPlace({ places: both }, t.runId, again.name), other);
   assert.deepEqual(readPlace({ places: both }, t.runId, gallery.name), saved[placeKey(gallery.name)]);
+});
+
+test("a reordered room prefers a painted saved place over a blank alternative", async () => {
+  const t = await sceneWorld("r-threeplaces-aaaaaa");
+  const blank = { name: "Atrium, East Wing, Museum", tags: "glass ceiling" };
+  const ready = {
+    ...blank,
+    name: "Museum, East Wing, Atrium",
+    art: { state: "ready" as const, at: CG_AT, url: "/atrium.png" },
+  };
+  const places = { [placeKey(blank.name)]: blank, [placeKey(ready.name)]: ready };
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({ ...world, places }));
+  const name = "East Wing, Museum, Atrium";
+  await t.write(0, { places: [{ ...blank, name }] });
+  assert.equal(t.paid.length, 0);
+  assert.deepEqual(readPlace(await t.world(), t.runId, name), ready);
+  assert.deepEqual((await t.world()).places, places);
 });
 
 test("reordered places share one registration, consent and paint owner", async () => {

@@ -1,3 +1,5 @@
+import type { PlaceArt } from "./api-types.js";
+
 const slug = (name: string) =>
   name
     .normalize("NFKC")
@@ -14,16 +16,19 @@ export function placePartsKey(name: string): string | undefined {
 }
 
 /** Keep the original world.places key. Only look for a reordered name when there is no exact record. */
-export function placeKey(name: string, places?: Record<string, { name: string }>): string {
+export function placeKey(name: string, places?: Record<string, PlaceArt>): string {
   const key = slug(name).slice(0, 80).replace(/-+$/, "") || "place";
   if (!places || Object.hasOwn(places, key)) return key;
   const parts = placePartsKey(name);
-  if (parts) {
-    for (const saved in places) {
-      if (Object.hasOwn(places, saved) && placePartsKey(places[saved]!.name) === parts) return saved;
-    }
+  if (!parts) return key;
+  // Older saves can have several orderings. Prefer one with a picture, just as the reader does.
+  let fallback: string | undefined;
+  for (const [saved, place] of Object.entries(places)) {
+    if (placePartsKey(place.name) !== parts) continue;
+    if (place.art?.url) return saved;
+    fallback ??= saved;
   }
-  return key;
+  return fallback ?? key;
 }
 
 export function samePlace(a: string, b: string): boolean {

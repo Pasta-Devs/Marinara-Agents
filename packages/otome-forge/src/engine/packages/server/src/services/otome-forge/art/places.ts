@@ -112,7 +112,7 @@ export async function paintBeatPlaces(
       if (first?.tags.trim()) continue;
       const entry = { name: first?.name ?? name, tags: place.tags.slice(0, TAGS_MAX) };
       wanted.set(key, entry);
-      known[key] = entry;
+      known[key] ??= entry;
     }
     return wanted;
   };
