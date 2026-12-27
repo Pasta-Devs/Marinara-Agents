@@ -459,6 +459,16 @@ export function giveGift(state: RunState, content: Pick<ContentSettings, "heat">
   return { ...state, owned: { ...state.owned, gifts: { ...state.owned.gifts, [gift]: owned - 1 } } };
 }
 
+/** #3034: foreground Cancel must leave a date planned in the background alone, and vice versa. */
+export const datePlanLane = (runId: string) => `${runId}#date-plan`;
+
+/** How a date is planned: `background` in the dates' own lane, while the player goes on. */
+export interface DatePlanOptions {
+  debugMode: boolean;
+  signal?: AbortSignal;
+  background?: boolean;
+}
+
 /** The next free `date-<n>`. */
 const nextDateKey = (chapters: readonly Chapter[]) =>
   `date-${chapters.reduce((max, chapter) => Math.max(max, Number(DATE_KEY.exec(chapter.key)?.[1] ?? 0)), 0) + 1}`;
@@ -526,7 +536,7 @@ export async function startPulledDate(
   deps: DateDeps,
   runId: string,
   input: PulledDateInput,
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+  { debugMode, signal, background }: DatePlanOptions,
 ): Promise<{ chapter: Chapter; date: DateEntry; resumed: boolean }> {
   const first = await readRun(deps.store, runId);
   if (!first) throw runNotFound();
@@ -537,7 +547,7 @@ export async function startPulledDate(
   };
   const checked = await checkPulled(deps, first, runId, input);
   if (checked.open) return resume(checked.open);
-  return runForeground(runId, async () => {
+  return runForeground(background ? datePlanLane(runId) : runId, async () => {
     signal?.throwIfAborted();
     // Read again inside the queue: a request queued behind the one that planned it goes on with that date.
     const run = await readRun(deps.store, runId);
@@ -549,7 +559,15 @@ export async function startPulledDate(
       runId,
       run,
       { units, cast: input.cast, herLook: input.herLook, gift: input.gift, pulled: { item, newcomers } },
-      { debugMode, signal },
+      {
+        debugMode,
+        signal,
+        background,
+        // #3107: another tab may have opened this date with them meanwhile.
+        beforeBackgroundSave: async (latest) => {
+          if ((await checkPulled(deps, latest, runId, input)).open) throw conflict("This date is open already.");
+        },
+      },
     );
     await keepDatePlace(deps, runId, item);
     return { chapter: planned.chapter, date: entryOf(runId, planned.chapter, planned.state, null), resumed: false };
@@ -613,9 +631,6 @@ export async function checkPlannedDate(
   checkPlanned(run, input);
 }
 
-/** #3034: foreground Cancel must leave a player invitation alone, and vice versa. */
-export const datePlanLane = (runId: string) => `${runId}#date-plan`;
-
 /**
  * POST /runs/:run/dates/planned (#2933): plans the date she invites them on (P26, from her place and her words) and
  * saves it as chapter `date-<n>`, taking everyone on it for this week in the write that registers it. The route wears
@@ -625,7 +640,7 @@ export async function startPlannedDate(
   deps: DateDeps,
   runId: string,
   input: PlannedDateInput,
-  { debugMode, signal, background }: { debugMode: boolean; signal?: AbortSignal; background?: boolean },
+  { debugMode, signal, background }: DatePlanOptions,
 ): Promise<{ chapter: Chapter; date: DateEntry; resumed: boolean }> {
   const first = await readRun(deps.store, runId);
   if (!first) throw runNotFound();
@@ -685,7 +700,12 @@ export async function planDate(
   runId: string,
   run: RunDocuments,
   input: DateToPlan,
-  { debugMode, signal, background }: { debugMode: boolean; signal?: AbortSignal; background?: boolean },
+  {
+    debugMode,
+    signal,
+    background,
+    beforeBackgroundSave,
+  }: DatePlanOptions & { beforeBackgroundSave?: (latest: RunDocuments) => Promise<void> },
 ): Promise<{ chapter: Chapter; state: RunState }> {
   const { units, gift, pulled, invited, planned } = input;
   const [lead] = units as [Unit, ...Unit[]];
@@ -826,6 +846,11 @@ export async function planDate(
   // Allocate the number and save in the same queue as other date writers. Only the save needs to wait.
   const save = async () => {
     signal?.throwIfAborted();
+    if (background && beforeBackgroundSave) {
+      const latest = await readRun(deps.store, runId);
+      if (!latest) throw runNotFound();
+      await beforeBackgroundSave(latest);
+    }
     const key = reserved ?? nextDateKey(await dateChapters(deps.store, runId));
     const chapter: Chapter = {
       key,

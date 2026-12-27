@@ -16,7 +16,7 @@ import {
   friendBlock,
   friendHeld,
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { cancellable, cancellableSave } from "../story/beats.js";
+import { cancellableSave } from "../story/beats.js";
 import { runForeground } from "../generation.js";
 import {
   debugModeOf,
@@ -54,7 +54,7 @@ import { mementoPromptFor, mementoView, paintMemento } from "../story/hangout-me
 import { readChapter } from "../story/canon.js";
 import { mainChapters } from "../story/chapters.js";
 import { herLookFor } from "./wardrobe.js";
-import { registerBackgroundPlans } from "./background-plans.js";
+import { registerBackgroundPlans, sideStoryPlanner } from "./background-plans.js";
 import { CG_PEOPLE_MAX } from "../prompts.js";
 
 const Pronouns = z.object({
@@ -78,7 +78,6 @@ const FriendBody = z.union([
   }),
 ]);
 
-const NoFields = z.object({});
 const FriendBibleBody = z.object({ bible: FriendBibleSchema });
 const WingmanBody = z.object({ li: z.string().min(1).max(80) });
 /** A place: one of Date Night's, a story place by name (`story:<name>`), or "partner-choice" (they choose). */
@@ -134,30 +133,21 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
     review: reviewModeOf(request),
   });
 
+  const planSideStory = sideStoryPlanner(deps);
   // Their rank story, and their make-up story (S/story/friend-stories.ts): planned once, then read in the reader.
   router.post(
     "/runs/:run/friends/:li/rank",
-    handle(async (request) => {
-      parseBody(NoFields, request.body);
-      const { runId } = runParam(request);
+    handle((request) => {
       const id = liParam(request);
-      const chapter = await cancellable(deps, runId, (signal) =>
-        openRankStory(deps, runId, id, { debugMode: debugModeOf(request), ...(signal ? { signal } : {}) }),
-      );
-      return { chapter: toChapterView(chapter) };
+      return planSideStory(request, "rank", id, (runId, options) => openRankStory(deps, runId, id, options));
     }),
   );
 
   router.post(
     "/runs/:run/friends/:li/mend",
-    handle(async (request) => {
-      parseBody(NoFields, request.body);
-      const { runId } = runParam(request);
+    handle((request) => {
       const id = liParam(request);
-      const chapter = await cancellable(deps, runId, (signal) =>
-        openMendStory(deps, runId, id, { debugMode: debugModeOf(request), ...(signal ? { signal } : {}) }),
-      );
-      return { chapter: toChapterView(chapter) };
+      return planSideStory(request, "mend", id, (runId, options) => openMendStory(deps, runId, id, options));
     }),
   );
 
@@ -323,7 +313,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       };
       if (synchronous.has(runId) || plans.get(runId)?.state === "planning")
         throw conflict("A hangout is already being planned.");
-      if (body.background) return begin(runId, company, start, body.invite?.message);
+      if (body.background) return begin(runId, company, start, { inviteMessage: body.invite?.message });
       synchronous.add(runId);
       try {
         const chapter = await cancellableSave(deps, runId, start);
@@ -360,14 +350,9 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
   // #2459: End the Story: the finale, then the epilogue (S/story/ending.ts).
   router.post(
     "/runs/:run/ending",
-    handle(async (request) => {
-      parseBody(NoFields, request.body);
-      const { runId } = runParam(request);
-      const chapter = await cancellable(deps, runId, (signal) =>
-        nextEndingStep(deps, runId, { debugMode: debugModeOf(request), ...(signal ? { signal } : {}) }),
-      );
-      return { chapter: toChapterView(chapter) };
-    }),
+    handle((request) =>
+      planSideStory(request, "ending", "", (runId, options) => nextEndingStep(deps, runId, options)),
+    ),
   );
 
   // Your cast: a friend's bible, behind the spoiler gate, and the player's edit of it.

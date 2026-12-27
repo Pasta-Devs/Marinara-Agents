@@ -2062,6 +2062,8 @@ export interface StoryView {
    * last that failed until the next starts. Kept in the server's memory; absent from an older server.
    */
   plan?: StoryPlanView | null;
+  /** #3107: the route, repair, extra, bond or friend story, or the ending's next step, planned in the background. */
+  sideStory?: SideStoryPlan;
 }
 
 /**
@@ -2290,6 +2292,19 @@ export interface RunLiView {
 export type BackgroundPlan = { id: string; cast: LiId[] } & (
   { state: "planning" } | { state: "failed"; code?: OtomeErrorCode }
 );
+
+/**
+ * #3107: a background plan started from a window that may still be open when it ends: a failure keeps the route's answer
+ * for it, and a saved plan the chapter's key, so the window can open it. Kept until the run's next plan of its sort.
+ */
+export type WindowPlan =
+  | BackgroundPlan
+  | { id: string; cast: LiId[]; state: "failed"; code?: OtomeErrorCode; status: number; body: OtomeErrorBody }
+  | { id: string; cast: LiId[]; state: "ready"; key: string };
+
+/** #3107: a story the Story screen plans in the background; `cast` holds whose it is (nobody for the ending). */
+export type SideStoryKind = "route" | "repair" | "prestige" | "bond" | "rank" | "mend" | "ending";
+export type SideStoryPlan = WindowPlan & { kind: SideStoryKind };
 
 /** GET /runs/:run, and the `view` of POST /runs. */
 export interface RunView {

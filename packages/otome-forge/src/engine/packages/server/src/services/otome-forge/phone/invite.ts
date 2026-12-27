@@ -36,7 +36,16 @@ import type { GiftId } from "../../../../../client/src/features/otome-forge/shar
 import { resolveConnectionId, runForeground } from "../generation.js";
 import { OtomeForgeError, notFound, conflict, runNotFound } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
-import { assertNotHeld, entryOf, giveGift, partnerOf, planDate, type DateDeps } from "../minigames/date-night.js";
+import {
+  assertNotHeld,
+  datePlanLane,
+  entryOf,
+  giveGift,
+  partnerOf,
+  planDate,
+  type DateDeps,
+  type DatePlanOptions,
+} from "../minigames/date-night.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
@@ -273,7 +282,7 @@ export async function startInvitedDate(
   deps: DateDeps,
   runId: string,
   input: InvitedDateInput,
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+  { debugMode, signal, background }: DatePlanOptions,
 ): Promise<{ chapter: Chapter; date: DateEntry; resumed: boolean }> {
   const first = await readRun(deps.store, runId);
   if (!first) throw runNotFound();
@@ -284,7 +293,7 @@ export async function startInvitedDate(
   };
   const checked = await checkInvited(deps.store, first, runId, input);
   if (checked.open) return resume(checked.open);
-  return runForeground(runId, async () => {
+  return runForeground(background ? datePlanLane(runId) : runId, async () => {
     signal?.throwIfAborted();
     // Read again inside the queue: a request queued behind the one that planned it goes on with that date.
     const run = await readRun(deps.store, runId);
@@ -302,9 +311,18 @@ export async function startInvitedDate(
         gift: input.gift,
         invited: { message: input.message, text: invitation },
       },
-      { debugMode, signal },
+      {
+        debugMode,
+        signal,
+        background,
+        // #3107: she may have declined him in Messages meanwhile.
+        beforeBackgroundSave: async (latest) => {
+          if ((await checkInvited(deps.store, latest, runId, input)).open)
+            throw conflict("That invitation was answered already.");
+        },
+      },
     );
-    // ponytail: a Decline that lands while the date is planned leaves the date planned (she still has it to read); the
+    // ponytail: a Decline that lands as the date is saved (#3107: anywhere in its plan, without `background`) leaves the date planned (she still has it to read); the
     // invitation keeps her Decline. The upgrade path is the decline waiting in the run's queue too.
     await settleInvites(deps, runId, input.li, "accepted", input.message, planned.chapter.key);
     return { chapter: planned.chapter, date: entryOf(runId, planned.chapter, planned.state, null), resumed: false };

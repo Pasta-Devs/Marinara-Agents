@@ -96,7 +96,7 @@ import { galleryRefIds } from "../art/image-client.js";
 import { facesView } from "../art/expressions.js";
 import { imagesOf, livePaints, paintView, updateIfChanged } from "../art/paint.js";
 import { withPlaceViews } from "../art/places.js";
-import { runContentWrite, runForeground } from "../generation.js";
+import { runContentWrite, runForeground, sideStoryLane } from "../generation.js";
 import { datePlanLane } from "../minigames/date-night.js";
 import { hangoutPlanLane } from "../story/friend-stories.js";
 import { ensureQuizScores } from "../minigames/quiz.js";
@@ -841,6 +841,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       deps.datePlans?.delete(runId);
       deps.cancellation?.cancel(hangoutPlanLane(runId));
       deps.hangoutPlans?.delete(runId);
+      deps.cancellation?.cancel(sideStoryLane(runId));
+      deps.sideStories?.delete(runId);
       deps.memory?.invalidate(runId);
       deps.recall?.invalidate(runId);
       // A document's images go as soon as it does (taken from the revision that went), so a sweep that stops part-way

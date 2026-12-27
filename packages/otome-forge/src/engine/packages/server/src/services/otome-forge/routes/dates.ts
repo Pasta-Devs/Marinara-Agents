@@ -89,6 +89,7 @@ const PulledBody = z.object({
   cast: z.array(z.string().min(1).max(80)).min(1).max(20),
   herLook: LOOK_ID,
   gift: z.enum(GIFT_IDS).optional(),
+  background: z.boolean().optional(),
 });
 // #2424: the date he asked her on in Messages.
 const InvitedBody = z.object({
@@ -96,6 +97,7 @@ const InvitedBody = z.object({
   message: z.string().regex(MESSAGE_ID),
   herLook: LOOK_ID,
   gift: z.enum(GIFT_IDS).optional(),
+  background: z.boolean().optional(),
 });
 // #2933: a date she plans: whom she invites, one of Date Night's places or a painted one by its key (never "they
 // choose"), and what they do in her words (as long as a hangout's topic).
@@ -173,6 +175,11 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       // Her look must be one she may wear (owned and painted, or a 4xx); the date's plan, scenes, key image and keepsake
       // dress her in it (#2509: for the date only, never at home). Its love interests choose their own in its first scene.
       await herLookFor(deps, runId, input.herLook);
+      if (input.background) {
+        const start = async (signal?: AbortSignal) =>
+          (await startPulledDate(deps, runId, input, { debugMode, signal, background: true })).date.key;
+        return begin(runId, input.cast, start, { window: { open: { item: input.item } } });
+      }
       const { chapter, date, resumed } = await cancellableSave(deps, runId, (signal) =>
         startPulledDate(deps, runId, input, { debugMode, signal }),
       );
@@ -190,6 +197,12 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       // Refused before anything is worn, given or planned, as a pulled date is (his grievance with her included).
       await checkInvitedDate(deps.store, runId, input);
       await herLookFor(deps, runId, input.herLook);
+      if (input.background) {
+        const start = async (signal?: AbortSignal) =>
+          (await startInvitedDate(deps, runId, input, { debugMode, signal, background: true })).date.key;
+        const invite = { li: input.li, message: input.message };
+        return begin(runId, [input.li], start, { window: { open: { invite } } });
+      }
       const { chapter, date, resumed } = await cancellableSave(deps, runId, (signal) =>
         startInvitedDate(deps, runId, input, { debugMode, signal }),
       );

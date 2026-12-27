@@ -49,7 +49,7 @@
 // re-reads the stored result inside the queue, so a request that lands behind the lookahead returns what it wrote
 // instead of writing it twice. generateJson itself never queues: queue the task that calls it, or it would wait on
 // itself. #2982: the next arc's and main chapter's plans queue in the run's plan lane (planLane), serial on its own,
-// so Messages, the games and the scenes go on while one is written.
+// so Messages, the games and the scenes go on while one is written; #3107: so do the other stories' (sideStoryLane).
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import {
   fitForgeMemoryPrompt,
@@ -546,6 +546,9 @@ export function runForeground<T>(runId: string, task: () => Promise<T>): Promise
  * plans (S/story/chapters.ts), each minutes long: a second plan waits behind the first, nothing else does.
  */
 export const planLane = (runId: string) => `${runId}#plan`;
+
+/** #3107: the lane of the other stories the Story screen plans in the background (S/story/side-story-plan.ts). */
+export const sideStoryLane = (runId: string) => `${runId}#side-story`;
 
 /**
  * Content settings live in the world document, while a date spends its gift and week in the state document.
