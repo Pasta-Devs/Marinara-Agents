@@ -6,7 +6,7 @@
 // Checked: package sources and the sources/ folders the builders bundle. Scripts, tests and package build files run on
 // CI's Node, and the generated bundles are built from the files checked here.
 // ponytail: covers import and export statements, import() and require(). Node globals (process, Buffer), createRequire
-// and the prebuilt Gacha Forge and Modern Life Sim bundle bodies (no source here) are not covered. Upgrade path: also
+// and the prebuilt Gacha Forge bundle body (no source here) are not covered. Upgrade path: also
 // read the imports in each server build's esbuild metafile, next to scripts/server-host-gates.mjs.
 import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";

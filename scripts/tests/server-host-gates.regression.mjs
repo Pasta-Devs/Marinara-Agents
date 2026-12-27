@@ -205,7 +205,6 @@ try {
   const builders = {
     chess: ["build-feature-packages.mjs", "chess"],
     "gacha-forge": ["build-gacha-forge-package.mjs"],
-    "modern-life-sim": ["build-modern-life-sim-package.mjs"],
     quartermaster: ["build-quartermaster-package.mjs"],
     "relationship-tracker": ["build-relationship-tracker-package.mjs"],
   };
