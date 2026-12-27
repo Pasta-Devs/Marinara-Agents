@@ -159,6 +159,21 @@ test("P12's reply is normalized list by list with P6's rules", () => {
     return reply;
   };
   assert.match(String(normalize(spread(five))), /^rounds\[0\]\.lines: the confrontation uses more than 4 places$/);
+  // A segment can reverse the declared place, and a later list can revisit an undeclared one in reverse.
+  const revisit = spread(["Lighthouse, Lamp Room", "Pier, North", "Lighthouse, Room Lamp", "Bay", "North, Pier"]);
+  const lamp = { name: "Lamp Room, Lighthouse", tags: "glass lens" };
+  revisit.places = [
+    lamp,
+    { name: "Lighthouse, Room Lamp", tags: "" },
+    { name: "Room Lamp, Lighthouse", tags: "brass" },
+  ];
+  const revisited = normalize(revisit);
+  assert.ok(typeof revisited === "object", String(revisited));
+  assert.equal(revisited.places.length, 4);
+  assert.deepEqual(revisited.places[0], lamp);
+  assert.deepEqual(revisited.places[2], { name: "Lighthouse, Room Lamp", tags: "brass" });
+  assert.equal(revisited.segments[0]!.place, lamp.name);
+  assert.equal(revisited.confrontation.rounds[0]!.his[0]!.place, "Pier, North");
   const four = normalize(spread(five.slice(0, 4)));
   assert.ok(typeof four === "object", String(four));
   const recorded = new Set(four.places.map((place) => place.name));

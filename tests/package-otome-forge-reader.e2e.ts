@@ -1900,9 +1900,9 @@ test("Otome Hearth a story CG gives way to the next place's background, not the 
   const corridorUrl = "/__otome-test/corridor.png";
   const ready = (url: string) => ({ state: "ready", at: written.at, url });
   const segments = [
-    seg("", "Rain on the dome.", { place: "The Observation Room" }),
+    seg("", "Rain on the dome.", { place: "Observatory, The Observation Room" }),
     seg("Ilvar Thorne", "Stay.", { expression: "tender" }),
-    seg("", "The lens hums.", { place: "The Observation Room" }),
+    seg("", "The lens hums.", { place: "The Observation Room, Observatory" }),
     seg("Ilvar", "Just a moment longer."),
     seg("", "The corridor below is cold.", { place: "The Lower Corridor" }),
     seg("Ilvar", "Wait for me."),
@@ -1913,7 +1913,7 @@ test("Otome Hearth a story CG gives way to the next place's background, not the 
       {
         ...BEATS[0],
         places: [
-          { name: "The Observation Room", tags: "glass dome, night" },
+          { name: "Observatory, The Observation Room", tags: "glass dome, night" },
           { name: "The Lower Corridor", tags: "stone corridor, lamps" },
         ],
         segments,
@@ -1929,7 +1929,11 @@ test("Otome Hearth a story CG gives way to the next place's background, not the 
       const reply = fixture.answer(call);
       if (call.path === `/api/otome-forge/runs/${RUN}`) {
         (reply.json as Json).view.world.places = {
-          "the-observation-room": { name: "The Observation Room", tags: "glass dome, night", art: ready(roomUrl) },
+          "the-observation-room-observatory": {
+            name: "The Observation Room, Observatory",
+            tags: "glass dome, night",
+            art: ready(roomUrl),
+          },
           "the-lower-corridor": { name: "The Lower Corridor", tags: "stone corridor, lamps", art: ready(corridorUrl) },
         };
       }

@@ -66,7 +66,7 @@ import type {
 import { useOtomeProps } from "../props";
 import { OWN_OPTION } from "../shared/arcs";
 import { effectiveContent, LIMIT_IDS, type LimitId } from "../shared/content";
-import { placeKey } from "../shared/places";
+import { placeKey, placePartsKey, samePlace } from "../shared/places";
 import { memoryQueryKey } from "./use-memory";
 import type { SpeakOutcome } from "./use-otome-audio";
 import { patchRun, runQueryKey } from "./use-run";
@@ -340,20 +340,15 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     .slice(0, lineIndex + 1)
     .reverse()
     .find((line) => line.segment.place)?.segment.place;
-  const scenePlace = placeEntry(sceneArt?.places, place);
-  const worldPlace = placeEntry(worldPlaces(view.world), place);
-  const placeInfo = readyUrl(scenePlace?.art)
-    ? scenePlace
-    : readyUrl(worldPlace?.art)
-      ? worldPlace
-      : (scenePlace ?? worldPlace);
+  const placeInfo = useMemo(
+    () => placeEntry([...(sceneArt?.places ?? []), ...worldPlaces(view.world)], place),
+    [sceneArt, view.world, place],
+  );
   const placeUrl = readyUrl(placeInfo?.art);
-  const backgroundKey = sceneId && place ? `${sceneId}:${placeKey(place)}` : "";
+  const backgroundKey = sceneId && place ? `${sceneId}:${placePartsKey(place) ?? placeKey(place)}` : "";
   // Once a location has opened (or was bypassed), manual repaints cannot interrupt its read.
   const [openedBackgrounds, setOpenedBackgrounds] = useState<ReadonlySet<string>>(() => new Set());
-  const paintablePlace = beat?.places.some(
-    (entry) => place && placeKey(entry.name) === placeKey(place) && entry.tags.trim(),
-  );
+  const paintablePlace = beat?.places.some((entry) => place && samePlace(entry.name, place) && entry.tags.trim());
   const preparingBackground =
     !!backgroundKey &&
     !!images.connectionId &&
@@ -868,7 +863,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
             art: {
               ...shown.art,
               places: shown.art.places.map((entry) =>
-                placeKey(entry.name) === placeKey(place) ? chosen.place : entry,
+                placeKey(entry.name) === placeKey(chosen.place.name) ? chosen.place : entry,
               ),
             },
           },

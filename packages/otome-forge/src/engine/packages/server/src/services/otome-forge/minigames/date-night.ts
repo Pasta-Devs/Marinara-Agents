@@ -923,7 +923,7 @@ async function keepDatePlace(deps: DateDeps, runId: string, item: Item): Promise
   const art = item.art;
   if (!place || art?.state !== "ready" || !art.url) return;
   await updateIfChanged(deps.store, runDocTarget("world", worldId(runId)), normalizeWorld, (world) => {
-    const key = placeKey(place.name);
+    const key = placeKey(place.name, world.places);
     const current = world.places[key];
     if (current?.art?.state === "ready") return undefined;
     const places = { ...world.places };

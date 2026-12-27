@@ -1297,11 +1297,12 @@ test("#2303: a pulled date goes to its own place, has its scenes, and a 5★ dat
   });
   await x.store.updateDoc(runDocTarget("world", worldId(x.runId)), normalizeWorld, (world) => ({
     ...world,
-    places: { [placeKey("The Regatta Pier")]: { name: "The Regatta Pier", tags: "a pier", art: own } },
+    places: { [placeKey("Regatta Pier, Bay")]: { name: "Regatta Pier, Bay", tags: "a pier", art: own } },
   }));
-  await giveDate(x, "dates-0-f", { kind: "date5", place: { name: "The Regatta Pier", tags: "pier" }, scenes: 5, art });
+  await giveDate(x, "dates-0-f", { kind: "date5", place: { name: "Bay, Regatta Pier", tags: "pier" }, scenes: 5, art });
   await startDate(x, { ...START, item: "dates-0-f" });
-  assert.deepEqual((await places(x))[placeKey("The Regatta Pier")]?.art, own);
+  assert.deepEqual((await places(x))[placeKey("Regatta Pier, Bay")]?.art, own);
+  assert.equal(Object.keys(await places(x)).length, 1);
   // A reply with the wrong number of scenes is sent back.
   const v = await dateWorld("r-mg5date-aa0010");
   await giveDate(v, "dates-0-f", { kind: "date5", scenes: 5 });

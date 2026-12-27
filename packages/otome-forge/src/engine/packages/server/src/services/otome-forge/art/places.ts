@@ -64,7 +64,7 @@ export function withPlaceViews<T extends Pick<World, "places">>(runId: string, w
 
 /** The world's place for `name` as the client should see it, or null. */
 export function readPlace(world: Pick<World, "places">, runId: string, name: string): PlaceArt | null {
-  const key = placeKey(name);
+  const key = placeKey(name, world.places);
   const place = world.places[key];
   return place ? placeView(runId, key, place) : null;
 }
@@ -98,24 +98,39 @@ export async function paintBeatPlaces(
   places: ReadonlyArray<{ name: string; tags: string }>,
   options: PaintOptions,
 ): Promise<void> {
-  const wanted = new Map<string, { name: string; tags: string }>();
-  for (const place of places) {
-    const name = place.name.trim().slice(0, NAME_MAX);
-    if (name && !wanted.has(placeKey(name))) wanted.set(placeKey(name), { name, tags: place.tags.slice(0, TAGS_MAX) });
-  }
-  if (!wanted.size) return;
+  if (!places.length) return;
+  // Include places already named in this beat. Recheck the latest save inside the run queue:
+  // a different scene may have registered the same room while the library was being searched.
+  const wantedFor = (world: World | null) => {
+    const known = { ...world?.places };
+    const wanted = new Map<string, { name: string; tags: string }>();
+    for (const place of places) {
+      const name = place.name.trim().slice(0, NAME_MAX);
+      if (!name) continue;
+      const key = placeKey(name, known);
+      const first = wanted.get(key);
+      if (first?.tags.trim()) continue;
+      const entry = { name: first?.name ?? name, tags: place.tags.slice(0, TAGS_MAX) };
+      wanted.set(key, entry);
+      known[key] = entry;
+    }
+    return wanted;
+  };
   // #2712: matched before anything is recorded, outside the run queue; a library choice is written as a ready place.
   const before = await deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null);
+  const initial = wantedFor(before);
+  if (!initial.size) return;
   const unpictured = (world: World, key: string) => {
     const art = world.places[key]?.art;
     return !art || art.state === "waiting-consent";
   };
+  // The saved key may change during the lookup. Keep the match against the requested name.
   const matches =
     before?.images.library === true
       ? await libraryMatches(
           deps,
           before,
-          [...wanted].filter(([key]) => unpictured(before, key)).map(([key, place]) => ({ key, ...place })),
+          [...initial].filter(([key]) => unpictured(before, key)).map(([, place]) => ({ key: place.name, ...place })),
         )
       : new Map<string, string>();
   /** A place's record after this beat, and what an automatic paint does with it (`mine`: this pass holds its paint). */
@@ -130,7 +145,7 @@ export async function paintBeatPlaces(
     const action = options.recordOnly
       ? ("keep" as const)
       : current.images.library === true && unpictured(current, key)
-        ? mine && matches.has(key)
+        ? mine && matches.has(place.name)
           ? ("library" as const)
           : "keep"
         : mine && current.images.connectionId && record.tags.trim()
@@ -143,7 +158,7 @@ export async function paintBeatPlaces(
   const releases = new Map<string, () => void>();
   const at = new Date().toISOString();
   /** The places with their new records, and the keys this call paints; null when nothing changes. */
-  const plan = (current: World) => {
+  const plan = (current: World, wanted = wantedFor(current)) => {
     const next = { ...current.places };
     const paints: string[] = [];
     let changed = false;
@@ -156,7 +171,7 @@ export async function paintBeatPlaces(
       const { existing, retag, record, action } = step(current, key, place, releases.has(key));
       if (action === "library") {
         changed = true;
-        next[key] = { ...record, art: { state: "ready", at, url: matches.get(key)! } };
+        next[key] = { ...record, art: { state: "ready", at, url: matches.get(place.name)! } };
         continue;
       }
       if (action === "paint") paints.push(key);
@@ -176,7 +191,7 @@ export async function paintBeatPlaces(
       const world = before;
       if (
         world &&
-        [...wanted].every(([key, place]) => {
+        [...initial].every(([key, place]) => {
           const { existing, retag, action } = step(world, key, place, true);
           return !!existing && !retag && action === "keep";
         })
@@ -188,12 +203,14 @@ export async function paintBeatPlaces(
     await runForeground(runId, async () => {
       // Most beats revisit known places: then nothing is written.
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
+      if (!world) return;
+      const wanted = wantedFor(world);
       for (const [key, place] of wanted) {
-        if (!world || step(world, key, place, true).action === "keep") continue;
+        if (step(world, key, place, true).action === "keep") continue;
         const release = startPaint(runId, ownerOf(key));
         if (release) releases.set(key, release);
       }
-      if (world && plan(world)) {
+      if (plan(world, wanted)) {
         const result = await updateIfChanged(deps.store, worldTarget(runId), normalizeWorld, (current) => {
           const planned = plan(current);
           claimed = planned?.paints ?? [];
@@ -237,7 +254,7 @@ export async function placePromptFor(
 ): Promise<ImagePrompt> {
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
   if (!world) throw runNotFound();
-  const place = world.places[placeKey(name)];
+  const place = world.places[placeKey(name, world.places)];
   if (!place) throw notFound("place in this story");
   const style = await worldStyle(imagesOf(deps), world.images, "background");
   return placePrompt({ name: place.name, tags: place.tags, world, style }, edited);
@@ -320,7 +337,7 @@ export async function paintPlaceNow(
   name: string,
   { debugMode, edited, active }: { debugMode: boolean; edited?: Partial<ImagePrompt>; active?: () => boolean },
 ): Promise<PlaceArt> {
-  const key = placeKey(name);
+  const key = placeKey(name, (await deps.store.readDoc(worldId(runId), normalizeWorld))?.places);
   const read = async () => {
     const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
     const place = world?.places[key];
@@ -369,7 +386,7 @@ export async function chooseBackground(deps: ArtDeps, runId: string, name: strin
   if (!((await images.backgrounds?.()) ?? []).some((background) => background.url === url)) {
     throw badRequest("That background is not in your Engine library.");
   }
-  const key = placeKey(name);
+  const key = placeKey(name, (await deps.store.readDoc(worldId(runId), normalizeWorld))?.places);
   const release = startPaint(runId, ownerOf(key));
   if (!release) throw busy("This place is being painted.");
   try {

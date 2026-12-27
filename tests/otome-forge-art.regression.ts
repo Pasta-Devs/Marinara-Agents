@@ -45,7 +45,11 @@ import {
   startPaint,
   withDeadline,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
-import { placeKey } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/places.ts";
+import {
+  paintBeatPlaces,
+  placeKey,
+  readPlace,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/places.ts";
 import {
   beatId,
   chapterId,
@@ -151,6 +155,58 @@ test("a place is painted once, from its English tags with no people, and a known
   // A place name in another script keeps its own key.
   assert.equal(placeKey("灯台の部屋"), "灯台の部屋");
   assert.notEqual(placeKey("灯台の部屋"), placeKey("港の灯"));
+});
+
+test("reordered room and building names reuse the saved painting without losing the exact match", async () => {
+  const t = await sceneWorld("r-placeorder-aaaaaa");
+  const gallery = { name: "North Manor, Gallery", tags: "glass roof" };
+  const again = { name: "Gallery, North Manor", tags: "marble floor" };
+  await t.write(0, { places: [gallery] });
+  const saved = (await t.world()).places;
+  await t.write(1, { places: [again] });
+  assert.equal(t.paid.length, 1, "the second visit does not order an image");
+  assert.deepEqual((await t.world()).places, saved);
+  const scene = await t.call("GET", "/runs/:run/art/scene", { key: KEY, i: "1" });
+  assert.deepEqual(scene.body.places[0], saved[placeKey(gallery.name)]);
+  await t.write(2, {
+    places: ["Gallery, South Manor", "Library, North Manor", "Manor North, Gallery"].map((name) => ({
+      ...gallery,
+      name,
+    })),
+  });
+  assert.equal(t.paid.length, 4, "keep rooms, buildings and word order within each part distinct");
+
+  const other = { ...again, art: { state: "ready" as const, at: CG_AT, url: "/other.png" } };
+  const both = { ...saved, [placeKey(again.name)]: other };
+  assert.deepEqual(readPlace({ places: both }, t.runId, again.name), other);
+  assert.deepEqual(readPlace({ places: both }, t.runId, gallery.name), saved[placeKey(gallery.name)]);
+});
+
+test("reordered places share one registration, consent and paint owner", async () => {
+  const t = await sceneWorld("r-sharedplace-aaaaaa");
+  const a = { name: "Library, East Wing, Manor", tags: "bookshelves" };
+  const b = { name: "Manor，library,  EAST WING", tags: "desk" };
+  await setImages(t.store, t.runId, { ask: true });
+  await t.write(0, { places: [a, b] });
+  assert.deepEqual(Object.keys((await t.world()).places), [placeKey(a.name)]);
+  const [first, second] = await Promise.all(
+    [a, b].map(({ name }) => t.call("POST", "/runs/:run/art/place", { place: name })),
+  );
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(t.paid.length, 1);
+  assert.deepEqual(first.body.place, second.body.place);
+});
+
+test("two scenes can register a reordered place concurrently without ordering a second painting", async () => {
+  const t = await sceneWorld("r-racingplace-aaaaaa");
+  await Promise.all(
+    ["Pier, Old Town", "Old Town, Pier"].map((name) =>
+      paintBeatPlaces(t.deps, t.runId, [{ name, tags: "boats" }], { debugMode: false }),
+    ),
+  );
+  assert.equal(t.paid.length, 1);
+  assert.equal(Object.keys((await t.world()).places).length, 1);
 });
 
 test(

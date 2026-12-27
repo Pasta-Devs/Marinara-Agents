@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.89.5 — 2026-12-27
+
+- Hearth reuses the picture when the writer swaps the room and building in a place name. A return to “Gallery, North Manor” as “North Manor, Gallery” used to cost another image. If you already have both pictures, Hearth keeps them.
+
 ## 0.89.4 — 2026-12-24
 
 - When the model can't write a scene, Hearth stops and tells you, also if you left the app in the meantime. Choose Try again or Switch connection. Since 0.89.2, coming back to the app could start the failed scene over each time, so you kept waiting and paid for every attempt.
