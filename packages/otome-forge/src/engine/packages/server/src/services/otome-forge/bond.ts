@@ -30,16 +30,16 @@ export interface BondDeps extends GenerationDeps {
 /**
  * Writes his missing bond reveals (1 call on the Planning connection) and keeps the rest of the bible, returning them,
  * or the ones already there with no call. 409 `conflict` before his finale (the ranks do not exist yet) or for a bible
- * not written yet, as fillIntimacy does.
+ * not written yet, as fillIntimacy does. `lane` is the queue of the story they are written for (#3107).
  */
 export async function fillBondReveals(
   deps: BondDeps,
   runId: string,
   li: string,
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+  { debugMode, signal, lane = runId }: { debugMode: boolean; signal?: AbortSignal; lane?: string },
 ): Promise<BibleBond[]> {
   const read = async () => (await deps.store.readDoc(unitId(runId, li), normalizeUnit))?.bible?.bond ?? null;
-  return readOrGenerate(runId, read, async () => {
+  return readOrGenerate(lane, read, async () => {
     signal?.throwIfAborted();
     const run = await readRun(deps.store, runId);
     if (!run) throw runNotFound();

@@ -988,16 +988,25 @@ function BottomPanel(props: BottomPanelProps) {
           <p className="of-section-title">
             {writing ? t("ui.otomeForge.reader.writing") : t("ui.otomeForge.reader.opening")}
           </p>
-          {writing ? <p className="of-hint">{t("ui.otomeForge.reader.writingHint")}</p> : null}
           {writing ? (
-            <button
-              type="button"
-              className="of-button of-button--quiet of-glass of-button--small"
-              onClick={() => void reader.cancel()}
-            >
-              <X size={15} strokeWidth={2} aria-hidden="true" />
-              {t("ui.otomeForge.reader.cancel")}
-            </button>
+            <>
+              <p className="of-hint">{t("ui.otomeForge.reader.writingHint")}</p>
+              <p className="of-hint">{t("ui.otomeForge.reader.writingLeave")}</p>
+              <div className="of-inline-actions">
+                <button
+                  type="button"
+                  className="of-button of-button--quiet of-glass"
+                  onClick={() => void reader.cancel()}
+                >
+                  <X size={16} strokeWidth={2} aria-hidden="true" />
+                  {t("ui.otomeForge.reader.cancel")}
+                </button>
+                {/* #3107: the same way out as Back at the top, which was easy to miss: the server goes on writing. */}
+                <button type="button" className="of-button of-button--quiet of-glass" onClick={props.onExit}>
+                  {props.exitLabel ?? t("ui.otomeForge.reader.toStory")}
+                </button>
+              </div>
+            </>
           ) : null}
         </section>
         {writing ? <WhoSaidWhat runKey={view.runKey} lis={view.lis} /> : null}

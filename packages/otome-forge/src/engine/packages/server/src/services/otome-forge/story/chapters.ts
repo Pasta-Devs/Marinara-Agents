@@ -120,6 +120,7 @@ import { cancellable, type BeatDeps } from "./beats.js";
 import { growBibles, type GrowthDeps } from "./growth.js";
 import { hisSideOffers } from "./his-side.js";
 import { removeLoveInterest } from "./introduce.js";
+import { saveSideStory } from "./side-story-plan.js";
 import type { RecallIndex } from "../memory/recall-index.js";
 import {
   chapterContextOf,
@@ -644,11 +645,14 @@ export async function planNextChapter(
     debugMode,
     signal,
     finale = false,
+    background,
   }: {
     debugMode: boolean;
     signal?: AbortSignal;
     /** #2459: the story's finale (S/story/ending.ts): planned outside any arc, with no riddle or judgment. */
     finale?: boolean;
+    /** #3107: the finale, planned while the player goes on: checked again before it is saved (saveSideStory). */
+    background?: boolean;
   },
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
@@ -857,23 +861,28 @@ export async function planNextChapter(
       // #2676: or the one chosen again at its places.
       ...(placed.text ? { context: chapterContextOf(placed) } : {}),
     };
-    const saved = await deps.store.mutateDoc(
-      runDocTarget("chapter", chapterId(runId, key)),
-      normalizeChapter,
-      (current) => current ?? chapter,
-    );
-    // ponytail: the thoughts are let go only here, after the chapter is saved, so a state write that gives up on a
-    // conflict (409 after its retries) leaves them waiting for the following chapter too. Ceiling: a rare conflict.
-    // Upgrade path: let them go, by their time, wherever a saved main chapter that carries them is read back.
-    await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => {
-      const chapters = state.chapters[key]
-        ? state.chapters
-        : { ...state.chapters, [key]: { beatsRead: 0, completed: null, applied: [] } };
-      // The ones this plan read, by their time: thoughts sent while it was written wait for the next chapter.
-      const used = !!thoughts && state.thoughts?.at === thoughts.at;
-      return chapters === state.chapters && !used ? state : { ...state, chapters, ...(used ? { thoughts: null } : {}) };
-    });
-    return saved ?? chapter;
+    const save = async () => {
+      const saved = await deps.store.mutateDoc(
+        runDocTarget("chapter", chapterId(runId, key)),
+        normalizeChapter,
+        (current) => current ?? chapter,
+      );
+      // ponytail: the thoughts are let go only here, after the chapter is saved, so a state write that gives up on a
+      // conflict (409 after its retries) leaves them waiting for the following chapter too. Ceiling: a rare conflict.
+      // Upgrade path: let them go, by their time, wherever a saved main chapter that carries them is read back.
+      await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => {
+        const chapters = state.chapters[key]
+          ? state.chapters
+          : { ...state.chapters, [key]: { beatsRead: 0, completed: null, applied: [] } };
+        // The ones this plan read, by their time: thoughts sent while it was written wait for the next chapter.
+        const used = !!thoughts && state.thoughts?.at === thoughts.at;
+        return chapters === state.chapters && !used
+          ? state
+          : { ...state, chapters, ...(used ? { thoughts: null } : {}) };
+      });
+      return saved ?? chapter;
+    };
+    return saveSideStory(deps.store, runId, { background, signal }, run.world, undefined, save);
   };
   const plan = { kind: "chapter" as const, target: solo ? SOLO_PLAN_TARGET : lead, number };
   return readOrGenerate(planLane(runId), read, () =>

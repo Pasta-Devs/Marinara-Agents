@@ -91,9 +91,13 @@ export function useStory(runKey: string) {
     queryKey: storyQueryKey(runKey),
     queryFn: () => otome.get<StoryView>(`${runPath(runKey)}/story`),
     refetchOnMount: "always",
-    refetchInterval: (query) => (query.state.data?.plan?.state === "planning" ? PLAN_POLL_MS : false),
+    refetchInterval: ({ state: { data } }) =>
+      data?.plan?.state === "planning" || data?.sideStory?.state === "planning" ? PLAN_POLL_MS : false,
   });
 }
+
+/** How long the scene's request may go on once the reader is left: enough for a slow connection to deliver it. */
+const LEAVE_GRACE_MS = 10_000;
 
 /** GET /runs/:run/chapters/:key: the plan as the client sees it, and each node's beat state. */
 export function useChapter(runKey: string, key: string | null) {
@@ -489,8 +493,14 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   );
 
   // Leaving drops the request, never the write: the server finishes the beat and keeps it for the next visit (only
-  // Cancel stops a write).
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Cancel stops a write). #3107: it is dropped a little later, so one only just sent still reaches the server.
+  useEffect(
+    () => () => {
+      const left = abortRef.current;
+      window.setTimeout(() => left?.abort(), LEAVE_GRACE_MS);
+    },
+    [],
+  );
 
   const retry = useCallback(() => {
     if (node !== null) void fetchBeat(node);

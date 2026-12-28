@@ -412,7 +412,10 @@ test("an ended story refuses what plays and keeps what only looks", async () => 
   };
   const ended = { readDoc: async () => normalizeState({ ended: { at: "x" } }) } as never;
   const router = endedGuard(fake as never, ended);
-  for (const path of ["/runs/:run/wish/pull", "/runs/:run/chapters/:key/beats/:i/read", "/runs/:run/friends"]) {
+  // #3107: the Cancel of a plan the story's end refused clears its notice.
+  const cancels = ["/runs/:run/hangouts/cancel", "/runs/:run/dates/planned/cancel", "/runs/:run/side-stories/cancel"];
+  const paths = ["/runs/:run/wish/pull", "/runs/:run/chapters/:key/beats/:i/read", "/runs/:run/friends", ...cancels];
+  for (const path of paths) {
     router.post(path, async () => handled.push(path));
   }
   const reply = () => {
@@ -435,7 +438,8 @@ test("an ended story refuses what plays and keeps what only looks", async () => 
   assert.equal(pull.sent.status, 409);
   await routes.get("/runs/:run/chapters/:key/beats/:i/read")!(request, reply());
   await routes.get("/runs/:run/friends")!(request, reply());
-  assert.deepEqual(handled, ["/runs/:run/chapters/:key/beats/:i/read"], "reading again still works");
+  for (const path of cancels) await routes.get(path)!(request, reply());
+  assert.deepEqual(handled, ["/runs/:run/chapters/:key/beats/:i/read", ...cancels], "reading again still works");
 });
 
 test("the prompts tell a friend's rank no further than the rank stories read, and names clash either way", () => {
