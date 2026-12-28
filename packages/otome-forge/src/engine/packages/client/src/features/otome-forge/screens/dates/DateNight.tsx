@@ -202,8 +202,8 @@ export function DateNight({
   const wardrobe = useWardrobe(runKey);
   const chosenLook = useRef(false);
   const [planError, setPlanError] = useState<unknown>(null);
-  // #3107: the last request's id until it is cancelled: the plan it began carries it, also when its answer is lost.
-  const asked = useRef<string | null>(null);
+  // #3107: the last request until it is answered or cancelled: the plan it began carries its `ask`.
+  const asked = useRef<{ ask: string; sent: string } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   // Set by the player's own navigation, so focus moves only then: to the new step's heading, which also announces it.
   const moved = useRef(false);
@@ -318,21 +318,26 @@ export function DateNight({
     if ((!pulled && !invited) || !cast.length) return;
     const queryKey = datesQueryKey(runKey);
     // Leaving never drops it: she may leave at once, and the date is planned only when it arrives.
-    const ask = newAsk();
-    asked.current = ask;
+    const wanted = {
+      ...(pulled ? { item: pulled.item.id, cast } : { li: invited!.li, message: invited!.message }),
+      herLook,
+      ...(given ? { gift: given } : {}),
+    };
+    // Sent again after its answer was lost, it is the same request.
+    const sent = JSON.stringify(wanted);
+    const request = asked.current?.sent === sent ? { ...asked.current } : { ask: newAsk(), sent };
+    asked.current = request;
     setPlanError(null);
     setWatched(null);
     go({ kind: "planning" });
     try {
-      const gift = given ? { gift: given } : {};
       const answer = await otome.post<{ date: DateEntry; resumed: boolean } | { plan: DatePlanning }>(
         pulled ? `${runPath(runKey)}/dates/pulled` : `${runPath(runKey)}/dates/invited`,
-        pulled
-          ? { background: true, ask, item: pulled.item.id, cast, herLook, ...gift }
-          : { background: true, ask, li: invited!.li, message: invited!.message, herLook, ...gift },
+        { background: true, ask: request.ask, ...wanted },
       );
       // Cancelled meanwhile.
-      if (asked.current !== ask) return;
+      if (asked.current !== request) return;
+      asked.current = null;
       if ("plan" in answer) {
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData<DatesView>(queryKey, (before) => before && { ...before, plan: answer.plan });
@@ -348,7 +353,8 @@ export function DateNight({
     } catch (error) {
       // #3107: another date may be being planned, or this one, when only its answer was lost.
       void queryClient.invalidateQueries({ queryKey });
-      if (asked.current !== ask) return;
+      if (asked.current !== request) return;
+      if (otomeErrorCode(error)) asked.current = null;
       setPlanError(error);
       // A gift given elsewhere meanwhile is refused: the picker reads her gifts again.
       if (given) void queryClient.invalidateQueries({ queryKey: wardrobeQueryKey(runKey) });
@@ -360,7 +366,8 @@ export function DateNight({
     if (step?.kind !== "planning" || !dates.data) return;
     if (!watched) {
       // A request lost on the way (a locked phone) whose plan the server began all the same is no failure.
-      if (!mine?.ask || mine.ask !== asked.current || !planError || otomeErrorCode(planError)) return;
+      if (!mine?.ask || mine.ask !== asked.current?.ask || !planError) return;
+      asked.current = null;
       setPlanError(null);
       setWatched(mine.id);
     } else if (mine?.id !== watched) {
@@ -380,7 +387,7 @@ export function DateNight({
     setPlanError(null);
     setWatched(null);
     go({ kind: "looks" });
-    const ask = asked.current;
+    const ask = asked.current?.ask;
     asked.current = null;
     if (watched) return void dropPlan({ id: watched });
     // An older server plans it in the queue this stops; on this one, that would stop a scene being written.

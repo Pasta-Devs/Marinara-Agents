@@ -2605,9 +2605,11 @@ for (const [index, { name, path, body, open }] of WAITING_DATES.entries()) {
   test(`#3107: ${name} is planned while she writes messages, and Dates says which one, then its chapter`, async () => {
     const t = await dateWorld(`r-datewait-aa000${index}`);
     await inviteFromKai(t);
+    await giveGifts(t, { flowers: 1 });
+    const send = () => t.call("POST", path, { ...body, gift: "flowers", background: true, ask: `planned-${index}` });
     const hold = holdModel(t);
     try {
-      const accepted = t.call("POST", path, { ...body, background: true });
+      const accepted = send();
       await until(hold.started, "date planner");
       const first = await Promise.race([accepted, new Promise<null>((done) => setTimeout(() => done(null), 500))]);
       assert.ok(first, "planning must not keep the date screen waiting");
@@ -2624,8 +2626,11 @@ for (const [index, { name, path, body, open }] of WAITING_DATES.entries()) {
       hold.release();
     }
     await until(async () => (await readDates(t)).plan?.state === "ready", "the planned date");
-    assert.equal((await readDates(t)).plan.key, "date-1");
+    const { plan } = await readDates(t);
+    assert.equal(plan.key, "date-1");
     assert.ok(await t.store.readDoc(chapterId(t.runId, "date-1"), normalizeChapter));
+    // Sent again after its answer was lost: the same date, though its gift is given now.
+    assert.deepEqual((await send()).body, { plan });
     assert.equal(t.calls.length, 1);
     assert.equal((await thread(t))!.messages.at(-1)!.invite!.status, "item" in open ? "pending" : "accepted");
   });
@@ -2638,7 +2643,9 @@ for (const [index, { name, path, body, open }] of WAITING_DATES.entries()) {
     const planDuring = async (meanwhile: (id: string) => Promise<unknown>) => {
       const hold = holdModel(t);
       try {
-        const { plan } = (await t.call("POST", path, { ...body, gift: "flowers", background: true, ask: "mine" })).body;
+        const { plan } = (
+          await t.call("POST", path, { ...body, gift: "flowers", background: true, ask: `mine-${index}` })
+        ).body;
         await until(hold.started, "date planner");
         await meanwhile(plan.id);
       } finally {
@@ -2666,8 +2673,8 @@ for (const [index, { name, path, body, open }] of WAITING_DATES.entries()) {
     // Its Cancel names the request, as the date screen knows no plan before the answer.
     const cancelled = await planDuring(async () => {
       await cancel("another");
-      assert.equal((await readDates(t)).plan.ask, "mine");
-      await cancel("mine");
+      assert.equal((await readDates(t)).plan.ask, `mine-${index}`);
+      await cancel(`mine-${index}`);
     });
     assert.equal(cancelled, null);
     // One that overtakes its request: no date is planned.

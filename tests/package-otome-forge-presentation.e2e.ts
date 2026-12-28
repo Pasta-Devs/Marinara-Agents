@@ -1155,6 +1155,10 @@ test("Otome Hearth #3107: a side story's window closes while it is planned; Stor
   const answer = (call: Call): Answer | undefined => {
     const story = /\/(repairs|routes)\/([^/]+)(?:\/next)?$/u.exec(call.path);
     if (call.method === "POST" && story) {
+      if (plan?.state === "planning")
+        return plan.ask === call.body?.ask
+          ? { status: 200, json: { plan } }
+          : { status: 409, json: { error: "A plan is already in progress.", code: "conflict" } };
       plan = {
         id: `plan-${(asked += 1)}`,
         kind: story[1] === "routes" ? "route" : "repair",
@@ -1274,6 +1278,31 @@ test("Otome Hearth #3107: a side story's window closes while it is planned; Stor
   await expect(dialog.getByRole("alert")).toContainText("No connection is set for this.");
   await dialog.getByRole("button", { name: "Not now" }).click();
   await expect.poll(() => plan).toBeUndefined();
+
+  // The answer is lost, and Try again comes before Story is read again: it is the same request, so its plan shows.
+  let read = () => {};
+  const reading = new Promise<void>((done) => (read = done));
+  const story = (url: URL) => url.pathname === `${base}/story`;
+  const slow = (route: Route) => reading.then(() => route.fallback());
+  await page.route(
+    repair,
+    (route) => {
+      first = route.request().postDataJSON().ask;
+      plan = { id: "plan-again", kind: "repair", cast: [ILVAR], ask: first, state: "planning" };
+      return route.abort();
+    },
+    once,
+  );
+  await page.route(story, slow);
+  await mend.click();
+  await dialog.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  expect(posts(calls, `/repairs/${ILVAR}`).at(-1)!.body!.ask).toBe(first);
+  read();
+  await page.unroute(story, slow);
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await status.getByRole("button", { name: "Cancel" }).click();
+  await expect(status).toHaveCount(0);
 
   // Ready with the window closed: it never opens by itself, and waits on the Story screen.
   await root.getByRole("button", { name: "Begin Cassian’s next chapter" }).click();

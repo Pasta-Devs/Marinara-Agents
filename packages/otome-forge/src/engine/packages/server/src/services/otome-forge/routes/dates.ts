@@ -81,7 +81,7 @@ import { PHOTO_ID, isPhotoId } from "../../../../../client/src/features/otome-fo
 import { CG_PEOPLE_MAX } from "../prompts.js";
 import { toChapterView } from "../schemas/story.js";
 import { cancellableSave } from "../story/beats.js";
-import { PLAN_ASK, registerBackgroundPlans } from "./background-plans.js";
+import { PLAN_ASK, planOfAsk, registerBackgroundPlans } from "./background-plans.js";
 
 const LOOK_ID = z.string().min(1).max(80);
 // #2303: a date won from Wish, with one love interest or several.
@@ -172,6 +172,9 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       if (!input.cast.every(isLiId)) throw liNotFound();
       const debugMode = debugModeOf(request);
+      // #3107: sent again after its answer was lost; its date may be saved by now, and its gift given.
+      const again = planOfAsk(plans, runId, input.ask);
+      if (again) return { plan: again };
       // Refused before anything is worn, given or planned: a date she has not won, a company it cannot have (a
       // grievance of theirs with her included), one where everyone has been on it, or a gift she cannot give.
       await checkPulledDate(deps, runId, input);
@@ -197,6 +200,8 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       if (!isLiId(input.li)) throw liNotFound();
       const debugMode = debugModeOf(request);
+      const again = planOfAsk(plans, runId, input.ask);
+      if (again) return { plan: again };
       // Refused before anything is worn, given or planned, as a pulled date is (his grievance with her included).
       await checkInvitedDate(deps.store, runId, input);
       await herLookFor(deps, runId, input.herLook);

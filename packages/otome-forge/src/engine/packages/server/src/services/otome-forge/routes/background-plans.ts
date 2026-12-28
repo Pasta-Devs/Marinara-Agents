@@ -26,12 +26,15 @@ import { toChapterView } from "../schemas/story.js";
 import { cancellable, cancellableSave } from "../story/beats.js";
 import type { SideStoryOptions } from "../story/side-story-plan.js";
 
-/** #3107: a window's id for its request, so its Cancel can name the plan before the answer does. */
+/**
+ * #3107: a window's id for its request, the same when it sends it again after a lost answer. Its Cancel can name the
+ * plan by it before the answer does.
+ */
 export const PLAN_ASK = z.string().min(1).max(40).optional();
 const CancelPlan = z.union([z.object({ id: z.string().min(1).max(64) }), z.object({ ask: PLAN_ASK.unwrap() })]);
 const PlanSideStory = z.object({ background: z.boolean().optional(), ask: PLAN_ASK });
 let serial = 0;
-/** Requests cancelled before they arrived: they begin no plan. Only the newest few, as most never arrive. */
+/** Cancelled requests, the newest few: one that arrives after its Cancel begins no plan. */
 const cancelledAsks = new Set<string>();
 const CANCELLED_ASKS_MAX = 50;
 
@@ -44,6 +47,12 @@ interface PlanAbout {
   window?: ({ kind: SideStoryKind } | { open: PlannedOpen }) & { ask?: string };
 }
 
+/** The plan the request `ask` names began already, when it is sent again. One that failed is planned again. */
+export function planOfAsk(plans: PlanSlots, runId: string, ask?: string) {
+  const current = plans.get(runId);
+  return ask && current && "ask" in current && current.ask === ask && current.state !== "failed" ? current : null;
+}
+
 /** Starts plans in the run's slot. `start` answers with the saved chapter's key when a window waits for it. */
 function backgroundPlans(deps: RouteDeps, plans: PlanSlots, lane: (runId: string) => string) {
   return (
@@ -52,7 +61,9 @@ function backgroundPlans(deps: RouteDeps, plans: PlanSlots, lane: (runId: string
     start: (signal?: AbortSignal) => Promise<unknown>,
     { inviteMessage, window }: PlanAbout = {},
   ) => {
-    if (window?.ask && cancelledAsks.delete(window.ask)) throw conflict("This plan was cancelled.");
+    if (window?.ask && cancelledAsks.has(window.ask)) throw conflict("This plan was cancelled.");
+    const again = planOfAsk(plans, runId, window?.ask);
+    if (again) return { plan: again };
     if (plans.get(runId)?.state === "planning") throw conflict("A plan is already in progress.");
     const about = { id: `${Date.now()}-${++serial}`, cast, ...window };
     const plan: BackgroundPlan = { ...about, state: "planning" };
@@ -98,14 +109,15 @@ export function registerBackgroundPlans(
     deps.handle(async (request) => {
       const named = parseBody(CancelPlan, request.body);
       const { runId } = runParam(request);
+      if ("ask" in named) {
+        cancelledAsks.add(named.ask);
+        if (cancelledAsks.size > CANCELLED_ASKS_MAX) cancelledAsks.delete([...cancelledAsks][0]!);
+      }
       const current = plans.get(runId);
       if (current && ("id" in named ? current.id === named.id : "ask" in current && current.ask === named.ask)) {
         if (current.state === "planning") deps.cancellation?.cancel(lane(runId));
         // #3107: a failure the player has seen and closed.
         else if (current.state === "failed") plans.delete(runId);
-      } else if ("ask" in named) {
-        cancelledAsks.add(named.ask);
-        if (cancelledAsks.size > CANCELLED_ASKS_MAX) cancelledAsks.delete([...cancelledAsks][0]!);
       }
       return { ok: true };
     }),

@@ -1602,8 +1602,8 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
   const queryClient = useQueryClient();
   const abortRef = useRef<AbortController | null>(null);
   const busy = useRef(false);
-  // The last request's id: the plan it began carries it, also when its answer is lost.
-  const [asked, setAsked] = useState<string | null>(null);
+  // The last request until it is answered or cancelled: the plan it began carries its `ask`.
+  const [asked, setAsked] = useState<{ id: string; ask: string } | null>(null);
   const [planning, setPlanning] = useState<string | null>(null);
   const [failed, setFailed] = useState<{ id: string; error: unknown } | null>(null);
   const [stopped, setStopped] = useState(false);
@@ -1641,12 +1641,13 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const watch = (id: string) => {
+    setAsked(null);
     setFailed(null);
     setStopped(false);
     setWatched(id);
   };
   // A request lost on the way (a locked phone) whose plan the server began all the same is no failure.
-  if (asked && kept?.ask === asked && failed && otomeErrorCode(failed.error) === null) watch(kept.id);
+  if (asked && failed && kept?.ask === asked.ask) watch(kept.id);
 
   const plan = async (id: string, path: string, body: RequestBody, onPlanned: (key: string) => void) => {
     if (busy.current) return;
@@ -1654,8 +1655,9 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
     const controller = new AbortController();
     abortRef.current = controller;
     setPlanning(id);
-    const ask = newAsk();
-    setAsked(ask);
+    // Sent again after its answer was lost, it is the same request.
+    const ask = asked?.id === id ? asked.ask : newAsk();
+    setAsked({ id, ask });
     setFailed(null);
     setStopped(false);
     setWatched(null);
@@ -1665,6 +1667,7 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
         { ...body, ask },
         { signal: controller.signal },
       );
+      setAsked(null);
       if ("plan" in answer) {
         // A read sent before the plan began would say there is none.
         await queryClient.cancelQueries({ queryKey: storyQueryKey(runKey) });
@@ -1686,6 +1689,7 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
       // A chapter that is locked (or no longer offered) means the screen is behind: it reads the story again. So it
       // does after a request lost on the way (no code), which may have started its plan all the same.
       const code = otomeErrorCode(error);
+      if (code !== null) setAsked(null);
       if (code === "locked" || code === "conflict" || code === null) refresh();
     } finally {
       if (abortRef.current === controller) busy.current = false;
@@ -1698,7 +1702,8 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
     abortRef.current?.abort();
     busy.current = false;
     setPlanning(null);
-    if (kept !== undefined) return asked ? drop({ ask: asked }) : undefined;
+    setAsked(null);
+    if (kept !== undefined) return asked ? drop({ ask: asked.ask }) : undefined;
     // An older server plans it in the queue this stops; on this one, that would stop a scene being written.
     await cancelStoryWork(otome.post, runKey);
     refresh();

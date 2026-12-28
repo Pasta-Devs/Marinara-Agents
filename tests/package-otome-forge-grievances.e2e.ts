@@ -730,7 +730,7 @@ test("Otome Hearth date invitations: Accept opens the date's looks step, Begin s
   await page.screenshot({ path: testInfo.outputPath("02-looks.png"), fullPage: true });
   await press(root.getByRole("button", { name: "Begin the date" }));
   expect(posts(stub, "/dates/invited").map(fields)).toEqual([
-    { background: true, li: MIR, message: INVITE, herLook: "base" },
+    { background: true, ask: expect.any(String), li: MIR, message: INVITE, herLook: "base" },
   ]);
   await expect(root.getByRole("alert").first()).toBeVisible();
 
@@ -1107,7 +1107,9 @@ test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once
   await stubRoutes(page, stub);
   let plan: Json | null = null;
   const path = (suffix: string) => (url: URL) => url.pathname.endsWith(`/runs/${RUN}/dates${suffix}`);
+  let reading = Promise.resolve();
   await page.route(path(""), async (route) => {
+    await reading;
     const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
     return route.fulfill({ json: { ...(json as Json), plan } });
   });
@@ -1135,18 +1137,29 @@ test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once
     await root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" }).click();
     await root.locator(".of-partner").filter({ hasText: "Mireille" }).click();
     await root.getByRole("button", { name: "Next: what you wear" }).click();
-    await root.getByRole("button", { name: "Begin the date" }).click();
   };
+  const start = root.getByRole("button", { name: "Begin the date" });
   // Cancelled before its answer: Cancel names the request.
   await begin();
+  await start.click();
   await root.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect.poll(() => cancelled).toEqual([expect.objectContaining({ ask: asks[0] })]);
   expect(asks[0]).toBeTruthy();
   await root.getByRole("button", { name: "Back", exact: true }).click();
   await expect(root.getByRole("tablist", { name: "Album" })).toBeVisible();
-  // Asked for again, and the phone was locked: the server plans the date meanwhile, also once the first request fails.
+  // Asked for again, and the phone was locked: the server plans the date meanwhile. Try again before the dates are read
+  // sends the same request, and once they are read the date is known, though that answer was lost too.
   await begin();
-  await expect.poll(() => plan?.ask).toBe(asks[1]);
+  let read = () => {};
+  reading = new Promise<void>((done) => (read = done));
+  await start.click();
+  await root.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+  await expect.poll(() => asks.length).toBe(3);
+  expect(asks[2]).toBe(asks[1]);
+  expect(asks[1]).not.toBe(asks[0]);
+  read();
+  await expect(root.getByRole("alert")).toHaveCount(0);
+  // The first request fails only now.
   const failed = page.waitForEvent("requestfailed", (request) => request.postDataJSON()?.ask === asks[0]);
   release();
   await failed;

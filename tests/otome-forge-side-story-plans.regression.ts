@@ -246,15 +246,19 @@ test("#3107: Cancel names the window's own request: its plan stops, one still on
   // Asked for again: neither Cancel is about this one, even when the first is heard twice.
   const third = holdModel(t);
   try {
-    assert.equal((await ask("third")).status, 200);
+    const { plan } = (await ask("third")).body;
     await until(third.started, "the planner");
     await cancel("first");
+    // Sent again after its answer was lost: the plan it began. Another request still waits.
+    assert.deepEqual((await ask("third")).body, { plan });
+    assert.equal((await ask("fourth")).status, 409);
   } finally {
     third.release();
   }
   await ended(t);
   const plan = await sideStory(t);
   assert.deepEqual([plan.ask, plan.state], ["third", "ready"], JSON.stringify(plan));
+  assert.deepEqual((await ask("third")).body, { plan });
 });
 
 test("#3107: the finale, planned with the main chapters, is not saved either once the content settings changed", async () => {
