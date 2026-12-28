@@ -41,7 +41,7 @@ import { DeclinedPanel } from "../../components/DeclinedPanel";
 import { Dialog } from "../../components/Dialog";
 import { GIFT_NAME_KEYS, GiftArt } from "../../components/GiftArt";
 import { PromptReviewDialog, type ImagePrompt } from "../../components/PromptReviewDialog";
-import { cancelStoryWork, readAfterLoss, runPath, storyQueryKey } from "../../hooks/use-reader";
+import { cancelStoryWork, planAfterLoss, runPath, storyQueryKey } from "../../hooks/use-reader";
 import { patchRun, runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
 import { useOtomeProps } from "../../props";
@@ -353,13 +353,18 @@ export function DateNight({
       // #3107: another date may be being planned, or this one, when only its answer was lost.
       void queryClient.invalidateQueries({ queryKey });
       if (request.cancelled) {
-        if (asked.current === request) asked.current = null;
-        if (otomeErrorCode(error) !== null) return;
-        const now = await readAfterLoss(queryClient, () => otome.get<DatesView>(`${runPath(runKey)}/dates`));
-        const begun = now?.plan && "open" in now.plan && opensSame(now.plan.open, open) ? now.plan : null;
+        const lost = otomeErrorCode(error) === null;
+        const begun = lost
+          ? await planAfterLoss(queryClient, async () => {
+              const { plan: now } = await otome.get<DatesView>(`${runPath(runKey)}/dates`);
+              return now && "open" in now && opensSame(now.open, open) && now.id !== request.before ? now : null;
+            })
+          : null;
         // Asked for again meanwhile, it is wanted.
-        if (!begun || begun.id === request.before || begun.state === "ready" || asked.current) return;
-        await dropPlan(begun.id);
+        if (asked.current && asked.current !== request) return;
+        if (begun || !lost) asked.current = null;
+        if (begun && begun.state !== "ready") await dropPlan(begun.id);
+        else void queryClient.invalidateQueries({ queryKey });
         return;
       }
       setPlanError(error);

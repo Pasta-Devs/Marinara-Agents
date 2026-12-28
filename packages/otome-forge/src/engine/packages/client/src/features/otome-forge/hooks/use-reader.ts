@@ -122,13 +122,23 @@ export async function cancelStoryWork(post: ReturnType<typeof useOtomeApi>["post
 }
 
 /**
- * #3107: `read` once the connection is back, for a cancelled request whose answer was lost: what it says names the plan
- * still to be stopped, also when the screen was left meanwhile. Null when it stays out of reach.
+ * #3107: the plan a cancelled request began, when its answer was lost, so it can still be stopped, also once the screen
+ * was left. `read` answers with nothing until the server names it, which can be a moment after the request reached it.
+ * Null when it never did, or stays out of reach.
  * ponytail: a few tries, so a longer outage lets the plan go on. Its screen then shows it with Cancel.
  */
-export const readAfterLoss = <T>(client: QueryClient, read: () => Promise<T>): Promise<T | null> =>
+export const planAfterLoss = <T>(client: QueryClient, read: () => Promise<T | null | undefined>): Promise<T | null> =>
   client
-    .fetchQuery({ queryKey: ["otome-forge", "after-loss", Date.now()], queryFn: read, retry: 3, gcTime: 0 })
+    .fetchQuery({
+      queryKey: ["otome-forge", "after-loss", Date.now()],
+      queryFn: async () => {
+        const plan = await read();
+        if (!plan) throw new Error("The server names no such plan yet");
+        return plan;
+      },
+      retry: 3,
+      gcTime: 0,
+    })
     .catch(() => null);
 
 function reducedMotionQuery() {

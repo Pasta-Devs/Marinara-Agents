@@ -67,7 +67,7 @@ import { wardrobeQueryKey } from "../../hooks/use-items";
 import {
   PLAN_POLL_MS,
   cancelStoryWork,
-  readAfterLoss,
+  planAfterLoss,
   runPath,
   storyQueryKey,
   useChapter,
@@ -1736,12 +1736,17 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
     } catch (error) {
       if (controller.signal.aborted) return;
       if (cancelled.current === controller) {
-        setDropping(false);
-        if (otomeErrorCode(error) !== null) return;
-        const read = () => otome.get<StoryView>(`${runPath(runKey)}/story`);
-        const begunNow = begunBy(request, (await readAfterLoss(queryClient, read))?.sideStory);
+        const lost = otomeErrorCode(error) === null;
+        const begunNow = lost
+          ? await planAfterLoss(queryClient, async () =>
+              begunBy(request, (await otome.get<StoryView>(`${runPath(runKey)}/story`)).sideStory),
+            )
+          : null;
         // Asked for again meanwhile, it is wanted.
-        if (begunNow && begunNow.state !== "ready" && abortRef.current === controller) await drop(begunNow.id);
+        if (abortRef.current !== controller) return;
+        if (begunNow || !lost) setDropping(false);
+        if (begunNow && begunNow.state !== "ready") await drop(begunNow.id);
+        else refresh();
         return;
       }
       setFailed({ id, error });

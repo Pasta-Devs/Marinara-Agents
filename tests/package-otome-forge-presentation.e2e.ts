@@ -1259,10 +1259,12 @@ test("Otome Hearth #3107: a side story's window closes while it is planned; Stor
   await expect.poll(() => posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-lost" });
   await expect(status).toHaveCount(0);
 
-  // Cancelled, then she leaves Story and the answer is lost: the plan is stopped all the same.
+  // Cancelled, then she leaves Story and the answer is lost: the plan is stopped all the same, also when the server names
+  // it only after the first look.
   held = new Promise<void>((done) => (release = done));
   const going = { ...lost, id: "plan-going", state: "planning" };
-  await page.route(repair, (route) => held.then(() => ((plan = going), route.abort())), once);
+  const nameLater = () => setTimeout(() => (plan = going), 1_500);
+  await page.route(repair, (route) => held.then(() => (nameLater(), route.abort())), once);
   await mend.click();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await dialog.getByRole("button", { name: "Not now" }).click();

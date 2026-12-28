@@ -1118,7 +1118,9 @@ test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once
   const held = new Promise<void>((done) => (release = done));
   await page.route(path("/pulled"), async (route) => {
     await held;
-    plan = cancelled.length ? { ...base, id: "2", state: "ready", key: "date-9" } : { ...base, state: "planning" };
+    if (cancelled.length) plan = { ...base, id: "2", state: "ready", key: "date-9" };
+    // Named only after the first look at the dates.
+    else setTimeout(() => (plan = { ...base, state: "planning" }), 1_500);
     await route.abort();
   });
   const root = await openOtome(page);
