@@ -1656,13 +1656,13 @@
         {
           "version": "1.1.0",
           "date": "2026-11-15",
-          "notes": "- With the chat's Five Letters switch on in Chat Settings, a character can start today's Five Letters by asking you to play. The game is set up like one from /fiveletters: this chat's word of the day, everyone's streak, and only the characters who haven't played yet. Nothing starts if you've already had your go today.\n- Characters' guesses no longer each post a chat line, so a full table doesn't flood the chat while it races. Needs Marinara Engine with Capability API 1.827; older versions behave as before.\n- Fixed: the setup screen lists characters by name again on Marinara Engine versions that load the character list one page at a time.",
+          "notes": "- With the chat's Five Letters switch on in Chat Settings, a character can start today's Five Letters by asking you to play. The game is set up like one you start yourself: this chat's word of the day, everyone's streak, and only the characters who haven't played yet. Nothing starts if you've already had your go today.\n- Characters' guesses no longer each post a chat line, so a full table doesn't flood the chat while it races. Needs Marinara Engine with Capability API 1.827; older versions behave as before.\n- Fixed: the setup screen lists characters by name again on Marinara Engine versions that load the character list one page at a time.",
           "highlight": true
         },
         {
           "version": "1.0.0",
           "date": "2026-11-14",
-          "notes": "- New Conversation game: a daily word race for you and up to seven characters, from /fiveletters or the games picker.\n- Each chat has its own word of the day, and the day rolls over at your local midnight.\n- Everyone guesses the same word on their own board, one guess per turn. The table sees each player's colors but not their letters until the game is over, and the fewest guesses wins.\n- Each seat gets one go a day. Today's results and daily streaks are kept per chat, and characters can talk about how their own game went.",
+          "notes": "- New Conversation game: a daily word race for you and up to seven characters, from its slash command or the games picker.\n- Each chat has its own word of the day, and the day rolls over at your local midnight.\n- Everyone guesses the same word on their own board, one guess per turn. The table sees each player's colors but not their letters until the game is over, and the fewest guesses wins.\n- Each seat gets one go a day. Today's results and daily streaks are kept per chat, and characters can talk about how their own game went.",
           "highlight": false
         }
       ]
