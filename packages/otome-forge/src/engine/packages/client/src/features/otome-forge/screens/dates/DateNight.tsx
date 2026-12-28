@@ -204,6 +204,12 @@ export function DateNight({
   const [planError, setPlanError] = useState<unknown>(null);
   // #3107: the last request until it is answered or cancelled: the plan it began carries its `ask`.
   const asked = useRef<{ ask: string; sent: string } | null>(null);
+  useEffect(
+    () => () => {
+      asked.current = null;
+    },
+    [],
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   // Set by the player's own navigation, so focus moves only then: to the new step's heading, which also announces it.
   const moved = useRef(false);
@@ -335,8 +341,8 @@ export function DateNight({
         pulled ? `${runPath(runKey)}/dates/pulled` : `${runPath(runKey)}/dates/invited`,
         { background: true, ask: request.ask, ...wanted },
       );
-      // Cancelled meanwhile.
-      if (asked.current !== request) return;
+      // Cancelled or left meanwhile: another date may be planned by now, so the dates are read instead.
+      if (asked.current !== request) return void queryClient.invalidateQueries({ queryKey });
       asked.current = null;
       if ("plan" in answer) {
         await queryClient.cancelQueries({ queryKey });

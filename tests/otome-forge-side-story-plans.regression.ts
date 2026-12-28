@@ -230,14 +230,16 @@ test("#3107: Cancel names the window's own request: its plan stops, one still on
   const cancel = (name: string) => t.call("POST", "/runs/:run/side-stories/cancel", { ask: name });
   const first = holdModel(t);
   try {
-    assert.equal((await ask("first")).body.plan.ask, "first");
+    const { plan } = (await ask("first")).body;
+    assert.equal(plan.ask, "first");
     await until(first.started, "the planner");
-    await cancel("first");
+    await t.call("POST", "/runs/:run/side-stories/cancel", { id: plan.id });
   } finally {
     first.release();
   }
   await ended(t);
   assert.equal(await sideStory(t), null);
+  assert.equal((await ask("first")).status, 409, "a copy of the request that comes late begins nothing");
   // This Cancel overtook its request.
   await cancel("second");
   const late = await ask("second");

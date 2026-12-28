@@ -1170,6 +1170,81 @@ test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once
   expect(cancelled).toHaveLength(1);
 });
 
+test("Otome Hearth #3107: the late answer of a Wish date she left shows in the Album, and never stands in for the next date", async ({
+  page,
+}) => {
+  const stub = createStub();
+  await stubRoutes(page, stub);
+  let plan: Json | null = null;
+  let reading = Promise.resolve();
+  const path = (suffix: string) => (url: URL) => url.pathname.endsWith(`/runs/${RUN}/dates${suffix}`);
+  await page.route(path(""), async (route) => {
+    await reading;
+    const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
+    return route.fulfill({ json: { ...(json as Json), plan } });
+  });
+  let held = Promise.resolve();
+  let serial = 0;
+  await page.route(path("/pulled"), async (route) => {
+    const { ask, item, cast } = route.request().postDataJSON();
+    const begun = { id: String((serial += 1)), cast, open: { item }, ask, state: "planning" };
+    // The first is named only once it is answered, the later ones before that.
+    if (serial > 1) plan = begun;
+    await held;
+    plan ??= begun;
+    return route.fulfill({ json: { plan: begun } });
+  });
+  const gate = () => {
+    let open = () => {};
+    return { wait: new Promise<void>((done) => (open = done)), open: () => open() };
+  };
+  const root = await openOtome(page);
+  await dock(root, "Album").click();
+  await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  const planning = root.getByRole("heading", { level: 1, name: "Getting ready" });
+  const begin = async (title: string) => {
+    await root.getByRole("button", { name: `Plan a date: ${title}` }).click();
+    await root.locator(".of-partner").filter({ hasText: "Mireille" }).click();
+    await root.getByRole("button", { name: "Next: what you wear" }).click();
+    await root.getByRole("button", { name: "Begin the date" }).click();
+    await expect(planning).toBeVisible();
+  };
+  const leave = root.locator(".of-writing").getByRole("button", { name: "Back to Album" });
+  const status = root.locator(".of-album-date-invite").getByRole("status");
+  const first = gate();
+  held = first.wait;
+  await begin("An Evening at the Aquarium");
+  await leave.click();
+  await expect(root.getByRole("tablist", { name: "Album" })).toBeVisible();
+  await expect(status).toHaveCount(0);
+  first.open();
+  await expect(status).toBeVisible();
+
+  // The next one is ready before its answer comes, and she begins another. The answer arrives while the dates are not
+  // read again yet.
+  plan = { ...plan!, state: "ready", key: "date-9" };
+  await expect(status).toHaveCount(0, { timeout: 15_000 });
+  const answer = gate();
+  held = answer.wait;
+  await begin("An Evening at the Aquarium");
+  await leave.click();
+  await expect(status).toBeVisible();
+  plan = { ...plan!, state: "ready", key: "date-9" };
+  await expect(status).toHaveCount(0, { timeout: 15_000 });
+  held = Promise.resolve();
+  await begin(LONG_DATE.title);
+  const read = gate();
+  reading = read.wait;
+  const late = page.waitForResponse(async (response) => (await response.json().catch(() => null))?.plan?.id === "2");
+  answer.open();
+  await late;
+  await page.waitForTimeout(500);
+  await expect(planning).toBeVisible();
+  read.open();
+  await page.waitForTimeout(500);
+  await expect(planning).toBeVisible();
+});
+
 test("Otome Hearth #3034: a server that saves synchronously closes the invitation and spends its gift once", async ({
   page,
 }) => {

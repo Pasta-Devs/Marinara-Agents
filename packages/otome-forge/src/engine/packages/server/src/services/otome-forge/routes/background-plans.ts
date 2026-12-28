@@ -109,12 +109,15 @@ export function registerBackgroundPlans(
     deps.handle(async (request) => {
       const named = parseBody(CancelPlan, request.body);
       const { runId } = runParam(request);
-      if ("ask" in named) {
-        cancelledAsks.add(named.ask);
+      const current = plans.get(runId);
+      const currentAsk = current && "ask" in current ? current.ask : undefined;
+      const hit = "id" in named ? current?.id === named.id : currentAsk === named.ask;
+      const ask = "ask" in named ? named.ask : hit && currentAsk;
+      if (ask) {
+        cancelledAsks.add(ask);
         if (cancelledAsks.size > CANCELLED_ASKS_MAX) cancelledAsks.delete([...cancelledAsks][0]!);
       }
-      const current = plans.get(runId);
-      if (current && ("id" in named ? current.id === named.id : "ask" in current && current.ask === named.ask)) {
+      if (current && hit) {
         if (current.state === "planning") deps.cancellation?.cancel(lane(runId));
         // #3107: a failure the player has seen and closed.
         else if (current.state === "failed") plans.delete(runId);
