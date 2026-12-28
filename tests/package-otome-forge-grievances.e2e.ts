@@ -1245,6 +1245,62 @@ test("Otome Hearth #3107: the late answer of a Wish date she left shows in the A
   await expect(planning).toBeVisible();
 });
 
+for (const restarted of [true, false])
+  test(`Otome Hearth #3107: his date, answered after she went back to Messages, is noticed there once it is saved (${restarted ? "planned in the background" : "a server from before the update"})`, async ({
+    page,
+  }) => {
+    const stub = createStub({ dateInvite: true });
+    await stubRoutes(page, stub);
+    let plan: Json | null = null;
+    // What each view says of a date planned in the background (S/routes/runs.ts, S/routes/dates.ts).
+    const says = (end: string, more: (view: Json) => Json) =>
+      page.route(
+        (url) => url.pathname === `/api/otome-forge/runs/${RUN}${end}`,
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}${end}` });
+          return route.fulfill({ json: { ...(json as Json), ...more(json as Json) } });
+        },
+      );
+    if (restarted) {
+      await says("", ({ view }) => ({ view: { ...view, datePlanning: plan?.state === "planning" } }));
+      await says("/dates", () => ({ plan }));
+    }
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route("**/dates/invited", async (route) => {
+      await held;
+      if (!restarted) return route.fulfill({ json: { date: { key: "date-9", li: MIR }, resumed: false } });
+      const { ask, li, message } = route.request().postDataJSON();
+      plan = { id: "1", cast: [li], open: { invite: { li, message } }, ask, state: "planning" };
+      return route.fulfill({ json: { plan } });
+    });
+    const threads = () => stub.calls.filter(({ method, path }) => method === "GET" && path.endsWith(`/${MIR}`)).length;
+    const root = await openOtome(page);
+    const inbox = root.locator(".of-home-rail").getByRole("button", { name: /Messages/u });
+    await inbox.click();
+    const mireille = root.locator(".of-threads").getByRole("button", { name: /Mireille/u });
+    await mireille.click();
+    const invite = root.getByRole("group", { name: "Mireille’s invitation" });
+    await invite.getByRole("button", { name: "Accept" }).click();
+    await root.getByRole("button", { name: "Begin the date" }).click();
+    const back = root.locator(".of-writing").getByRole("button", { name: /^Back to/u });
+    await back.click();
+    await expect(invite).toBeVisible();
+    // What leaving reads again is read by then.
+    await page.waitForTimeout(1_000);
+    let before = threads();
+    release();
+    if (restarted) {
+      await expect.poll(() => plan?.state).toBe("planning");
+      // Long enough for the run and the dates to be read, and his thread with them.
+      await page.waitForTimeout(3_000);
+      before = threads();
+      plan = { ...plan!, state: "ready", key: "date-9" };
+    }
+    await expect.poll(threads, { timeout: 15_000 }).toBeGreaterThan(before);
+  });
+
 test("Otome Hearth #3034: a server that saves synchronously closes the invitation and spends its gift once", async ({
   page,
 }) => {

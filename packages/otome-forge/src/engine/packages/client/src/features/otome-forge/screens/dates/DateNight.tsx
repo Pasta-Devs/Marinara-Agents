@@ -341,8 +341,15 @@ export function DateNight({
         pulled ? `${runPath(runKey)}/dates/pulled` : `${runPath(runKey)}/dates/invited`,
         { background: true, ask: request.ask, ...wanted },
       );
-      // Cancelled or left meanwhile: another date may be planned by now, so the dates are read instead.
-      if (asked.current !== request) return void queryClient.invalidateQueries({ queryKey });
+      const here = asked.current === request;
+      if (!here || !("plan" in answer)) {
+        // A server not restarted since the update planned it while this waited. Once cancelled or left, another date may
+        // be planned by now, so what there is is read; the run says whether one is, wherever she went.
+        refresh();
+        // #2424: his invitation is accepted now; his thread says so.
+        if (invited) void queryClient.invalidateQueries({ queryKey: threadQueryKey(runKey, invited.li) });
+      }
+      if (!here) return;
       asked.current = null;
       if ("plan" in answer) {
         await queryClient.cancelQueries({ queryKey });
@@ -351,10 +358,6 @@ export function DateNight({
         void queryClient.invalidateQueries({ queryKey });
         return;
       }
-      // A server not restarted since the update planned it while this waited.
-      refresh();
-      // #2424: his invitation is accepted now; his thread says so.
-      if (invited) void queryClient.invalidateQueries({ queryKey: threadQueryKey(runKey, invited.li) });
       go(stepOf(answer.date));
     } catch (error) {
       // #3107: another date may be being planned, or this one, when only its answer was lost.
