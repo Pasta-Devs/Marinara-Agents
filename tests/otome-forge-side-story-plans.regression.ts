@@ -232,3 +232,16 @@ test("#3107: the finale, planned with the main chapters, is not saved either onc
   const kept = await finaleDuring("r-side-ddddd2", async () => {});
   assert.deepEqual([kept.plan.state, kept.plan.key], ["ready", kept.chapters[0]?.key]);
 });
+
+test("#3107: a plan that ends while Story is read is still named as planned, so Story is read once more", async () => {
+  const t = await storyWorld({ runKey: "r-side-eeeee1" });
+  const plan = { id: "p-1", kind: "bond" as const, cast: [KAI], state: "planning" as const };
+  const slots = (t.deps.sideStories ??= new Map());
+  slots.set(t.runId, plan);
+  const list = t.store.listRun.bind(t.store);
+  t.store.listRun = async (...args: Parameters<typeof list>) => {
+    slots.set(t.runId, { ...plan, state: "ready", key: "story-bond" });
+    return list(...args);
+  };
+  assert.deepEqual(await sideStory(t), plan);
+});

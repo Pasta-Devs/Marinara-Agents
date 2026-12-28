@@ -2703,7 +2703,27 @@ test("#3107: an invitation whose date was saved, but which was not accepted yet,
   assert.deepEqual([again.status, again.body.resumed, again.body.date.key], [200, true, "date-1"]);
   assert.equal(t.calls.length, 1, "no second date is planned");
   assert.deepEqual((await thread(t))!.messages.at(-1)!.invite, { status: "accepted", kind: "date", scene: "date-1" });
+  // One still being saved is not registered yet, and its save can fail: it is not gone on with.
+  await setInvite({ status: "pending", kind: "date" });
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: {},
+  }));
+  const fresh = await t.call("POST", "/runs/:run/dates/invited", body);
+  assert.deepEqual([fresh.status, fresh.body.resumed, fresh.body.date.key], [200, false, "date-2"]);
   // Her Decline stands, whatever was saved.
   await setInvite({ status: "declined", kind: "date" });
   assert.equal((await t.call("POST", "/runs/:run/dates/invited", body)).status, 409);
+});
+
+test("#3107: a date saved while Dates is read is still named as planned, so Dates is read once more", async () => {
+  const t = await dateWorld("r-datewait-cc0003");
+  const plan = { id: "p-1", cast: [KAI], state: "planning" as const };
+  t.deps.datePlans!.set(t.runId, plan);
+  const list = t.store.listRun.bind(t.store);
+  t.store.listRun = async (...args: Parameters<typeof list>) => {
+    t.deps.datePlans!.delete(t.runId);
+    return list(...args);
+  };
+  assert.deepEqual((await readDates(t)).plan, plan);
 });

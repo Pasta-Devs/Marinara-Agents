@@ -157,7 +157,8 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { runId } = runParam(request);
       // Capture before the reads: if it finishes during them the client will poll once more.
-      return { ...(await datesView(deps, runId)), plan: plans.get(runId) ?? null };
+      const plan = plans.get(runId) ?? null;
+      return { ...(await datesView(deps, runId)), plan };
     }),
   );
 

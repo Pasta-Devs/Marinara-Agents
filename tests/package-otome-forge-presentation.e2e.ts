@@ -1259,6 +1259,20 @@ test("Otome Hearth #3107: a side story's window closes while it is planned; Stor
   await expect.poll(() => posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-lost" });
   await expect(status).toHaveCount(0);
 
+  // Cancelled, then she leaves Story and the answer is lost: the plan is stopped all the same.
+  held = new Promise<void>((done) => (release = done));
+  const going = { ...lost, id: "plan-going", state: "planning" };
+  await page.route(repair, (route) => held.then(() => ((plan = going), route.abort())), once);
+  await mend.click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await dialog.getByRole("button", { name: "Not now" }).click();
+  await menu.getByRole("button", { name: "Album" }).click();
+  await expect(mend).toHaveCount(0);
+  release();
+  await expect.poll(() => posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-going" });
+  await menu.getByRole("button", { name: "Story" }).click();
+  await expect(mend).toBeVisible();
+
   // The answer is lost on the way, and the plan fails before Story is read again: its own failure shows.
   await page.route(repair, (route) => ((plan = { ...lost, id: "plan-lost-2" }), route.abort()), once);
   await mend.click();

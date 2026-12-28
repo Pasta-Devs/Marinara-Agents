@@ -11,7 +11,7 @@
 // chapter planned ahead) reads the chapter again, which brings them. #3083: a scene's request and a Rewrite's are sent
 // again when the app comes back from the background (lib/ask-again.ts); the reader shows the writing state meanwhile.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { otomeErrorCode, useOtomeApi } from "../api";
 import type { ImagePrompt } from "../components/PromptReviewDialog";
 import { askAgainOnReturn } from "../lib/ask-again";
@@ -120,6 +120,16 @@ export async function cancelStoryWork(post: ReturnType<typeof useOtomeApi>["post
     console.warn("Otome Hearth could not cancel the story's writing", error);
   }
 }
+
+/**
+ * #3107: `read` once the connection is back, for a cancelled request whose answer was lost: what it says names the plan
+ * still to be stopped, also when the screen was left meanwhile. Null when it stays out of reach.
+ * ponytail: a few tries, so a longer outage lets the plan go on. Its screen then shows it with Cancel.
+ */
+export const readAfterLoss = <T>(client: QueryClient, read: () => Promise<T>): Promise<T | null> =>
+  client
+    .fetchQuery({ queryKey: ["otome-forge", "after-loss", Date.now()], queryFn: read, retry: 3, gcTime: 0 })
+    .catch(() => null);
 
 function reducedMotionQuery() {
   try {

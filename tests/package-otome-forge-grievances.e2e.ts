@@ -1096,7 +1096,7 @@ test("Otome Hearth #3107: leave a Wish date while it is planned, come back to it
   expect(errors).toEqual([]);
 });
 
-test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once it is ready, with no error", async ({
+test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once it is ready; cancelled, it is stopped", async ({
   page,
 }) => {
   const stub = createStub();
@@ -1107,18 +1107,38 @@ test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once
     const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
     return route.fulfill({ json: { ...(json as Json), plan } });
   });
-  // The phone was locked: the server planned the date meanwhile.
+  const base = { id: "1", cast: [MIR], open: { item: WON_DATE.id } };
+  const cancelled: Json[] = [];
+  await page.route(path("/planned/cancel"), (route) => {
+    cancelled.push(route.request().postDataJSON());
+    plan = null;
+    return route.fulfill({ json: { ok: true } });
+  });
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
   await page.route(path("/pulled"), async (route) => {
-    plan = { id: "1", cast: [MIR], open: { item: WON_DATE.id }, state: "ready", key: "date-9" };
+    await held;
+    plan = cancelled.length ? { ...base, id: "2", state: "ready", key: "date-9" } : { ...base, state: "planning" };
     await route.abort();
   });
   const root = await openOtome(page);
   await dock(root, "Album").click();
   await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
-  await root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" }).click();
-  await root.locator(".of-partner").filter({ hasText: "Mireille" }).click();
-  await root.getByRole("button", { name: "Next: what you wear" }).click();
-  await root.getByRole("button", { name: "Begin the date" }).click();
+  const begin = async () => {
+    await root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" }).click();
+    await root.locator(".of-partner").filter({ hasText: "Mireille" }).click();
+    await root.getByRole("button", { name: "Next: what you wear" }).click();
+    await root.getByRole("button", { name: "Begin the date" }).click();
+  };
+  // Cancelled, then she leaves and the answer is lost: the date is not planned on.
+  await begin();
+  await root.getByRole("button", { name: "Cancel", exact: true }).click();
+  await root.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(root.getByRole("tablist", { name: "Album" })).toBeVisible();
+  release();
+  await expect.poll(() => cancelled).toEqual([expect.objectContaining({ id: "1" })]);
+  // The phone was locked: the server planned the date meanwhile.
+  await begin();
   await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/chapters/date-9"))).toBe(true);
 });
 

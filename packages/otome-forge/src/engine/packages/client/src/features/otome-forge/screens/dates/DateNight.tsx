@@ -41,7 +41,7 @@ import { DeclinedPanel } from "../../components/DeclinedPanel";
 import { Dialog } from "../../components/Dialog";
 import { GIFT_NAME_KEYS, GiftArt } from "../../components/GiftArt";
 import { PromptReviewDialog, type ImagePrompt } from "../../components/PromptReviewDialog";
-import { cancelStoryWork, runPath, storyQueryKey } from "../../hooks/use-reader";
+import { cancelStoryWork, readAfterLoss, runPath, storyQueryKey } from "../../hooks/use-reader";
 import { patchRun, runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
 import { useOtomeProps } from "../../props";
@@ -352,12 +352,21 @@ export function DateNight({
     } catch (error) {
       // #3107: another date may be being planned, or this one, when only its answer was lost.
       void queryClient.invalidateQueries({ queryKey });
-      if (request.cancelled) return;
+      if (request.cancelled) {
+        if (asked.current === request) asked.current = null;
+        if (otomeErrorCode(error) !== null) return;
+        const now = await readAfterLoss(queryClient, () => otome.get<DatesView>(`${runPath(runKey)}/dates`));
+        const begun = now?.plan && "open" in now.plan && opensSame(now.plan.open, open) ? now.plan : null;
+        // Asked for again meanwhile, it is wanted.
+        if (!begun || begun.id === request.before || begun.state === "ready" || asked.current) return;
+        await dropPlan(begun.id);
+        return;
+      }
       setPlanError(error);
       // A gift given elsewhere meanwhile is refused: the picker reads her gifts again.
       if (given) void queryClient.invalidateQueries({ queryKey: wardrobeQueryKey(runKey) });
     }
-  }, [cast, dropPlan, given, go, herLook, invited, otome, pulled, queryClient, refresh, runKey]);
+  }, [cast, dropPlan, given, go, herLook, invited, open, otome, pulled, queryClient, refresh, runKey]);
 
   // #3107: while this screen is still open, the date it waits for opens by itself, and a failure shows here.
   useEffect(() => {
