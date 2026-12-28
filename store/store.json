@@ -194,7 +194,7 @@
     },
     "uno": {
       "section": "games",
-      "tagline": "Play UNO with your characters."
+      "tagline": "Match colors and numbers, and empty your hand first."
     },
     "wordle": {
       "section": "games",
@@ -210,36 +210,19 @@
       "id": "roleplay-starter",
       "name": "Roleplay starter",
       "tagline": "World, people, faces and lore for a roleplay.",
-      "packages": [
-        "world-state",
-        "character-tracker",
-        "expression",
-        "background",
-        "lorebook-keeper"
-      ]
+      "packages": ["world-state", "character-tracker", "expression", "background", "lorebook-keeper"]
     },
     {
       "id": "story-writer",
       "name": "Story writer",
       "tagline": "Cleaner prose and a story that stays on track.",
-      "packages": [
-        "prose-guardian",
-        "continuity",
-        "director",
-        "long-term-memory"
-      ]
+      "packages": ["prose-guardian", "continuity", "director", "long-term-memory"]
     },
     {
       "id": "game-night",
       "name": "Game night",
       "tagline": "Card and board games to play in chat.",
-      "packages": [
-        "chess",
-        "poker",
-        "blackjack",
-        "uno",
-        "wordle"
-      ]
+      "packages": ["chess", "poker", "blackjack", "uno", "wordle"]
     }
   ]
 }

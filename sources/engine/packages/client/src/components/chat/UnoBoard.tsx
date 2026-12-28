@@ -73,10 +73,8 @@ function CardFace({ card, size = "md" }: { card: UnoCard; size?: "sm" | "md" | "
 function CardBack({ size = "sm" }: { size?: "sm" | "md" }) {
   const dims = size === "md" ? "h-16 w-11" : "h-10 w-7";
   return (
-    <div className={`${dims} shrink-0 rounded-md bg-zinc-800 shadow-sm ring-1 ring-black/30`}>
-      <div className="flex h-full w-full -rotate-12 items-center justify-center">
-        <span className="text-[0.55rem] font-black tracking-tight text-red-500">UNO</span>
-      </div>
+    <div className={`${dims} shrink-0 rounded-md bg-zinc-800 p-1 shadow-sm ring-1 ring-black/30`}>
+      <div className="h-full w-full rounded-sm border border-white/15" />
     </div>
   );
 }
@@ -128,7 +126,7 @@ export function UnoBoard({ chatId }: Props) {
   };
 
   // Playing one of your two cards leaves you at one: declare UNO on that play so a
-  // bot can't catch you in the instant before you could click "Call UNO!" (bots
+  // bot can't catch you in the instant before you could click "Last card!" (bots
   // already auto-declare for themselves, so this just makes the human symmetric).
   const goingToOne = view.yourHand.length === 2;
 
@@ -154,7 +152,7 @@ export function UnoBoard({ chatId }: Props) {
     <div className="mx-2 mb-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-sm">
       {/* Header: status + controls */}
       <div className="mb-2 flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
-        <span className="font-semibold text-[var(--foreground)]">UNO</span>
+        <span className="font-semibold text-[var(--foreground)]">Last Card</span>
         <span
           className="inline-block h-3 w-3 rounded-full ring-1 ring-black/20"
           style={{ background: CARD_FILL[view.activeColor] }}
@@ -225,7 +223,7 @@ export function UnoBoard({ chatId }: Props) {
                         next
                       </span>
                     )}
-                    {seat.vulnerable && <span className="text-[0.6rem] font-bold text-amber-500">UNO?</span>}
+                    {seat.vulnerable && <span className="text-[0.6rem] font-bold text-amber-500">Last card?</span>}
                   </div>
                   <div className="text-[0.7rem] text-[var(--muted-foreground)]">
                     {seat.handCount} {seat.handCount === 1 ? "card" : "cards"}
@@ -310,7 +308,7 @@ export function UnoBoard({ chatId }: Props) {
             )}
             {view.yourActions.mustDeclareUno && (
               <ActionButton disabled={disabled} highlight onClick={() => submit({ type: "declare_uno" })}>
-                Call UNO!
+                Last card!
               </ActionButton>
             )}
           </div>

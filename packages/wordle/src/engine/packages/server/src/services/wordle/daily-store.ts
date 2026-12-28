@@ -163,14 +163,14 @@ export function createWordleStore(persistence: WordlePersistence, options: { now
       const kept = Object.keys(days).sort().slice(-KEEP_DAYS);
       const data = { days: Object.fromEntries(kept.map((day) => [day, days[day]])) };
       const at = now();
-      const description = `Wordle results for ${kept.length} day${kept.length === 1 ? "" : "s"}`;
+      const description = `Five Letters results for ${kept.length} day${kept.length === 1 ? "" : "s"}`;
       if (!current) {
         try {
           await documents.create({
             id,
             packageId: PACKAGE_ID,
             kind: KIND,
-            name: `Wordle: ${chatId}`,
+            name: `Five Letters: ${chatId}`,
             description,
             data,
             createdAt: at,
@@ -194,7 +194,7 @@ export function createWordleStore(persistence: WordlePersistence, options: { now
       });
       if (saved) return;
     }
-    throw new Error("Wordle results changed while saving.");
+    throw new Error("Five Letters results changed while saving.");
   }
 
   return {

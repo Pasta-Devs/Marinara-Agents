@@ -33,11 +33,11 @@ The current Character Tracker, Custom Tracker, Inventory Tracker and World State
 | 8-Ball Pool | [`eightball`](packages/eightball/manifest.json) | Adds a complete Conversation-mode 8-Ball Pool table and `/8ball` command. |
 | Blackjack | [`blackjack`](packages/blackjack/manifest.json) | Adds a Conversation-mode blackjack table and the `/blackjack` command: you and up to six characters play against the house, with an optional character dealer who calls the rounds. On an Engine with Capability API 1.827 or newer, characters can start a game while its switch under Chat Settings → Agents → Commands is on. |
 | Chess | [`chess`](packages/chess/manifest.json) | Adds a Conversation-mode chess board and `/chess` command. |
+| Five Letters | [`wordle`](packages/wordle/manifest.json) | Adds a daily Conversation-mode word race and the `/fiveletters` command: each chat has one word a day, and you and up to seven characters race for it on your own boards, seeing each other's colors but not the letters until the game is over. Results and daily streaks are kept per chat, and each seat gets one go a day. On an Engine with Capability API 1.827 or newer, characters can start today's game while its switch under Chat Settings → Agents → Commands is on. Needs Capability API 1.877. |
+| Last Card | [`uno`](packages/uno/manifest.json) | Adds a complete Conversation-mode table for Last Card, a card game of matching colors and numbers, and the `/lastcard` command. |
 | Poker | [`poker`](packages/poker/manifest.json) | Adds No-Limit Texas Hold'em for Conversation chats and the `/poker` command. |
 | Rock-Paper-Scissors | [`rock-paper-scissors`](packages/rock-paper-scissors/manifest.json) | Adds best-of-three, five, or seven Conversation matches and the `/rps` command. |
 | Tic-Tac-Toe | [`tic-tac-toe`](packages/tic-tac-toe/manifest.json) | Adds one-on-one Conversation matches and the `/tictactoe` command. |
-| UNO | [`uno`](packages/uno/manifest.json) | Adds a complete Conversation-mode UNO table and `/uno` command. |
-| Wordle | [`wordle`](packages/wordle/manifest.json) | Adds a daily Conversation-mode Wordle and the `/wordle` command: each chat has one word a day, and you and up to seven characters race for it on your own boards, seeing each other's colors but not the letters until the game is over. Results and daily streaks are kept per chat, and each seat gets one go a day. On an Engine with Capability API 1.827 or newer, characters can start today's game while its switch under Chat Settings → Agents → Commands is on. Needs Capability API 1.877. |
 
 ### Writing help
 

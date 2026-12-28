@@ -6,7 +6,7 @@
 import type { ToolDefinition } from "../../function-calls/tool-definitions.js";
 
 export const wordleGuessToolManifest = {
-  name: "wordle_guess",
+  name: "five_letters_guess",
   description:
     "Guess today's five-letter word. The guess must be a real English word of exactly five letters. " +
     "Use what your earlier clues told you: keep letters marked correct in their spot, move letters marked present " +
