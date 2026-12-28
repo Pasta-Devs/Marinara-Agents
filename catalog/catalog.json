@@ -3755,7 +3755,7 @@
         "schemaVersion": 2,
         "id": "persona-stats",
         "name": "Persona Stats",
-        "version": "1.2.0",
+        "version": "1.2.1",
         "description": "Tracks your persona's status bars and current condition, and optionally RPG pools, outfit and custom fields, as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
           "min": "2.5.3",
@@ -3770,8 +3770,8 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "e0ed1e18bdd9f1f229f827711e198a4be20ad3baba7200b79fc7e34427fed737",
-            "bytes": 2855
+            "sha256": "88d8c37536fa322a8031b8f23fdf82b4f823a2eb33c47947785b4a7f47a99745",
+            "bytes": 2887
           }
         ],
         "permissions": [
@@ -3794,9 +3794,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/persona-stats.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/persona-stats-1.2.0.zip",
-        "sha256": "70f7795a1a15c4ccc258e8e1d330a5126411458d8185b8343a395b6da3b04682",
-        "bytes": 2144
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/persona-stats-1.2.1.zip",
+        "sha256": "ac0d3136047f049fda62e0f244f93575dd7c63d6ba12de28f8a47a64556449d2",
+        "bytes": 2161
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#persona-stats"
     },
