@@ -55,7 +55,6 @@ export function endingView(run: RunDocuments, mains: readonly Chapter[], epilogu
 
 /** POST /runs/:run/ending (see the header): the finale or the epilogue, planned now or as already planned. */
 export async function nextEndingStep(deps: ChapterDeps, runId: string, options: SideStoryOptions): Promise<Chapter> {
-  const { debugMode, signal } = options;
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
   if (run.state.ended) throw locked("This story has ended.");
@@ -69,7 +68,7 @@ export async function nextEndingStep(deps: ChapterDeps, runId: string, options: 
     const open = mains.find((chapter) => !run.state.chapters[chapter.key]?.completed);
     if (open) throw conflict("Finish the chapter you are reading first.");
     const lead = leadCandidates(run.state, leaders(run.state, cast))[0]?.li ?? cast[0]!;
-    return planNextChapter(deps, runId, lead, { debugMode, ...(signal ? { signal } : {}), finale: true });
+    return planNextChapter(deps, runId, lead, { ...options, finale: true });
   }
   if (!run.state.chapters[finale.key]?.completed) return finale;
   return planEpilogue(deps, runId, run, options);

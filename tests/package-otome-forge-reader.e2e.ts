@@ -1534,8 +1534,14 @@ test("Otome Hearth #3107: a scene being written says it goes on without her, and
   await expect(panel).toContainText("You can leave meanwhile.");
   await expect(panel.getByRole("button", { name: "Cancel" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("writing.png") });
+  const dropped: string[] = [];
+  page.on("requestfailed", (request) => dropped.push(new URL(request.url()).pathname));
   await panel.getByRole("button", { name: "Back to the story" }).click();
   await expect(root.getByRole("heading", { level: 1, name: "Story" })).toBeVisible();
+  expect(
+    dropped.filter((path) => path.endsWith("/beats/0")),
+    "a request only just sent still arrives",
+  ).toEqual([]);
   await expect(root.getByText(CHAPTER.title).first()).toBeVisible();
   expect(posts(stub, "/cancel"), "leaving never stops the writing").toHaveLength(0);
 });

@@ -1,7 +1,7 @@
 // Otome Hearth: the stories the Story screen plans in the background (#3107)
 // A route or repair chapter, an extra, bond or friend's story and the epilogue are planned in a lane of their own
 // (S/generation.ts sideStoryLane), so Messages, the games and the scenes go on meanwhile. The finale is planned in the
-// main chapters' lane. The player is free while one is written, so what the plan was allowed by may be gone when it is
+// main chapters' lane and saved the same way. The player is free while one is written, so what the plan was allowed by may be gone when it is
 // done: a reply can open a grievance, and Settings can change the content. It is checked again right before the save.
 import type { World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sexHandoff } from "../../../../../client/src/features/otome-forge/shared/content.js";
@@ -49,7 +49,7 @@ export function saveSideStory<T>(
   runId: string,
   { background, signal }: Pick<SideStoryOptions, "background" | "signal">,
   planned: World,
-  check: (run: RunDocuments) => void,
+  check: ((run: RunDocuments) => void) | undefined,
   save: () => Promise<T>,
 ): Promise<T> {
   if (!background) return save();

@@ -2663,9 +2663,47 @@ for (const [index, { name, path, body, open }] of WAITING_DATES.entries()) {
     assert.deepEqual([refused.state, refused.status, refused.body.code], ["failed", 409, "locked"]);
     await setKai({ grievances: before.grievances, rupture: before.rupture });
     const cancelled = await planDuring((id) => t.call("POST", "/runs/:run/dates/planned/cancel", { id }));
-    assert.equal(cancelled, undefined);
+    assert.equal(cancelled, null);
     assert.equal(await t.store.readDoc(chapterId(t.runId, "date-1"), normalizeChapter), null);
     assert.deepEqual((await t.state()).owned.gifts, { flowers: 1 });
     assert.equal((await thread(t))!.messages.at(-1)!.invite!.status, "pending");
   });
 }
+
+test("#3107: a won date planned while someone on it went on it with another counts only who is still new to it", async () => {
+  const t = await dateWorld("r-datewait-cc0001");
+  const hold = holdModel(t);
+  try {
+    await t.call("POST", "/runs/:run/dates/pulled", { ...START, cast: [KAI, MIR], background: true });
+    await until(hold.started, "date planner");
+    // A tab from before the update asks without `background`, in the run's own queue.
+    assert.equal((await startDate(t, { ...START, cast: [KAI, SOL] })).date.key, "date-1");
+  } finally {
+    hold.release();
+  }
+  await until(async () => (await readDates(t)).plan?.state !== "planning", "the plan's end");
+  assert.equal((await readDates(t)).plan.key, "date-2");
+  const saved = (await t.store.readDoc(chapterId(t.runId, "date-2"), normalizeChapter))!;
+  assert.deepEqual([saved.date!.cast, saved.date!.newcomers], [[KAI, MIR], [MIR]]);
+});
+
+test("#3107: an invitation whose date was saved, but which was not accepted yet, goes on with that date", async () => {
+  const t = await dateWorld("r-datewait-cc0002");
+  await inviteFromKai(t);
+  const body = { li: KAI, message: INVITED, herLook: "base" };
+  assert.equal((await t.call("POST", "/runs/:run/dates/invited", body)).body.date.key, "date-1");
+  const setInvite = (invite: { status: "pending" | "declined"; kind: "date" }) =>
+    t.store.updateDoc(runDocTarget("chat", chatId(t.runId, KAI)), normalizeThread, (current) => ({
+      ...current,
+      messages: current.messages.map((message) => (message.id === INVITED ? { ...message, invite } : message)),
+    }));
+  // The server stopped between the two writes.
+  await setInvite({ status: "pending", kind: "date" });
+  const again = await t.call("POST", "/runs/:run/dates/invited", body);
+  assert.deepEqual([again.status, again.body.resumed, again.body.date.key], [200, true, "date-1"]);
+  assert.equal(t.calls.length, 1, "no second date is planned");
+  assert.deepEqual((await thread(t))!.messages.at(-1)!.invite, { status: "accepted", kind: "date", scene: "date-1" });
+  // Her Decline stands, whatever was saved.
+  await setInvite({ status: "declined", kind: "date" });
+  assert.equal((await t.call("POST", "/runs/:run/dates/invited", body)).status, 409);
+});

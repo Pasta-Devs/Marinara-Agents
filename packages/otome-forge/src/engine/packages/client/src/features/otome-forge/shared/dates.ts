@@ -201,7 +201,8 @@ export type PlannedOpen = { item: string } | { invite: { li: LiId; message: stri
 
 /** GET /runs/:run/dates */
 export interface DatesView {
-  plan?: DatePlanning;
+  /** The date being planned in the background, or how the last one ended; null for none. Absent from an older server. */
+  plan?: DatePlanning | null;
   /** Finished dates, newest first. */
   dates: DateEntry[];
   /** #2303: every date not counted yet (one read to its end included), newest first. */

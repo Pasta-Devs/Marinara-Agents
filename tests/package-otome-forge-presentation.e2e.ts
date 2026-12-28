@@ -1168,7 +1168,9 @@ test("Otome Hearth #3107: a side story's window closes while it is planned; Stor
       return { status: 200, json: { ok: true } };
     }
     const reply = fixture.answer(call);
-    return call.path === `${base}/story` ? { ...reply!, json: { ...(reply!.json as Json), sideStory: plan } } : reply;
+    return call.path === `${base}/story`
+      ? { ...reply!, json: { ...(reply!.json as Json), sideStory: plan ?? null } }
+      : reply;
   };
   await stubRoutes(page, answer, calls);
   const root = await openStory(page);
@@ -1226,7 +1228,33 @@ test("Otome Hearth #3107: a side story's window closes while it is planned; Stor
   await status.getByRole("button", { name: "Cancel" }).click();
   await expect(status).toHaveCount(0);
   expect(posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-3" });
+
+  // So does Cancel before the request is answered, once Story names the plan.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  const once = { times: 1 };
+  await page.route(`**${base}/repairs/${ILVAR}`, (route) => held.then(() => route.fallback()), once);
+  await mend.click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  release();
+  await expect.poll(() => posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-4" });
   expect(calls.filter((call) => call.path === `${base}/cancel`)).toHaveLength(0);
+  await dialog.getByRole("button", { name: "Not now" }).click();
+  await expect(status).toHaveCount(0);
+
+  // The answer is lost on the way, and the plan fails before Story is read again: its own failure shows.
+  await page.route(
+    `**${base}/repairs/${ILVAR}`,
+    (route) => {
+      plan = { id: "plan-lost", kind: "repair", cast: [ILVAR], ...failure };
+      return route.abort();
+    },
+    once,
+  );
+  await mend.click();
+  await expect(dialog.getByRole("alert")).toContainText("No connection is set for this.");
+  await dialog.getByRole("button", { name: "Not now" }).click();
+  await expect.poll(() => plan).toBeUndefined();
 
   // Ready with the window closed: it never opens by itself, and waits on the Story screen.
   await root.getByRole("button", { name: "Begin Cassian’s next chapter" }).click();

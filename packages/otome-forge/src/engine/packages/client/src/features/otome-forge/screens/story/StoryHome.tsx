@@ -21,7 +21,17 @@
 // what the server says instead of failing.
 // #3107: so are a route or repair chapter, an extra, bond or friend's story and the ending (usePlanChapter): their window
 // closes while they are planned, and this screen says which one is, or why it failed.
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -251,7 +261,7 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
   // The ending and a friend's first make-up story have no key until planned: the planning id is never empty.
   const planArc = (target: ArcTarget) =>
     void arcPlanning.plan(
-      target.key || `${target.kind}:${target.li}`,
+      target.kind === "side" ? target.key : sideStoryId(target.kind, target.li),
       arcPath(target),
       target.kind === "side" ? { arc: target.arc } : { background: true },
       (key) => {
@@ -260,18 +270,13 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
       },
     );
   const { running } = arcPlanning;
-  const plansNow = (target: ArcTarget) => running?.kind === target.kind && (running.cast[0] ?? "") === target.li;
-  // #3107: a request lost on the way (a locked phone) whose plan the server began all the same is no failure.
-  if (running && arcPlan && plansNow(arcPlan) && arcPlanning.failed && !otomeErrorCode(arcPlanning.failed.error)) {
-    arcPlanning.watch(running.id);
-  }
   const openArc = (target: ArcTarget) => {
     const planned = chapters.find((chapter) => chapter.key === target.key);
     if (planned) return onOpenChapter(planned.key);
     if (!running || target.kind === "side") {
       setArcPlan(target);
       planArc(target);
-    } else if (plansNow(target)) {
+    } else if (running.kind === target.kind && (running.cast[0] ?? "") === target.li) {
       setArcPlan(target);
       arcPlanning.watch(running.id);
     } else setArcPlan({ ...target, waits: true });
@@ -1591,6 +1596,9 @@ function NewcomerDialog({
   );
 }
 
+/** #3107: what a story planned in the background is asked for as: the ending and a friend's have no key until then. */
+const sideStoryId = (kind: SideStoryKind, li: string) => `${kind}:${li}`;
+
 /**
  * Opens a route, repair, extra, bond or friend's story, the ending or his side (POST arcPath). #3107: the server answers
  * with a plan it goes on with by itself (StoryView.sideStory, read again every few seconds while it runs): `background`
@@ -1602,9 +1610,12 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
   const otome = useOtomeApi();
   const queryClient = useQueryClient();
   const abortRef = useRef<AbortController | null>(null);
-  // The request whose Cancel came before its answer: a plan it answers with is stopped then.
-  const cancelled = useRef<AbortController | null>(null);
   const busy = useRef(false);
+  // The last request, with the plan there was before it.
+  const [asked, setAsked] = useState<{ id: string; before?: string } | null>(null);
+  // The request whose Cancel came before its answer, and whether the plan it began is still to be stopped.
+  const cancelled = useRef<AbortController | null>(null);
+  const [dropping, setDropping] = useState(false);
   const [planning, setPlanning] = useState<string | null>(null);
   const [failed, setFailed] = useState<{ id: string; error: unknown } | null>(null);
   const [stopped, setStopped] = useState(false);
@@ -1615,6 +1626,9 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
   const background = kept && kept.id !== left && kept.state !== "ready" ? kept : null;
   const running = background?.state === "planning" ? background : null;
   const mine = !!watched && kept?.id === watched;
+  // The plan the last request began, whatever became of its answer.
+  const begun =
+    kept && asked && kept.id !== asked.before && sideStoryId(kept.kind, kept.cast[0] ?? "") === asked.id ? kept : null;
   // One object per failure kept (the query keeps an unchanged plan as it was), so the dialog's focus moves only once.
   const keptFailure = useMemo(
     () =>
@@ -1625,21 +1639,40 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
   );
   const refresh = () => void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
   /** Stops a plan in the background, or has the server forget that it failed. */
-  const drop = async (id: string) => {
-    setLeft(id);
-    try {
-      await otome.post(`${runPath(runKey)}/side-stories/cancel`, { id });
-    } catch (error) {
-      // It is still there: show it again.
-      console.warn("Otome Hearth could not cancel the story's plan", error);
-      setLeft(null);
-      setStopped(false);
-    }
-    refresh();
-  };
+  const drop = useCallback(
+    async (id: string) => {
+      setLeft(id);
+      try {
+        await otome.post(`${runPath(runKey)}/side-stories/cancel`, { id });
+      } catch (error) {
+        // It is still there: show it again.
+        console.warn("Otome Hearth could not cancel the story's plan", error);
+        setLeft(null);
+        setStopped(false);
+      }
+      void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
+    },
+    [otome, queryClient, runKey],
+  );
 
   // Leaving drops the request, never the write: a plan that lands later is kept for the next visit.
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  const watch = (id: string) => {
+    setFailed(null);
+    setStopped(false);
+    setWatched(id);
+  };
+  // A request lost on the way (a locked phone) whose plan the server began all the same is no failure, nor is one refused
+  // because this very story is being planned (asked for again right after a Cancel).
+  const refusal = failed && otomeErrorCode(failed.error);
+  if (begun && failed && (refusal === null || refusal === "conflict")) watch(begun.id);
+  // Cancelled before its answer: the plan is stopped once the story names it.
+  useEffect(() => {
+    if (!dropping || begun?.state !== "planning") return;
+    setDropping(false);
+    void drop(begun.id);
+  }, [begun, drop, dropping]);
 
   const plan = async (id: string, path: string, body: RequestBody, onPlanned: (key: string) => void) => {
     if (busy.current) return;
@@ -1647,6 +1680,8 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
     const controller = new AbortController();
     abortRef.current = controller;
     setPlanning(id);
+    setAsked({ id, before: kept?.id });
+    setDropping(false);
     setFailed(null);
     setStopped(false);
     setWatched(null);
@@ -1656,10 +1691,7 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
         body,
         { signal: controller.signal },
       );
-      if (cancelled.current === controller) {
-        if ("plan" in answer) await drop(answer.plan.id);
-        return;
-      }
+      if (cancelled.current === controller) return refresh();
       if ("plan" in answer) {
         // A read sent before the plan began would say there is none.
         await queryClient.cancelQueries({ queryKey: storyQueryKey(runKey) });
@@ -1675,7 +1707,8 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
       refresh();
       onPlanned(answer.chapter.key);
     } catch (error) {
-      if (controller.signal.aborted || cancelled.current === controller) return;
+      if (controller.signal.aborted) return;
+      if (cancelled.current === controller) return refresh();
       setFailed({ id, error });
       setPlanning(null);
       // A chapter that is locked (or no longer offered) means the screen is behind: it reads the story again. So it
@@ -1691,9 +1724,11 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
     setStopped(true);
     if (!planning && running) return drop(running.id);
     cancelled.current = abortRef.current;
+    setDropping(true);
     busy.current = false;
     setPlanning(null);
-    await cancelStoryWork(otome.post, runKey);
+    // An older server plans it in the queue this stops; on this one, that would stop a scene being written.
+    if (kept === undefined) await cancelStoryWork(otome.post, runKey);
     refresh();
   };
 
@@ -1707,11 +1742,7 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
     landed: mine && kept?.state === "ready" ? kept.key : null,
     plan,
     cancel,
-    watch: (id: string) => {
-      setFailed(null);
-      setStopped(false);
-      setWatched(id);
-    },
+    watch,
     dismiss: () => {
       if (background?.state === "failed") void drop(background.id);
     },

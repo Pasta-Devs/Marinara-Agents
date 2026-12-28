@@ -216,8 +216,7 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { runId } = runParam(request);
       // Captured before the reads, so a story planned during them is read once more.
-      const sideStory = deps.sideStories?.get(runId);
-      return { ...(await storyView(deps, runId)), ...(sideStory ? { sideStory } : {}) };
+      return { ...(await storyView(deps, runId)), sideStory: deps.sideStories?.get(runId) ?? null };
     }),
   );
 

@@ -977,10 +977,12 @@ test("Otome Hearth #3107: leave a Wish date while it is planned, come back to it
     const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
     const view = json as Json;
     const pulled = view.pulled.map((entry: Json, i: number) => (i ? entry : { ...entry, plays }));
-    return route.fulfill({ json: { ...view, pulled, plan } });
+    return route.fulfill({ json: { ...view, pulled, plan: plan ?? null } });
   });
-  await page.route(path("/pulled"), (route) => {
+  let held = Promise.resolve();
+  await page.route(path("/pulled"), async (route) => {
     asked.push(route.request().postDataJSON());
+    await held;
     plan = { ...base, state: "planning" };
     return route.fulfill({ json: { plan } });
   });
@@ -1063,6 +1065,16 @@ test("Otome Hearth #3107: leave a Wish date while it is planned, come back to it
   await press(root.getByRole("button", { name: "Cancel", exact: true }));
   await expect(heading("What will you wear?")).toBeVisible();
   await expect.poll(() => cancelled).toEqual([expect.objectContaining({ id: "1" })]);
+
+  // So does Cancel before the request is answered.
+  let release = () => {};
+  held = new Promise<void>((done) => (release = done));
+  await press(root.getByRole("button", { name: "Begin the date" }));
+  await press(root.getByRole("button", { name: "Cancel", exact: true }));
+  await expect(heading("What will you wear?")).toBeVisible();
+  release();
+  await expect.poll(() => cancelled.length).toBeGreaterThan(1);
+  await expect.poll(() => plan).toBeUndefined();
   expect(posts(stub, "/cancel"), "the story's own writing is left alone").toHaveLength(0);
 
   // Ready while she is away: Continue on its card.
@@ -1082,6 +1094,32 @@ test("Otome Hearth #3107: leave a Wish date while it is planned, come back to it
   await press(go);
   await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/chapters/date-9"))).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once it is ready, with no error", async ({
+  page,
+}) => {
+  const stub = createStub();
+  await stubRoutes(page, stub);
+  let plan: Json | null = null;
+  const path = (suffix: string) => (url: URL) => url.pathname.endsWith(`/runs/${RUN}/dates${suffix}`);
+  await page.route(path(""), async (route) => {
+    const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
+    return route.fulfill({ json: { ...(json as Json), plan } });
+  });
+  // The phone was locked: the server planned the date meanwhile.
+  await page.route(path("/pulled"), async (route) => {
+    plan = { id: "1", cast: [MIR], open: { item: WON_DATE.id }, state: "ready", key: "date-9" };
+    await route.abort();
+  });
+  const root = await openOtome(page);
+  await dock(root, "Album").click();
+  await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  await root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" }).click();
+  await root.locator(".of-partner").filter({ hasText: "Mireille" }).click();
+  await root.getByRole("button", { name: "Next: what you wear" }).click();
+  await root.getByRole("button", { name: "Begin the date" }).click();
+  await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/chapters/date-9"))).toBe(true);
 });
 
 test("Otome Hearth #3034: a server that saves synchronously closes the invitation and spends its gift once", async ({

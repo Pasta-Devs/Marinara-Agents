@@ -42,7 +42,7 @@ export const datesQueryKey = (runKey: string) => ["otome-forge", "dates", runKey
 export const hangoutsKey = (runKey: string) => ["otome-forge", "hangouts", runKey] as const;
 
 /** The run follows accepted plans across screens. Only open Album lists need to poll unfinished art. */
-export function usePlanList<T extends { plan?: BackgroundPlan | WindowPlan }>(
+export function usePlanList<T extends { plan?: BackgroundPlan | WindowPlan | null }>(
   runKey: string,
   list: "dates" | "hangouts",
   watch: RunView | undefined,

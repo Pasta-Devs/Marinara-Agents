@@ -21,7 +21,17 @@ import { normalizeState } from "../packages/otome-forge/src/engine/packages/serv
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { readChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import { until } from "./fixtures/otome-forge-art.ts";
-import { CAST, KAI, KAVEH, at, holdModel, json, seedFriend, storyWorld } from "./fixtures/otome-forge-story.ts";
+import {
+  CAST,
+  KAI,
+  KAVEH,
+  at,
+  holdModel,
+  json,
+  planReply,
+  seedFriend,
+  storyWorld,
+} from "./fixtures/otome-forge-story.ts";
 
 type World = Awaited<ReturnType<typeof storyWorld>>;
 
@@ -138,7 +148,7 @@ for (const [index, { kind, path, li = KAI, kai = {}, prepare }] of KINDS.entries
     await t.call("POST", "/runs/:run/side-stories/cancel", { id: "another" });
     assert.equal((await sideStory(t)).id, id);
     await t.call("POST", "/runs/:run/side-stories/cancel", { id });
-    assert.equal(await sideStory(t), undefined);
+    assert.equal(await sideStory(t), null);
   });
 }
 
@@ -150,13 +160,17 @@ const routePlan = json({
   ledger: { relationship: [], conflict: [], offscreen: [] },
 });
 
-/** A route chapter planned in the background while `meanwhile` happens; answers with how Story shows it then. */
-async function routeDuring(runKey: string, meanwhile: (t: World, id: string) => Promise<unknown>) {
-  const t = await storyWorld({ runKey, lis: { [KAI]: ROUTE.kai }, replies: [routePlan], cancellation: true });
+/** `t`'s story at `path` planned in the background while `meanwhile` happens; answers with how Story shows it then. */
+async function planDuring(
+  t: World,
+  path: string,
+  params: Record<string, string>,
+  meanwhile: (t: World, id: string) => Promise<unknown>,
+) {
   const hold = holdModel(t);
   try {
-    const { plan } = (await t.call("POST", ROUTE.path, { background: true }, { li: KAI })).body;
-    await until(hold.started, "the route planner");
+    const { plan } = (await t.call("POST", path, { background: true }, params)).body;
+    await until(hold.started, "the planner");
     await meanwhile(t, plan.id);
   } finally {
     hold.release();
@@ -165,6 +179,20 @@ async function routeDuring(runKey: string, meanwhile: (t: World, id: string) => 
   const story = (await t.call("GET", "/runs/:run/story")).body;
   return { t, plan: story.sideStory, chapters: story.chapters as Array<{ key: string }> };
 }
+
+/** Kai's next route chapter, the same way. */
+const routeDuring = async (runKey: string, meanwhile: (t: World, id: string) => Promise<unknown>) =>
+  planDuring(
+    await storyWorld({ runKey, lis: { [KAI]: ROUTE.kai }, replies: [routePlan], cancellation: true }),
+    ROUTE.path,
+    { li: KAI },
+    meanwhile,
+  );
+const changeContent = (t: World) =>
+  t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: { ...defaultContent(), heat: "explicit" as const },
+  }));
 
 test("#3107: a route chapter planned in the background is saved once, and Story names it for the window still open", async () => {
   const { t, plan, chapters } = await routeDuring("r-side-bbbbb1", async () => {});
@@ -181,17 +209,26 @@ test("#3107: a route chapter is not saved once he holds a grievance or the conte
   const held = await routeDuring("r-side-ccccc1", (t) => setKai(t, RUPTURE));
   assert.deepEqual([held.plan.state, held.plan.status, held.plan.code], ["failed", 409, "locked"]);
   assert.deepEqual(held.chapters, []);
-  const changed = await routeDuring("r-side-ccccc2", (t) =>
-    t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
-      ...world,
-      content: { ...defaultContent(), heat: "explicit" as const },
-    })),
-  );
+  const changed = await routeDuring("r-side-ccccc2", changeContent);
   assert.deepEqual([changed.plan.state, changed.plan.code], ["failed", "conflict"]);
   assert.deepEqual(changed.chapters, []);
   const cancelled = await routeDuring("r-side-ccccc3", (t, id) =>
     t.call("POST", "/runs/:run/side-stories/cancel", { id }),
   );
-  assert.equal(cancelled.plan, undefined);
+  assert.equal(cancelled.plan, null);
   assert.deepEqual(cancelled.chapters, []);
+});
+
+test("#3107: the finale, planned with the main chapters, is not saved either once the content settings changed", async () => {
+  const { path, prepare } = KINDS.find(({ kind }) => kind === "ending")!;
+  const finaleDuring = async (runKey: string, meanwhile: (t: World) => Promise<unknown>) => {
+    const t = await storyWorld({ runKey, replies: [json(planReply())], cancellation: true });
+    await prepare!(t);
+    return planDuring(t, path, {}, meanwhile);
+  };
+  const changed = await finaleDuring("r-side-ddddd1", changeContent);
+  assert.deepEqual([changed.plan.state, changed.plan.code], ["failed", "conflict"]);
+  assert.deepEqual(changed.chapters, []);
+  const kept = await finaleDuring("r-side-ddddd2", async () => {});
+  assert.deepEqual([kept.plan.state, kept.plan.key], ["ready", kept.chapters[0]?.key]);
 });

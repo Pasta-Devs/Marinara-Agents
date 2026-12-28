@@ -318,7 +318,7 @@ export function partnerOf(run: RunDocuments, li: LiId): Unit {
 }
 
 /** Every date of the run (a chapter of kind "date" with its plan), newest first. */
-async function dateChapters(store: Pick<OtomeStore, "listRun">, runId: string): Promise<Chapter[]> {
+export async function dateChapters(store: Pick<OtomeStore, "listRun">, runId: string): Promise<Chapter[]> {
   const number = (chapter: Chapter) => Number(DATE_KEY.exec(chapter.key)?.[1] ?? 0);
   return (await store.listRun("chapter", runId))
     .map((record) => normalizeChapter(record.data))
@@ -563,9 +563,11 @@ export async function startPulledDate(
         debugMode,
         signal,
         background,
-        // #3107: another tab may have opened this date with them meanwhile.
+        // #3107: another tab may have opened this date meanwhile: with them, or with someone who is no newcomer now.
         beforeBackgroundSave: async (latest) => {
-          if ((await checkPulled(deps, latest, runId, input)).open) throw conflict("This date is open already.");
+          const now = await checkPulled(deps, latest, runId, input);
+          if (now.open) throw conflict("This date is open already.");
+          return { newcomers: now.newcomers };
         },
       },
     );
@@ -705,7 +707,10 @@ export async function planDate(
     signal,
     background,
     beforeBackgroundSave,
-  }: DatePlanOptions & { beforeBackgroundSave?: (latest: RunDocuments) => Promise<void> },
+  }: DatePlanOptions & {
+    /** Refuses a date the run has moved on from, or answers with what changed in its plan. */
+    beforeBackgroundSave?: (latest: RunDocuments) => Promise<Partial<DatePlan> | void>;
+  },
 ): Promise<{ chapter: Chapter; state: RunState }> {
   const { units, gift, pulled, invited, planned } = input;
   const [lead] = units as [Unit, ...Unit[]];
@@ -846,10 +851,11 @@ export async function planDate(
   // Allocate the number and save in the same queue as other date writers. Only the save needs to wait.
   const save = async () => {
     signal?.throwIfAborted();
+    let changed: Partial<DatePlan> = {};
     if (background && beforeBackgroundSave) {
       const latest = await readRun(deps.store, runId);
       if (!latest) throw runNotFound();
-      await beforeBackgroundSave(latest);
+      changed = (await beforeBackgroundSave(latest)) ?? {};
     }
     const key = reserved ?? nextDateKey(await dateChapters(deps.store, runId));
     const chapter: Chapter = {
@@ -881,7 +887,7 @@ export async function planDate(
       },
       plannedAt: new Date().toISOString(),
       connectionId,
-      date,
+      date: { ...date, ...changed },
       ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     };
     const saved = await deps.store.mutateDoc(

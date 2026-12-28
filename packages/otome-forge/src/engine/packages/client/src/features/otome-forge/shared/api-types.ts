@@ -2062,8 +2062,11 @@ export interface StoryView {
    * last that failed until the next starts. Kept in the server's memory; absent from an older server.
    */
   plan?: StoryPlanView | null;
-  /** #3107: the route, repair, extra, bond or friend story, or the ending's next step, planned in the background. */
-  sideStory?: SideStoryPlan;
+  /**
+   * #3107: the route, repair, extra, bond or friend story, or the ending's next step, planned in the background; null
+   * for none. Absent from an older server, which plans it while the request waits.
+   */
+  sideStory?: SideStoryPlan | null;
 }
 
 /**

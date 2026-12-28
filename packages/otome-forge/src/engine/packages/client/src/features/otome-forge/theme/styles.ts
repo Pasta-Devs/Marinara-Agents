@@ -2205,7 +2205,7 @@ ${R} .of-reader-panel {
 }
 ${R} .of-reader-panel .of-body { max-width: 36ch; }
 /* Who said what? (#2041) under the writing panel: it scrolls on its own when the bottom third runs out of room, and
-   while it plays the panel keeps only its title and Cancel. */
+   while it plays the panel keeps only its title and buttons. */
 ${R} .of-wsw {
   gap: 8px; min-height: 0; max-height: 62cqh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
   scrollbar-color: var(--of-border-strong) transparent;
