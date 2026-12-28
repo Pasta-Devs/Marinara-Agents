@@ -455,6 +455,16 @@
         }
       ]
     },
+    "haptic": {
+      "versions": [
+        {
+          "version": "1.0.6",
+          "date": "2026-12-28",
+          "notes": "- The shop link in the description is gone. Haptic Feedback works as before.",
+          "highlight": false
+        }
+      ]
+    },
     "hierarchical-maps": {
       "versions": [
         {
@@ -892,6 +902,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.90.1",
+          "date": "2026-12-28",
+          "notes": "- The shop link under Settings → Audio → Haptics is gone. Haptics works as before.",
+          "highlight": false
+        },
+        {
           "version": "0.90.0",
           "date": "2026-12-28",
           "notes": "- You can close the window while Hearth plans a route or repair chapter, an extra story, a bond story, a friend's story or the ending. Planning goes on while you reply to messages, play a game or lock your phone. The Story screen shows that it's still planning, with Cancel. If planning fails, the Story screen says why and offers Try again.\n- You can also leave while Hearth plans a date from Wish or one a love interest asked you on. Album → Dates shows the progress. When the date is ready, choose Continue there. Hearth plans one date at a time.\n- While a scene is being written, a button beside Cancel takes you back. The writing goes on without you. Replies in Messages still wait until the scene is written.",
@@ -1004,12 +1020,6 @@
           "date": "2026-12-18",
           "notes": "- Nothing changes in play. The comments in Otome Hearth's stylesheet no longer carry dates or plan names. (#3005)",
           "highlight": false
-        },
-        {
-          "version": "0.83.0",
-          "date": "2026-12-17",
-          "notes": "- Export Bibles in Your cast now saves your friends’ bibles too, each with their portrait, and sits at the end of Your cast, under the Friends list. A friend whose bible isn’t written yet is left out. Import Bibles in a new story’s setup still brings in the love interests and you; friends in the file aren’t imported, since a story’s friends join it one per arc. (#2984)",
-          "highlight": true
         }
       ]
     },
