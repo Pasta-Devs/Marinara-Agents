@@ -11,9 +11,6 @@ import { useOtomeApi } from "../../api";
 import { HAPTIC_ACTIONS, isHapticsUrl } from "../../shared/haptics";
 import { Section, Switch } from "../setup/parts";
 
-/** The Lovense affiliate link (as on the Haptic agent). */
-const LOVENSE_URL = "https://www.lovense.com/r/dupchb";
-
 interface HapticsView {
   available: boolean;
   connected: boolean;
@@ -208,12 +205,6 @@ export function HapticsSection({ runKey, enabled, url, onChange }: Props) {
           {testError}
         </p>
       ) : null}
-      <p className="of-hint">
-        {t("ui.otomeForge.haptics.lovense")}{" "}
-        <a href={LOVENSE_URL} target="_blank" rel="noreferrer">
-          {LOVENSE_URL}
-        </a>
-      </p>
     </Section>
   );
 }

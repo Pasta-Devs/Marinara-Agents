@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.90.1 — 2026-12-28
+
+- The shop link under Settings → Audio → Haptics is gone. Haptics works as before.
+
 ## 0.90.0 — 2026-12-28
 
 - You can close the window while Hearth plans a route or repair chapter, an extra story, a bond story, a friend's story or the ending. Planning goes on while you reply to messages, play a game or lock your phone. The Story screen shows that it's still planning, with Cancel. If planning fails, the Story screen says why and offers Try again.
