@@ -1655,8 +1655,14 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
     [otome, queryClient, runKey],
   );
 
-  // Leaving drops the request, never the write: a plan that lands later is kept for the next visit.
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Leaving drops the request, never the write: a plan that lands later is kept for the next visit. A cancelled request
+  // goes on, since its answer names the plan to stop.
+  useEffect(
+    () => () => {
+      if (cancelled.current !== abortRef.current) abortRef.current?.abort();
+    },
+    [],
+  );
 
   const watch = (id: string) => {
     setFailed(null);
@@ -1667,11 +1673,11 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
   // because this very story is being planned (asked for again right after a Cancel).
   const refusal = failed && otomeErrorCode(failed.error);
   if (begun && failed && (refusal === null || refusal === "conflict")) watch(begun.id);
-  // Cancelled before its answer: the plan is stopped once the story names it.
+  // Cancelled, and its answer late or lost: the plan is stopped, or its failure forgotten, once the story names it.
   useEffect(() => {
-    if (!dropping || begun?.state !== "planning") return;
+    if (!dropping || !begun) return;
     setDropping(false);
-    void drop(begun.id);
+    if (begun.state !== "ready") void drop(begun.id);
   }, [begun, drop, dropping]);
 
   const plan = async (id: string, path: string, body: RequestBody, onPlanned: (key: string) => void) => {
@@ -1691,7 +1697,12 @@ function usePlanChapter(runKey: string, story: ReturnType<typeof useStory>) {
         body,
         { signal: controller.signal },
       );
-      if (cancelled.current === controller) return refresh();
+      if (cancelled.current === controller) {
+        setDropping(false);
+        if ("plan" in answer) await drop(answer.plan.id);
+        else refresh();
+        return;
+      }
       if ("plan" in answer) {
         // A read sent before the plan began would say there is none.
         await queryClient.cancelQueries({ queryKey: storyQueryKey(runKey) });

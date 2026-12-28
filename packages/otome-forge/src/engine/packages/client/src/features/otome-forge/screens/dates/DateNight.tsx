@@ -366,7 +366,7 @@ export function DateNight({
     const begun = request && mine && mine.id !== request.before ? mine : null;
     if (begun && request?.cancelled) {
       asked.current = null;
-      if (begun.state === "planning") void dropPlan(begun.id);
+      if (begun.state !== "ready") void dropPlan(begun.id);
       return;
     }
     if (step?.kind !== "planning" || !dates.data) return;
