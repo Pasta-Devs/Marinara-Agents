@@ -1,5 +1,8 @@
 # Character Tracker
 
+## 1.2.1 — 2026-12-28
+- The agent now reads your persona's name and Public Face instead of the full card, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the full card again, set Persona to Full card under Context Sources in the Agent Editor.
+
 ## 1.2.0 — 2026-12-09
 - Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.
 
