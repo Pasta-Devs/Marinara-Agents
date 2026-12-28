@@ -329,7 +329,7 @@
     },
     "uno": {
       "section": "games",
-      "tagline": "Play UNO with your characters.",
+      "tagline": "Match colors and numbers, and empty your hand first.",
       "iconPath": "../../store/icons/uno.webp",
       "bannerPath": "../../store/banners/uno.webp",
       "bannerSmallPath": "../../store/banners/uno-1200.webp"

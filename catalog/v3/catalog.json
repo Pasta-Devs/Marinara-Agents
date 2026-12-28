@@ -885,6 +885,90 @@
           "engineVersion": "2.5.4",
           "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
         },
+        "id": "wordle",
+        "name": "Five Letters",
+        "version": "1.2.0",
+        "description": "A daily five-letter word race with Conversation characters. Install to use /fiveletters manually in any Conversation chat, or type a message like \"let's play Five Letters\" to open today's game. Where Chat Settings → Agents → Commands lists Five Letters, characters can start today's game while its switch is on.",
+        "engine": {
+          "min": "2.5.1",
+          "maxExclusive": "4.0.0"
+        },
+        "kind": [
+          "agent",
+          "turn-game"
+        ],
+        "entrypoints": {
+          "agents": "agents.json",
+          "server": "server.mjs",
+          "phoneServer": "phone-server.js",
+          "client": "client.js"
+        },
+        "contributions": {
+          "slots": [
+            "conversation-surface"
+          ],
+          "conversationGame": {
+            "command": "/fiveletters",
+            "aliases": [
+              "wordle",
+              "word of the day",
+              "daily word"
+            ],
+            "playerLabel": "Daily word game"
+          }
+        },
+        "files": [
+          {
+            "path": "agents.json",
+            "sha256": "300588912aea9c49448181ea730bde6e8b787070be0d5883a5e0d8575afd173a",
+            "bytes": 705
+          },
+          {
+            "path": "server.mjs",
+            "sha256": "656a2a8ed3e4f3846a1907c579240ff87b8bd014b5fcb1bc5ce8a87a04d0067c",
+            "bytes": 65642
+          },
+          {
+            "path": "phone-server.js",
+            "sha256": "02fcd27d5b2b85735a28523ca54524a5039023deb670ba8201db81e27e866aa4",
+            "bytes": 521841
+          },
+          {
+            "path": "client.js",
+            "sha256": "12a7317089a9fb19fd1a207b327e7a229fdac25373235f9d3472c6680346c27d",
+            "bytes": 34154
+          }
+        ],
+        "permissions": [
+          "agent-runtime",
+          "chat-read",
+          "chat-write",
+          "routes",
+          "storage",
+          "ui"
+        ],
+        "restartRequired": true
+      },
+      "category": "misc",
+      "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/wordle.png",
+      "artifact": {
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/wordle-1.2.0.zip",
+        "sha256": "6b1b563f171ba411e055c376ffbbfcbf6ca95369e256310c24a08437f8ab90e4",
+        "bytes": 624749
+      },
+      "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#wordle"
+    },
+    {
+      "manifest": {
+        "schemaVersion": 2,
+        "capabilityApi": {
+          "major": 1,
+          "minor": 877
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.4",
+          "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
+        },
         "id": "gacha-forge",
         "name": "Gacha Forge",
         "version": "1.29.2",
@@ -2778,6 +2862,87 @@
         "bytes": 1446
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#knowledge-router"
+    },
+    {
+      "manifest": {
+        "schemaVersion": 2,
+        "capabilityApi": {
+          "major": 1,
+          "minor": 877
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.4",
+          "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
+        },
+        "id": "uno",
+        "name": "Last Card",
+        "version": "1.1.0",
+        "description": "Play Last Card with Conversation characters: match the color or the number and empty your hand first. Install to use /lastcard manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
+        "engine": {
+          "min": "2.3.0",
+          "maxExclusive": "4.0.0"
+        },
+        "kind": [
+          "agent",
+          "turn-game"
+        ],
+        "entrypoints": {
+          "agents": "agents.json",
+          "server": "server.mjs",
+          "phoneServer": "phone-server.js",
+          "client": "client.js"
+        },
+        "contributions": {
+          "slots": [
+            "conversation-surface"
+          ],
+          "conversationGame": {
+            "command": "/lastcard",
+            "aliases": [
+              "uno"
+            ],
+            "playerLabel": "Group card game"
+          }
+        },
+        "files": [
+          {
+            "path": "agents.json",
+            "sha256": "b51541391f555f2b10b77041cc30afa8cff40e8e0ea7fcc1cfb62cff02e6315c",
+            "bytes": 627
+          },
+          {
+            "path": "server.mjs",
+            "sha256": "af8f9e15632ba9b0648866cbf3fccd91f1753129891483f68e386d88acfc2d6d",
+            "bytes": 24085
+          },
+          {
+            "path": "phone-server.js",
+            "sha256": "4a9ecebc034ccf1f5d006e77e53b0737159abae5915d6fdfc79468e2d1135ef1",
+            "bytes": 480085
+          },
+          {
+            "path": "client.js",
+            "sha256": "942df1cb19b773eaca84f6ec417ce84caf0137cffc5626bc5ee92cf743567e31",
+            "bytes": 36505
+          }
+        ],
+        "permissions": [
+          "agent-runtime",
+          "chat-read",
+          "chat-write",
+          "storage",
+          "ui"
+        ],
+        "restartRequired": true
+      },
+      "category": "misc",
+      "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/uno.png",
+      "artifact": {
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/uno-1.1.0.zip",
+        "sha256": "b81034e487e1ba53d663732c20700ce9c38393d924e5e6ef44a8f82b53dbb1d9",
+        "bytes": 543562
+      },
+      "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#uno"
     },
     {
       "manifest": {
@@ -5034,171 +5199,6 @@
         "bytes": 499752
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#tic-tac-toe"
-    },
-    {
-      "manifest": {
-        "schemaVersion": 2,
-        "capabilityApi": {
-          "major": 1,
-          "minor": 877
-        },
-        "builtAgainst": {
-          "engineVersion": "2.5.4",
-          "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
-        },
-        "id": "uno",
-        "name": "UNO",
-        "version": "1.0.10",
-        "description": "Play UNO with Conversation characters. Install to use /uno manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
-        "engine": {
-          "min": "2.3.0",
-          "maxExclusive": "4.0.0"
-        },
-        "kind": [
-          "agent",
-          "turn-game"
-        ],
-        "entrypoints": {
-          "agents": "agents.json",
-          "server": "server.mjs",
-          "phoneServer": "phone-server.js",
-          "client": "client.js"
-        },
-        "contributions": {
-          "slots": [
-            "conversation-surface"
-          ],
-          "conversationGame": {
-            "command": "/uno",
-            "aliases": [
-              "uno"
-            ],
-            "playerLabel": "Group card game"
-          }
-        },
-        "files": [
-          {
-            "path": "agents.json",
-            "sha256": "f8ebf13638e182e289e4c899d6701be70065b2bae2dbaa39029474476b9a78b1",
-            "bytes": 553
-          },
-          {
-            "path": "server.mjs",
-            "sha256": "1601723015076df7bb883b2d14d5e6e038b54c391b216cc722adb7fe73c15a64",
-            "bytes": 23952
-          },
-          {
-            "path": "phone-server.js",
-            "sha256": "da2503de7b8a1dd472b9e16003e61aeed9101e3f171f170b7b4efa000dcf282a",
-            "bytes": 479952
-          },
-          {
-            "path": "client.js",
-            "sha256": "bd8ebd3e2811806ce52dd1b2b30a5580377772f4565f564664bfbedb55abd2fa",
-            "bytes": 36560
-          }
-        ],
-        "permissions": [
-          "agent-runtime",
-          "chat-read",
-          "chat-write",
-          "storage",
-          "ui"
-        ],
-        "restartRequired": true
-      },
-      "category": "misc",
-      "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/uno.png",
-      "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/uno-1.0.10.zip",
-        "sha256": "f1c1a1fd752147997a2bb72a9de0daa0c539fb706078233ecda0f78ad78b4837",
-        "bytes": 543199
-      },
-      "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#uno"
-    },
-    {
-      "manifest": {
-        "schemaVersion": 2,
-        "capabilityApi": {
-          "major": 1,
-          "minor": 877
-        },
-        "builtAgainst": {
-          "engineVersion": "2.5.4",
-          "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
-        },
-        "id": "wordle",
-        "name": "Wordle",
-        "version": "1.1.5",
-        "description": "A daily Wordle race with Conversation characters. Install to use /wordle manually in any Conversation chat, or type a message like \"let's play wordle\" to open today's game. Where Chat Settings → Agents → Commands lists Wordle, characters can start today's game while its switch is on.",
-        "engine": {
-          "min": "2.5.1",
-          "maxExclusive": "4.0.0"
-        },
-        "kind": [
-          "agent",
-          "turn-game"
-        ],
-        "entrypoints": {
-          "agents": "agents.json",
-          "server": "server.mjs",
-          "phoneServer": "phone-server.js",
-          "client": "client.js"
-        },
-        "contributions": {
-          "slots": [
-            "conversation-surface"
-          ],
-          "conversationGame": {
-            "command": "/wordle",
-            "aliases": [
-              "wordle",
-              "word of the day",
-              "daily word"
-            ],
-            "playerLabel": "Daily word game"
-          }
-        },
-        "files": [
-          {
-            "path": "agents.json",
-            "sha256": "b75d7ab3ee9d433acc6decbdf2028839ede22dda2f060f6d6c31612232a046e9",
-            "bytes": 672
-          },
-          {
-            "path": "server.mjs",
-            "sha256": "f6f6e5de713dc1866d2d4e34767c9aa983591716d69fea5c2a340de4175a28a0",
-            "bytes": 65540
-          },
-          {
-            "path": "phone-server.js",
-            "sha256": "a204765ae014f3eb2c186caededc16ed9ff026c5f8d9927d03d453961a6f3e37",
-            "bytes": 521739
-          },
-          {
-            "path": "client.js",
-            "sha256": "335b937333167aa9adf2b44277f8eaa158262b1c5fe7ef69528d13f36e2449f0",
-            "bytes": 34105
-          }
-        ],
-        "permissions": [
-          "agent-runtime",
-          "chat-read",
-          "chat-write",
-          "routes",
-          "storage",
-          "ui"
-        ],
-        "restartRequired": true
-      },
-      "category": "misc",
-      "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/wordle.png",
-      "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/wordle-1.1.5.zip",
-        "sha256": "f2caec8d8c7a2ed6f50019a4b5e7428e705e58c44a19509aba3e7aeff07112cf",
-        "bytes": 624425
-      },
-      "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#wordle"
     },
     {
       "manifest": {
