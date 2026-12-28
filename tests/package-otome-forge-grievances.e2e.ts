@@ -981,9 +981,12 @@ test("Otome Hearth #3107: leave a Wish date while it is planned, come back to it
   });
   let held = Promise.resolve();
   await page.route(path("/pulled"), async (route) => {
-    asked.push(route.request().postDataJSON());
+    const body = route.request().postDataJSON();
+    asked.push(body);
     await held;
-    plan = { ...base, state: "planning" };
+    if (cancelled.some(({ ask }) => ask === body.ask))
+      return route.fulfill({ status: 409, json: { error: "This plan was cancelled.", code: "conflict" } });
+    plan = { ...base, ask: body.ask, state: "planning" };
     return route.fulfill({ json: { plan } });
   });
   await page.route(path("/planned/cancel"), (route) => {
@@ -1072,9 +1075,10 @@ test("Otome Hearth #3107: leave a Wish date while it is planned, come back to it
   await press(root.getByRole("button", { name: "Begin the date" }));
   await press(root.getByRole("button", { name: "Cancel", exact: true }));
   await expect(heading("What will you wear?")).toBeVisible();
+  await expect.poll(() => cancelled.at(-1)!.ask).toBe(asked.at(-1)!.ask);
   release();
-  await expect.poll(() => cancelled.length).toBeGreaterThan(1);
-  await expect.poll(() => plan).toBeUndefined();
+  await expect(root.getByRole("alert")).toHaveCount(0);
+  expect(plan).toBeUndefined();
   expect(posts(stub, "/cancel"), "the story's own writing is left alone").toHaveLength(0);
 
   // Ready while she is away: Continue on its card.
@@ -1096,7 +1100,7 @@ test("Otome Hearth #3107: leave a Wish date while it is planned, come back to it
   expect(errors).toEqual([]);
 });
 
-test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once it is ready; cancelled, it is stopped", async ({
+test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once it is ready, also after a cancelled request for it", async ({
   page,
 }) => {
   const stub = createStub();
@@ -1107,20 +1111,21 @@ test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once
     const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
     return route.fulfill({ json: { ...(json as Json), plan } });
   });
-  const base = { id: "1", cast: [MIR], open: { item: WON_DATE.id } };
   const cancelled: Json[] = [];
   await page.route(path("/planned/cancel"), (route) => {
-    cancelled.push(route.request().postDataJSON());
-    plan = null;
+    const named = route.request().postDataJSON();
+    cancelled.push(named);
+    if (plan && (named.id ? plan.id === named.id : plan.ask === named.ask)) plan = null;
     return route.fulfill({ json: { ok: true } });
   });
+  const asks: string[] = [];
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
   await page.route(path("/pulled"), async (route) => {
-    await held;
-    if (cancelled.length) plan = { ...base, id: "2", state: "ready", key: "date-9" };
-    // Named only after the first look at the dates.
-    else setTimeout(() => (plan = { ...base, state: "planning" }), 1_500);
+    const { ask } = route.request().postDataJSON();
+    // The first request fails only once the date was asked for again; the second one's plan begins.
+    if (asks.push(ask) === 1) await held;
+    else plan = { id: "2", cast: [MIR], open: { item: WON_DATE.id }, ask, state: "planning" };
     await route.abort();
   });
   const root = await openOtome(page);
@@ -1132,16 +1137,24 @@ test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once
     await root.getByRole("button", { name: "Next: what you wear" }).click();
     await root.getByRole("button", { name: "Begin the date" }).click();
   };
-  // Cancelled, then she leaves and the answer is lost: the date is not planned on.
+  // Cancelled before its answer: Cancel names the request.
   await begin();
   await root.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect.poll(() => cancelled).toEqual([expect.objectContaining({ ask: asks[0] })]);
+  expect(asks[0]).toBeTruthy();
   await root.getByRole("button", { name: "Back", exact: true }).click();
   await expect(root.getByRole("tablist", { name: "Album" })).toBeVisible();
-  release();
-  await expect.poll(() => cancelled).toEqual([expect.objectContaining({ id: "1" })]);
-  // The phone was locked: the server planned the date meanwhile.
+  // Asked for again, and the phone was locked: the server plans the date meanwhile, also once the first request fails.
   await begin();
+  await expect.poll(() => plan?.ask).toBe(asks[1]);
+  const failed = page.waitForEvent("requestfailed", (request) => request.postDataJSON()?.ask === asks[0]);
+  release();
+  await failed;
+  await expect(root.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await expect(root.getByRole("alert")).toHaveCount(0);
+  plan = { ...plan!, state: "ready", key: "date-9" };
   await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/chapters/date-9"))).toBe(true);
+  expect(cancelled).toHaveLength(1);
 });
 
 test("Otome Hearth #3034: a server that saves synchronously closes the invitation and spends its gift once", async ({

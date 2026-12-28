@@ -2638,7 +2638,7 @@ for (const [index, { name, path, body, open }] of WAITING_DATES.entries()) {
     const planDuring = async (meanwhile: (id: string) => Promise<unknown>) => {
       const hold = holdModel(t);
       try {
-        const { plan } = (await t.call("POST", path, { ...body, gift: "flowers", background: true })).body;
+        const { plan } = (await t.call("POST", path, { ...body, gift: "flowers", background: true, ask: "mine" })).body;
         await until(hold.started, "date planner");
         await meanwhile(plan.id);
       } finally {
@@ -2662,8 +2662,18 @@ for (const [index, { name, path, body, open }] of WAITING_DATES.entries()) {
     );
     assert.deepEqual([refused.state, refused.status, refused.body.code], ["failed", 409, "locked"]);
     await setKai({ grievances: before.grievances, rupture: before.rupture });
-    const cancelled = await planDuring((id) => t.call("POST", "/runs/:run/dates/planned/cancel", { id }));
+    const cancel = (ask: string) => t.call("POST", "/runs/:run/dates/planned/cancel", { ask });
+    // Its Cancel names the request, as the date screen knows no plan before the answer.
+    const cancelled = await planDuring(async () => {
+      await cancel("another");
+      assert.equal((await readDates(t)).plan.ask, "mine");
+      await cancel("mine");
+    });
     assert.equal(cancelled, null);
+    // One that overtakes its request: no date is planned.
+    await cancel("late");
+    assert.equal((await t.call("POST", path, { ...body, background: true, ask: "late" })).status, 409);
+    assert.equal((await readDates(t)).plan, null);
     assert.equal(await t.store.readDoc(chapterId(t.runId, "date-1"), normalizeChapter), null);
     assert.deepEqual((await t.state()).owned.gifts, { flowers: 1 });
     assert.equal((await thread(t))!.messages.at(-1)!.invite!.status, "pending");

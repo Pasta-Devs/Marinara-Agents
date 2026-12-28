@@ -26,9 +26,14 @@ import { toChapterView } from "../schemas/story.js";
 import { cancellable, cancellableSave } from "../story/beats.js";
 import type { SideStoryOptions } from "../story/side-story-plan.js";
 
-const CancelPlan = z.object({ id: z.string().min(1).max(64) });
-const PlanSideStory = z.object({ background: z.boolean().optional() });
+/** #3107: a window's id for its request, so its Cancel can name the plan before the answer does. */
+export const PLAN_ASK = z.string().min(1).max(40).optional();
+const CancelPlan = z.union([z.object({ id: z.string().min(1).max(64) }), z.object({ ask: PLAN_ASK.unwrap() })]);
+const PlanSideStory = z.object({ background: z.boolean().optional(), ask: PLAN_ASK });
 let serial = 0;
+/** Requests cancelled before they arrived: they begin no plan. Only the newest few, as most never arrive. */
+const cancelledAsks = new Set<string>();
+const CANCELLED_ASKS_MAX = 50;
 
 type PlanSlots = Map<string, BackgroundPlan | WindowPlan>;
 
@@ -36,7 +41,7 @@ type PlanSlots = Map<string, BackgroundPlan | WindowPlan>;
 interface PlanAbout {
   inviteMessage?: string;
   /** A window that may still be open when the plan ends: the slot keeps the route's failure or the saved chapter. */
-  window?: { kind: SideStoryKind } | { open: PlannedOpen };
+  window?: ({ kind: SideStoryKind } | { open: PlannedOpen }) & { ask?: string };
 }
 
 /** Starts plans in the run's slot. `start` answers with the saved chapter's key when a window waits for it. */
@@ -47,6 +52,7 @@ function backgroundPlans(deps: RouteDeps, plans: PlanSlots, lane: (runId: string
     start: (signal?: AbortSignal) => Promise<unknown>,
     { inviteMessage, window }: PlanAbout = {},
   ) => {
+    if (window?.ask && cancelledAsks.delete(window.ask)) throw conflict("This plan was cancelled.");
     if (plans.get(runId)?.state === "planning") throw conflict("A plan is already in progress.");
     const about = { id: `${Date.now()}-${++serial}`, cast, ...window };
     const plan: BackgroundPlan = { ...about, state: "planning" };
@@ -90,13 +96,16 @@ export function registerBackgroundPlans(
   router.post(
     cancelPath,
     deps.handle(async (request) => {
-      const { id } = parseBody(CancelPlan, request.body);
+      const named = parseBody(CancelPlan, request.body);
       const { runId } = runParam(request);
       const current = plans.get(runId);
-      if (current?.id === id) {
+      if (current && ("id" in named ? current.id === named.id : "ask" in current && current.ask === named.ask)) {
         if (current.state === "planning") deps.cancellation?.cancel(lane(runId));
         // #3107: a failure the player has seen and closed.
         else if (current.state === "failed") plans.delete(runId);
+      } else if ("ask" in named) {
+        cancelledAsks.add(named.ask);
+        if (cancelledAsks.size > CANCELLED_ASKS_MAX) cancelledAsks.delete([...cancelledAsks][0]!);
       }
       return { ok: true };
     }),
@@ -120,7 +129,7 @@ export function sideStoryPlanner(deps: RouteDeps) {
     li: LiId,
     plan: (runId: string, options: SideStoryOptions) => Promise<Chapter>,
   ) => {
-    const { background } = parseBody(PlanSideStory, request.body);
+    const { background, ask } = parseBody(PlanSideStory, request.body);
     const { runId } = runParam(request);
     const debugMode = debugModeOf(request);
     if (!background) {
@@ -134,6 +143,6 @@ export function sideStoryPlanner(deps: RouteDeps) {
       await deps.store.removeDoc(chapterId(runId, key));
       throw runNotFound();
     };
-    return begin(runId, li ? [li] : [], start, { window: { kind } });
+    return begin(runId, li ? [li] : [], start, { window: { kind, ask } });
   };
 }

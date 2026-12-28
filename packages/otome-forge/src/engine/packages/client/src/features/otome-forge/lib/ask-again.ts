@@ -17,7 +17,7 @@ const WINDOW_EVENTS = ["pagehide", "pageshow", "offline", "online"] as const;
 const pageIsHere = () => document.visibilityState === "visible" && navigator.onLine;
 
 /** An ask's id: the same in each of its requests, another for the next ask. (A page over http has no randomUUID.) */
-const newAsk = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+export const newAsk = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 /**
  * Sends `ask`, and sends it again when the page comes back after it was hidden or offline while the request waited:

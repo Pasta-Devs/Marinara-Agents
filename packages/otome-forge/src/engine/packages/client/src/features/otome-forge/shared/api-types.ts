@@ -2299,8 +2299,9 @@ export type BackgroundPlan = { id: string; cast: LiId[] } & (
 /**
  * #3107: a background plan started from a window that may still be open when it ends: a failure keeps the route's answer
  * for it, and a saved plan the chapter's key, so the window can open it. Kept until the run's next plan of its sort.
+ * `ask` is the window's own id for the request that began it.
  */
-export type WindowPlan = { id: string; cast: LiId[] } & (
+export type WindowPlan = { id: string; cast: LiId[]; ask?: string } & (
   | { state: "planning" }
   | { state: "failed"; code?: OtomeErrorCode; status: number; body: OtomeErrorBody }
   | { state: "ready"; key: string }

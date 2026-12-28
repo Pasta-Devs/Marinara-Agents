@@ -219,6 +219,44 @@ test("#3107: a route chapter is not saved once he holds a grievance or the conte
   assert.deepEqual(cancelled.chapters, []);
 });
 
+test("#3107: Cancel names the window's own request: its plan stops, one still on its way never begins, another goes on", async () => {
+  const t = await storyWorld({
+    runKey: "r-side-ccccc4",
+    lis: { [KAI]: ROUTE.kai },
+    replies: [routePlan, routePlan],
+    cancellation: true,
+  });
+  const ask = (name: string) => t.call("POST", ROUTE.path, { background: true, ask: name }, { li: KAI });
+  const cancel = (name: string) => t.call("POST", "/runs/:run/side-stories/cancel", { ask: name });
+  const first = holdModel(t);
+  try {
+    assert.equal((await ask("first")).body.plan.ask, "first");
+    await until(first.started, "the planner");
+    await cancel("first");
+  } finally {
+    first.release();
+  }
+  await ended(t);
+  assert.equal(await sideStory(t), null);
+  // This Cancel overtook its request.
+  await cancel("second");
+  const late = await ask("second");
+  assert.deepEqual([late.status, late.body.code], [409, "conflict"]);
+  assert.equal(await sideStory(t), null);
+  // Asked for again: neither Cancel is about this one, even when the first is heard twice.
+  const third = holdModel(t);
+  try {
+    assert.equal((await ask("third")).status, 200);
+    await until(third.started, "the planner");
+    await cancel("first");
+  } finally {
+    third.release();
+  }
+  await ended(t);
+  const plan = await sideStory(t);
+  assert.deepEqual([plan.ask, plan.state], ["third", "ready"], JSON.stringify(plan));
+});
+
 test("#3107: the finale, planned with the main chapters, is not saved either once the content settings changed", async () => {
   const { path, prepare } = KINDS.find(({ kind }) => kind === "ending")!;
   const finaleDuring = async (runKey: string, meanwhile: (t: World) => Promise<unknown>) => {

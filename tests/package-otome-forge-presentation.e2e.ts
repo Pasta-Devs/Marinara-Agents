@@ -1159,12 +1159,14 @@ test("Otome Hearth #3107: a side story's window closes while it is planned; Stor
         id: `plan-${(asked += 1)}`,
         kind: story[1] === "routes" ? "route" : "repair",
         cast: [story[2]],
+        ask: call.body?.ask,
         state: "planning",
       };
       return { status: 200, json: { plan } };
     }
     if (call.path === `${base}/side-stories/cancel`) {
-      if (plan?.id === call.body?.id) plan = undefined;
+      const { id, ask } = call.body!;
+      if (id ? plan?.id === id : plan?.ask === ask) plan = undefined;
       return { status: 200, json: { ok: true } };
     }
     const reply = fixture.answer(call);
@@ -1229,54 +1231,45 @@ test("Otome Hearth #3107: a side story's window closes while it is planned; Stor
   await expect(status).toHaveCount(0);
   expect(posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-3" });
 
-  // So does Cancel before the request is answered, also when she has left Story by then.
+  // So does Cancel before the request is answered, which names the request. Asked for again on the next visit, the story
+  // is planned, whatever becomes of the first request.
   const once = { times: 1 };
   const repair = `**${base}/repairs/${ILVAR}`;
   const menu = root.getByRole("navigation", { name: "Game menu" });
+  let first = "";
   let release = () => {};
-  let held = new Promise<void>((done) => (release = done));
-  await page.route(repair, (route) => held.then(() => route.fallback()), once);
+  const held = new Promise<void>((done) => (release = done));
+  const hold = async (route: Route) => {
+    first = route.request().postDataJSON().ask;
+    await held;
+    await route.abort();
+  };
+  await page.route(repair, hold, once);
   await mend.click();
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await dialog.getByRole("button", { name: "Not now" }).click();
-  await menu.getByRole("button", { name: "Album" }).click();
-  await expect(mend).toHaveCount(0);
-  release();
-  await expect.poll(() => posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-4" });
+  await expect.poll(() => posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ ask: first });
+  expect(first).toBeTruthy();
+  const cancels = posts(calls, "/side-stories/cancel").length;
   expect(calls.filter((call) => call.path === `${base}/cancel`)).toHaveLength(0);
-  await menu.getByRole("button", { name: "Story" }).click();
-  await expect(mend).toBeVisible();
-  await expect(status).toHaveCount(0);
-
-  // Cancelled, then the answer is lost and the plan fails: the server forgets the failure, and nothing shows it.
-  const lost = { id: "plan-lost", kind: "repair", cast: [ILVAR], ...failure };
-  held = new Promise<void>((done) => (release = done));
-  await page.route(repair, (route) => held.then(() => ((plan = lost), route.abort())), once);
-  await mend.click();
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-  await dialog.getByRole("button", { name: "Not now" }).click();
-  release();
-  await expect.poll(() => posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-lost" });
-  await expect(status).toHaveCount(0);
-
-  // Cancelled, then she leaves Story and the answer is lost: the plan is stopped all the same, also when the server names
-  // it only after the first look.
-  held = new Promise<void>((done) => (release = done));
-  const going = { ...lost, id: "plan-going", state: "planning" };
-  const nameLater = () => setTimeout(() => (plan = going), 1_500);
-  await page.route(repair, (route) => held.then(() => (nameLater(), route.abort())), once);
-  await mend.click();
-  await dialog.getByRole("button", { name: "Cancel" }).click();
   await dialog.getByRole("button", { name: "Not now" }).click();
   await menu.getByRole("button", { name: "Album" }).click();
   await expect(mend).toHaveCount(0);
-  release();
-  await expect.poll(() => posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-going" });
   await menu.getByRole("button", { name: "Story" }).click();
-  await expect(mend).toBeVisible();
+  await mend.click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  release();
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(status.getByRole("status")).toContainText("Planning how to make it right with Ilvar Thorne…");
+  expect(posts(calls, "/side-stories/cancel")).toHaveLength(cancels);
+  await status.getByRole("button", { name: "Cancel" }).click();
+  await expect(status).toHaveCount(0);
 
   // The answer is lost on the way, and the plan fails before Story is read again: its own failure shows.
-  await page.route(repair, (route) => ((plan = { ...lost, id: "plan-lost-2" }), route.abort()), once);
+  const lose = (route: Route) => {
+    plan = { id: "plan-lost", kind: "repair", cast: [ILVAR], ask: route.request().postDataJSON().ask, ...failure };
+    return route.abort();
+  };
+  await page.route(repair, lose, once);
   await mend.click();
   await expect(dialog.getByRole("alert")).toContainText("No connection is set for this.");
   await dialog.getByRole("button", { name: "Not now" }).click();
