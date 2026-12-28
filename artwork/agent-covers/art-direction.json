@@ -227,13 +227,13 @@
     },
     {
       "id": "uno",
-      "name": "UNO",
+      "name": "Last Card",
       "concept": "Mari plays a lively hand of bright red, yellow, blue, and green action cards at a friendly table, tossing one card into the center with delighted energy; no brand logo or words.",
       "palette": "primary red, yellow, blue, green with navy"
     },
     {
       "id": "wordle",
-      "name": "Wordle",
+      "name": "Five Letters",
       "concept": "Mari holds up a small board of blank green, yellow, and grey tiles with the last row all green, beaming at a solved puzzle beside a desk calendar curling to a new page.",
       "palette": "tile green, tile yellow, slate grey, navy, cream"
     },

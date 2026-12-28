@@ -166,7 +166,7 @@ const daily = async (chatId, day) => {
   );
   const early = engine.applyMove(state, "bo", { type: "guess", word: "crane" });
   assert.equal(early.ok, false, "not Bo's turn yet");
-  assert.equal(engine.parseToolCall("wordle_guess", { word: "  CRANE " }).word, "crane");
+  assert.equal(engine.parseToolCall("five_letters_guess", { word: "  CRANE " }).word, "crane");
   assert.equal(engine.parseToolCall("other_tool", {}), null);
 }
 
@@ -199,7 +199,7 @@ const daily = async (chatId, day) => {
   // The Engine names a human seat with no persona "You", and the log reads in the plural for it.
   assert.deepEqual(
     yours.events.map((event) => event.message),
-    ["You guess 🟩🟩🟩🟩🟩 (1/6).", "You solve today's Wordle in 1!"],
+    ["You guess 🟩🟩🟩🟩🟩 (1/6).", "You solve today's Five Letters in 1!"],
   );
   assert.equal(engine.currentSeat(state), "bo");
   assert.match(engine.spectatorSummary(state), /Bo is guessing next/);

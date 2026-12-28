@@ -132,7 +132,7 @@ export function WordleBoard({ chatId }: Props) {
     <div className="mx-2 mb-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 shadow-sm">
       {/* Header: day, turn indicator, end control */}
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
-        <span className="font-semibold text-[var(--foreground)]">Wordle · {view.day}</span>
+        <span className="font-semibold text-[var(--foreground)]">Five Letters · {view.day}</span>
         <div className="ml-auto flex items-center gap-2">
           {view.status !== "finished" && (
             <span className={isMyTurn ? "animate-pulse font-semibold text-[var(--primary)]" : ""}>
@@ -144,8 +144,8 @@ export function WordleBoard({ chatId }: Props) {
             onClick={() => {
               // Ending deletes the game without showing the word. Only a seat that has guessed has a result saved.
               const question = you?.rows.length
-                ? "End today's Wordle? Your go for today still counts."
-                : "End today's Wordle? You haven't guessed yet, so you can still play today's word later.";
+                ? "End today's Five Letters? Your go for today still counts."
+                : "End today's Five Letters? You haven't guessed yet, so you can still play today's word later.";
               if (view.status === "finished") resign.mutate();
               else
                 void showConfirmDialog({

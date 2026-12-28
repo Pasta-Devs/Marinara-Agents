@@ -1,5 +1,5 @@
 // UnoSetup — game configuration modal (conversation mode)
-// Opened from the "Play UNO" launcher. Lets the player pick which characters
+// Opened from the Last Card launcher. Lets the player pick which characters
 // play as bots, who goes first, and which house rules are on, then deals.
 import { useState } from "react";
 import { Gamepad2 } from "lucide-react";
@@ -45,7 +45,7 @@ export function UnoSetup({ chatId, open, onClose }: TurnGameSetupProps) {
     <TurnGameSetup
       open={open}
       onClose={onClose}
-      title="Start UNO"
+      title="Start Last Card"
       icon={Gamepad2}
       start={start}
       body={
@@ -140,7 +140,7 @@ export function UnoSetup({ chatId, open, onClose }: TurnGameSetupProps) {
               onChange={(e) => setConfig((c) => ({ ...c, unoPenalty: e.target.checked ? 2 : 0 }))}
               className="accent-[var(--primary)]"
             />
-            Penalize missed UNO
+            Penalize missed &quot;Last card!&quot;
           </label>
         </div>
       </section>

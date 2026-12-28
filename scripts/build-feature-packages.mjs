@@ -842,7 +842,16 @@ const features = [
     ownedSourcePaths: conversationCallsOwnedSourcePaths,
   },
   ...[
-    ["uno", "UNO", "Play UNO with Conversation characters.", "Uno", "/uno", ["uno"], "Group card game"],
+    [
+      "uno",
+      "Last Card",
+      "Play Last Card with Conversation characters: match the color or the number and empty your hand first.",
+      "Uno",
+      "/lastcard",
+      // Not shown anywhere: the command this game had first still opens it.
+      ["uno"],
+      "Group card game",
+    ],
     ["chess", "Chess", "Play Chess with a Conversation character.", "Chess", "/chess", ["chess"], "1v1 strategy"],
     [
       "poker",
@@ -883,7 +892,7 @@ const features = [
   ].map(([id, name, description, clientName, command, aliases, playerLabel]) => ({
     id,
     name,
-    version: "1.0.10",
+    version: id === "uno" ? "1.1.0" : "1.0.10",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -936,16 +945,19 @@ const features = [
   },
   {
     id: "wordle",
-    name: "Wordle",
-    version: "1.1.5",
+    name: "Five Letters",
+    version: "1.2.0",
     // Package storage and routes (api.runtime.persistence, registerPrivilegedRoutes) arrived in capability API 1.386.
     minEngineVersion: "2.5.1",
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
     builtAgainst: { engineVersion: "2.5.1", engineCommit: "54e6848c818ae4150f108ab9614986bb7610891d" },
     maxEngineExclusive: "4.0.0",
-    description: "A daily Wordle race with Conversation characters.",
+    description: "A daily five-letter word race with Conversation characters.",
     agent: {
-      description: withPackageActivationGuidance("wordle", "A daily Wordle race with Conversation characters."),
+      description: withPackageActivationGuidance(
+        "wordle",
+        "A daily five-letter word race with Conversation characters.",
+      ),
     },
     kind: ["agent", "turn-game"],
     modes: ["conversation"],
@@ -955,7 +967,7 @@ const features = [
     engineImport: "packages/shared/src/features/turn-games/wordle/engine.ts",
     engineExport: "wordleEngine",
     clientName: "Wordle",
-    command: "/wordle",
+    command: "/fiveletters",
     aliases: ["wordle", "word of the day", "daily word"],
     playerLabel: "Daily word game",
     commandType: "wordle",
