@@ -2726,11 +2726,26 @@ test("#3107: an invitation whose date was saved, but which was not accepted yet,
     ...state,
     chapters: {},
   }));
+  assert.deepEqual((await readDates(t)).open, [], "nor offered in the Album");
   const fresh = await t.call("POST", "/runs/:run/dates/invited", body);
   assert.deepEqual([fresh.status, fresh.body.resumed, fresh.body.date.key], [200, false, "date-2"]);
   // Her Decline stands, whatever was saved.
   await setInvite({ status: "declined", kind: "date" });
   assert.equal((await t.call("POST", "/runs/:run/dates/invited", body)).status, 409);
+});
+
+test("#3107: a won date whose save was cut short before it was registered is neither offered nor gone on with", async () => {
+  const t = await dateWorld("r-datewait-cc0004");
+  assert.equal((await startDate(t, START)).date.key, "date-1");
+  assert.equal((await readDates(t)).open.length, 1);
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: {},
+  }));
+  const { open, pulled } = await readDates(t);
+  assert.deepEqual([open, pulled[0].plays, pulled[0].playedBy], [[], [], []]);
+  const fresh = await startDate(t, START);
+  assert.deepEqual([fresh.resumed, fresh.date.key], [false, "date-2"]);
 });
 
 test("#3107: a date saved while Dates is read is still named as planned, so Dates is read once more", async () => {

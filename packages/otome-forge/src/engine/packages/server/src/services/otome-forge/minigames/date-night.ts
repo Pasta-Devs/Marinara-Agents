@@ -318,13 +318,20 @@ export function partnerOf(run: RunDocuments, li: LiId): Unit {
 }
 
 /** Every date of the run (a chapter of kind "date" with its plan), newest first. */
-export async function dateChapters(store: Pick<OtomeStore, "listRun">, runId: string): Promise<Chapter[]> {
+async function dateChapters(store: Pick<OtomeStore, "listRun">, runId: string): Promise<Chapter[]> {
   const number = (chapter: Chapter) => Number(DATE_KEY.exec(chapter.key)?.[1] ?? 0);
   return (await store.listRun("chapter", runId))
     .map((record) => normalizeChapter(record.data))
     .filter((chapter): chapter is Chapter => !!chapter && chapter.kind === "date" && !!chapter.date)
     .sort((a, b) => number(b) - number(a));
 }
+
+/**
+ * The dates she has, newest first: registered, with their gift given (planDate). A chapter without that is still being
+ * saved, or was left by a save cut short: nothing lists it, plays it or goes on with it.
+ */
+export const savedDates = async (store: Pick<OtomeStore, "listRun">, runId: string, state: RunState) =>
+  (await dateChapters(store, runId)).filter(({ key }) => state.chapters[key]);
 
 // ponytail: one process's set of keepsakes being painted (as art/paint.ts keeps for looks); the upgrade path is the
 // PaintOwner claims in art/paint.ts, which take any owner.
@@ -396,10 +403,7 @@ export function entryOf(runId: string, chapter: Chapter, state: RunState, outcom
 export async function datesView(deps: Pick<DateDeps, "store">, runId: string): Promise<DatesView> {
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
-  // A poll can land between the chapter write and the gift/week write. Only the latter makes it playable.
-  const chapters = (await dateChapters(deps.store, runId)).filter(
-    (chapter) => !chapter.date!.planned || run.state.chapters[chapter.key],
-  );
+  const chapters = await savedDates(deps.store, runId, run.state);
   const owned = new Set(run.state.owned.items);
   // Won dates, newest banner first (owned ids are kept in the order they were won).
   const items = (
@@ -498,7 +502,7 @@ async function checkPulled(deps: Pick<DateDeps, "store">, run: RunDocuments, run
   for (const li of input.cast) assertNotHeld(run.state, li);
   const item = await readItem(deps.store, runId, input.item);
   if (!item || !isDateKind(item.kind) || !run.state.owned.items.includes(item.id)) throw notFound("date");
-  const plays = (await dateChapters(deps.store, runId)).filter((chapter) => chapter.date!.item === item.id);
+  const plays = (await savedDates(deps.store, runId, run.state)).filter((chapter) => chapter.date!.item === item.id);
   const same = (chapter: Chapter) => {
     const cast = dateCast(chapter.date!);
     return cast.length === input.cast.length && cast.every((li) => input.cast.includes(li));

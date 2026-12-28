@@ -1235,22 +1235,24 @@ test("Otome Hearth #3107: the late answer of a Wish date she left shows in the A
   await begin(LONG_DATE.title);
   const read = gate();
   reading = read.wait;
-  const late = page.waitForResponse(async (response) => (await response.json().catch(() => null))?.plan?.id === "2");
+  // The screen that was left has the run read again once it has dealt with the answer.
+  const handled = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(`/runs/${RUN}`));
   answer.open();
-  await late;
-  await page.waitForTimeout(500);
+  await handled;
   await expect(planning).toBeVisible();
+  // This date is still the one waited for: it opens once it is ready.
+  plan = { ...plan!, state: "ready", key: "date-10" };
   read.open();
-  await page.waitForTimeout(500);
-  await expect(planning).toBeVisible();
+  await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/chapters/date-10"))).toBe(true);
 });
 
-for (const restarted of [true, false])
-  test(`Otome Hearth #3107: his date, answered after she went back to Messages, is noticed there once it is saved (${restarted ? "planned in the background" : "a server from before the update"})`, async ({
+for (const answer of ["is late", "is lost", "comes from a server from before the update"] as const)
+  test(`Otome Hearth #3107: she is back in Messages when the answer to his date ${answer}: his thread follows the date`, async ({
     page,
   }) => {
     const stub = createStub({ dateInvite: true });
     await stubRoutes(page, stub);
+    const background = answer !== "comes from a server from before the update";
     let plan: Json | null = null;
     // What each view says of a date planned in the background (S/routes/runs.ts, S/routes/dates.ts).
     const says = (end: string, more: (view: Json) => Json) =>
@@ -1262,7 +1264,7 @@ for (const restarted of [true, false])
           return route.fulfill({ json: { ...(json as Json), ...more(json as Json) } });
         },
       );
-    if (restarted) {
+    if (background) {
       await says("", ({ view }) => ({ view: { ...view, datePlanning: plan?.state === "planning" } }));
       await says("/dates", () => ({ plan }));
     }
@@ -1270,12 +1272,15 @@ for (const restarted of [true, false])
     const held = new Promise<void>((done) => (release = done));
     await page.route("**/dates/invited", async (route) => {
       await held;
-      if (!restarted) return route.fulfill({ json: { date: { key: "date-9", li: MIR }, resumed: false } });
+      if (!background) return route.fulfill({ json: { date: { key: "date-9", li: MIR }, resumed: false } });
       const { ask, li, message } = route.request().postDataJSON();
       plan = { id: "1", cast: [li], open: { invite: { li, message } }, ask, state: "planning" };
-      return route.fulfill({ json: { plan } });
+      return answer === "is lost" ? route.abort() : route.fulfill({ json: { plan } });
     });
-    const threads = () => stub.calls.filter(({ method, path }) => method === "GET" && path.endsWith(`/${MIR}`)).length;
+    const read = (end: string) =>
+      page.waitForResponse(
+        (response) => response.request().method() === "GET" && new URL(response.url()).pathname.endsWith(end),
+      );
     const root = await openOtome(page);
     const inbox = root.locator(".of-home-rail").getByRole("button", { name: /Messages/u });
     await inbox.click();
@@ -1284,22 +1289,51 @@ for (const restarted of [true, false])
     const invite = root.getByRole("group", { name: "Mireille’s invitation" });
     await invite.getByRole("button", { name: "Accept" }).click();
     await root.getByRole("button", { name: "Begin the date" }).click();
+    let thread = read(`/phone/${MIR}`);
     const back = root.locator(".of-writing").getByRole("button", { name: /^Back to/u });
     await back.click();
+    await thread;
     await expect(invite).toBeVisible();
-    // What leaving reads again is read by then.
-    await page.waitForTimeout(1_000);
-    let before = threads();
+    // Her leaving read it once. The answer has it read again, and so does the saved date, which the run leads to.
+    thread = read(`/phone/${MIR}`);
+    const dates = background ? read(`/runs/${RUN}/dates`) : null;
     release();
-    if (restarted) {
-      await expect.poll(() => plan?.state).toBe("planning");
-      // Long enough for the run and the dates to be read, and his thread with them.
-      await page.waitForTimeout(3_000);
-      before = threads();
-      plan = { ...plan!, state: "ready", key: "date-9" };
-    }
-    await expect.poll(threads, { timeout: 15_000 }).toBeGreaterThan(before);
+    await thread;
+    if (!background) return;
+    await dates;
+    thread = read(`/phone/${MIR}`);
+    plan = { ...plan!, state: "ready", key: "date-9" };
+    await thread;
   });
+
+test("Otome Hearth #3107: Cancel reaches a server from before the update, also beside a failed date of the Album", async ({
+  page,
+}) => {
+  const stub = createStub();
+  await stubRoutes(page, stub);
+  const path = (suffix: string) => (url: URL) => url.pathname.endsWith(`/runs/${RUN}${suffix}`);
+  await page.route(path("/dates"), async (route) => {
+    const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
+    const plan = { id: "1", cast: [KAI], state: "failed", code: "no-connection" };
+    return route.fulfill({ json: { ...(json as Json), plan } });
+  });
+  await page.route(path("/dates/planned/cancel"), (route) =>
+    route.request().postDataJSON().id
+      ? route.fulfill({ json: { ok: true } })
+      : route.fulfill({ status: 400, json: { error: "Invalid request: id: Required", code: "bad-request" } }),
+  );
+  // That server answers once the date is planned.
+  await page.route(path("/dates/pulled"), () => {});
+  const root = await openOtome(page);
+  await dock(root, "Album").click();
+  await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  await root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" }).click();
+  await root.locator(".of-partner").filter({ hasText: "Mireille" }).click();
+  await root.getByRole("button", { name: "Next: what you wear" }).click();
+  await root.getByRole("button", { name: "Begin the date" }).click();
+  await root.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect.poll(() => posts(stub, "/cancel").length).toBe(1);
+});
 
 test("Otome Hearth #3034: a server that saves synchronously closes the invitation and spends its gift once", async ({
   page,

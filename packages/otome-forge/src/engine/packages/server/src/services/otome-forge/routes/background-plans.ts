@@ -34,7 +34,11 @@ export const PLAN_ASK = z.string().min(1).max(40).optional();
 const CancelPlan = z.union([z.object({ id: z.string().min(1).max(64) }), z.object({ ask: PLAN_ASK.unwrap() })]);
 const PlanSideStory = z.object({ background: z.boolean().optional(), ask: PLAN_ASK });
 let serial = 0;
-/** Cancelled requests, the newest few: one that arrives after its Cancel begins no plan. */
+/**
+ * Cancelled requests: one that arrives after its Cancel begins no plan.
+ * ponytail: the newest few of this process. Ceiling: a request still on its way after that many more Cancels, or after a
+ * restart, which cuts its connection. Upgrade path: a list per run, kept with it.
+ */
 const cancelledAsks = new Set<string>();
 const CANCELLED_ASKS_MAX = 50;
 

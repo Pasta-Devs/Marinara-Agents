@@ -312,9 +312,13 @@ export function DateNight({
 
   const dropPlan = useCallback(
     async (named: { id: string } | { ask: string }) => {
-      await otome
-        .post(`${runPath(runKey)}/dates/planned/cancel`, named)
-        .catch((error: unknown) => console.warn("Otome Hearth could not cancel the date's plan", error));
+      try {
+        await otome.post(`${runPath(runKey)}/dates/planned/cancel`, named);
+      } catch (error) {
+        console.warn("Otome Hearth could not cancel the date's plan", error);
+        // A server not restarted since the update knows plans by id only, and plans this date in the story's queue.
+        if ("ask" in named && otomeErrorCode(error) === "bad-request") await cancelStoryWork(otome.post, runKey);
+      }
       void queryClient.invalidateQueries({ queryKey: datesQueryKey(runKey) });
     },
     [otome, queryClient, runKey],
@@ -336,19 +340,20 @@ export function DateNight({
     setPlanError(null);
     setWatched(null);
     go({ kind: "planning" });
+    const readAgain = () => {
+      refresh();
+      // #2424: his invitation may be accepted now; his thread says so.
+      if (invited) void queryClient.invalidateQueries({ queryKey: threadQueryKey(runKey, invited.li) });
+    };
     try {
       const answer = await otome.post<{ date: DateEntry; resumed: boolean } | { plan: DatePlanning }>(
         pulled ? `${runPath(runKey)}/dates/pulled` : `${runPath(runKey)}/dates/invited`,
         { background: true, ask: request.ask, ...wanted },
       );
       const here = asked.current === request;
-      if (!here || !("plan" in answer)) {
-        // A server not restarted since the update planned it while this waited. Once cancelled or left, another date may
-        // be planned by now, so what there is is read; the run says whether one is, wherever she went.
-        refresh();
-        // #2424: his invitation is accepted now; his thread says so.
-        if (invited) void queryClient.invalidateQueries({ queryKey: threadQueryKey(runKey, invited.li) });
-      }
+      // A server not restarted since the update planned it while this waited. Once cancelled or left, another date may be
+      // planned by now, so what there is is read; the run says whether one is, wherever she went.
+      if (!here || !("plan" in answer)) readAgain();
       if (!here) return;
       asked.current = null;
       if ("plan" in answer) {
@@ -362,7 +367,7 @@ export function DateNight({
     } catch (error) {
       // #3107: another date may be being planned, or this one, when only its answer was lost.
       void queryClient.invalidateQueries({ queryKey });
-      if (asked.current !== request) return;
+      if (asked.current !== request) return readAgain();
       if (otomeErrorCode(error)) asked.current = null;
       setPlanError(error);
       // A gift given elsewhere meanwhile is refused: the picker reads her gifts again.

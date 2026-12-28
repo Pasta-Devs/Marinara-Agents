@@ -38,12 +38,12 @@ import { OtomeForgeError, notFound, conflict, runNotFound } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
 import {
   assertNotHeld,
-  dateChapters,
   datePlanLane,
   entryOf,
   giveGift,
   partnerOf,
   planDate,
+  savedDates,
   type DateDeps,
   type DatePlanOptions,
 } from "../minigames/date-night.js";
@@ -256,9 +256,8 @@ async function checkInvited(
     if (open?.date) return { unit, open, invitation: "" };
   }
   if (invite.status !== "pending") throw conflict("That invitation was answered already.");
-  // Registered too: until then its save can still fail, which takes the chapter back out (planDate).
-  const saved = (await dateChapters(store, runId)).find(
-    ({ key, date }) => date!.li === input.li && date!.invited === input.message && !!run.state.chapters[key],
+  const saved = (await savedDates(store, runId, run.state)).find(
+    ({ date }) => date!.li === input.li && date!.invited === input.message,
   );
   if (saved) return { unit, open: saved, invitation: "" };
   if (input.gift) giveGift(run.state, run.world.content, input.gift);
