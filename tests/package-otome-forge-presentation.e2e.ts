@@ -1139,6 +1139,112 @@ function createArcStub({ ruptureAtGate = false }: { ruptureAtGate?: boolean } = 
   return { stub, answer };
 }
 
+test("Otome Hearth #3107: a side story's window closes while it is planned; Story shows it, its failure and Cancel", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(150_000);
+  const calls: Call[] = [];
+  const fixture = createArcStub();
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  const base = `/api/otome-forge/runs/${RUN}`;
+  // What the server says of the story planned in the background (S/routes/background-plans.ts).
+  let plan: Json | undefined;
+  let asked = 0;
+  const planned = (path: string) => fixture.answer({ method: "POST", path: `${base}${path}` } as Call);
+  const answer = (call: Call): Answer | undefined => {
+    const story = /\/(repairs|routes)\/([^/]+)(?:\/next)?$/u.exec(call.path);
+    if (call.method === "POST" && story) {
+      plan = {
+        id: `plan-${(asked += 1)}`,
+        kind: story[1] === "routes" ? "route" : "repair",
+        cast: [story[2]],
+        state: "planning",
+      };
+      return { status: 200, json: { plan } };
+    }
+    if (call.path === `${base}/side-stories/cancel`) {
+      if (plan?.id === call.body?.id) plan = undefined;
+      return { status: 200, json: { ok: true } };
+    }
+    const reply = fixture.answer(call);
+    return call.path === `${base}/story` ? { ...reply!, json: { ...(reply!.json as Json), sideStory: plan } } : reply;
+  };
+  await stubRoutes(page, answer, calls);
+  const root = await openStory(page);
+  const mend = root.getByRole("button", { name: "Make it right with Ilvar Thorne" });
+  const dialog = page.getByRole("dialog", { name: "Making it right with Ilvar Thorne" });
+  const status = root.getByRole("region", { name: "Making it right with Ilvar Thorne" });
+
+  // Close: the plan goes on, and Story says so.
+  await mend.click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  await expect(dialog).toContainText("You can leave meanwhile");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath("01-window.png") });
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(dialog).toHaveCount(0);
+  await expect(status.getByRole("status")).toContainText("Planning how to make it right with Ilvar Thorne…");
+  await page.screenshot({ path: testInfo.outputPath("02-story.png") });
+  expect(posts(calls, `/repairs/${ILVAR}`).map((call) => call.body?.background)).toEqual([true]);
+
+  // Another story waits for it, and asks for nothing.
+  await root.getByRole("button", { name: "Begin Cassian’s next chapter" }).click();
+  const other = page.getByRole("dialog");
+  await expect(other).toContainText("Another story is being planned.");
+  await other.getByRole("button", { name: "Close" }).last().click();
+  expect(posts(calls, `/routes/${CASSIAN}/next`)).toHaveLength(0);
+
+  // Opened again, its window shows the same plan. It fails there, and once closed the failure is gone for good.
+  await mend.click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  expect(posts(calls, `/repairs/${ILVAR}`)).toHaveLength(1);
+  const failure = {
+    state: "failed",
+    code: "no-connection",
+    status: 503,
+    body: { error: "None.", code: "no-connection" },
+  };
+  plan = { ...plan!, ...failure };
+  await expect(dialog.getByRole("alert")).toContainText("No connection is set for this.", { timeout: 15_000 });
+  await dialog.getByRole("button", { name: "Not now" }).click();
+  await expect(status).toHaveCount(0);
+  await expect.poll(() => plan).toBeUndefined();
+
+  // It fails while the window is closed: Story says why, and Try again plans it again in its window.
+  await mend.click();
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  plan = { ...plan!, ...failure };
+  await expect(status.getByRole("alert")).toContainText("No connection is set for this.", { timeout: 15_000 });
+  await page.screenshot({ path: testInfo.outputPath("03-failed.png") });
+  await status.getByRole("button", { name: "Try again" }).click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  expect(posts(calls, `/repairs/${ILVAR}`)).toHaveLength(3);
+
+  // Cancel on the Story screen stops this plan, not the story's own writing.
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await status.getByRole("button", { name: "Cancel" }).click();
+  await expect(status).toHaveCount(0);
+  expect(posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-3" });
+  expect(calls.filter((call) => call.path === `${base}/cancel`)).toHaveLength(0);
+
+  // Ready with the window closed: it never opens by itself, and waits on the Story screen.
+  await root.getByRole("button", { name: "Begin Cassian’s next chapter" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).last().click();
+  planned(`/routes/${CASSIAN}/next`);
+  plan = { ...plan!, state: "ready", key: ROUTE_KEY };
+  await expect(root.getByText("The Workshop at Midnight").first()).toBeVisible({ timeout: 15_000 });
+  await expect(root.locator(".of-dialogue")).toHaveCount(0);
+
+  // Ready with the window open: the chapter opens, as it did before.
+  await mend.click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  planned(`/repairs/${ILVAR}`);
+  plan = { ...plan!, state: "ready", key: REPAIR_KEY };
+  await expect(root.getByRole("heading", { level: 1 })).toContainText("What the rain kept", { timeout: 15_000 });
+  expect(pageErrors).toEqual([]);
+});
+
 test("Otome Forge arcs: a rupture's banner plans the repair, routes open, wait or stay shut, and a gate shows its stage", async ({
   page,
 }, testInfo) => {

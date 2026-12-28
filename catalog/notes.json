@@ -892,6 +892,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.90.0",
+          "date": "2026-12-28",
+          "notes": "- You can close the window while Hearth plans a route or repair chapter, an extra story, a bond story, a friend's story or the ending. Planning goes on while you reply to messages, play a game or lock your phone. The Story screen shows that it's still planning, with Cancel. If planning fails, the Story screen says why and offers Try again.\n- You can also leave while Hearth plans a date from Wish or one a love interest asked you on. Album → Dates shows the progress. When the date is ready, choose Continue there. Hearth plans one date at a time.\n- While a scene is being written, a button beside Cancel takes you back. The writing goes on without you. Replies in Messages still wait until the scene is written.",
+          "highlight": true
+        },
+        {
           "version": "0.89.5",
           "date": "2026-12-27",
           "notes": "- Hearth reuses the picture when the writer swaps the room and building in a place name. A return to “Gallery, North Manor” as “North Manor, Gallery” used to cost another image. If you already have both pictures, Hearth keeps them.",
@@ -1003,12 +1009,6 @@
           "version": "0.83.0",
           "date": "2026-12-17",
           "notes": "- Export Bibles in Your cast now saves your friends’ bibles too, each with their portrait, and sits at the end of Your cast, under the Friends list. A friend whose bible isn’t written yet is left out. Import Bibles in a new story’s setup still brings in the love interests and you; friends in the file aren’t imported, since a story’s friends join it one per arc. (#2984)",
-          "highlight": true
-        },
-        {
-          "version": "0.82.0",
-          "date": "2026-12-17",
-          "notes": "- Planning the next arc or chapter no longer holds up the game: go Home, reply to messages, play games or lock your phone, and the plan still finishes and is saved. Its dialog can be closed meanwhile, and the Story screen shows what is being planned, with Cancel. Coming back after closing the app shows the plan still going, or its error with Retry. (#2982)\n- A scene the chapter plan marks as reaching sex (with Sex scenes on) now gets a key image whenever the story has an image connection. Under Explicit Heat and the Explicit rating it is explicit, so the Explicit pictures connection paints it. (#2982)\n- A side character from a character card no longer appears twice in one sprite when the card's Full Body sprite and avatar show different forms: their sprite sends one of them and asks for a single figure, Repaint too. (#2982)",
           "highlight": true
         }
       ]

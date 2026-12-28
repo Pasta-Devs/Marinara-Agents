@@ -20,11 +20,12 @@
 //                                                                  rememberedBy}
 // All six are idempotent: the chapter a key has is returned as it is, and a stance already taken returns what it
 // did (another stance for that round is a 409 `locked`). A Closer (#1938) takes its answers (reassure, tease,
-// mirror, ask) on the same route; a move of the other game is a 400 that saves nothing. Planning runs in the run's Cancel scope and may fail as any
-// plan does (503 `no-connection`, 422 `declined`, 502 `bad-format`). #3107: with `background`, a route, repair, bond or
-// extra story is planned while the player goes on ({plan}, S/routes/background-plans.ts sideStoryPlanner; 409 `conflict`
-// while another is), GET /story carries it as `sideStory`, and POST /runs/:run/side-stories/cancel {id} stops it. GET /runs/:run/story carries each love
-// interest's `routes` entry, the `repairs` on offer and the `hisSides` waiting (S/story/chapters.ts).
+// mirror, ask) on the same route; a move of the other game is a 400 that saves nothing. Planning runs in the run's
+// Cancel scope and may fail as any plan does (503 `no-connection`, 422 `declined`, 502 `bad-format`). #3107: with
+// `background`, a route, repair, bond or extra story is planned while the player goes on ({plan},
+// S/routes/background-plans.ts sideStoryPlanner; 409 `conflict` while another is), GET /story carries it as `sideStory`,
+// and POST /runs/:run/side-stories/cancel {id} stops it, or forgets that it failed. GET /runs/:run/story carries each
+// love interest's `routes` entry, the `repairs` on offer and the `hisSides` waiting (S/story/chapters.ts).
 import { z } from "zod";
 import { ALL_CLIMAX_MOVES, CONFRONTATION_ROUNDS } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { sideStoryLane } from "../generation.js";

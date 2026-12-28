@@ -54,11 +54,7 @@ export function endingView(run: RunDocuments, mains: readonly Chapter[], epilogu
 }
 
 /** POST /runs/:run/ending (see the header): the finale or the epilogue, planned now or as already planned. */
-export async function nextEndingStep(
-  deps: ChapterDeps,
-  runId: string,
-  options: SideStoryOptions,
-): Promise<Chapter> {
+export async function nextEndingStep(deps: ChapterDeps, runId: string, options: SideStoryOptions): Promise<Chapter> {
   const { debugMode, signal } = options;
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();

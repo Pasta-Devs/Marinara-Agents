@@ -118,6 +118,7 @@ import {
   SHE,
   SOL,
   at,
+  holdModel,
   bible,
   json,
   storyWorld,
@@ -1938,26 +1939,9 @@ const beginPlan = (t: DateWorld, fields: object = {}) =>
   t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, background: true, ...fields });
 const readDates = async (t: DateWorld) => (await t.call("GET", "/runs/:run/dates")).body;
 
-/** Stop only the first model call, so the test can play or cancel something else while the date is being planned. */
-function holdPlanner(t: DateWorld) {
-  const models = t.runtime.languageModels;
-  const resolve = models.resolveForRequest.bind(models);
-  let release = () => {};
-  const hold = new Promise<void>((done) => (release = done));
-  let entered = false;
-  models.resolveForRequest = async (request) => {
-    if (!entered) {
-      entered = true;
-      await hold;
-    }
-    return resolve(request);
-  };
-  return { release, started: () => entered };
-}
-
 test("#3034: a player invitation returns before the model, survives leaving, and becomes playable once", async () => {
   const t = await dateWorld("r-dateplan-cc0001");
-  const hold = holdPlanner(t);
+  const hold = holdModel(t);
   try {
     const accepted = beginPlan(t);
     await until(hold.started, "date planner");
@@ -2038,7 +2022,7 @@ test("#3034: a provider failure cannot echo the plan in Dates, and deletion forg
 test("#3034: lowering Heat while the background date plans keeps the gift and the week free", async () => {
   const t = await dateWorld("r-dateplan-cc0005", { content: { ...defaultContent(), heat: "explicit" } });
   await giveGifts(t, { aphrodisiac: 1 });
-  const hold = holdPlanner(t);
+  const hold = holdModel(t);
   try {
     const accepted = await beginPlan(t, { gift: "aphrodisiac" });
     assert.equal(accepted.status, 200);
@@ -2125,7 +2109,7 @@ test("#3034: cancelling a date waiting behind a phone reply frees the invitation
 
 test("#3034: only an explicit cancel of this invitation stops the plan before saving", async () => {
   const t = await dateWorld("r-dateplan-cc0003");
-  const hold = holdPlanner(t);
+  const hold = holdModel(t);
   try {
     const accepted = beginPlan(t);
     await until(hold.started, "date planner");
@@ -2603,3 +2587,85 @@ test("#2939: his invitation cancelled before its date is saved still waits and s
   assert.deepEqual([state.owned.gifts, !!state.chapters["date-1"]], [{}, true]);
   assert.deepEqual((await thread(t))!.messages.at(-1)!.invite, { status: "accepted", kind: "date", scene: "date-1" });
 });
+
+// ── #3107: a won date, or one a love interest invites her on, is planned while the player goes on ──
+
+/** A won date and Kai's invitation, as the date screen asks for each in the background. */
+const WAITING_DATES = [
+  { name: "a won date", path: "/runs/:run/dates/pulled", body: START, open: { item: START.item } },
+  {
+    name: "his invitation",
+    path: "/runs/:run/dates/invited",
+    body: { li: KAI, message: INVITED, herLook: "base" },
+    open: { invite: { li: KAI, message: INVITED } },
+  },
+];
+
+for (const [index, { name, path, body, open }] of WAITING_DATES.entries()) {
+  test(`#3107: ${name} is planned while she writes messages, and Dates says which one, then its chapter`, async () => {
+    const t = await dateWorld(`r-datewait-aa000${index}`);
+    await inviteFromKai(t);
+    const hold = holdModel(t);
+    try {
+      const accepted = t.call("POST", path, { ...body, background: true });
+      await until(hold.started, "date planner");
+      const first = await Promise.race([accepted, new Promise<null>((done) => setTimeout(() => done(null), 500))]);
+      assert.ok(first, "planning must not keep the date screen waiting");
+      assert.deepEqual([first.status, first.body.plan.state, first.body.plan.cast], [200, "planning", [KAI]]);
+      assert.deepEqual(first.body.plan.open, open);
+      assert.deepEqual((await readDates(t)).plan, first.body.plan);
+      const replied = await Promise.race([
+        runForeground(t.runId, async () => "replied"),
+        new Promise((done) => setTimeout(() => done("still waiting"), 500)),
+      ]);
+      assert.equal(replied, "replied");
+      assert.equal((await t.call("POST", path, { ...body, background: true })).status, 409, "one plan at a time");
+    } finally {
+      hold.release();
+    }
+    await until(async () => (await readDates(t)).plan?.state === "ready", "the planned date");
+    assert.equal((await readDates(t)).plan.key, "date-1");
+    assert.ok(await t.store.readDoc(chapterId(t.runId, "date-1"), normalizeChapter));
+    assert.equal(t.calls.length, 1);
+    assert.equal((await thread(t))!.messages.at(-1)!.invite!.status, "item" in open ? "pending" : "accepted");
+  });
+
+  test(`#3107: ${name} is not kept once he holds a grievance, or once it is cancelled, and spends no gift`, async () => {
+    const t = await dateWorld(`r-datewait-bb000${index}`);
+    await inviteFromKai(t);
+    await giveGifts(t, { flowers: 1 });
+    const before = (await t.state()).lis[KAI]!;
+    const planDuring = async (meanwhile: (id: string) => Promise<unknown>) => {
+      const hold = holdModel(t);
+      try {
+        const { plan } = (await t.call("POST", path, { ...body, gift: "flowers", background: true })).body;
+        await until(hold.started, "date planner");
+        await meanwhile(plan.id);
+      } finally {
+        hold.release();
+      }
+      await until(async () => (await readDates(t)).plan?.state !== "planning", "the plan's end");
+      return (await readDates(t)).plan;
+    };
+    const setKai = (changes: Partial<LiState>) =>
+      t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+        ...state,
+        lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, ...changes } },
+      }));
+    const refused = await planDuring(() =>
+      setKai({
+        grievances: [
+          { id: "g-y", li: KAI, by: "li", text: "She lied.", severity: "rupture", opened: "main-1/1", status: "open" },
+        ],
+        rupture: { grievanceId: "g-y", since: "2026-11-20T08:00:00.000Z", space: 0 },
+      }),
+    );
+    assert.deepEqual([refused.state, refused.status, refused.body.code], ["failed", 409, "locked"]);
+    await setKai({ grievances: before.grievances, rupture: before.rupture });
+    const cancelled = await planDuring((id) => t.call("POST", "/runs/:run/dates/planned/cancel", { id }));
+    assert.equal(cancelled, undefined);
+    assert.equal(await t.store.readDoc(chapterId(t.runId, "date-1"), normalizeChapter), null);
+    assert.deepEqual((await t.state()).owned.gifts, { flowers: 1 });
+    assert.equal((await thread(t))!.messages.at(-1)!.invite!.status, "pending");
+  });
+}

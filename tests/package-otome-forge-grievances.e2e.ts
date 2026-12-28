@@ -729,7 +729,9 @@ test("Otome Hearth date invitations: Accept opens the date's looks step, Begin s
   await noWider(page);
   await page.screenshot({ path: testInfo.outputPath("02-looks.png"), fullPage: true });
   await press(root.getByRole("button", { name: "Begin the date" }));
-  expect(posts(stub, "/dates/invited").map(fields)).toEqual([{ li: MIR, message: INVITE, herLook: "base" }]);
+  expect(posts(stub, "/dates/invited").map(fields)).toEqual([
+    { background: true, li: MIR, message: INVITE, herLook: "base" },
+  ]);
   await expect(root.getByRole("alert").first()).toBeVisible();
 
   // Back, then Back again, returns to her thread, where Decline answers it.
@@ -951,6 +953,134 @@ test("Otome Hearth #3034: leave while an invitation plans, retry after failure a
   expect(stub.calls.some((call) => call.path.endsWith("/chapters/date-2"))).toBe(false);
   await press(play);
   await expect(root.locator(".of-dialogue .of-line")).toContainText("The jellyfish glow.");
+  expect(errors).toEqual([]);
+});
+
+test("Otome Hearth #3107: leave a Wish date while it is planned, come back to it, retry a failure and continue the ready date", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.emulateMedia({ colorScheme: mobile ? "light" : "dark", reducedMotion: "reduce" });
+  const stub = createStub();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await stubRoutes(page, stub);
+  // What the server says of the date planned in the background (S/routes/background-plans.ts).
+  let plan: Json | undefined;
+  let plays: Json[] = [];
+  const asked: Json[] = [];
+  const cancelled: Json[] = [];
+  const base = { id: "1", cast: [MIR], open: { item: WON_DATE.id } };
+  const path = (suffix: string) => (url: URL) => url.pathname.endsWith(`/runs/${RUN}/dates${suffix}`);
+  await page.route(path(""), async (route) => {
+    const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
+    const view = json as Json;
+    const pulled = view.pulled.map((entry: Json, i: number) => (i ? entry : { ...entry, plays }));
+    return route.fulfill({ json: { ...view, pulled, plan } });
+  });
+  await page.route(path("/pulled"), (route) => {
+    asked.push(route.request().postDataJSON());
+    plan = { ...base, state: "planning" };
+    return route.fulfill({ json: { plan } });
+  });
+  await page.route(path("/planned/cancel"), (route) => {
+    cancelled.push(route.request().postDataJSON());
+    plan = undefined;
+    return route.fulfill({ json: { ok: true } });
+  });
+  const root = await openOtome(page);
+  const press = (target: Locator) => (mobile ? target.tap() : target.click());
+  const heading = (name: string) => root.getByRole("heading", { level: 1, name });
+  await press(dock(root, "Album"));
+  await press(root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }));
+  const open = root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" });
+  const begin = async () => {
+    await press(root.locator(".of-partner").filter({ hasText: "Mireille" }));
+    await press(root.getByRole("button", { name: "Next: what you wear" }));
+    await press(root.getByRole("button", { name: "Begin the date" }));
+  };
+  await press(open);
+  await begin();
+
+  // Planning: Cancel, and a way out that leaves it going.
+  await expect(heading("Getting ready")).toBeFocused();
+  await expect(root.getByText(/You can leave meanwhile\./u)).toBeVisible();
+  const leave = root.locator(".of-writing").getByRole("button", { name: "Back to Album" });
+  await tallEnough(leave);
+  await noWider(page);
+  await page.screenshot({ path: testInfo.outputPath("01-planning.png") });
+  await press(leave);
+  const panel = root.locator(".of-album-date-invite");
+  await expect(panel.getByRole("status")).toContainText("Planning your date with Mireille");
+  await page.screenshot({ path: testInfo.outputPath("02-album.png") });
+
+  // Opened again it is still planning, and nothing is asked twice. Another date waits for it.
+  await press(open);
+  await expect(heading("Getting ready")).toBeVisible();
+  expect(asked).toHaveLength(1);
+  expect(asked[0]).toMatchObject({ background: true, item: WON_DATE.id, cast: [MIR] });
+  await press(leave);
+  await press(root.getByRole("button", { name: `Plan a date: ${LONG_DATE.title}` }));
+  await press(root.locator(".of-partner").filter({ hasText: "Mireille" }));
+  await press(root.getByRole("button", { name: "Next: what you wear" }));
+  await expect(root.getByText(/Another date is being planned\./u)).toBeVisible();
+  // Forced, since Playwright never presses a button marked disabled; the player still can.
+  const waits = root.getByRole("button", { name: "Begin the date" });
+  await expect(waits).toHaveAttribute("aria-disabled", "true");
+  await (mobile ? waits.tap({ force: true }) : waits.click({ force: true }));
+  await expect(heading("What will you wear?")).toBeVisible();
+  expect(asked).toHaveLength(1);
+
+  // It fails while she is away: the Album says so, and Try again opens its date screen.
+  plan = {
+    ...base,
+    state: "failed",
+    code: "no-connection",
+    status: 503,
+    body: { error: "None.", code: "no-connection" },
+  };
+  await press(root.getByRole("button", { name: "Back", exact: true }));
+  await expect(panel.getByRole("alert")).toContainText("No connection is set for this.");
+  await press(panel.getByRole("button", { name: "Try again" }));
+  await expect(heading("Who's coming?")).toBeVisible();
+  await begin();
+  await expect(heading("Getting ready")).toBeVisible();
+  expect(asked).toHaveLength(2);
+
+  // A failure while this screen is open shows here; Cancel stops only this plan.
+  plan = {
+    ...plan!,
+    state: "failed",
+    code: "no-connection",
+    status: 503,
+    body: { error: "None.", code: "no-connection" },
+  };
+  await expect(root.getByRole("alert").first()).toBeVisible({ timeout: 15_000 });
+  await press(root.getByRole("button", { name: /Back to the looks/u }));
+  await press(root.getByRole("button", { name: "Begin the date" }));
+  await expect(heading("Getting ready")).toBeVisible();
+  await press(root.getByRole("button", { name: "Cancel", exact: true }));
+  await expect(heading("What will you wear?")).toBeVisible();
+  await expect.poll(() => cancelled).toEqual([expect.objectContaining({ id: "1" })]);
+  expect(posts(stub, "/cancel"), "the story's own writing is left alone").toHaveLength(0);
+
+  // Ready while she is away: Continue on its card.
+  await press(root.getByRole("button", { name: "Begin the date" }));
+  await expect(heading("Getting ready")).toBeVisible();
+  await press(leave);
+  await expect(panel.getByRole("status")).toBeVisible();
+  plan = { ...base, state: "ready", key: "date-9" };
+  plays = [
+    { key: "date-9", li: MIR, cast: [MIR], item: WON_DATE.id, title: WON_DATE.title, state: "reading", outcome: null },
+  ];
+  const go = root.getByRole("button", { name: "Continue: An Evening at the Aquarium, Mireille" });
+  await expect(go).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByRole("status")).toHaveCount(0);
+  await noWider(page);
+  await page.screenshot({ path: testInfo.outputPath("03-ready.png") });
+  await press(go);
+  await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/chapters/date-9"))).toBe(true);
   expect(errors).toEqual([]);
 });
 

@@ -350,9 +350,7 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
   // #2459: End the Story: the finale, then the epilogue (S/story/ending.ts).
   router.post(
     "/runs/:run/ending",
-    handle((request) =>
-      planSideStory(request, "ending", "", (runId, options) => nextEndingStep(deps, runId, options)),
-    ),
+    handle((request) => planSideStory(request, "ending", "", (runId, options) => nextEndingStep(deps, runId, options))),
   );
 
   // Your cast: a friend's bible, behind the spoiler gate, and the player's edit of it.

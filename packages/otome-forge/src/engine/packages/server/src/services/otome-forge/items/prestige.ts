@@ -105,11 +105,8 @@ export async function ensurePrestigeStory(
   const assertOpen = ({ state }: Pick<RunDocuments, "state">) => {
     const nowState = state.lis[li];
     const stillLast =
-      bondRankOf(
-        nowState?.points ?? 0,
-        (nowState?.stage ?? 0) >= LAST_STAGE,
-        bondStoriesPlayed(state.chapters, li),
-      ) === BOND_MAX_LEVEL;
+      bondRankOf(nowState?.points ?? 0, (nowState?.stage ?? 0) >= LAST_STAGE, bondStoriesPlayed(state.chapters, li)) ===
+      BOND_MAX_LEVEL;
     if (!stillLast || prestigeOf(nowState?.points ?? 0, true).unlocked < n) {
       throw locked(`No extra story with ${unit.name} is unlocked yet.`);
     }

@@ -91,7 +91,8 @@ export function useStory(runKey: string) {
     queryKey: storyQueryKey(runKey),
     queryFn: () => otome.get<StoryView>(`${runPath(runKey)}/story`),
     refetchOnMount: "always",
-    refetchInterval: (query) => (query.state.data?.plan?.state === "planning" ? PLAN_POLL_MS : false),
+    refetchInterval: ({ state: { data } }) =>
+      data?.plan?.state === "planning" || data?.sideStory?.state === "planning" ? PLAN_POLL_MS : false,
   });
 }
 

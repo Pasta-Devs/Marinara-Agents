@@ -30,6 +30,8 @@ const CancelPlan = z.object({ id: z.string().min(1).max(64) });
 const PlanSideStory = z.object({ background: z.boolean().optional() });
 let serial = 0;
 
+type PlanSlots = Map<string, BackgroundPlan | WindowPlan>;
+
 /** What a slot remembers of the plan beside its state: a hangout's invitation, or (#3107) which window asked for it. */
 interface PlanAbout {
   inviteMessage?: string;
@@ -38,7 +40,7 @@ interface PlanAbout {
 }
 
 /** Starts plans in the run's slot. `start` answers with the saved chapter's key when a window waits for it. */
-function backgroundPlans(deps: RouteDeps, plans: Map<string, WindowPlan>, lane: (runId: string) => string) {
+function backgroundPlans(deps: RouteDeps, plans: PlanSlots, lane: (runId: string) => string) {
   return (
     runId: string,
     cast: LiId[],
@@ -82,7 +84,7 @@ export function registerBackgroundPlans(
   router: OtomeRouter,
   deps: RouteDeps,
   cancelPath: string,
-  plans: Map<string, WindowPlan>,
+  plans: PlanSlots,
   lane: (runId: string) => string,
 ) {
   router.post(
@@ -91,7 +93,11 @@ export function registerBackgroundPlans(
       const { id } = parseBody(CancelPlan, request.body);
       const { runId } = runParam(request);
       const current = plans.get(runId);
-      if (current?.state === "planning" && current.id === id) deps.cancellation?.cancel(lane(runId));
+      if (current?.id === id) {
+        if (current.state === "planning") deps.cancellation?.cancel(lane(runId));
+        // #3107: a failure the player has seen and closed.
+        else if (current.state === "failed") plans.delete(runId);
+      }
       return { ok: true };
     }),
   );

@@ -1515,6 +1515,31 @@ test("Otome Hearth #2982: the Lead dialog closes while the chapter plans, and co
   expect(pageErrors.filter((message) => !message.includes("'localStorage' property"))).toEqual([]);
 });
 
+test("Otome Hearth #3107: a scene being written says it goes on without her, and its button leads back to Story", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const stub = createStoryStub();
+  await stubRoutes(page, stub);
+  const root = await openStory(page);
+  await root.getByRole("button", { name: "Choose who leads" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Ilvar Thorne/ })
+    .click();
+  await hold(page, "**/chapters/main-1/beats/0");
+  await root.getByRole("button", { name: "Begin" }).click();
+  const panel = root.locator(".of-writing");
+  await expect(panel).toContainText("Writing the next scene…");
+  await expect(panel).toContainText("You can leave meanwhile.");
+  await expect(panel.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("writing.png") });
+  await panel.getByRole("button", { name: "Back to the story" }).click();
+  await expect(root.getByRole("heading", { level: 1, name: "Story" })).toBeVisible();
+  await expect(root.getByText(CHAPTER.title).first()).toBeVisible();
+  expect(posts(stub, "/cancel"), "leaving never stops the writing").toHaveLength(0);
+});
+
 // Meaningful alpha silhouettes replace the old 2x2 any-transparent-pixel fixture.
 const SPEAKER_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAYAAABwrHhvAAAAdElEQVR4nO3UwQ3AIAxDUYZlWLaiE5DGoVGg+gefkOwnhGij91aZ0vGvALMCMI2kA6xxGZExLiEAZI27EVfdAAAF4e6LAN4QUlcUsELIPQCOBkR+PvlxAgAAAAAAABZgF+TqBQBgF+A5AwAAAID/AFJSDngAseuGfqFuDUUAAAAASUVORK5CYII=";

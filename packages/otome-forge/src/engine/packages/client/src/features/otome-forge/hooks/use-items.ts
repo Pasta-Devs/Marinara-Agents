@@ -15,7 +15,7 @@ import { useOtomeApi, type RequestBody } from "../api";
 import type { ImagePrompt } from "../components/PromptReviewDialog";
 import { useOtomeProps } from "../props";
 import { homeQueryKey } from "../screens/home/HomeScreen";
-import type { BackgroundPlan, LiId, Paint, RunView } from "../shared/api-types";
+import type { BackgroundPlan, LiId, Paint, RunView, WindowPlan } from "../shared/api-types";
 import { deckKey, type Arcana } from "../shared/tarot";
 import type { AlbumView, ItemOpenResult, WardrobeView } from "../shared/wardrobe";
 import {
@@ -42,7 +42,7 @@ export const datesQueryKey = (runKey: string) => ["otome-forge", "dates", runKey
 export const hangoutsKey = (runKey: string) => ["otome-forge", "hangouts", runKey] as const;
 
 /** The run follows accepted plans across screens. Only open Album lists need to poll unfinished art. */
-export function usePlanList<T extends { plan?: BackgroundPlan }>(
+export function usePlanList<T extends { plan?: BackgroundPlan | WindowPlan }>(
   runKey: string,
   list: "dates" | "hangouts",
   watch: RunView | undefined,
