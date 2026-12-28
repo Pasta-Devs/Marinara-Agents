@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "world-state",
   "name": "World State",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Tracks date, time, weather, location, temperature, and custom world details automatically. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
   "engine": {
     "min": "2.5.3",
@@ -17,8 +17,8 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "0b9ba2d5789541cd5b2a1f703d2260ec9615bcb72ac954e46d75c74e6e7e49ae",
-      "bytes": 2610
+      "sha256": "447f4c920907e16118f306d01f52a8c469ec77f1c47ab97002ff12910f1a1155",
+      "bytes": 3082
     }
   ],
   "permissions": [
