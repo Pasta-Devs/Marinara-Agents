@@ -1,5 +1,8 @@
 # Persona Stats
 
+## 1.2.1 — 2026-12-28
+- Follow the minimum of a status bar that does not start at 0. A bar without one still starts at 0.
+
 ## 1.2.0 — 2026-12-10
 - Track optional RPG pools (HP, MP and the other pools from the persona's Roleplay Stats), an outfit line and custom fields, each switched on under Persona fields in the agent's settings. Requires capability API 1.854 or newer.
 - A switched-off field leaves the prompt together with its own guidance. Attributes such as STR stay card values.
