@@ -2800,8 +2800,15 @@ test("#3123: 'the' and a missing comma make no other room, and a scene hears of 
     [same[2], "Harbour", "Opera House, Stage"],
     "the spelling asked for stands in its room's place",
   );
+  const joined = ["Opera House Balcony", "Harbour", "Balcony Opera House", "The Opera House, Balcony"];
+  assert.deepEqual(
+    onePerRoom(joined.map((name) => ({ name }))).map(({ name }) => name),
+    [joined[0], "Harbour"],
+    "a later name can show that two earlier ones are the same room",
+  );
   const places = Object.fromEntries(
     [
+      { name: "The Opera House, Balcony", tags: "", art },
       { name: "Opera House, Balcony", tags: "", art },
       { name: "Opera House, Stage", tags: "" },
       { name: "Harbour", tags: "" },
@@ -2812,8 +2819,9 @@ test("#3123: 'the' and a missing comma make no other room, and a scene hears of 
   assert.deepEqual(
     roomsNear(places, "The Opera House, the stage"),
     ["Opera House Foyer", "Opera House, Balcony"],
-    "the newest first, a repeated room once under the name that has a picture, and not the one it opens in",
+    "the newest first, a repeated room once under its newest name with a picture, and not the one it opens in",
   );
+  assert.deepEqual(roomsNear(places, "Balcony Opera House"), ["Opera House Foyer", "Opera House, Stage"]);
   assert.deepEqual(roomsNear(places, "Glass Bridge"), []);
   const many = Object.fromEntries(
     Array.from({ length: 90 }, (_, i) => [`${i}`, { name: `Opera House, Box ${i}`, tags: "" }]),

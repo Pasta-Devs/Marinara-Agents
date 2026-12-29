@@ -50,17 +50,20 @@ export function samePlace(a: string, b: string): boolean {
   return placeKey(a) === placeKey(b) || sharesKey(roomKeys(a), b);
 }
 
-/** #3123: one place for each room, in the order given: its first spelling, or the one `keep` picks. */
+/** #3123: one place for each room, in the order given: the first spelling `keep` accepts, else the first. */
 export function onePerRoom<T extends { name: string }>(places: readonly T[], keep?: (place: T) => boolean): T[] {
-  const rooms: T[] = [];
+  const rooms: T[][] = [];
   const at = new Map<string, number>();
   for (const place of places) {
     const keys = roomKeys(place.name);
-    const room = keys.map((key) => at.get(key)).find((index) => index !== undefined) ?? rooms.length;
-    if (room === rooms.length || keep?.(place)) rooms[room] = place;
-    for (const key of keys) if (!at.has(key)) at.set(key, room);
+    // "Opera House, Balcony" also joins "Opera House Balcony" and "Balcony Opera House", which share no spelling.
+    const found = [...new Set(keys.flatMap((key) => at.get(key) ?? []))].sort((a, b) => a - b);
+    const [room = rooms.length, ...same] = found;
+    (rooms[room] ??= []).push(...same.flatMap((other) => rooms[other]!.splice(0)), place);
+    if (same.length) for (const [key, other] of at) if (same.includes(other)) at.set(key, room);
+    for (const key of keys) at.set(key, room);
   }
-  return rooms;
+  return rooms.flatMap((room) => room.find((place) => keep?.(place)) ?? room[0] ?? []);
 }
 
 /** The places of one location, or a place on its own (one entry in `places`, under its own name). */
@@ -151,7 +154,8 @@ const ROOMS_NEAR_MAX = 60;
 export function roomsNear(places: Record<string, PlaceArt>, place: string): string[] {
   const rooms = onePerRoom(Object.values(places).reverse(), (room) => !!room.art?.url);
   const others = rooms.filter((room) => !samePlace(room.name, place));
-  const here = { key: "", name: place };
+  // The saved spelling of the room it opens in can name the location where the plan's own does not.
+  const here = { key: "", name: rooms.find((room) => samePlace(room.name, place))?.name ?? place };
   const location = placeLocations([here, ...others.map(({ name }) => ({ key: name, name }))])[0]!;
   return location.places.flatMap((room) => (room === here ? [] : [room.name])).slice(0, ROOMS_NEAR_MAX);
 }
