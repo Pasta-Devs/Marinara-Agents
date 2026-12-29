@@ -346,6 +346,15 @@ for (const fixture of FIXTURES) {
     12,
   );
   assert.deepEqual(names(raised), [...twelve.slice(0, 10), "Crew 20", "Crew 21"]);
+  // An entry the reading names six times is one entry.
+  const own = Array.from({ length: 5 }, (_, index) => `mine ${index}`);
+  const repeated = mergeSlurpCanonAnchors(
+    anchors({ places: [...own, "the bar"] }),
+    anchors({ places: ["the bar"] }),
+    anchors({ places: Array.from({ length: 6 }, () => "the bar") }),
+    6,
+  );
+  assert.deepEqual(repeated!.places, [...own, "the bar"]);
 }
 
 // Review fixes. A short Japanese sentence is a sentence (it used to be dropped under eight

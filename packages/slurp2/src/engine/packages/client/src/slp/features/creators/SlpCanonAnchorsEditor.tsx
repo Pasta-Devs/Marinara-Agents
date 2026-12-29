@@ -35,8 +35,8 @@ export function SlpCanonAnchorsEditor({
   onClose,
 }: {
   creatorId: string;
-  /** Closes the surface around the editor, for the way to the setting that limits the lists. */
-  onClose: () => void;
+  /** Closes the surface around the editor, for the way to the setting that limits the lists; false when it stays open. */
+  onClose: () => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const setNavigation = useSlurpUIStore((store) => store.setNavigation);
@@ -81,7 +81,7 @@ export function SlpCanonAnchorsEditor({
       }))
     )
       return;
-    onClose();
+    if (!(await onClose())) return;
     setNavigation({ mode: "creator-settings", section: "basic", target: "general", settingKey: "lifeDetailsMax" });
   };
   const onReread = () =>

@@ -597,9 +597,8 @@ export function SlpCreatorMessagesSection({ creator, onClose }: SlpCreatorSettin
       worldRulesAction={
         <button
           type="button"
-          onClick={() => {
-            onClose();
-            setNavigation({ mode: "creator-settings", section: "basic", target: "messaging" });
+          onClick={async () => {
+            if (await onClose()) setNavigation({ mode: "creator-settings", section: "basic", target: "messaging" });
           }}
           className={quietButton}
         >
@@ -656,7 +655,7 @@ export function SlpCreatorDangerSection({ creator, onClose }: SlpCreatorSettings
       // this section before they ran, so the toast never showed and the modal spun (report B).
       await deleteCreator.mutateAsync(creator.id);
       toast.success(t("ui.slurp.settings.creators.deleted", { name: creator.displayName }));
-      onClose();
+      await onClose();
     } catch (error) {
       toast.error(errorMessage(error));
     }

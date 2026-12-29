@@ -150,6 +150,45 @@ const NO_ANCHORS: SlurpCanonAnchors = {
   heat: { min: 0, max: 1 },
 };
 
+type AnchorListEntry = string | SlurpCanonAnchors["people"][number];
+
+/** What two entries that say the same have in common: their text, ignoring case and spacing. */
+const anchorEntryKey = (entry: AnchorListEntry) =>
+  (typeof entry === "string" ? entry : `${entry.name}|${entry.relation}`)
+    .toLocaleLowerCase()
+    .replace(/\s+/gu, " ")
+    .trim();
+
+/**
+ * The reading `fresh`, with the entries of the longer reading `before` ahead of its own in every list
+ * that filled up. With the `lifeDetailsMax` setting lowered since, such a list may have stopped short
+ * of them, so they are neither gone from the card nor forgotten when the player had removed them.
+ *
+ * ponytail: such a list grows with every changed card. Cap it if a card is ever edited hundreds of times.
+ */
+export function slurpReadingWithLonger(
+  before: SlurpCanonAnchors | null | undefined,
+  fresh: SlurpCanonAnchors | null,
+  listMax: number,
+): SlurpCanonAnchors | null {
+  if (!before || !fresh) return fresh;
+  const longer = <T extends AnchorListEntry>(old: T[] = [], now: T[] = []): T[] => {
+    if (old.length <= listMax || now.length < listMax) return now;
+    const known = new Set(old.map(anchorEntryKey));
+    return [...old, ...now.filter((entry) => !known.has(anchorEntryKey(entry)))];
+  };
+  return {
+    ...fresh,
+    people: longer(before.people, fresh.people),
+    places: longer(before.places, fresh.places),
+    work: longer(before.work, fresh.work),
+    objects: longer(before.objects, fresh.objects),
+    habits: longer(before.habits, fresh.habits),
+    runningJokes: longer(before.runningJokes, fresh.runningJokes),
+    ...(fresh.essentials ? { essentials: longer(before.essentials, fresh.essentials) } : {}),
+  };
+}
+
 /**
  * A fresh card reading with the player's own edits carried over.
  *
@@ -177,43 +216,37 @@ export function mergeSlurpCanonAnchors(
   const then = base === undefined ? next : (base ?? NO_ANCHORS);
   // The player emptied everything (stored as null): that includes the essentials they were shown.
   const now = mine ?? (base?.essentials ? { ...NO_ANCHORS, essentials: [] } : NO_ANCHORS);
-  const list = <T>(
-    pick: (anchors: SlurpCanonAnchors) => T[] | undefined,
-    id: (entry: T) => string,
-  ): T[] | undefined => {
+  const list = <T extends AnchorListEntry>(pick: (anchors: SlurpCanonAnchors) => T[] | undefined): T[] | undefined => {
     const kept = pick(now);
     // A list the player's version never had (essentials on an old edit) was not edited.
     if (!kept) return pick(next);
     const reading = pick(next) ?? [];
     if (kept.length > listMax && reading.length >= listMax) return kept;
-    const key = (entry: T) => id(entry).toLocaleLowerCase().replace(/\s+/gu, " ").trim();
+    const key = anchorEntryKey;
     const before = new Set((pick(then) ?? []).map(key));
     const current = new Set(kept.map(key));
     const added = kept.filter((entry) => !before.has(key(entry)));
-    const addedKeys = new Set(added.map(key));
-    const rest = reading.filter((entry) => !addedKeys.has(key(entry)));
+    // Each entry once, also when the reading names it twice.
+    const seen = new Set(added.map(key));
+    const rest = reading.filter((entry) => !seen.has(key(entry)) && seen.add(key(entry)));
     // Saved entries first in line: only what the reading would add has to fit under the limit.
     let room = listMax - added.length - rest.filter((entry) => current.has(key(entry))).length;
     return [...added, ...rest.filter((entry) => current.has(key(entry)) || (!before.has(key(entry)) && room-- > 0))];
   };
-  const text = (pick: (anchors: SlurpCanonAnchors) => string[] | undefined) => list(pick, (entry) => entry);
   const value = <T>(pick: (anchors: SlurpCanonAnchors) => T): T =>
     JSON.stringify(pick(now)) === JSON.stringify(pick(then)) ? pick(next) : pick(now);
   const routine = value((anchors) => anchors.routine);
-  const essentials = text((anchors) => anchors.essentials);
+  const essentials = list((anchors) => anchors.essentials);
   // The editor never edits niches, so the fresh reading's always win (an emptied card must not drop them).
   const niches = next.niches;
   const world = value((anchors) => anchors.world);
   return anchorsOrNull({
-    people: list(
-      (anchors) => anchors.people,
-      (person) => `${person.name}|${person.relation}`,
-    )!,
-    places: text((anchors) => anchors.places)!,
-    work: text((anchors) => anchors.work)!,
-    objects: text((anchors) => anchors.objects)!,
-    habits: text((anchors) => anchors.habits)!,
-    runningJokes: text((anchors) => anchors.runningJokes)!,
+    people: list((anchors) => anchors.people)!,
+    places: list((anchors) => anchors.places)!,
+    work: list((anchors) => anchors.work)!,
+    objects: list((anchors) => anchors.objects)!,
+    habits: list((anchors) => anchors.habits)!,
+    runningJokes: list((anchors) => anchors.runningJokes)!,
     palette: value((anchors) => anchors.palette),
     heat: value((anchors) => anchors.heat),
     ...(routine ? { routine } : {}),

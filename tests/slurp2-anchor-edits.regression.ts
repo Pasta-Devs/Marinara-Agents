@@ -421,6 +421,12 @@ async function main() {
     await post("reader");
     await settle(12);
     assert.deepEqual(await people("reader"), crew(12, "Card").slice(9));
+    // New people the card names get the places that are free now.
+    await changeCard("She hired a night shift.");
+    answer = reading({ people: crew(6, "Night") });
+    await post("reader");
+    await settle(13);
+    assert.deepEqual(await people("reader"), [...crew(12, "Card").slice(9), ...crew(3, "Night")]);
 
     // A client may send at most thirty.
     await save("team", { ...(await state("team")).anchors, people: crew(40) });

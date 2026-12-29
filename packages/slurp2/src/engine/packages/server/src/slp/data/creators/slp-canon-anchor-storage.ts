@@ -13,7 +13,11 @@ import { slpIsAdmissionFailure } from "../../base/host/slp-admission.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import type { SlurpCanonAnchors } from "../../modules/feed/slp-post-beat.js";
 import type { SlurpWorldLens } from "../../modules/creators/slp-world-lens.js";
-import { mergeSlurpCanonAnchors, normalizeSlurpCanonAnchors } from "../../modules/feed/slp-post-brief.js";
+import {
+  mergeSlurpCanonAnchors,
+  normalizeSlurpCanonAnchors,
+  slurpReadingWithLonger,
+} from "../../modules/feed/slp-post-brief.js";
 
 /** One JSON blob in app settings. `slp-flavour-source.ts` reads it for the brief, stale or not. */
 export const SLURP_CANON_ANCHORS_KEY = "slurp2.canon-anchors";
@@ -100,11 +104,11 @@ async function storeReading(
     if (stored?.edited && stored.key === key) return undefined;
     // The new reading takes the old one's place. Merged with itself, the old one only keeps lists that
     // are longer than the setting now allows (it was lowered since); otherwise this is `fresh` as it is.
-    const before = stored?.edited ? stored.extracted : stored?.anchors;
-    const reading = before ? mergeSlurpCanonAnchors(before, before, fresh, listMax) : fresh;
     // A card with nothing concrete is stored too, so it is not re-read before every post.
-    if (!stored?.edited) return { key, anchors: reading };
+    const old = stored?.anchors;
+    if (!stored?.edited) return { key, anchors: old ? mergeSlurpCanonAnchors(old, old, fresh, listMax) : fresh };
     // The card or the reading changed under the player's edits: their edits ride on the new reading.
+    const reading = slurpReadingWithLonger(stored.extracted, fresh, listMax);
     return {
       key,
       anchors: mergeSlurpCanonAnchors(stored.anchors, stored.extracted, reading, listMax),

@@ -93,6 +93,7 @@ export function SlpCreatorSettingsModal({
         name: creator.displayName,
       })
     : t("ui.slurp.settings.creators.tabsLabel", { defaultValue: "Creator settings" });
+  /** Closes the window; false when the player keeps it open for unsaved profile changes. */
   const requestClose = async () => {
     if (
       dirtyRef.current &&
@@ -105,10 +106,11 @@ export function SlpCreatorSettingsModal({
         cancelLabel: t("ui.slurp.actions.cancel", { defaultValue: "Cancel" }),
       }))
     ) {
-      return;
+      return false;
     }
     dirtyRef.current = false;
     close();
+    return true;
   };
   const requestNavigation = async (action: () => void) => {
     if (
