@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.92.0 — 2026-12-29
+
+- In the Marinara app on an iPhone, an iPad or an Android phone, the period tracker never sends anything to a model. Caring message answers with a comfort line written in advance, also if you chose “Send today’s line” before. This applies when Marinara runs on the phone and when the app is connected to a Marinara on a computer.
+- Settings → Tracker says so there, and has no choice to make. The rest of the tracker works as before.
+- In a browser nothing changes. You choose between “Send today’s line” and “Keep it off the model” as before.
+
 ## 0.91.0 — 2026-12-29
 
 - When you choose a place for a date, a Hangout or a photo, places of the same location share one card. “Opera House, Stage” and “Balcony, Opera House” are both under Opera House. Tap it to see them, and All places to go back. Hearth goes by the names the writer gave, so a place whose name shares nothing keeps its own card.

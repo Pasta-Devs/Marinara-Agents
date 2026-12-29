@@ -18,6 +18,7 @@ import { CaringMessage, useCareConnection, useFocusRest } from "../../components
 import { Dialog } from "../../components/Dialog";
 import { accentOf } from "../../lib/accent";
 import { careStateKey, type CycleMode, type CycleToday } from "../../lib/cycle";
+import { isInPhoneApp } from "../../lib/cycle-storage";
 import { comfortPool, FALLBACK_COMFORT_KEYS, pickLine } from "../../lib/tap-mood";
 import type { LinesView, Player, RunLiView, Segment, WorldView } from "../../shared/api-types";
 import { useLineVoice } from "./NoteCard";
@@ -92,9 +93,11 @@ function CarePart({
       ) : (
         <>
           <p className="of-hint">
-            {care.mode === "keep-off-model"
-              ? t("ui.otomeForge.tracker.keepOffText")
-              : t("ui.otomeForge.tracker.sendTodayText", { connection })}
+            {isInPhoneApp()
+              ? t("ui.otomeForge.tracker.keepOffAppText")
+              : care.mode === "keep-off-model"
+                ? t("ui.otomeForge.tracker.keepOffText")
+                : t("ui.otomeForge.tracker.sendTodayText", { connection })}
           </p>
           <button
             type="button"
