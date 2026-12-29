@@ -68,6 +68,7 @@ async function openForge(page: Page, testInfo: TestInfo) {
           state: {
             theme: "dark",
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             sidebarOpen: false,
             rightPanelOpen: false,
             appAccentPulseMode: false,
