@@ -910,7 +910,13 @@ test("#3117: a date planned at a story place far down the list shows that place 
   await page.emulateMedia({ reducedMotion: "reduce" });
   const stub = createStub({
     acceptPlan: true,
-    places: [...Array.from({ length: 60 }, (_, i) => `Lane${i + 1}`), "Constructor, Bridge", "Constructor, Cabin"],
+    places: [
+      ...Array.from({ length: 60 }, (_, i) => `Lane${i + 1}`),
+      "Constructor, Bridge",
+      "Constructor, Cabin",
+      "Cafe, Bar",
+      "Cafe, Garden",
+    ],
   });
   await stubRoutes(page, stub);
   await page.route("**/api/global-gallery/file/**", (route) => route.fulfill({ status: 404, body: "" }));
@@ -934,8 +940,13 @@ test("#3117: a date planned at a story place far down the list shows that place 
   await expect(aquarium).toHaveCount(0);
   await dialog.getByRole("button", { name: "All places", exact: true }).click();
   await expect(aquarium).toBeVisible();
+  // Or with one of Date Night's places: the way back gives the focus to the story's cafe, not to the built-in one.
+  const cafe = dialog.getByRole("button", { name: "Cafe 2 places", exact: true });
+  await cafe.click();
+  await dialog.getByRole("button", { name: "All places", exact: true }).click();
+  await expect(cafe).toBeFocused();
   await dialog.getByRole("button", { name: "Show more places", exact: true }).click();
-  await expect(stories).toHaveCount(61);
+  await expect(stories).toHaveCount(62);
   await stories.filter({ hasText: /Lane3(?!\d)/u }).click();
   await dialog.getByRole("button", { name: "Plan the date" }).click();
   await expect.poll(() => posts(stub, "/dates/planned").length).toBe(1);
@@ -945,7 +956,7 @@ test("#3117: a date planned at a story place far down the list shows that place 
   stub.date.state = "failed";
   await dates();
   await root.locator(".of-album-date-invite").getByRole("button", { name: "Try again" }).click();
-  await expect(stories).toHaveCount(61);
+  await expect(stories).toHaveCount(62);
   await expect(dialog.getByRole("radio", { name: /Lane3(?!\d)/u })).toBeChecked();
 });
 

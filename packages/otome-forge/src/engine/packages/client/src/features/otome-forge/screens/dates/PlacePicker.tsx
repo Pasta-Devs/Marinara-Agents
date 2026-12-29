@@ -5,7 +5,7 @@
 // has no "Let {name} choose" (`partnerChoice` false).
 // #3117: a story can have 400 places, so its places come newest first, the ones of one location behind one card
 // (shared/places.ts placeLocations) that opens them in the list's place, and PAGE_SIZE cards at a time.
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BookOpen,
@@ -102,7 +102,7 @@ export function paintedPlaces(world: Pick<WorldView, "places">): PaintedPlace[] 
 /** How many story cards show at first, and how many each Show more adds. */
 const PAGE_SIZE = 40;
 
-/** The focus name of the button that leaves a location. No card's key has a slash. */
+/** The focus name of the button that leaves a location. The slash keeps it apart from every story card's key. */
 const BACK = "/back";
 
 /**
@@ -138,7 +138,9 @@ export function PlacePicker({
   const { t } = useTranslation();
   const name = useId();
   const locationId = useId();
-  const locations = useMemo(() => placeLocations(paintedPlaces(world)), [world]);
+  // The open list keeps the places it opened with. One the story paints meanwhile would move the cards under the
+  // player's finger, and could take the chosen or the focused one off the screen.
+  const [locations] = useState(() => placeLocations(paintedPlaces(world)));
   const [opened, setOpened] = useState<string | null>(null);
   // With a single location there is nothing to choose between, so its places show at once.
   const only = locations.length === 1 ? locations[0]! : null;
@@ -146,17 +148,13 @@ export function PlacePicker({
   const cards = location
     ? location.places.map((entry) => ({ key: ` ${entry.key}`, name: entry.name, places: [entry] }))
     : locations;
-  const chosenKey = value?.place === STORY_PLACE ? value.storyPlace?.key : undefined;
-  // How far each list has been opened with Show more, by location. A list always reaches the place that was chosen when
-  // the picker opened (a plan tried again) and the one chosen now, which moves down when the story paints a new place.
+  // How far each list has been opened with Show more, by location. A list starts far enough to show the place that was
+  // chosen when the picker opened (a plan tried again).
   const [shown, setShown] = useState<ReadonlyMap<string, number>>(new Map());
   const [startKey] = useState(value?.storyPlace?.key);
   const list = location?.key ?? "";
-  const reach = (key: string | undefined) => {
-    const at = cards.findIndex((card) => card.places.some((entry) => entry.key === key));
-    return (Math.floor(Math.max(at, 0) / PAGE_SIZE) + 1) * PAGE_SIZE;
-  };
-  const limit = Math.max(shown.get(list) ?? 0, reach(startKey), reach(chosenKey));
+  const startAt = cards.findIndex((card) => card.places.some((entry) => entry.key === startKey));
+  const limit = shown.get(list) ?? (Math.floor(Math.max(startAt, 0) / PAGE_SIZE) + 1) * PAGE_SIZE;
   // The control a tap removed takes the focus with it: it goes to the one named here as soon as that is on screen.
   const focusNext = useRef<string | null>(null);
   const focusable = (key: string) => (node: HTMLElement | null) => {
@@ -164,6 +162,7 @@ export function PlacePicker({
     focusNext.current = null;
     node.focus();
   };
+  const chosenKey = value?.place === STORY_PLACE ? value.storyPlace?.key : undefined;
 
   const face = (
     place: DatePlace,
@@ -275,7 +274,7 @@ export function PlacePicker({
       ) : storyOnly ? null : (
         <>
           {DATE_PLACES.filter((place) => partnerChoice || place !== PARTNER_CHOICE).map((place) =>
-            card(place, { place }, value?.place === place, t(PLACE_NAME_KEYS[place], { name: partnerName })),
+            card(`/${place}`, { place }, value?.place === place, t(PLACE_NAME_KEYS[place], { name: partnerName })),
           )}
           {cards.length ? (
             <p className="of-eyebrow of-places-story" aria-hidden="true">

@@ -702,7 +702,9 @@ test("Otome Hearth Home: the newest photo is taped into his note, its words wrap
   await page.screenshot({ path: testInfo.outputPath("home-photo-rtl.png") });
 });
 
-test("#3117: the chosen place stays in the list when the story paints a newer one", async ({ page }) => {
+test("#3117: a place the story paints while the list is open waits for the next visit, and moves nothing", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const stub = createPhotoStub({
     places: Array.from({ length: 45 }, (_, i) => ({ key: `lane${i + 1}`, name: `Lane${i + 1}` })),
@@ -713,16 +715,28 @@ test("#3117: the chosen place stays in the list when the story paints a newer on
   const root = await openOtome(page);
   await openPhotoShoot(root);
   const cards = root.getByRole("group", { name: "Where you and Kai Ardent take the photo" }).locator(".of-date-place");
-  await expect(cards).toHaveCount(40);
-  const last = cards.filter({ hasText: /Lane6(?!\d)/u });
-  await expect(cards.nth(39)).toContainText("Lane6");
-  await last.click();
-  await expect(last.getByRole("radio")).toBeChecked();
-
   const { places } = stub.view.world;
-  places["the-frozen-canal"] = { ...places.lane45, name: "The Frozen Canal" };
-  await expect(cards.nth(0)).toContainText("The Frozen Canal", { timeout: 15_000 });
-  await expect(last.getByRole("radio")).toBeChecked();
+  const paint = async (name: string) => {
+    places[name.toLowerCase().replace(/[^a-z0-9]+/gu, "-")] = { ...places.lane45, name };
+    const reads = () =>
+      stub.calls.filter(({ method, path }) => method === "GET" && path.endsWith(`/runs/${RUN}`)).length;
+    const before = reads();
+    await expect.poll(reads, { timeout: 20_000 }).toBeGreaterThan(before + 1);
+  };
+  await expect(cards).toHaveCount(40);
+  await expect(cards.nth(0).getByRole("radio", { name: /^Lane45\b/u })).toBeChecked();
+  await paint("The Frozen Canal");
+  await expect(cards.nth(0).getByRole("radio", { name: /^Lane45\b/u })).toBeChecked();
+
+  // The last card stays the last one, chosen and with the focus, though the new place shares its location's name.
+  const last = cards.nth(39).getByRole("radio", { name: /^Lane6\b/u });
+  await cards.nth(39).click();
+  await expect(last).toBeChecked();
+  await expect(last).toBeFocused();
+  await paint("Lane6, Bridge");
+  await expect(cards).toHaveCount(40);
+  await expect(last).toBeChecked();
+  await expect(last).toBeFocused();
 });
 
 test("#3117: a story's places come newest first, by location and 40 at a time, with the Engine's smaller pictures", async ({
