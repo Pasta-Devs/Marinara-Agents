@@ -79,14 +79,18 @@ async function main() {
         id: string,
         text: string,
         read: () => Promise<Anchors | null>,
+        listMax: number,
       ) => Promise<Anchors | null>;
       readSlurpCanonAnchorState: (db: any, id: string, text: string) => Promise<State>;
       saveSlurpCanonAnchors: (db: any, id: string, anchors: Anchors | null) => Promise<void>;
       clearSlurpCanonAnchors: (db: any, id: string) => Promise<void>;
     }>("slp/data/creators/slp-canon-anchor-storage.ts");
-    const { normalizeSlurpCanonAnchors } = await load<{ normalizeSlurpCanonAnchors: (raw: unknown) => Anchors | null }>(
-      "slp/modules/feed/slp-post-brief.ts",
-    );
+    const { normalizeSlurpCanonAnchors } = await load<{
+      normalizeSlurpCanonAnchors: (raw: unknown, listMax?: number) => Anchors | null;
+    }>("slp/modules/feed/slp-post-brief.ts");
+    const { normalizeSlurpSettings } = await load<{
+      normalizeSlurpSettings: (raw: unknown) => Record<string, unknown>;
+    }>("slp/modules/settings/slp-settings.ts");
     const { resolveCreatorCharacterCanon } = await load<{
       resolveCreatorCharacterCanon: (db: any, source: any, mode: string, scale?: number) => Promise<string>;
     }>("slp/data/creators/slp-source-resolve.ts");
@@ -138,13 +142,20 @@ async function main() {
       canonText: await resolveCreatorCharacterCanon(db, source, "open"),
       readingText: await resolveCreatorCharacterCanon(db, source, "open", SLP_CANON_READING_SCALE),
     });
-    // What a post does: ask for the anchors of the card as it is now.
+    // What a post does: ask for the anchors of the card as it is now, at the number of entries per list.
+    let listMax = 6;
     const post = async (id = "creator") => {
       const { readingText } = await context();
-      return service.slurpCanonAnchorsFor(db, id, readingText, async () => {
-        asked.push(readingText);
-        return normalizeSlurpCanonAnchors(await answer());
-      });
+      return service.slurpCanonAnchorsFor(
+        db,
+        id,
+        readingText,
+        async () => {
+          asked.push(readingText);
+          return normalizeSlurpCanonAnchors(await answer(), listMax);
+        },
+        listMax,
+      );
     };
     const state = async (id = "creator") => service.readSlurpCanonAnchorState(db, id, (await context()).readingText);
     const settle = async (calls: number) => {
@@ -354,6 +365,66 @@ async function main() {
     await service.saveSlurpCanonAnchors(db, "typed", { ...legacyEdit, places: ["typed by hand"] } as Anchors);
     assert.deepEqual((await post("typed"))?.places, ["typed by hand"]);
     await settle(7);
+
+    // --- "Life details: entries per list". Settings from before it, and a broken value, read as six.
+    for (const [saved, entries] of [
+      [null, 6],
+      [{ postsPerDay: 9 }, 6],
+      [{ lifeDetailsMax: 400 }, 6],
+      [{ lifeDetailsMax: 12 }, 12],
+    ])
+      assert.equal(normalizeSlurpSettings(saved).lifeDetailsMax, entries);
+    // What the editor's save route does with the lists it is sent.
+    const save = (id: string, body: unknown) => service.saveSlurpCanonAnchors(db, id, normalizeSlurpCanonAnchors(body));
+    const crew = (count: number, name = "Crew") =>
+      Array.from({ length: count }, (_, index) => ({ name: `${name} ${index}`, relation: "team" }));
+    const people = async (id: string) => (await state(id)).anchors!.people as { name: string; relation: string }[];
+    const changeCard = (tail: string) =>
+      db
+        .update(characters)
+        .set({ data: card(`${LATE_FACT} ${tail}`) })
+        .where(eq(characters.id, "odile"));
+
+    // Twelve people typed with the number at twelve are saved, and changing it reads no card again.
+    answer = reading({ people: crew(12, "Card") });
+    listMax = 12;
+    await post("team");
+    await settle(8);
+    assert.equal((await people("team")).length, 12, "a reading at twelve brings twelve");
+    await save("team", { ...(await state("team")).anchors, people: crew(12) });
+    assert.deepEqual(await people("team"), crew(12));
+    await post("reader");
+    await settle(9);
+    assert.equal((await people("reader")).length, 12);
+    listMax = 6;
+    await post("team");
+    await post("reader");
+    assert.equal(asked.length, 9, "another number makes no reading stale");
+    assert.equal((await state("team")).current, true);
+
+    // Lowered to six: saving in the editor keeps all twelve ...
+    await save("team", { ...(await state("team")).anchors, habits: ["counting heads"] });
+    assert.deepEqual(await people("team"), crew(12));
+    // ... and so does the next reading, of the player's own entries and of an earlier, longer reading.
+    await changeCard("She hired a second crew.");
+    answer = reading({ people: crew(12, "Card") });
+    await post("team");
+    await settle(10);
+    await post("reader");
+    await settle(11);
+    assert.equal((await state("team")).current, true, "the card was read again");
+    assert.deepEqual(await people("team"), crew(12));
+    assert.deepEqual(await people("reader"), crew(12, "Card"), "a reading of six does not shorten a saved twelve");
+    // What the player took out of the longer reading stays out, whichever six the next one names.
+    await save("reader", { ...(await state("reader")).anchors, people: crew(12, "Card").slice(9) });
+    await changeCard("She let the second crew go.");
+    await post("reader");
+    await settle(12);
+    assert.deepEqual(await people("reader"), crew(12, "Card").slice(9));
+
+    // A client may send at most thirty.
+    await save("team", { ...(await state("team")).anchors, people: crew(40) });
+    assert.deepEqual(await people("team"), crew(30));
 
     // --- "Read card again" forgets everything, the edits included.
     await service.clearSlurpCanonAnchors(db, "creator");

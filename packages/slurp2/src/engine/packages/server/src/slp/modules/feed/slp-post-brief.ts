@@ -81,10 +81,7 @@ function heatLevel(value: unknown, fallback: number): number {
  * the `lifeDetailsMax` setting as `listMax`; what the player saves is only held to the hard limit, so
  * a lowered setting never cuts entries that are already there.
  */
-export function normalizeSlurpCanonAnchors(
-  raw: unknown,
-  listMax = SLURP_LIFE_DETAILS_LIMIT,
-): SlurpCanonAnchors | null {
+export function normalizeSlurpCanonAnchors(raw: unknown, listMax = SLURP_LIFE_DETAILS_LIMIT): SlurpCanonAnchors | null {
   const value = Array.isArray(raw) && raw.length === 1 ? raw[0] : raw;
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
@@ -117,7 +114,9 @@ export function normalizeSlurpCanonAnchors(
       .filter((entry) => /^\d{1,2}:\d{2}$/u.test(entry.time) && entry.activity)
       .slice(0, 8),
     // Absent stays absent: an answer or a saved edit from before essentials existed is "not read", not "none".
-    ...(Array.isArray(record.essentials) ? { essentials: strings(record.essentials, listMax, ESSENTIAL_TEXT_MAX) } : {}),
+    ...(Array.isArray(record.essentials)
+      ? { essentials: strings(record.essentials, listMax, ESSENTIAL_TEXT_MAX) }
+      : {}),
   };
   const niches = normalizeSlurpNiches(record.niches);
   if (niches) anchors.niches = niches;
@@ -195,10 +194,7 @@ export function mergeSlurpCanonAnchors(
     const rest = reading.filter((entry) => !addedKeys.has(key(entry)));
     // Saved entries first in line: only what the reading would add has to fit under the limit.
     let room = listMax - added.length - rest.filter((entry) => current.has(key(entry))).length;
-    return [
-      ...added,
-      ...rest.filter((entry) => current.has(key(entry)) || (!before.has(key(entry)) && room-- > 0)),
-    ];
+    return [...added, ...rest.filter((entry) => current.has(key(entry)) || (!before.has(key(entry)) && room-- > 0))];
   };
   const text = (pick: (anchors: SlurpCanonAnchors) => string[] | undefined) => list(pick, (entry) => entry);
   const value = <T>(pick: (anchors: SlurpCanonAnchors) => T): T =>

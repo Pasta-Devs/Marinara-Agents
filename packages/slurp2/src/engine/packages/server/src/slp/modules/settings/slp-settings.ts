@@ -307,10 +307,7 @@ export const slurpSettingsSchema = z.object({
   flavourFromAgents: z.boolean(),
   memoryRecall: z.enum(["whole", "relevant"]),
   shareWithMemory: z.boolean(), // Tell Long-Term Memory about the Creators; off by default (`slp-ltm-intake.ts`).
-  /**
-   * How ordinary posts are planned. `classic` lets the model pick the subject; `beats` picks a
-   * concrete beat from the Creator's card first. See `modules/feed/slp-post-beat.ts`.
-   */
+  /** Post planning: `classic`, the model picks the subject; `beats`, a beat from the card (`slp-post-beat.ts`). */
   postPlanner: z.enum(["classic", "beats"]),
   /** "Daily life": how often an ordinary post is a day-to-day life moment. See `slp-life-moments.ts`. */
   lifeMomentRate: z.enum(["rarely", "sometimes", "often"]),
