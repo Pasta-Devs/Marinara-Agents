@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "illustrator",
   "name": "Illustrator",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Creates images and videos, with optional automatic scene backgrounds for Roleplay location changes. Add as both a command and an agent in Chat settings → Agents → Commands/Misc agents/Illustrator for Conversation, Roleplay, and Game modes.",
   "engine": {
     "min": "2.3.3",
@@ -17,7 +17,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "080bd63f250ec1c49cd3d698f62eaed240f0dd0cb57f13c3c8bca001be5b4413",
+      "sha256": "bf6794088b0d8eebd4e8669629b454f578580dcf4a856749eb9d63aa8b44d939",
       "bytes": 14845
     }
   ],

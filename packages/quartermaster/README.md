@@ -218,7 +218,7 @@ feeds in Settings → Appearance:
   saved outfit you're wearing. With no matching outfit (or a hidden one, or one without that text),
   it uses the matching equipped-item option instead.
 - **Equipped item names**, **Equipped item descriptions**, or **Equipped item names +
-  Descriptions** — every item you're wearing, outermost layers first. An item with no description
+  descriptions** — every item you're wearing, outermost layers first. An item with no description
   uses its name.
 
 Names and descriptions are written as "Red baseball hat, A weathered red baseball hat. Black
@@ -302,6 +302,10 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.3.10
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of
+  Marinara does. Nothing else changes.
 
 ### 0.3.9
 - Quartermaster also runs in the Marinara phone apps when Marinara runs on the phone itself.

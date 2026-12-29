@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "beholder",
   "name": "Beholder",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Keeps track of what each character is wearing and holding, plus any injuries, so the story stays consistent. You can check it on a paper doll from the roleplay toolbar. Works with big online models, or with the free Beholder model that runs privately on your computer. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
   "engine": {
     "min": "2.4.4",
@@ -29,7 +29,7 @@
     },
     {
       "path": "client.js",
-      "sha256": "ecb6bc968b04d6eb0c8e98a65b56aa5bb5ca05bcd3560bff6b3d866aaadd31cf",
+      "sha256": "91d33eac53b98732e77f94e90178d32d6eed36cf0cdc3edb11f779d09e7045c9",
       "bytes": 454365
     }
   ],

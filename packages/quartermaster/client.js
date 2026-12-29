@@ -1,4 +1,4 @@
-// Quartermaster 0.3.9 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Quartermaster 0.3.10 — Marinara Engine roleplay-tracker capability (single-file client bundle)
 // Built from packages/quartermaster/src (11 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -196,8 +196,8 @@ function qmResponseError(response, body) {
   const message = body && typeof body.error === "string" ? body.error : "";
   if (response.status === 403 && /admin.secret/i.test(message)) {
     return /X-Admin-Secret/.test(message) && qmAdminSecret()
-      ? "The Admin Secret saved on this device does not match the Engine's ADMIN_SECRET. Enter the same value in Settings → Advanced → Admin Access."
-      : "Marinara Engine blocked Quartermaster because this device has no Admin Secret. Set ADMIN_SECRET in the Engine's .env file if it is not set yet, then enter the same value in Settings → Advanced → Admin Access.";
+      ? "The admin secret saved on this device does not match the Engine's ADMIN_SECRET. Enter the same value in Settings → Advanced → Admin access."
+      : "Marinara Engine blocked Quartermaster because this device has no admin secret. Set ADMIN_SECRET in the Engine's .env file if it is not set yet, then enter the same value in Settings → Advanced → Admin access.";
   }
   return message || `Request failed (${response.status})`;
 }
@@ -750,26 +750,26 @@ const QM_SLOT_LABELS = {
   neck: "Neck",
   eyes: "Eyes",
   ears: "Ears",
-  armor_torso: "Armor (Torso)",
-  armor_legs: "Armor (Legs)",
-  outerwear_torso: "Outer Clothing (Torso)",
-  outerwear_legs: "Outer Clothing (Legs)",
-  midlayer_torso: "Mid Clothing (Torso)",
-  midlayer_legs: "Mid Clothing (Legs)",
-  clothing_torso: "Inner Clothing (Torso)",
-  clothing_legs: "Inner Clothing (Legs)",
-  underwear_top: "Underwear (Top)",
-  underwear_bottom: "Underwear (Bottom)",
+  armor_torso: "Armor (torso)",
+  armor_legs: "Armor (legs)",
+  outerwear_torso: "Outer clothing (torso)",
+  outerwear_legs: "Outer clothing (legs)",
+  midlayer_torso: "Mid clothing (torso)",
+  midlayer_legs: "Mid clothing (legs)",
+  clothing_torso: "Inner clothing (torso)",
+  clothing_legs: "Inner clothing (legs)",
+  underwear_top: "Underwear (top)",
+  underwear_bottom: "Underwear (bottom)",
   back: "Back",
   hands: "Hands",
-  weapon_left_hand: "Weapon (Left Hand)",
-  weapon_right_hand: "Weapon (Right Hand)",
+  weapon_left_hand: "Weapon (left hand)",
+  weapon_right_hand: "Weapon (right hand)",
   feet: "Feet",
   socks: "Socks",
   belt: "Belt",
-  extra_wearable_1: "Extra Wearable 1",
-  extra_wearable_2: "Extra Wearable 2",
-  extra_wearable_3: "Extra Wearable 3",
+  extra_wearable_1: "Extra wearable 1",
+  extra_wearable_2: "Extra wearable 2",
+  extra_wearable_3: "Extra wearable 3",
 };
 
 // A raw location string ("bag", "equipped:head", "stored:closet") into
@@ -822,26 +822,26 @@ const QM_OVERLAY_SLOT_LABELS = {
   neck: "Neck",
   eyes: "Eyes",
   ears: "Ears",
-  armor_torso: "Torso Armor",
-  armor_legs: "Legs Armor",
-  outerwear_torso: "Outer Torso Clothing",
-  outerwear_legs: "Outer Legs Clothing",
-  midlayer_torso: "Mid Torso Clothing",
-  midlayer_legs: "Mid Legs Clothing",
-  clothing_torso: "Inner Torso Clothing",
-  clothing_legs: "Inner Legs Clothing",
-  underwear_top: "Top Underwear",
-  underwear_bottom: "Bottom Underwear",
-  back: "Back Accessory",
-  hands: "Hands Accessory",
-  weapon_left_hand: "Left Hand Weapon",
-  weapon_right_hand: "Right Hand Weapon",
+  armor_torso: "Torso armor",
+  armor_legs: "Legs armor",
+  outerwear_torso: "Outer torso clothing",
+  outerwear_legs: "Outer legs clothing",
+  midlayer_torso: "Mid torso clothing",
+  midlayer_legs: "Mid legs clothing",
+  clothing_torso: "Inner torso clothing",
+  clothing_legs: "Inner legs clothing",
+  underwear_top: "Top underwear",
+  underwear_bottom: "Bottom underwear",
+  back: "Back accessory",
+  hands: "Hands accessory",
+  weapon_left_hand: "Left hand weapon",
+  weapon_right_hand: "Right hand weapon",
   feet: "Feet",
   socks: "Socks",
   belt: "Belt",
-  extra_wearable_1: "Extra Wearable 1",
-  extra_wearable_2: "Extra Wearable 2",
-  extra_wearable_3: "Extra Wearable 3",
+  extra_wearable_1: "Extra wearable 1",
+  extra_wearable_2: "Extra wearable 2",
+  extra_wearable_3: "Extra wearable 3",
 };
 // The visible box label, pre-split into explicit lines rather than left to
 // natural CSS wrapping — at a fixed box width, "Torso Clothing" wrapped
@@ -854,26 +854,26 @@ const QM_OVERLAY_SLOT_LABEL_LINES = {
   neck: ["Neck"],
   eyes: ["Eyes"],
   ears: ["Ears"],
-  armor_torso: ["Torso", "Armor"],
-  armor_legs: ["Legs", "Armor"],
-  outerwear_torso: ["Outer Torso", "Clothing"],
-  outerwear_legs: ["Outer Legs", "Clothing"],
-  midlayer_torso: ["Mid Torso", "Clothing"],
-  midlayer_legs: ["Mid Legs", "Clothing"],
-  clothing_torso: ["Inner Torso", "Clothing"],
-  clothing_legs: ["Inner Legs", "Clothing"],
-  underwear_top: ["Top", "Underwear"],
-  underwear_bottom: ["Bottom", "Underwear"],
-  back: ["Back", "Accessory"],
-  hands: ["Hands", "Accessory"],
-  weapon_left_hand: ["Left Hand", "Weapon"],
-  weapon_right_hand: ["Right Hand", "Weapon"],
+  armor_torso: ["Torso", "armor"],
+  armor_legs: ["Legs", "armor"],
+  outerwear_torso: ["Outer torso", "clothing"],
+  outerwear_legs: ["Outer legs", "clothing"],
+  midlayer_torso: ["Mid torso", "clothing"],
+  midlayer_legs: ["Mid legs", "clothing"],
+  clothing_torso: ["Inner torso", "clothing"],
+  clothing_legs: ["Inner legs", "clothing"],
+  underwear_top: ["Top", "underwear"],
+  underwear_bottom: ["Bottom", "underwear"],
+  back: ["Back", "accessory"],
+  hands: ["Hands", "accessory"],
+  weapon_left_hand: ["Left hand", "weapon"],
+  weapon_right_hand: ["Right hand", "weapon"],
   feet: ["Feet"],
   socks: ["Socks"],
   belt: ["Belt"],
-  extra_wearable_1: ["Extra", "Wearable 1"],
-  extra_wearable_2: ["Extra", "Wearable 2"],
-  extra_wearable_3: ["Extra", "Wearable 3"],
+  extra_wearable_1: ["Extra", "wearable 1"],
+  extra_wearable_2: ["Extra", "wearable 2"],
+  extra_wearable_3: ["Extra", "wearable 3"],
 };
 // Mirrors server.mjs's APPEARANCE_FEED_MODES; `help` is the line the Settings
 // popover shows for each.
@@ -3431,7 +3431,7 @@ QM.dock = {
           connectionNote.textContent =
             connections.length === 0
               ? "No image connection is configured in the Engine yet — Generate will be unavailable until one exists (Upload still works)."
-              : "Used only for Quartermaster's own Generate Image feature — never changes any Engine-wide default.";
+              : "Used only for Quartermaster's own Generate image feature — never changes any Engine-wide default.";
         },
         () => {
           const errorOption = document.createElement("option");
@@ -3533,7 +3533,7 @@ QM.dock = {
     });
 
     const label = document.createElement("span");
-    label.textContent = "UI Size:";
+    label.textContent = "UI size:";
     label.style.color = "var(--muted-foreground, currentcolor)";
     row.appendChild(label);
 
@@ -3585,7 +3585,7 @@ QM.dock = {
     });
 
     const label = document.createElement("span");
-    label.textContent = "Thumbnail Size:";
+    label.textContent = "Thumbnail size:";
     label.style.color = "var(--muted-foreground, currentcolor)";
     row.appendChild(label);
 
@@ -3794,12 +3794,12 @@ QM.dock = {
       this._buildSettingsGroupHeader("Appearance"),
       this._buildAppearanceFeedRow(),
       this._buildRealAvatarToggleRow(),
-      this._buildSettingsGroupHeader("Hidden Items"),
+      this._buildSettingsGroupHeader("Hidden items"),
       ...this._buildHiddenItemSettingsRows(),
       this._buildSettingsGroupHeader("Display"),
       this._buildSlotVisibilityRow(),
       this._buildQuickDeleteRow(),
-      this._buildSettingsGroupHeader("Image Generation"),
+      this._buildSettingsGroupHeader("Image generation"),
       this._buildImageGenerationSettingsRow(),
       this._buildRefreshImagesRow(),
       this._buildSettingsGroupHeader("Data"),
@@ -3892,7 +3892,7 @@ QM.dock = {
     description.textContent = "Re-check every item for a matching image.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
 
-    const refreshButton = QM.button("Refresh Images", {
+    const refreshButton = QM.button("Refresh images", {
       bg: "var(--secondary, transparent)",
       fg: "var(--secondary-foreground, inherit)",
       border: true,
@@ -3925,7 +3925,7 @@ QM.dock = {
     description.textContent = "Revert to the state from just before the last agent update.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
 
-    const restoreButton = QM.button("Restore Inventory", {
+    const restoreButton = QM.button("Restore inventory", {
       bg: "var(--secondary, transparent)",
       fg: "var(--secondary-foreground, inherit)",
       border: true,
@@ -3976,7 +3976,7 @@ QM.dock = {
   _applyPendingSection() {
     const entries = QM.state.pendingHiddenChanges ?? [];
     this.pendingSection.style.display = entries.length > 0 ? "flex" : "none";
-    this._pendingLabel.textContent = `Pending Item Changes (${entries.length})`;
+    this._pendingLabel.textContent = `Pending item changes (${entries.length})`;
     this.pendingList.replaceChildren(...entries.map((entry) => qmBuildPendingEntry(entry)));
   },
 
@@ -4022,7 +4022,7 @@ QM.dock = {
     this.recentUpdateChevron = chevron;
 
     const label = document.createElement("span");
-    label.textContent = "Recent Item Updates";
+    label.textContent = "Recent item updates";
     Object.assign(label.style, {
       fontWeight: "600",
       fontSize: "11px",
@@ -4200,7 +4200,7 @@ QM.dock = {
     });
 
     const label = document.createElement("span");
-    label.textContent = "Show Slots:";
+    label.textContent = "Show slots:";
     label.style.color = "var(--muted-foreground, currentcolor)";
     row.appendChild(label);
 
@@ -4317,14 +4317,14 @@ QM.dock = {
       toggle(
         "askBeforeHiddenChanges",
         "Ask before agent changes to hidden items",
-        "On: every agent change to a hidden item waits for you under Pending Item Changes, showing what " +
+        "On: every agent change to a hidden item waits for you under Pending item changes, showing what " +
           "would change. Off: Hidden item access decides, and a notice says what happened.",
       ),
       accessRow,
       toggle(
         "wardrobeUsesHidden",
-        "Build Wardrobe can use hidden items",
-        "Off: Build Wardrobe never sees hidden items. On: it may use them, and you choose per item what " +
+        "Build wardrobe can use hidden items",
+        "Off: Build wardrobe never sees hidden items. On: it may use them, and you choose per item what " +
           "happens before anything is saved. A new piece named like a hidden item always asks first.",
       ),
       toggle(
@@ -4582,12 +4582,12 @@ QM.dock = {
     // column headers.
     const actionsRow = document.createElement("div");
     Object.assign(actionsRow.style, { display: "flex", gap: "6px", justifyContent: "center", marginTop: "4px" });
-    const saveOutfitButton = QM.button("Save Current Outfit", {
+    const saveOutfitButton = QM.button("Save current outfit", {
       bg: QM_COLOR_SUCCESS,
       fg: QM_COLOR_SUCCESS_FG,
     });
     saveOutfitButton.addEventListener("click", () => this._openSaveOutfitModal());
-    const unequipAllButton = QM.button("Unequip All", {
+    const unequipAllButton = QM.button("Unequip all", {
       bg: "var(--secondary, transparent)",
       fg: "var(--secondary-foreground, inherit)",
       border: true,
@@ -5159,7 +5159,7 @@ QM.dock = {
     });
     this.outfitSearchInput = searchInput;
 
-    const buildWardrobeButton = QM.button("Build Wardrobe…", { border: true });
+    const buildWardrobeButton = QM.button("Build wardrobe…", { border: true });
     buildWardrobeButton.addEventListener("click", () => this._openWardrobeBuilder());
 
     row.append(searchInput, buildWardrobeButton);
@@ -5698,7 +5698,7 @@ QM.dock = {
     const deleteOutfit = () => this._confirmDelete(outfit.name, () => QM.state.deleteOutfit(outfit.id));
     const overflowMenu = this._buildCardOverflowMenu([
       {
-        label: hidden ? "Show Outfit" : "Hide Outfit",
+        label: hidden ? "Show outfit" : "Hide outfit",
         onClick: () => QM.state.setOutfitHidden(outfit.id, !hidden),
       },
       { label: "Edit", onClick: () => this._openOutfitEditor(outfit) },
@@ -5782,7 +5782,7 @@ QM.dock = {
     slotSelect.style.flex = "1";
     const noneOption = document.createElement("option");
     noneOption.value = "";
-    noneOption.textContent = "Select Default Slot";
+    noneOption.textContent = "Select default slot";
     slotSelect.appendChild(noneOption);
     for (const slot of QM_EQUIP_SLOTS) {
       if (!QM.state.slotVisible(slot)) continue;
@@ -5820,7 +5820,7 @@ QM.dock = {
     const cancelButton = QM.button("Cancel", { border: true, bg: "transparent", fg: "inherit" });
     cancelButton.type = "button";
     cancelButton.addEventListener("click", () => this._closeAddItemModal());
-    const addButton = QM.button("Add Item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const addButton = QM.button("Add item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     addButton.type = "submit";
     footer.append(cancelButton, addButton);
 
@@ -5929,7 +5929,7 @@ QM.dock = {
       row.appendChild(button);
     }
 
-    const addItemButton = QM.button("+ Add Item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const addItemButton = QM.button("+ Add item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     addItemButton.addEventListener("click", () => this._openAddItemModal());
     row.appendChild(addItemButton);
 
@@ -6243,7 +6243,7 @@ QM.dock = {
     // beside it) gets the full card width.
     const deleteItem = () => this._confirmDelete(item.name, () => QM.state.deleteItem(item.id));
     const overflowMenu = this._buildCardOverflowMenu([
-      { label: hidden ? "Show Item" : "Hide Item", onClick: () => QM.state.setItemHidden(item.id, !hidden) },
+      { label: hidden ? "Show item" : "Hide item", onClick: () => QM.state.setItemHidden(item.id, !hidden) },
       { label: "Edit", onClick: () => this._openItemEditor(item) },
       { label: "Delete", danger: true, onClick: deleteItem },
     ]);
@@ -6575,7 +6575,7 @@ QM.dock = {
     lockLine.append(lockButton, lockHint);
 
     this.itemEditorBackdrop = this._openDialog({
-      title: "Edit Item",
+      title: "Edit item",
       width: "max-w-xs",
       panelWidth: "280px",
       onClose: () => this._closeItemEditor(),
@@ -6632,7 +6632,7 @@ QM.dock = {
     description.rows = 4;
 
     this.outfitEditorBackdrop = this._openDialog({
-      title: "Edit Outfit",
+      title: "Edit outfit",
       width: "max-w-xs",
       panelWidth: "280px",
       onClose: () => this._closeOutfitEditor(),
@@ -6745,7 +6745,7 @@ QM.dock = {
     });
 
     const dialog = this._openDialog({
-      title: "Save Current Outfit",
+      title: "Save current outfit",
       width: "max-w-xs",
       panelWidth: "280px",
       border: QM_COLOR_SUCCESS,
@@ -6769,7 +6769,7 @@ QM.dock = {
   _openAddItemModal() {
     this._closeAddItemModal();
     this.addItemBackdrop = this._openDialog({
-      title: "Add Item",
+      title: "Add item",
       width: "max-w-sm",
       panelWidth: "320px",
       border: QM_COLOR_SUCCESS,
@@ -6872,7 +6872,7 @@ Object.assign(QM.dock, {
     Object.assign(contentContainer.style, { display: "flex", flexDirection: "column", gap: "8px" });
     this._wardrobeContentContainer = contentContainer;
     this.wardrobeBuilderBackdrop = this._openDialog({
-      title: "Build Wardrobe",
+      title: "Build wardrobe",
       width: "max-w-sm",
       panelWidth: "360px",
       border: QM_COLOR_SUCCESS,
@@ -7094,10 +7094,10 @@ Object.assign(QM.dock, {
 
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const confirmButton = QM.button("Confirm and Add to Inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const confirmButton = QM.button("Confirm and add to inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     confirmButton.style.flex = "1";
     if (this._wardrobeRun.hiddenMatches.length > 0) {
-      confirmButton.textContent = "Next: Hidden Items";
+      confirmButton.textContent = "Next: Hidden items";
       confirmButton.addEventListener("click", () => {
         this._wardrobeRun.viewState = "hidden";
         this._renderWardrobeBuilderContent();
@@ -7137,7 +7137,7 @@ Object.assign(QM.dock, {
 
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const confirmButton = QM.button("Confirm and Add to Inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const confirmButton = QM.button("Confirm and add to inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     confirmButton.style.flex = "1";
     confirmButton.addEventListener("click", () => this._submitWardrobeConfirm(confirmButton));
     const backButton = QM.button("Back", { border: true });
@@ -7284,7 +7284,7 @@ Object.assign(QM.dock, {
     Object.assign(message.style, { fontSize: "12px", color: QM_COLOR_DANGER });
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const tryAgainButton = QM.button("Try Again", { border: true });
+    const tryAgainButton = QM.button("Try again", { border: true });
     tryAgainButton.addEventListener("click", () => {
       this._forgetWardrobeRun();
       this._renderWardrobeBuilderContent();
@@ -7579,7 +7579,7 @@ Object.assign(QM.dock, {
     Object.assign(message.style, { fontSize: "12px", color: QM_COLOR_DANGER });
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const tryAgainButton = QM.button("Try Again", { border: true });
+    const tryAgainButton = QM.button("Try again", { border: true });
     tryAgainButton.addEventListener("click", () => {
       this._imageGenViewState = "choice";
       this._imageGenError = null;
@@ -7823,7 +7823,7 @@ QM.pendingPopup = {
 
   _open() {
     const intro = QM.textNode(
-      "The agent tried to change hidden items. Closing this keeps them waiting under Pending Item Changes " +
+      "The agent tried to change hidden items. Closing this keeps them waiting under Pending item changes " +
         "in Quartermaster.",
     );
     Object.assign(intro.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
@@ -7836,7 +7836,7 @@ QM.pendingPopup = {
     Object.assign(content.style, { display: "flex", flexDirection: "column", gap: "8px", fontSize: "12px" });
     content.append(intro, list);
     const closeModal = openHostModal(
-      { title: "Pending Item Changes", onClose: () => this.close(), width: "max-w-md" },
+      { title: "Pending item changes", onClose: () => this.close(), width: "max-w-md" },
       content,
     );
     if (closeModal) {
@@ -7862,7 +7862,7 @@ QM.pendingPopup = {
 
     const panel = document.createElement("div");
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "Pending Item Changes");
+    panel.setAttribute("aria-label", "Pending item changes");
     Object.assign(panel.style, {
       background: "var(--card, #1c1c1c)",
       color: "var(--card-foreground, inherit)",
@@ -7883,7 +7883,7 @@ QM.pendingPopup = {
     const header = document.createElement("div");
     Object.assign(header.style, { display: "flex", alignItems: "center", gap: "8px" });
     const title = document.createElement("div");
-    title.textContent = "Pending Item Changes";
+    title.textContent = "Pending item changes";
     Object.assign(title.style, { fontWeight: "600", flex: "1" });
     const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
     closeButton.style.padding = "0 6px";

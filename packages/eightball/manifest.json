@@ -10,7 +10,7 @@
   },
   "id": "eightball",
   "name": "8-Ball Pool",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "Play 8-Ball Pool with a Conversation character. Install to use /8ball manually in any Conversation chat. Add under Chat settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
@@ -45,7 +45,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "f9d660e0e77d174227b4c9583562e848f9b3847169d58424bed3733fe99bb6f7",
+      "sha256": "895fe249f66572da80c677408073dc274d5456fcda0b57a3132913f023ea9037",
       "bytes": 578
     },
     {
@@ -60,8 +60,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "b94c4a58e2b875d33f6a37b143cb87ac3063d34f5bda90ffb263b1d560b06b26",
-      "bytes": 40762
+      "sha256": "9c612d08eb7a41b95d8bfa12240083eb0ef7682805c4f74602c654f7afce4d3e",
+      "bytes": 40787
     }
   ],
   "permissions": [

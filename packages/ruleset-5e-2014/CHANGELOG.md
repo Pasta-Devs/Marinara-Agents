@@ -1,5 +1,9 @@
 # 5e (SRD 5.1)
 
+## 1.0.4 - 2026-12-29
+
+- The description writes the mode's name as Marinara does now: "Game mode". The rules do not change.
+
 ## 1.0.3 - 2026-10-31
 
 - The Low magic layer's name and summary, and the magic items' Spell level filter, are translated in all 11 language packs.

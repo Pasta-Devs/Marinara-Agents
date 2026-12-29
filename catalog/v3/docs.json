@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packages": {
     "2d-avatars": {
-      "version": "0.1.2",
+      "version": "0.1.3",
       "overview": {
         "source": "engine",
         "path": "agents/built-in-agents.md",
@@ -18,7 +18,7 @@
       ]
     },
     "3d-avatars": {
-      "version": "0.1.2",
+      "version": "0.1.3",
       "overview": {
         "source": "engine",
         "path": "agents/built-in-agents.md",

@@ -4,6 +4,12 @@
     "ruleset-2e-remaster-orc": {
       "versions": [
         {
+          "version": "0.9.1",
+          "date": "2026-12-29",
+          "notes": "- The description writes the mode's name as Marinara does now: \"Game mode\". The rules do not change.",
+          "highlight": false
+        },
+        {
           "version": "0.9.0",
           "date": "2026-12-20",
           "notes": "- Dying runs by the 2e rules: recovery checks, worse when hurt, wounded and doomed counted, and death at dying 4, or 5 with Diehard. Toughness, Mountain's Stoutness and Defy Death lower the recovery DC.\n- When dying would kill a character, the Engine spends all their hero points to leave them stable. It doesn't ask first.\n- Administer First Aid, for anyone carrying a healer's toolkit, and Stabilize steady a dying ally. Rebuke Death heals without raising wounded.\n- For the Game Master: the Engine sets dying and wounded after damage and healing. Critical hits outside a fight, massive damage, nonlethal blows and feats such as Orc Ferocity are yours.\n- Sheets made before 0.9.0: heal anyone left at 0 Hit Points and dying 0 before their next fight, or they start it dying. Nothing else needs doing.",
@@ -61,6 +67,12 @@
     },
     "ruleset-5e-2014": {
       "versions": [
+        {
+          "version": "1.0.4",
+          "date": "2026-12-29",
+          "notes": "- The description writes the mode's name as Marinara does now: \"Game mode\". The rules do not change.",
+          "highlight": false
+        },
         {
           "version": "1.0.3",
           "date": "2026-10-31",
@@ -173,12 +185,6 @@
           "version": "0.437.0",
           "date": "2026-10-26",
           "notes": "- Attribution for release: the package's license names SRD 5.2.1 (the encounter budget table) beside SRD 5.1, with its CC BY 4.0 notice, and credits the Open5e srd-2014 data; it says the SRD material was adapted and reformatted, and that the package is not affiliated with or endorsed by Wizards of the Coast; the package description says it includes SRD 5.1 and 5.2.1 material under CC BY 4.0 and is not affiliated with or endorsed by Wizards of the Coast. The Engine's Capability API numbers from 1.385 up moved two places (upstream took 1.385 and 1.386), so every number the package names moved with them. It declares 1.806, so translations dropped in as locales/<language>.json ship with it.",
-          "highlight": true
-        },
-        {
-          "version": "0.436.0",
-          "date": "2026-10-25",
-          "notes": "- A long rest ends temporary hit points (Capability API 1.804): \"they last until they're depleted or you finish a long rest\".",
           "highlight": true
         }
       ]

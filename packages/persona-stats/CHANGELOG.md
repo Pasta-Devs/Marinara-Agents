@@ -1,5 +1,8 @@
 # Persona Stats
 
+## 1.2.3 — 2026-12-29
+- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: "Chat settings". Nothing else changes.
+
 ## 1.2.2 — 2026-12-28
 - The agent no longer reads the character cards unless you ask for them. It tracks only your persona, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the cards again, set Characters to Full card under Context Sources in the Agent Editor.
 

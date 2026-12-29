@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "card-evolution-auditor",
   "name": "Card Evolution Auditor",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Suggests character card updates when the story changes a character, for you to approve. Add the agent in Chat settings → Agents → Writer agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",

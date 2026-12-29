@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lorebook-keeper",
   "name": "Lorebook Keeper",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Saves important story facts, characters, places, and world changes to the chat's lorebook as you play. Add the agent in Chat settings → Agents → Misc agents/Lorebook Keeper for Roleplay and Game modes.",
   "engine": {
     "min": "2.4.4",

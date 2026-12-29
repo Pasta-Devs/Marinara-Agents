@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "cyoa",
   "name": "CYOA Choices",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Offers a few choices after each AI message, like a Choose Your Own Adventure book. Click one to send it as your reply. Add the agent in Chat settings → Agents → Misc agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",
@@ -17,7 +17,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "2436590ae40f3b0aa1758881b6d206b76ce7d47fb94a1b9d660058465b0141f5",
+      "sha256": "9ef04b5bb204803cedbd9fc7ca91e37fbf5371b547af0487089118d723a8b471",
       "bytes": 1378
     }
   ],

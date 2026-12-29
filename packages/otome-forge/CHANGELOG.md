@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.92.1 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Love timeline", "My wardrobe". Nothing else changes.
+
 ## 0.92.0 — 2026-12-29
 
 - In the Marinara app on an iPhone, an iPad or an Android phone, the period tracker never sends anything to a model. Caring message answers with a comfort line written in advance, also if you chose “Send today’s line” before. This applies when Marinara runs on the phone and when the app is connected to a Marinara on a computer.

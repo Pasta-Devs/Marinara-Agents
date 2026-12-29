@@ -6,7 +6,7 @@
   },
   "package": {
     "name": "Prose Guardian",
-    "description": "Removes banned words, repetition, and unwanted writing habits from AI messages without changing what they say. Add the Agent in Chat Settings → Agents → Writer Agents for Roleplay mode."
+    "description": "Removes banned words, repetition, and unwanted writing habits from AI messages without changing what they say. Add the agent in Chat settings → Agents → Writer agents for Roleplay mode."
   },
   "agents": {
     "prose-guardian": {

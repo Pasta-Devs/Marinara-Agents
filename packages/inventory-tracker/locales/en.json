@@ -6,12 +6,12 @@
   },
   "package": {
     "name": "Inventory Tracker",
-    "description": "Keeps track of your money, gear, and what you're carrying. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
+    "description": "Keeps track of your money, gear, and what you're carrying. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode."
   },
   "agents": {
     "inventory-tracker": {
       "name": "Inventory Tracker",
-      "description": "Keeps track of your money, gear, and what you're carrying. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
+      "description": "Keeps track of your money, gear, and what you're carrying. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode."
     }
   }
 }

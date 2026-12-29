@@ -493,7 +493,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.8.1",
+    version: "1.8.2",
     // Gallery pictures through api.media (1.867) and routes on api.registerRoutes (1.866). 1.867 also covers the
     // Engine's Switch, Checkbox and Spinner (1.830, Pasta-Devs/Marinara-Engine#9383) and its Tabs and SearchInput
     // (1.832, Pasta-Devs/Marinara-Engine#9455) that Noodle draws.
@@ -576,7 +576,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.7.1",
+    version: "0.7.2",
     minEngineVersion: ROUTE_CONTRACT_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
@@ -659,7 +659,7 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.8.6",
+    version: "1.8.7",
     // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.866, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
     // minEngineVersion to the first Engine release that carries 1.866 once it exists.
@@ -693,7 +693,7 @@ const features = [
   },
   {
     id: "memory-nag",
-    version: "1.3.1",
+    version: "1.3.2",
     minEngineVersion: "2.4.4",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Memory Nag",
@@ -748,7 +748,7 @@ const features = [
   },
   {
     id: "saucelings",
-    version: "0.23.4",
+    version: "0.23.5",
     // Home widgets need capability API 1.35+, first released in Engine 2.5.0 (2.4.6 shipped 1.18).
     minEngineVersion: "2.5.0",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
@@ -806,7 +806,7 @@ const features = [
   },
   {
     id: "hierarchical-maps",
-    version: "1.9.2",
+    version: "1.9.3",
     minEngineVersion: "2.5.1",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "World Maps",
@@ -823,7 +823,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.6.1",
+    version: "1.6.2",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
@@ -892,7 +892,7 @@ const features = [
   ].map(([id, name, description, clientName, command, aliases, playerLabel]) => ({
     id,
     name,
-    version: id === "uno" ? "1.1.0" : "1.0.10",
+    version: id === "uno" ? "1.1.1" : "1.0.11",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -919,7 +919,7 @@ const features = [
   {
     id: "blackjack",
     name: "Blackjack",
-    version: "1.0.6",
+    version: "1.0.7",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -946,7 +946,7 @@ const features = [
   {
     id: "wordle",
     name: "Five Letters",
-    version: "1.2.0",
+    version: "1.2.1",
     // Package storage and routes (api.runtime.persistence, registerPrivilegedRoutes) arrived in capability API 1.386.
     minEngineVersion: "2.5.1",
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -976,7 +976,7 @@ const features = [
   },
   {
     id: "story-writer",
-    version: "0.10.1",
+    version: "0.10.2",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -1008,7 +1008,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.92.0",
+    version: "0.92.1",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),

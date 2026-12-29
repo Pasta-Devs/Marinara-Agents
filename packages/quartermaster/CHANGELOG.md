@@ -1,5 +1,9 @@
 # Quartermaster changelog
 
+## 0.3.10 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Inner clothing (torso)", "Weapon (left hand)". Nothing else changes.
+
 ## 0.3.9 — 2026-12-23
 
 - Quartermaster also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.

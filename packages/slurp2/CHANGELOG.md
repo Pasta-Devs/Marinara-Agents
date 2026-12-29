@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.7.2 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Add story", "Search creators". Nothing else changes.
+
 ## 0.7.1 — 2026-12-18
 
 - Changed: Slurp's background work (automatic refreshes and posts, the audience, messages and follow-ups, the world clock, payment recovery and the automatic purge) no longer uses the Engine's web server. The automatic refresh asks Slurp's own refresh route directly, and everything stops through Slurp's own cleanup when Slurp is turned off or Marinara closes. No behaviour changes. (#3004)

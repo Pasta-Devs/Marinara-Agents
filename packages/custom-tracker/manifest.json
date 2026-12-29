@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "custom-tracker",
   "name": "Custom Tracker",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Tracks anything you want during the roleplay, like money, counters, or flags. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
   "engine": {
     "min": "2.5.3",
@@ -17,7 +17,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "b04e9d8855bb33a8f569e4675a2d61ac44394f84e1bd31998168f0fe5be2353b",
+      "sha256": "531771e317a3814cfb8329292fc077b2c0caeb65db4391d4e151068a98bb7047",
       "bytes": 1953
     }
   ],

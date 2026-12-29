@@ -6,7 +6,7 @@
   },
   "package": {
     "name": "Relationship Tracker",
-    "description": "Tracks how the characters and your persona feel about each other. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
+    "description": "Tracks how the characters and your persona feel about each other. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode."
   },
   "agents": {
     "relationship-tracker": {

@@ -1,5 +1,9 @@
 # 2e Remaster (ORC)
 
+## 0.9.1 - 2026-12-29
+
+- The description writes the mode's name as Marinara does now: "Game mode". The rules do not change.
+
 ## 0.9.0 - 2026-12-20
 
 - Dying runs by the 2e rules: recovery checks, worse when hurt, wounded and doomed counted, and death at dying 4, or 5 with Diehard. Toughness, Mountain's Stoutness and Defy Death lower the recovery DC.
