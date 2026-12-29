@@ -7,7 +7,8 @@
 // and care-note keys only, and a caring message still on its way is not kept), every change made to the tracker as
 // stored now (so another tab's mode or Delete all is never overwritten), today's caring messages dropped when the day
 // changes and tied to today's state (and a comfort line kept under the legacy reason "debug" no longer read, #2586),
-// the opt-in birthday; and neither key ever appears in the server bundle.
+// the opt-in birthday; the mode in the Marinara app, always "Keep it off the model" (#3121); and neither key ever
+// appears in the server bundle.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -462,6 +463,33 @@ test("every change is made to the tracker as stored now: another tab's mode or D
   assert.deepEqual([first.kept, first.data.enabled], [false, true]);
   const second = updateCycle(first.data, true, (data) => logStart(data, START, "2026-10-28"), blocked);
   assert.deepEqual([second.kept, second.data.enabled, second.data.starts], [false, true, [START]]);
+});
+
+test("in the Marinara app the mode is always Keep it off the model, whatever was saved, changed or imported (#3121)", () => {
+  const today = "2026-10-28";
+  const [ilvar, cassian] = [careNoteKey("r-1", "li-ilvar-0001"), careNoteKey("r-1", "li-cassian-0002")];
+  const { storage } = memoryStorage();
+  writeCycle(on(), storage);
+  writeCareNote(today, ilvar, { text: "Tea first.", source: "model", state: "day:2", at: "a" }, storage);
+  writeCareNote(today, cassian, { text: "Rest here.", source: "pool", state: "day:2", at: "b" }, storage);
+  assert.equal(readCycle(storage).mode, "send-today", "a browser keeps the choice");
+  Object.defineProperty(navigator, "userAgent", {
+    value:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 27_3 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 MarinaraEngineApp",
+    configurable: true,
+  });
+  try {
+    assert.deepEqual(readCycle(storage), on({ mode: "keep-off-model" }), "only the mode differs");
+    updateCycle(readCycle(storage), false, (data) => ({ ...data, mode: "send-today" }), storage);
+    assert.equal(readCycle(storage).mode, "keep-off-model");
+    const read = importCycle(exportCycle(on()), readCycle(storage));
+    assert.ok(read.ok && read.data.mode === "keep-off-model");
+    // A note a model wrote is not shown again, since its Play would send it to the voice provider; a comfort line is.
+    assert.equal(readCareNote(today, ilvar, storage), null);
+    assert.equal(readCareNote(today, cassian, storage)?.text, "Rest here.");
+  } finally {
+    Reflect.deleteProperty(navigator, "userAgent");
+  }
 });
 
 test("the player's birthday is opt-in, a real month and day, and removed when cleared", () => {

@@ -1,10 +1,16 @@
 # Otome Hearth release notes
 
-## 0.91.1 — 2026-12-29
+## 0.92.1 — 2026-12-29
 
 - You can no longer choose between two copies of the same room for a date or a Hangout. If your story has “Opera House, Balcony” and “The Opera House, the Balcony”, the list shows the newest one. Photo Shoot still offers both pictures, and finished scenes keep theirs.
 - A “the” or a missing comma in a room's name no longer makes a new room, so Hearth doesn't paint it again.
 - The writer now sees the names of the rooms your story already has in the location where a scene opens, so it can use the same name when you go back. This adds up to 60 names to the scene's prompt and no extra calls.
+
+## 0.92.0 — 2026-12-29
+
+- In the Marinara app on an iPhone, an iPad or an Android phone, the period tracker never sends anything to a model. Caring message answers with a comfort line written in advance, also if you chose “Send today’s line” before. This applies when Marinara runs on the phone and when the app is connected to a Marinara on a computer.
+- Settings → Tracker says so there, and has no choice to make. The rest of the tracker works as before.
+- In a browser nothing changes. You choose between “Send today’s line” and “Keep it off the model” as before.
 
 ## 0.91.0 — 2026-12-29
 
