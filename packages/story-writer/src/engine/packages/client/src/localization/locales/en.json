@@ -86,10 +86,10 @@
     "reviewTitle": "Picture prompt",
     "promptLabel": "What the picture shows",
     "reviewHint": "Written from the passage and your cast. Change anything you like, then press Paint: your image connection paints exactly this.",
-    "reviewAgainHint": "The prompt this picture was painted from. Change it if you like, then press Paint for a new picture in its place. This one stays in the Global Gallery.",
+    "reviewAgainHint": "The prompt this picture was painted from. Change it if you like, then press Paint for a new picture in its place. This one stays in the global gallery.",
     "writingPrompt": "Writing the picture prompt…",
     "painting": "Painting the picture…",
-    "done": "The picture is in the chapter, and in the Global Gallery.",
+    "done": "The picture is in the chapter, and in the global gallery.",
     "failed": "The picture could not be painted.",
     "emptyPrompt": "The model wrote no picture prompt. Try again, or check the connection.",
     "removeFailed": "Could not remove the picture.",
@@ -97,7 +97,7 @@
     "needsConnection": "Illustrate needs an image connection. Choose one under Writing → Image connection in the story settings; until then nothing is sent or paid for.",
     "chooseConnection": "Choose one",
     "removeTitle": "Remove this picture?",
-    "removeMessage": "It leaves the chapter, and the Global Gallery deletes it too unless something else uses it. This cannot be undone.",
+    "removeMessage": "It leaves the chapter, and the global gallery deletes it too unless something else uses it. This cannot be undone.",
     "removeConfirm": "Remove"
   },
   "stories": {

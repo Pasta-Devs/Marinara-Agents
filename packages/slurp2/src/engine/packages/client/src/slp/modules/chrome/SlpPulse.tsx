@@ -217,7 +217,7 @@ export function SlpPulsePanel({
             <p className={cn(SLP_TYPE.meta, "text-[var(--slurp-muted)]")}>
               {t("ui.slurp.pulse.budgetNote.body", {
                 defaultValue:
-                  "The AI budget now grows with your Creators, so they chat, get comments and hear from fans more often. On a paid AI connection that costs more. Limits you set yourself stay as they are.",
+                  "The AI budget now grows with your creators, so they chat, get comments and hear from fans more often. On a paid AI connection that costs more. Limits you set yourself stay as they are.",
               })}
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -497,7 +497,7 @@ function PulseTaskRow({
   const status = pulseTaskStatus(task.status, running, t);
   const scope =
     task.accountIds.length > 1
-      ? t("ui.slurp.pulse.creatorCount", { defaultValue: "{{count}} Creators", count: task.accountIds.length })
+      ? t("ui.slurp.pulse.creatorCount", { defaultValue: "{{count}} creators", count: task.accountIds.length })
       : (account?.displayName ?? t("ui.slurp.pulse.slurpTask", { defaultValue: "Slurp task" }));
   const progress =
     task.progress && task.progress.total > 0 ? `${task.progress.completed}/${task.progress.total}` : undefined;
@@ -608,7 +608,7 @@ function PulseGroupCard({
   const label = group.tasks.length === 1 ? pulseTaskLabel(latest, t) : pulseGroupLabel(group.kind, t);
   const scope =
     group.accountIds.length > 1
-      ? t("ui.slurp.pulse.creatorCount", { defaultValue: "{{count}} Creators", count: group.accountIds.length })
+      ? t("ui.slurp.pulse.creatorCount", { defaultValue: "{{count}} creators", count: group.accountIds.length })
       : group.tasks.length > 1
         ? t("ui.slurp.pulse.taskCount", { defaultValue: "{{count}} items", count: group.tasks.length })
         : undefined;
@@ -786,7 +786,7 @@ function pulseTaskLabel(
     "audience-activity": ["ui.slurp.pulse.audienceTask", "Running audience activity"],
     "conversation-schedule": ["ui.slurp.pulse.scheduleTask", "Refreshing conversation schedule"],
     "first-post": ["ui.slurp.pulse.firstPost", "Creating first post"],
-    "creator-improvement": ["ui.slurp.pulse.improvingCreators", "Improving Creator profiles"],
+    "creator-improvement": ["ui.slurp.pulse.improvingCreators", "Improving creator profiles"],
     "conversation-follow-up": ["ui.slurp.pulse.followUp", "A promised message"],
     "conversation-opener": ["ui.slurp.pulse.openerTask", "A first message"],
     commission: ["ui.slurp.pulse.preparingCommission", "Preparing commission"],

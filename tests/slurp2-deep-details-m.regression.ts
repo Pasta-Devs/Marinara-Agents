@@ -345,7 +345,7 @@ assert.equal(
   const picture = rowOf(rows, "picture")!;
   assert.equal(picture.status, "retried");
   assert.match(words(picture), /Seen as: “selfie, outstretched arm, reaching towards viewer”, in tag words/u);
-  assert.match(words(picture), /Style kept: Soft film, the Creator's own/u);
+  assert.match(words(picture), /Style kept: Soft film, the creator's own/u);
   assert.match(words(picture), /1 try failed before it worked/u);
   assert.deepEqual(picture.changes, { added: ["climbing gym at night", "soft film grain"], dropped: ["climbing gym"] });
   assert.match(words(rowOf(rows, "writing")), /sent back once to fix a fact/u);
@@ -378,7 +378,7 @@ assert.equal(
   assert.match(words(couple), /own post about their life: no collab tag, no split/u);
   assert.match(
     words(tie({ kind: "collab", id: "x", partnerId: "k", announce: true })),
-    /Announces a collab with another Creator/u,
+    /Announces a collab with another creator/u,
   );
 }
 // Rows that do not apply stay out; an old record and a hand-made post still read.

@@ -13,7 +13,7 @@ export function SlpContinuityOverview({ onOpen }: { onOpen: (creatorAccountId: s
       <div>
         <h2 className="font-bold">{t("ui.slurp.continuity.allCreators", { defaultValue: "Continuity review" })}</h2>
         <p className="text-xs text-[var(--slurp-muted)]">
-          {t("ui.slurp.continuity.allCreatorsHint", { defaultValue: "Pending memories across every Creator." })}
+          {t("ui.slurp.continuity.allCreatorsHint", { defaultValue: "Pending memories across every creator." })}
         </p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">

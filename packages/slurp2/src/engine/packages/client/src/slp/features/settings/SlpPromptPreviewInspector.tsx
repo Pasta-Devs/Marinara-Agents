@@ -250,7 +250,7 @@ export function SlpPromptPreviewInspector({
       {view === "result" && (
         <p className="text-xs leading-5 text-[var(--slurp-muted)]">
           {t("ui.slurp.settings.prompts.fullGenerationPreviewNote", {
-            defaultValue: "This runs the post generator with the selected Creator and current settings.",
+            defaultValue: "This runs the post generator with the selected creator and current settings.",
           })}
         </p>
       )}

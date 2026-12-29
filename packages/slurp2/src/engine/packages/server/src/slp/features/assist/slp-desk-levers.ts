@@ -153,7 +153,7 @@ export async function runSlpDeskLever(
   const creator = await storage.getNoodlerAccountById(accountId);
   if (!creator) return { ok: false, status: 404, error: "Creator not found." };
   if (deskPaysOwnPage(name, raw, creator))
-    return { ok: false, status: 409, error: "Slurp coins are for Creators you do not run yourself." };
+    return { ok: false, status: 409, error: "Slurp coins are for creators you do not run yourself." };
   const shady =
     name === "throttle-reach" ||
     name === "plant-rumour" ||
@@ -454,7 +454,7 @@ export async function previewSlpDeskLever(
     };
   }
   const account = await storage.getNoodlerAccountById(String(input.accountId));
-  if (!account) return { error: "notFound", summary: "That Creator does not exist." };
+  if (!account) return { error: "notFound", summary: "That creator does not exist." };
   const who = [{ id: account.id, name: account.displayName, avatarUrl: account.avatarUrl ?? null }];
   const desk = await readSlurpSupportDesk(db, account.id);
   const shady =

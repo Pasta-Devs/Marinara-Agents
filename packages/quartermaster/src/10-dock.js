@@ -1471,7 +1471,7 @@ QM.dock = {
           connectionNote.textContent =
             connections.length === 0
               ? "No image connection is configured in the Engine yet — Generate will be unavailable until one exists (Upload still works)."
-              : "Used only for Quartermaster's own Generate Image feature — never changes any Engine-wide default.";
+              : "Used only for Quartermaster's own Generate image feature — never changes any Engine-wide default.";
         },
         () => {
           const errorOption = document.createElement("option");
@@ -1573,7 +1573,7 @@ QM.dock = {
     });
 
     const label = document.createElement("span");
-    label.textContent = "UI Size:";
+    label.textContent = "UI size:";
     label.style.color = "var(--muted-foreground, currentcolor)";
     row.appendChild(label);
 
@@ -1625,7 +1625,7 @@ QM.dock = {
     });
 
     const label = document.createElement("span");
-    label.textContent = "Thumbnail Size:";
+    label.textContent = "Thumbnail size:";
     label.style.color = "var(--muted-foreground, currentcolor)";
     row.appendChild(label);
 
@@ -1834,12 +1834,12 @@ QM.dock = {
       this._buildSettingsGroupHeader("Appearance"),
       this._buildAppearanceFeedRow(),
       this._buildRealAvatarToggleRow(),
-      this._buildSettingsGroupHeader("Hidden Items"),
+      this._buildSettingsGroupHeader("Hidden items"),
       ...this._buildHiddenItemSettingsRows(),
       this._buildSettingsGroupHeader("Display"),
       this._buildSlotVisibilityRow(),
       this._buildQuickDeleteRow(),
-      this._buildSettingsGroupHeader("Image Generation"),
+      this._buildSettingsGroupHeader("Image generation"),
       this._buildImageGenerationSettingsRow(),
       this._buildRefreshImagesRow(),
       this._buildSettingsGroupHeader("Data"),
@@ -1932,7 +1932,7 @@ QM.dock = {
     description.textContent = "Re-check every item for a matching image.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
 
-    const refreshButton = QM.button("Refresh Images", {
+    const refreshButton = QM.button("Refresh images", {
       bg: "var(--secondary, transparent)",
       fg: "var(--secondary-foreground, inherit)",
       border: true,
@@ -1965,7 +1965,7 @@ QM.dock = {
     description.textContent = "Revert to the state from just before the last agent update.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
 
-    const restoreButton = QM.button("Restore Inventory", {
+    const restoreButton = QM.button("Restore inventory", {
       bg: "var(--secondary, transparent)",
       fg: "var(--secondary-foreground, inherit)",
       border: true,
@@ -2016,7 +2016,7 @@ QM.dock = {
   _applyPendingSection() {
     const entries = QM.state.pendingHiddenChanges ?? [];
     this.pendingSection.style.display = entries.length > 0 ? "flex" : "none";
-    this._pendingLabel.textContent = `Pending Item Changes (${entries.length})`;
+    this._pendingLabel.textContent = `Pending item changes (${entries.length})`;
     this.pendingList.replaceChildren(...entries.map((entry) => qmBuildPendingEntry(entry)));
   },
 
@@ -2062,7 +2062,7 @@ QM.dock = {
     this.recentUpdateChevron = chevron;
 
     const label = document.createElement("span");
-    label.textContent = "Recent Item Updates";
+    label.textContent = "Recent item updates";
     Object.assign(label.style, {
       fontWeight: "600",
       fontSize: "11px",
@@ -2240,7 +2240,7 @@ QM.dock = {
     });
 
     const label = document.createElement("span");
-    label.textContent = "Show Slots:";
+    label.textContent = "Show slots:";
     label.style.color = "var(--muted-foreground, currentcolor)";
     row.appendChild(label);
 
@@ -2357,14 +2357,14 @@ QM.dock = {
       toggle(
         "askBeforeHiddenChanges",
         "Ask before agent changes to hidden items",
-        "On: every agent change to a hidden item waits for you under Pending Item Changes, showing what " +
+        "On: every agent change to a hidden item waits for you under Pending item changes, showing what " +
           "would change. Off: Hidden item access decides, and a notice says what happened.",
       ),
       accessRow,
       toggle(
         "wardrobeUsesHidden",
-        "Build Wardrobe can use hidden items",
-        "Off: Build Wardrobe never sees hidden items. On: it may use them, and you choose per item what " +
+        "Build wardrobe can use hidden items",
+        "Off: Build wardrobe never sees hidden items. On: it may use them, and you choose per item what " +
           "happens before anything is saved. A new piece named like a hidden item always asks first.",
       ),
       toggle(
@@ -2622,12 +2622,12 @@ QM.dock = {
     // column headers.
     const actionsRow = document.createElement("div");
     Object.assign(actionsRow.style, { display: "flex", gap: "6px", justifyContent: "center", marginTop: "4px" });
-    const saveOutfitButton = QM.button("Save Current Outfit", {
+    const saveOutfitButton = QM.button("Save current outfit", {
       bg: QM_COLOR_SUCCESS,
       fg: QM_COLOR_SUCCESS_FG,
     });
     saveOutfitButton.addEventListener("click", () => this._openSaveOutfitModal());
-    const unequipAllButton = QM.button("Unequip All", {
+    const unequipAllButton = QM.button("Unequip all", {
       bg: "var(--secondary, transparent)",
       fg: "var(--secondary-foreground, inherit)",
       border: true,
@@ -3199,7 +3199,7 @@ QM.dock = {
     });
     this.outfitSearchInput = searchInput;
 
-    const buildWardrobeButton = QM.button("Build Wardrobe…", { border: true });
+    const buildWardrobeButton = QM.button("Build wardrobe…", { border: true });
     buildWardrobeButton.addEventListener("click", () => this._openWardrobeBuilder());
 
     row.append(searchInput, buildWardrobeButton);
@@ -3738,7 +3738,7 @@ QM.dock = {
     const deleteOutfit = () => this._confirmDelete(outfit.name, () => QM.state.deleteOutfit(outfit.id));
     const overflowMenu = this._buildCardOverflowMenu([
       {
-        label: hidden ? "Show Outfit" : "Hide Outfit",
+        label: hidden ? "Show outfit" : "Hide outfit",
         onClick: () => QM.state.setOutfitHidden(outfit.id, !hidden),
       },
       { label: "Edit", onClick: () => this._openOutfitEditor(outfit) },
@@ -3822,7 +3822,7 @@ QM.dock = {
     slotSelect.style.flex = "1";
     const noneOption = document.createElement("option");
     noneOption.value = "";
-    noneOption.textContent = "Select Default Slot";
+    noneOption.textContent = "Select default slot";
     slotSelect.appendChild(noneOption);
     for (const slot of QM_EQUIP_SLOTS) {
       if (!QM.state.slotVisible(slot)) continue;
@@ -3860,7 +3860,7 @@ QM.dock = {
     const cancelButton = QM.button("Cancel", { border: true, bg: "transparent", fg: "inherit" });
     cancelButton.type = "button";
     cancelButton.addEventListener("click", () => this._closeAddItemModal());
-    const addButton = QM.button("Add Item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const addButton = QM.button("Add item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     addButton.type = "submit";
     footer.append(cancelButton, addButton);
 
@@ -3969,7 +3969,7 @@ QM.dock = {
       row.appendChild(button);
     }
 
-    const addItemButton = QM.button("+ Add Item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const addItemButton = QM.button("+ Add item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     addItemButton.addEventListener("click", () => this._openAddItemModal());
     row.appendChild(addItemButton);
 
@@ -4283,7 +4283,7 @@ QM.dock = {
     // beside it) gets the full card width.
     const deleteItem = () => this._confirmDelete(item.name, () => QM.state.deleteItem(item.id));
     const overflowMenu = this._buildCardOverflowMenu([
-      { label: hidden ? "Show Item" : "Hide Item", onClick: () => QM.state.setItemHidden(item.id, !hidden) },
+      { label: hidden ? "Show item" : "Hide item", onClick: () => QM.state.setItemHidden(item.id, !hidden) },
       { label: "Edit", onClick: () => this._openItemEditor(item) },
       { label: "Delete", danger: true, onClick: deleteItem },
     ]);
@@ -4615,7 +4615,7 @@ QM.dock = {
     lockLine.append(lockButton, lockHint);
 
     this.itemEditorBackdrop = this._openDialog({
-      title: "Edit Item",
+      title: "Edit item",
       width: "max-w-xs",
       panelWidth: "280px",
       onClose: () => this._closeItemEditor(),
@@ -4672,7 +4672,7 @@ QM.dock = {
     description.rows = 4;
 
     this.outfitEditorBackdrop = this._openDialog({
-      title: "Edit Outfit",
+      title: "Edit outfit",
       width: "max-w-xs",
       panelWidth: "280px",
       onClose: () => this._closeOutfitEditor(),
@@ -4785,7 +4785,7 @@ QM.dock = {
     });
 
     const dialog = this._openDialog({
-      title: "Save Current Outfit",
+      title: "Save current outfit",
       width: "max-w-xs",
       panelWidth: "280px",
       border: QM_COLOR_SUCCESS,
@@ -4809,7 +4809,7 @@ QM.dock = {
   _openAddItemModal() {
     this._closeAddItemModal();
     this.addItemBackdrop = this._openDialog({
-      title: "Add Item",
+      title: "Add item",
       width: "max-w-sm",
       panelWidth: "320px",
       border: QM_COLOR_SUCCESS,

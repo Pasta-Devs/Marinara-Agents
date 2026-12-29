@@ -10,8 +10,8 @@
   },
   "id": "wordle",
   "name": "Five Letters",
-  "version": "1.2.0",
-  "description": "A daily five-letter word race with Conversation characters. Install to use /fiveletters manually in any Conversation chat, or type a message like \"let's play Five Letters\" to open today's game. Where Chat Settings → Agents → Commands lists Five Letters, characters can start today's game while its switch is on.",
+  "version": "1.2.1",
+  "description": "A daily five-letter word race with Conversation characters. Install to use /fiveletters manually in any Conversation chat, or type a message like \"let's play Five Letters\" to open today's game. Where Chat settings → Agents → Commands lists Five Letters, characters can start today's game while its switch is on.",
   "engine": {
     "min": "2.5.1",
     "maxExclusive": "4.0.0"
@@ -43,7 +43,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "300588912aea9c49448181ea730bde6e8b787070be0d5883a5e0d8575afd173a",
+      "sha256": "d4ab17bf5b8096605c725dbae311bddce7a2d71bd57cc9261dee5bec9ceebaa9",
       "bytes": 705
     },
     {

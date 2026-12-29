@@ -3,12 +3,12 @@ const forgeChatEnglish = {
   "chat.noAnswer": "They did not answer.",
   "chat.waitingForReply": "Waiting for a reply…",
   "chat.outputCapacity":
-    "This reply needs at least {minimum} output tokens. Increase the connection's context size or Max Output Tokens Override in Connections, then retry.",
+    "This reply needs at least {minimum} output tokens. Increase the connection's context size or Max output tokens override in Connections, then retry.",
   "chat.capacityContext": "Available context: {available} tokens.",
   "chat.capacityOverride": "Configured output override: {configured} tokens.",
   "generation.capacityStatus": "Generation needs more output space.",
   "generation.outputCapacity":
-    "This generation needs at least {minimum} output tokens. Increase the connection's context size or Max Output Tokens Override in Connections, then retry.",
+    "This generation needs at least {minimum} output tokens. Increase the connection's context size or Max output tokens override in Connections, then retry.",
 };
 
 export function forgeChatGenerationError(response, fallback, template = forgeChatEnglish["chat.outputCapacity"]) {

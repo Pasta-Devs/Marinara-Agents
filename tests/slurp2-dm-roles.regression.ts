@@ -305,6 +305,10 @@ const keptSupport = slpSceneThreadMessages({
   assert.equal(fan[0]!.event, "asked Mira Vale for a commission");
   assert.equal(fan[6]!.event, "You cancelled this commission. The payment was refunded.");
   assert.equal(fan[7]!.event, "Mira Vale declined this commission.");
+  // Chats saved before the notice was written in sentence case read the same.
+  const notice = [line("creator", "The creator declined this commission.", { kind: "system" })];
+  const sentence = slurpDmTranscript(notice, { writer: "viewer", creator: mira, viewer: lena });
+  assert.equal(sentence[0]!.event, "Mira Vale declined this commission.");
 }
 
 // 9. Tips, PPV and shared posts are events with the actor named.

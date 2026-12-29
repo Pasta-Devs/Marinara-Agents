@@ -9,7 +9,7 @@ visual and accessibility rules, and `ARCHITECTURE.md` for server and data flow.
 `LongTermMemoryDetail.tsx` owns the capability shell, destination changes,
 the activation chip, vault-health feedback, recovery handoffs, and dirty navigation
 guards; `Onboarding.tsx` owns setup. The shell's five destinations and
-the separate Chat Settings entry:
+the separate Chat settings entry:
 
 | Surface         | Owner                          | User task                                                                                                                                                                        |
 | --------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -17,8 +17,8 @@ the separate Chat Settings entry:
 | Review          | `review/ReviewQueue.tsx`       | Inspect evidence, edit or preflight suggestions, then add them to memory or discard them.                                                                                        |
 | Sources         | `sources/SourcesWorkspace.tsx` | Select source and destination scopes; import, refresh, re-extract, cancel, and inspect source results.                                                                           |
 | Activity        | `settings/ActivityPage.tsx`    | Read what memory did and why; the "Record recall explanations" switch sits on top and saves on its own.                                                                          |
-| Memory Settings | `settings/MemorySettings.tsx`  | Configure recall and extraction; Troubleshooting holds setup and the tour again, reset and delete all data.                                                                      |
-| Chat Settings   | `ChatSettings.tsx`             | Set per-chat recall style, token budget and how memories from the chat get in; see what background import did today and what waits for review; inspect what the last reply used. |
+| Memory settings | `settings/MemorySettings.tsx`  | Configure recall and extraction; Troubleshooting holds setup and the tour again, reset and delete all data.                                                                      |
+| Chat settings   | `ChatSettings.tsx`             | Set per-chat recall style, token budget and how memories from the chat get in; see what background import did today and what waits for review; inspect what the last reply used. |
 
 Each screen lives in its own folder (`vault/`, `review/`, `sources/`, `settings/`)
 with the components cut out of it; modules shared across screens stay at the
@@ -28,7 +28,7 @@ feature root.
 memory, review, and source-task status badges. `settings/ActivityPage.tsx` is the Activity destination: the record switch
 (`PUT /settings` `{ longTermMemoryDebug }`, saved at once, locked while pending, a toast on failure) above
 `settings/ActivityView.tsx`. The Vault's "View activity" opens it filtered to that memory, the chat drawer's "Open in
-Activity" (an "activity" open request carrying the recall attempt id, only when Chat Settings can open the Agent) opens it
+Activity" (an "activity" open request carrying the recall attempt id, only when Chat settings can open the Agent) opens it
 with that recall selected, and its "Open Recall settings" button opens Settings on the Recall tab.
 
 ## Navigation Contract
@@ -59,7 +59,7 @@ Setup is a dialog of four beats with Mari: Hello (turn memory on for the open
 chat, leave it off, or pick a chat later), How (the three Memories from chats
 choices as single-choice cards with an "After a reply" sample; the shown choice
 is preselected and Next saves it), Head start ("Read my recent chats" reads
-Chat Summaries: the open chat's into that chat, or the newest ten with no chat
+Chat summaries: the open chat's into that chat, or the newest ten with no chat
 open; "Start fresh" skips it) and Done (a recap with a Change button per beat,
 "Turn on" when the chat is still off, "Open the Vault", "Review them now"
 when drafts wait, and "Show me around" until the tour has been finished or ended). Mari's lines appear one at a time (all at once under reduced
@@ -72,7 +72,7 @@ its own. It opens from the empty Vault's "Set up memory" (or "Resume setup"
 with ticks for the answered beats), which replaces the New memory button until
 setup is done ("Create manually" stays in the Add menu); from the chat drawer's
 "Off · Set up" chip, shown while the chat's memory is off and setup is not done;
-and from "Run setup again", in the header's Help menu and in Memory Settings'
+and from "Run setup again", in the header's Help menu and in Memory settings'
 Troubleshooting, at any time.
 
 The tour is nine optional stops with Mari: Welcome, the Vault, Sources, Review,
@@ -144,7 +144,7 @@ workbench while rows are listed (above the pane tabs once the queue is empty), a
 change is ready to apply. The Sources scope row stacks until
 its destination container reaches `40rem`. Vault note title and status share a
 row from a `28rem` workbench, and the Vault list scrolls on its own from `48rem`. The Sources list pane takes the Vault list's width and height cap from the same constants (`ltmListColumn`, `ltmBoundedListCss` in `LtmWorkspace.tsx`), so a long list scrolls inside the pane in both.
-Memory Settings puts its four section tabs, its recall field pairs, its three
+Memory settings puts its four section tabs, its recall field pairs, its three
 active-template pickers and its activity detail pairs in one row from a `40rem`
 settings container. The header's add action keeps its `2.75rem` target and drops
 its label, and the Vault health pill hides, below `48rem` of the detail surface;
@@ -169,7 +169,7 @@ above it. Setup's pictures are 128x192 frames of the archivist strips, drawn at
 icon shrinks and the content padding drops to `1rem` below `48rem` of the detail
 container, not of the window. The destination tabs, the Engine tab rows and the
 availability rows keep `2.75rem` against the Engine's `2.25rem` and `2.5rem` tab
-heights. Chat Settings keeps the host drawer's own control sizes as named
+heights. Chat settings keeps the host drawer's own control sizes as named
 exceptions: its three dropdowns and the number fields (`compactInputClass`,
 `min-h-9`) match the drawer's neighbouring fields, and the compact Retry
 (`min-h-7`) matches its action floor. The Vault and activity log lists cap at the window height minus `12rem`
@@ -210,7 +210,7 @@ open until toggled. Back up downloads
 `long-term-memory-backup.json`. Restore opens a panel under the header: Choose backup validates the file and shows the
 current and incoming counts, then Replace with this backup asks the host "Replace Long-Term Memory data?". A restore
 replaces the whole vault and the settings, so it drops the open draft and the selection and refetches everything
-(Memory Settings refills its forms when it opens). Their results are toasts; the Restore preview stays in the panel.
+(Memory settings refills its forms when it opens). Their results are toasts; the Restore preview stays in the panel.
 The same menu holds Tidy with AI, Link memories, People and Find story dates (`onboarding/FindStoryDates.tsx`,
 `data-ltm-vault-story-dates`). When the place picker shows one chat (a chat with branches counts as one), Tidy with
 AI, from this menu or from the Fix panel, checks only the memories whose availability matches that list's place. It
@@ -228,7 +228,7 @@ the reason. Save writes the kept rows, a toast gives the counts, and Check the n
 When the integrity check finds a problem, a warning bar above the memory list reads "N memories need fixing · Fix"
 (`vault/useVaultFix.tsx`; N counts the memories the issues name, and a problem with no memory, such as a stale index,
 reads "Recall data needs fixing"). A bar raised only because the background reindex had not finished goes away by
-itself once it has. Fix opens the Vault Maintenance panel under the header: the integrity state, each
+itself once it has. Fix opens the Vault maintenance panel under the header: the integrity state, each
 issue (a memory's title opens that memory), and the three repair checkboxes (reindex recall data, quarantine malformed
 notes, backfill source titles), each with a hint. Run selected maintenance asks the host "Run maintenance?", locks the
 Vault while it runs, and then raises each action's result as a toast and keeps focus on the panel's Close button; a failed integrity check shows
@@ -417,8 +417,8 @@ in typing and keeps the current rows, marked busy, until its results arrive.
 Long-running source tasks expose running, completed, cancelled, partial-failure,
 and failed states through the Sources navigation and workspace feedback. A
 running task can be cancelled and its latest result can be revisited.
-The source tabs sit in the Sources header, between the title and the Last import link (the Vault's header layout, wrapping when narrow), in the order Chat Messages,
-Chat Summaries, Characters, Lorebooks, each with its kind icon. Sources opens on Chat Messages;
+The source tabs sit in the Sources header, between the title and the Last import link (the Vault's header layout, wrapping when narrow), in the order Chat messages,
+Chat summaries, Characters, Lorebooks, each with its kind icon. Sources opens on Chat messages;
 a caller that opens it for one kind (a memory's source) keeps that kind.
 Sources is one column inside its card below `48rem` of workspace: the filters, then the list. Choosing a row opens its
 preview inline, right under it, as a region the row's button owns (`aria-expanded`,
@@ -489,11 +489,11 @@ still has a pending one; after that the outcome is the plain saved-source line, 
 proposals as ready for review, and "Details" is open.
 Leaving the result with "Back to preview" or "Open Review" closes it for the rest of the session, and
 the Last import button reopens it.
-The Chat Messages tab imports a chat's own messages in pieces of up to 24,000
+The Chat messages tab imports a chat's own messages in pieces of up to 24,000
 characters, or 12,000 when the Sources Import detail is
 Detailed. Each chat keeps the piece size of its first import, and a branch
 never imported uses its chat's size. When the selected chat also has summaries,
-the Chat Messages tab says in one muted line that importing both can repeat memories in review. A chat with branches
+the Chat messages tab says in one muted line that importing both can repeat memories in review. A chat with branches
 adds a Branch menu (this branch, each other branch, All branches); it filters
 the list to a branch's history, and the destination stays the whole chat.
 Messages hidden from the AI are read like visible ones, so a chat that hides its summarised messages still lists them;
@@ -520,7 +520,7 @@ still shows the first and last number.
 A branch recalls the memories saved from the messages it copied, and its parent
 recalls the branch's memories of those messages; a memory from a piece crossing
 the fork stays with its own chat.
-A branch's Chat Settings says "Remembers N from branch …" with a Show button; Show
+A branch's Chat settings says "Remembers N from branch …" with a Show button; Show
 opens the Vault on this chat's own place every time, with no filter. In that place
 each inherited memory has a "From branch …" button below its title (a sibling of the
 row's open button, 44px tall, named "From branch X: show only its memories"); tapping
@@ -555,7 +555,7 @@ messages from the AI switch with a one-line hint under it (global; it says wheth
 remembered messages are hidden from the AI in every chat, that the latest ones always
 stay, or that the setting is unavailable on this Engine), the extraction connection (each option reads "name · model", and the first option names the connection the host uses for Agents when its connection list marks one),
 Prompt templates, then a closed Advanced section (model
-tuning, Finish cut-off answers, AI keyword extraction and Game Mode). Prompt
+tuning, Finish cut-off answers, AI keyword extraction and Game mode). Prompt
 templates has one active-template select per mode (Conversation, Roleplay, Game)
 labeled "{mode} active template", and one Edit instructions button per mode that opens
 the editor on the template that mode uses (the built-in default is read-only, with
@@ -565,7 +565,7 @@ and becomes that mode's active template, and the line under the list says so ("N
 for Roleplay."). Create template with no editor open has no mode: the blank template is
 selected for editing but stays unused ("Now editing …"). There is no separate editor
 select.
-Memory Settings has one save model for every tab: the header always shows Save and
+Memory settings has one save model for every tab: the header always shows Save and
 a status word beside it ("No changes", "Unsaved changes", "Saved"); Save is
 `aria-disabled` while nothing changed, any edit (a select included) enables it at once,
 and Discard appears only while the form is unsaved.
@@ -592,20 +592,20 @@ Conversation day or week that has ended), never both; a summary that keeps chang
 until a source or the extraction connection changes.
 When background import is on and has no extraction connection, Extraction shows a warning
 (`StatusSurface` warning tone) with a Choose button that focuses the connection field; the same
-warning appears in Chat Settings, where Choose opens Extraction with that field focused. The warning
+warning appears in Chat settings, where Choose opens Extraction with that field focused. The warning
 shows only while the newest background import ended for lack
 of a language model: Automatic borrows the chat's own connection, so it stays hidden until a run
 actually fails, and a later run of that source that works clears it. Extraction looks at every chat's
-runs; Chat Settings looks at the open chat's runs. Both read the newest 1000 import Activity rows.
+runs; Chat settings looks at the open chat's runs. Both read the newest 1000 import Activity rows.
 
-### Settings and Chat Settings
+### Settings and Chat settings
 
-Global settings and per-chat settings are distinct. Chat Settings shows whether
+Global settings and per-chat settings are distinct. Chat settings shows whether
 values inherit global defaults, disables edits when the host owns settings, and
 shows last-injection loading, error, retry, and result states. Memories from this chat
 picks one of the three Memories from chats choices for the open chat; it shows the global
 choice with the "Default for all chats" chip until the chat has its own, then a "Use the default for all chats"
-button clears it. The Engine passes only the recall keys to Chat Settings, so the panel reads
+button clears it. The Engine passes only the recall keys to Chat settings, so the panel reads
 the chat's choice from `GET /chat-memories/:chatId` and writes it through the host's chat
 settings change. Memories from this chat is the first field. Under it, except for I add them myself, Read from (Messages by default, or
 Summaries; stored as `longTermMemoryChatReadFrom` and returned as `readFrom` by the same route) picks what background
@@ -621,13 +621,13 @@ recall the new memories. It applies only to memories made afterwards. Below thes
 (`ChatMemoriesStatusLine` in `chat-memories.tsx`, shared with the "After a reply" sample): "Nothing is added on its own"
 with an Import button that opens Sources. For Save them for me and Collect them, I'll review the counts moved onto the
 Long-Term Memory card (part 3, below), so the drawer repeats nothing. Review and Import leave a short-lived open
-request (`auto-import-status.ts`) that the detail view reads when it opens, because Chat Settings is a separate host
+request (`auto-import-status.ts`) that the detail view reads when it opens, because Chat settings is a separate host
 view. The card's lines read the chat's `GET /chat-memories/:chatId` (polled every 5 s while background import is on, so
 the card refreshes without a reopen; its `reading` flag is the "reading" state and its `hidden` range the hidden
 line) and the `auto_import` Activity rows, which are re-read when the reading flag, the hidden stamp or the last recall
 changes, not on a timer. It keeps one short explanation above the recall controls. The Memories from this chat mode and the Recall style
 describe the selected choice in place (a `<p>` under the select, joined with `aria-describedby`; the Recall style
-text is the same `recall-style.ts` description Memory Settings shows), and the budget uses the Memory Settings
+text is the same `recall-style.ts` description Memory settings shows), and the budget uses the Memory settings
 label ("Recall budget tokens") with the same "About N memories fit." hint. The budget is the one limit on a recall:
 whole memories are added until the next would not fit, and N comes from the vault's average memory size (the status
 route's `averageMemoryTokens`, 80 tokens until it is known). A memory count stored by an older version caps the
@@ -666,8 +666,8 @@ open (`markLtmCardOpen`), because the line is on screen then. The first read of 
 so opening a chat never toasts an old one. The same card (one shared component, `ActivityCard.tsx`) is mounted by the Engine's `chat-activity` slot (Capability API 1.820, `view="activity"`) in the Agent activity panel, where it reads the same data and its buttons open the agent's own page; the panel cannot focus the drawer's limit fields, so a left-out line shows there without Raise limit. The Agent activity icon follows the same facts (`activity-signal.ts`, `setPackageActivity`, feature-detected): it spins while memory reads new messages and shows a dot when saving failed (the card's save-failed rule, so Retry clears both); recall problems, set-up and left-out never light it. The conversation surface mount (`BranchHiddenTailPopup`) publishes it all the time, including while the panel and drawer are closed, adding no poll beyond its 10 s one, and the panel card publishes it too for a mode with no surface mount (Game: the icon moves only while the panel is open there); the last mount for a chat clears the entry, because the Engine never does. The save and set-up lines come from the import events and extraction settings, so they still show when the last-recall read fails or loads; only the recall and left-out lines wait for it. While the global
 defaults have not arrived, an
 inherited value shows "Loading default…" (or "Default unavailable" after a
-failed load) instead of an invented number, and the controls stay usable. Memory Settings
-opens with its heading, the subtitle and one reassurance line ("Most users can keep the recommended defaults · Reset to defaults"; the link resets the settings after a host confirmation and keeps memories, and focus returns to it once the forms reload), then has Recall and Extraction tabs and, below them, a closed Troubleshooting section; Recall starts with "Global Recall" and its line ("Defaults used by every chat unless that chat overrides them.", no (i)); its group headings (Budget, Ranking, Sharing and the headings inside Advanced and Troubleshooting) are one sentence-case heading level under the card title, and every control's guidance is a muted hint under it (the weights, threshold, maximum memories, recent messages, context instructions, stop words, Reasoning effort, Verbosity, the extraction numbers and switches, the prompt-template pickers and the chat drawer's two fields), with no (i) in Recall, Extraction or the drawer card; one spacing step separates a hint from the next label; Advanced, Extraction's Advanced and Troubleshooting are full-width disclosure rows with a chevron that turns when open (`DisclosureSummary` in `settings/settings-shared.tsx`), Advanced inside a bordered box; Recall shows Budget (a "tokens" suffix beside the field and, under it, a live "About N memories fit" hint, N = budget ÷ 500 tokens capped at the maximum memories, then the range, 128 to 16384; no (i)), Ranking (the style with its description in place and a Linked memories switch with its hint under the label, no (i), which is the Linked memories match weight at 0 or its preset value) and Sharing (one table with a row per Agent: its name with what it used this week under it, counted from the activity log; a "Can read" switch; a "Can add" switch, or "Not offered" for an Agent that cannot add, which today is every Agent but Slurp; and a remove button. "Add Agent" lists the installed Agents this version knows that are not in the table, and a new row can read but not add. Rows are part of the form and need Save; the group is headed "Other Agents", "Can add" has a hint saying what it does, and turning on Slurp's read or add asks right then whether to turn on the matching switch in Slurp, applying a yes only after Save succeeds; Discard drops it), then a closed Advanced section (Matching and limits, then Memory wording) holding the threshold, maximum memories, recent messages, include resolved, context instructions and stop words. The four weights show only while the style is Custom, in Ranking under the style (Meaning match, Exact words match, Linked memories match, Stored keywords match, the same names the Activity view uses); choosing Custom reveals them with the last preset's values, and the Linked memories switch flips the style to Custom the same way. Ranking shows "Custom (edited weights)" with a Reset to preset button beside the style once the style is Custom (the button returns to the last named style; a form saved as Custom names the preset its weights are closest to, Balanced for untouched weights, so Save and a reload agree); Recall's Advanced section no longer holds Record recall explanations (it lives on the Activity page). Troubleshooting holds Setup and tour (Run setup again, Take the tour), then Delete (Delete all data
+failed load) instead of an invented number, and the controls stay usable. Memory settings
+opens with its heading, the subtitle and one reassurance line ("Most users can keep the recommended defaults · Reset to defaults"; the link resets the settings after a host confirmation and keeps memories, and focus returns to it once the forms reload), then has Recall and Extraction tabs and, below them, a closed Troubleshooting section; Recall starts with "Global Recall" and its line ("Defaults used by every chat unless that chat overrides them.", no (i)); its group headings (Budget, Ranking, Sharing and the headings inside Advanced and Troubleshooting) are one sentence-case heading level under the card title, and every control's guidance is a muted hint under it (the weights, threshold, maximum memories, recent messages, context instructions, stop words, Reasoning effort, Verbosity, the extraction numbers and switches, the prompt-template pickers and the chat drawer's two fields), with no (i) in Recall, Extraction or the drawer card; one spacing step separates a hint from the next label; Advanced, Extraction's Advanced and Troubleshooting are full-width disclosure rows with a chevron that turns when open (`DisclosureSummary` in `settings/settings-shared.tsx`), Advanced inside a bordered box; Recall shows Budget (a "tokens" suffix beside the field and, under it, a live "About N memories fit" hint, N = budget ÷ 500 tokens capped at the maximum memories, then the range, 128 to 16384; no (i)), Ranking (the style with its description in place and a Linked memories switch with its hint under the label, no (i), which is the Linked memories match weight at 0 or its preset value) and Sharing (one table with a row per Agent: its name with what it used this week under it, counted from the activity log; a "Can read" switch; a "Can add" switch, or "Not offered" for an Agent that cannot add, which today is every Agent but Slurp; and a remove button. "Add agent" lists the installed Agents this version knows that are not in the table, and a new row can read but not add. Rows are part of the form and need Save; the group is headed "Other agents", "Can add" has a hint saying what it does, and turning on Slurp's read or add asks right then whether to turn on the matching switch in Slurp, applying a yes only after Save succeeds; Discard drops it), then a closed Advanced section (Matching and limits, then Memory wording) holding the threshold, maximum memories, recent messages, include resolved, context instructions and stop words. The four weights show only while the style is Custom, in Ranking under the style (Meaning match, Exact words match, Linked memories match, Stored keywords match, the same names the Activity view uses); choosing Custom reveals them with the last preset's values, and the Linked memories switch flips the style to Custom the same way. Ranking shows "Custom (edited weights)" with a Reset to preset button beside the style once the style is Custom (the button returns to the last named style; a form saved as Custom names the preset its weights are closest to, Balanced for untouched weights, so Save and a reload agree); Recall's Advanced section no longer holds Record recall explanations (it lives on the Activity page). Troubleshooting holds Setup and tour (Run setup again, Take the tour), then Delete (Delete all data
 in destructive tone; Delete all first offers "Export a backup first", then the host
 confirmation). Sources holds Import detail (Standard or Detailed), opened from the detail button in the import bar's summary; it saves on its own. Unsaved edits show a dot on the tab that holds them
 (spoken as "unsaved changes"); the header row with Save, its status word and Discard sticks to the top of the

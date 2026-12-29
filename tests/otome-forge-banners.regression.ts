@@ -266,7 +266,7 @@ test("#3013: a read creates nothing and two concurrent Wish opens share one Plan
   const theirs = view.banners[1]!.four.map((item) => item.li);
   assert.ok(
     theirs.every((li) => li !== KAI),
-    "His Wardrobe's 4★s are the other love interests' looks",
+    "His wardrobe's 4★s are the other love interests' looks",
   );
   assert.ok(view.banners[2]!.four.every((item) => item.kind === "her-look4" && item.li === null));
 
@@ -619,7 +619,7 @@ test("P20 keeps the knowledge boundary, the contracts and only what the whole ca
   }
 });
 
-test("#2627: His Wardrobe's 4★s are more looks for the only love interest; a larger cast's are the others'", () => {
+test("#2627: His wardrobe's 4★s are more looks for the only love interest; a larger cast's are the others'", () => {
   const units = [KAI, MIR, SOL].map((id) => ({ ...normalizeUnit({}), id, name: id, bible: bible() }));
   const system = (cast: typeof units) =>
     bannerPlanMessages({
@@ -771,7 +771,7 @@ test("#3013: overlapping opens across midnight each plan their own rotation", as
   );
 });
 
-test("the next rotation features whoever was featured least recently, and My Wardrobe pairs with His Wardrobe", async () => {
+test("the next rotation features whoever was featured least recently, and My wardrobe pairs with His wardrobe", async () => {
   const t = await wishWorld({
     runKey: "r-m4bann04-dddddd",
     images: NO_IMAGES,
@@ -853,7 +853,7 @@ test("#3013: a malformed rotation makes no repair call, and only reopening Wish 
   assert.equal(t.calls.length, 2);
 });
 
-test("#3013: only missing kinds are retried and My Wardrobe pairs with the saved His Wardrobe look", async () => {
+test("#3013: only missing kinds are retried and My wardrobe pairs with the saved His wardrobe look", async () => {
   const t = await wishWorld({
     runKey: "r-m4bann05-eeeeee",
     images: NO_IMAGES,
@@ -906,7 +906,7 @@ test("#3013: only missing kinds are retried and My Wardrobe pairs with the saved
   assert.equal((await readItem(t.store, t.runId, "my-wardrobe-0-f"))?.coupleWith, "his-wardrobe-0-f");
 });
 
-test("#3013: a His Wardrobe save conflict skips only the pair and still saves Dates", async () => {
+test("#3013: a His wardrobe save conflict skips only the pair and still saves Dates", async () => {
   const t = await wishWorld({ runKey: "r-m4bann34-dddddd", images: NO_IMAGES, replies: rotationReplies() });
   // Lose the create race and every remaining revision check on the featured look.
   const id = itemId(t.runId, "his-wardrobe-0-f");
@@ -927,7 +927,7 @@ test("#3013: a His Wardrobe save conflict skips only the pair and still saves Da
   assert.equal(t.calls.length, 1);
 });
 
-test("#3013: a missing partner look blocks My Wardrobe without blocking Dates or spending a call on an impossible pair", async () => {
+test("#3013: a missing partner look blocks My wardrobe without blocking Dates or spending a call on an impossible pair", async () => {
   const t = await wishWorld({
     runKey: "r-m4bann32-bbbbbb",
     images: NO_IMAGES,

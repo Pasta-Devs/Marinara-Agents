@@ -276,9 +276,9 @@ async function sendDramaJob(
     const amount = job.amount ?? 0;
     const viewer = job.toId ? viewerOf.get(job.toId) : undefined;
     const from = job.actorId ? (await storage.getNoodlerAccountById(job.actorId))?.displayName : undefined;
-    if (viewer) await storage.creditGift(viewer, amount, `gift from ${from ?? "a Creator"}`, `drama:${job.id}`);
+    if (viewer) await storage.creditGift(viewer, amount, `gift from ${from ?? "a creator"}`, `drama:${job.id}`);
     else if (job.toId)
-      await storage.creditEarnings(job.toId, "tip", amount, `from ${from ?? "a Creator"} (drama ${job.id})`);
+      await storage.creditEarnings(job.toId, "tip", amount, `from ${from ?? "a creator"} (drama ${job.id})`);
     return true;
   }
   return "drop";

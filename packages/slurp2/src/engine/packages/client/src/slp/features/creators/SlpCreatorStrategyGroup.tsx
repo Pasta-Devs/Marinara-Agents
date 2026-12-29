@@ -103,7 +103,7 @@ export function SlurpCreatorStrategyGroup({ creator }: { creator: SlpCreatorMana
         <Field
           label={t("ui.slurp.settings.creators.strategy.styleLabel", { defaultValue: "Production style" })}
           detail={t("ui.slurp.settings.creators.strategy.styleDetail", {
-            defaultValue: "How this Creator makes pictures: cameras, effort, and whether they show the work.",
+            defaultValue: "How this creator makes pictures: cameras, effort, and whether they show the work.",
           })}
         >
           <Select
@@ -147,7 +147,7 @@ export function SlurpCreatorStrategyGroup({ creator }: { creator: SlpCreatorMana
           <Field
             label={t("ui.slurp.settings.creators.pageStyle.mixLabel", { defaultValue: "Post mix" })}
             detail={t("ui.slurp.settings.creators.pageStyle.mixDetail", {
-              defaultValue: "Set by a page style suggestion: what this Creator's posts are mostly for.",
+              defaultValue: "Set by a page style suggestion: what this creator's posts are mostly for.",
             })}
           >
             <button
@@ -163,7 +163,7 @@ export function SlurpCreatorStrategyGroup({ creator }: { creator: SlpCreatorMana
         <Field
           label={t("ui.slurp.settings.creators.strategy.noteLabel", { defaultValue: "How they run their page" })}
           detail={t("ui.slurp.settings.creators.strategy.noteDetail", {
-            defaultValue: "Optional. Describe habits, not personality: the Character card still decides who they are.",
+            defaultValue: "Optional. Describe habits, not personality: the character card still decides who they are.",
           })}
         >
           <textarea

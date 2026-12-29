@@ -339,7 +339,7 @@ test("actual client explains output capacity while preserving the saved player r
   );
   host._chatSay({ text: "Hello" });
   await settleClient();
-  for (const expected of ["8192", "7000", "4096", "context", "Max Output Tokens Override"])
+  for (const expected of ["8192", "7000", "4096", "context", "Max output tokens override"])
     assert.ok(host._chat.error.includes(expected), expected);
   assert.deepEqual(
     host._chat.messages.map((row) => row.id),

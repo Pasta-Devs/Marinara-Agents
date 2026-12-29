@@ -741,7 +741,7 @@ await test("a refused Admin Secret explains how to fix it on this device", async
     loadApi({ secret: "wrong", respond: refused }).QM.listItems("chat-a", "persona"),
     /does not match/,
   );
-  await assert.rejects(loadApi({ respond: refused }).QM.listItems("chat-a", "persona"), /has no Admin Secret/);
+  await assert.rejects(loadApi({ respond: refused }).QM.listItems("chat-a", "persona"), /has no admin secret/);
   const missing = () => ({ ok: false, status: 404, body: { error: "Item not found" } });
   await assert.rejects(
     loadApi({ secret: "s", respond: missing }).QM.listItems("chat-a", "persona"),
@@ -1026,14 +1026,14 @@ await test("clothing layers stack as cards: outermost worn in front, arrows and 
     assert.match(torso[0].style.border, /rgba/, "an empty back layer keeps the plain outline");
     assert.deepEqual(
       torso[1].children.map((arrow) => arrow.title),
-      ["Show Outer Torso Clothing", "Show Inner Torso Clothing"],
+      ["Show Outer torso clothing", "Show Inner torso clothing"],
     );
 
     wear();
     const [legsCard] = stack("clothing_legs", "right");
     assert.deepEqual(
       legsCard.children.map((arrow) => arrow.title),
-      ["Show Mid Legs Clothing"],
+      ["Show Mid legs clothing"],
       "arrows only toward existing layers",
     );
     let stopped = false;
@@ -1047,7 +1047,7 @@ await test("clothing layers stack as cards: outermost worn in front, arrows and 
 
     dock.selectedSlot = "midlayer_legs";
     dock.bagSearchMode = "slot";
-    dock.bagSearchQuery = "Mid Clothing (Legs)";
+    dock.bagSearchQuery = "Mid clothing (legs)";
     switched[2].listeners.click();
     assert.equal(dock._clothingFrontSlot("clothing_legs"), "outerwear_legs");
     assert.equal(dock.selectedSlot, null, "a selection in the stack is cleared");
@@ -2506,20 +2506,20 @@ await test("each dialog opens in the Engine's Modal, or in its own shell on an E
   const fields = { name: "Amulet", description: "old", quantity: 1, location: "bag" };
   const dialogs = [
     [
-      "Edit Item",
+      "Edit item",
       "max-w-xs",
       "itemEditorBackdrop",
       () => dock._openItemEditor({ id: "item-a", name: "Apple", location: "bag" }),
     ],
     [
-      "Edit Outfit",
+      "Edit outfit",
       "max-w-xs",
       "outfitEditorBackdrop",
       () => dock._openOutfitEditor({ id: "outfit-a", name: "Armor" }),
     ],
-    ["Save Current Outfit", "max-w-xs", "saveOutfitBackdrop", () => dock._openSaveOutfitModal()],
-    ["Add Item", "max-w-sm", "addItemBackdrop", () => dock._openAddItemModal()],
-    ["Build Wardrobe", "max-w-sm", "wardrobeBuilderBackdrop", () => dock._openWardrobeBuilder()],
+    ["Save current outfit", "max-w-xs", "saveOutfitBackdrop", () => dock._openSaveOutfitModal()],
+    ["Add item", "max-w-sm", "addItemBackdrop", () => dock._openAddItemModal()],
+    ["Build wardrobe", "max-w-sm", "wardrobeBuilderBackdrop", () => dock._openWardrobeBuilder()],
     [
       "Add item image",
       "max-w-sm",
@@ -2533,7 +2533,7 @@ await test("each dialog opens in the Engine's Modal, or in its own shell on an E
       () => dock._openImageGenModal({ kind: "outfit", subjectId: "outfit-a" }),
     ],
     [
-      "Pending Item Changes",
+      "Pending item changes",
       "max-w-md",
       "backdrop",
       () => {

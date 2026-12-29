@@ -213,7 +213,7 @@ const client = (path: string) => slurp2Source(new URL(`client/src/slp/${path}`, 
   assert.match(panel, /SLURP_PUBLISHING_PRESETS\.map/u);
   assert.doesNotMatch(panel, /data-slurp-posts-sizing/u, "the line under the presets is gone");
   const en = JSON.parse(client("locales/en.json")) as Record<string, string>;
-  assert.equal(en["ui.slurp.settings.presets.grows"], "Grows with Creators");
+  assert.equal(en["ui.slurp.settings.presets.grows"], "Grows with creators");
   assert.ok(en["ui.slurp.settings.presets.growsDetail_other"]?.includes("{{count}}"));
 }
 

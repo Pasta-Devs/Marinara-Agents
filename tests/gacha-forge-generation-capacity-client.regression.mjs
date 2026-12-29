@@ -70,7 +70,7 @@ for (const html of [
     "7343",
     "4096",
     "context size",
-    "Max Output Tokens Override",
+    "Max output tokens override",
   ])
     assert.ok(html.includes(expected), expected);
   assert.doesNotMatch(

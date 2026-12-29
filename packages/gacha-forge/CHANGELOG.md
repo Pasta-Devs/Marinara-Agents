@@ -1,3 +1,7 @@
+## 1.29.3 — 2026-12-29
+
+- Titles and messages use a capital only at the start and for names, as the rest of Marinara does: "Your worlds", "Bond rewards".
+
 ## 1.29.2 — 2026-12-23
 
 - Gacha Forge also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.

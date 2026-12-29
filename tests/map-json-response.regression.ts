@@ -144,7 +144,7 @@ async function main() {
   if (!unclosed.ok) {
     const payload = spatialMapJsonErrorPayload(unclosed);
     assert.equal(payload.code, "spatial_ai_output_truncated");
-    assert.match(payload.error, /Max Output Tokens/u);
+    assert.match(payload.error, /Max output tokens/u);
     assert.equal(payload.details.finishReason, "stop");
     assert.equal(payload.details.responseLength, truncatedRaw.length);
     assert.equal(payload.details.structurallyIncomplete, true);
@@ -166,7 +166,7 @@ async function main() {
   if (!stillMalformed.ok) {
     const payload = spatialMapJsonErrorPayload(stillMalformed);
     assert.equal(payload.code, "spatial_ai_json_invalid");
-    assert.doesNotMatch(payload.error, /Max Output Tokens|smaller map size/u);
+    assert.doesNotMatch(payload.error, /Max output tokens|smaller map size/u);
     assert.match(payload.error, /formatting repair/u);
     assert.equal(payload.details.finishReason, "stop");
     assert.equal(payload.details.responseLength, balancedMalformed.length);

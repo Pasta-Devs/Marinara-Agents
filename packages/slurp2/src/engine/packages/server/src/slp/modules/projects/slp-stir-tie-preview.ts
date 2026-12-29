@@ -107,7 +107,7 @@ export function slurpPreviewTieLever(
       const { aId, bId, happen } = input as SlpActionParsed<"suggest-collab">;
       const a = find(aId);
       const b = find(bId);
-      if (!a || !b) return result({ error: "notFound", summary: "One of these Creators does not exist." });
+      if (!a || !b) return result({ error: "notFound", summary: "One of these creators does not exist." });
       const next = slurpSuggestCollab(ties, a, b, { at, id: "preview" });
       // The same judgement the answer uses (a suggestion gets no boost): the note is honest.
       const fit = slurpCollabFit(a, b);
@@ -143,7 +143,7 @@ export function slurpPreviewTieLever(
       const { fromId, toId, cause } = input as SlpActionParsed<"start-rivalry">;
       const from = find(fromId);
       const to = find(toId);
-      if (!from || !to) return result({ error: "notFound", summary: "One of these Creators does not exist." });
+      if (!from || !to) return result({ error: "notFound", summary: "One of these creators does not exist." });
       const next = slurpStartRivalry(ties, from, to, { at, id: "preview", cause });
       const started = typeof next === "string" ? null : next.rivalries.find((entry) => entry.id === "preview");
       return result({
@@ -170,7 +170,7 @@ export function slurpPreviewTieLever(
       const { aId, bId } = input as SlpActionParsed<"set-up-couple">;
       const a = find(aId);
       const b = find(bId);
-      if (!a || !b) return result({ error: "notFound", summary: "One of these Creators does not exist." });
+      if (!a || !b) return result({ error: "notFound", summary: "One of these creators does not exist." });
       const next = slurpSetUpCouple(couples, a, b, { at, id: "preview", polyamory: world.polyamory === true });
       const made = typeof next === "string" ? null : next.find((entry) => entry.id === "preview");
       const misfit = made?.forced ?? (typeof next === "string" ? null : slurpCoupleMisfitOf(a, b));
@@ -226,7 +226,7 @@ export function slurpPreviewTieLever(
       const { aId, bId, kind, level } = input as SlpActionParsed<"set-bond">;
       const a = find(aId);
       const b = find(bId);
-      if (!a || !b) return result({ error: "notFound", summary: "One of these Creators does not exist." });
+      if (!a || !b) return result({ error: "notFound", summary: "One of these creators does not exist." });
       const next = slurpSetBond(world.bonds ?? [], { aId, bId, kind, level, couples }, { at, id: "preview" });
       return result({
         who: people(world, [aId, bId]),

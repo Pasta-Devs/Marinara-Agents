@@ -130,7 +130,7 @@ export function SlpSharePostModal({
           {rows.length === 0 && (
             <li className="px-3 py-6 text-center text-sm text-[var(--muted-foreground)]">
               {newChat
-                ? localizeUi("ui.slurp.post.shareNoCreators", { defaultValue: "No Creator matches that search." })
+                ? localizeUi("ui.slurp.post.shareNoCreators", { defaultValue: "No creator matches that search." })
                 : localizeUi("ui.slurp.post.shareNoChats", {
                     defaultValue: "No open chats yet. Use New chat to start one.",
                   })}

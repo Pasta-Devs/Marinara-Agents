@@ -28,7 +28,7 @@ export function SlpWorldSwitch({ settings, updateNow, trends = false }: SlpBacks
           settingKey="trendsEnabled"
           label={t("ui.slurp.settings.ext.world.trends.label", { defaultValue: "Viral trends" })}
           detail={t("ui.slurp.settings.ext.world.trends.detail", {
-            defaultValue: "A post that takes off can start a trend that other Creators join.",
+            defaultValue: "A post that takes off can start a trend that other creators join.",
           })}
           value={settings.trendsEnabled}
           onChange={(value) => void updateNow("trendsEnabled", value)}

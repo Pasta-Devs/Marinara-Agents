@@ -1335,12 +1335,12 @@ function renderCharacterDoll(name, state, view, opts = {}) {
         const REGIONS = [
           {
             key: "head",
-            label: "Head & Face",
+            label: "Head & face",
             slots: ["head", "face", "left_eye", "right_eye", "left_ear", "right_ear", "mouth", "neck"],
           },
           { key: "torso", label: "Torso", slots: ["left_shoulder", "right_shoulder", "chest", "back", "waist"] },
-          { key: "arms", label: "Arms & Hands", slots: ["left_arm", "right_arm", "left_hand", "right_hand"] },
-          { key: "legs", label: "Legs & Feet", slots: ["left_leg", "right_leg", "left_foot", "right_foot"] },
+          { key: "arms", label: "Arms & hands", slots: ["left_arm", "right_arm", "left_hand", "right_hand"] },
+          { key: "legs", label: "Legs & feet", slots: ["left_leg", "right_leg", "left_foot", "right_foot"] },
         ];
         const regionOf = (slot) => {
           for (const r of REGIONS) if (r.slots.includes(slot)) return r.key;

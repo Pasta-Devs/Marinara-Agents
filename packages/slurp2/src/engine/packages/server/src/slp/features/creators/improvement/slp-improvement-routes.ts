@@ -86,7 +86,7 @@ export async function slpImprovementRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const profiles = await noodle.listNoodlerStageProfiles();
     const available = new Set(profiles.map((profile) => profile.id));
     const accountIds = [...new Set(body.data.accountIds)].filter((id) => available.has(id));
-    if (!accountIds.length) return reply.code(404).send({ error: "None of those Slurp Creators exist." });
+    if (!accountIds.length) return reply.code(404).send({ error: "None of those Slurp creators exist." });
     const timestamp = now();
     const id = newId();
     await app.db.insert(slurpImprovementJobs).values({
@@ -138,7 +138,7 @@ export async function slpImprovementRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     if (["queued", "running"].includes(job.status))
       return reply.code(409).send({ error: "This job is still running." });
     const failed = (await readJobProposals(id)).filter((row) => row.status === "error" && row.field === "_creator");
-    if (!failed.length) return reply.code(409).send({ error: "This job has no failed Creators." });
+    if (!failed.length) return reply.code(409).send({ error: "This job has no failed creators." });
     const retry = planSlurpImprovementRetry(
       readStringArray(job.accountIds),
       failed.map((row) => row.accountId),
@@ -199,7 +199,7 @@ export async function slpImprovementRoutes(app: SlpRouter, deps: SlpRouteDeps) {
         await setProposalStatus(plan.stale, "stale");
         return {
           status: 409 as const,
-          error: "A Creator changed after these proposals were generated. Regenerate before applying.",
+          error: "A creator changed after these proposals were generated. Regenerate before applying.",
         };
       }
       const profileById = new Map(profiles.map((profile) => [profile.id, profile]));

@@ -1,5 +1,9 @@
 # Memory-nag release notes
 
+## 1.3.2 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Create memories", "Memory nags". Nothing else changes.
+
 ## 1.3.1 — 2026-12-23
 
 - Memory Nag also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.

@@ -51,7 +51,7 @@ export function SlpPromptsPanel(page: SlpBackstagePageProps) {
           icon={<MessageSquareText size={18} aria-hidden="true" />}
           title={t("ui.slurp.settings.prompts.voiceOutcome", { defaultValue: "Voice and writing" })}
           summary={t("ui.slurp.settings.prompts.voiceOutcomeDetail", {
-            defaultValue: "Tone, language, maturity, and context shared across Creator writing.",
+            defaultValue: "Tone, language, maturity, and context shared across creator writing.",
           })}
           customized={!generationGuidanceIsDefault}
         >

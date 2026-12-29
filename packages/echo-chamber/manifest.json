@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "echo-chamber",
   "name": "Echo Chamber",
-  "version": "1.0.2",
-  "description": "Simulates a live streaming-style chat reacting to your roleplay in real time. Add the Agent in Chat Settings → Agents → Misc Agents for Roleplay mode.",
+  "version": "1.0.3",
+  "description": "Simulates a live streaming-style chat reacting to your roleplay in real time. Add the agent in Chat settings → Agents → Misc agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"
@@ -17,7 +17,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "713297a29c6b42a8159f071fb3f451249eea5d476d19740f1e7d51c36b945774",
+      "sha256": "4da0164709ad41117b96398f337e7fed6995c6242c39df8ec83976986ce9b898",
       "bytes": 7223
     }
   ],

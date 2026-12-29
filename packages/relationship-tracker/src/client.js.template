@@ -86,8 +86,8 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
     const message = typeof body?.error === "string" ? body.error : "";
     if (response.status === 403 && /admin.secret/iu.test(message)) {
       return /X-Admin-Secret/u.test(message) && storedAdminSecret()
-        ? "The Admin Secret saved on this device does not match the Engine's ADMIN_SECRET. Enter the same value in Settings → Advanced → Admin Access."
-        : "Marinara Engine blocked Relationship Tracker because this device has no Admin Secret. Set ADMIN_SECRET in the Engine's .env file if it is not set yet, then enter the same value in Settings → Advanced → Admin Access.";
+        ? "The admin secret saved on this device does not match the Engine's ADMIN_SECRET. Enter the same value in Settings → Advanced → Admin access."
+        : "Marinara Engine blocked Relationship Tracker because this device has no admin secret. Set ADMIN_SECRET in the Engine's .env file if it is not set yet, then enter the same value in Settings → Advanced → Admin access.";
     }
     return message || `${fallback} (${response.status}).`;
   }
@@ -1351,7 +1351,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
           <label>State<select data-persona-state><option value="defined" ${defined ? "selected" : ""}>Defined</option><option value="undefined" ${defined ? "" : "selected"}>Undefined</option></select></label>
           <label>Color category<select data-persona-category data-persona-defined-field ${defined ? "" : "disabled"}>${["positive", "neutral", "negative", "complicated"].map((category) => `<option value="${category}" ${perception.colorCategory === category ? "selected" : ""}>${category[0].toUpperCase()}${category.slice(1)}</option>`).join("")}</select></label>
           <label class="rt-wide-field">Label<input data-persona-label data-persona-defined-field maxlength="80" value="${escapeHtml(perception.label)}" ${defined ? "required" : "disabled"}></label>
-          <label class="rt-wide-field">Character's Perception<textarea data-persona-description data-persona-defined-field maxlength="240" rows="3" ${defined ? "required" : "disabled"}>${escapeHtml(perception.description)}</textarea></label>
+          <label class="rt-wide-field">Character's perception<textarea data-persona-description data-persona-defined-field maxlength="240" rows="3" ${defined ? "required" : "disabled"}>${escapeHtml(perception.description)}</textarea></label>
           <label class="rt-wide-field rt-lock-choice"><input data-persona-lock type="checkbox" ${perception.manuallyLocked ? "checked" : ""}>Lock this perception against automatic updates</label>
           <p class="rt-review-note rt-wide-field" data-unsaved-notice role="status"></p>
           <div class="rt-editor-actions rt-wide-field"><button type="submit">Save perception</button>${perception.manuallyLocked ? `<button type="button" class="rt-secondary" data-persona-resume>Resume automatic updates</button>` : ""}</div>
@@ -1389,7 +1389,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
       }
       return `
         <section class="rt-history-update" aria-label="Update relationships from history">
-          <div class="rt-section-heading"><h4>Update from History</h4><span>1–100 messages</span></div>
+          <div class="rt-section-heading"><h4>Update from history</h4><span>1–100 messages</span></div>
           <form class="rt-history-form" data-history-update>
             <label>
               Recent messages
@@ -1435,7 +1435,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
         <label>Character<select data-review-field="alias">${characterOptions(change.alias)}</select></label>
         ${stateField}${colorField}
         <label class="rt-wide-field">Label<input data-review-field="label" type="text" maxlength="80" value="${escapeHtml(change.label)}" ${off}></label>
-        <label class="rt-wide-field">Character's Perception<textarea data-review-field="perception" maxlength="240" rows="2" placeholder="For example: ${name} sees ${persona} as a trusted friend" ${off}>${escapeHtml(change.perception)}</textarea></label>
+        <label class="rt-wide-field">Character's perception<textarea data-review-field="perception" maxlength="240" rows="2" placeholder="For example: ${name} sees ${persona} as a trusted friend" ${off}>${escapeHtml(change.perception)}</textarea></label>
         ${footer}
       </fieldset>`;
     }
@@ -1457,7 +1457,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
       } else if (review.savedAny) {
         headline = "The model also suggested these changes.";
       } else {
-        headline = "Update from History couldn't save the model's suggestions on its own. Nothing has been saved yet.";
+        headline = "Update from history couldn't save the model's suggestions on its own. Nothing has been saved yet.";
         guidance = "Check the changes below, fix anything marked, then save them. You can also run the update again; choosing fewer messages or a different model connection often helps.";
       }
       const saveButton = (kind, count, text) => count > 0
@@ -1507,7 +1507,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
             </label>
             <p>${mode
               ? "Presence lookback only determines who qualifies for Scene-only prompt injection. It does not control automatic model context or update relationships."
-              : "Select an injection mode to initialize this chat. Presence lookback defaults to 15 messages and is separate from the agent’s automatic Context Size and Update from History count."}</p>
+              : "Select an injection mode to initialize this chat. Presence lookback defaults to 15 messages and is separate from the agent’s automatic Context size and Update from history count."}</p>
             ${saving ? "<p>Saving…</p>" : ""}
           </div>
         </details>
@@ -1593,7 +1593,7 @@ __RELATIONSHIP_TRACKER_HOST_CONTROLS__
           <div class="rt-section-body" id="${this._uid}-body" data-section-body ${collapsed ? "hidden" : ""}>
             <details class="rt-panel-help" data-help-details ${this._helpOpen ? "open" : ""}>
               <summary>Panel size & layout</summary>
-              <p>Choose Compact, Standard, or Expanded under Settings → Appearance → Tracker Panel → Desktop size. Use the Tracker Panel header controls to dock or detach the whole panel.</p>
+              <p>Choose Compact, Standard, or Expanded under Settings → Appearance → Tracker panel → Desktop size. Use the tracker panel header controls to dock or detach the whole panel.</p>
             </details>
             <div class="rt-processing-slot" data-processing-status-slot>${this.renderProcessingStatus()}</div>
             ${content}

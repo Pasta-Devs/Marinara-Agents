@@ -579,7 +579,7 @@ export function SlpWardrobeManager({ creatorId, legacyWardrobe }: { creatorId: s
             ) : (
               <p className="self-end pb-2 text-xs text-[var(--muted-foreground)]">
                 {t("ui.slurp.wardrobe.characterDetail", {
-                  defaultValue: "Uses the character or persona linked to this Creator.",
+                  defaultValue: "Uses the character or persona linked to this creator.",
                 })}
               </p>
             )}

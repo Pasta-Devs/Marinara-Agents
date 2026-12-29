@@ -100,16 +100,16 @@ The picture belongs to the chapter, not to its text: it stays beside its paragra
 
 Point at a picture (on a touch screen its buttons are always shown) for its two buttons:
 
-- **Illustrate again** paints a new picture from the same prompt (with the prefix it had), in its place. The old picture stays in the Global Gallery. With **Expose media prompts before sending** on, you can change the prompt first.
-- **Remove this picture** takes it out of the chapter, after asking. It is deleted from the Global Gallery too, unless something else uses it (a duplicated story, for example).
+- **Illustrate again** paints a new picture from the same prompt (with the prefix it had), in its place. The old picture stays in the global gallery. With **Expose media prompts before sending** on, you can change the prompt first.
+- **Remove this picture** takes it out of the chapter, after asking. It is deleted from the global gallery too, unless something else uses it (a duplicated story, for example).
 
-Every picture is also kept in the Engine's **Global Gallery**. Deleting a chapter or a story keeps its pictures there, and so does painting a picture again. A downloaded **Markdown** file shows the pictures as images linked to your Engine; **Plain text** leaves them out.
+Every picture is also kept in the Engine's **global gallery**. Deleting a chapter or a story keeps its pictures there, and so does painting a picture again. A downloaded **Markdown** file shows the pictures as images linked to your Engine; **Plain text** leaves them out.
 
 ## The author's note
 
 The sticky note in the top corner holds your instructions for the next chapter, such as "Mira finally tells Jon the truth" or "slow down, more dialogue". Click it to unroll it and type. These instructions are sent with every chapter until you change them. Turn on **Author tools → Clear after the next chapter** if you want the note to empty itself once a chapter is written.
 
-The note works like **Author's Notes** in Roleplay: it is sent as one of your messages, at the **Depth** you set on the note. Depth **0** (the default) puts it right before your continue message, so the model reads it last. Depth **1** puts it before the latest chapter, **2** one message further back, and so on; it never goes above the system prompt.
+The note works like **Author's notes** in Roleplay: it is sent as one of your messages, at the **Depth** you set on the note. Depth **0** (the default) puts it right before your continue message, so the model reads it last. Depth **1** puts it before the latest chapter, **2** one message further back, and so on; it never goes above the system prompt.
 
 To get the note out of the way, press the hide button on the open note, or turn off **Appearance → Show the author's note**. A hidden note is still sent with every chapter; turn the setting back on to see or change it. On narrower screens the book grows into the space the note took.
 
@@ -282,7 +282,7 @@ With **Chapter length** set to **Off (I decide)**, the model is still told how l
 
 ## Where your stories are kept
 
-Stories, chapters and settings are saved on your Marinara Engine server with its other data, not in the browser; pictures are kept in its Global Gallery. That means you see the same stories on every device you use with that Engine. Uninstalling Story Writer does not delete them: install it again and they are still there.
+Stories, chapters and settings are saved on your Marinara Engine server with its other data, not in the browser; pictures are kept in its global gallery. That means you see the same stories on every device you use with that Engine. Uninstalling Story Writer does not delete them: install it again and they are still there.
 
 ## On a phone or tablet
 
@@ -304,7 +304,7 @@ Everything the model reads goes to the connection you pick: your prompt, the sel
 
 **A finished chapter is still marked as a draft.** Story Writer guesses that a chapter was cut off when it ends without a sentence ending. If the chapter is really done, press **Finish this chapter** to move on to the next one.
 
-**"403" or "not allowed" when using Story Writer from another device.** Story Writer saves through the Engine's protected package routes. On the computer running Marinara Engine this just works, but from another device on your network (or through a tunnel) those routes need the admin secret: set `ADMIN_SECRET` in the server's `.env`, then paste the same value into **Settings → Advanced → Admin Access** on that device and click **Save**.
+**"403" or "not allowed" when using Story Writer from another device.** Story Writer saves through the Engine's protected package routes. On the computer running Marinara Engine this just works, but from another device on your network (or through a tunnel) those routes need the admin secret: set `ADMIN_SECRET` in the server's `.env`, then paste the same value into **Settings → Advanced → Admin access** on that device and click **Save**.
 
 **Illustrate says it needs an image connection.** Choose one under **Writing → Image connection**. If none is listed, add an image connection in the Engine's connections first.
 

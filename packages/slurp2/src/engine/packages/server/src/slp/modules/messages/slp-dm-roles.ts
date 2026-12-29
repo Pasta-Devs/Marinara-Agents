@@ -379,7 +379,7 @@ export function slurpDmTranscript(
               from: "Slurp",
               event: notice
                 .replace(/\bThe fan\b/gu, creatorSide ? input.viewer.name : "You")
-                .replace(/\bThe Creator\b/gu, creatorSide ? "You" : input.creator.name),
+                .replace(/\bThe [Cc]reator\b/gu, creatorSide ? "You" : input.creator.name),
               ...(image ? { image } : {}),
               at: line.createdAt,
             };

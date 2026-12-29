@@ -6,12 +6,12 @@
   },
   "package": {
     "name": "Combat",
-    "description": "Manages combat encounters, initiative, HP tracking, and turn-based actions. Add as an Agent in Chat Settings → Agents → Misc Agents for Roleplay mode."
+    "description": "Manages combat encounters, initiative, HP tracking, and turn-based actions. Add as an agent in Chat settings → Agents → Misc agents for Roleplay mode."
   },
   "agents": {
     "combat": {
       "name": "Combat",
-      "description": "Manages combat encounters, initiative, HP tracking, and turn-based actions. Add as an Agent in Chat Settings → Agents → Misc Agents for Roleplay mode."
+      "description": "Manages combat encounters, initiative, HP tracking, and turn-based actions. Add as an agent in Chat settings → Agents → Misc agents for Roleplay mode."
     }
   }
 }

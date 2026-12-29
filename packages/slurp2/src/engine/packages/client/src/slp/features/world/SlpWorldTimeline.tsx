@@ -43,7 +43,7 @@ export function SlpWorldTimeline() {
                   <p className="mt-1 text-xs text-[var(--slurp-muted)]">
                     {t(`ui.slurp.world.timeline.status.${occurrence.status}`, { defaultValue: occurrence.status })} ·{" "}
                     {t("ui.slurp.world.timeline.creators", {
-                      defaultValue: "{{count}} Creators",
+                      defaultValue: "{{count}} creators",
                       count: occurrence.participantIds.length,
                     })}{" "}
                     · {occurrence.triggerEvidence}

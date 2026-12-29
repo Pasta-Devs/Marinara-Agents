@@ -142,7 +142,7 @@ export async function slpProjectsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     for (const partnerId of parsed.data.crossoverWith) {
       const partner = await noodle.getNoodlerAccountById(partnerId);
       if (partnerId === creator.id || !partner) {
-        return reply.code(403).send({ error: "A crossover partner must be a different, existing Creator." });
+        return reply.code(403).send({ error: "A crossover partner must be a different, existing creator." });
       }
     }
     const project = await noodle.createProject(creator.id, {
@@ -158,7 +158,7 @@ export async function slpProjectsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
       const { maxActive } = await noodle.resolveArcConfig(creator.id);
       return reply
         .code(409)
-        .send({ error: `This Creator can run ${maxActive} projects at once. Pause or finish one first.` });
+        .send({ error: `This creator can run ${maxActive} projects at once. Pause or finish one first.` });
     }
     return { project };
   });
@@ -203,7 +203,7 @@ export async function slpProjectsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
       const { maxActive } = await noodle.resolveArcConfig(creator.id);
       return reply
         .code(409)
-        .send({ error: `This Creator can run ${maxActive} projects at once. Pause or finish one first.` });
+        .send({ error: `This creator can run ${maxActive} projects at once. Pause or finish one first.` });
     }
     return { project };
   });

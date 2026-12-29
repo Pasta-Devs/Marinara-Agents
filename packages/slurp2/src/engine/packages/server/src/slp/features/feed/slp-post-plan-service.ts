@@ -267,7 +267,7 @@ export async function planSlurpPost(
   const reusedSource = reuseKind ? (reuse?.[reuseKind] ?? null) : null;
   const reusedMedia = reuseKind && reusedSource ? await loadSlurpReuse(reusedSource, reuseKind) : null;
   if (request.contentDelivery === "existing_media" && !reuse?.archive && !reuse?.shoot) {
-    throw new Error("No reusable image is available for this Creator.");
+    throw new Error("No reusable image is available for this creator.");
   }
   if (request.contentDelivery === "cropped_preview" && !reuse?.preview) {
     throw new Error("No set image is available to crop as a preview.");

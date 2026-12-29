@@ -1,5 +1,8 @@
 # Character Tracker
 
+## 1.2.2 — 2026-12-29
+- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: "Chat settings". Nothing else changes.
+
 ## 1.2.1 — 2026-12-28
 - The agent now reads your persona's name and Public Face instead of the full card, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the full card again, set Persona to Full card under Context Sources in the Agent Editor.
 

@@ -102,7 +102,7 @@ export async function slpWalletRoutes(app: SlpRouter, deps: SlpRouteDeps) {
   });
 
   /** A closed shared couple page keeps its posts and what fans already paid for, and takes nothing new. */
-  const CLOSED_PAGE = "This page is closed. Both Creators still post on their own pages.";
+  const CLOSED_PAGE = "This page is closed. Both creators still post on their own pages.";
   const closedPage = async (accountId: string) => (await readSlurpClosedCouplePageIds(app.db)).has(accountId);
 
   app.post("/slurp/accounts/:id/tip", async (req, reply) => {

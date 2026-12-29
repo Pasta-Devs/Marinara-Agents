@@ -2296,7 +2296,7 @@ export async function importPackageInterop(
         retryable: false,
         error: {
           code: "ltm_source_destination_conflict",
-          message: `Source ${row.title} is already imported with a different destination. Manage its availability in Memory Vault.`,
+          message: `Source ${row.title} is already imported with a different destination. Manage its availability in Memory vault.`,
         },
       });
     }

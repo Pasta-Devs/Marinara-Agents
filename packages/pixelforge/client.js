@@ -1,4 +1,4 @@
-// Pixelforge 0.16.10 — Marinara Engine game-surface Experience (single-file client bundle)
+// Pixelforge 0.16.11 — Marinara Engine game-surface Experience (single-file client bundle)
 // Built from packages/pixelforge/src (20 modules) by scripts/build-pixelforge-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";

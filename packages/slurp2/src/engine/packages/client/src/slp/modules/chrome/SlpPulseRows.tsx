@@ -152,7 +152,7 @@ export function PulseNextRow({
   t: Translate;
   onOpen?: () => void;
 }) {
-  const who = name(next.accountIds[0]) ?? t("ui.slurp.pulse.someone", { defaultValue: "A Creator" });
+  const who = name(next.accountIds[0]) ?? t("ui.slurp.pulse.someone", { defaultValue: "A creator" });
   const Icon = {
     post: ImagePlus,
     reply: MessageCircle,

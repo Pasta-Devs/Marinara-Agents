@@ -56,16 +56,16 @@ const RECENT = 8;
 const ERRORS: Record<SlurpTieError | "notFound" | "notOpen", [number, string]> = {
   notFound: [404, "That request is gone."],
   notOpen: [409, "That one is already settled."],
-  sameCreator: [400, "Pick two different Creators."],
-  noHost: [400, "Pick at least one Creator Slurp posts for, so someone can write the joint post."],
+  sameCreator: [400, "Pick two different creators."],
+  noHost: [400, "Pick at least one creator Slurp posts for, so someone can write the joint post."],
   busy: [409, "Those two are already talking about a collab."],
 };
 /** Why a couple cannot happen, in the world's words. */
 const COUPLE_ERRORS: Record<SlurpCoupleError, [number, string]> = {
   notFound: [404, "That couple is gone."],
   notOpen: [409, "That does not fit where those two are right now."],
-  noHost: [400, "Pick at least one Creator Slurp posts for."],
-  same: [400, "Pick two different Creators."],
+  noHost: [400, "Pick at least one creator Slurp posts for."],
+  same: [400, "Pick two different creators."],
   busy: [409, "One of them is already seeing someone on Slurp."],
   taken: [409, "One of them is already with someone."],
   notInto: [409, "Neither romance nor dating is something they are looking for."],
@@ -79,7 +79,7 @@ const COUPLE_ERRORS: Record<SlurpCoupleError, [number, string]> = {
 
 /** Why a bond cannot be set, in the world's words (Drama, bonds). */
 const BOND_ERRORS: Record<SlurpBondError, [number, string]> = {
-  same: [400, "Pick two different Creators."],
+  same: [400, "Pick two different creators."],
   unknown: [404, "That bond is gone."],
   full: [409, "One of them already has as many friends at that level as anyone keeps."],
   couple: [409, "Those two are together right now, not exes."],
@@ -279,7 +279,7 @@ export async function slpCreatorTiesRoutes(app: SlpRouter, deps: SlpRouteDeps) {
       return null;
     }
     if (!creatorBelongsToViewer(creator, viewer)) {
-      reply.code(403).send({ error: "Only the Creator's own page can answer this offer." });
+      reply.code(403).send({ error: "Only the creator's own page can answer this offer." });
       return null;
     }
     return { deal, creator };

@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.92.3 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Love timeline", "My wardrobe". Nothing else changes.
+
 ## 0.92.2 — 2026-12-29
 
 - When Hearth plans a Hangout, the writer now gets your earlier friendship stories and Hangouts with every friend who comes. It can treat a return as a return, and it knows whom you met there. Before, the plan often went without them, so a Hangout could replay a visit as if it were the first.

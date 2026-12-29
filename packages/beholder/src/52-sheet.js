@@ -12,10 +12,10 @@
 // reopening anything.
 
 const BH_PICKER_REGIONS = [
-  { label: "Head & Face", slots: ["head", "face", "left_eye", "right_eye", "left_ear", "right_ear", "mouth", "neck"] },
+  { label: "Head & face", slots: ["head", "face", "left_eye", "right_eye", "left_ear", "right_ear", "mouth", "neck"] },
   { label: "Torso", slots: ["left_shoulder", "right_shoulder", "chest", "back", "waist"] },
-  { label: "Arms & Hands", slots: ["left_arm", "right_arm", "left_hand", "right_hand"] },
-  { label: "Legs & Feet", slots: ["left_leg", "right_leg", "left_foot", "right_foot"] },
+  { label: "Arms & hands", slots: ["left_arm", "right_arm", "left_hand", "right_hand"] },
+  { label: "Legs & feet", slots: ["left_leg", "right_leg", "left_foot", "right_foot"] },
   { label: "Species", slots: ["tail", "hind_left_leg", "hind_right_leg", "hind_left_foot", "hind_right_foot"] },
 ];
 

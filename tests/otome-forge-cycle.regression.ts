@@ -532,7 +532,7 @@ test("Read Me and the notebook it fills never touch the tracker's code or storag
   }
 });
 
-test("Remind Me is a screen of the story: M2b's home music plays on beneath it and the tracker it opens", () => {
+test("Remind me is a screen of the story: M2b's home music plays on beneath it and the tracker it opens", () => {
   assert.equal(playsHomeCue("remind", "home"), true);
-  assert.equal(playsHomeCue("settings", "remind"), true, "Settings → Tracker, opened from Remind Me");
+  assert.equal(playsHomeCue("settings", "remind"), true, "Settings → Tracker, opened from Remind me");
 });

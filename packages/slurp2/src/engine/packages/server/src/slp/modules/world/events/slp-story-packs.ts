@@ -474,7 +474,7 @@ export function previewSlpStoryPack(
       value: entry,
     });
     if ("target" in entry && entry.target.kind === "selected")
-      entries.at(-1)!.warnings.push("Local Creator assignments will be removed.");
+      entries.at(-1)!.warnings.push("Local creator assignments will be removed.");
     if (installed?.provenance?.contentHash === incomingHash) entries.at(-1)!.selected = false;
   };
   pack.arcs.forEach((entry) => add("arc", entry));

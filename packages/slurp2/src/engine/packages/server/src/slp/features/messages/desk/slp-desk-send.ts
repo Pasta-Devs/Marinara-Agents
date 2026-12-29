@@ -45,7 +45,7 @@ export async function prepareSlurpDeskSend(
   if (step.action === "warn-creator" && typeof raw.reason !== "string") raw.reason = input.content.slice(0, 200);
   if (step.action === "plant-rumour") Object.assign(raw, { text: input.content.slice(0, 200), via: "support" });
   if (!aimsAt(raw, input.creatorAccountId))
-    return { ok: false, status: 400, error: "That step is for another Creator." };
+    return { ok: false, status: 400, error: "That step is for another creator." };
   const preview = await previewSlpAction(db, step.action, raw);
   if (!preview.ok) return preview;
   if (preview.value.error) return { ok: false, status: 409, error: preview.value.error };

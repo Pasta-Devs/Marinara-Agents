@@ -144,7 +144,7 @@ export function SlurpMomentsShelf({
               <Clock3 size={17} className="shrink-0 text-[var(--noodle-accent-foreground)]" aria-hidden="true" />
               <span className="text-xs leading-5 text-pretty">
                 {isError
-                  ? localizeUi("ui.slurp.moments.error", { defaultValue: "Could not load Stories." })
+                  ? localizeUi("ui.slurp.moments.error", { defaultValue: "Could not load stories." })
                   : localizeUi("ui.slurp.moments.empty")}
               </span>
             </div>
@@ -401,8 +401,8 @@ export function SlurpMomentViewer({
           <button
             type="button"
             onClick={onClose}
-            aria-label={localizeUi("ui.slurp.moments.close", { defaultValue: "Close Story" })}
-            title={localizeUi("ui.slurp.moments.close", { defaultValue: "Close Story" })}
+            aria-label={localizeUi("ui.slurp.moments.close", { defaultValue: "Close story" })}
+            title={localizeUi("ui.slurp.moments.close", { defaultValue: "Close story" })}
             className="absolute right-3 top-6 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/20 backdrop-blur-md transition-[background-color,transform] hover:bg-black/70 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             <X size={20} strokeWidth={2.5} aria-hidden="true" />

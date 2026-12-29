@@ -34,8 +34,8 @@ function qmResponseError(response, body) {
   const message = body && typeof body.error === "string" ? body.error : "";
   if (response.status === 403 && /admin.secret/i.test(message)) {
     return /X-Admin-Secret/.test(message) && qmAdminSecret()
-      ? "The Admin Secret saved on this device does not match the Engine's ADMIN_SECRET. Enter the same value in Settings → Advanced → Admin Access."
-      : "Marinara Engine blocked Quartermaster because this device has no Admin Secret. Set ADMIN_SECRET in the Engine's .env file if it is not set yet, then enter the same value in Settings → Advanced → Admin Access.";
+      ? "The admin secret saved on this device does not match the Engine's ADMIN_SECRET. Enter the same value in Settings → Advanced → Admin access."
+      : "Marinara Engine blocked Quartermaster because this device has no admin secret. Set ADMIN_SECRET in the Engine's .env file if it is not set yet, then enter the same value in Settings → Advanced → Admin access.";
   }
   return message || `Request failed (${response.status})`;
 }

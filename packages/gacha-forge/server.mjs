@@ -469,13 +469,13 @@ const forgeAnimationFailure = (error) => {
   )
     return { reason: "seedance-reference-setup" };
   if (
-    /Global Gallery image not found|The selected gallery image (?:cannot be read|is too large)|This picture (?:needs converting|can't be read)/u.test(
+    /Global Gallery image not found|The selected gallery image (?:cannot be read|is too large)|This picture (?:needs converting|can't be read)/iu.test(
       message,
     )
   )
     return { reason: "source-image" };
   if (
-    /Video generation connection not found|not a video generation connection|requires an? .+ API key|ToAPIs adapter|Unsupported video generation service/u.test(
+    /Video generation connection not found|not a video generation connection|requires an? .+ API key|ToAPIs adapter|Unsupported video generation service/iu.test(
       message,
     )
   )

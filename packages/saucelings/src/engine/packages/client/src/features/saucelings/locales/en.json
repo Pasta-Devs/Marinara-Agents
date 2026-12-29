@@ -210,7 +210,7 @@
   "saucelings.settings.imageConnectionEmpty": "No image generation connection yet. Add one under Connections.",
   "saucelings.settings.reset": "Reset Saucelings",
   "saucelings.settings.resetNote": "Clear the nook, the Menagerie, the Album, saved backgrounds, caretakers' voices and painted figures, and special-egg progress. Your settings stay.",
-  "saucelings.settings.resetConfirm": "Confirm Reset",
+  "saucelings.settings.resetConfirm": "Confirm reset",
   "saucelings.settings.saved": "✓ Saved",
   "saucelings.journal.generated": "AI",
   "saucelings.journal.speaker": "{{name}}:",

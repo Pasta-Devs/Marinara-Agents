@@ -1,3 +1,7 @@
+## 1.1.1 — 2026-12-29
+
+- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: "Chat settings". Nothing else changes.
+
 ## 1.1.0 — 2026-12-28
 
 - New name: Last Card. Nothing changes in play, and your saved games and settings stay.

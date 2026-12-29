@@ -237,7 +237,7 @@ const read = (path: string) => slurp2Source(join(pkg, path));
     ">Manual campaign<",
     ">Existing advanced trigger<",
     ">Manual only<",
-    ">All current Creators<",
+    ">All current creators<",
     "`Manual · ",
     "reaches ${",
   ])

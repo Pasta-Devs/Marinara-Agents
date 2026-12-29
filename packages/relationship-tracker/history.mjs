@@ -587,7 +587,7 @@ export function createHistoryUpdateService(repository, runtime, activity, {
             rejectForReview(chatId, run, raw, parsed, error.message, { code: error.code, statusCode: error.statusCode });
           }
           if (error instanceof RelationshipStateError && (error.code === "relationship_state_stale" || error.code === "persona_state_stale")) {
-            fail("Relationship state changed while the history model was running. Retry Update from History.", {
+            fail("Relationship state changed while the history model was running. Retry Update from history.", {
               code: "history_state_changed",
               statusCode: 409,
             });
@@ -621,15 +621,15 @@ export function createHistoryUpdateService(repository, runtime, activity, {
         const review = reviews.get(chatId);
         if (!review || review.id !== reviewId || review.expiresAt <= Date.now()) {
           if (review?.expiresAt <= Date.now()) dropReview(chatId);
-          fail("These suggested changes are no longer available. Run Update from History again.", {
+          fail("These suggested changes are no longer available. Run Update from history again.", {
             code: "history_review_expired",
             statusCode: 409,
           });
         }
         if (review.savedKinds.has(kind)) fail("These changes were already saved.", { code: "history_review_saved", statusCode: 409 });
-        if (!review.pendingKinds.has(kind)) fail("This History run suggested no changes of that kind.", { code: "history_review_invalid", statusCode: 400 });
+        if (!review.pendingKinds.has(kind)) fail("This history run suggested no changes of that kind.", { code: "history_review_invalid", statusCode: 400 });
         if (kind === "persona" && (!review.persona || !personaRepository)) {
-          fail("This History run had no active persona to save perceptions for.", { code: "history_review_invalid", statusCode: 400 });
+          fail("This history run had no active persona to save perceptions for.", { code: "history_review_invalid", statusCode: 400 });
         }
         const [snapshot, personaSnapshot] = await Promise.all([
           repository.getTrackingSnapshot(chatId),
@@ -640,7 +640,7 @@ export function createHistoryUpdateService(repository, runtime, activity, {
           : personaSnapshot?.persona?.id === review.persona.id && (personaSnapshot.stateRevision ?? null) === review.personaStateRevision);
         if (!current) {
           dropReview(chatId);
-          fail("The characters or relationships changed after this History run. Run Update from History again.", {
+          fail("The characters or relationships changed after this history run. Run Update from history again.", {
             code: "history_review_stale",
             statusCode: 409,
           });
@@ -686,7 +686,7 @@ export function createHistoryUpdateService(repository, runtime, activity, {
           }
           if (error instanceof RelationshipStateError && (error.code === "relationship_state_stale" || error.code === "persona_state_stale")) {
             dropReview(chatId);
-            fail("The relationships changed while you were reviewing. Run Update from History again.", {
+            fail("The relationships changed while you were reviewing. Run Update from history again.", {
               code: "history_state_changed",
               statusCode: 409,
             });

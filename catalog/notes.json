@@ -4,6 +4,12 @@
     "2d-avatars": {
       "versions": [
         {
+          "version": "0.1.3",
+          "date": "2026-12-29",
+          "notes": "- The two pictures and the avatar layout have names with a capital only at the start: \"Blink picture\", \"Talking picture\", \"Mesh avatar layout\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "0.1.2",
           "date": "2026-10-15",
           "notes": "- Blink and talk pictures now ask only for the eye or mouth change, so the model keeps the same bust.",
@@ -25,6 +31,12 @@
     },
     "3d-avatars": {
       "versions": [
+        {
+          "version": "0.1.3",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "0.1.2",
           "date": "2026-11-01",
@@ -48,6 +60,12 @@
     "background": {
       "versions": [
         {
+          "version": "1.0.5",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.0.4",
           "date": "2026-12-28",
           "notes": "- The agent no longer reads the character cards and your persona's card unless you ask for them, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the cards again, set Characters and Persona to Full card under Context Sources in the Agent Editor.",
@@ -57,6 +75,12 @@
     },
     "beholder": {
       "versions": [
+        {
+          "version": "1.4.1",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Head & face\", \"Arms & hands\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.4.0",
           "date": "2026-12-17",
@@ -110,6 +134,12 @@
     "blackjack": {
       "versions": [
         {
+          "version": "1.0.7",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.0.6",
           "date": "2026-12-23",
           "notes": "- Blackjack also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Blackjack they have.",
@@ -156,6 +186,12 @@
     "character-tracker": {
       "versions": [
         {
+          "version": "1.2.2",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.2.1",
           "date": "2026-12-28",
           "notes": "- The agent now reads your persona's name and Public Face instead of the full card, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the full card again, set Persona to Full card under Context Sources in the Agent Editor.",
@@ -184,6 +220,12 @@
     "chess": {
       "versions": [
         {
+          "version": "1.0.11",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.0.10",
           "date": "2026-12-23",
           "notes": "- Chess also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Chess they have.",
@@ -193,6 +235,12 @@
     },
     "conversation-calls": {
       "versions": [
+        {
+          "version": "1.6.2",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Call chat\", \"Default for videos\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.6.1",
           "date": "2026-12-24",
@@ -306,17 +354,17 @@
           "date": "2026-10-13",
           "notes": "- With a Claude (Subscription) connection, Calls no longer makes a hidden second request to name each session, and a request now stops with an error if Claude Code turns on claude.ai connectors. With a Marinara Engine release after 2.5.0, Claude Code also no longer adds your account email, the date or this computer's details to the prompt. Engine 2.5.0's Claude Code still adds them, and the server log warns about it until you update Marinara. (#1313)",
           "highlight": false
-        },
-        {
-          "version": "1.1.2",
-          "date": "2026-10-12",
-          "notes": "- Characters can call you on their own again. With the call command on, a character who decides to call you now rings with an incoming call. Before this, nothing happened.",
-          "highlight": true
         }
       ]
     },
     "custom-tracker": {
       "versions": [
+        {
+          "version": "1.2.1",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.2.0",
           "date": "2026-12-09",
@@ -340,6 +388,12 @@
     "eightball": {
       "versions": [
         {
+          "version": "1.0.11",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.0.10",
           "date": "2026-12-23",
           "notes": "- 8-Ball Pool also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the 8-Ball Pool they have.",
@@ -350,6 +404,12 @@
     "expression": {
       "versions": [
         {
+          "version": "1.0.8",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.0.7",
           "date": "2026-12-28",
           "notes": "- The agent no longer asks for lorebook entries and the chat summary when it shares a request with other agents. They are still sent when another agent in that request reads them. Settings you saved in the Agent Editor stay as they are. To ask for them again, set Activated lorebook entries to Before chat and turn on Chat summary under Context Sources in the Agent Editor.",
@@ -359,6 +419,12 @@
     },
     "gacha-forge": {
       "versions": [
+        {
+          "version": "1.29.3",
+          "date": "2026-12-29",
+          "notes": "- Titles and messages use a capital only at the start and for names, as the rest of Marinara does: \"Your worlds\", \"Bond rewards\".",
+          "highlight": false
+        },
         {
           "version": "1.29.2",
           "date": "2026-12-23",
@@ -472,17 +538,17 @@
           "date": "2026-10-28",
           "notes": "- A chapter you forged before starting a story event no longer keeps pre-forging while the event holds it, and a big choice it already wrote no longer stops the event from starting, its scenes or its pre-forge. Once the event is finished, ends or Seasonal events is turned off, **Continue** on the chapter's map picks its pre-forge up again, and its choice waits for you as before. A Character Story's pending choice still stops the event from starting.\n- While story memory catches up, a companion chat, a character message or a Character Story knows only the scenes you have played, not the ones pre-forge wrote ahead or a Compress summary of them.",
           "highlight": false
-        },
-        {
-          "version": "1.26.0",
-          "date": "2026-10-28",
-          "notes": "- **Chapters → What happens next** can offer the season's story event beside the next chapter and any Character Story, when the next chapter is not forged yet; otherwise **Events → Story events** starts it as before. It starts like a Character Story: its map opens and the next chapter waits. While it is open, its card takes the chapter's place.\n- Pre-forge now writes story events too: scenes ahead at no Vigor cost, each fight designed after the scene before it, art in **Story and images**, and the pre-forge bar with Cancel on the event's map. Written scenes can be played while the rest is written. It stops once the event ends.",
-          "highlight": true
         }
       ]
     },
     "haptic": {
       "versions": [
+        {
+          "version": "1.0.7",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.0.6",
           "date": "2026-12-28",
@@ -493,6 +559,12 @@
     },
     "hierarchical-maps": {
       "versions": [
+        {
+          "version": "1.9.3",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Connection override\", \"Pipeline phase\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.9.2",
           "date": "2026-12-23",
@@ -576,6 +648,12 @@
     "inventory-tracker": {
       "versions": [
         {
+          "version": "1.3.2",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.3.1",
           "date": "2026-12-28",
           "notes": "- The agent no longer reads the character cards unless you ask for them. It tracks only what your persona owns, so a request for this agent alone gets shorter. Settings you saved in the Agent Editor stay as they are. To send the cards again, set Characters to Full card under Context Sources in the Agent Editor.",
@@ -615,6 +693,12 @@
     },
     "long-term-memory": {
       "versions": [
+        {
+          "version": "1.8.7",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Memory settings\", \"Memory vault\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.8.6",
           "date": "2026-12-23",
@@ -728,17 +812,17 @@
           "date": "2026-12-12",
           "notes": "- Sources rows can now be hidden from the list. \"Hide from list\" moves a chat piece, chat summary or character to a new Hidden tab, where it is left out of the counts, Import all new and background import. You can still import it from the Hidden tab, or press \"Show in list\" to put it back.",
           "highlight": false
-        },
-        {
-          "version": "1.6.23",
-          "date": "2026-12-12",
-          "notes": "- Sources, Chat Messages no longer lists the messages you hid from the AI by hand. They appear only in the Hidden messages window for the chat or branch you are viewing, where you can unhide them, and an unhidden message is listed like any other.",
-          "highlight": false
         }
       ]
     },
     "memory-nag": {
       "versions": [
+        {
+          "version": "1.3.2",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Create memories\", \"Memory nags\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.3.1",
           "date": "2026-12-23",
@@ -809,6 +893,12 @@
     },
     "noodle": {
       "versions": [
+        {
+          "version": "1.8.2",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Image generation\", \"Context size\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.8.1",
           "date": "2026-12-18",
@@ -922,17 +1012,17 @@
           "date": "2026-10-30",
           "notes": "- The \"Long-Term Memory isn't sharing memories\" line now clears as soon as sharing is turned back on.\n- Turning on \"Use memories from Long-Term Memory\" now offers to turn on Long-Term Memory's sharing when it is off.",
           "highlight": false
-        },
-        {
-          "version": "1.5.11",
-          "date": "2026-10-29",
-          "notes": "- New, off by default: Advanced → \"Use memories from Long-Term Memory\". Posts can draw on what Long-Term Memory remembers about each account's character, as whole memories or only the parts that fit the posts. Turning it on asks first, and a note appears if Long-Term Memory isn't installed or isn't sharing memories.",
-          "highlight": false
         }
       ]
     },
     "otome-forge": {
       "versions": [
+        {
+          "version": "0.92.3",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Love timeline\", \"My wardrobe\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "0.92.2",
           "date": "2026-12-29",
@@ -1046,17 +1136,17 @@
           "date": "2026-12-19",
           "notes": "- Each love interest waits at level 3, 5, 7, 8 or 10 until you finish their route chapter. You keep earning affection from games and chapters, even with a full meter. When you finish the last scene, those points count toward the next levels, up to the next unplayed route chapter.",
           "highlight": true
-        },
-        {
-          "version": "0.83.5",
-          "date": "2026-12-19",
-          "notes": "- Export Bibles saves the cast file again in Safari and Chrome. (#3017)",
-          "highlight": false
         }
       ]
     },
     "persona-stats": {
       "versions": [
+        {
+          "version": "1.2.3",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.2.2",
           "date": "2026-12-28",
@@ -1086,6 +1176,12 @@
     "poker": {
       "versions": [
         {
+          "version": "1.0.11",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.0.10",
           "date": "2026-12-23",
           "notes": "- Poker also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Poker they have.",
@@ -1096,6 +1192,12 @@
     "procedural-music": {
       "versions": [
         {
+          "version": "0.1.1",
+          "date": "2026-12-29",
+          "notes": "- The description writes the mode's name as Marinara does now: \"Game mode\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "0.1.0",
           "date": "2026-12-13",
           "notes": "- First release. Music DJ can choose a mood, energy, tension, tempo, mode and palette, and the package composes the soundtrack with Web Audio. Game Mode moves the music through combat tiers and calm scenes on its own.",
@@ -1105,6 +1207,12 @@
     },
     "quartermaster": {
       "versions": [
+        {
+          "version": "0.3.10",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Inner clothing (torso)\", \"Weapon (left hand)\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "0.3.9",
           "date": "2026-12-23",
@@ -1218,17 +1326,17 @@
           "date": "2026-10-25",
           "notes": "- No changes you'll notice: a code comment was corrected.",
           "highlight": false
-        },
-        {
-          "version": "0.1.30",
-          "date": "2026-10-25",
-          "notes": "- Accepting or keeping a pending item change and then switching chats before it finishes no\n  longer shows that chat's result in the chat you switched to.\n- The \"Only you can change it — becomes shown\" help now says removals are skipped too.",
-          "highlight": false
         }
       ]
     },
     "relationship-tracker": {
       "versions": [
+        {
+          "version": "0.9.3",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Update from history\", \"Context size\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "0.9.2",
           "date": "2026-12-23",
@@ -1318,6 +1426,12 @@
     "rock-paper-scissors": {
       "versions": [
         {
+          "version": "1.0.11",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.0.10",
           "date": "2026-12-23",
           "notes": "- Rock-Paper-Scissors also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Rock-Paper-Scissors they have.",
@@ -1327,6 +1441,12 @@
     },
     "saucelings": {
       "versions": [
+        {
+          "version": "0.23.5",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Confirm reset\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "0.23.4",
           "date": "2026-12-23",
@@ -1427,6 +1547,12 @@
     },
     "slurp2": {
       "versions": [
+        {
+          "version": "0.7.2",
+          "date": "2026-12-29",
+          "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Add story\", \"Search creators\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "0.7.1",
           "date": "2026-12-18",
@@ -1540,17 +1666,17 @@
           "date": "2026-12-03",
           "notes": "- Linked Marinara card outfits join Slurp’s photo rotation and Guided picker. In Creator settings, you can follow a chat’s wardrobe for new photos.\n- Requires Marinara Engine 2.5.3 with Capability API 1.842.",
           "highlight": false
-        },
-        {
-          "version": "0.4.32",
-          "date": "2026-12-01",
-          "notes": "- Added: Backstage → Publishing → Background generation hours. Choose up to five daily ranges for automatic text and image generation.",
-          "highlight": false
         }
       ]
     },
     "story-writer": {
       "versions": [
+        {
+          "version": "0.10.2",
+          "date": "2026-12-29",
+          "notes": "- Messages write \"global gallery\" in small letters, as Marinara does now. Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "0.10.1",
           "date": "2026-12-23",
@@ -1646,6 +1772,12 @@
     "tic-tac-toe": {
       "versions": [
         {
+          "version": "1.0.11",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
+        {
           "version": "1.0.10",
           "date": "2026-12-23",
           "notes": "- Tic-Tac-Toe also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Tic-Tac-Toe they have.",
@@ -1655,6 +1787,12 @@
     },
     "uno": {
       "versions": [
+        {
+          "version": "1.1.1",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.1.0",
           "date": "2026-12-28",
@@ -1671,6 +1809,12 @@
     },
     "wordle": {
       "versions": [
+        {
+          "version": "1.2.1",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.2.0",
           "date": "2026-12-28",
@@ -1723,6 +1867,12 @@
     },
     "world-state": {
       "versions": [
+        {
+          "version": "1.2.2",
+          "date": "2026-12-29",
+          "notes": "- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: \"Chat settings\". Nothing else changes.",
+          "highlight": false
+        },
         {
           "version": "1.2.1",
           "date": "2026-12-28",

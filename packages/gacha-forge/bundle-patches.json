@@ -2462,6 +2462,28 @@
               "replace": "var oy=[{version:null,changed:[\"Gacha Forge also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\"]},{version:\"1.29.1\",fixed:["
             }
           ]
+        },
+        {
+          "version": "1.29.3",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.29.2\"",
+              "replace": "ds=\"1.29.3\""
+            },
+            {
+              "find": "var oy=[{version:null,changed:[",
+              "replace": "var oy=[{version:null,changed:[\"Titles and messages use a capital only at the start and for names, as the rest of Marinara does.\"]},{version:\"1.29.2\",changed:["
+            },
+            {
+              "find": "<h1>Your Worlds</h1>",
+              "replace": "<h1>Your worlds</h1>"
+            },
+            {
+              "find": "<span class=\"lab\">Bond Rewards</span>",
+              "replace": "<span class=\"lab\">Bond rewards</span>"
+            }
+          ]
         }
       ]
     },

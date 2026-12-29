@@ -60,7 +60,7 @@ export async function previewSlurpPromptBlocks(
   if (input.promptId !== "post") return { supported: false, blocks: [], compiledText: "" };
   const slurp = createSlurpStorage(db);
   const account = await slurp.getAccountById(input.creatorAccountId);
-  if (!account) throw new Error("That Creator no longer exists.");
+  if (!account) throw new Error("That creator no longer exists.");
   const settings = await slurp.getSettings();
   const disclosureMode = account.settings.privacy.identityDisclosure ?? "open";
   const linkedPublicAccount = await slurp.resolveAccountSource(account as SlpAccount);

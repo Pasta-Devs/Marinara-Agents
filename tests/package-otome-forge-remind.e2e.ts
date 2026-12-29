@@ -334,7 +334,7 @@ async function seedTracker(page: Page, root: Locator, value: Json) {
     key: CYCLE_KEY,
     data: value,
   });
-  await root.getByRole("button", { name: "Remind Me" }).click();
+  await root.getByRole("button", { name: "Remind me" }).click();
   await root.getByRole("button", { name: "Back", exact: true }).click();
 }
 
@@ -417,7 +417,7 @@ async function expectNoSideways(root: Locator) {
   expect(overflow).toEqual([]);
 }
 
-test("Otome Forge Remind Me: the calendar, the tracker off by default, hearts, a Caring message and Delete all", async ({
+test("Otome Forge Remind me: the calendar, the tracker off by default, hearts, a Caring message and Delete all", async ({
   page,
 }, testInfo) => {
   test.setTimeout(150_000);
@@ -443,8 +443,8 @@ test("Otome Forge Remind Me: the calendar, the tracker off by default, hearts, a
   expect(await stored(page, CYCLE_KEY)).toBeNull();
 
   // Remind Me: focus lands on its heading; his birthday is coming up, the story began today.
-  await root.getByRole("button", { name: "Remind Me" }).click();
-  const heading = root.getByRole("heading", { level: 1, name: "Remind Me" });
+  await root.getByRole("button", { name: "Remind me" }).click();
+  const heading = root.getByRole("heading", { level: 1, name: "Remind me" });
   await expect(heading).toBeFocused();
   const grid = root.getByRole("grid");
   const todayCell = grid.locator(`[data-day="${today}"]`);
@@ -613,7 +613,7 @@ test("Otome Forge Remind Me: the calendar, the tracker off by default, hearts, a
   expect(pageErrors).toEqual([]);
 });
 
-test("Otome Forge Remind Me with its storage blocked, at reduced motion in Pearl: everything renders and says what it can't keep", async ({
+test("Otome Forge Remind me with its storage blocked, at reduced motion in Pearl: everything renders and says what it can't keep", async ({
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -634,8 +634,8 @@ test("Otome Forge Remind Me with its storage blocked, at reduced motion in Pearl
   await stubRoutes(page, stub, []);
   const root = await openHome(page);
 
-  await root.getByRole("button", { name: "Remind Me" }).click();
-  await expect(root.getByRole("heading", { level: 1, name: "Remind Me" })).toBeFocused();
+  await root.getByRole("button", { name: "Remind me" }).click();
+  await expect(root.getByRole("heading", { level: 1, name: "Remind me" })).toBeFocused();
   await expect(root.getByRole("grid")).toBeVisible();
   await expect(root.getByRole("region", { name: "Coming up" })).toContainText("Ilvar Thorne’s birthday");
   // In Pearl the selected day keeps a 2 px border in its deeper champagne (Pearl's champagne-text, 4.5:1 or more on any
@@ -725,7 +725,7 @@ test("Otome Forge Caring message across midnight: one that shows gives way to it
     },
   );
   // Home reads the tracker as it opens.
-  await root.getByRole("button", { name: "Remind Me" }).click();
+  await root.getByRole("button", { name: "Remind me" }).click();
   await root.getByRole("button", { name: "Back", exact: true }).click();
   await expect.poll(() => stored(page, CARE_KEY)).toBeNull();
 
@@ -853,7 +853,7 @@ test("Otome Forge in two tabs: a mode, a change or a Delete all made in the othe
   await close.click();
 
   // Remind Me logs a start on the tracker as stored now: a change it never heard of (irregular) stays.
-  await root.getByRole("button", { name: "Remind Me" }).click();
+  await root.getByRole("button", { name: "Remind me" }).click();
   await page.evaluate(({ key, data }) => localStorage.setItem(key, JSON.stringify(data)), {
     key: CYCLE_KEY,
     data: tracker([yesterday], { mode: "keep-off-model", irregular: true }),
@@ -1033,7 +1033,7 @@ function lowestContrast(page: Page, png: string, color: string) {
 // Goodnight and the Hearth's door are locked here, greyed as a control that leads nowhere is.)
 for (const scheme of ["dark", "light"] as const) {
   for (const lookFill of [LOOK_FILL, "#d9d3e6"]) {
-    test(`Otome Forge Remind Me and Your thoughts… over his painted look (${lookFill}) in ${scheme === "dark" ? "Midnight" : "Pearl"}: labels keep 4.5:1 and icons 3:1`, async ({
+    test(`Otome Forge Remind me and Your thoughts… over his painted look (${lookFill}) in ${scheme === "dark" ? "Midnight" : "Pearl"}: labels keep 4.5:1 and icons 3:1`, async ({
       page,
     }) => {
       test.setTimeout(120_000);
@@ -1056,7 +1056,7 @@ for (const scheme of ["dark", "light"] as const) {
         await part.evaluate((element, hide) => ((element as HTMLElement).style[hide] = ""), hide);
         return lowestContrast(page, png, color);
       };
-      for (const name of ["Remind Me", "Your thoughts…"]) {
+      for (const name of ["Remind me", "Your thoughts…"]) {
         const button = root.getByRole("button", { name });
         await expect(button).toBeVisible();
         for (const label of await button.locator("span:not(.of-visually-hidden)").all()) {
@@ -1151,13 +1151,13 @@ for (const layout of LAYOUTS) {
     const rail = root.locator(".of-home-rail");
     const items = rail.locator(":scope > :not(.of-home-rail-row), .of-home-rail-row > *");
     await expect(items).toHaveCount(8);
-    const remind = root.getByRole("button", { name: "Remind Me" });
+    const remind = root.getByRole("button", { name: "Remind me" });
     const hearth = root.getByRole("button", { name: "Hearth", exact: true });
     await expect(items.nth(0)).toHaveAccessibleName("Who stands on Home");
     await expect(items.nth(1)).toHaveAccessibleName("Messages");
     await expect(items.nth(2)).toHaveAccessibleName("Rough day");
     await expect(items.nth(3)).toHaveAccessibleName("Who’s home");
-    await expect(items.nth(4)).toHaveAccessibleName("Remind Me");
+    await expect(items.nth(4)).toHaveAccessibleName("Remind me");
     await expect(items.nth(5)).toHaveAccessibleName("Your thoughts…");
     await expect(items.nth(6)).toHaveAccessibleName("Goodnight");
     await expect(items.nth(7)).toHaveAccessibleName("Hearth");
@@ -1175,7 +1175,7 @@ for (const layout of LAYOUTS) {
       for (const cover of covers) expect(overlaps(box, cover.box), `${cover.name} and ${label}`).toBe(false);
     }
     const [remindBox, hearthBox] = [(await remind.boundingBox())!, (await hearth.boundingBox())!];
-    expect(Math.abs(remindBox.y - hearthBox.y), "Remind Me and the Hearth's door share a row").toBeLessThan(1.5);
+    expect(Math.abs(remindBox.y - hearthBox.y), "Remind me and the Hearth's door share a row").toBeLessThan(1.5);
     const railBoxes: Box[] = [];
     for (const button of await rail.locator(":scope > *").all()) railBoxes.push((await button.boundingBox())!);
     expect(new Set(railBoxes.map((box) => Math.round(box.x))).size, "the rail keeps to one column").toBe(1);

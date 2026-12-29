@@ -1,6 +1,6 @@
 # 2e Remaster (ORC)
 
-A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
+A downloadable Game mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
 book" below means the Remaster's Player Core. This version (0.9.0) covers checks, the character sheet, rests, the core book's ancestries,
 heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, its weapons, armor, shields and gear, Armor Class, a guided builder, and fights by the 2e rules, in which
@@ -22,7 +22,7 @@ Engine feature, and what a fight runs. [CHANGELOG.md](CHANGELOG.md) is the relea
 ## Installing
 
 Install it from **Agents** and **Download Agents** in Marinara Engine. After installing, choose it
-under **Rules** in the Game Mode setup wizard when you create a new game. The ruleset ships in
+under **Rules** in the Game mode setup wizard when you create a new game. The ruleset ships in
 English only.
 
 To try it, open the character sheet in the new game, make a character on the **Guided** view, and

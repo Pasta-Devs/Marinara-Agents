@@ -6,23 +6,23 @@
   },
   "package": {
     "name": "Illustrator",
-    "description": "Creates images and videos, with optional automatic scene backgrounds for Roleplay location changes. Add as both a Command and an Agent in Chat Settings → Agents → Commands/Misc Agents/Illustrator for Conversation, Roleplay, and Game modes."
+    "description": "Creates images and videos, with optional automatic scene backgrounds for Roleplay location changes. Add as both a command and an agent in Chat settings → Agents → Commands/Misc agents/Illustrator for Conversation, Roleplay, and Game modes."
   },
   "agents": {
     "illustrator": {
       "name": "Illustrator",
-      "description": "Creates images and videos, with optional automatic scene backgrounds for Roleplay location changes. Add as both a Command and an Agent in Chat Settings → Agents → Commands/Misc Agents/Illustrator for Conversation, Roleplay, and Game modes.",
+      "description": "Creates images and videos, with optional automatic scene backgrounds for Roleplay location changes. Add as both a command and an agent in Chat settings → Agents → Commands/Misc agents/Illustrator for Conversation, Roleplay, and Game modes.",
       "promptTemplates": {
         "comic-page": {
-          "name": "Comic Page",
+          "name": "Comic page",
           "description": "Panelled comic page with dialogue, captions, and SFX."
         },
         "colored-manga": {
-          "name": "Colored Manga",
+          "name": "Colored manga",
           "description": "Colored manga scene with stylized dialogue and SFX."
         },
         "bw-manga": {
-          "name": "B&W Manga",
+          "name": "B&W manga",
           "description": "Black-and-white manga with dialogue, SFX, inks, and screentones."
         },
         "background": {

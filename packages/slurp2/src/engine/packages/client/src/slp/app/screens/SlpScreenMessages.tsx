@@ -84,7 +84,7 @@ function SlurpInboxHub({
       icon: MessageCircle,
       title: localizeUi("ui.slurp.inbox.messageRequest", { defaultValue: "Message request" }),
       context: localizeUi("ui.slurp.inbox.messageRequestContext", {
-        defaultValue: "{{who}} wrote to your Creator",
+        defaultValue: "{{who}} wrote to your creator",
         who: thread.creatorDisplayName,
       }),
       action: localizeUi("ui.slurp.inbox.review", { defaultValue: "Review" }),
@@ -222,7 +222,7 @@ function SlurpInboxHub({
                   needle
                     ? undefined
                     : localizeUi("ui.slurp.messages.emptyDetail", {
-                        defaultValue: "Open a Creator profile and send a message to start one.",
+                        defaultValue: "Open a creator profile and send a message to start one.",
                       })
                 }
               />

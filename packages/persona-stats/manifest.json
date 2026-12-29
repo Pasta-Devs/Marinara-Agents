@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "persona-stats",
   "name": "Persona Stats",
-  "version": "1.2.2",
-  "description": "Tracks your persona's status bars and current condition, and optionally RPG pools, outfit and custom fields, as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
+  "version": "1.2.3",
+  "description": "Tracks your persona's status bars and current condition, and optionally RPG pools, outfit and custom fields, as the story goes on. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
   "engine": {
     "min": "2.5.3",
     "maxExclusive": "4.0.0"
@@ -17,7 +17,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "1b409fa5ddf6f6379df5a56fece54acf2ffe3621b14542ca3981a9e068141c10",
+      "sha256": "8a1b260085d3243b971fa49bd2609a0e083432e336f167a8c9a99de2badf0bda",
       "bytes": 3359
     }
   ],

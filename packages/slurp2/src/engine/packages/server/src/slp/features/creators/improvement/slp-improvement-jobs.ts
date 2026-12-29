@@ -198,7 +198,7 @@ export function createSlpImprovementJobs(app: SlpRouter, deps: SlpRouteDeps) {
         .update(slurpImprovementJobs)
         .set({
           status: processed > 0 && failures === processed ? "failed" : "completed",
-          error: failures ? `${failures} Creator${failures === 1 ? "" : "s"} could not be drafted. Retry them.` : null,
+          error: failures ? `${failures} creator${failures === 1 ? "" : "s"} could not be drafted. Retry them.` : null,
           updatedAt: now(),
         })
         .where(eq(slurpImprovementJobs.id, id));

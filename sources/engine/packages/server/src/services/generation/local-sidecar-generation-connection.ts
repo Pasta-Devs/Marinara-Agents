@@ -45,7 +45,7 @@ export function createLocalSidecarGenerationConnection(): LocalSidecarGeneration
   const config = sidecarModelService.getConfig();
   return {
     id: LOCAL_SIDECAR_CONNECTION_ID,
-    name: "Local Model (sidecar)",
+    name: "Local model (sidecar)",
     provider: "local_sidecar",
     baseUrl: "local-sidecar://runtime",
     apiKey: "",

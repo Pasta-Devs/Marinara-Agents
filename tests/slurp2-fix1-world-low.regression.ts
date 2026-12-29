@@ -152,7 +152,7 @@ assert.equal(
 // ── Copy tells the truth ──
 assert.doesNotMatch(en["ui.slurp.settings.simulation.fields.clock.tickMinutes.detail"]!, /world time/u);
 assert.match(en["ui.slurp.settings.simulation.fields.clock.backgroundTimer.detail"]!, /four times a day/u);
-assert.match(en["ui.slurp.settings.simulation.estimate.detail"]!, /Fan Types, tips, unlocks/u);
+assert.match(en["ui.slurp.settings.simulation.estimate.detail"]!, /fan types, tips, unlocks/u);
 assert.match(en["ui.slurp.settings.audience.creatorRepliesPerDayDetail"]!, /free replies from the world do not count/u);
 assert.equal(en["ui.slurp.settings.events.startsEveryYear"], "Starts every year");
 assert.equal(en["ui.slurp.settings.prompts.tone.warm"], "Kind tone");

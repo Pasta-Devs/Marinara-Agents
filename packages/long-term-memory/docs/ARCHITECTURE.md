@@ -287,7 +287,7 @@ label.
 
 Other packages look these up with `api.runtime.services.get(key)`. The Engine
 does not say who asks, so `caller` is the name a package gives itself. Each read
-is a debug-log line ("Read by another Agent" in Activity), and Memory Settings
+is a debug-log line ("Read by another agent" in Activity), and Memory settings
 lists the ten names that read most lately, so Clear log empties that list.
 Sharing is set per Agent (`longTermMemoryPackageAccess`, one `{ read, add }` row
 per Agent id). Recall gives nothing to an Agent whose read switch is off, to an

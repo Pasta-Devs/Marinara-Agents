@@ -483,7 +483,7 @@ export function SlpCreatorImagesSection({ creator, active }: SlpCreatorSettingsS
       <Field
         label={t("ui.slurp.settings.creators.imageStyle", { defaultValue: "Image style" })}
         detail={t("ui.slurp.settings.creators.imageStyleDetail", {
-          defaultValue: "Use the global style or choose a style for this Creator.",
+          defaultValue: "Use the global style or choose a style for this creator.",
         })}
       >
         <Select

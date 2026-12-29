@@ -120,9 +120,9 @@ function postNodes(
       ],
       what: say(
         "ui.slurp.deepDetails.flow.strategy.what",
-        "The Creator's saved posting habits, read from the profile before every post.",
+        "The creator's saved posting habits, read from the profile before every post.",
       ),
-      why: say("ui.slurp.deepDetails.flow.strategy.why", "They keep one Creator's feed consistent from post to post."),
+      why: say("ui.slurp.deepDetails.flow.strategy.why", "They keep one creator's feed consistent from post to post."),
       details: [],
       column: 0,
     },
@@ -223,7 +223,7 @@ function postNodes(
       ],
       what: say(
         "ui.slurp.deepDetails.flow.plan.what",
-        "A seeded draw picks the intent from the weights, then the delivery and the format. Access comes from the Creator's access setting.",
+        "A seeded draw picks the intent from the weights, then the delivery and the format. Access comes from the creator's access setting.",
       ),
       why: say(
         "ui.slurp.deepDetails.flow.plan.why",
@@ -311,7 +311,7 @@ function postNodes(
       ],
       what: say(
         "ui.slurp.deepDetails.flow.writingPrompt.what",
-        "Slurp fills the post template: system rules, the Creator card, continuity notes, the plan, the angle, and your direction.",
+        "Slurp fills the post template: system rules, the creator card, continuity notes, the plan, the angle, and your direction.",
       ),
       why: say("ui.slurp.deepDetails.flow.writingPrompt.why", "The text model knows only what is in this chat."),
       details: [],

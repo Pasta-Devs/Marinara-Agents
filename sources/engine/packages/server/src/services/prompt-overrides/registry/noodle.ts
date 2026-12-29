@@ -16,7 +16,7 @@ export type NoodleImageInterpretCtx = Record<string, string | number | undefined
 /** Defines the editable instruction used to interpret Noodle image art styles. */
 export const NOODLE_IMAGE_INTERPRET: PromptOverrideKeyDef<NoodleImageInterpretCtx> = {
   key: "noodle.imageInterpret",
-  label: "Noodle Image Style Interpretation",
+  label: "Noodle image style interpretation",
   description:
     "Instruction for applying a character's art style to a Noodle image prompt. An explicit style in the prompt takes precedence.",
   variables: [],
@@ -27,7 +27,7 @@ export const NOODLE_IMAGE_INTERPRET: PromptOverrideKeyDef<NoodleImageInterpretCt
 
 export const NOODLE_IMAGE_POST: PromptOverrideKeyDef<NoodleImagePostCtx> = {
   key: "noodle.imagePost",
-  label: "Noodle Post Image",
+  label: "Noodle post image",
   description:
     "Template that assembles the final image-generation prompt. Everything this produces is sent to the image model verbatim — no LLM pass runs after it. The default sends the visual idea, appearance notes, and character image habits, without the post text or your Noodle image instructions (those are given to the timeline model instead).",
   variables: [
@@ -45,13 +45,13 @@ export const NOODLE_IMAGE_POST: PromptOverrideKeyDef<NoodleImagePostCtx> = {
     {
       name: "userInstructions",
       description:
-        "Noodle image instructions from Noodle Settings. These go to the timeline model when it writes the visual idea, so the default template no longer appends them to the image prompt. Still available for custom templates.",
+        "Noodle image instructions from Noodle settings. These go to the timeline model when it writes the visual idea, so the default template no longer appends them to the image prompt. Still available for custom templates.",
       example:
         "Create either a social-media-ready character image or a meme. Mention build, clothing, appearance, pose, expression, setting, lighting, mood, composition, meme format, and short visible meme text when relevant.",
     },
     {
       name: "characterDescription",
-      description: "Optional character appearance or description notes included by Noodle Settings.",
+      description: "Optional character appearance or description notes included by Noodle settings.",
       example: "Character appearance notes:\nDottore's Appearance: tall, slim build, blue hair, red eyes, mask.",
     },
     {
@@ -95,7 +95,7 @@ export type NoodleTimelineBaseCtx = Record<string, string | number | undefined>;
 
 export const NOODLE_TIMELINE_BASE: PromptOverrideKeyDef<NoodleTimelineBaseCtx> = {
   key: "noodle.timelineBase",
-  label: "Noodle Timeline Prompt",
+  label: "Noodle timeline prompt",
   description:
     "The editable base system prompt used for Noodle timeline refreshes. Timeline voice and tone instructions are appended after this prompt.",
   variables: [],
@@ -112,9 +112,9 @@ export interface NoodleTimelineVoiceCtx extends Record<string, string | number |
 
 export const NOODLE_TIMELINE_VOICE: PromptOverrideKeyDef<NoodleTimelineVoiceCtx> = {
   key: "noodle.timelineVoice",
-  label: "Noodle Timeline Voice & Tone",
+  label: "Noodle timeline voice & tone",
   description:
-    "Tone and creative-freedom instructions for Noodle timeline refreshes: how much personality/attitude each account's voice should carry, and how much accounts may banter, joke, or clash with each other. This text is appended after the editable Noodle Timeline Prompt.",
+    "Tone and creative-freedom instructions for Noodle timeline refreshes: how much personality/attitude each account's voice should carry, and how much accounts may banter, joke, or clash with each other. This text is appended after the editable Noodle timeline prompt.",
   variables: [],
   defaultBuilder: (ctx) => noodleTimelineVoiceDefaultText(ctx.enhanced === "true", ctx.allowRandomUsers !== "false"),
   exampleContext: { enhanced: "false", allowRandomUsers: "true" },

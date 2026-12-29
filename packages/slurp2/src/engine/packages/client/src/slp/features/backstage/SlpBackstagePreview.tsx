@@ -102,7 +102,7 @@ export function outcomeSummary(
     case "creators":
     case "improve":
       return t("ui.slurp.settings.backstage.preview.summary.creators", {
-        defaultValue: "{{count}} Creators in Backstage",
+        defaultValue: "{{count}} creators in Backstage",
         count: creatorCount,
       });
     default:
@@ -307,7 +307,7 @@ function AudienceWeek({ current, proposed }: { current: SlurpSettings; proposed:
     <figure>
       <figcaption className="text-xs font-bold">
         {t("ui.slurp.settings.backstage.preview.audience.title", {
-          defaultValue: "7-day estimate for a sample Creator",
+          defaultValue: "7-day estimate for a sample creator",
         })}
       </figcaption>
       <dl className="mt-1 text-xs">
@@ -374,10 +374,10 @@ export function SlurpBackstagePreview({
       <AudienceWeek current={current} proposed={proposed} />
     ) : null;
   const sampleCreator = creatorProfile ?? {
-    displayName: t("ui.slurp.settings.backstage.preview.sampleCreator", { defaultValue: "Sample Creator" }),
+    displayName: t("ui.slurp.settings.backstage.preview.sampleCreator", { defaultValue: "Sample creator" }),
     handle: "sample",
     bio: t("ui.slurp.settings.backstage.preview.sampleBio", {
-      defaultValue: "A preview using sample data. Your saved Creator stays unchanged.",
+      defaultValue: "A preview using sample data. Your saved creator stays unchanged.",
     }),
     avatarUrl: null,
   };

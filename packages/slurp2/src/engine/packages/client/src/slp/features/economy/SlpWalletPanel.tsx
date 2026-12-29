@@ -85,11 +85,11 @@ export function SlpWalletPanel(page: SlpBackstagePageProps) {
         <Toggle
           settingKey="pricingDynamicCharacters"
           label={t("ui.slurp.settings.wallet.pricingDynamicCharacters", {
-            defaultValue: "Character Creators set their own prices",
+            defaultValue: "Character creators set their own prices",
           })}
           detail={t("ui.slurp.settings.wallet.pricingDynamicCharactersDetail", {
             defaultValue:
-              "Once a week, each character Creator moves its subscription, locked post, and commission prices with its popularity. Current subscribers keep their price.",
+              "Once a week, each character creator moves its subscription, locked post, and commission prices with its popularity. Current subscribers keep their price.",
           })}
           value={settings.pricingDynamicCharacters}
           onChange={(value) => update("pricingDynamicCharacters", value)}
@@ -152,7 +152,7 @@ export function SlpWalletPanel(page: SlpBackstagePageProps) {
           label={t("ui.slurp.settings.wallet.payoutDailyLimit", { defaultValue: "Daily limit on Collect" })}
           detail={t("ui.slurp.settings.wallet.payoutDailyLimitDetail", {
             defaultValue:
-              "Collect moves a daily share of your Creator earnings into the Wallet. Off: Collect moves all of them at once.",
+              "Collect moves a daily share of your creator earnings into the Wallet. Off: Collect moves all of them at once.",
           })}
           value={settings.walletPayoutDailyLimit}
           onChange={(value) => update("walletPayoutDailyLimit", value)}

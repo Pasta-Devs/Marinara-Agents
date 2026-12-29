@@ -146,7 +146,7 @@ export function SlpMessageDeepDetails({
                     <p className="text-xs text-[var(--muted-foreground)]">
                       {label(
                         "ui.slurp.deepDetails.loreNoMatch",
-                        "No entry matched. Entries need the Slurp generation trigger, and a book bound to this Creator's character or persona, or a global one.",
+                        "No entry matched. Entries need the Slurp generation trigger, and a book bound to this creator's character or persona, or a global one.",
                       )}
                     </p>
                   ) : (

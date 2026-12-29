@@ -300,7 +300,7 @@ export function SlpAudiencePanel(page: SlpBackstagePageProps) {
                 settingKey="audienceCharacters"
                 label={t("ui.slurp.settings.audience.characterOverrides", { defaultValue: "Character overrides" })}
                 detail={t("ui.slurp.settings.audience.characterOverridesDetail", {
-                  defaultValue: "Choose a Fan Type, or leave a character on automatic.",
+                  defaultValue: "Choose a fan type, or leave a character on automatic.",
                 })}
               >
                 <div className="max-h-80 space-y-2 overflow-y-auto rounded-lg border border-[var(--slurp-outline)] p-2">
@@ -342,7 +342,7 @@ export function SlpAudiencePanel(page: SlpBackstagePageProps) {
                         )}
                         <Select
                           label={t("ui.slurp.settings.audience.characterFanType", {
-                            defaultValue: "Fan Type for {{name}}",
+                            defaultValue: "Fan type for {{name}}",
                             name: character.name,
                           })}
                           disabled={!enabled}

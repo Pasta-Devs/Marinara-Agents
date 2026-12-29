@@ -1,3 +1,7 @@
+## 1.4.1 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Head & face", "Arms & hands". Nothing else changes.
+
 ## 1.4.0 — 2026-12-17
 
 - The dropdowns in the slot editor and under Hardware open Marinara's own picker, which is a sheet on a phone. The checkboxes are Marinara's too: bleeding, bare, missing, lock, and the Doctor's choice to add your last few turns to a report. Marinara before 2.5.3 keeps the old ones.

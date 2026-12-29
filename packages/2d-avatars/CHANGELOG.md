@@ -1,3 +1,7 @@
+## 0.1.3 — 2026-12-29
+
+- The two pictures and the avatar layout have names with a capital only at the start: "Blink picture", "Talking picture", "Mesh avatar layout". Nothing else changes.
+
 ## 0.1.2 — 2026-10-15
 
 - Blink and talk pictures now ask only for the eye or mouth change, so the model keeps the same bust.

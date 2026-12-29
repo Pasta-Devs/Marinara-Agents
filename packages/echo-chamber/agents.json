@@ -2,13 +2,13 @@
   {
     "id": "echo-chamber",
     "name": "Echo Chamber",
-    "description": "Simulates a live streaming-style chat reacting to your roleplay in real time. Add the Agent in Chat Settings → Agents → Misc Agents for Roleplay mode.",
+    "description": "Simulates a live streaming-style chat reacting to your roleplay in real time. Add the agent in Chat settings → Agents → Misc agents for Roleplay mode.",
     "phase": "parallel",
     "enabledByDefault": false,
     "category": "misc",
     "defaultTools": [],
     "defaultSettings": {
-      "defaultPromptTemplateName": "Default Stream",
+      "defaultPromptTemplateName": "Default stream",
       "defaultPromptTemplateDescription": "Chaotic livestream chat with mixed hype, jokes, analysis, shipping, and callbacks."
     },
     "promptTemplates": [
@@ -38,7 +38,7 @@
       },
       {
         "id": "hype-squad",
-        "name": "Hype Squad",
+        "name": "Hype squad",
         "description": "Maximum cheering, caps, celebration, cheering-on, and dramatic overreaction.",
         "promptTemplate": "Generate 5-10 short fictional reactions to the latest roleplay beat. Keep every reaction specific to actual names, actions, dialogue, choices, and reveals.\nStyle: pure hype squad. Viewers are loudly supportive, excited, dramatic, meme-heavy, and cheering the scene on. Use caps, emojis, chant-like reactions, W/L jokes, and explosive enthusiasm without becoming repetitive.\nRules: one line per reaction, rarely two. Vary voices and screen names. No generic comments. Keep it funny/immersive, not genuinely abusive. Do not add prose outside the JSON.\nReturn valid JSON only:\n{\n  \"reactions\": [\n    {\n      \"characterName\": \"string - fictional viewer screen name\",\n      \"reaction\": \"string - short chat message\"\n    }\n  ]\n}"
       },
