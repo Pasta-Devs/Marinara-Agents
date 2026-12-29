@@ -910,7 +910,7 @@ test("#3117: a date planned at a story place far down the list shows that place 
   await page.emulateMedia({ reducedMotion: "reduce" });
   const stub = createStub({
     acceptPlan: true,
-    places: [...Array.from({ length: 60 }, (_, i) => `Lane${i + 1}`), "Old Mill, Loft", "Old Mill, Yard"],
+    places: [...Array.from({ length: 60 }, (_, i) => `Lane${i + 1}`), "Constructor, Bridge", "Constructor, Cabin"],
   });
   await stubRoutes(page, stub);
   await page.route("**/api/global-gallery/file/**", (route) => route.fulfill({ status: 404, body: "" }));
@@ -928,7 +928,8 @@ test("#3117: a date planned at a story place far down the list shows that place 
   // Date Night's own places stay above the story's, and leave the screen while a location is open.
   await expect(aquarium).toBeVisible();
   await expect(stories).toHaveCount(40);
-  await dialog.getByRole("button", { name: "Old Mill 2 places", exact: true }).click();
+  // A location may share its name with something every object has.
+  await dialog.getByRole("button", { name: "Constructor 2 places", exact: true }).click();
   await expect(stories).toHaveCount(2);
   await expect(aquarium).toHaveCount(0);
   await dialog.getByRole("button", { name: "All places", exact: true }).click();

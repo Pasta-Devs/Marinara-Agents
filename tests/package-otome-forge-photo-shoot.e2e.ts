@@ -414,7 +414,7 @@ test("Otome Hearth Photo Shoot: unavailable without an image connection; with on
   root = page.locator("marinara-capability-otome-forge .of-root");
   await expect(root).toBeVisible({ timeout: 60_000 });
   await openPhotoShoot(root);
-  await expect(root.getByRole("radio", { name: /The Glass Conservatory/u })).toBeChecked();
+  await expect(root.getByRole("radio", { name: /The Frozen Canal/u })).toBeChecked();
   // A look she owns is not painted yet: the hint about it never hides that the photo wears nothing.
   await expect(root.locator(".of-looks-note")).toHaveText(
     "Only the photo wears these: what you both wear at home stays as it is. A look you own appears here once it’s painted: open it in the Wardrobe.",

@@ -102,8 +102,8 @@ export function paintedPlaces(world: Pick<WorldView, "places">): PaintedPlace[] 
 /** How many story cards show at first, and how many each Show more adds. */
 const PAGE_SIZE = 40;
 
-/** The focus name of the button that leaves a location (a location's own key has no space). */
-const BACK = " back";
+/** The focus name of the button that leaves a location. No card's key has a slash. */
+const BACK = "/back";
 
 /**
  * The Engine's smaller copy of a picture (its CHAT_IMAGE_PREVIEW_WIDTH, a box the picture fits in). Its 320 one leaves
@@ -148,11 +148,11 @@ export function PlacePicker({
     : locations;
   // How far each list has been opened with Show more, by location. A list starts far enough to show the place that was
   // chosen when the picker opened (a plan tried again).
-  const [shown, setShown] = useState<Record<string, number>>({});
+  const [shown, setShown] = useState<ReadonlyMap<string, number>>(new Map());
   const [startKey] = useState(value?.storyPlace?.key);
   const list = location?.key ?? "";
   const startAt = cards.findIndex((card) => card.places.some((entry) => entry.key === startKey));
-  const limit = shown[list] ?? (Math.floor(Math.max(startAt, 0) / PAGE_SIZE) + 1) * PAGE_SIZE;
+  const limit = shown.get(list) ?? (Math.floor(Math.max(startAt, 0) / PAGE_SIZE) + 1) * PAGE_SIZE;
   // The control a tap removed takes the focus with it: it goes to the one named here as soon as that is on screen.
   const focusNext = useRef<string | null>(null);
   const focusable = (key: string) => (node: HTMLElement | null) => {
@@ -288,7 +288,7 @@ export function PlacePicker({
           className="of-button of-button--quiet of-glass of-places-more"
           onClick={() => {
             focusNext.current = cards[limit]!.key;
-            setShown({ ...shown, [list]: limit + PAGE_SIZE });
+            setShown(new Map(shown).set(list, limit + PAGE_SIZE));
           }}
         >
           {t("ui.otomeForge.dateNight.placesMore")}
