@@ -903,7 +903,7 @@ test.describe("in the Marinara app", () => {
     await caring.click();
     await expect(part.locator(".of-comfort-line")).toBeVisible();
     expect(posts(stub, "/care-note")).toHaveLength(0);
-    expect(comfortFallback).toContain(await part.locator(".of-comfort-line").textContent());
+    await expect(part.locator(".of-comfort-line")).toHaveText("“Sit. Tea first, then everything else.”");
     await expect(part).toContainText(keptOff);
     await close.click();
 
