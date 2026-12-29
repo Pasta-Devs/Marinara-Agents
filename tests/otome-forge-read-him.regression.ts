@@ -461,7 +461,7 @@ test("the tells read right reach the next scene card and the next prompt; a move
   assert.doesNotMatch(otomeSceneCard({ ...unit, bible: edited }, { stage: 1, tellsLearned: [0, 4] }), /polishes/);
 });
 
-test("the first Read Him goes on his Love Timeline once", async () => {
+test("the first Read Him goes on his Love timeline once", async () => {
   const t = await readHimWorld("r-readhim5-aaaaaa", model(setReply("A"), setReply("B")));
   for (let set = 0; set < 2; set += 1) {
     const view = (await t.start()).body as ReadHimSetView;

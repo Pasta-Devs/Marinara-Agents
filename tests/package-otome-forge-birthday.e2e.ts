@@ -323,7 +323,7 @@ async function expectNoSideways(root: Locator) {
   expect(overflow).toEqual([]);
 }
 
-test("Otome Hearth birthdays: Home's dot, Celebrate in Remind Me, the gift sheet, its refusals and the scene", async ({
+test("Otome Hearth birthdays: Home's dot, Celebrate in Remind me, the gift sheet, its refusals and the scene", async ({
   page,
 }, testInfo) => {
   test.setTimeout(150_000);
@@ -337,9 +337,9 @@ test("Otome Hearth birthdays: Home's dot, Celebrate in Remind Me, the gift sheet
 
   // Home: two birthdays open, one fixed name and a dot on Remind Me, and the rail keeps its size.
   await expect(root.getByRole("heading", { level: 1, name: "Ilvar Thorne" })).toBeVisible();
-  const remind = root.getByRole("button", { name: "Remind Me · a birthday to celebrate", exact: true });
+  const remind = root.getByRole("button", { name: "Remind me · a birthday to celebrate", exact: true });
   await expect(remind).toBeInViewport();
-  await expect(remind).toHaveAttribute("title", "Remind Me · a birthday to celebrate");
+  await expect(remind).toHaveAttribute("title", "Remind me · a birthday to celebrate");
   const dot = remind.locator(".of-tab-dot");
   await expect(dot).toBeVisible();
   const [dotBox, remindBox] = [await dot.boundingBox(), await remind.boundingBox()];
@@ -353,7 +353,7 @@ test("Otome Hearth birthdays: Home's dot, Celebrate in Remind Me, the gift sheet
 
   // Remind Me: both birthdays, the late one with its last day; the malformed rows are dropped.
   await remind.click();
-  await expect(root.getByRole("heading", { level: 1, name: "Remind Me" })).toBeFocused();
+  await expect(root.getByRole("heading", { level: 1, name: "Remind me" })).toBeFocused();
   const section = root.getByRole("region", { name: "Birthdays to celebrate" });
   const rows = section.locator(".of-celebrate li");
   await expect(rows).toHaveCount(2);
@@ -431,7 +431,7 @@ test("Otome Hearth birthdays: Home's dot, Celebrate in Remind Me, the gift sheet
   await expect(root.getByText("Candles gutter on the workbench.").first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("04-reader.png") });
   await root.getByRole("button", { name: "Leave the chapter" }).click();
-  await expect(root.getByRole("heading", { level: 1, name: "Remind Me" })).toBeVisible();
+  await expect(root.getByRole("heading", { level: 1, name: "Remind me" })).toBeVisible();
   await expect(section.getByRole("button", { name: "Play the scene with Ilvar Thorne" })).toBeVisible();
 
   // Her only gift is spent: no picker, only where to buy one, and Celebrate sends none.
@@ -449,9 +449,9 @@ test("Otome Hearth birthdays: Home's dot, Celebrate in Remind Me, the gift sheet
 
   // Home again, with both celebrated: no dot, and Remind Me is plain Remind Me.
   await root.getByRole("button", { name: "Leave the chapter" }).click();
-  await expect(root.getByRole("heading", { level: 1, name: "Remind Me" })).toBeVisible();
+  await expect(root.getByRole("heading", { level: 1, name: "Remind me" })).toBeVisible();
   await root.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(root.getByRole("button", { name: "Remind Me", exact: true })).toBeVisible();
+  await expect(root.getByRole("button", { name: "Remind me", exact: true })).toBeVisible();
   await expect(root.locator(".of-home-remind .of-tab-dot")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
@@ -483,7 +483,7 @@ test.describe("Otome Hearth player birthday", () => {
     await expect(root.getByRole("heading", { level: 1, name: "Cassian" })).toBeVisible();
     expect(stub.today()).toBe("2027-02-28");
     await expect(home).toHaveCount(0);
-    await root.getByRole("button", { name: /Remind Me/ }).click();
+    await root.getByRole("button", { name: /Remind me/ }).click();
     await save("Add your birthday", "02", "29");
     await expect(play).toBeVisible();
     await save("Change", "03", "01");
@@ -641,16 +641,16 @@ test("Otome Hearth birthdays in Pearl: 4.5:1 words and 3:1 marks, a failed gift 
   const root = await openHome(page);
 
   // Home's dot keeps 3:1 against the glass behind it.
-  const remind = root.getByRole("button", { name: "Remind Me · a birthday to celebrate", exact: true });
+  const remind = root.getByRole("button", { name: "Remind me · a birthday to celebrate", exact: true });
   await expect(remind).toBeVisible();
   expect(
     await contrastOf(page, remind.locator(".of-tab-dot"), { hide: "visibility", fill: true }),
-    "Remind Me's dot against its button",
+    "Remind me's dot against its button",
   ).toBeGreaterThanOrEqual(3);
 
   // Remind Me: each row's words 4.5:1 and its cake 3:1; Celebrate's and Play the scene's labels 4.5:1.
   await remind.click();
-  const title = root.getByRole("heading", { level: 1, name: "Remind Me" });
+  const title = root.getByRole("heading", { level: 1, name: "Remind me" });
   await expect(title).toBeFocused();
   await page.mouse.move(0, 0);
   const section = root.getByRole("region", { name: "Birthdays to celebrate" });

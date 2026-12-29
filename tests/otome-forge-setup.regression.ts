@@ -2043,7 +2043,7 @@ function biblesFile(): BibleFile {
   };
 }
 
-test("#2925: a Bibles file is refused whole for a wrong format or version, an invalid bible or an upload no avatar could be", async () => {
+test("#2925: a bibles file is refused whole for a wrong format or version, an invalid bible or an upload no avatar could be", async () => {
   const fake = createFakeDocuments();
   fake.seedGachaForgeIndex();
   const store = createOtomeStore(fake.documents);
@@ -2064,7 +2064,7 @@ test("#2925: a Bibles file is refused whole for a wrong format or version, an in
 
   const oneLi = (change: Partial<BibleFile["lis"][number]>) => ({ ...file, lis: [{ ...file.lis[0]!, ...change }] });
   const refused: Array<[string, unknown]> = [
-    ["not a Bibles file", { ...file, format: "otome-hearth-backup" }],
+    ["not a bibles file", { ...file, format: "otome-hearth-backup" }],
     ["a newer version", { ...file, version: BIBLE_FILE_VERSION + 1 }],
     ["no love interest", { ...file, lis: [] }],
     ["six love interests", { ...file, lis: Array.from({ length: 6 }, () => file.lis[1]!) }],
@@ -2094,7 +2094,7 @@ test("#2925: a Bibles file is refused whole for a wrong format or version, an in
   assert.equal(bibleFileProblem({ ...file, version: BIBLE_FILE_VERSION + 1 }), "newer");
 });
 
-test("#2925: a story started from a Bibles file writes no bible for them, keeps their portraits and plans the world with their bibles", async () => {
+test("#2925: a story started from a bibles file writes no bible for them, keeps their portraits and plans the world with their bibles", async () => {
   const fake = createFakeDocuments();
   fake.seedGachaForgeIndex();
   const store = createOtomeStore(fake.documents);
@@ -2194,7 +2194,7 @@ test("#2925: a story started from a Bibles file writes no bible for them, keeps 
   assert.deepEqual(uploaded, ["" + kai!.id + ":image/png", "protagonist:image/jpeg"]);
 });
 
-test("#2925: Export Bibles keys each tie by place in the file, and setup takes the file's cast and protagonist but never keeps the file", () => {
+test("#2925: Export bibles keys each tie by place in the file, and setup takes the file's cast and protagonist but never keeps the file", () => {
   const row = { history: "Old rivals.", stance: "rivals", debt: "" };
   const stored = bible({
     web: { [MIR]: row, "li-gone-0000": row },
@@ -2231,7 +2231,7 @@ test("#2925: Export Bibles keys each tie by place in the file, and setup takes t
   assert.deepEqual(withoutImportedBibles(draft).lis, []);
 });
 
-test("0.83.0: Export Bibles saves each friend who has a bible after the love interests, and setup reads such a file without them", async () => {
+test("0.83.0: Export bibles saves each friend who has a bible after the love interests, and setup reads such a file without them", async () => {
   const ODILE = "li-odile-1234";
   const BRAM = "li-bram-5678";
   const odile = friendBible({
@@ -2341,7 +2341,7 @@ test("0.83.0: Export Bibles saves each friend who has a bible after the love int
   assert.ok(Buffer.byteLength(JSON.stringify(full.file)) <= BIBLE_FILE_BYTES_MAX, "eleven portraits at the cap");
 });
 
-test("#2925: a kept draft keeps whoever came from the Bibles file, and You and Cast ask for the file again", () => {
+test("#2925: a kept draft keeps whoever came from the bibles file, and You and Cast ask for the file again", () => {
   const items = new Map<string, string>();
   const storage = {
     getItem: (key: string) => items.get(key) ?? null,
@@ -2437,7 +2437,7 @@ test("#2925: a kept draft keeps whoever came from the Bibles file, and You and C
   );
 });
 
-test("#2925: two love interests of one name keep their own ties through a Bibles file", async () => {
+test("#2925: two love interests of one name keep their own ties through a bibles file", async () => {
   const [firstKai, secondKai, rookId] = ["li-kai-aa11", "li-kai-bb22", "li-rook-cc33"];
   const toFirst = { history: "Pulled him from the water.", stance: "owes him", debt: "his life" };
   const toSecond = { history: "Sank his boat.", stance: "wary", debt: "" };
@@ -2498,7 +2498,7 @@ test("#2925: two love interests of one name keep their own ties through a Bibles
   assert.deepEqual(named.web, { "li-x-dd44": toFirst });
 });
 
-test("#2925: a portrait from a Bibles file is never painted over when Settings adds an image connection later", async () => {
+test("#2925: a portrait from a bibles file is never painted over when Settings adds an image connection later", async () => {
   const fake = createFakeDocuments();
   fake.seedGachaForgeIndex();
   const store = createOtomeStore(fake.documents);

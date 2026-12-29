@@ -605,7 +605,7 @@ test("404s for an unknown run or love interest, no-store and without the body", 
 
 // ── The calendar ──
 
-test("a stage M2b's gate moves dates a Love Timeline first, and the calendar shows it on that day every year", async () => {
+test("a stage M2b's gate moves dates a Love timeline first, and the calendar shows it on that day every year", async () => {
   const t = await careWorld("r-care13-aaaaaa");
   const run = (await readRun(t.store, t.runId))!;
   run.state.lis[KAI]!.stage = 1;
@@ -645,7 +645,7 @@ test("the calendar lists birthdays in cast order and the story's first day on th
   assert.equal(missing.status, 404);
 });
 
-test("the calendar labels Love Timeline firsts and M4's banners from story text, and skips a bad row rather than fail", async () => {
+test("the calendar labels Love timeline firsts and M4's banners from story text, and skips a bad row rather than fail", async () => {
   const t = await careWorld("r-care12-aaaaaa");
   const run = (await readRun(t.store, t.runId))!;
   // The Love Timeline's firsts, each on its own day; an entry with no real time, or for someone no longer in the

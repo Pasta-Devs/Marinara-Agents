@@ -1,10 +1,10 @@
 # Slurp
 
-Slurp is the local Creator and fan roleplay feed. Create local Creator profiles from Engine characters or personas, publish public or locked Slurp posts, and simulate subscriptions, unlocks, replies, and audience activity.
+Slurp is the local creator and fan roleplay feed. Create local creator profiles from Engine characters or personas, publish public or locked Slurp posts, and simulate subscriptions, unlocks, replies, and audience activity.
 
 If an image service says a failed request must not be repeated, Slurp stops automatic retries and keeps the prompt. You can still deliberately retry the picture.
 
-The shipped default guidance is adult-first. It can produce flirty, suggestive, sensual, and explicit posts when they fit the Creator. Review generated content and edit the guidance for a different balance.
+The shipped default guidance is adult-first. It can produce flirty, suggestive, sensual, and explicit posts when they fit the creator. Review generated content and edit the guidance for a different balance.
 
 Find the package in **Agents -> Download Agents**. After installation and an Engine restart, Slurp appears as its own tab in **Home**. Slurp starts with empty package-owned state.
 
@@ -20,12 +20,12 @@ Slurp 0.7.0 needs Capability API 1.868, which comes with the first Marinara Engi
 
 ## Image styles
 
-Choose the style for Slurp's pictures under **Backstage → Basic → Pictures → Image style**, or a different one for a single Creator under **Creator settings → Images → Image style**. The list holds Marinara Engine's style profiles from **Settings → Generation**, plus two of Slurp's own for Pony-family SDXL models:
+Choose the style for Slurp's pictures under **Backstage → Basic → Pictures → Image style**, or a different one for a single creator under **Creator settings → Images → Image style**. The list holds Marinara Engine's style profiles from **Settings → Generation**, plus two of Slurp's own for Pony-family SDXL models:
 
 - **Pony** starts the prompt with `score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres`. Its negative prompt holds `score_5` to `score_1` and the usual quality tags, such as `worst quality`, `lowres` and `bad composition`.
 - **Pony (AutismMix)** starts with the same score tags. Its negative prompt holds only `text, watermark, logo, signature`, because AutismMix's author says generic quality negatives make its pictures worse.
 
-A chosen style replaces the image connection's own prompt prefixes. For a tag model, the style's tags stay at the front of the prompt, ahead of a drawn Creator's art style.
+A chosen style replaces the image connection's own prompt prefixes. For a tag model, the style's tags stay at the front of the prompt, ahead of a drawn creator's art style.
 
 ## Lorebook pictures
 

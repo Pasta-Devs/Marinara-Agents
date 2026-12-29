@@ -2,7 +2,7 @@
 
 A per-chat RPG character sheet and inventory manager with equip slots around your character's
 portrait, a full inventory with item locations, saved outfits, and AI-generated images — in a
-draggable floating dock, plus a native Tracker Panel view.
+draggable floating dock, plus a native tracker panel view.
 
 **Requires a Marinara Engine release after 2.5.4** (Capability API 1.877). Roleplay only (no Game
 Mode yet), persona only (no party/NPC support yet).
@@ -10,9 +10,9 @@ Mode yet), persona only (no party/NPC support yet).
 ## Install and enable
 
 Open **Agents → Download Agents**, install **Quartermaster**, and restart
-when prompted. In each Roleplay chat, open **Chat Settings → Agents**, enable agents, add
-Quartermaster under **Tracker Agents**, and select its model connection. Installing the package
-does not enable it in every chat. Open its dock from the launcher above the Tracker Panel.
+when prompted. In each Roleplay chat, open **Chat settings → Agents**, enable agents, add
+Quartermaster under **Tracker agents**, and select its model connection. Installing the package
+does not enable it in every chat. Open its dock from the launcher above the tracker panel.
 
 ## The main feature: an LLM tracker that runs on its own
 
@@ -28,15 +28,15 @@ Everything else is optional, for when you want more:
 
 ## The Dock
 
-Opened from the chevron above the Engine's native Tracker Panel. A floating, resizable window with
-its own UI Size and Thumbnail Size controls, split into two top-level tabs:
+Opened from the chevron above the Engine's native tracker panel. A floating, resizable window with
+its own UI size and Thumbnail size controls, split into two top-level tabs:
 
-- **Inventory** — Pending Item Changes (only while the agent is waiting on you, see Hidden Items
-  below) and Recent Item Updates (see below) above three sections: **Outfits**, **Equipped
+- **Inventory** — Pending item changes (only while the agent is waiting on you, see Hidden items
+  below) and Recent item updates (see below) above three sections: **Outfits**, **Equipped
   items** (around your portrait), and **Bag**. Each section can be collapsed to a narrow strip to
   save space, and they stack vertically instead of side-by-side once the dock (or your screen) gets
   narrow.
-- **Settings** — grouped under Appearance, Hidden Items, Display, Image Generation, and Data, with a
+- **Settings** — grouped under Appearance, Hidden items, Display, Image generation, and Data, with a
   small `?`
   next to anything that needs more explaining than its label alone — tap or hover it for details,
   rather than a permanent paragraph taking up space whether you need it or not.
@@ -48,7 +48,7 @@ mobile, though this hasn't actually been tested yet.
 
 **24 equip slots** arranged around the portrait: head, neck, eyes, ears, armor (torso/legs),
 three clothing layers each for torso and legs, underwear (top/bottom), back, hands, a weapon slot
-for each hand, belt, socks, feet (footwear), and three Extra Wearable slots. Each slot shows the
+for each hand, belt, socks, feet (footwear), and three Extra wearable slots. Each slot shows the
 equipped item's own image, or built-in art if it doesn't have one.
 
 **Layered clothing** goes inside out, one item per layer: **Inner** clothing is the first layer
@@ -58,12 +58,12 @@ mid. Something worn on its own just uses the inner slot. On the portrait ring ea
 layers share one stack of cards: the front layer shows in full, the others as narrow tabs beside it
 (outlined like any slot when something's worn there). Use the arrows on the card, or tap a tab, to
 bring another layer to the front. The outermost worn layer is in front when the dock opens.
-The **Extra Wearable** slots are for anything worn that no other slot fits — a second necklace,
+The **Extra wearable** slots are for anything worn that no other slot fits — a second necklace,
 rings, a coat over a suit jacket.
 
 **Saved outfits** snapshot your current equip state under a name, and can carry their own
 description text too (the whole-look description — this feeds both outfit-portrait generation and
-Build Wardrobe):
+Build wardrobe):
 - Equip/Unequip, edit, or **resnapshot** it (update it to whatever's currently equipped) any time.
 - The dock shows which outfit (if any) is currently active — and it *stays* marked as equipped
   even if you add something extra on top (a pickup, an accessory). Only swapping out one of the
@@ -71,11 +71,11 @@ Build Wardrobe):
 - Give an outfit its own portrait (uploaded or generated) and the dock shows that in place of
   your persona's usual avatar whenever it's equipped. An opt-in setting can push this to your
   persona's *real* Marinara avatar too — see "Before enabling..." below before turning it on.
-- **Hide** an outfit from its ⋯ menu to keep it from the agent (see Hidden Items below).
+- **Hide** an outfit from its ⋯ menu to keep it from the agent (see Hidden items below).
 
 ## Inventory (the Bag)
 
-**+ Add Item** opens a small modal (name, description, quantity, and where it lives) rather than
+**+ Add item** opens a small modal (name, description, quantity, and where it lives) rather than
 leaving an add form always open and eating space above the list:
 - **Bag** (just carried), a **named stash** (e.g. "in the car," "at home" — not carried on your
   person), or **equipped** in a specific slot.
@@ -107,7 +107,7 @@ Other conveniences:
 - **Export/Import** your whole setup (items, outfits, settings) as a JSON file — carry your setup
   between chats, or back it up before reinstalling Marinara Engine.
 
-## Hidden Items & Locked Descriptions
+## Hidden items & locked descriptions
 
 **Hide** an item or outfit from its ⋯ menu when the agent shouldn't know about it (a surprise
 gift, a disguise, something stashed away). The agent never sees a hidden item, except while you're
@@ -115,12 +115,12 @@ wearing it: putting one on shows it for as long as it's worn, and taking it off 
 Hiding something you're wearing takes it off. Equipping an outfit always puts on and takes off its
 hidden pieces, whoever equips it. The agent can always take off a hidden item you're wearing.
 
-Settings → Hidden Items decides what happens when the agent tries to change a hidden item anyway:
+Settings → Hidden items decides what happens when the agent tries to change a hidden item anyway:
 - **Ask before agent changes to hidden items** (on by default): the change waits for you. A popup
   shows what would change, side by side, with **Accept changes** and **Keep old item details**.
-  Closing the popup leaves the change under **Pending Item Changes** in the dock until you decide.
+  Closing the popup leaves the change under **Pending item changes** in the dock until you decide.
   If the item changed in the meantime, you see all three versions and pick which to keep. Accepted
-  changes appear in Recent Item Updates and can be reverted.
+  changes appear in Recent item updates and can be reverted.
 - **Hidden item access** (used when not asking; when asking, it only decides whether the popup's
   "Show (unhide) this item" box starts ticked):
   - *Only you can change it — stays hidden* (default): the agent's changes are skipped. It can
@@ -130,13 +130,13 @@ Settings → Hidden Items decides what happens when the agent tries to change a 
   - *Agent can change it — stays hidden*: the agent's changes apply. It stays hidden, showing only
     while worn.
   - *Agent can change it — becomes shown*: the agent's changes apply and the item becomes shown.
-- **Build Wardrobe can use hidden items** (off by default): see Build Wardrobe below.
+- **Build wardrobe can use hidden items** (off by default): see Build wardrobe below.
 - **Hidden items only in the Hidden tab** (on by default): see the Bag tabs above.
 
 **Lock** an item's description with the lock button at the top of the description in its editor.
 The agent then never changes that description, hidden or not; the card shows a small lock. Your
 own edits still work, and so do changes you choose yourself (accepting a pending change, Revert,
-Restore Inventory, or overwriting it in Build Wardrobe).
+Restore inventory, or overwriting it in Build wardrobe).
 
 These settings are per chat, are included in Export/Import, and leave pending changes out of the
 export.
@@ -149,7 +149,7 @@ Give any item — or any saved outfit — its own picture, three ways:
    friends as simple as sharing that folder.
 2. **Upload** one directly from the item or outfit's card.
 3. **Generate** one with AI: pick Generate, review (and optionally tweak) the filled-in prompt,
-   then go. Uses whichever image connection you've picked in Settings → Image Generation, and both
+   then go. Uses whichever image connection you've picked in Settings → Image generation, and both
    prompt templates (item images, outfit portraits) are fully editable there too — pre-filled with
    sensible defaults so you're editing, not writing from scratch.
 
@@ -169,9 +169,9 @@ its own shows the same picture. A new image never replaces an existing file; it'
   every item using it in every chat, or **Unlink**. Image-pack files (in a subfolder) are never
   deleted from Quartermaster.
 
-Settings also has a **Refresh Images** button, which re-checks every item for a matching image. If
+Settings also has a **Refresh images** button, which re-checks every item for a matching image. If
 you've just dropped new images into the items folder for items that were missing pictures, click
-Refresh Images and they'll pick up the new files.
+Refresh images and they'll pick up the new files.
 
 ## The Quartermaster Agent (automation)
 
@@ -183,15 +183,15 @@ reset it to the default to pick up new slots or rules from a newer version.) It 
 the whole inventory, so an item it doesn't mention is never at risk of being dropped, no matter how
 large your inventory gets.
 
-- **Build Wardrobe**: describe a style in plain language and get back a proposed set of new items
+- **Build wardrobe**: describe a style in plain language and get back a proposed set of new items
   and outfits to review before anything's added — it'll reuse wearable items you already have
   instead of always inventing new ones. Uses the *same* connection as the tracking agent (set once
   in the Agents menu — switch it there and both move together). Hidden items are left out unless
-  you turn on "Build Wardrobe can use hidden items". Whenever a proposal uses a hidden item, you
+  you turn on "Build wardrobe can use hidden items". Whenever a proposal uses a hidden item, you
   see its details beside the new ones and choose **Overwrite with new details**, **Keep hidden
   item's details**, or **Skip** (the default, which leaves it out of those outfits), and whether to
   show it again.
-- **Recent Item Updates**: a collapsible section on the Inventory tab (right next to Restore
+- **Recent item updates**: a collapsible section on the Inventory tab (right next to Restore
   Inventory below) showing what the last turn actually added, changed, or removed — colored rows
   (green/yellow/red) with a Revert button beside each one, for undoing one specific mistake without
   touching anything else the turn got right. Reverting refuses rather than overwrites if that item
@@ -203,7 +203,7 @@ large your inventory gets.
   and fades away on its own, so you can tell what changed during ordinary roleplay without opening
   the dock at all. A turn touching a lot at once collapses the rest into one "+N more changes" toast
   instead of flooding the screen.
-- **Restore Inventory**: a whole-state safety net right beside it, for when a turn goes wrong in a
+- **Restore inventory**: a whole-state safety net right beside it, for when a turn goes wrong in a
   bigger way than a single item. Revert to the inventory state from right before the agent's last
   automatic update, in one click — even with no export file to fall back on. (This only rewinds
   the agent's own last change, not any manual edits you've made since.)
@@ -214,10 +214,10 @@ Drop `{{getvar::quartermaster_appearance_persona}}` into your persona's Appearan
 Quartermaster keeps it updated automatically from then on — feeding your current outfit or
 equipped items to anything that reads the persona's appearance, like Illustrator. Pick what it
 feeds in Settings → Appearance:
-- **Off**, **Outfit Name**, **Outfit Description**, or **Outfit Name + Description** — for the
+- **Off**, **Outfit name**, **Outfit description**, or **Outfit name + description** — for the
   saved outfit you're wearing. With no matching outfit (or a hidden one, or one without that text),
   it uses the matching equipped-item option instead.
-- **Equipped Item Names**, **Equipped Item Descriptions**, or **Equipped Item Names +
+- **Equipped item names**, **Equipped item descriptions**, or **Equipped item names +
   Descriptions** — every item you're wearing, outermost layers first. An item with no description
   uses its name.
 
@@ -225,11 +225,11 @@ Names and descriptions are written as "Red baseball hat, A weathered red basebal
 sneakers, A pair of sporty black sneakers." Outfit portrait prompts use the same choice. Leave the
 macro out, and it does nothing — no forced changes to your persona.
 
-## Tracker Panel
+## Tracker panel
 
-The chevron above the Engine's native Tracker Panel opens the Dock.
+The chevron above the Engine's native tracker panel opens the Dock.
 
-The Tracker Panel itself also always shows its own "Quartermaster" section alongside the Engine's
+The tracker panel itself also always shows its own "Quartermaster" section alongside the Engine's
 other tracker sections — click it to expand three independently-collapsible sub-sections:
 - **Equipped** — with a one-click unequip per item.
 - **Outfits** — with equip/unequip buttons.
@@ -267,7 +267,7 @@ browser to display it before the countdown begins.
   extend to this without a rewrite.
 - **A distributable item-image pack** — image matching already works today, and sharing a pack
   with friends is already possible; a curated official one just isn't decided yet.
-- **Game Mode support** — Roleplay-only for now; being investigated as a later expansion.
+- **Game mode support** — Roleplay-only for now; being investigated as a later expansion.
 - **Optional automatic image generation** for newly-created items — on/off toggle, not yet built.
 - **Optional stat boosts on equipped items** — numeric modifiers an item could grant while worn
   (+2 STR, +5 HP, etc.); not yet built.
@@ -339,7 +339,7 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 ### 0.3.3
 - **Chats where you play a character card work.** Marinara lets you play a character card in place
   of a persona. In those chats the dock now shows that character's avatar, and outfit portrait
-  prompts and Build Wardrobe use the character's name and appearance. "Replace persona's real
+  prompts and Build wardrobe use the character's name and appearance. "Replace persona's real
   avatar on equip" can't be turned on there, since only a persona's avatar can be replaced.
 - **The Agent's changes aren't skipped when the model writes a tag with its brackets**, as in
   `"[3]"` or `"[A]"`.
@@ -347,7 +347,7 @@ overwrite an already-released version's artifact file if you forget to bump `VER
   file is removed only once the sheet is saved, and the dock is told the change didn't go through.
 
 ### 0.3.2
-- **Build Wardrobe keeps each chat's result apart.** Opening Build Wardrobe in another chat no
+- **Build wardrobe keeps each chat's result apart.** Opening Build wardrobe in another chat no
   longer throws away a result still waiting in the first one, and the hidden items' Show boxes start
   from the setting of the chat that asked. A review left open while the chat changed is added only
   to its own chat.
@@ -361,7 +361,7 @@ overwrite an already-released version's artifact file if you forget to bump `VER
   copy was removed first and the persona could be left pointing at it.
 
 ### 0.3.1
-- **Build Wardrobe keeps its result when you close the dock.** Closing the window or the dock while
+- **Build wardrobe keeps its result when you close the dock.** Closing the window or the dock while
   the model was still working threw the reply away. It is now kept, and the review opens by itself:
   at once if the dock is open, otherwise the next time you open it in that chat.
 - **Only one outfit shows as equipped.** Outfits that share items (one saved with a coat and one
@@ -386,7 +386,7 @@ overwrite an already-released version's artifact file if you forget to bump `VER
   `data/package-data/quartermaster`. The first start after the update copies them there from
   `data/gallery/quartermaster`, checks every copy, and leaves the old folder as it was.
 - If that copy fails, 0.2.0 doesn't start and the old folder stays as it was. Marinara then goes
-  back to the Quartermaster you had, or shows the reason in **Agent Organizer**. If the reason
+  back to the Quartermaster you had, or shows the reason in **Agent organizer**. If the reason
   names a file, rename or move that file before you try again.
 - Image packs now go in `data/package-data/quartermaster/items`. Quartermaster no longer reads
   `data/gallery/quartermaster`, which stays as it was.
@@ -394,15 +394,15 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 
 ### 0.1.38
 - On Marinara 2.5.1 and later, Quartermaster's dialogs open in Marinara's own dialog: the item and
-  outfit editors, Save Current Outfit, Add Item, Build Wardrobe, the image dialog and the Pending
-  Item Changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on
+  outfit editors, Save current outfit, Add item, Build wardrobe, the image dialog and the Pending
+  item changes popup. Escape closes only the dialog on top. On a phone they open as a sheet on
   Marinara 2.5.3 and later, and as a panel in the middle of the screen on 2.5.1 and 2.5.2.
 - Older versions of Marinara keep Quartermaster's own dialogs.
 
 ### 0.1.37
 - On Marinara 2.5.3 and later, Quartermaster's dropdowns and checkboxes are Marinara's own. A
   dropdown opens Marinara's picker, which is a sheet on a phone.
-- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore Inventory
+- On Marinara 2.5.1 and later, Delete, removing an outfit portrait, Import… and Restore inventory
   ask in Marinara's confirm dialog.
 - Older versions of Marinara keep the browser's controls.
 
@@ -439,7 +439,7 @@ overwrite an already-released version's artifact file if you forget to bump `VER
   still switches to it.
 - **Connection blips no longer hide images.** Item images now always load through Quartermaster's
   own loader, which tells a real "no image" apart from a dropped connection or server error. Before,
-  without an Admin Secret saved, any failed load hid that item's image until the page was reloaded.
+  without an admin secret saved, any failed load hid that item's image until the page was reloaded.
   A disk error on the server now reports as an error, not as "no image".
 - **Image details and Unlink.** Bag cards have an [i] on the image, and the item editor has a line
   under the name, showing the file and whether it was uploaded, generated, or matched by name.
@@ -464,23 +464,23 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 ### 0.1.29
 - **Hidden items and outfits**: hide anything from its ⋯ menu to keep it from the agent, which
   only sees a hidden item while you're wearing it. Hidden items get their own Bag tab, a dimmed
-  card and a Hidden label, here and in the Tracker Panel.
-- **Hidden Items settings**: ask before agent changes to hidden items (a side-by-side popup, with
-  undecided changes kept under Pending Item Changes in the dock), choose what the agent may do to
-  them when not asking, let Build Wardrobe use them, and show them outside the Hidden tab.
+  card and a Hidden label, here and in the tracker panel.
+- **Hidden items settings**: ask before agent changes to hidden items (a side-by-side popup, with
+  undecided changes kept under Pending item changes in the dock), choose what the agent may do to
+  them when not asking, let Build wardrobe use them, and show them outside the Hidden tab.
 - **Description lock**: lock an item's description from its editor so the agent can't change it.
 - **Feed appearance** has seven options, from outfit name to every equipped item's name and
   description. Outfit portrait prompts follow it, without the doubled period they could have.
-- **Build Wardrobe** asks what to do with each hidden item a proposal uses: overwrite, keep its
+- **Build wardrobe** asks what to do with each hidden item a proposal uses: overwrite, keep its
   details, or skip it.
 - **Quick delete**: an optional Delete button on item and outfit cards, saved per device.
-- "Recent Agent Update" is now **Recent Item Updates**, since accepted changes show there too.
+- "Recent Agent Update" is now **Recent item updates**, since accepted changes show there too.
 - Re-equipping an outfit whose item you'd deleted now brings it back with its own default slot
   (and lock), instead of the slot it was equipped in. Reverting an agent's removal restores the
   item's default slot, hidden state and lock too.
 
 ### 0.1.28
-- **Build Wardrobe layering**: the model now just gives each garment its usual slot and lists an
+- **Build wardrobe layering**: the model now just gives each garment its usual slot and lists an
   outfit from innermost to outermost; when two pieces of one outfit share a clothing layer (tights
   and a pencil skirt over them), the later one is moved up to the next free layer instead of being
   dropped. Each item keeps its own default slot, so the skirt still goes to the inner layer when
@@ -499,22 +499,22 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 - **Layered clothing**: torso and legs each get three clothing layers — Inner, Mid and Outer — so a
   shirt, waistcoat and jacket (or tights under shorts) can all be worn at once. The existing
   clothing slots become the Inner layer, so nothing already equipped or saved changes.
-- New **Socks** slot beside Feet, and three **Extra Wearable** slots for anything that doesn't fit
+- New **Socks** slot beside Feet, and three **Extra wearable** slots for anything that doesn't fit
   elsewhere.
-- The tracker agent and Build Wardrobe know about the new slots and how to layer clothing. If you
+- The tracker agent and Build wardrobe know about the new slots and how to layer clothing. If you
   customized the tracker prompt, reset it to the default to pick these up.
 
 ### 0.1.25
-- With an Admin Secret saved, each image now loads once and is reused, instead of reloading after
+- With an admin secret saved, each image now loads once and is reused, instead of reloading after
   every change in the dock.
 - An image that failed to load for a reason other than having no image tries again when the dock is
-  reopened, and changing the saved Admin Secret retries every image.
+  reopened, and changing the saved admin secret retries every image.
 
 ### 0.1.24
-- Works from other devices and remote access: Quartermaster now sends the Admin Secret saved in
-  Settings → Advanced → Admin Access, fixing "Invalid or missing X-Admin-Secret header".
+- Works from other devices and remote access: Quartermaster now sends the admin secret saved in
+  Settings → Advanced → Admin access, fixing "Invalid or missing X-Admin-Secret header".
 - Item images, outfit portraits and slot icons also load from other devices.
-- A missing or mismatched Admin Secret now explains how to fix it.
+- A missing or mismatched admin secret now explains how to fix it.
 
 ### 0.1.23
 - The description now says what it does in plain words.
@@ -555,9 +555,9 @@ deliberately deferred rather than fixed; see the PR discussion for both).
 - Fixed a failed item-image delete permanently hiding that item's picture instead of just the
   delete — the missing-image cache was marked before the delete request even resolved, so a failed
   delete left the image suppressed forever with no error shown.
-- Fixed both Build Wardrobe and Generate Image letting a stale, still-in-flight generation from a
+- Fixed both Build wardrobe and Generate image letting a stale, still-in-flight generation from a
   previous modal session overwrite what a *later* session in the same modal was showing — closing
-  and reopening either modal (or switching items/chats, for Generate Image) mid-generation no
+  and reopening either modal (or switching items/chats, for Generate image) mid-generation no
   longer lets the old result land somewhere it doesn't belong.
 - Fixed the tracker panel's own DOM getting silently overwritten by the toolbar button in the rare
   case where the host changes an already-mounted element's view without disconnecting it first.
@@ -582,7 +582,7 @@ deliberately deferred rather than fixed; see the PR discussion for both).
   for a package like this. Built as a small self-contained overlay instead. Deliberately independent
   of the dock's own DOM: it renders even with the dock fully closed, which is the normal case during
   roleplay — it rides the same `marinara:generation-complete` mechanism the dock/tracker panel
-  already use to catch up, triggered by whichever of them (usually just the Tracker Panel) is
+  already use to catch up, triggered by whichever of them (usually just the tracker panel) is
   mounted. A turn touching more than 5 things at once collapses the rest into one "+N more changes"
   toast instead of flooding the corner of the screen.
 - Items can now be favorited with a star next to their name (outline vs. filled) — favorited items
@@ -602,7 +602,7 @@ deliberately deferred rather than fixed; see the PR discussion for both).
 - Actually fixed Recent Agent Update's collapsed-box leak — 0.1.13 only got it partway. A flex
   container's default `min-height` is `auto`, driven by its own children's content size, and per
   spec that wins over a smaller `max-height` when the two conflict — so the collapsed box was
-  still being forced open just enough to show a sliver of Restore Inventory underneath, no matter
+  still being forced open just enough to show a sliver of Restore inventory underneath, no matter
   how the padding/box-sizing math was fixed. Explicit `min-height: 0` is the actual fix.
 - Fixed tooltip text overflowing its own box: a long unbroken token (the `{{getvar::...}}` macro
   name in the Feed Appearance tooltip has no spaces to wrap at) wasn't breaking mid-token, so it
@@ -610,7 +610,7 @@ deliberately deferred rather than fixed; see the PR discussion for both).
 
 ### 0.1.13
 
-- Fixed Recent Agent Update's collapsed box showing a sliver of Restore Inventory underneath —
+- Fixed Recent Agent Update's collapsed box showing a sliver of Restore inventory underneath —
   its vertical padding wasn't included in the collapsed max-height calculation. Also shrank its
   header text to match the other section labels.
 - Info tooltips and card overflow menus no longer clip against the dock's own edge (previously
@@ -618,17 +618,17 @@ deliberately deferred rather than fixed; see the PR discussion for both).
   actually has room, re-checked every time they open.
 - Shrank the item card's quantity field to match the width of the "⋯" button beside it — it
   rarely needs more room than that.
-- "+ Add Item" is now green, matching Save Current Outfit's own styling.
+- "+ Add item" is now green, matching Save current outfit's own styling.
 
 ### 0.1.12
 
 - Settings moved to its own top-level tab (Inventory/Settings) instead of an accordion that pushed
   the actual inventory below the fold.
-- Settings is now grouped under Appearance/Display/Image Generation/Data instead of one flat list
+- Settings is now grouped under Appearance/Display/Image generation/Data instead of one flat list
   of nine rows, with hover-and-tap info tooltips replacing the permanent explanatory paragraphs
   that used to sit under every control.
 - Recent Automatic Update (renamed Recent Agent Update) moved into Settings' old spot, right next
-  to Restore Inventory — its collapsed header now shows a compact `+N/↑N/−N` count, its rows are
+  to Restore inventory — its collapsed header now shows a compact `+N/↑N/−N` count, its rows are
   colored (green/yellow/red, keeping the existing symbols too), Revert sits to the left of each
   row, and it now shows the agent's own reasoning even on a turn that changed nothing.
 - Item and outfit cards collapse Edit/Update/Delete into a "⋯" menu and promote Equip up to the
@@ -637,7 +637,7 @@ deliberately deferred rather than fixed; see the PR discussion for both).
   buttons now confirm before clearing too (they didn't before).
 - "Stored at: Bag" and "Default Slot" no longer render on an item's card when they carry no real
   information (plain bag, no default slot set) — only shown when there's something to actually say.
-- Add Item is now a modal (Cancel/Add Item) instead of an always-open inline form in the Bag
+- Add item is now a modal (Cancel/Add item) instead of an always-open inline form in the Bag
   column, matching the Outfits column's own compact search-plus-action header.
 
 ### 0.1.11
@@ -656,8 +656,8 @@ deliberately deferred rather than fixed; see the PR discussion for both).
 
 - Rewrote this Features section for readability and completeness, and documented several real
   features that hadn't been written down before: the Bag's Items/Wearables/Stored tabs, outfit
-  resnapshotting, the "stays equipped through extras" behavior, the Tracker Panel's per-stash
-  grouping, the Refresh Images setting, and Build Wardrobe sharing its LLM connection with the
+  resnapshotting, the "stays equipped through extras" behavior, the tracker panel's per-stash
+  grouping, the Refresh images setting, and Build wardrobe sharing its LLM connection with the
   tracking agent.
 - Updated the in-app description (Download Agents) to mention saved outfits, AI-generated art,
   and the tracker agent's own automation.
@@ -671,7 +671,7 @@ deliberately deferred rather than fixed; see the PR discussion for both).
 
 ### 0.1.8
 
-- Confirmed fix: the 0.1.7 persona-leak fix for Generate Image resolved the reported issue --
+- Confirmed fix: the 0.1.7 persona-leak fix for Generate image resolved the reported issue --
   item images no longer show a person.
 - The Bag column now splits into three tabs (Items / Wearables / Stored) instead of one flat
   list, so a chat with a lot of stuff is easier to scan. Selecting an empty equip slot's
@@ -680,7 +680,7 @@ deliberately deferred rather than fixed; see the PR discussion for both).
 
 ### 0.1.7
 
-- **Attempted fix** for Generate Image (added in 0.1.6): a real user reported item images coming
+- **Attempted fix** for Generate image (added in 0.1.6): a real user reported item images coming
   back showing their persona instead of a clean product shot, even for things like a pair of
   slippers. Traced to the request sent to the Engine's own image-generation endpoint not matching
   the exact shape the legacy RPG Inventory extension's own proven-working code uses — it now does,
@@ -693,7 +693,7 @@ deliberately deferred rather than fixed; see the PR discussion for both).
 
 ### 0.1.6
 
-- Added Generate Image: an AI-generated alternative to uploading, for both item images and outfit
+- Added Generate image: an AI-generated alternative to uploading, for both item images and outfit
   portraits. Ported from the legacy RPG Inventory extension's own Generate/Upload menu, including
   its editable "review prompt" step before every generation.
 - New Settings section (Image generation) picks which connection Quartermaster uses (a purely
@@ -710,18 +710,18 @@ deliberately deferred rather than fixed; see the PR discussion for both).
 
 ### 0.1.5
 
-- Fixed Build Wardrobe never producing debug-log output even with Debug Mode enabled: its request
+- Fixed Build wardrobe never producing debug-log output even with Debug Mode enabled: its request
   and raw response now log correctly, matching the tracker agent's own per-turn debug logging.
 - Replaced the dock/tracker panel's 5-second inventory poll with the Engine's own
   generation-complete event, so it refreshes right after a turn actually finishes instead of on a
   fixed timer, cutting needless network traffic while nothing has changed.
-- The Build Wardrobe prompt sent to the model now labels its sections explicitly (the style
+- The Build wardrobe prompt sent to the model now labels its sections explicitly (the style
   direction, the persona, the existing inventory) instead of leaving the direction unlabeled above
   two headed sections.
 
 ### 0.1.4
 
-- Added Build Wardrobe: describe a style direction and get a proposed set of new items and
+- Added Build wardrobe: describe a style direction and get a proposed set of new items and
   outfits to review before adding them to inventory.
 - Outfits it builds can reuse your existing wearable items instead of always creating new ones.
 - Generation uses the tracker agent's own configured connection (Agents menu), so switching that
@@ -739,9 +739,9 @@ deliberately deferred rather than fixed; see the PR discussion for both).
   something extra gets equipped alongside them — only swapping out one of the outfit's own items
   unequips it — and the appearance-macro description now lists that extra gear alongside the
   outfit's own text.
-- Added a "Restore Inventory" button (Settings) that reverts to the state from just before the
+- Added a "Restore inventory" button (Settings) that reverts to the state from just before the
   last agent update, a safety net for a bad turn with no export file to fall back on.
-- Added a "Refresh Images" button (Settings) and a missing-image cache, so an item with no
+- Added a "Refresh images" button (Settings) and a missing-image cache, so an item with no
   picture no longer re-triggers a failed image request (and console 404) on every repaint.
 - Fixed the equip-slot fallback icon rendering on top of its own name/slot labels when an
   equipped item had no image.

@@ -16,18 +16,18 @@ scoped context during pre-generation.
 
 ## Automatic Memories
 
-Memories from chats (Memory Settings → Extraction) turns on background import:
+Memories from chats (Memory settings → Extraction) turns on background import:
 Collect them, I'll review imports new message pieces into the Review, and Save
 them for me also accepts the low-risk suggestions. Chat summaries are not read
-in the background unless Read from is Summaries, in Memory Settings for every
-chat or in one chat's Chat Settings; then a chat reads its finished summaries
+in the background unless Read from is Summaries, in Memory settings for every
+chat or in one chat's Chat settings; then a chat reads its finished summaries
 instead of its messages, never both. A chat's own choice wins over the global
 one, and Mari's setup asks about Memories from chats in its How step. A chat's
-Chat Settings also has Save new memories to: new memories stay in that chat
+Chat settings also has Save new memories to: new memories stay in that chat
 unless you pick other chats, characters or personas there, and the pick applies
 only to memories made afterwards.
 
-In Sources, Chat Messages does not list messages you hid from the AI by hand. They
+In Sources, Chat messages does not list messages you hid from the AI by hand. They
 appear only in the "Hidden messages" window for the chat or branch you are viewing, where you can unhide them; once unhidden
 they are listed and imported like any other message.
 
@@ -40,7 +40,7 @@ you can press "Show in list" to put them back, or import one from its row. Loreb
 
 Mari, the archivist, walks you through setup in four short beats (Hello, How, Head start, Done). Setup never opens on
 its own: it starts from the empty Vault's "Set up memory", the chat drawer's "Off · Set up" chip, or "Run setup again" in
-the Help menu and in Memory Settings' Troubleshooting, and closing it with Later resumes at the same beat. An optional eight-stop tour then shows the Vault, Sources, Review,
+the Help menu and in Memory settings' Troubleshooting, and closing it with Later resumes at the same beat. An optional eight-stop tour then shows the Vault, Sources, Review,
 linked memories, background reading, what the last reply used in the chat, and Settings. While a chat is being read, the Memory page header
 shows a "Reading the last reply…" chip. Mari animates, and holds a still picture when your system asks for reduced
 motion. See [`docs/UI.md`](docs/UI.md) for the details.

@@ -76,7 +76,7 @@ The root `package.json` pins libraries that feature sources import but that the 
 
 `artifacts/` holds the package files that the catalogs on `staging` and `main` name, plus the current build of each package in `INCOMPLETE_PACKAGE_IDS`. An old zip goes once its version has left both catalogs. It stays in git history at `https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/<commit>/artifacts/<name>`. A build deletes the files no catalog names any more, and `validate-catalog.mjs` fails when a branch adds one. Both read `main`'s catalogs from `origin/main`, so fetch it first.
 
-The catalog contains Writer, Tracker, and Misc Agents. Feature packages such as Maps, Calls, and Conversation games are still represented by Agent definitions so installation and per-chat availability use one consistent lifecycle.
+The catalog contains Writer, Tracker, and Misc agents. Feature packages such as Maps, Calls, and Conversation games are still represented by Agent definitions so installation and per-chat availability use one consistent lifecycle.
 
 ## Using the Engine's host
 
@@ -191,7 +191,7 @@ Rules:
 
 ### Store data
 
-The Engine's Agent Organizer reads a second sidecar, `store.json`, beside every `catalog.json`. Its source is `store/store.json`: for each package a `section` (`apps`, `games`, `writing`, `memory`, `trackers`, `adventure`, `media` or `alive`), a `tagline` of at most 60 characters and an optional `featured` position on the Home page. Images follow a fixed layout:
+The Engine's Agent organizer reads a second sidecar, `store.json`, beside every `catalog.json`. Its source is `store/store.json`: for each package a `section` (`apps`, `games`, `writing`, `memory`, `trackers`, `adventure`, `media` or `alive`), a `tagline` of at most 60 characters and an optional `featured` position on the Home page. Images follow a fixed layout:
 
 - `store/banners/<id>.webp` — the banner, 2400 × 900 WebP. Every package needs one.
 - `store/icons/src/<id>.svg` — the icon source. Apps leave it out: the Organizer uses their Home tab icon.

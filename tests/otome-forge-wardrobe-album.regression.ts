@@ -1353,7 +1353,7 @@ test("#2661 / #2665: Show off without li generates missing love interests in one
   assert.deepEqual(stoppedEvents, ["show:0", "speak:0", "show:1", "speak:1"]);
 });
 
-test("a couple set completes once on the Love Timeline, and its pair portrait paints once", async () => {
+test("a couple set completes once on the Love timeline, and its pair portrait paints once", async () => {
   const t = await itemsWorld("r-m4bpair-aaaaaa");
   await t.open(ITEMS.herLook.id);
   await t.open(ITEMS.hisLook.id);

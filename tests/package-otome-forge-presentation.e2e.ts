@@ -4257,7 +4257,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
   await expect(root.getByRole("heading", { name: "Friends", exact: true })).toBeVisible();
   const friends = root.getByRole("list", { name: "Friends", exact: true });
   // Export Bibles, which saves the friends' bibles too, comes after them at the end of Your cast.
-  await expect(friends.locator("xpath=following::button[normalize-space(.)='Export Bibles']")).toBeVisible();
+  await expect(friends.locator("xpath=following::button[normalize-space(.)='Export bibles']")).toBeVisible();
   const card = friends.getByRole("listitem").filter({ hasText: "Kaveh" });
   await expect(card.getByText("Friend · he/him", { exact: true })).toBeVisible();
   await expect(card.getByRole("form", { name: "Image appearance for Kaveh", exact: true })).toBeVisible();
@@ -4308,7 +4308,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
   await page.screenshot({ path: testInfo.outputPath("friends-bible.png") });
 });
 
-test("#2458, #2459, #3072: a friend's rank story and Wingman, End the Story, and Pinball while a hangout plans", async ({
+test("#2458, #2459, #3072: a friend's rank story and Wingman, End the story, and Pinball while a hangout plans", async ({
   page,
   isMobile,
 }, testInfo) => {
@@ -4449,10 +4449,10 @@ test("#2458, #2459, #3072: a friend's rank story and Wingman, End the Story, and
     .toEqual([expect.objectContaining({ li: lis[0]!.id })]);
   // End the Story asks first, and says the game ends after the epilogue.
   const ending = root.getByRole("region", { name: "Your ending", exact: true });
-  await ending.getByRole("button", { name: "End the Story", exact: true }).click();
-  const confirm = page.getByRole("dialog", { name: "End the Story?" });
+  await ending.getByRole("button", { name: "End the story", exact: true }).click();
+  const confirm = page.getByRole("dialog", { name: "End the story?" });
   await expect(confirm.getByText(/the game is over/u)).toBeVisible();
-  await confirm.getByRole("button", { name: "End the Story", exact: true }).click();
+  await confirm.getByRole("button", { name: "End the story", exact: true }).click();
   await expect.poll(() => posts(calls, "/ending").length).toBe(1);
   await page.getByRole("dialog").getByRole("button", { name: "Not now", exact: true }).click();
   // A hangout: Kaveh, somewhere he chooses, in what she wears now.
@@ -4779,7 +4779,7 @@ test("#2459: an ended story keeps Story, Wardrobe and the Album, and its Message
   };
   await stubRoutes(page, answer, calls);
   const root = await openStory(page);
-  await expect(root.getByRole("region", { name: "The End", exact: true })).toBeVisible();
+  await expect(root.getByRole("region", { name: "The end", exact: true })).toBeVisible();
   const menu = root.getByRole("navigation", { name: "Game menu" });
   await expect(menu.getByRole("button", { name: "Wish", exact: true })).toHaveCount(0);
   await expect(menu.getByRole("button", { name: "Games", exact: true })).toHaveCount(0);
