@@ -53,7 +53,8 @@ ${R} .of-date-place[data-place="partner-choice"] { --of-place-glow: rgb(230 201 
    layer of its own, hundreds in a story with many places. On a phone, the card under the finger lifts as a tap opens
    the list. */
 ${R} .of-date-place:hover { top: -2px; box-shadow: 0 12px 26px var(--of-glow-soft); }
-${R} .of-date-place:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 3px; }
+${R} button.of-date-place { background: none; text-align: start; }
+${R} .of-date-place:is(:focus-visible, :has(input:focus-visible)) { outline: 2px solid var(--of-focus); outline-offset: 3px; }
 ${R} .of-date-place[data-checked="true"] {
   border-color: ${PALETTE.champagne};
   box-shadow: 0 0 0 2px ${PALETTE.champagne}, 0 10px 26px var(--of-glow);
@@ -68,6 +69,9 @@ ${R} .of-date-place[data-place="story"] .of-place-sheen {
   background: linear-gradient(180deg, transparent 18%, var(--of-floor) 92%);
 }
 ${R} .of-places-story { grid-column: 1 / -1; margin: 6px 2px 0; }
+/* #3117: a location's places take the list's place, under its name and the way back. */
+${R} .of-places-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+${R} .of-places-more { grid-column: 1 / -1; justify-self: center; }
 ${R} .of-place-icon {
   display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; margin-bottom: auto;
   color: var(--of-champagne-text);

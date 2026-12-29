@@ -349,7 +349,7 @@ export function PhotoShoot({ runKey, view, li: picked }: ActivityScreenProps) {
             storyOnly
             legend={t("ui.otomeForge.photoShoot.placeLegend", { name: partner.name })}
             partnerName={partner.name}
-            storyPlaces={places}
+            world={view.world}
             value={place ? { place: STORY_PLACE, storyPlace: { key: place.key, name: place.name } } : null}
             onChange={(next) => {
               if (next.storyPlace) setPlaceKey(next.storyPlace.key);

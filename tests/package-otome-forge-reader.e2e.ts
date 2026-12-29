@@ -553,7 +553,13 @@ async function openStory(page: Page): Promise<Locator> {
     localStorage.setItem(
       "marinara-engine-ui",
       JSON.stringify({
-        state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
+        state: {
+          hasCompletedOnboarding: true,
+          seasonalThemesDisabled: true,
+          sidebarOpen: false,
+          rightPanelOpen: false,
+          appAccentPulseMode: false,
+        },
         version: 65,
       }),
     );
@@ -4403,7 +4409,13 @@ test("Otome Hearth real Engine card's sprite is a new story's portrait without a
       localStorage.setItem(
         "marinara-engine-ui",
         JSON.stringify({
-          state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
+          state: {
+            hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
+            sidebarOpen: false,
+            rightPanelOpen: false,
+            appAccentPulseMode: false,
+          },
           version: 65,
         }),
       );

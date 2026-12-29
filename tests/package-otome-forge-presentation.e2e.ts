@@ -270,6 +270,7 @@ async function openOtome(
         JSON.stringify({
           state: {
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             sidebarOpen: false,
             rightPanelOpen: false,
             appAccentPulseMode: false,

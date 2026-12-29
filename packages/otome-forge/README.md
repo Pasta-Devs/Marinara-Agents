@@ -446,6 +446,8 @@ While a love interest holds a grievance against you, every date with them waits 
 
 **Invite on a date**, in Album → Dates above your won dates, plans a date of your own. Choose who comes (one love interest or more), where you go (one of Date Night's places or a place your story has painted), what you wear, a gift if you have one, and, if you like, what you do there (up to 300 characters). Leave that empty and the place sets the date.
 
+Your story’s places come newest first, 40 cards at a time; **Show more places** adds the next 40. Places of the same location share one card: “Opera House, Stage”, “Balcony, Opera House” and “Opera House Foyer” are all under **Opera House**. Tap the card to see them and **All places** to go back. Hearth compares the names the writer gave, so a place whose name shares nothing with another keeps its own card, and now and then a place lands under a different location than you’d expect. **Plan a hangout** and the **Photo Shoot** list places the same way.
+
 Tap **Plan the date**. Once Hearth accepts the invitation, you can leave the screen. One call plans three scenes with one choice each. Return to **Album → Dates** to check progress or cancel. Under **Dates you planned**, tap **Play date** when you're ready. If planning fails, tap **Try again** to try again.
 
 Under **NSFW: Explicit**, the planner looks for a direct request for a sex scene in your own words. If it finds one, it checks that the plan includes the scene unless a boundary or earlier choice rules it out. Flirting or bringing a gift alone leaves the outcome open.
@@ -458,7 +460,7 @@ Under **NSFW: Explicit**, the planner looks for a direct request for a sex scene
 
 Take one photo of you and your love interest posing for the camera together.
 
-1. **Pick a place** your story has painted.
+1. **Pick a place** your story has painted. The newest one is picked when you open the Photo Shoot.
 2. **Pick what you both wear:** your everyday looks, or any painted look either of you owns. Only the photo wears them; what you wear at home stays as it is.
 3. **Pick an expression and a pose for each of you,** from the buttons or in your own words (the image prompt is written from them as you type them, so English works best). A pose together, such as a kiss, a hug, play-fighting or a piggyback, is one pick for you both: choosing it sets the other's pose to match, and a solo pose for either of you ends it.
 4. **Take picture** writes the image prompt from your picks (1 call on **Image prompts**), then paints 1 image, sent their look, your look and the place's picture as references, in that order. Prompt review shows the prompt it wrote, and the photo is painted from the one you review.

@@ -46,6 +46,7 @@ import {
   ACTIVITY_STARLIGHT_DAILY_CAP,
   OUTSIDE_AFFECTION_DAILY_CAP,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
+import { placeLocations } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/places.ts";
 import type { GiftId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/shop.ts";
 import type { Item } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import type {
@@ -2758,4 +2759,62 @@ test("#3107: a date saved while Dates is read is still named as planned, so Date
     return list(...args);
   };
   assert.deepEqual((await readDates(t)).plan, plan);
+});
+
+// #3117: the picker groups a story's places by the names the writer gave them, whatever order or signs it keeps to.
+test("#3117: places of one location share a card, and a name that shares nothing keeps its own", () => {
+  const cards = (names: string[]) =>
+    placeLocations(names.map((name, i) => ({ key: `place-${i}`, name }))).map(({ name, places }) =>
+      places.length > 1 ? { [name]: places.map((place) => place.name) } : name,
+    );
+  assert.deepEqual(
+    cards([
+      "The Opera House, Stage",
+      "Harbour",
+      "Balcony, Opera House",
+      "Opera House Foyer",
+      "Old Mill, Kitchen",
+      "The Harbour's Fish Stall",
+      "Café Lune",
+      "Old Mill, the Loft",
+      "Cafe Lune, Terrace",
+      "Glass Bridge",
+      "Opera House, Kitchen",
+    ]),
+    [
+      {
+        "Opera House": ["The Opera House, Stage", "Balcony, Opera House", "Opera House Foyer", "Opera House, Kitchen"],
+      },
+      { Harbour: ["Harbour", "The Harbour's Fish Stall"] },
+      { "Old Mill": ["Old Mill, Kitchen", "Old Mill, the Loft"] },
+      { "Café Lune": ["Café Lune", "Cafe Lune, Terrace"] },
+      "Glass Bridge",
+    ],
+  );
+  // A writer that names the room first: the houses are still the locations, not the kitchens.
+  assert.deepEqual(
+    cards(["Kitchen, Hotel Lys", "Kitchen, Old Mill", "Hall, Hotel Lys", "Hall, Old Mill", "Attic, Old Mill"]),
+    [
+      { "Hotel Lys": ["Kitchen, Hotel Lys", "Hall, Hotel Lys"] },
+      { "Old Mill": ["Kitchen, Old Mill", "Hall, Old Mill", "Attic, Old Mill"] },
+    ],
+  );
+  // Other signs between the parts, and a hyphen that belongs to a word.
+  assert.deepEqual(
+    cards(["Mill (Loft)", "Mill: Yard", "Inn - Cellar", "Inn – Attic", "Night-Market", "Night Garden"]),
+    [{ Mill: ["Mill (Loft)", "Mill: Yard"] }, { Inn: ["Inn - Cellar", "Inn – Attic"] }, "Night-Market", "Night Garden"],
+  );
+  assert.deepEqual(
+    cards(["王立劇場、舞台", "屋上庭園", "王立劇場、楽屋", "Старый театр, сцена", "Гримёрка, Старый театр"]),
+    [
+      { 王立劇場: ["王立劇場、舞台", "王立劇場、楽屋"] },
+      "屋上庭園",
+      { "Старый театр": ["Старый театр, сцена", "Гримёрка, Старый театр"] },
+    ],
+  );
+  assert.deepEqual(cards(["The Glass Conservatory", "The Frozen Canal", "—"]), [
+    "The Glass Conservatory",
+    "The Frozen Canal",
+    "—",
+  ]);
 });
