@@ -1366,9 +1366,11 @@ test("#3132: a chapter's plan brings back the older small memories it is about, 
     }));
     const readSources = async () => [
       talkOf(KAI, "kai-want", "KAI-WANT: he showed her the lighthouse stairs.", 9000),
-      ...[1, 2, 3, 4].map((n) => talkOf(KAI, `kai-bell-${n}`, `KAI-BELL-${n}: he is afraid of the bell.`, 9000 + n)),
-      talkOf(KAI, "kai-festival", "KAI-FESTIVAL: he hid from the festival.", 9005),
-      talkOf(MIR, "mir-bell", "MIR-BELL: she broke the bell.", 9006),
+      ...[1, 2, 3, 4, 5, 6].map((n) =>
+        talkOf(KAI, `kai-bell-${n}`, `KAI-BELL-${n}: he is afraid of the bell in a storm.`, 9000 + n),
+      ),
+      talkOf(KAI, "kai-festival", "KAI-FESTIVAL: he hid from the festival.", 9007),
+      talkOf(MIR, "mir-bell", "MIR-BELL: she broke the bell.", 9008),
       ...filler,
     ];
     const recall = createRecallIndex({ runtime: t.runtime, store: t.store, background: t.background, readSources });
@@ -1390,13 +1392,13 @@ test("#3132: a chapter's plan brings back the older small memories it is about, 
     return { ...t, end };
   };
 
-  // A main chapter: by its purpose in the arc and her thoughts. More than three may come, and never Mireille's.
+  // A main chapter: by its purpose in the arc and her thoughts. Seven of his fit and five may come, never Mireille's.
   const main = await world("r-planabout-aaaaaa");
   try {
     const planned = await main.call("POST", "/runs/:run/chapters/next", { lead: KAI });
     assert.equal(planned.status, 200, JSON.stringify(planned.body));
     const plan = JSON.stringify(main.calls.find((call) => isPlanner(call.messages))!.messages);
-    for (const n of [1, 2, 3, 4]) assert.ok(plan.includes(`KAI-BELL-${n}`), `the bell, ${n}`);
+    assert.equal(new Set(plan.match(/KAI-BELL-\d/gu)).size, 4, "what the chapter is about, in the room left of five");
     assert.ok(plan.includes("KAI-FESTIVAL"), "what her thoughts are about");
     assert.ok(!plan.includes("KAI-WANT"), "not what he always wants");
     assert.ok(!plan.includes("MIR-BELL"), "never another love interest's");
