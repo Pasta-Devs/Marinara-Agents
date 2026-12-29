@@ -271,7 +271,7 @@ Requires Engine Capability API 1.877 since 1.29.2 (1.868 in 1.29.0, 1.866 in 1.2
 
 Gacha Forge is a standalone gacha game mode: describe a world and it builds the rest — banners to pull on, a cast the model writes and paints for you, and the story, battles and events that grow around them. Lorebooks feed the forge when you have them; a hand-written scenario is enough.
 
-Find the package in **Agents → Download Agents**. Installation requires a restart: once installed and Marinara Engine restarts, **Gacha Forge** appears as a second tab in Home's browser shell. Uninstalling the package removes that tab and stops its routes after restart.
+Find the package in **Agents → Agent organizer**. Installation requires a restart: once installed and Marinara Engine restarts, **Gacha Forge** appears as a second tab in Home's browser shell. Uninstalling the package removes that tab and stops its routes after restart.
 
 Since 1.8.0 the package is listed in the repository README's Misc catalogue for every Engine channel; from 1.2.0 to 1.7.0 it was **staging only** while the game mode was exercised.
 

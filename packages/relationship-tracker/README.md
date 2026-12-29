@@ -6,7 +6,7 @@ Requires a Marinara Engine release after **2.5.4** (Capability API 1.877). An ol
 
 ## Install and enable
 
-Use **Agents → Download Agents** and restart when prompted. Installing the package does not enable it globally: for each Roleplay chat, open **Chat settings → Agents**, enable agents, add Relationship Tracker under Tracker agents, and choose a model connection for it. The tracker works with the **Local Sidecar** or any configured API provider. In the tracker panel, select **All relationships** or **Scene-only relationships** once to initialize this chat before editing or updating relationships.
+Use **Agents → Agent organizer** and restart when prompted. Installing the package does not enable it globally: for each Roleplay chat, open **Chat settings → Agents**, enable agents, add Relationship Tracker under Tracker agents, and choose a model connection for it. The tracker works with the **Built-in model** or any configured API provider. In the tracker panel, select **All relationships** or **Scene-only relationships** once to initialize this chat before editing or updating relationships.
 
 The tracker panel's routes are privileged. When Marinara is opened from another device (LAN, phone, or reverse proxy), save the server's `ADMIN_SECRET` on that device under **Settings → Advanced → Admin access**; the panel sends it exactly as Marinara's own UI does. Without it, the engine refuses the panel's requests.
 

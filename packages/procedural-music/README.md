@@ -13,7 +13,7 @@ Every chat gets its own seed, so two stories do not sound the same. Changes arri
 
 ## Install and open
 
-1. Open **Agents → Download Agents** and install **Procedural Music**. It starts working without a restart.
+1. Open **Agents → Agent organizer** and install **Procedural Music**. It starts working without a restart.
 2. In a chat, open **Chat settings → Agents**, find the Music DJ card and choose **Procedural** in its player control. You can also cycle the mini player's source button until it reads **Procedural**.
 3. Turn the music player on in **Settings → General** if it is off. The mini player shows the **Procedural** label and **Ready**.
 

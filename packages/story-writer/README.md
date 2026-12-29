@@ -6,7 +6,7 @@ It has its own settings and its own prompt, separate from your chats. Your chats
 
 ## Install and open it
 
-1. Open **Agents → Download Agents** and install **Story Writer**.
+1. Open **Agents → Agent organizer** and install **Story Writer**.
 2. Restart Marinara Engine when it asks you to.
 3. Open **Home → Story Writer** (the book icon).
 

@@ -18,7 +18,7 @@ Engine's terms, and [CHANGELOG.md](CHANGELOG.md) is the release history.
 
 ## Installing
 
-Install it from **Agents** and **Download Agents** in Marinara Engine. After installing, choose it
+Install it from **Agents → Agent organizer** in Marinara Engine. After installing, choose it
 under **Rules** in the Game mode setup wizard when you create a new game. Choose the **Tactical**
 combat style in the same wizard if you want the fight played on a board; **Classic** plays the
 same fight without positions.
