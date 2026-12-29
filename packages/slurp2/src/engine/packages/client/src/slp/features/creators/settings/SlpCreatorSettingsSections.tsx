@@ -655,7 +655,7 @@ export function SlpCreatorDangerSection({ creator, onClose }: SlpCreatorSettings
       // this section before they ran, so the toast never showed and the modal spun (report B).
       await deleteCreator.mutateAsync(creator.id);
       toast.success(t("ui.slurp.settings.creators.deleted", { name: creator.displayName }));
-      await onClose();
+      onClose();
     } catch (error) {
       toast.error(errorMessage(error));
     }
