@@ -194,7 +194,7 @@ Rules:
 The Engine's Agent organizer reads a second sidecar, `store.json`, beside every `catalog.json`. Its source is `store/store.json`: for each package a `section` (`apps`, `games`, `writing`, `memory`, `trackers`, `adventure`, `media` or `alive`), a `tagline` of at most 60 characters and an optional `featured` position on the Home page. Images follow a fixed layout:
 
 - `store/banners/<id>.webp` — the banner, 2400 × 900 WebP. Every package needs one.
-- `store/icons/src/<id>.svg` — the icon source. Apps leave it out: the Organizer uses their Home tab icon.
+- `store/icons/src/<id>.svg` — the icon source. Apps leave it out: the organizer uses their Home tab icon.
 - `store/previews/<id>-1.webp` to `-4.webp` — optional real screenshots, numbered without gaps.
 
 Run `node scripts/build-store.mjs` after a change. It renders the 1200 px banners and 256 px WebP icons (the Engine accepts no SVG) and rewrites the sidecars. Their paths are relative to each sidecar (`../../store/...`), so a reader resolves them as URLs against the `store.json` URL it fetched, not through the portable-path checks that refuse `..`. `validate-catalog.mjs` fails when a published package has no store entry, banner or icon, or when a committed `store.json` does not match a rebuild. A new package therefore needs its store entry and banner before it can publish; a dev build with `MARINARA_CATALOG_INCLUDE_INCOMPLETE=1` leaves out a package that has none yet.
