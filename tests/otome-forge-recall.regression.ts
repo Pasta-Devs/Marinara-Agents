@@ -1752,11 +1752,11 @@ test("#2643: Character Story falling back to main excludes another LI's hisSide,
 /**
  * #3124: the plans' harbour with two more friends. Kaveh's rank 2 story, at the pier, is the oldest. After it come
  * three hangouts with Mei, one with Mei and Kaveh, and a story of Lin's own. The head condensed them all, and
- * `filler` lengthens each one's summary by so many words.
+ * `filler` lengthens each one's summary by so many words, and the newest hangout's ends with `ending`.
  */
 const MEI = "li-mei-cd34";
 const LIN = "li-lin-ef56";
-async function hangoutHarbour(runKey: string, filler = 0) {
+async function hangoutHarbour(runKey: string, filler = 0, ending = "") {
   const t = await plansHarbour(runKey, { index: false });
   for (const [id, name] of [
     [MEI, "Mei"],
@@ -1804,13 +1804,16 @@ async function hangoutHarbour(runKey: string, filler = 0) {
       ...SUMMARIES,
       [keyOf(KAVEH_TWO, "character-story")]: `${KAVEH_SUMMARY}${long(0)}`,
       ...Object.fromEntries(
-        stories.map(([key], i) => [keyOf(key, "character-story"), `SUMMARY-${key}: an outing.${long(i + 1)}`]),
+        stories.map(([key], i) => [
+          keyOf(key, "character-story"),
+          `SUMMARY-${key}: an outing.${long(i + 1)}${key === "story-hangout-4" ? ending : ""}`,
+        ]),
       ),
     },
   });
-  const hangout = async (friends: string[], place = "") => {
+  const hangout = async (friends: string[], place = "", topic = "") => {
     const from = t.calls.length;
-    const { key } = await startHangout(t.deps, t.runId, { friends, place }, { debugMode: true });
+    const { key } = await startHangout(t.deps, t.runId, { friends, place, topic }, { debugMode: true });
     const chapter = (await t.store.readDoc(chapterId(t.runId, key), normalizeChapter))!;
     return { chapter, plan: storyPart(t.calls.slice(from).find((call) => isPlan(call.messages))!.messages) };
   };
@@ -1842,6 +1845,18 @@ test("#3124: when room is short, a hangout recalls the visit to its place first,
   const { chapter, plan } = await t.hangout([MEI, KAVEH], PIER);
   assert.deepEqual(chapter.recalled, [KAVEH_TWO, "story-hangout-4"]);
   assert.ok(plan.includes(KAVEH_SUMMARY), "the plan knows the last visit, not only the scenes");
+});
+
+test("#3124: a friend's hangout too long for the room goes in as its closest passage", async () => {
+  const t = await hangoutHarbour("r-hangoutlong-aaaaaa", 900, " The bell became a brooch.");
+  await t.resize(10_000);
+  await t.recall.ensure(t.runId);
+  await settled(t.recall, t.runId);
+  const { chapter, plan } = await t.hangout([MEI], "", "the bell");
+  assert.deepEqual(chapter.recalled, ["story-hangout-4"]);
+  assert.match(plan, /\[Excerpt\][^\n]*The bell became a brooch\./u);
+  assert.ok(!plan.includes("SUMMARY-story-hangout-4"), "only the passage, not the whole summary");
+  assert.equal(storyPart(await firstScene(t, chapter.key)), plan, "its scenes send the same");
 });
 
 test("#2615: a Moment, with no plan, chooses its earlier chapters in its first scene and saves them", async () => {

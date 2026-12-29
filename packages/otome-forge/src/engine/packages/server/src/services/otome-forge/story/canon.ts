@@ -1702,7 +1702,8 @@ export async function recallText(
     const ownPrioritized = continuesOwner
       ? candidates.filter((completed) => isOwnCharacterChapter(completed, continuesOwner)).reverse()
       : [...new Set(theirs.map(({ completed }) => completed))];
-    const ownSet = new Set(ownPrioritized);
+    // The friends' ones are offered too, so that one too long for the room can go in as its closest passage.
+    const ownSet = new Set(continuesOwner ? ownPrioritized : []);
     const offered = candidates.filter(
       (completed) =>
         !ownSet.has(completed) && (led(completed) || (continues === "main" && completed.chapter.kind === "main")),
@@ -1747,7 +1748,7 @@ export async function recallText(
     }
     if (ownPrioritized.length || semantic.length) {
       // Chosen and fitted once, here (fitted); the chapter's scenes send exactly these (`recalled`).
-      earlier = fitted([...ownPrioritized, ...semantic]);
+      earlier = fitted([...new Set([...ownPrioritized, ...semantic])]);
     }
   }
   const overview = storySoFar(earlier);
