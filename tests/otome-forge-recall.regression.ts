@@ -139,7 +139,7 @@ import {
   planRouteChapter,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/routes-plan.ts";
 import { routesOf } from "./fixtures/otome-forge-art.ts";
-import { createFakeEmbedder } from "./fixtures/otome-forge-fakes.ts";
+import { createFakeEmbedder, fakeArcReply } from "./fixtures/otome-forge-fakes.ts";
 import {
   KAI,
   KAVEH,
@@ -243,17 +243,20 @@ async function harbour(
     thoughts = "lighthouse",
     modes,
     replies = router(),
+    arcReply,
   }: {
     embedder?: ReturnType<typeof createFakeEmbedder>;
     older?: boolean;
     thoughts?: string;
     modes?: string[];
     replies?: ReturnType<typeof router>;
+    arcReply?: (prompt: string) => string;
   } = {},
 ) {
   const t = await storyWorld({
     runKey,
     replies,
+    ...(arcReply ? { arcReply } : {}),
     model: {
       ...(older
         ? { embeddings: embedder.host }
@@ -1331,6 +1334,121 @@ async function firstScene(t: PlansWorld, key: string) {
 }
 
 const isPlan = (messages: CapabilityLanguageModelMessage[]) => /planner|You plan one DATE/u.test(system(messages));
+
+/** A closed conversation as a memory source, private to `li`; `filler` ones are about no topic and fill the pool. */
+const talkOf = (li: string, id: string, content: string, order: number): ForgeMemorySource => ({
+  id,
+  kind: "chat",
+  title: `${id} (private)`,
+  content,
+  order,
+  audience: [li],
+});
+const filler = Array.from({ length: 12 }, (_, n) =>
+  talkOf(KAI, `kai-${n}`, `TALK-${n} ${words(300, (w) => `lamp${(n + w) % 83}`)}`, 10000 + n),
+);
+
+test("#3132: a chapter's plan brings back the older small memories it is about, not those about what its lead wants", async () => {
+  /** The harbour story, its next arc about a bell, with Kai's older conversations about several things. */
+  const world = async (runKey: string, replies = router()) => {
+    const t = await harbour(runKey, {
+      thoughts: "Take me to the festival.",
+      replies,
+      arcReply: (prompt) => {
+        const arc = JSON.parse(fakeArcReply(prompt)) as { chapters: string[] };
+        return json({ ...arc, chapters: arc.chapters.map(() => "Someone rings the bell at dawn.") });
+      },
+    });
+    const bond = BOND_RANKS.map(({ level }) => ({ level, truth: "He never rang the bell that night." }));
+    await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+      ...unit,
+      bible: bible({ want: "to keep the lighthouse burning", bond }),
+    }));
+    const readSources = async () => [
+      talkOf(KAI, "kai-want", "KAI-WANT: he showed her the lighthouse stairs.", 9000),
+      ...[1, 2, 3, 4, 5, 6].map((n) =>
+        talkOf(KAI, `kai-bell-${n}`, `KAI-BELL-${n}: he is afraid of the bell in a storm.`, 9000 + n),
+      ),
+      talkOf(KAI, "kai-festival", "KAI-FESTIVAL: he hid from the festival.", 9007),
+      talkOf(MIR, "mir-bell", "MIR-BELL: she broke the bell.", 9008),
+      ...filler,
+    ];
+    const recall = createRecallIndex({ runtime: t.runtime, store: t.store, background: t.background, readSources });
+    const memory = createOtomeMemory({
+      runtime: t.runtime,
+      store: t.store,
+      background: t.background,
+      readSources,
+      recall,
+    });
+    Object.assign(t.deps, { recall, memory });
+    await recall.ensure(t.runId);
+    await settled(recall, t.runId);
+    const end = () => {
+      memory.dispose();
+      recall.dispose();
+      t.recall.dispose();
+    };
+    return { ...t, end };
+  };
+
+  // A main chapter: by its purpose in the arc and her thoughts. Seven of his fit and five may come, never Mireille's.
+  const main = await world("r-planabout-aaaaaa");
+  try {
+    const planned = await main.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+    assert.equal(planned.status, 200, JSON.stringify(planned.body));
+    const plan = JSON.stringify(main.calls.find((call) => isPlanner(call.messages))!.messages);
+    assert.equal(new Set(plan.match(/KAI-BELL-\d/gu)).size, 4, "what the chapter is about, in the room left of five");
+    assert.ok(plan.includes("KAI-FESTIVAL"), "what her thoughts are about");
+    assert.ok(!plan.includes("KAI-WANT"), "not what he always wants");
+    assert.ok(!plan.includes("MIR-BELL"), "never another love interest's");
+    assert.ok(plan.includes("TALK-11"), "the newest still fill the rest");
+  } finally {
+    main.end();
+  }
+
+  // A bond story: by its rank's focus and the reveal.
+  const bond = await world("r-bondabout-aaaaaa", plansRouter());
+  try {
+    await bond.store.updateDoc(runDocTarget("state", stateId(bond.runId)), normalizeState, (state) => ({
+      ...state,
+      lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, stage: 6, points: levelFloor(11) } },
+    }));
+    await ensureBondStory(bond.deps, bond.runId, KAI, { debugMode: true });
+    const plan = JSON.stringify(bond.calls.find((call) => isPlan(call.messages))!.messages);
+    assert.ok(plan.includes("KAI-BELL-1"), "what the story is about");
+    assert.ok(!plan.includes("KAI-WANT"), "not what he always wants");
+  } finally {
+    bond.end();
+  }
+});
+
+test("#3132: a plan's older small memories need to stand out less than a scene's or a message's", async () => {
+  const embedder = createFakeEmbedder({ vectorOf: topicVector });
+  const t = await storyWorld({ runKey: "r-planwider-aaaaaa", model: { embeddingsFor: async () => embedder.host } });
+  // One mention of the bell among seven of the storm: between the two margins above the rest.
+  const faint = talkOf(KAI, "kai-faint", `The bell, and ${words(7, () => "storm")}.`, 9000);
+  const readSources = async () => [faint, ...filler];
+  const background = createBackgroundQueue(t.runtime);
+  const recall = createRecallIndex({ runtime: t.runtime, store: t.store, background, readSources });
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, background, readSources, recall });
+  try {
+    await recall.ensure(t.runId);
+    await settled(recall, t.runId);
+    const has = async (options: { planning?: boolean; pool?: { cast: string[] } }) => {
+      const job = "structured" as const;
+      const query = { plan: "the bell" };
+      const { recalls } = await memory.recall({ runId: t.runId, job, cast: [KAI], query, ...options });
+      return (recalls ?? []).some((item) => item.id === "kai-faint");
+    };
+    assert.equal(await has({ planning: true }), true);
+    assert.equal(await has({}), false);
+    assert.equal(await has({ pool: { cast: [KAI] } }), false, "a chapter's scenes choose as before");
+  } finally {
+    memory.dispose();
+    recall.dispose();
+  }
+});
 
 test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, only what its scenes may know, and they send exactly those", async () => {
   const kaiStory = { offered: NIGHTS, recalled: ["main-1", "main-2", "main-3", "main-4"] };

@@ -197,6 +197,8 @@ import { PUBLIC_EVENTS_ASK } from "./public.js";
 import { mayKnow, storyMeasureOf, storyOrderAt, tagText, whereOf, type StorySource } from "../story/canon.js";
 import {
   MEMORY_RECALL_MARGIN,
+  PLAN_RECALL_MARGIN,
+  PLAN_RECALL_MAX,
   memoryKey,
   memoryText,
   queryDeadline,
@@ -413,6 +415,8 @@ export type OtomeRecallOptions = ForgeRecallOptions & {
    * every one close enough, closest first, which the caller fits in the room of what is recalled by meaning.
    */
   apart?: boolean;
+  /** #3132: a chapter's plan asks, so its older memories are chosen a little wider (PLAN_RECALL_MARGIN). */
+  planning?: boolean;
   /** #2572: the caller sends a memory's text without its title, so its pool holds no letter (see the header). */
   untitled?: boolean;
   /** #2615: the prompt's wait for its query's vectors, when it chooses something else by meaning under it too. */
@@ -1233,9 +1237,9 @@ export function createOtomeMemory({
             title: `${item.id}: ${item.content.slice(0, 80)}`,
             summary: item.content,
           })),
-          margin: MEMORY_RECALL_MARGIN,
+          margin: options.planning ? PLAN_RECALL_MARGIN : MEMORY_RECALL_MARGIN,
           // #2615: apart, every one close enough, with no count (S/story/canon.ts fits them in its room).
-          ...(options.apart ? { max: offered.length } : {}),
+          ...(options.apart ? { max: offered.length } : options.planning ? { max: PLAN_RECALL_MAX } : {}),
           label: "recall-memories",
           debugMode: options.debugMode === true,
           signal: deadline.signal,
@@ -1276,6 +1280,7 @@ export function createOtomeMemory({
         evidence,
         debugMode: _debug,
         apart: _apart,
+        planning: _planning,
         untitled: _untitled,
         deadline: _deadline,
         ...kit

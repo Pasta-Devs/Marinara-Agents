@@ -126,7 +126,8 @@ export async function ensureBondStory(
       // his own last Character Story if different, and his earlier character chapters prioritized in recall).
       continues: { story: li },
       lastStory: true,
-      query: { plan: unit.bible?.want ?? "", speakers: [unit.name] },
+      // #3132: the small memories, by what this story is about.
+      query: { plan: [rank.focus, reveal].filter(Boolean).join("\n"), speakers: [unit.name] },
       // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
       // it may know (shared, or his own), saved below for its scenes.
       recallFor: { li },

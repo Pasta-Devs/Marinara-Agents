@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.92.4 — 2026-12-29
+
+- When Hearth plans a main chapter, it looks through the older conversations, Snapshots, games and readings of whoever leads it for the ones that fit this chapter and Your thoughts…. Before, it looked for what that character wants in general, so nearly the same old memories came back every time.
+- A bond story's plan looks for the ones that fit its theme.
+- A plan can bring back up to 5 of these older memories instead of 3. The memory size stays the same, so a few of the less recent ones can give way. Chapters already planned don't change.
+
 ## 0.92.3 — 2026-12-29
 
 - Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Love timeline", "My wardrobe". Nothing else changes.
