@@ -315,7 +315,7 @@ test.describe("standalone Slurp package", () => {
       await expect.poll(() => releases.length).toBe(3);
       await expect(page.getByText("Started. You can keep going.", { exact: true })).toBeVisible();
       releases.forEach((release) => release());
-      await expect(page.getByText("New posts for 3 Creators: done", { exact: true })).toBeVisible();
+      await expect(page.getByText("New posts for 3 creators: done", { exact: true })).toBeVisible();
     } finally {
       releases.forEach((release) => release());
       if (profileId) await page.request.delete(`/api/slurp2/slurp/accounts/${profileId}`);
