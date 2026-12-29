@@ -19,9 +19,9 @@ Engine's terms, and [CHANGELOG.md](CHANGELOG.md) is the release history.
 ## Installing
 
 Install it from **Agents** and **Download Agents** in Marinara Engine. After installing, choose it
-under **Rules** in the Game Mode setup wizard when you create a new game. Choose the **Tactical**
-combat style in the same wizard if you want the fight played on a board; **Classic** plays the
-same fight without positions.
+under **Rules** in the Game Mode setup wizard when you create a new game. Fights are played on the
+**Tactical** battlefield, or, if you choose **Narrated** in the same wizard, told by the Game Master
+in the story with no battle screen.
 
 The ruleset's text follows the Engine's language setting. The Engine downloads only that
 language's pack and falls back to English for a language without one.
@@ -652,8 +652,10 @@ What the block says:
     rolls since 0.124.0).
 - **Grapple and shove.** Either takes the place of one strike of your Attack action: your Athletics
   against the target's Athletics or Acrobatics, whichever is better, with a tie to the target. A
-  grapple leaves the target grappled by you until you go down or it escapes, which is its own action
-  with the sides reversed. A shove knocks the target prone or, on a board, pushes it 5 feet away. A
+  grapple needs a free hand, so you can't grapple while holding a weapon and a shield or a two-handed
+  weapon. It leaves the target grappled by you until you go down or are stunned or paralyzed, the
+  target escapes, which is its own action with the sides reversed, or the two of you end up more
+  than 5 feet apart, as when you shove it away. A shove knocks the target prone or, on a board, pushes it 5 feet away. A
   monster uses its printed Athletics or Acrobatics, or its Strength or Dexterity modifier when it
   prints none. Neither works on a target more than one size larger than you: a creature's size is
   its printed one and a character's is the sheet's Size, which the race sets. A monster that grapples
@@ -712,6 +714,14 @@ what bounds a monster a Game Master made up, and two unlucky SRD creatures at on
 cap everybody else's. The numbers are still the SRD creatures' own; only which rating may reach them
 changes. This is live: when a Game Master invents an opponent instead of naming one out of the
 bestiary, the fight you play is built on this table.
+
+**How much a fight may hold** follows the game's difficulty. Each character adds their level's row
+of SRD 5.2.1's XP budget, and the opponents' experience points must fit the party's total: Casual
+plays Low, Normal Moderate, Hard High and Brutal Deadly, half again as much as High. A fight with a
+boss may take the next step up: Severe (a quarter above High) on Hard, Last stand (twice High) on
+Brutal. Severe, Deadly and Last stand are this package's own steps, not SRD numbers. When a fight
+the Game Master invents is worth less than 70% of its budget, its invented opponents are raised one
+challenge rating at a time until it reaches that share (Capability API 1.879).
 
 ### On a board
 
