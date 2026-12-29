@@ -1018,6 +1018,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.92.4",
+          "date": "2026-12-29",
+          "notes": "- When Hearth plans a main chapter, it looks through the older conversations, Snapshots, games and readings of whoever leads it for the ones that fit this chapter and Your thoughts…. Before, it looked for what that character wants in general, so nearly the same old memories came back every time.\n- A bond story's plan looks for the ones that fit its theme.\n- A plan can bring back up to 5 of these older memories instead of 3. The memory size stays the same, so a few of the less recent ones can give way. Chapters already planned don't change.",
+          "highlight": false
+        },
+        {
           "version": "0.92.3",
           "date": "2026-12-29",
           "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Love timeline\", \"My wardrobe\". Nothing else changes.",
@@ -1129,12 +1135,6 @@
           "version": "0.85.0",
           "date": "2026-12-19",
           "notes": "- Open Settings → Memories to see what each love interest remembers. Add a note, correct an entry or pin a memory to give it priority.\n- Hearth draws a recap of each finished arc from its chapter summaries. Another lead can recall public events. When a matching summary is too long, the story can use the relevant passage.\n- Memory size limits the combined story memory in each prompt. Pinned notes and scenes from the previous chapter count toward it. A smaller setting applies to the next scene, even while the story is being condensed.",
-          "highlight": true
-        },
-        {
-          "version": "0.84.0",
-          "date": "2026-12-19",
-          "notes": "- Each love interest waits at level 3, 5, 7, 8 or 10 until you finish their route chapter. You keep earning affection from games and chapters, even with a full meter. When you finish the last scene, those points count toward the next levels, up to the next unplayed route chapter.",
           "highlight": true
         }
       ]

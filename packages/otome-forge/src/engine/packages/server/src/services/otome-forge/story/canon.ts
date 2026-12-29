@@ -1443,6 +1443,7 @@ export async function recallText(
             : {}),
           ...(listedAt ? { listed: listedAt(memoryTokens) } : {}),
           ...(deadline ? { deadline } : {}),
+          ...(chooseBy && !recall.pool ? { planning: true } : {}),
           runId,
           excludeChapterIds: [...(recall.excludeChapterIds ?? []), ...(previousKey ? [previousKey] : []), ...sideKeys],
           ...(fitting && recall.pool ? { pool: { ...recall.pool, fit: true } } : {}),

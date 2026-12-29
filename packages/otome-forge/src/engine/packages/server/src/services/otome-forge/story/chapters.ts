@@ -744,6 +744,7 @@ export async function planNextChapter(
     const leadUnit = units.find((unit) => unit.id === lead);
     const leadName = leadUnit?.name ?? "";
     const others = units.filter((unit) => unit.id !== lead).map((unit) => unit.name);
+    const purpose = arc?.plan.find((entry) => entry.n === number)?.purpose ?? "";
     const recallOptions: RecallTextOptions = {
       job: "structured",
       cast: solo ? [] : [lead],
@@ -752,12 +753,18 @@ export async function planNextChapter(
       cached: {},
       // As every scene of the chapter is, so the story context stays theirs (S/story/beats.ts generateBeat).
       lastStory: true,
-      query: { plan: (solo ? run.player.goal : leadUnit?.bible?.want) ?? "", speakers: units.map((u) => u.name) },
+      // #3132: the small memories, by what this chapter is about. What the lead wants is the same in every chapter, so it
+      // only stands in for a purpose the arc doesn't give.
+      query: {
+        plan: purpose || ((solo ? run.player.goal : leadUnit?.bible?.want) ?? ""),
+        cues: [thoughts?.text ?? ""],
+        speakers: units.map((u) => u.name),
+      },
       // Long-term recall (see the header): their own chapters and public events from other main chapters,
       // saved below for its scenes.
       recallLed: solo ? null : lead,
       chooseBy: [
-        arc?.plan.find((entry) => entry.n === number)?.purpose ?? "",
+        purpose,
         solo
           ? (run.player.goal ?? "")
           : others.length

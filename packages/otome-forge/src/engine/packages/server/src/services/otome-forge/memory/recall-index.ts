@@ -40,7 +40,8 @@
 //   own source key, so it is fingerprinted, rebuilt and let go of the same way: one whose source is gone is dropped by
 //   the next job. The recall pool (S/memory/memory.ts) chooses among the ones its prompt may know, so the index decides
 //   nothing about who knows what. A small memory is chosen by how far it stands above the others (MEMORY_RECALL_MARGIN),
-//   not by RECALL_MIN_SIMILARITY: short texts that share the story's names all score alike.
+//   not by RECALL_MIN_SIMILARITY: short texts that share the story's names all score alike. #3132: a chapter's plan
+//   asks by what the chapter is about and chooses a little wider (PLAN_RECALL_MARGIN, PLAN_RECALL_MAX).
 // A deleted story keeps no index: it is a run document (RUN_DOC_KINDS), and a job's write for a story gone is refused or
 // removed again.
 import { createHash } from "node:crypto";
@@ -91,6 +92,14 @@ export const PLACE_RECALL_BONUS = 0.1;
  * couple gave unrelated memories up to 0.58, a short message gave the right one as little as 0.15.
  */
 export const MEMORY_RECALL_MARGIN = 0.15;
+/**
+ * #3132: the margin and the most for a chapter's plan. It asks with a sentence or two about the chapter, and what fits
+ * often stands less far out than for a message or a scene. Measured on the built-in MiniLM over 84 short memories of two
+ * people and 24 chapter purposes, with 33 memories that belonged: 28 came back (87 sent), against 19 (35 sent) with
+ * MEMORY_RECALL_MARGIN and RECALL_MAX. A purpose about none of them brings up to 5 back, in the pool's own room.
+ */
+export const PLAN_RECALL_MARGIN = 0.1;
+export const PLAN_RECALL_MAX = 5;
 /**
  * #2430: the longest a prompt waits for its query's vectors before it goes on without what they would choose, as the
  * kit's own recall never holds a generation up for more than 1.5 s (forgeQueryVectors).
