@@ -285,7 +285,13 @@ async function openOtomeForge(page: Page, draft?: Json): Promise<Locator> {
       localStorage.setItem(
         "marinara-engine-ui",
         JSON.stringify({
-          state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
+          state: {
+            hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
+            sidebarOpen: false,
+            rightPanelOpen: false,
+            appAccentPulseMode: false,
+          },
           version: 65,
         }),
       );
