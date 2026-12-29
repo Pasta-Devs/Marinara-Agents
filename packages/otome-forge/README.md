@@ -16,9 +16,9 @@ The design is in [Pasta-Devs/Marinara-Agents#1781](https://github.com/Pasta-Devs
 
 ## Install and open it
 
-For now it is offered to Engine `staging` testers only: an Engine on the `staging` branch lists it in **Agents → Download Agents**, and a stable Engine does not.
+For now it is offered to Engine `staging` testers only: an Engine on the `staging` branch lists it in **Agents → Agent organizer**, and a stable Engine does not.
 
-1. Install **Otome Hearth** from **Agents → Download Agents**.
+1. Install **Otome Hearth** from **Agents → Agent organizer**.
 2. Restart Marinara Engine when it asks you to.
 3. Open **Home → Otome Hearth**.
 

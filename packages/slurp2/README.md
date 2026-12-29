@@ -6,7 +6,7 @@ If an image service says a failed request must not be repeated, Slurp stops auto
 
 The shipped default guidance is adult-first. It can produce flirty, suggestive, sensual, and explicit posts when they fit the creator. Review generated content and edit the guidance for a different balance.
 
-Find the package in **Agents -> Download Agents**. After installation and an Engine restart, Slurp appears as its own tab in **Home**. Slurp starts with empty package-owned state.
+Find the package in **Agents → Agent organizer**. After installation and an Engine restart, Slurp appears as its own tab in **Home**. Slurp starts with empty package-owned state.
 
 Slurp uses direct Engine source references. It does not import Noodle account identifiers or Noodle storage. Viewer state is scoped to an Engine persona. A deleted source pauses its Slurp profile and posts.
 

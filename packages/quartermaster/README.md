@@ -9,7 +9,7 @@ Mode yet), persona only (no party/NPC support yet).
 
 ## Install and enable
 
-Open **Agents → Download Agents**, install **Quartermaster**, and restart
+Open **Agents → Agent organizer**, install **Quartermaster**, and restart
 when prompted. In each Roleplay chat, open **Chat settings → Agents**, enable agents, add
 Quartermaster under **Tracker agents**, and select its model connection. Installing the package
 does not enable it in every chat. Open its dock from the launcher above the tracker panel.

@@ -21,7 +21,7 @@ Engine feature, and what a fight runs. [CHANGELOG.md](CHANGELOG.md) is the relea
 
 ## Installing
 
-Install it from **Agents** and **Download Agents** in Marinara Engine. After installing, choose it
+Install it from **Agents → Agent organizer** in Marinara Engine. After installing, choose it
 under **Rules** in the Game mode setup wizard when you create a new game. The ruleset ships in
 English only.
 
