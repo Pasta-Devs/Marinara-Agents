@@ -2856,7 +2856,7 @@ test("#3069: a return to the pier recalls both earlier chapters and what Kai act
       job: "narration",
       cast: [KAI, MIR],
       sceneCast,
-      scenePlace: "the OLD-pier",
+      scenePlace: "OLD-pier",
       cached: {},
       continues: "main",
       recalled: [],

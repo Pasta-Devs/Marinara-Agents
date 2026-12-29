@@ -7,24 +7,39 @@ const slug = (name: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "");
 
-/** Compare whole parts without dropping the building, rearranging words or shortening long names. */
-export function placePartsKey(name: string): string | undefined {
-  const parts = name.normalize("NFKC").split(/[,،、]/u);
-  if (parts.length < 2) return undefined;
-  const keys = parts.map(slug);
-  return keys.every(Boolean) ? keys.sort().join(",") : undefined;
+/** Every order of a name's parts, as slugs. */
+const orders = (parts: readonly string[]): string[] =>
+  parts.length < 2
+    ? [...parts]
+    : parts.flatMap((part, at) => orders(parts.filter((_, other) => other !== at)).map((rest) => `${part}-${rest}`));
+
+/**
+ * The spellings that name one room: a leading "the" in a part, the order of the comma-separated parts and a missing
+ * comma make no other room (#3105, #3123). "Opera House, Balcony", "The Balcony, the Opera House" and "Opera House
+ * Balcony" share one; words in another order within a part do not. The first one is the same for each order.
+ * ponytail: four parts or more match in the written and the sorted order only, so a long name never lists every order.
+ */
+export function roomKeys(name: string): string[] {
+  const parts = name
+    .normalize("NFKC")
+    .split(/[,،、]/u)
+    .map((part) => slug(part).replace(/^the-/u, ""))
+    .filter(Boolean);
+  const sorted = [...parts].sort();
+  return parts.length > 3 ? [sorted.join("-"), parts.join("-")] : orders(sorted);
 }
 
-/** Keep the original world.places key. Only look for a reordered name when there is no exact record. */
+const sharesKey = (keys: readonly string[], name: string) => roomKeys(name).some((key) => keys.includes(key));
+
+/** Keep the original world.places key. Only look for another spelling when there is no exact record. */
 export function placeKey(name: string, places?: Record<string, PlaceArt>): string {
   const key = slug(name).slice(0, 80).replace(/-+$/, "") || "place";
   if (!places || Object.hasOwn(places, key)) return key;
-  const parts = placePartsKey(name);
-  if (!parts) return key;
-  // Older saves can have several orderings. Prefer one with a picture, just as the reader does.
+  const keys = roomKeys(name);
+  // Older saves can have several spellings. Prefer one with a picture, just as the reader does.
   let fallback: string | undefined;
   for (const [saved, place] of Object.entries(places)) {
-    if (placePartsKey(place.name) !== parts) continue;
+    if (!sharesKey(keys, place.name)) continue;
     if (place.art?.url) return saved;
     fallback ??= saved;
   }
@@ -32,9 +47,23 @@ export function placeKey(name: string, places?: Record<string, PlaceArt>): strin
 }
 
 export function samePlace(a: string, b: string): boolean {
-  if (placeKey(a) === placeKey(b)) return true;
-  const parts = placePartsKey(a);
-  return !!parts && parts === placePartsKey(b);
+  return placeKey(a) === placeKey(b) || sharesKey(roomKeys(a), b);
+}
+
+/** #3123: one place for each room, in the order given: the first spelling `keep` accepts, else the first. */
+export function onePerRoom<T extends { name: string }>(places: readonly T[], keep?: (place: T) => boolean): T[] {
+  const rooms: T[][] = [];
+  const at = new Map<string, number>();
+  for (const place of places) {
+    const keys = roomKeys(place.name);
+    // "Opera House, Balcony" also joins "Opera House Balcony" and "Balcony Opera House", which share no spelling.
+    const found = [...new Set(keys.flatMap((key) => at.get(key) ?? []))].sort((a, b) => a - b);
+    const [room = rooms.length, ...same] = found;
+    (rooms[room] ??= []).push(...same.flatMap((other) => rooms[other]!.splice(0)), place);
+    if (same.length) for (const [key, other] of at) if (same.includes(other)) at.set(key, room);
+    for (const key of keys) at.set(key, room);
+  }
+  return rooms.flatMap((room) => room.find((place) => keep?.(place)) ?? room[0] ?? []);
 }
 
 /** The places of one location, or a place on its own (one entry in `places`, under its own name). */
@@ -116,4 +145,17 @@ export function placeLocations<T extends { key: string; name: string }>(places: 
     const name = names.get(key)!.replace(/^(?:the|an?)\s+/iu, "");
     return { key, name: name.charAt(0).toLocaleUpperCase() + name.slice(1), places: members };
   });
+}
+
+/** How many rooms the scene writer is told of, at about ten tokens a name. */
+const ROOMS_NEAR_MAX = 60;
+
+/** #3123: the story's other rooms in the location of `place`, the newest first, so a return to one keeps its name. */
+export function roomsNear(places: Record<string, PlaceArt>, place: string): string[] {
+  const rooms = onePerRoom(Object.values(places).reverse(), (room) => !!room.art?.url);
+  const others = rooms.filter((room) => !samePlace(room.name, place));
+  // The saved spelling of the room it opens in can name the location where the plan's own does not.
+  const here = { key: "", name: rooms.find((room) => samePlace(room.name, place))?.name ?? place };
+  const location = placeLocations([here, ...others.map(({ name }) => ({ key: name, name }))])[0]!;
+  return location.places.flatMap((room) => (room === here ? [] : [room.name])).slice(0, ROOMS_NEAR_MAX);
 }
