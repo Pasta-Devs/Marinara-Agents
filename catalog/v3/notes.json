@@ -934,6 +934,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.92.0",
+          "date": "2026-12-29",
+          "notes": "- In the Marinara app on an iPhone, an iPad or an Android phone, the period tracker never sends anything to a model. Caring message answers with a comfort line written in advance, also if you chose “Send today’s line” before. This applies when Marinara runs on the phone and when the app is connected to a Marinara on a computer.\n- Settings → Tracker says so there, and has no choice to make. The rest of the tracker works as before.\n- In a browser nothing changes. You choose between “Send today’s line” and “Keep it off the model” as before.",
+          "highlight": true
+        },
+        {
           "version": "0.91.0",
           "date": "2026-12-29",
           "notes": "- When you choose a place for a date, a Hangout or a photo, places of the same location share one card. “Opera House, Stage” and “Balcony, Opera House” are both under Opera House. Tap it to see them, and All places to go back. Hearth goes by the names the writer gave, so a place whose name shares nothing keeps its own card.\n- The newest places come first, 40 cards at a time. Show more places adds the next 40.\n- The cards load smaller pictures, so they appear sooner.\n- Photo Shoot starts on the newest place instead of the oldest.",
@@ -1045,12 +1051,6 @@
           "version": "0.83.3",
           "date": "2026-12-18",
           "notes": "- Wish now writes all four banners in one call on your Planning connection. If a banner fails, you can retry just the missing banners. A welcome banner still has its own Planning call. Both use Story if you left Planning unset. (#3013)",
-          "highlight": false
-        },
-        {
-          "version": "0.83.2",
-          "date": "2026-12-18",
-          "notes": "- Nothing changes in play: comments in the shipped files were tidied. (#3010)",
           "highlight": false
         }
       ]
