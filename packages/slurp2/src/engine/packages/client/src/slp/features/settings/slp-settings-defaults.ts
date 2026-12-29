@@ -38,6 +38,7 @@ export const SLURP_SETTINGS_SECTION_KEYS: Record<SlurpResettableSection, readonl
     "nightQuiet",
     "postPlanner",
     "lifeMomentRate",
+    "lifeDetailsMax",
     "storyJobs",
     "teaserRate",
     "pictureReuse",

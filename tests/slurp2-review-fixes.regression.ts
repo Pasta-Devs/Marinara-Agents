@@ -27,7 +27,7 @@ assert.match(beats, /const SLURP_ACTIVE_BEAT_FACTS = 3;/u);
 assert.match(beats, /moveSlurpContinuityStatus\(db, "fact", fact\.id, "expired", at\)/u);
 // The background card read never replaces the player's edited anchors: proved on a real store in
 // `slurp2-anchor-edits.regression.ts`. Here: the beat service reads through that one store.
-assert.match(beats, /slurpCanonAnchorsFor\(db, accountId, readingText\(context\),/u);
+assert.match(beats, /slurpCanonAnchorsFor\(\s*db,\s*accountId,\s*readingText\(context\),/u);
 
 // The memory block is identity-protected like the rest of the prompt.
 const prompt = read("features/feed/slp-post-prompt.ts");

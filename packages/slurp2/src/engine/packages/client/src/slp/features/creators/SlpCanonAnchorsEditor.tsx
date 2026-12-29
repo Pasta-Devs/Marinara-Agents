@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { useSlurpUIStore } from "../../base/state/slp-package-store";
 import { textareaClass } from "../../modules/post/SlpPostHelpers";
 import { errorMessage } from "../../modules/settings/slp-backstage-format";
 import { ChipListInput, ChoiceSetting } from "../../modules/settings/SlpSettingsInputs";
+import { useSlurpSettings } from "../settings/slp-settings-contract";
 import { accentButton, noteClass, quietButton } from "./slp-creator-classes";
 import { useSlurpCanonAnchorMutations, useSlurpCanonAnchors } from "./slp-canon-anchor-hooks";
 import { slpCanonAnchorDraft, slpCanonAnchorsFromDraft, type SlpCanonAnchorDraft } from "./slp-canon-anchor-text";
@@ -18,16 +21,26 @@ const entries = (text: string) =>
 const HEAT_LEVELS = [0, 1, 2, 3] as const;
 const ERAS = ["modern", "historical", "fantasy", "scifi", "other"] as const;
 const WORLD_TEXT = ["worldDevice", "worldMoney", "worldFestivals"] as const;
-/** The server keeps six entries per list; a seventh would be dropped after a "saved". */
-const LIST_MAX = 6;
+/** The setting's default and its highest value (`lifeDetailsMax` on the server). */
+const LIST_MAX_DEFAULT = 6;
+const LIST_MAX_HIGHEST = 30;
 
 /**
  * What Slurp took from this Creator's card, editable: the facts that always hold (in every post,
  * Story and chat) and the life details post ideas are built from. An extraction can miss a person
  * or invent a habit; this is where the player fixes it. Saved edits are kept when the card changes.
  */
-export function SlpCanonAnchorsEditor({ creatorId }: { creatorId: string }) {
+export function SlpCanonAnchorsEditor({
+  creatorId,
+  onClose,
+}: {
+  creatorId: string;
+  /** Closes the surface around the editor, for the way to the setting that limits the lists; false when it stays open. */
+  onClose: () => Promise<boolean>;
+}) {
   const { t } = useTranslation();
+  const setNavigation = useSlurpUIStore((store) => store.setNavigation);
+  const listMax = useSlurpSettings().data?.lifeDetailsMax ?? LIST_MAX_DEFAULT;
   const query = useSlurpCanonAnchors(creatorId);
   const { save, reread } = useSlurpCanonAnchorMutations(creatorId);
   const [draft, setDraft] = useState<SlpCanonAnchorDraft>(() => slpCanonAnchorDraft(null));
@@ -52,6 +65,25 @@ export function SlpCanonAnchorsEditor({ creatorId }: { creatorId: string }) {
       onSuccess: () => toast.success(t("ui.slurp.canonAnchors.saved")),
       onError: (error) => toast.error(errorMessage(error)),
     });
+  // A list keeps what it holds when the setting is lowered; at or over the limit it takes no more.
+  const full = [draft.essentials, ...LIST_FIELDS.map((field) => draft[field])].some(
+    (text) => entries(text).length >= listMax,
+  );
+  const openLimit = async () => {
+    const unsaved = JSON.stringify(draft) !== JSON.stringify(slpCanonAnchorDraft(state.anchors));
+    if (
+      unsaved &&
+      !(await showConfirmDialog({
+        title: t("ui.slurp.settings.creators.unsavedTitle"),
+        message: t("ui.slurp.canonAnchors.unsaved"),
+        confirmLabel: t("ui.slurp.settings.creators.discardChanges"),
+        cancelLabel: t("ui.slurp.actions.cancel"),
+      }))
+    )
+      return;
+    if (!(await onClose())) return;
+    setNavigation({ mode: "creator-settings", section: "basic", target: "general", settingKey: "lifeDetailsMax" });
+  };
   const onReread = () =>
     reread.mutate(undefined, {
       onSuccess: () => toast.success(t("ui.slurp.canonAnchors.rereadQueued")),
@@ -65,11 +97,21 @@ export function SlpCanonAnchorsEditor({ creatorId }: { creatorId: string }) {
       <p className={noteClass}>
         {t("ui.slurp.canonAnchors.detail")} {status}
       </p>
+      {full && listMax < LIST_MAX_HIGHEST && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="min-w-0 text-xs leading-5 text-[var(--slurp-muted)]">
+            {t("ui.slurp.canonAnchors.full", { max: listMax })}
+          </p>
+          <button type="button" onClick={() => void openLimit()} className={quietButton}>
+            {t("ui.slurp.canonAnchors.fullAction")}
+          </button>
+        </div>
+      )}
       <ChipListInput
         label={t("ui.slurp.canonAnchors.essentials")}
         values={entries(draft.essentials)}
         disabled={busy || !state.hasCard}
-        max={LIST_MAX}
+        max={listMax}
         maxLength={140}
         wrap
         onChange={(values) => setDraft((current) => ({ ...current, essentials: values.join("\n") }))}
@@ -82,7 +124,7 @@ export function SlpCanonAnchorsEditor({ creatorId }: { creatorId: string }) {
             label={t(`ui.slurp.canonAnchors.${field}`)}
             values={entries(draft[field])}
             disabled={busy || !state.hasCard}
-            max={LIST_MAX}
+            max={listMax}
             // A person is "Name - relation": two entries of sixty.
             maxLength={field === "people" ? undefined : 60}
             onChange={(values) => setDraft((current) => ({ ...current, [field]: values.join("\n") }))}

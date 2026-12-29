@@ -597,9 +597,8 @@ export function SlpCreatorMessagesSection({ creator, onClose }: SlpCreatorSettin
       worldRulesAction={
         <button
           type="button"
-          onClick={() => {
-            onClose();
-            setNavigation({ mode: "creator-settings", section: "basic", target: "messaging" });
+          onClick={async () => {
+            if (await onClose()) setNavigation({ mode: "creator-settings", section: "basic", target: "messaging" });
           }}
           className={quietButton}
         >
@@ -611,7 +610,7 @@ export function SlpCreatorMessagesSection({ creator, onClose }: SlpCreatorSettin
 }
 
 /** What this Creator's world remembers about them. */
-export function SlpCreatorContinuitySection({ creator }: SlpCreatorSettingsSectionProps) {
+export function SlpCreatorContinuitySection({ creator, onClose }: SlpCreatorSettingsSectionProps) {
   const { t } = useTranslation();
   // With Model's choice only "Always true" is used; the rest feeds "Post ideas: The Creator's life".
   const lifeIdeas = useSlurpSettings().data?.postPlanner !== "classic";
@@ -622,7 +621,7 @@ export function SlpCreatorContinuitySection({ creator }: SlpCreatorSettingsSecti
         lifeDetails={
           <>
             {lifeIdeas ? null : <p className={noteClass}>{t("ui.slurp.canonAnchors.classicNote")}</p>}
-            <SlpCanonAnchorsEditor creatorId={creator.id} />
+            <SlpCanonAnchorsEditor creatorId={creator.id} onClose={onClose} />
           </>
         }
       />

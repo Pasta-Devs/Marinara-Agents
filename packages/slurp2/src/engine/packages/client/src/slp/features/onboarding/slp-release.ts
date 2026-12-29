@@ -1,7 +1,7 @@
 import { SLURP2_LEGACY_RELEASES } from "./slp-release-archive";
 
 // The splash screen needs the shipped version and its public notes inside the client bundle.
-export const SLURP2_VERSION = "0.7.2";
+export const SLURP2_VERSION = "0.7.3";
 
 export interface Slurp2ReleaseEntry {
   version: string;
@@ -14,6 +14,13 @@ export interface Slurp2ReleaseEntry {
  * in-universe bullets per release (technical detail lives in CHANGELOG.md).
  */
 export const SLURP2_RELEASES: Slurp2ReleaseEntry[] = [
+  {
+    version: "0.7.3",
+    date: "2026-12-29",
+    notes: [
+      "A creator's Life details can hold more than six people, places or habits. Backstage › Basic › How busy sets how many, up to 30 per list.",
+    ],
+  },
   {
     version: "0.7.2",
     date: "2026-12-29",
