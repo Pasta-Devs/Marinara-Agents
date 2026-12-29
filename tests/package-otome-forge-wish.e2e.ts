@@ -1870,7 +1870,7 @@ test("Otome Hearth Album: the Cards tab lists the drawn cards on their faces, op
 
   // A painted card opens large, steps through the painted ones and saves as a CG does.
   await panel.getByRole("button", { name: "View: The Fool" }).click();
-  await expect(page.getByRole("dialog", { name: "The Fool" })).toContainText("A Tarot card");
+  await expect(page.getByRole("dialog", { name: "The Fool" })).toContainText("A tarot card");
   await page.keyboard.press("ArrowRight");
   const viewer = page.getByRole("dialog", { name: "The Lovers · Cassian" });
   await expect(viewer.getByText("2 of 2")).toBeVisible();

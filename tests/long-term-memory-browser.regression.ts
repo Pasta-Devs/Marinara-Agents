@@ -5633,7 +5633,7 @@ async function main() {
         assert.equal(await graphPage.locator("[data-ltm-vault-view-graph]").getAttribute("aria-pressed"), "true");
         // One Vault header in Graph view too: the title, the count, the switch and the search share its row.
         const vaultHeader = graphPage.locator("[data-ltm-vault-header]");
-        const headerHeading = vaultHeader.getByRole("heading", { name: "Memory Vault" });
+        const headerHeading = vaultHeader.getByRole("heading", { name: "Memory vault" });
         await headerHeading.waitFor();
         await vaultHeader.getByText("7 shown").waitFor();
         await vaultHeader.getByLabel("Search memories", { exact: true }).waitFor();
@@ -9459,7 +9459,7 @@ async function main() {
         assert.ok(hintId, "Can add is described by its hint");
         assert.match(
           await sharingPage.locator(`[id="${hintId}"]`).innerText(),
-          /Can add lets an Agent save its own memories here\.$/u,
+          /Can add lets an agent save its own memories here\.$/u,
         );
         // The Slurp question is asked when the switch is flipped, not at Save, and changes nothing yet.
         await slurpAdd.check();
