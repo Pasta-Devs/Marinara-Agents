@@ -132,6 +132,7 @@ import {
 import {
   FRIEND_STORY_NODES,
   planFriendChapter,
+  startHangout,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/friend-stories.ts";
 import {
   planRepairChapter,
@@ -1746,6 +1747,116 @@ test("#2643: Character Story falling back to main excludes another LI's hisSide,
     friendRecall.text.includes("# Previous chapter in full:") && friendRecall.text.includes("Bridge Plans"),
     "Kaveh's own rank-2 story stays his previous full chapter",
   );
+});
+
+/**
+ * #3124: the plans' harbour with two more friends. Kaveh's rank 2 story, at the pier, is the oldest. After it come
+ * three hangouts with Mei, one with Mei and Kaveh, and a story of Lin's own. The head condensed them all, and
+ * `filler` lengthens each one's summary by so many words, and the newest hangout's ends with `ending`.
+ */
+const MEI = "li-mei-cd34";
+const LIN = "li-lin-ef56";
+async function hangoutHarbour(runKey: string, filler = 0, ending = "") {
+  const t = await plansHarbour(runKey, { index: false });
+  for (const [id, name] of [
+    [MEI, "Mei"],
+    [LIN, "Lin"],
+  ] as const) {
+    await t.store.mutateDoc(runDocTarget("unit", unitId(t.runId, id)), normalizeUnit, (unit) => ({
+      ...unit,
+      id,
+      name,
+      friend: friendBible(),
+      createdAt: "2026-11-24T10:00:00.000Z",
+    }));
+  }
+  await t.state((state) => ({
+    ...state,
+    friends: { ...state.friends, [MEI]: { ...state.friends[KAVEH]! }, [LIN]: { ...state.friends[KAVEH]! } },
+  }));
+  const stories = [
+    ["story-hangout-1", "hangout", [MEI]],
+    ["story-hangout-2", "hangout", [MEI]],
+    ["story-hangout-3", "hangout", [MEI, KAVEH]],
+    ["story-hangout-4", "hangout", [MEI]],
+    [friendRankKey(LIN, 2), "rank", [LIN]],
+  ] as const;
+  for (const [i, [key, kind, friends]] of stories.entries()) {
+    await complete(
+      t,
+      { key, kind: "story", lead: "", title: `Outing ${i + 1}`, friendStory: { kind, friends: [...friends] } },
+      `FULL-${key}`,
+      `2026-10-28T05:0${i}:00.000Z`,
+    );
+  }
+  await setAt(t, KAVEH_TWO);
+  const long = (n: number) => (filler ? ` ${words(filler, (w) => `out${n}x${w}`)}` : "");
+  await saveStoryMemory(t.store, t.runId, {
+    head: HEAD,
+    entries: [
+      { key: keyOf("main-5"), title: "Night 5", text: "ENTRY-FIVE: the dark." },
+      { key: keyOf("main-6"), title: "Night 6", text: "ENTRY-SIX: lit again." },
+    ],
+    covered: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`]
+      .map((id) => keyOf(id))
+      .concat(["date-1", KAVEH_TWO, ...stories.map(([key]) => key)].map((id) => keyOf(id, "character-story"))),
+    summaries: {
+      ...SUMMARIES,
+      [keyOf(KAVEH_TWO, "character-story")]: `${KAVEH_SUMMARY}${long(0)}`,
+      ...Object.fromEntries(
+        stories.map(([key], i) => [
+          keyOf(key, "character-story"),
+          `SUMMARY-${key}: an outing.${long(i + 1)}${key === "story-hangout-4" ? ending : ""}`,
+        ]),
+      ),
+    },
+  });
+  const hangout = async (friends: string[], place = "", topic = "") => {
+    const from = t.calls.length;
+    const { key } = await startHangout(t.deps, t.runId, { friends, place, topic }, { debugMode: true });
+    const chapter = (await t.store.readDoc(chapterId(t.runId, key), normalizeChapter))!;
+    return { chapter, plan: storyPart(t.calls.slice(from).find((call) => isPlan(call.messages))!.messages) };
+  };
+  return { ...t, hangout };
+}
+
+test("#3124: a hangout is planned with the earlier stories and hangouts of every friend who comes, and of nobody else", async () => {
+  // Before: with nothing about the pier in its topic, the plan got none of these, and a friend who was not the first
+  // on the list had no story of theirs offered at all.
+  const t = await hangoutHarbour("r-hangoutall-aaaaaa");
+  const { chapter, plan } = await t.hangout([MEI, KAVEH]);
+  const outings = ["story-hangout-1", "story-hangout-2", "story-hangout-3", "story-hangout-4"];
+  assert.deepEqual(chapter.recalled, [KAVEH_TWO, ...outings]);
+  assert.ok(plan.includes(KAVEH_SUMMARY), plan);
+  for (const key of outings) assert.ok(plan.includes(`SUMMARY-${key}:`), key);
+  assert.match(plan, /Kaveh's own story chapter "Bridge Plans" \(private: only the people in its scenes know/u);
+  assert.ok(!plan.includes(`SUMMARY-${friendRankKey(LIN, 2)}`), "Lin does not come, so Lin's story stays out");
+  assert.equal(storyPart(await firstScene(t, chapter.key)), plan, "its scenes send the same");
+  // One friend alone: the hangout they shared with Mei is theirs too, and hers alone are not.
+  const alone = await t.hangout([KAVEH]);
+  assert.deepEqual(alone.chapter.recalled, [KAVEH_TWO, "story-hangout-3"]);
+});
+
+test("#3124: when room is short, a hangout recalls the visit to its place first, then each friend in turn", async () => {
+  // About 480 tokens each, in the 1,000 that the smallest memory size has for recalled chapters: two fit.
+  const t = await hangoutHarbour("r-hangoutroom-aaaaaa", 160);
+  await t.resize(10_000);
+  assert.deepEqual((await t.hangout([MEI, KAVEH])).chapter.recalled, ["story-hangout-3", "story-hangout-4"]);
+  const { chapter, plan } = await t.hangout([MEI, KAVEH], PIER);
+  assert.deepEqual(chapter.recalled, [KAVEH_TWO, "story-hangout-4"]);
+  assert.ok(plan.includes(KAVEH_SUMMARY), "the plan knows the last visit, not only the scenes");
+});
+
+test("#3124: a friend's hangout too long for the room goes in as its closest passage", async () => {
+  const t = await hangoutHarbour("r-hangoutlong-aaaaaa", 900, " The bell became a brooch.");
+  await t.resize(10_000);
+  await t.recall.ensure(t.runId);
+  await settled(t.recall, t.runId);
+  const { chapter, plan } = await t.hangout([MEI], "", "the bell");
+  assert.deepEqual(chapter.recalled, ["story-hangout-4"]);
+  assert.match(plan, /\[Excerpt\][^\n]*The bell became a brooch\./u);
+  assert.ok(!plan.includes("SUMMARY-story-hangout-4"), "only the passage, not the whole summary");
+  assert.equal(storyPart(await firstScene(t, chapter.key)), plan, "its scenes send the same");
 });
 
 test("#2615: a Moment, with no plan, chooses its earlier chapters in its first scene and saves them", async () => {

@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.92.2 — 2026-12-29
+
+- When Hearth plans a Hangout, the writer now gets your earlier friendship stories and Hangouts with every friend who comes. It can treat a return as a return, and it knows whom you met there. Before, the plan often went without them, so a Hangout could replay a visit as if it were the first.
+- Stories at the place you picked come first. The memory size stays the same, so a Hangout can carry fewer other old chapters. Hangouts already planned don't change.
+
 ## 0.92.1 — 2026-12-29
 
 - You can no longer choose between two copies of the same room for a date or a Hangout. If your story has “Opera House, Balcony” and “The Opera House, the Balcony”, the list shows the newest one. Photo Shoot still offers both pictures, and finished scenes keep theirs.

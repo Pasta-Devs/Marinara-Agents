@@ -934,6 +934,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.92.2",
+          "date": "2026-12-29",
+          "notes": "- When Hearth plans a Hangout, the writer now gets your earlier friendship stories and Hangouts with every friend who comes. It can treat a return as a return, and it knows whom you met there. Before, the plan often went without them, so a Hangout could replay a visit as if it were the first.\n- Stories at the place you picked come first. The memory size stays the same, so a Hangout can carry fewer other old chapters. Hangouts already planned don't change.",
+          "highlight": false
+        },
+        {
           "version": "0.92.1",
           "date": "2026-12-29",
           "notes": "- You can no longer choose between two copies of the same room for a date or a Hangout. If your story has “Opera House, Balcony” and “The Opera House, the Balcony”, the list shows the newest one. Photo Shoot still offers both pictures, and finished scenes keep theirs.\n- A “the” or a missing comma in a room's name no longer makes a new room, so Hearth doesn't paint it again.\n- The writer now sees the names of the rooms your story already has in the location where a scene opens, so it can use the same name when you go back. This adds up to 60 names to the scene's prompt and no extra calls.",
@@ -1045,12 +1051,6 @@
           "version": "0.83.5",
           "date": "2026-12-19",
           "notes": "- Export Bibles saves the cast file again in Safari and Chrome. (#3017)",
-          "highlight": false
-        },
-        {
-          "version": "0.83.4",
-          "date": "2026-12-18",
-          "notes": "- Story and chapter plans now use your allowed tags even at SFW Heat. If you enter the same limit twice, the stricter setting wins. Dark romance plans carry betrayals forward. Under Explicit Heat, the narrator gets a reminder for each planned sex scene, even when Story writes it. (#3015)",
           "highlight": false
         }
       ]
