@@ -47,7 +47,7 @@ import {
 } from "../dates/DateNight";
 import { usePlay } from "../dates/DatesHub";
 import { LookPicker, wornDateLook } from "../dates/LookPicker";
-import { PlacePicker, paintedPlaces, type PlacePick } from "../dates/PlacePicker";
+import { PlacePicker, type PlacePick } from "../dates/PlacePicker";
 import { TextField } from "../setup/parts";
 import { useWardrobe } from "../wardrobe/Wardrobe";
 import { RarityStars } from "../wish/TenPullGrid";
@@ -452,7 +452,7 @@ function PlanDate({
       />
       <PlacePicker
         partnerName={together || t("ui.otomeForge.hangouts.them")}
-        storyPlaces={paintedPlaces(view.world)}
+        world={view.world}
         value={place}
         onChange={setPlace}
         legend={t("ui.otomeForge.album.datesInviteWhere")}

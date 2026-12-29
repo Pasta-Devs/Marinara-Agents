@@ -62,6 +62,7 @@ function createStub({
   free = [KAI, MIR],
   plannedOnly = false,
   acceptPlan = false,
+  places = [],
 }: {
   images?: boolean;
   ask?: boolean;
@@ -70,6 +71,8 @@ function createStub({
   free?: string[];
   plannedOnly?: boolean;
   acceptPlan?: boolean | "synchronous";
+  /** The names of the story's painted places, oldest first. */
+  places?: string[];
 } = {}) {
   const calls: Call[] = [];
   // #2933: whom she may still invite this week, until a new week begins (monday).
@@ -100,7 +103,12 @@ function createStub({
       mystery: { question: "Who stopped the clocks?" },
       web: [],
       openingSituation: "",
-      places: {},
+      places: Object.fromEntries(
+        places.map((name) => [
+          name.toLowerCase().replace(/[^a-z0-9]+/gu, "-"),
+          { name, tags: "", art: { state: "ready", at: now(), url: `/api/global-gallery/file/${name}.png` } },
+        ]),
+      ),
       content: { heat: "sfw", darkness: "angst", limits: {}, custom: [] },
       images: { connectionId: images ? "conn-image" : null, rating: "sfw", ask, expressions: true },
       connections: { narration: "conn-text" },
@@ -893,6 +901,63 @@ test("Otome Hearth #2933: Invite on a date, above the won dates, sends whom she 
   await expect(dialog.getByRole("alert")).toContainText("No connection is set for this.");
   expect(posts(stub, "/dates/planned")).toHaveLength(1);
   expect(pageErrors).toEqual([]);
+});
+
+test("#3117: a date planned at a story place far down the list shows that place again on Try again", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const stub = createStub({
+    acceptPlan: true,
+    places: [
+      ...Array.from({ length: 60 }, (_, i) => `Lane${i + 1}`),
+      "Constructor, Bridge",
+      "Constructor, Cabin",
+      "Cafe, Bar",
+      "Cafe, Garden",
+    ],
+  });
+  await stubRoutes(page, stub);
+  await page.route("**/api/global-gallery/file/**", (route) => route.fulfill({ status: 404, body: "" }));
+  const root = await openOtome(page);
+  const dates = async () => {
+    await dock(root, "Album").click();
+    await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  };
+  await dates();
+  await root.getByRole("button", { name: "Invite on a date" }).click();
+  const dialog = root.getByRole("dialog", { name: "Invite on a date" });
+  const stories = dialog.locator('.of-date-place[data-place="story"]');
+  const aquarium = dialog.locator('.of-date-place[data-place="aquarium"]');
+  await dialog.getByRole("button", { name: /Mireille/u }).click();
+  // Date Night's own places stay above the story's, and leave the screen while a location is open.
+  await expect(aquarium).toBeVisible();
+  await expect(stories).toHaveCount(40);
+  // A location may share its name with something every object has.
+  await dialog.getByRole("button", { name: "Constructor 2 places", exact: true }).click();
+  await expect(stories).toHaveCount(2);
+  await expect(aquarium).toHaveCount(0);
+  await dialog.getByRole("button", { name: "All places", exact: true }).click();
+  await expect(aquarium).toBeVisible();
+  // Or with one of Date Night's places: the way back gives the focus to the story's cafe, not to the built-in one.
+  const cafe = dialog.getByRole("button", { name: "Cafe 2 places", exact: true });
+  await cafe.click();
+  await dialog.getByRole("button", { name: "All places", exact: true }).click();
+  await expect(cafe).toBeFocused();
+  await dialog.getByRole("button", { name: "Show more places", exact: true }).click();
+  await expect(stories).toHaveCount(62);
+  await stories.filter({ hasText: /Lane3(?!\d)/u }).click();
+  await dialog.getByRole("button", { name: "Plan the date" }).click();
+  await expect.poll(() => posts(stub, "/dates/planned").length).toBe(1);
+  expect(posts(stub, "/dates/planned")[0]!.body).toMatchObject({ place: "story", storyPlace: "lane3" });
+  await expect(dialog).toHaveCount(0);
+  await dock(root, "Story").click();
+  stub.date.state = "failed";
+  await dates();
+  await root.locator(".of-album-date-invite").getByRole("button", { name: "Try again" }).click();
+  await expect(stories).toHaveCount(62);
+  await expect(dialog.getByRole("radio", { name: /Lane3(?!\d)/u })).toBeChecked();
 });
 
 test("Otome Hearth #3034: leave while an invitation plans, retry after failure and play the ready date by hand", async ({

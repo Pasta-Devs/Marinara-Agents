@@ -187,6 +187,8 @@ export function PhotoShoot({ runKey, view, li: picked }: ActivityScreenProps) {
 
   const places = paintedPlaces(view.world);
   const [placeKey, setPlaceKey] = useState<string | null>(null);
+  // The newest place to start with. It stays chosen when the story paints a newer one: the open list leaves that out.
+  if (placeKey === null && places[0]) setPlaceKey(places[0].key);
   const place = places.find((entry) => entry.key === placeKey) ?? places[0] ?? null;
 
   // The looks each of them owns (the Wardrobe's list): the picker starts on what each wears now.
@@ -349,7 +351,7 @@ export function PhotoShoot({ runKey, view, li: picked }: ActivityScreenProps) {
             storyOnly
             legend={t("ui.otomeForge.photoShoot.placeLegend", { name: partner.name })}
             partnerName={partner.name}
-            storyPlaces={places}
+            world={view.world}
             value={place ? { place: STORY_PLACE, storyPlace: { key: place.key, name: place.name } } : null}
             onChange={(next) => {
               if (next.storyPlace) setPlaceKey(next.storyPlace.key);

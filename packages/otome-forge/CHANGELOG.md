@@ -1,5 +1,12 @@
 # Otome Hearth release notes
 
+## 0.91.0 — 2026-12-29
+
+- When you choose a place for a date, a Hangout or a photo, places of the same location share one card. “Opera House, Stage” and “Balcony, Opera House” are both under Opera House. Tap it to see them, and All places to go back. Hearth goes by the names the writer gave, so a place whose name shares nothing keeps its own card.
+- The newest places come first, 40 cards at a time. Show more places adds the next 40.
+- The cards load smaller pictures, so they appear sooner.
+- Photo Shoot starts on the newest place instead of the oldest.
+
 ## 0.90.1 — 2026-12-28
 
 - The shop link under Settings → Audio → Haptics is gone. Haptics works as before.
