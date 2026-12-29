@@ -1418,6 +1418,7 @@ async function generateBeat(
       // Long-term recall: exactly the earlier chapters its plan chose, in their order (S/story/canon.ts), its Lead's
       // route and repair chapters among them (#2304).
       ...(chapter.recalled ? { recalled: chapter.recalled, recallPieces: chapter.recallPieces } : {}),
+      ...(chapter.friendStory?.kind === "hangout" ? { friends: friendly } : {}),
       ...(choosing ? { chooseBy: [chapter.title, node.guide], places: chapter.nodes.map((entry) => entry.place) } : {}),
       ...(isSoloMain(chapter)
         ? { recallLed: null }
