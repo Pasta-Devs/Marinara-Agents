@@ -66,7 +66,7 @@ export function CommissionRequest({
       </div>
       <p className="text-xs leading-4 text-[var(--slurp-muted)]">
         {localizeUi("ui.slurp.messages.commissionRequestDetail", {
-          defaultValue: "Describe the finished piece. The Creator will quote a price before you pay.",
+          defaultValue: "Describe the finished piece. The creator will quote a price before you pay.",
         })}
       </p>
       <textarea
@@ -322,7 +322,7 @@ export function CommissionRow({
             commission.state === "brief"
               ? ownsCreator
                 ? "Review the brief, then send a price or decline."
-                : "Waiting for the Creator to send a price."
+                : "Waiting for the creator to send a price."
               : commission.state === "quoted"
                 ? ownsCreator
                   ? "Waiting for the fan to accept and pay."
@@ -330,7 +330,7 @@ export function CommissionRow({
                 : commission.state === "accepted"
                   ? ownsCreator
                     ? "Payment is complete. Send the finished piece when it is ready."
-                    : "Paid. The Creator is working on your request."
+                    : "Paid. The creator is working on your request."
                   : commission.state === "delivered"
                     ? "The finished commission is in this chat."
                     : commission.state === "cancellation_pending"
@@ -443,7 +443,7 @@ export function CommissionRow({
         <p className="mt-3 font-semibold text-[var(--slurp-muted)]">
           <SlpCoinText>
             {localizeUi("ui.slurp.messages.commissionOfferPending", {
-              defaultValue: "You offered {{amount}} <coin/>. Waiting for the Creator.",
+              defaultValue: "You offered {{amount}} <coin/>. Waiting for the creator.",
               amount: pendingOffer,
             })}
           </SlpCoinText>
@@ -492,7 +492,7 @@ export function CommissionRow({
       {commission.state === "accepted" && (
         <p className="mt-2 leading-4 text-[var(--slurp-muted)]">
           {localizeUi("ui.slurp.messages.commissionDeliveryTime", {
-            defaultValue: "Automatic Creators deliver in about 5 to 45 minutes.",
+            defaultValue: "Automatic creators deliver in about 5 to 45 minutes.",
           })}{" "}
           {localizeUi("ui.slurp.messages.commissionRefundHint", {
             defaultValue: "If an accepted commission never arrives, you can cancel it for a full refund.",

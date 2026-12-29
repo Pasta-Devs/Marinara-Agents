@@ -181,13 +181,13 @@ export function SlpCreatorsPanel(page: SlpBackstagePageProps) {
           <SearchInput
             value={query}
             onChange={setQuery}
-            label={t("ui.slurp.settings.creators.search", { defaultValue: "Search Creators" })}
-            placeholder={t("ui.slurp.settings.creators.search", { defaultValue: "Search Creators" })}
+            label={t("ui.slurp.settings.creators.search", { defaultValue: "Search creators" })}
+            placeholder={t("ui.slurp.settings.creators.search", { defaultValue: "Search creators" })}
           />
           <div
             className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]"
             role="group"
-            aria-label={t("ui.slurp.settings.creators.filterLabel", { defaultValue: "Filter Creators" })}
+            aria-label={t("ui.slurp.settings.creators.filterLabel", { defaultValue: "Filter creators" })}
           >
             {CREATOR_FILTERS.map((value) => (
               <button
@@ -205,7 +205,7 @@ export function SlpCreatorsPanel(page: SlpBackstagePageProps) {
           <div className="rounded-xl bg-[var(--slurp-surface-raised)] ring-1 ring-inset ring-[var(--slurp-outline)]">
             {visibleCreators.length === 0 && (
               <p className="p-5 text-center text-xs text-[var(--slurp-muted)]">
-                {t("ui.slurp.settings.creators.noMatches", { defaultValue: "No Creators match." })}
+                {t("ui.slurp.settings.creators.noMatches", { defaultValue: "No creators match." })}
               </p>
             )}
             {visibleCreators.map((creator) => {

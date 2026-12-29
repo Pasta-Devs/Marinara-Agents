@@ -86,7 +86,7 @@ export function SlpBackstageOverviewPanel(page: SlpBackstagePageProps) {
       }
       (failed ? toast.error : toast.success)(
         t("ui.slurp.settings.manual.schedulesDone", {
-          defaultValue: "Schedules refreshed for {{done}} of {{total}} Creators.",
+          defaultValue: "Schedules refreshed for {{done}} of {{total}} creators.",
           done: automationCreators.length - failed,
           total: automationCreators.length,
         }),
@@ -122,7 +122,7 @@ export function SlpBackstageOverviewPanel(page: SlpBackstagePageProps) {
     attention.push({
       id: "images",
       label: t("ui.slurp.settings.overview.attention.noImages", {
-        defaultValue: "Images are on for {{count}} Creators, but no image connection exists",
+        defaultValue: "Images are on for {{count}} creators, but no image connection exists",
         count: imageEnabledCreators.length,
       }),
       section: "basic",
@@ -164,7 +164,7 @@ export function SlpBackstageOverviewPanel(page: SlpBackstagePageProps) {
     {
       id: "basic",
       title: tx("basic", "Basic"),
-      status: tx("basicStatus", "Always on: Creators, feed, pictures, Stories, fans, messages, coins"),
+      status: tx("basicStatus", "Always on: Creators, feed, pictures, stories, fans, messages, coins"),
       Icon: Gauge,
       open: () => go("basic", "basic"),
     },

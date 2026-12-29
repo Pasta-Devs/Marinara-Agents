@@ -71,12 +71,12 @@ function SlpLiveSettings({ settings, update, updateSettings, connectionsQuery }:
   return (
     <SettingAnchor settingKey="live">
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <SettingsGroup title={tx("groupWhen", "When Creators go live")}>
+        <SettingsGroup title={tx("groupWhen", "When creators go live")}>
           <ChoiceSetting
             label={tx("howOften", "How often")}
             detail={tx(
               "howOftenDetail",
-              "How many days pass between one Creator's shows. Active Creators go live more.",
+              "How many days pass between one creator's shows. Active creators go live more.",
             )}
             options={OFTEN_KEYS.map((value) => ({ value, label: tx(`often_${value}`, value) }))}
             value={OFTEN_KEYS.find((value) => HOW_OFTEN[value] === live.everyDays) ?? null}
@@ -152,7 +152,7 @@ function SlpLiveSettings({ settings, update, updateSettings, connectionsQuery }:
           />
           <Field
             label={tx("privatePrice", "Private show price")}
-            detail={tx("privatePriceDetail", "The coins one private block costs. They go to the Creator.")}
+            detail={tx("privatePriceDetail", "The coins one private block costs. They go to the creator.")}
           >
             <NumberSetting
               value={live.privatePrice}
@@ -286,7 +286,7 @@ function SlpLiveOwnGoals({
       label={tx("ownGoals", "Own goals")}
       detail={tx(
         "ownGoalsDetail",
-        "Set up to three goals for one Creator. They replace the made goals in that Creator's next shows.",
+        "Set up to three goals for one creator. They replace the made goals in that creator's next shows.",
       )}
     >
       <div className="space-y-2">
@@ -297,7 +297,7 @@ function SlpLiveOwnGoals({
           onChange={setCreatorId}
           className={`${inputClass} w-full`}
           options={[
-            { value: "", label: tx("ownGoalsPick", "Pick a Creator") },
+            { value: "", label: tx("ownGoalsPick", "Pick a creator") },
             ...creators.map((creator) => ({
               value: creator.id,
               label: `${creator.displayName}${goals[creator.id]?.length ? ` (${goals[creator.id].length})` : ""}`,

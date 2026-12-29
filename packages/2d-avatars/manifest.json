@@ -11,7 +11,7 @@
   "id": "2d-avatars",
   "name": "2D Avatars",
   "version": "0.1.2",
-  "description": "Shows your characters and personas as animated 2D avatars that blink, talk, and change faces with each reply. Uses your sprites or a mesh avatar file. Set up each avatar on the agent's page in Agents, then add the Agent in Chat Settings → Agents → Misc Agents for Roleplay and Game modes.",
+  "description": "Shows your characters and personas as animated 2D avatars that blink, talk, and change faces with each reply. Uses your sprites or a mesh avatar file. Set up each avatar on the agent's page in Agents, then add the agent in Chat settings → Agents → Misc agents for Roleplay and Game modes.",
   "engine": {
     "min": "2.5.0",
     "maxExclusive": "4.0.0"

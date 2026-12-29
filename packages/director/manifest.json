@@ -3,7 +3,7 @@
   "id": "director",
   "name": "Narrative Director",
   "version": "1.0.3",
-  "description": "Gives the story a push in a new direction when you ask for it. Add the Agent in Chat Settings → Agents → Writer Agents for Roleplay mode.",
+  "description": "Gives the story a push in a new direction when you ask for it. Add the agent in Chat settings → Agents → Writer agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"

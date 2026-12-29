@@ -58,8 +58,8 @@ const sextingSchema = z.object({
 /** Why a chat cannot start, in Slurp's words. A shared couple page points to the two people behind it. */
 const slurpClosedThreadText = (result: { reason?: "couple_page" }) =>
   result.reason === "couple_page"
-    ? "This page belongs to two Creators. Write to one of them on their own page."
-    : "This Creator is not accepting messages.";
+    ? "This page belongs to two creators. Write to one of them on their own page."
+    : "This creator is not accepting messages.";
 
 export async function slpMessagesSendRoutes(app: SlpRouter, messaging: SlpMessagesContext) {
   const { freshView, maskForViewer, messages, ownsCreator, requireViewer, seatIn, slurp } = messaging;
@@ -85,7 +85,7 @@ export async function slpMessagesSendRoutes(app: SlpRouter, messaging: SlpMessag
     if (!creator || !post) return reply.code(404).send({ error: "Post not found" });
     const asSupport = parsed.data.asSupport === true;
     if (asSupport && (await ownsCreator(viewer.id, creator.id)))
-      return reply.code(400).send({ error: "Slurp Support writes to Creators you do not run." });
+      return reply.code(400).send({ error: "Slurp Support writes to creators you do not run." });
     // A locked post travels as a teaser. The bubble hides the body of a locked preview, but the
     // body used to ride along in the metadata anyway, so a share was a way to read it.
     // A post the fan already unlocked is theirs to show: it is no longer a paid teaser to them.
@@ -158,12 +158,12 @@ export async function slpMessagesSendRoutes(app: SlpRouter, messaging: SlpMessag
             content: parsed.data.content,
             desk: parsed.data.desk,
           })
-        : { ok: false as const, status: 400, error: "Only Slurp Support offers, to a Creator you do not run." }
+        : { ok: false as const, status: 400, error: "Only Slurp Support offers, to a creator you do not run." }
       : null;
     if (deskStep && !deskStep.ok) return reply.code(deskStep.status).send({ error: deskStep.error });
     const photoDemand = parsed.data.photoDemand === true;
     if (photoDemand && (!parsed.data.asSupport || (await ownsCreator(viewer.id, parsed.data.creatorAccountId))))
-      return reply.code(400).send({ error: "Only Slurp Support demands a photo, from a Creator you do not run." });
+      return reply.code(400).send({ error: "Only Slurp Support demands a photo, from a creator you do not run." });
     // A rumour told by Support is its own line: the lever writes it, and the Creator answers that.
     // A resend of the same request finds the line it already wrote and tells nothing twice.
     const toldBefore =
@@ -483,7 +483,7 @@ export async function slpMessagesSendRoutes(app: SlpRouter, messaging: SlpMessag
     if (!thread || !creator || thread.viewerAccountId !== viewer.id || thread.state !== "active")
       return reply.code(404).send({ error: "Thread not found" });
     if (creator.sourceKind === "persona" || isSlurpSupportThread(thread))
-      return reply.code(400).send({ error: "This Creator does not offer sessions." });
+      return reply.code(400).send({ error: "This creator does not offer sessions." });
     const price = slurpSextingPrice((await messages.getCreatorMessaging(creator.id)).ppvPrice, thread.rapport);
     const session = slurpSextingStart(slurpWorldNow());
     if (!(await messages.startSexting(thread.id, session)))
@@ -495,7 +495,7 @@ export async function slpMessagesSendRoutes(app: SlpRouter, messaging: SlpMessag
       await messages.cancelSexting(thread.id, session.startedAt);
       if (sent.status === "insufficient_funds")
         return reply.code(402).send({ error: "Not enough coins.", required: sent.required });
-      return reply.code(403).send({ error: "This Creator is not accepting messages." });
+      return reply.code(403).send({ error: "This creator is not accepting messages." });
     }
     const outcome = await replyToSlurpMessage(app.db, { threadId: thread.id, triggerMessageId: sent.message.id });
     return {

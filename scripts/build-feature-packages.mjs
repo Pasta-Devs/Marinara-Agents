@@ -553,7 +553,7 @@ const features = [
       homeWidgets: [
         {
           id: "latest-posts",
-          label: "Latest Posts",
+          label: "Latest posts",
           description: "The newest twenty posts on Noodle",
           size: "large",
           icon: "sparkles",
@@ -563,7 +563,7 @@ const features = [
         },
         {
           id: "latest-posts-compact",
-          label: "Noodle Snapshot",
+          label: "Noodle snapshot",
           description: "A compact view of recent Noodle posts",
           size: "compact",
           icon: "message",
@@ -581,7 +581,7 @@ const features = [
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
     description:
-      "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience.",
+      "A private social app for your characters. Turn characters and personas into creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience.",
     localizations: {
       de: {
         name: "Slurp",

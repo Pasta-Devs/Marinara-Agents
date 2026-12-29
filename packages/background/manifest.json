@@ -3,7 +3,7 @@
   "id": "background",
   "name": "Background",
   "version": "1.0.4",
-  "description": "Selects the most fitting existing background image for the current scene from your background library. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
+  "description": "Selects the most fitting existing background image for the current scene from your background library. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"

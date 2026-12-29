@@ -11,7 +11,7 @@
   "id": "hierarchical-maps",
   "name": "World Maps",
   "version": "1.9.2",
-  "description": "Adds world maps to Roleplay and Game, from whole regions down to single rooms, with art and travel between places. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay and Game modes.",
+  "description": "Adds world maps to Roleplay and Game, from whole regions down to single rooms, with art and travel between places. Add the agent in Chat settings → Agents → Tracker agents for Roleplay and Game modes.",
   "engine": {
     "min": "2.5.1",
     "maxExclusive": "4.0.0"

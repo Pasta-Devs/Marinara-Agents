@@ -72,7 +72,7 @@ export async function slpFeedPublishingRoutes(app: SlpRouter, deps: SlpRouteDeps
     if (result === "not_future") return reply.code(400).send({ error: "Publication time must be in the future." });
     if (result === "not_editable") return reply.code(409).send({ error: "This Slurp post is no longer editable." });
     if (result === "conflict") {
-      return reply.code(409).send({ error: "This publication time is too close to another Creator post." });
+      return reply.code(409).send({ error: "This publication time is too close to another creator post." });
     }
     return noodle.getNoodlerReserveStatus();
   });
@@ -115,7 +115,7 @@ export async function slpFeedPublishingRoutes(app: SlpRouter, deps: SlpRouteDeps
       return reply.code(400).send({ error: "Send public, locked, menu, or level." });
     }
     if (body.data.menu !== undefined && !creatorId) {
-      return reply.code(400).send({ error: "A content menu belongs to one Creator; send creatorId." });
+      return reply.code(400).send({ error: "A content menu belongs to one creator; send creatorId." });
     }
     if (creatorId && !(await noodle.getNoodlerAccountById(creatorId))) {
       return reply.code(404).send({ error: "Slurp stage profile not found" });
@@ -196,12 +196,12 @@ export async function slpFeedPublishingRoutes(app: SlpRouter, deps: SlpRouteDeps
     if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
     const { creatorId, connectionId, defaultConnectionId, styleProfileId } = body.data;
     if (styleProfileId !== undefined && !creatorId) {
-      return reply.code(400).send({ error: "Set creatorId with a Creator image style override." });
+      return reply.code(400).send({ error: "Set creatorId with a creator image style override." });
     }
     // A creatorId without a connectionId (or the reverse) silently did nothing.
     if ((creatorId === undefined) !== (connectionId === undefined) && styleProfileId === undefined) {
       return reply.code(400).send({
-        error: "Set creatorId and connectionId together to map a Creator to an image connection.",
+        error: "Set creatorId and connectionId together to map a creator to an image connection.",
       });
     }
     if (creatorId && !(await noodle.getNoodlerAccountById(creatorId))) {
@@ -276,7 +276,7 @@ export async function slpFeedPublishingRoutes(app: SlpRouter, deps: SlpRouteDeps
       // The Creator exists; the Engine character or persona it was made from is gone.
       return reply
         .code(409)
-        .send({ error: "This Creator's Engine character is gone. Link a new one in its settings to post again." });
+        .send({ error: "This creator's Engine character is gone. Link a new one in its settings to post again." });
     } catch (error) {
       logger.error(error, "[slurp] Manual run-now failed");
       return reply.code(500).send({ error: "Manual post generation failed." });
@@ -364,7 +364,7 @@ export async function slpFeedPublishingRoutes(app: SlpRouter, deps: SlpRouteDeps
       // The Creator exists; the Engine character or persona it was made from is gone.
       return reply
         .code(409)
-        .send({ error: "This Creator's Engine character is gone. Link a new one in its settings to post again." });
+        .send({ error: "This creator's Engine character is gone. Link a new one in its settings to post again." });
     } catch (error) {
       if (slpIsAdmissionFailure(error)) return reply.code(409).send({ error: getErrorMessage(error) });
       logger.error(error, "[slurp] Slurp post generation failed");

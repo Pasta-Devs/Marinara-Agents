@@ -78,7 +78,7 @@ export async function slpMessagesCreatorRoutes(app: SlpRouter, messaging: SlpMes
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const { creatorAccountId } = req.params as { creatorAccountId: string };
     if (!(await ownsCreator(parsed.data.personaId, creatorAccountId))) {
-      return reply.code(403).send({ error: "Only the Creator's owner can write as them." });
+      return reply.code(403).send({ error: "Only the creator's owner can write as them." });
     }
     const message = await messages.sendCreatorMessage(creatorAccountId, parsed.data.viewerAccountId, {
       content: parsed.data.content,
@@ -106,7 +106,7 @@ export async function slpMessagesCreatorRoutes(app: SlpRouter, messaging: SlpMes
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const { creatorAccountId } = req.params as { creatorAccountId: string };
     if (!(await ownsCreator(parsed.data.personaId, creatorAccountId))) {
-      return reply.code(403).send({ error: "Only the Creator's owner can ask for this." });
+      return reply.code(403).send({ error: "Only the creator's owner can ask for this." });
     }
     const outcome = await replyAsSlurpFan(app.db, {
       threadId: parsed.data.threadId,
@@ -138,7 +138,7 @@ export async function slpMessagesCreatorRoutes(app: SlpRouter, messaging: SlpMes
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const { creatorAccountId } = req.params as { creatorAccountId: string };
     if (!(await ownsCreator(parsed.data.personaId, creatorAccountId))) {
-      return reply.code(403).send({ error: "Only the Creator's owner can draft as them." });
+      return reply.code(403).send({ error: "Only the creator's owner can draft as them." });
     }
     const thread = await messages.getThreadById(parsed.data.threadId);
     if (!thread || thread.creatorAccountId !== creatorAccountId) {
@@ -167,7 +167,7 @@ export async function slpMessagesCreatorRoutes(app: SlpRouter, messaging: SlpMes
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const { creatorAccountId } = req.params as { creatorAccountId: string };
     if (!(await ownsCreator(parsed.data.personaId, creatorAccountId)))
-      return reply.code(403).send({ error: "Only the Creator's owner can send PPV messages." });
+      return reply.code(403).send({ error: "Only the creator's owner can send PPV messages." });
     if (parsed.data.price <= 0) return reply.code(400).send({ error: "A PPV message needs a price." });
     const message = await messages.sendCreatorMessage(creatorAccountId, parsed.data.viewerAccountId, {
       content: parsed.data.content,
@@ -184,7 +184,7 @@ export async function slpMessagesCreatorRoutes(app: SlpRouter, messaging: SlpMes
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const { creatorAccountId } = req.params as { creatorAccountId: string };
     if (!(await ownsCreator(parsed.data.personaId, creatorAccountId)))
-      return reply.code(403).send({ error: "Only the Creator's owner can broadcast messages." });
+      return reply.code(403).send({ error: "Only the creator's owner can broadcast messages." });
     const subscribers = await slurp.listSubscriptionsForCreator(creatorAccountId);
     const activeSubscribers = [];
     for (const subscription of subscribers) {
@@ -350,7 +350,7 @@ export async function slpMessagesCreatorRoutes(app: SlpRouter, messaging: SlpMes
     const creator = await slurp.getNoodlerAccountById(creatorAccountId);
     if (!creator) return reply.code(404).send({ error: "Creator not found" });
     if (!(await ownsCreator(parsed.data.personaId, creatorAccountId)))
-      return reply.code(403).send({ error: "Only the Creator's owner can read rapport." });
+      return reply.code(403).send({ error: "Only the creator's owner can read rapport." });
     // The fan's rapport with this Creator. The owner's own pair can never have a thread.
     const fanId = parsed.data.viewerAccountId;
     const messaging = await messages.getCreatorMessaging(creatorAccountId);
@@ -379,7 +379,7 @@ export async function slpMessagesCreatorRoutes(app: SlpRouter, messaging: SlpMes
 
     // Only the creator's owner can cancel follow-ups
     if (!(await ownsCreator(parsed.data.personaId, thread.creatorAccountId))) {
-      return reply.code(403).send({ error: "Only the Creator's owner can cancel follow-ups." });
+      return reply.code(403).send({ error: "Only the creator's owner can cancel follow-ups." });
     }
 
     await messages.cancelScheduledFollowUp(parsed.data.threadId, parsed.data.followUpId);
@@ -400,7 +400,7 @@ export async function slpMessagesCreatorRoutes(app: SlpRouter, messaging: SlpMes
 
     // Only the creator's owner can view analytics
     if (!(await ownsCreator(parsed.data.personaId, parsed.data.creatorAccountId))) {
-      return reply.code(403).send({ error: "Only the Creator's owner can view analytics." });
+      return reply.code(403).send({ error: "Only the creator's owner can view analytics." });
     }
 
     const analytics = await messages.getFollowUpAnalytics(parsed.data.creatorAccountId);

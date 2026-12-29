@@ -220,7 +220,7 @@ const FIELDS: Record<Group, NumberField[]> = {
       path: ["economy", "crowdWeight"],
       label: "People per paying fan",
       detail:
-        "How many people on the platform one real paying fan stands for. It multiplies the subscribers you see and the dollars a Creator earns, and sets how many dollars make one SlurpCoin when you collect.",
+        "How many people on the platform one real paying fan stands for. It multiplies the subscribers you see and the dollars a creator earns, and sets how many dollars make one SlurpCoin when you collect.",
     },
     {
       path: ["economy", "audienceCommissionPrice"],

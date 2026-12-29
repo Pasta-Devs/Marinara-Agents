@@ -531,7 +531,7 @@ export function createMessagesStorageCommissions(context: SlurpMessagesContext) 
           role: by === "creator" ? "creator" : "viewer",
           kind: "system",
           content:
-            by === "creator" ? "The Creator declined this commission." : "The fan withdrew this commission request.",
+            by === "creator" ? "The creator declined this commission." : "The fan withdrew this commission request.",
           metadata: { commissionId: id },
         });
       return context.storage.getCommission(id);

@@ -11,7 +11,7 @@
   "id": "relationship-tracker",
   "name": "Relationship Tracker",
   "version": "0.9.2",
-  "description": "Tracks how the characters and your persona feel about each other. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
+  "description": "Tracks how the characters and your persona feel about each other. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
   "engine": {
     "min": "2.4.4",
     "maxExclusive": "4.0.0"

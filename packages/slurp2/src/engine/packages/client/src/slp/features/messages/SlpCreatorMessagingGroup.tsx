@@ -88,7 +88,7 @@ export function CreatorMessagingGroup({
       <Toggle
         label={t("ui.slurp.settings.creators.proactiveMessages", { defaultValue: "Writes first" })}
         detail={t("ui.slurp.settings.creators.proactiveMessagesDetail", {
-          defaultValue: "Off: this Creator only answers. No follow-ups and no unprompted direct messages.",
+          defaultValue: "Off: this creator only answers. No follow-ups and no unprompted direct messages.",
         })}
         value={messaging.proactiveMessages}
         onChange={(value) => patch({ creatorAccountId: creatorId, personaId, proactiveMessages: value })}
@@ -120,7 +120,7 @@ export function CreatorMessagingGroup({
       <Field
         label={t("ui.slurp.settings.creators.unlockPrice", { defaultValue: "Locked post price" })}
         detail={t("ui.slurp.settings.creators.unlockPriceDetail", {
-          defaultValue: "Default price for this Creator's locked posts. Zero uses the Wallet default.",
+          defaultValue: "Default price for this creator's locked posts. Zero uses the Wallet default.",
         })}
       >
         <NumberSetting

@@ -163,12 +163,12 @@ export async function composeSlpCreatorPage(
   );
   if (!connection) return { ok: false, status: 409, error: "Select a text generation connection first." };
   const current = account.settings.profile.page ?? null;
-  if (input.refreshNews && !current) return { ok: false, status: 409, error: "This Creator has no Page to refresh." };
+  if (input.refreshNews && !current) return { ok: false, status: 409, error: "This creator has no page to refresh." };
   // World work keeps to the day's pace; a player's tap never waits for it.
   if (input.world && !(await slurpModelBudgetPaceOpen(db, settings.modelBudget, "page")))
-    return { ok: false, status: 429, error: "The AI budget's pace for Creator pages is used up for now." };
+    return { ok: false, status: 429, error: "The AI budget's pace for creator pages is used up for now." };
   if (input.world && !(await claimSlurpModelBudget(db, settings.modelBudget, "page")))
-    return { ok: false, status: 429, error: "Today's AI budget for Creator pages is used up." };
+    return { ok: false, status: 429, error: "Today's AI budget for creator pages is used up." };
 
   const mode = account.settings.privacy.identityDisclosure ?? "hinted";
   const identity = await resolveNoodlerPublicIdentity(db, account).catch(() => null);
@@ -214,7 +214,7 @@ export async function composeSlpCreatorPage(
     answer = result.content ?? "";
   } catch (error) {
     logger.warn({ accountId: account.id, error }, "[slurp-creator-page] Model call failed");
-    return { ok: false, status: 502, error: "The connection failed while designing the Page. Try again." };
+    return { ok: false, status: 502, error: "The connection failed while designing the page. Try again." };
   }
   const now = slurpWorldNow().toISOString();
   const keepPostIds = new Set(
@@ -234,14 +234,14 @@ export async function composeSlpCreatorPage(
       { accountId: account.id, answer: slpAnswerShape(answer) },
       "[slurp-creator-page] The answer held no usable Page",
     );
-    return { ok: false, status: 502, error: "The connection returned no usable Page. Try again." };
+    return { ok: false, status: 502, error: "The connection returned no usable page. Try again." };
   }
   if (input.world) {
     // The call took seconds; a Page the player saved meanwhile is theirs.
     // ponytail: re-read, not a transactional compare-and-set; the window is one DB round trip.
     const latest = (await noodle.getNoodlerAccountById(account.id))?.settings.profile.page ?? null;
     if ((latest?.updatedAt ?? null) !== (current?.updatedAt ?? null))
-      return { ok: false, status: 409, error: "The Page changed while it was being designed." };
+      return { ok: false, status: 409, error: "The page changed while it was being designed." };
   }
   const updated = await noodle.updateAccountProfile(account.id, { profile: { page, pageWanted: undefined } });
   if (!updated) return { ok: false, status: 404, error: "Creator account not found" };

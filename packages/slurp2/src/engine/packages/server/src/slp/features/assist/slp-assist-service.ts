@@ -258,7 +258,7 @@ export async function drawSlpAssistPicture(
       suppressCharacterContext: !options.sourceReferences,
     }),
   );
-  if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
+  if (!locked.acquired) return fail(409, "Another operation for this creator is already running.");
   const image = locked.value;
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string") {
@@ -330,7 +330,7 @@ export async function useSlpAssistPicture(
     if (dropped) await unlinkPicture(account.id, input.target, dropped.drop);
     return { url };
   });
-  if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
+  if (!locked.acquired) return fail(409, "Another operation for this creator is already running.");
   return locked.value ? { ok: true, value: locked.value } : fail(404, "Creator not found.");
 }
 
@@ -357,7 +357,7 @@ export async function undoSlpAssistPicture(
     if (current !== previous) await unlinkPicture(account.id, input.target, current);
     return { url: previous };
   });
-  if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
+  if (!locked.acquired) return fail(409, "Another operation for this creator is already running.");
   return locked.value ? { ok: true, value: locked.value } : fail(404, "Creator not found.");
 }
 
@@ -380,7 +380,7 @@ export async function keepSlpAssistPicture(
     if (account && previous !== current) await unlinkPicture(input.accountId, input.target, previous);
     return { kept: true };
   });
-  if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
+  if (!locked.acquired) return fail(409, "Another operation for this creator is already running.");
   return { ok: true, value: locked.value };
 }
 

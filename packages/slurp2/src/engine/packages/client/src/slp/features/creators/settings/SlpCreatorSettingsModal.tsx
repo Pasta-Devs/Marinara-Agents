@@ -152,7 +152,7 @@ export function SlpCreatorSettingsModal({
     >
       {accountsQuery.isError ? (
         <div className="flex min-h-32 flex-col items-center justify-center gap-3 p-5 text-center text-sm text-[var(--slurp-muted)]">
-          <p>{t("ui.slurp.settings.creators.loadError", { defaultValue: "Could not load this Creator." })}</p>
+          <p>{t("ui.slurp.settings.creators.loadError", { defaultValue: "Could not load this creator." })}</p>
           <button type="button" onClick={() => void accountsQuery.refetch()} className={quietButton}>
             <RefreshCw size={14} aria-hidden="true" />
             {t("capabilities.actions.tryAgain", { defaultValue: "Try again" })}

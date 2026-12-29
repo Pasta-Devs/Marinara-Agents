@@ -69,7 +69,7 @@ export async function slurpBrandDealLever(
     summary: "",
   };
   if (!found)
-    return { preview: { ...empty, error: "notFound", summary: "That Creator does not exist." }, dealId: null };
+    return { preview: { ...empty, error: "notFound", summary: "That creator does not exist." }, dealId: null };
   if (!slpInlineAdsOn(settings))
     return { preview: { ...empty, error: "adsOff", summary: "Ads are switched off in Backstage." }, dealId: null };
   const creator = { ...found, spice: spice.get(found.id) };

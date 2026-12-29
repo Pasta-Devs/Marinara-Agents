@@ -3,7 +3,7 @@
   "id": "continuity",
   "name": "Continuity Checker",
   "version": "1.0.3",
-  "description": "Fixes mistakes about places, time, and physical details in AI messages without changing the story. Add the Agent in Chat Settings → Agents → Writer Agents for Roleplay mode.",
+  "description": "Fixes mistakes about places, time, and physical details in AI messages without changing the story. Add the agent in Chat settings → Agents → Writer agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"

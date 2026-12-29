@@ -98,7 +98,7 @@ export function SlpProfileLeadingActions({
               </span>
               <span className={cn(SLP_TYPE.meta, "block truncate text-[var(--slurp-muted)]")}>
                 {localizeUi("ui.slurp.profile.settingsRowDetail", {
-                  defaultValue: "Posting, AI budget, Creators and your account",
+                  defaultValue: "Posting, AI budget, creators and your account",
                 })}
               </span>
             </span>

@@ -138,7 +138,7 @@ export async function slpCreatorsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const now = slurpWorldNow().toISOString();
     const page =
       body.data.page === null ? null : normalizeSlpCreatorPage(body.data.page, { composedBy: "player", now });
-    if (body.data.page !== null && !page) return reply.code(400).send({ error: "The Page has no valid block." });
+    if (body.data.page !== null && !page) return reply.code(400).send({ error: "The page has no valid block." });
     const account = await noodle.getNoodlerAccountById(id);
     if (!account) return reply.code(404).send({ error: "Creator account not found" });
     const updated = await noodle.updateAccountProfile(id, {
@@ -189,7 +189,7 @@ export async function slpCreatorsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
       }
     } else {
       const updated = await noodle.updateNoodlerAppearanceChoice(id, parsed.data.action, parsed.data.text);
-      if (!updated) return reply.code(400).send({ error: "Appearance action is unavailable for this Creator." });
+      if (!updated) return reply.code(400).send({ error: "Appearance action is unavailable for this creator." });
     }
     return (await noodle.listNoodlerStageProfiles()).find((profile) => profile.id === id);
   });
@@ -459,7 +459,7 @@ export async function slpCreatorsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
       // Name the tag, so the editor can say which one to change (#73).
       return reply.code(400).send({
         error: locked.value.tag
-          ? `The tag "${locked.value.tag}" gives away who this Creator is. Remove or reword it, or set the identity to Open.`
+          ? `The tag "${locked.value.tag}" gives away who this creator is. Remove or reword it, or set the identity to Open.`
           : "Hinted stage profiles cannot use identifying source names or details.",
         ...(locked.value.tag ? { conflictTag: locked.value.tag } : {}),
       });
@@ -499,7 +499,7 @@ export async function slpCreatorsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
       );
       return true;
     });
-    if (!locked.acquired) return reply.code(409).send({ error: "Another Creator operation is already running." });
+    if (!locked.acquired) return reply.code(409).send({ error: "Another creator operation is already running." });
     if (!locked.value) return reply.code(404).send({ error: "Slurp source not found" });
     return (await noodle.listNoodlerStageProfiles()).find((profile) => profile.id === id);
   });
@@ -515,11 +515,11 @@ export async function slpCreatorsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
         ? ("updated" as const)
         : ("invalid" as const);
     });
-    if (!locked.acquired) return reply.code(409).send({ error: "Another Creator operation is already running." });
+    if (!locked.acquired) return reply.code(409).send({ error: "Another creator operation is already running." });
     if (locked.value === "missing") return reply.code(404).send({ error: "Slurp source not found" });
     if (locked.value === "invalid") {
       return reply.code(400).send({
-        error: "Only open Creator profiles can adopt the public identity.",
+        error: "Only open creator profiles can adopt the public identity.",
       });
     }
     return (await noodle.listNoodlerStageProfiles()).find((profile) => profile.id === id);

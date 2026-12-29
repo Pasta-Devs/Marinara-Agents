@@ -45,10 +45,10 @@ import { isSlpDeskLever, runSlpDeskLever } from "./slp-desk-levers.js";
 import { isSlurpDramaLever, runSlurpDramaLever } from "../world/slp-world-contract.js";
 
 const POST_FAILURE: Record<string, string> = {
-  busy: "A post for this Creator is already being written.",
+  busy: "A post for this creator is already being written.",
   connection_required: "Select a Slurp generation connection first.",
   connection_not_found: "Slurp generation connection not found.",
-  disabled: "This Creator does not post on their own.",
+  disabled: "This creator does not post on their own.",
   noodler_account_not_found: "Creator not found.",
 };
 

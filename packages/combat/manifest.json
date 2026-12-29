@@ -3,7 +3,7 @@
   "id": "combat",
   "name": "Combat",
   "version": "1.0.3",
-  "description": "Manages combat encounters, initiative, HP tracking, and turn-based actions. Add as an Agent in Chat Settings → Agents → Misc Agents for Roleplay mode.",
+  "description": "Manages combat encounters, initiative, HP tracking, and turn-based actions. Add as an agent in Chat settings → Agents → Misc agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"

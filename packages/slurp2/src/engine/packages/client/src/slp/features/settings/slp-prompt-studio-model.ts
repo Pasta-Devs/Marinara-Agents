@@ -33,7 +33,7 @@ const PROMPT_NAMES: Record<string, Label> = {
 };
 
 const PROMPT_PURPOSES: Record<string, Label> = {
-  post: ["ui.slurp.settings.promptStudio.purpose.post", "Plans and writes timeline posts in the Creator's voice."],
+  post: ["ui.slurp.settings.promptStudio.purpose.post", "Plans and writes timeline posts in the creator's voice."],
   dmReply: [
     "ui.slurp.settings.promptStudio.purpose.dmReply",
     "Replies to private messages with the right relationship context.",
@@ -44,11 +44,11 @@ const PROMPT_PURPOSES: Record<string, Label> = {
   ],
   fanActivity: [
     "ui.slurp.settings.promptStudio.purpose.fanActivity",
-    "Creates believable activity around Creator content.",
+    "Creates believable activity around creator content.",
   ],
   stageProfile: [
     "ui.slurp.settings.promptStudio.purpose.stageProfile",
-    "Writes the public identity for a managed Creator.",
+    "Writes the public identity for a managed creator.",
   ],
   ambientProfile: [
     "ui.slurp.settings.promptStudio.purpose.ambientProfile",
@@ -58,14 +58,14 @@ const PROMPT_PURPOSES: Record<string, Label> = {
     "ui.slurp.settings.promptStudio.purpose.publicProfile",
     "Sets up public profiles for existing characters.",
   ],
-  arc: ["ui.slurp.settings.promptStudio.purpose.arc", "Develops continuing events and Creator storylines."],
+  arc: ["ui.slurp.settings.promptStudio.purpose.arc", "Develops continuing events and creator storylines."],
   pendingCommission: [
     "ui.slurp.settings.promptStudio.purpose.pendingCommission",
     "Responds to new commission requests.",
   ],
   pendingQuestion: [
     "ui.slurp.settings.promptStudio.purpose.pendingQuestion",
-    "Answers questions attached to Creator posts.",
+    "Answers questions attached to creator posts.",
   ],
   pendingOpener: ["ui.slurp.settings.promptStudio.purpose.pendingOpener", "Starts a new private conversation."],
   pendingDelivery: [
@@ -74,11 +74,11 @@ const PROMPT_PURPOSES: Record<string, Label> = {
   ],
   pendingDesk: [
     "ui.slurp.settings.promptStudio.purpose.pendingDesk",
-    "Writes what a Creator sends to Slurp Support: tickets, complaints, a leave warning.",
+    "Writes what a creator sends to Slurp Support: tickets, complaints, a leave warning.",
   ],
   fanReply: [
     "ui.slurp.settings.promptStudio.purpose.fanReply",
-    "Writes a fan's next message in a conversation you play as the Creator.",
+    "Writes a fan's next message in a conversation you play as the creator.",
   ],
   postGuidance: [
     "ui.slurp.settings.promptStudio.purpose.postGuidance",
@@ -94,18 +94,18 @@ const PROMPT_PURPOSES: Record<string, Label> = {
     "ui.slurp.settings.promptStudio.purpose.imageInterpretation",
     "Turns an image idea into provider-ready direction.",
   ],
-  imagePost: ["ui.slurp.settings.promptStudio.purpose.imagePost", "Assembles the image prompt for a Creator post."],
+  imagePost: ["ui.slurp.settings.promptStudio.purpose.imagePost", "Assembles the image prompt for a creator post."],
   garnishAds: ["ui.slurp.settings.promptStudio.purpose.garnishAds", "Writes sponsored posts that fit the feed."],
 };
 
 const BLOCK_PURPOSES: Record<string, Label> = {
   identity: [
     "ui.slurp.settings.promptStudio.blockPurpose.identity",
-    "Provides the Creator's public identity and voice.",
+    "Provides the creator's public identity and voice.",
   ],
   creatorIdentity: [
     "ui.slurp.settings.promptStudio.blockPurpose.creatorIdentity",
-    "Provides the Creator's public identity and voice.",
+    "Provides the creator's public identity and voice.",
   ],
   relationshipState: [
     "ui.slurp.settings.promptStudio.blockPurpose.relationshipState",
@@ -171,10 +171,10 @@ export function promptGroupName(t: Localize, group: SlurpPromptDefinition["group
 
 export function promptGroupPurpose(t: Localize, group: SlurpPromptDefinition["group"]) {
   const purposes: Record<SlurpPromptDefinition["group"], Label> = {
-    writing: ["ui.slurp.settings.promptStudio.groupPurpose.writing", "Shape what Creators make and how posts read."],
+    writing: ["ui.slurp.settings.promptStudio.groupPurpose.writing", "Shape what creators make and how posts read."],
     messages: ["ui.slurp.settings.promptStudio.groupPurpose.messages", "Shape private and public conversations."],
-    audience: ["ui.slurp.settings.promptStudio.groupPurpose.audience", "Shape activity around Creator content."],
-    profiles: ["ui.slurp.settings.promptStudio.groupPurpose.profiles", "Shape Creator and audience identities."],
+    audience: ["ui.slurp.settings.promptStudio.groupPurpose.audience", "Shape activity around creator content."],
+    profiles: ["ui.slurp.settings.promptStudio.groupPurpose.profiles", "Shape creator and audience identities."],
     images: ["ui.slurp.settings.promptStudio.groupPurpose.images", "Shape visual interpretation and image creation."],
     world: ["ui.slurp.settings.promptStudio.groupPurpose.world", "Shape continuing stories and scheduled context."],
   };

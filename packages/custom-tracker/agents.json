@@ -2,7 +2,7 @@
   {
     "id": "custom-tracker",
     "name": "Custom Tracker",
-    "description": "Tracks anything you want during the roleplay, like money, counters, or flags. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
+    "description": "Tracks anything you want during the roleplay, like money, counters, or flags. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
     "phase": "post_processing",
     "enabledByDefault": false,
     "defaultInjectAsSection": true,

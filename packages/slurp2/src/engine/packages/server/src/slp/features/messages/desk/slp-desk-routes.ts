@@ -83,7 +83,7 @@ export async function slpDeskRoutes(app: SlpRouter, messaging: SlpMessagesContex
     const viewer = await requireViewer(parsed.data.personaId);
     if (!viewer) return reply.code(404).send({ error: "Slurp persona not found" });
     if (await ownsCreator(viewer.id, parsed.data.creatorAccountId))
-      return reply.code(403).send({ error: "Support writes to Creators you do not run." });
+      return reply.code(403).send({ error: "Support writes to creators you do not run." });
     const message = await appendSlurpDeskLine(app.db, parsed.data.creatorAccountId, {
       as: "notice",
       content: parsed.data.text,
@@ -101,7 +101,7 @@ export async function slpDeskRoutes(app: SlpRouter, messaging: SlpMessagesContex
     const viewer = await requireViewer(parsed.data.personaId);
     if (!viewer) return reply.code(404).send({ error: "Slurp persona not found" });
     if (await ownsCreator(viewer.id, parsed.data.creatorAccountId))
-      return reply.code(403).send({ error: "Support writes to Creators you do not run." });
+      return reply.code(403).send({ error: "Support writes to creators you do not run." });
     if (resolving.has(parsed.data.creatorAccountId))
       return reply.code(409).send({ error: "This ticket is already being resolved." });
     resolving.add(parsed.data.creatorAccountId);
@@ -159,7 +159,7 @@ export async function slpDeskRoutes(app: SlpRouter, messaging: SlpMessagesContex
     if (!message || !thread || !offer || thread.viewerAccountId !== SLURP_SUPPORT_ACCOUNT_ID)
       return reply.code(404).send({ error: "Offer not found" });
     if (!(await ownsCreator(viewer.id, thread.creatorAccountId)))
-      return reply.code(403).send({ error: "This offer is for someone else's Creator." });
+      return reply.code(403).send({ error: "This offer is for someone else's creator." });
     if (offer.status !== "pending" || answering.has(message.id))
       return reply.code(409).send({ error: "This offer was already answered." });
     answering.add(message.id);
