@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.91.1 — 2026-12-29
+
+- You can no longer choose between two copies of the same room for a date or a Hangout. If your story has “Opera House, Balcony” and “The Opera House, the Balcony”, the list shows the newest one. Photo Shoot still offers both pictures, and finished scenes keep theirs.
+- A “the” or a missing comma in a room's name no longer makes a new room, so Hearth doesn't paint it again.
+- The writer now sees the names of the rooms your story already has in the location where a scene opens, so it can use the same name when you go back. This adds up to 60 names to the scene's prompt and no extra calls.
+
 ## 0.91.0 — 2026-12-29
 
 - When you choose a place for a date, a Hangout or a photo, places of the same location share one card. “Opera House, Stage” and “Balcony, Opera House” are both under Opera House. Tap it to see them, and All places to go back. Hearth goes by the names the writer gave, so a place whose name shares nothing keeps its own card.

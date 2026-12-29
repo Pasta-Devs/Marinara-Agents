@@ -268,6 +268,40 @@ test("chapter planners and narrators share the rules for return visits and earli
   }
 });
 
+test("#3123: a scene hears the names of the rooms where it opens, in the part of the prompt that is never cached", () => {
+  const input = inputs();
+  const places = Object.fromEntries(
+    ["Winter Palace, Ballroom", "Winter Palace, Kitchen", "Harbour"].map((name) => [
+      name,
+      { name, tags: "chandeliers, marble floor" },
+    ]),
+  );
+  const world = { ...input.world, places };
+  const prompts = (kind: ChapterNode["kind"], place?: string) => {
+    const node = { i: 0, kind, guide: "They arrive.", cast: [KAI], ...(place ? { place } : {}) };
+    const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+    return { ...input, world, memory: "", chapter, node, storySoFar: [], li: KAI };
+  };
+  for (const [kind, messages] of [
+    ["beat", beatMessages],
+    ["confrontation", confrontationMessages],
+    ["closer", closerMessages],
+  ] as const) {
+    const near = messages(prompts(kind, "The Winter Palace, the ballroom"));
+    const task = near.at(-1)!;
+    assert.match(
+      task.content,
+      /It opens here: The Winter Palace, the ballroom\n[^\n]*there: Winter Palace, Kitchen\./u,
+    );
+    assert.ok(!task.cacheBreakpoint);
+    assert.ok(!text(near.slice(0, -1)).includes("Winter Palace"), kind);
+    assert.doesNotMatch(text(near), /Harbour|chandeliers/u, "no other location, and names only");
+    // Nothing is said where the story has no other room, or the plan names no place.
+    for (const place of ["Glass Bridge", undefined])
+      assert.doesNotMatch(text(messages(prompts(kind, place))), /Other places the story has been to/u);
+  }
+});
+
 test("private knowledge follows a sentence across bible edits, never its position or a different story (#3069)", () => {
   const fact = "I nearly drowned.";
   const bible = fakePlayerBible({ backstory: fact + " I grew up inland.", traumas: [fact], fears: [] });

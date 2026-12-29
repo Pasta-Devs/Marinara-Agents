@@ -914,6 +914,8 @@ test("#3117: a date planned at a story place far down the list shows that place 
       ...Array.from({ length: 60 }, (_, i) => `Lane${i + 1}`),
       "Constructor, Bridge",
       "Constructor, Cabin",
+      // #3123: one room under two spellings is offered once.
+      "The Constructor, the Cabin",
       "Cafe, Bar",
       "Cafe, Garden",
     ],

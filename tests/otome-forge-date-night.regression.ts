@@ -46,7 +46,12 @@ import {
   ACTIVITY_STARLIGHT_DAILY_CAP,
   OUTSIDE_AFFECTION_DAILY_CAP,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
-import { placeLocations } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/places.ts";
+import {
+  onePerRoom,
+  placeLocations,
+  roomsNear,
+  samePlace,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/places.ts";
 import type { GiftId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/shop.ts";
 import type { Item } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import type {
@@ -2762,6 +2767,62 @@ test("#3107: a date saved while Dates is read is still named as planned, so Date
 });
 
 // #3117: the picker groups a story's places by the names the writer gave them, whatever order or signs it keeps to.
+test("#3123: 'the' and a missing comma make no other room, and a scene hears of the rooms where it opens", () => {
+  const same = [
+    "Opera House, Balcony",
+    "The Opera House, the Balcony",
+    "the balcony, Opera House",
+    "Opera House Balcony",
+  ];
+  for (const a of same) for (const b of same) assert.ok(samePlace(a, b), `${a} = ${b}`);
+  assert.ok(samePlace("Museum, East Wing, Atrium", "The Atrium, East Wing Museum"));
+  assert.ok(samePlace("Museum, East Wing, Atrium", "Atrium Museum East Wing"));
+  assert.ok(samePlace("Pier, Bay, Town, Coast", "The Coast, Town, the Bay, Pier"));
+  for (const [a, b] of [
+    ["Opera House, Balcony", "Opera House"],
+    ["Opera House, Balcony", "Opera House, Balcony Bar"],
+    ["Gallery, South Manor", "Gallery, North Manor"],
+    ["Manor North, Gallery", "North Manor, Gallery"],
+    ["Room A", "Room"],
+    ["Theatre Bar", "Bar"],
+    ["The", "—"],
+  ] as const)
+    assert.ok(!samePlace(a, b), `${a} is not ${b}`);
+
+  const art = { state: "ready" as const, at: "2026-12-29T10:00:00.000Z", url: "/a.png" };
+  const list = [...same, "Harbour", "Opera House, Stage"].map((name) => ({ name }));
+  assert.deepEqual(
+    onePerRoom(list).map(({ name }) => name),
+    [same[0], "Harbour", "Opera House, Stage"],
+  );
+  assert.deepEqual(
+    onePerRoom(list, ({ name }) => name === same[2]).map(({ name }) => name),
+    [same[2], "Harbour", "Opera House, Stage"],
+    "the spelling asked for stands in its room's place",
+  );
+  const places = Object.fromEntries(
+    [
+      { name: "Opera House, Balcony", tags: "", art },
+      { name: "Opera House, Stage", tags: "" },
+      { name: "Harbour", tags: "" },
+      { name: "The Balcony, Opera House", tags: "" },
+      { name: "Opera House Foyer", tags: "" },
+    ].map((place) => [place.name, place]),
+  );
+  assert.deepEqual(
+    roomsNear(places, "The Opera House, the stage"),
+    ["Opera House Foyer", "Opera House, Balcony"],
+    "the newest first, a repeated room once under the name that has a picture, and not the one it opens in",
+  );
+  assert.deepEqual(roomsNear(places, "Glass Bridge"), []);
+  const many = Object.fromEntries(
+    Array.from({ length: 90 }, (_, i) => [`${i}`, { name: `Opera House, Box ${i}`, tags: "" }]),
+  );
+  const near = roomsNear(many, "Opera House");
+  assert.equal(near.length, 60, "a story in one building never fills the prompt");
+  assert.equal(near[0], "Opera House, Box 89");
+});
+
 test("#3117: places of one location share a card, and a name that shares nothing keeps its own", () => {
   const cards = (names: string[]) =>
     placeLocations(names.map((name, i) => ({ key: `place-${i}`, name }))).map(({ name, places }) =>

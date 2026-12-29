@@ -66,7 +66,7 @@ import type {
 import { useOtomeProps } from "../props";
 import { OWN_OPTION } from "../shared/arcs";
 import { effectiveContent, LIMIT_IDS, type LimitId } from "../shared/content";
-import { placeKey, placePartsKey, samePlace } from "../shared/places";
+import { placeKey, roomKeys, samePlace } from "../shared/places";
 import { memoryQueryKey } from "./use-memory";
 import type { SpeakOutcome } from "./use-otome-audio";
 import { patchRun, runQueryKey } from "./use-run";
@@ -349,7 +349,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   const placeUrl = readyUrl(placeInfo?.art);
   const backgroundKey =
     sceneId && place
-      ? `${sceneId}:${placeInfo ? placeKey(placeInfo.name) : (placePartsKey(place) ?? placeKey(place))}`
+      ? `${sceneId}:${placeInfo ? placeKey(placeInfo.name) : (roomKeys(place)[0] ?? placeKey(place))}`
       : "";
   // Once a location has opened (or was bypassed), manual repaints cannot interrupt its read.
   const [openedBackgrounds, setOpenedBackgrounds] = useState<ReadonlySet<string>>(() => new Set());
