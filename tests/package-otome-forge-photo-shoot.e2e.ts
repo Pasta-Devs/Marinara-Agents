@@ -349,6 +349,7 @@ async function openOtome(page: Page, { review = false } = {}): Promise<Locator> 
         JSON.stringify({
           state: {
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             sidebarOpen: false,
             rightPanelOpen: false,
             appAccentPulseMode: false,

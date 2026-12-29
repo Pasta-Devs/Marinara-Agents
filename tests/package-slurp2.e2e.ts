@@ -42,6 +42,7 @@ async function prepareFreshClient(page: Page) {
         JSON.stringify({
           state: {
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             rightPanelOpen: false,
             sidebarOpen: false,
           },

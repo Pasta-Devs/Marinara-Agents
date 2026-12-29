@@ -90,6 +90,7 @@ for (const theme of ["dark", "light"] as const) {
                 state: {
                   theme,
                   hasCompletedOnboarding: true,
+                  seasonalThemesDisabled: true,
                   sidebarOpen: false,
                   rightPanelOpen: false,
                   chibiProfessorMariEnabled: false,

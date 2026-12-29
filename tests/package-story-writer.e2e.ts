@@ -88,6 +88,7 @@ async function openStoryWriter(page: Page, engineUi: Record<string, unknown> = {
         JSON.stringify({
           state: {
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             sidebarOpen: false,
             rightPanelOpen: false,
             appAccentPulseMode: false,
