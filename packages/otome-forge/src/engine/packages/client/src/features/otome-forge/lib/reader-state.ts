@@ -26,7 +26,7 @@ import type {
 } from "../shared/api-types";
 import { CLIMAX_MOVES } from "../shared/arcs";
 import { isFace, sameName, type Face } from "../shared/faces";
-import { placeKey, placePartsKey, samePlace } from "../shared/places";
+import { placeKey, roomKeys, samePlace } from "../shared/places";
 
 /** Milliseconds per character while a line types itself out (none under reduced motion). */
 export const TYPE_MS = 22;
@@ -304,11 +304,11 @@ export function cgOnLine(
   return true;
 }
 
-/** Prefer the exact saved name, then a reordered one. For each, the scene and world can both have a copy. */
+/** Prefer the exact saved name, then another spelling of it. For each, the scene and world can both have a copy. */
 export function placeEntry(places: Iterable<PlaceArt> | null | undefined, name: string | undefined): PlaceArt | null {
   if (!name || !places) return null;
   const key = placeKey(name);
-  const parts = placePartsKey(name);
+  const keys = roomKeys(name);
   let exact: PlaceArt | null = null;
   let fallback: PlaceArt | null = null;
   for (const entry of places) {
@@ -316,7 +316,7 @@ export function placeEntry(places: Iterable<PlaceArt> | null | undefined, name: 
     if (placeKey(entry.name) === key) {
       if (readyUrl(entry.art)) return entry;
       exact ??= entry;
-    } else if (!exact && parts && placePartsKey(entry.name) === parts) {
+    } else if (!exact && roomKeys(entry.name).some((other) => keys.includes(other))) {
       if (!fallback || (!readyUrl(fallback.art) && readyUrl(entry.art))) fallback = entry;
     }
   }

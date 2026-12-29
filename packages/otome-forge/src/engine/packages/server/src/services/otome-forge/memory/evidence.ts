@@ -7,6 +7,7 @@ import {
   rankForgeStoryMemories,
   type ForgeMemoryRecord,
 } from "@forge-kit/story-memory.mjs";
+import { roomKeys } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import { tagText, type StorySource } from "../story/canon.js";
 
 export interface EvidenceQuery {
@@ -16,7 +17,6 @@ export interface EvidenceQuery {
   edited?: ReadonlySet<string>;
 }
 
-// Match like placeKey but compare the whole name. Two rooms can differ past the 80-character art key.
 const normalized = (text: string) =>
   text
     .normalize("NFKC")
@@ -26,7 +26,8 @@ const normalized = (text: string) =>
 
 export function sharedEvidence(sources: readonly StorySource[], { viewer, places, query, edited }: EvidenceQuery) {
   const { plan, cues, speakers } = forgeRecallQuery(query);
-  const names = new Set(places.map((place) => normalized(place ?? "")).filter(Boolean));
+  // Match like placeKey but compare the whole name. Two rooms can differ past the 80-character art key.
+  const names = new Set(places.flatMap((place) => roomKeys(place ?? "")));
   const cue = " " + normalized([plan, ...cues].join(" ")) + " ";
   const visits = new Map<string, { place: string; chapters: Set<string> }>();
   const lines: ForgeMemoryRecord[] = [];
@@ -37,8 +38,12 @@ export function sharedEvidence(sources: readonly StorySource[], { viewer, places
     for (const line of source.spoken) {
       if (line.li !== viewer) continue;
       name = line.name;
-      const key = normalized(line.place);
-      if (key && (names.size ? names.has(key) : cue.includes(" " + key + " "))) {
+      const keys = roomKeys(line.place);
+      const key = keys[0];
+      if (
+        key &&
+        (names.size ? keys.some((name) => names.has(name)) : cue.includes(" " + normalized(line.place) + " "))
+      ) {
         const visit = visits.get(key) ?? { place: line.place, chapters: new Set<string>() };
         visit.chapters.add(tag);
         visits.set(key, visit);

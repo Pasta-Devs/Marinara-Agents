@@ -33,7 +33,7 @@ import {
   STORY_PLACE,
   type DatePlace,
 } from "../../shared/dates";
-import { placeLocations } from "../../shared/places";
+import { onePerRoom, placeLocations } from "../../shared/places";
 
 export const PLACE_NAME_KEYS: Record<DatePlace, string> = {
   aquarium: "ui.otomeForge.dateNight.placeAquarium",
@@ -140,7 +140,13 @@ export function PlacePicker({
   const locationId = useId();
   // The open list keeps the places it opened with. One the story paints meanwhile would move the cards under the
   // player's finger, and could take the chosen or the focused one off the screen.
-  const [locations] = useState(() => placeLocations(paintedPlaces(world)));
+  // #3123: an older story can have one room under several spellings. A date or a Hangout shows it once, and the Photo
+  // Shoot every picture of it.
+  const [startKey] = useState(value?.storyPlace?.key);
+  const [locations] = useState(() => {
+    const painted = paintedPlaces(world);
+    return placeLocations(storyOnly ? painted : onePerRoom(painted, (entry) => entry.key === startKey));
+  });
   const [opened, setOpened] = useState<string | null>(null);
   // With a single location there is nothing to choose between, so its places show at once.
   const only = locations.length === 1 ? locations[0]! : null;
@@ -151,7 +157,6 @@ export function PlacePicker({
   // How far each list has been opened with Show more, by location. A list starts far enough to show the place that was
   // chosen when the picker opened (a plan tried again).
   const [shown, setShown] = useState<ReadonlyMap<string, number>>(new Map());
-  const [startKey] = useState(value?.storyPlace?.key);
   const list = location?.key ?? "";
   const startAt = cards.findIndex((card) => card.places.some((entry) => entry.key === startKey));
   const limit = shown.get(list) ?? (Math.floor(Math.max(startAt, 0) / PAGE_SIZE) + 1) * PAGE_SIZE;
