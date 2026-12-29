@@ -587,7 +587,7 @@ const beholderChromeSource = ["50-editor.js", "52-sheet.js", "56-banner.js", "70
   assert.match(beholderChromeSource, /bh-pick-slot/u, "which lists slots to pick from");
   assert.match(beholderChromeSource, /bh-slot-picker/u);
   // Regions, so the list is navigable rather than 26 flat rows.
-  for (const region of ["Head & Face", "Torso", "Arms & Hands", "Legs & Feet"]) {
+  for (const region of ["Head & face", "Torso", "Arms & hands", "Legs & feet"]) {
     assert.ok(beholderChromeSource.includes(region), `the picker must group slots under ${region}`);
   }
 }

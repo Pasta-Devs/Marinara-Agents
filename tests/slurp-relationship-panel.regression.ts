@@ -387,7 +387,7 @@ assert.equal(slpEnergyLine(en, "playful", 70), "Playful · high energy");
 assert.equal(slpEnergyLine(keyOnly, "playful", 70), "⟦ui.slurp.messages.overview.energy.high⟧");
 assert.equal(slpEscalationBlock(en, "respect"), "Not thinking well enough of this fan yet.");
 assert.equal(slpEscalationBlock(en, "nonsense"), null, "an unknown verdict is no block, as before");
-assert.equal(slpPictureBlock(en, "images_off"), "This Creator's Images switch is off.");
+assert.equal(slpPictureBlock(en, "images_off"), "This creator's Images switch is off.");
 assert.equal(slpPictureBlock(en, "nonsense"), undefined);
 assert.equal(slpOverviewText(en, "advancedLine", { score: 42.5, mood: "+12" }), "Rapport 42.5/100 · mood +12");
 assert.equal(slpOverviewText(en, "coinsSpent", { amount: 5 }), "5 <coin/> spent", "the amount and the coin glyph");

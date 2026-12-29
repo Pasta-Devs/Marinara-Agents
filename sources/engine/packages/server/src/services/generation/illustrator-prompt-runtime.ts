@@ -90,18 +90,18 @@ export async function resolveIllustratorPromptRuntime(args: {
   if (!connection) {
     throw new Error(
       overrideConnectionId
-        ? "The selected selfie Prompt Model connection could not be found."
+        ? "The selected selfie prompt model connection could not be found."
         : "The conversation connection could not be found.",
     );
   }
   if (connection.provider === "image_generation" || connection.provider === "video_generation") {
-    throw new Error("The selected selfie Prompt Model must be a text-generation connection.");
+    throw new Error("The selected selfie prompt model must be a text-generation connection.");
   }
 
   const model = connection.model.trim();
-  if (!model) throw new Error("The selected selfie Prompt Model has no model configured.");
+  if (!model) throw new Error("The selected selfie prompt model has no model configured.");
   const baseUrl = args.resolveBaseUrl(connection);
-  if (!baseUrl) throw new Error("The selected selfie Prompt Model has no usable Base URL.");
+  if (!baseUrl) throw new Error("The selected selfie prompt model has no usable Base URL.");
 
   const modelAccessPolicy = resolveModelAccessPolicy({
     provider: connection.provider,

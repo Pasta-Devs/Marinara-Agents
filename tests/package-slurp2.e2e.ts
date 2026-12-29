@@ -107,7 +107,7 @@ test.describe("standalone Slurp package", () => {
         .locator('[data-component="NoodleView"]')
         .getByRole("alert")
         .filter({ hasText: "Slurp could not be loaded." }),
-    ).toContainText("Settings → Advanced → Admin Access");
+    ).toContainText("Settings → Advanced → Admin access");
   });
 
   test("background generation hours validate and persist", async ({ page }, testInfo) => {
@@ -395,7 +395,7 @@ test.describe("standalone Slurp package", () => {
 
     const slurp = page.locator('[data-component="NoodleView"]');
     await expect(slurp.getByRole("heading", { name: /Slurp is live|Automatic publishing is paused/u })).toBeVisible();
-    await expect(slurp.getByRole("button", { name: "Run Generation now" })).toBeVisible();
+    await expect(slurp.getByRole("button", { name: "Run generation now" })).toBeVisible();
     await expect(slurp.getByRole("button", { name: /^Publishing/u }).first()).toBeVisible();
     await expect
       .poll(() =>
@@ -820,7 +820,7 @@ test.describe("standalone Slurp package", () => {
         .toBe(imageConnectionIds[1]);
 
       await creatorSettings.getByRole("tab", { name: "Posting", exact: true }).click();
-      await expect(creatorSettings.getByText("Posting Schedule", { exact: true })).toBeVisible();
+      await expect(creatorSettings.getByText("Posting schedule", { exact: true })).toBeVisible();
       // The Engine's own Modal (Pasta-Devs/Marinara-Agents#1487) names its close button after the dialog.
       await creatorSettings.getByRole("button", { name: `Close ${stageProfile.displayName}'s settings` }).click();
 

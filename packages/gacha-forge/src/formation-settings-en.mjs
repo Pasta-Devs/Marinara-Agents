@@ -36,7 +36,7 @@ export const forgeFormationEnglish = {
   "combat.mode.drainTimeout": "Generation is still stopping. The combat mode has not changed. Wait a moment and retry.",
   "combat.mode.interrupted": "A generation was interrupted. Retry explicitly to generate its missing kit.",
   "combat.mode.reason.capacity":
-    "The connection's output limit is too small for a kit. Raise its Max Output Tokens or choose a larger model.",
+    "The connection's output limit is too small for a kit. Raise its Max output tokens or choose a larger model.",
   "combat.mode.reason.invalid": "The model's kit did not fit Formation's rules.",
   "combat.mode.reason.truncated": "The reply was cut off before the kit was complete.",
   "combat.mode.reason.failed": "Generation failed. The Debug view lists each attempt.",

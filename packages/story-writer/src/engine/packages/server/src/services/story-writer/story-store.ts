@@ -602,7 +602,7 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
         );
         // Every write either stores the new picture or fails, so the caller can delete one that was not stored.
         if (!list.some((item) => item.id === illustration.id)) {
-          throw new StoryWriterError(502, "The Global Gallery did not keep the picture.");
+          throw new StoryWriterError(502, "The global gallery did not keep the picture.");
         }
         return list;
       });

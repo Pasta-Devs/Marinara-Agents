@@ -448,7 +448,7 @@ for (const theme of ["dark", "light"]) {
       await expect(forge.locator(".forge-status")).toHaveText("Generation needs more output space.");
       const capacity = forge.locator(".forge-error");
       await expect(capacity).toBeVisible();
-      for (const expected of ["This generation", "8192", "7343", "4096", "context size", "Max Output Tokens Override"])
+      for (const expected of ["This generation", "8192", "7343", "4096", "context size", "Max output tokens override"])
         await expect(capacity).toContainText(expected);
       await expect(capacity).not.toContainText(/couldn't be read|availableContextTokens|configuredMaxOutputTokens/i);
       await expect(forge.locator(".forge-why")).toBeHidden();

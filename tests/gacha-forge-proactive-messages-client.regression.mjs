@@ -449,7 +449,7 @@ test("a proactive capacity notice explains settings and preserves the draft with
   await f.advance(60_000);
   const notice = f.notice();
   const text = noticeText(notice);
-  for (const expected of ["8192", "7000", "4096", "context", "Max Output Tokens Override"])
+  for (const expected of ["8192", "7000", "4096", "context", "Max output tokens override"])
     assert.ok(text.includes(expected), expected);
   assert.deepEqual(
     noticeButtons(notice).map((item) => item.textContent),

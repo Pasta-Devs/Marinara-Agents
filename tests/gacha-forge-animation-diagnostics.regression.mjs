@@ -15,6 +15,7 @@ const banner = { connectionId: "video", galleryImageId: "gallery", identity: "st
 const body = { runId: "world", banner: "char-standard" };
 const cases = [
   ["Global Gallery image not found", { reason: "source-image" }, "sourceImageMissing"],
+  ["Global gallery image not found", { reason: "source-image" }, "sourceImageMissing"],
   ["The selected gallery image is too large.", { reason: "source-image" }, "sourceImageMissing"],
   ["Video generation connection not found", { reason: "connection" }, "connectionFailed"],
   ["OpenRouter video generation requires an OpenRouter API key", { reason: "connection" }, "connectionFailed"],

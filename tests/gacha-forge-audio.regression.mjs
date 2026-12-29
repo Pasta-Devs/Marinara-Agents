@@ -191,7 +191,7 @@ try {
     assert.match(toggle.hint, /Male NPC defaults and Female NPC defaults/u);
     assert.match(
       toggle.hint,
-      /turn on Use default voices for random NPCs under Random NPC Voices in Connections → Text to Speech/u,
+      /turn on Use default voices for random NPCs under Random NPC voices in Connections → Text to speech/u,
       "the Engine shows the lists only while its switch is on",
     );
     assert.doesNotMatch(forgeAudioEnglish["audio.settings.combatVoicesHint"], /Formation combat only/u);
