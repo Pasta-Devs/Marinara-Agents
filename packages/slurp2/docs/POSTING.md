@@ -32,6 +32,10 @@ beat is stored on the plan, becomes a `# This post` brief (cast, place, time, wh
 zone), and the writer declares its claims so code can check them. Missing anchors or any failure
 fall back to the classic draw for that post.
 
+Setting `lifeDetailsMax` (6 to 30, default 6) is how many entries one card reading may bring per anchor
+list and how many the editor lets the player add. It never cuts a saved list, and changing it makes no
+stored reading stale.
+
 ## 3. How does it go out?
 
 Delivery is separate from intent, so a Story or a plain text post can also be a thank-you or a

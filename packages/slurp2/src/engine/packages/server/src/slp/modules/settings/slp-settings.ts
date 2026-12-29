@@ -76,6 +76,7 @@ import {
   SLURP_DEFAULT_TEASER_RATE,
   SLURP_TEASER_RATE,
 } from "../feed/slp-post-variation.js";
+import { SLURP_LIFE_DETAILS_DEFAULT, SLURP_LIFE_DETAILS_LIMIT } from "../feed/slp-post-brief.js";
 import { logger } from "../../../lib/logger.js";
 import {
   SLURP_DEFAULT_CREATOR_MESSAGING,
@@ -313,6 +314,8 @@ export const slurpSettingsSchema = z.object({
   postPlanner: z.enum(["classic", "beats"]),
   /** "Daily life": how often an ordinary post is a day-to-day life moment. See `slp-life-moments.ts`. */
   lifeMomentRate: z.enum(["rarely", "sometimes", "often"]),
+  /** Entries each Life details list takes, in the editor and from a card reading. Longer saved lists stay. */
+  lifeDetailsMax: z.number().int().min(SLURP_LIFE_DETAILS_DEFAULT).max(SLURP_LIFE_DETAILS_LIMIT),
   /** What automatic Stories are for: one weight per job, 0 = never. See `slurpStoryPurpose`. */
   storyJobs: z
     .object(
@@ -577,6 +580,7 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   // Beats by default: the fixes for same-y, canon-less, tame posts live there.
   postPlanner: "beats",
   lifeMomentRate: "sometimes",
+  lifeDetailsMax: SLURP_LIFE_DETAILS_DEFAULT,
   storyJobs: { ...SLURP_STORY_JOB_DEFAULTS },
   sharedPreseed: false,
   sharedWorldEvents: false,

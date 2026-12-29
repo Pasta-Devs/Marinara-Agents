@@ -43,7 +43,8 @@ export async function slpCanonAnchorRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const canonText = await canonTextFor(id);
     if (canonText === null) return reply.code(404).send({ error: "Creator account not found" });
     if (!req.body || typeof req.body !== "object") return reply.code(400).send({ error: "Send the anchors." });
-    // The same bounds as an extraction; empty lists mean "no anchors", and Beats stay classic.
+    // The hard list limit, not the player's setting: a lowered setting must not cut what is saved here.
+    // Empty lists mean "no anchors", and Beats stay classic.
     await saveSlurpCanonAnchors(app.db, id, normalizeSlurpCanonAnchors(req.body));
     return { ...(await readSlurpCanonAnchorState(app.db, id, canonText)), hasCard: Boolean(canonText.trim()) };
   });

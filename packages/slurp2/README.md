@@ -12,6 +12,12 @@ Slurp uses direct Engine source references. It does not import Noodle account id
 
 All profiles, posts, subscriptions, unlocks, and audience actions are local roleplay state. Prices are fictional. They do not represent real payments, identity, or access control.
 
+## Life details
+
+Open a creator's settings and choose **Memory** to see what Slurp took from their card: what is always true about them, and the people, places, work, things, habits and running jokes that post ideas start from. You can correct every list, and your edits stay when the card changes.
+
+Each list holds up to 6 entries. For a creator with a larger circle, raise **Life details: entries per list** under **Backstage → Basic → How busy**, up to 30. You can then add entries yourself, or press **Read card again** to have the longer lists filled from the card. That button also clears your edits. Lowering the number later deletes nothing that is saved. More **Always true** facts make every AI request longer, because each request carries all of them.
+
 ## Wardrobe
 
 Linked Marinara card outfits appear alongside Slurp looks in Guided and in the automatic photo rotation. Edit those outfits on the card. Slurp still supports its own looks, imports, and exports. Under **Creator settings → Profile → Wardrobe**, choose a chat to use its current outfit for new shoots by default.

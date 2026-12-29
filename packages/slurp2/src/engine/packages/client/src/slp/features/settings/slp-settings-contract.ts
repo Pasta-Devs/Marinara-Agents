@@ -137,6 +137,8 @@ export type SlurpSettings = {
   shareWithMemory: boolean;
   postPlanner: "classic" | "beats";
   lifeMomentRate: "rarely" | "sometimes" | "often";
+  /** Entries each of a Creator's Life details lists takes (6–30). */
+  lifeDetailsMax: number;
   /** One weight per Story job (0-10, 0 = never); `SLURP_STORY_JOB_DEFAULTS` is balanced. */
   storyJobs: { countdown: number; newPost: number; comment: number; poll: number; earlier: number; plain: number };
   sharedPreseed: boolean;

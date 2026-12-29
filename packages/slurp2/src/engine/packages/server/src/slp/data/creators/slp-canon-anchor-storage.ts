@@ -91,20 +91,25 @@ async function storeReading(
   accountId: string,
   key: string,
   read: () => Promise<SlurpCanonAnchors | null>,
+  listMax: number,
 ): Promise<void> {
   const fresh = await read();
   // A reading always answers the essentials: none is an answer, where a missing list means "not read".
   if (fresh) fresh.essentials ??= [];
   await updateAnchors(db, accountId, (stored) => {
+    if (stored?.edited && stored.key === key) return undefined;
+    // The new reading takes the old one's place. Merged with itself, the old one only keeps lists that
+    // are longer than the setting now allows (it was lowered since); otherwise this is `fresh` as it is.
+    const before = stored?.edited ? stored.extracted : stored?.anchors;
+    const reading = before ? mergeSlurpCanonAnchors(before, before, fresh, listMax) : fresh;
     // A card with nothing concrete is stored too, so it is not re-read before every post.
-    if (!stored?.edited) return { key, anchors: fresh };
-    if (stored.key === key) return undefined;
+    if (!stored?.edited) return { key, anchors: reading };
     // The card or the reading changed under the player's edits: their edits ride on the new reading.
     return {
       key,
-      anchors: mergeSlurpCanonAnchors(stored.anchors, stored.extracted, fresh),
+      anchors: mergeSlurpCanonAnchors(stored.anchors, stored.extracted, reading, listMax),
       edited: true,
-      extracted: fresh,
+      extracted: reading,
     };
   });
 }
@@ -115,12 +120,16 @@ async function storeReading(
  * stored meanwhile (the last reading, or the player's own anchors). A failed reading is not tried
  * again for half an hour and leaves what is stored as it is, so a model that cannot read this card
  * never takes away anchors that exist.
+ *
+ * `listMax` is the `lifeDetailsMax` setting, which `read` keeps to. It is not part of the key: a
+ * changed setting makes no reading stale, or it would cost one model call per Creator.
  */
 export async function slurpCanonAnchorsFor(
   db: DB,
   accountId: string,
   text: string,
   read: () => Promise<SlurpCanonAnchors | null>,
+  listMax: number,
 ): Promise<SlurpCanonAnchors | null> {
   const cached = (await readAnchorCache(db))[accountId];
   // No card text (no card, or it could not be read just now): what is stored, and no reading.
@@ -129,7 +138,7 @@ export async function slurpCanonAnchorsFor(
   if (cached?.key === key) return cached.anchors;
   if (!inFlight.has(accountId) && (failedUntil.get(accountId) ?? 0) <= Date.now()) {
     inFlight.add(accountId);
-    void storeReading(db, accountId, key, read)
+    void storeReading(db, accountId, key, read, listMax)
       .then(() => failedUntil.delete(accountId))
       .catch((error: unknown) => {
         // A busy connection sent nothing: the next post tries again.

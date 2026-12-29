@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.7.3 — 2026-12-29
+
+- Added: "Life details: entries per list", under Backstage → Basic → How busy → What gets posted, sets how many entries each list in a creator's Life details can hold: people, places, work, things, habits, running jokes and what is always true. It goes from 6, as before, to 30, and a full list links to it. To fill longer lists from a card, press "Read card again", which clears your edits there as it always did. Lowering the number deletes nothing that is saved. More "Always true" facts make every AI request longer, because each request carries all of them. (#3131)
+
 ## 0.7.2 — 2026-12-29
 
 - Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Add story", "Search creators". Nothing else changes.

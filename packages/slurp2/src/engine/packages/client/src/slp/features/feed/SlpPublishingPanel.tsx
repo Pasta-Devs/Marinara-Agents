@@ -288,6 +288,19 @@ export function SlpPublishingPanel(page: SlpBackstagePageProps) {
           disabled={updateSettings.isPending || settings.postPlanner === "classic"}
           onChange={(value: SlurpSettings["lifeMomentRate"]) => void update("lifeMomentRate", value)}
         />
+        <Field
+          settingKey="lifeDetailsMax"
+          label={t("ui.slurp.settings.lifeDetailsMax")}
+          detail={t("ui.slurp.settings.lifeDetailsMaxDetail")}
+        >
+          <NumberSetting
+            stepper
+            value={settings.lifeDetailsMax}
+            min={6}
+            max={30}
+            onSave={(value) => update("lifeDetailsMax", value)}
+          />
+        </Field>
         <ChoiceSetting
           settingKey="teaserRate"
           label={t("ui.slurp.settings.wallet.teaserRate", { defaultValue: "Free teaser posts" })}
