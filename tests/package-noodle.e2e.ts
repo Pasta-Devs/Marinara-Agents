@@ -40,6 +40,7 @@ async function prepareFreshClient(page: Page) {
       JSON.stringify({
         state: {
           hasCompletedOnboarding: true,
+          seasonalThemesDisabled: true,
           rightPanelOpen: false,
           sidebarOpen: false,
           // Fixed package-color assertions need a non-animated host accent.

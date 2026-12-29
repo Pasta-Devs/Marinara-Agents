@@ -19,6 +19,7 @@ async function openEditors(page: Page, hostTheme: "dark" | "light" = "dark") {
           state: {
             theme: hostTheme,
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             sidebarOpen: false,
             rightPanelOpen: false,
             appAccentPulseMode: false,

@@ -81,7 +81,13 @@ async function open(page: Page, info: TestInfo, theme: string) {
       localStorage.setItem(
         "marinara-engine-ui",
         JSON.stringify({
-          state: { theme, hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false },
+          state: {
+            theme,
+            hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
+            sidebarOpen: false,
+            rightPanelOpen: false,
+          },
           version: 65,
         }),
       );

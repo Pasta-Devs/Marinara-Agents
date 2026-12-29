@@ -45,7 +45,12 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem(
       "marinara-engine-ui",
       JSON.stringify({
-        state: { hasCompletedOnboarding: true, rightPanelOpen: false, sidebarOpen: false },
+        state: {
+          hasCompletedOnboarding: true,
+          seasonalThemesDisabled: true,
+          rightPanelOpen: false,
+          sidebarOpen: false,
+        },
         version: 65,
       }),
     );

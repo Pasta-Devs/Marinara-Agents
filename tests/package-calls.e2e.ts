@@ -120,6 +120,7 @@ test("installed Calls package stays responsive when browser blocks voice playbac
             version: persistence.version,
             state: {
               hasCompletedOnboarding: true,
+              seasonalThemesDisabled: true,
               sidebarOpen: false,
               rightPanelOpen: false,
               chatHelpSeenModes: ["conversation"],
