@@ -146,13 +146,17 @@ export function PlacePicker({
   const cards = location
     ? location.places.map((entry) => ({ key: ` ${entry.key}`, name: entry.name, places: [entry] }))
     : locations;
-  // How far each list has been opened with Show more, by location. A list starts far enough to show the place that was
-  // chosen when the picker opened (a plan tried again).
+  const chosenKey = value?.place === STORY_PLACE ? value.storyPlace?.key : undefined;
+  // How far each list has been opened with Show more, by location. A list always reaches the place that was chosen when
+  // the picker opened (a plan tried again) and the one chosen now, which moves down when the story paints a new place.
   const [shown, setShown] = useState<ReadonlyMap<string, number>>(new Map());
   const [startKey] = useState(value?.storyPlace?.key);
   const list = location?.key ?? "";
-  const startAt = cards.findIndex((card) => card.places.some((entry) => entry.key === startKey));
-  const limit = shown.get(list) ?? (Math.floor(Math.max(startAt, 0) / PAGE_SIZE) + 1) * PAGE_SIZE;
+  const reach = (key: string | undefined) => {
+    const at = cards.findIndex((card) => card.places.some((entry) => entry.key === key));
+    return (Math.floor(Math.max(at, 0) / PAGE_SIZE) + 1) * PAGE_SIZE;
+  };
+  const limit = Math.max(shown.get(list) ?? 0, reach(startKey), reach(chosenKey));
   // The control a tap removed takes the focus with it: it goes to the one named here as soon as that is on screen.
   const focusNext = useRef<string | null>(null);
   const focusable = (key: string) => (node: HTMLElement | null) => {
@@ -160,7 +164,6 @@ export function PlacePicker({
     focusNext.current = null;
     node.focus();
   };
-  const chosenKey = value?.place === STORY_PLACE ? value.storyPlace?.key : undefined;
 
   const face = (
     place: DatePlace,
