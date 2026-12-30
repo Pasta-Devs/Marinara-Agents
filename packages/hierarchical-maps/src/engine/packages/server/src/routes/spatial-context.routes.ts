@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
-import { partsThatFit, shortenToFit } from "@helper-kit/fit-prompt";
+import { cut, partsThatFit, shortenToFit } from "@helper-kit/fit-prompt";
 import { isRecord } from "@helper-kit/readers";
 import {
   generateSpatialMapDraftRequestSchema,
@@ -391,11 +391,13 @@ async function selectSpatialLore(
   };
 }
 
-/** The catalog of a selection's `items`: all of them, or the ones the model has room for. */
+/** The catalog of a selection: all of it, or its first `entryCount` entries with contents of at most `contentLength`. */
 function buildSpatialLoreCatalog(
   selection: SpatialLoreSelection,
-  items: SpatialLoreCatalogItem[] = selection.items,
+  entryCount = selection.items.length,
+  contentLength = Infinity,
 ): BuiltSpatialLoreCatalog {
+  const items = selection.items.slice(0, entryCount);
   return {
     prompt:
       selection.mode === "setup"
@@ -405,7 +407,7 @@ function buildSpatialLoreCatalog(
               sourceKey: item.sourceKey,
               lorebook: item.lorebookName,
               entry: item.entryName,
-              content: item.content,
+              content: cut(item.content, contentLength, "start"),
             })),
             null,
             2,
@@ -426,7 +428,8 @@ type SpatialMapPrompt = ReturnType<typeof buildSpatialMapDraftPrompt>;
 
 /**
  * The prompt `write` makes and its catalog, with as much of the source texts as `model` has room for: the character
- * cards at the end of the setup give way first, then the last lore entries, then the rest of the setup. With
+ * cards at the end of the setup give way first, then the lore contents, the longest first, then the last lore entries,
+ * then the rest of the setup. The first entry always stays, because a map from lore needs a source to name. With
  * `wholeReply` the reply keeps all of `maxTokens`.
  */
 function fitSpatialMapPrompt(
@@ -437,9 +440,10 @@ function fitSpatialMapPrompt(
   write: (loreCatalog: string, sourceContext: string) => SpatialMapPrompt,
   wholeReply = false,
 ): { prompt: SpatialMapPrompt; loreCatalog: BuiltSpatialLoreCatalog } {
-  const parts = [source.characters, lore.items, source.setup] as const;
-  const build = ([characters, items, setup]: typeof parts) => {
-    const loreCatalog = buildSpatialLoreCatalog(lore, [...items]);
+  const longest = lore.items.reduce((most, { content }) => (content.length > most.length ? content : most), "");
+  const parts = [source.characters, longest, lore.items.slice(1), source.setup] as const;
+  const build = ([characters, content, afterFirst, setup]: typeof parts) => {
+    const loreCatalog = buildSpatialLoreCatalog(lore, afterFirst.length + 1, content.length);
     return { prompt: write(loreCatalog.prompt, setup + characters), loreCatalog };
   };
   if (!wholeReply) return build(partsThatFit(model, maxTokens, parts, (tried) => build(tried).prompt.messages));

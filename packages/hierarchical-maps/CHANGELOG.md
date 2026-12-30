@@ -1,7 +1,7 @@
 ## 1.9.4 — 2026-12-30
 
 - Map generation reads your lorebook entries, character cards, game setup and scenario whole. Before, each lorebook entry was cut after 1,000 characters and the setup with its cards after 16,000, so details near the end never reached the map. A map made from many long entries sends more text to your model. (#3145)
-- A generation no longer stops because its prompt is longer than a fixed length. If the prompt does not fit your model, the character cards get shorter first, then the last lorebook entries are left out, and the instructions stay whole. (#3145)
+- A generation no longer stops because its prompt is longer than a fixed length. If the prompt does not fit your model, the character cards get shorter first, then the longest lorebook entries. An entry is left out only when shorter entries are not enough, and the instructions stay whole. (#3145)
 
 ## 1.9.3 — 2026-12-29
 

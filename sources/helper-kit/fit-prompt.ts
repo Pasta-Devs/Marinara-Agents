@@ -11,7 +11,7 @@ interface FittingModel<M> {
 }
 
 /** `length` of a part from one side, never with half of a character that takes two places in a text (an emoji). */
-function cut(whole: Part, length: number, keep: "start" | "end") {
+export function cut(whole: Part, length: number, keep: "start" | "end") {
   const kept = keep === "start" ? whole.slice(0, length) : whole.slice(whole.length - length);
   if (typeof kept !== "string" || length >= whole.length) return kept;
   return kept.replace(keep === "start" ? /[\uD800-\uDBFF]$/ : /^[\uDC00-\uDFFF]/, "");

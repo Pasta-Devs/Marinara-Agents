@@ -562,7 +562,7 @@
         {
           "version": "1.9.4",
           "date": "2026-12-30",
-          "notes": "- Map generation reads your lorebook entries, character cards, game setup and scenario whole. Before, each lorebook entry was cut after 1,000 characters and the setup with its cards after 16,000, so details near the end never reached the map. A map made from many long entries sends more text to your model. (#3145)\n- A generation no longer stops because its prompt is longer than a fixed length. If the prompt does not fit your model, the character cards get shorter first, then the last lorebook entries are left out, and the instructions stay whole. (#3145)",
+          "notes": "- Map generation reads your lorebook entries, character cards, game setup and scenario whole. Before, each lorebook entry was cut after 1,000 characters and the setup with its cards after 16,000, so details near the end never reached the map. A map made from many long entries sends more text to your model. (#3145)\n- A generation no longer stops because its prompt is longer than a fixed length. If the prompt does not fit your model, the character cards get shorter first, then the longest lorebook entries. An entry is left out only when shorter entries are not enough, and the instructions stay whole. (#3145)",
           "highlight": false
         },
         {
@@ -1686,7 +1686,7 @@
         {
           "version": "0.10.3",
           "date": "2026-12-30",
-          "notes": "- The timeline reads every chapter that has no summary yet from start to end. Before, those chapters shared 60,000 characters, so long ones were read only in part. (#3145)\n- Illustrate reads the whole passage and all the text blocks before it, instead of 6,000 and 2,000 characters. (#3145)\n- Chapters and summaries are no longer cut when a story is very long. If a story does not fit your model, the oldest text is left out first and the instructions stay whole. (#3145)",
+          "notes": "- The timeline reads every chapter that has no summary yet from start to end. Before, those chapters shared 60,000 characters, so long ones were read only in part. (#3145)\n- Illustrate reads the whole passage and the six text blocks before it from start to end, instead of their first 6,000 and last 2,000 characters. (#3145)\n- Chapters and summaries are no longer cut when a story is very long. If a story does not fit your model, the oldest text is left out first and the instructions stay whole. (#3145)",
           "highlight": false
         },
         {

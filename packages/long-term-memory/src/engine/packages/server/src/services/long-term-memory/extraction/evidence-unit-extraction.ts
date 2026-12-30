@@ -1516,7 +1516,7 @@ export function evidenceUnitMessages(options: RunLongTermMemoryEvidenceUnitExtra
   // The saved sections are only context, so on a window too small for the whole prompt they give way before the source.
   const withTexts = ([texts]: string[][]) => write(sectionsByCharacter(sections, texts!));
   const whole = [sections.map((section) => section.text)];
-  return withTexts(textsThatFit(options.languageModel, replyTokens(options), whole, withTexts));
+  return withTexts(textsWithRoomToAnswer(options, whole, withTexts));
 }
 
 /** The reply an extraction asks for: the setting, or less where the model writes less. */
@@ -1525,6 +1525,27 @@ function replyTokens({
   languageModel,
 }: Pick<RunLongTermMemoryEvidenceUnitExtractionOptions, "maxOutputTokens" | "languageModel">) {
   return languageModel.maxOutputTokens ? Math.min(maxOutputTokens, languageModel.maxOutputTokens) : maxOutputTokens;
+}
+
+/**
+ * As `textsThatFit`, and a prompt that leaves less than the smallest answer an extraction accepts does not fit either:
+ * `preflightExtractionPromptContext` would refuse it.
+ */
+function textsWithRoomToAnswer(
+  options: RunLongTermMemoryEvidenceUnitExtractionOptions,
+  lists: readonly string[][],
+  write: (lists: string[][]) => LanguageModelMessage[],
+) {
+  const { languageModel } = options;
+  const model = {
+    maxContext: languageModel.maxContext,
+    fitContext(messages: LanguageModelMessage[], { maxTokens }: { maxTokens: number }) {
+      const fit = languageModel.fitContext(messages, { maxTokens });
+      const reply = fit.maxTokens ?? maxTokens;
+      return { trimmed: fit.trimmed || reply < MIN_LTM_EXTRACTION_OUTPUT_TOKENS, maxTokens: reply };
+    },
+  };
+  return textsThatFit(model, replyTokens(options), lists, write);
 }
 
 const LTM_EXTRACTION_MAX_CONTINUATION_ROUNDS = 3;
@@ -1596,12 +1617,7 @@ async function continueCutOffEvidenceUnitAnswer({
       const { units } = held.response;
       const write = ([texts]: string[][]) => evidenceUnitContinuationMessages(messages, units, texts!);
       const continuationMessages = write(
-        textsThatFit(
-          extractionOptions.languageModel,
-          replyTokens(extractionOptions),
-          [units.map((unit) => unit.text)],
-          write,
-        ),
+        textsWithRoomToAnswer(extractionOptions, [units.map((unit) => unit.text)], write),
       );
       const fittedMaxOutputTokens = await preflightExtractionPromptContext({
         messages: continuationMessages,

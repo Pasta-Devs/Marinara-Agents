@@ -40,6 +40,7 @@ async function main() {
   const prompts: string[] = [];
   OpenAIProvider.prototype.chatComplete = async (messages: Array<{ content: string }>) => {
     prompts.push(messages.map((message) => message.content).join("\n\n"));
+    const sourceKeys = prompts.at(-1)!.includes('"sourceKey": "source_1"') ? ["source_1"] : [];
     const plan = prompts.at(-1)!.includes("You expand an existing hierarchical world map")
       ? {
           locations: [
@@ -49,7 +50,7 @@ async function main() {
               name: "Reference Garden",
               kind: "place",
               description: "A garden added to the existing map.",
-              sourceKeys: [],
+              sourceKeys,
               origin: "added_by_ai",
               childPresentation: "list",
               links: [],
@@ -67,7 +68,7 @@ async function main() {
               kind: "region",
               description: "A reference fixture.",
               icon: "🌍",
-              sourceKeys: [],
+              sourceKeys,
               origin: "added_by_ai",
               childPresentation: "list",
               links: [],
@@ -79,7 +80,7 @@ async function main() {
               kind: "settlement",
               description: "A harbor.",
               icon: "⚓",
-              sourceKeys: [],
+              sourceKeys,
               origin: "added_by_ai",
               childPresentation: "list",
               links: [],
@@ -263,7 +264,7 @@ async function main() {
     );
     assert.equal(ordinaryFit.trimmed, false, "the ordinary complete map prompt fits this connection");
     assert.equal(ordinaryFit.maxTokens, first.maxTokens, "the ordinary map response reserve also fits");
-    // Long sources go to the model whole. On a smaller window the last lore entries are left out, never the instructions.
+    // Long sources go to the model whole. On a smaller window the long lore entries end sooner, never the instructions.
     const longSources = await books.create({ name: "Long map sources" });
     assert(longSources);
     for (const name of ["North", "South", "West"])
@@ -272,6 +273,7 @@ async function main() {
         name,
         content: `${name} coast. ${"Cliffs, coves and wrecks. ".repeat(1_200)}${name.toUpperCase()}_ENDS`,
       });
+    await books.createEntry({ lorebookId: longSources.id, name: "Reef", content: "A ring of coral. REEF_ENDS" });
     await chats.patchMetadata(otherChat.id, {
       gameWorldOverview: `${"Rain falls over the islands. ".repeat(300)}OVERVIEW_ENDS`,
     });
@@ -286,9 +288,45 @@ async function main() {
         assert(text.includes(end), `the prompt holds the end of its sources: ${end}`);
     const smaller = await generate(limitedConnection.id);
     assert(smaller.includes(longPreview.system), "a small window keeps the instructions whole");
-    assert.match(smaller, /Design a navigable harbor\./);
-    assert.match(smaller, /NORTH_ENDS[\s\S]*OVERVIEW_ENDS|OVERVIEW_ENDS[\s\S]*NORTH_ENDS/);
-    assert.doesNotMatch(smaller, /WEST_ENDS/);
+    for (const text of ["Design a navigable harbor.", "North coast.", "South coast.", "West coast."])
+      assert(smaller.includes(text), `a small window keeps this: ${text}`);
+    for (const text of ["REEF_ENDS", "OVERVIEW_ENDS"])
+      assert(smaller.includes(text), `only long lore gives way: ${text}`);
+    assert.doesNotMatch(smaller, /(NORTH|SOUTH|WEST)_ENDS/);
+    // A map from lore alone needs its sources: they keep their keys on a small window, and where even their names are
+    // too much, the last ones are left out.
+    const smallConnection = await createConnectionsStorage(db).create({
+      name: "Maps small-context fixture",
+      provider: "custom",
+      baseUrl: "http://127.0.0.1:1/v1",
+      model: "fixture",
+      apiKey: "fixture",
+      maxContext: 8_192,
+    });
+    const crowdedSources = await books.create({ name: "Crowded map sources" });
+    assert(smallConnection && crowdedSources);
+    for (let index = 1; index <= 90; index += 1)
+      await books.createEntry({
+        lorebookId: crowdedSources.id,
+        name: `Island ${index} ${"of the long chain ".repeat(10)}`,
+        content: `Island ${index} is green.`,
+      });
+    const strict = async (lorebookId: string) => {
+      const { grounding } = await request(`/api/chats/${defaultChat.id}/spatial-context/generate`, {
+        ...body,
+        groundingMode: "lore_strict",
+        sourceLorebookIds: [lorebookId],
+        connectionId: smallConnection.id,
+      });
+      const listed = prompts.at(-1)!.match(/"sourceKey": "source_\d+"/g)!.length;
+      assert.equal(grounding.consideredEntryCount, listed, "the answer counts the entries the prompt lists");
+      return grounding;
+    };
+    assert.equal((await strict(longSources.id)).omittedEntryCount, 0);
+    assert.match(prompts.at(-1)!, /North coast\.[\s\S]*REEF_ENDS/);
+    const crowded = await strict(crowdedSources.id);
+    assert(crowded.consideredEntryCount > 0 && crowded.omittedEntryCount > 0);
+    assert.equal(crowded.consideredEntryCount + crowded.omittedEntryCount, 90);
     await chats.patchMetadata(chat.id, { lorebookTokenBudget: 0 });
     assert.match(
       (await preview(chat.id)).user,

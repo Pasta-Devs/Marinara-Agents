@@ -407,8 +407,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "49131a48e046e86ebd2114582e11a64f3606cdad3451283bbc3463405d021dc7",
-            "bytes": 396285
+            "sha256": "cb0069b722070cf38646ed7ccff2792835b8cdcba543b3ef6ba5b9ac1b580b1a",
+            "bytes": 396276
           },
           {
             "path": "client.js",
@@ -436,8 +436,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.6.3.zip",
-        "sha256": "a6855f1104bda438b8a2f85322490574a75dde465a778847e9518ea90f391274",
-        "bytes": 579700
+        "sha256": "558e90251bc6e32fc7ce6db942b3accedf9c313bb1811c6bc7019576dff0c85f",
+        "bytes": 579691
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },
@@ -3025,13 +3025,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "0ffae382f746af36d27bc5409dcd2cc6ad95327f6d73825f8078ddb690dd3936",
-            "bytes": 620680
+            "sha256": "7928d1463688c43aabda019fe6bc89023ec003b79d66321afef56f5663019748",
+            "bytes": 620859
           },
           {
             "path": "phone-server.js",
-            "sha256": "2799d8beb60e69b52707f07ad77523a3a443d243aa9f08f5c364d7480a9edde4",
-            "bytes": 1086893
+            "sha256": "16aa14a89d1a67eecd68354c0f89be3e9ebb75d5258dd819cf15616fa49e5616",
+            "bytes": 1087072
           },
           {
             "path": "client.js",
@@ -3196,8 +3196,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.8.8.zip",
-        "sha256": "a1eb0a9f2d157e8169d97fd24fa095c2590b2495ba2093f444aef765eec5632e",
-        "bytes": 4824571
+        "sha256": "97546284ed5afad5737105a6fad85bcf9a91cdc0ceaa69e3b6604199c7a0fe7e",
+        "bytes": 4824929
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },
@@ -3499,8 +3499,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "dc60b62f31c689c5c6c6abe7ee32c0bb50f1a1bbf465345d0aa373e0e91b2d0e",
-            "bytes": 534311
+            "sha256": "88aefbc5ce7d9a79716bcba88638559697940a7ce770cd5e5739ec70da621f61",
+            "bytes": 534302
           },
           {
             "path": "client.js",
@@ -3527,8 +3527,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/noodle.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/noodle-1.8.3.zip",
-        "sha256": "7d190c10748e410242e876cf43a566a54da88f98bca4006c35bd591dc9354a54",
-        "bytes": 1292163
+        "sha256": "316dd784fcf1e07b99eb6143214b68c1a4cbaae7f345515162176aab2d187967",
+        "bytes": 1292154
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/noodle/README.md"
     },
@@ -5250,13 +5250,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "efe602c5868e7ccd08204994eb1be4764193a3669940eceba3d1a1b1c0268fa1",
-            "bytes": 137848
+            "sha256": "472c3b2b0ee1c8bb1bb418b654d15c3fe0bef8165b19221c7e9b0e1c7942110e",
+            "bytes": 137986
           },
           {
             "path": "phone-server.js",
-            "sha256": "4f200edc6ba4f82eb8b720ee0e499a88ab17bc9d675977b9e4ea23a7b478ff94",
-            "bytes": 596437
+            "sha256": "852102d327a1015ac1a925d3bc4230d218b49a29a8d9d4d4e2d0a99e2b1bb2eb",
+            "bytes": 596575
           },
           {
             "path": "client.js",
@@ -5280,8 +5280,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/hierarchical-maps.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/hierarchical-maps-1.9.4.zip",
-        "sha256": "2e62b29c8a0ef80fe94ab2aa481566a1857e7f5e3fe5fb5b9ffc2b5b9a47943f",
-        "bytes": 1178529
+        "sha256": "b7223af7eb31c5d401f4ea2c73f6a463a3451f56110238aa8de01b785e5b13e6",
+        "bytes": 1178805
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/agents/hierarchical-maps.md"
     },

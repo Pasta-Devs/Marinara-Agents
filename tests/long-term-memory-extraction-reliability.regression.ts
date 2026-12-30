@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
 import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
+import { fittingModel } from "./fixtures/fitting-model.ts";
 
 async function main() {
   const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
@@ -285,7 +286,7 @@ async function main() {
           ...model,
           async chatComplete(messages: any[], chatOptions: any) {
             const user = JSON.parse(messages.find((message) => message.role === "user").content);
-            requests.push({ user, chatOptions });
+            requests.push({ messages, user, chatOptions });
             const answer = answers.shift();
             if (typeof answer === "function") return answer();
             if (answer instanceof Error) throw answer;
@@ -299,6 +300,10 @@ async function main() {
       return { run, requests, rounds };
     };
 
+    const fittingWindow = (window: number) => {
+      const { maxContext, fitContext } = fittingModel(window, () => "");
+      return { maxContext, fitContext };
+    };
     const longUnit = { ...validUnit, text: `${"Mara sealed the observatory gate. ".repeat(20)}She kept the key.` };
     const completed = await continuationRun([
       { content: cutContent(longUnit), finishReason: "length" },
@@ -333,6 +338,29 @@ async function main() {
       completed.rounds.map((event) => [event.counts!.round, event.counts!.addedUnits]),
       [[1, 1]],
     );
+
+    // On a window where the units already written leave too little room for an answer, their texts end sooner, so the
+    // answer is still continued.
+    const continuedPrompt = completed.requests[1].messages.reduce(
+      (total: number, message: any) => total + message.content.length,
+      0,
+    );
+    const narrow = await continuationRun(
+      [
+        { content: cutContent(longUnit), finishReason: "length" },
+        {
+          content: JSON.stringify({ summary: "Rest.", units: [laterUnit("observatory_lamp_lit")] }),
+          finishReason: "stop",
+        },
+      ],
+      undefined,
+      fittingWindow(Math.ceil((continuedPrompt - longUnit.text.length) / 4) + 400),
+    );
+    assert.equal(narrow.requests.length, 2);
+    const [shownUnit] = narrow.requests[1].user.continuation.alreadyExtracted;
+    assert.ok(shownUnit.text && shownUnit.text !== longUnit.text && longUnit.text.startsWith(shownUnit.text));
+    assert.ok(narrow.requests[1].chatOptions.maxTokens >= 256);
+    assert.equal(narrow.run.response.incomplete, false);
 
     // The longer continuation prompt gets its output budget fitted to a known model context, like the first request.
     const fitted = await continuationRun(
