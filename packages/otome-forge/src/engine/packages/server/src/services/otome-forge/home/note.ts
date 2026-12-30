@@ -14,7 +14,6 @@
 // repeat himself. The ledger lines and his grievances and disclosures are the ones his own reader may know
 // (S/prompts.ts ownView): none from another love interest's own chapter. Care data is never part of
 // a note.
-import { sliceTextToTokenBudget } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeDayKey, forgeWallDate, forgeWeekday } from "@forge-kit/time-zone-server.mjs";
 import { z } from "zod";
 import type {
@@ -47,8 +46,6 @@ import { type NoteDay, noteMessages, ownView } from "../prompts.js";
 import { NoteReplySchema, QUESTION_MARK, type NoteReply } from "./replies.js";
 
 export const NOTE_MAX_TOKENS = 400;
-/** One recalled line: about this many tokens of his top memory. */
-const RECALLED_TOKENS = 120;
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -185,8 +182,7 @@ export async function recalledLine(
     const newest = result.status.phase === "ready" ? result.recalls?.at(-1) : undefined;
     const top = newest?.content.trim();
     if (!top) return "";
-    const text = sliceTextToTokenBudget(top, RECALLED_TOKENS);
-    return newest?.tag ? `${newest.tag} ${text}` : text;
+    return newest?.tag ? `${newest.tag} ${top}` : top;
   } catch {
     return "";
   }

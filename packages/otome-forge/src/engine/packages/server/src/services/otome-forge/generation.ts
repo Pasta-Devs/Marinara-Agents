@@ -4,14 +4,16 @@
 // 2. Model: runtime.languageModels.resolveForRequest({connectionId}).
 // 2b. Lore (#2637): with world.lorebookIds, a prompt with a WORLD block gets their entries as readStoryLore reads them
 //    through S/prompts.ts withLore (the LORE block after the WORLD block, and in a cached prompt the keyword entries
-//    after the cached part), before the fit, which never cuts them. The memory contexts are story text its keys match.
+//    after the cached part), before the fit, which never cuts them. Every entry goes when the window has room for them
+//    beside the whole prompt and its reply; in a smaller one, as many as that room or LORE_SHARE holds. The memory
+//    contexts are story text its keys match.
 // 3. Fit, as GF's fitForgeMemoryPrompt does (the kit's own fitter): the request's maxTokens is what the reply itself
 //    needs, and every call asks for GF's floor and reasoning headroom on top (outputBudget). A prompt that fits with
 //    all of it is sent unchanged. Otherwise the story memory it carries (`memory`, recallText's context) gives way: its
 //    recalls first, oldest first; then, only while the reply would get less than OUTPUT_FLOOR, its older uncovered
 //    summaries, then the chapters it carries in full for want of a summary, each oldest first, and then the previous
 //    chapter's earliest scenes. The timeline, the previous chapter's last scene and the newest summary always stay,
-//    and nothing outside the memory is ever cut. A cached prompt's own canon
+//    and nothing outside the memory is ever cut but `trimmable`. A cached prompt's own canon
 //    (S/story/canon.ts `cached`) is a context of its own, beside the recalls, and its summaries give way before the
 //    cached part's, each part keeping its newest (#2091); a chapter's small memories (the context's `pool`) are
 //    one more, after the recalls, whose memories give way all together or not at all. A message's `cacheBreakpoint`
@@ -50,7 +52,7 @@
 // instead of writing it twice. generateJson itself never queues: queue the task that calls it, or it would wait on
 // itself. #2982: the next arc's and main chapter's plans queue in the run's plan lane (planLane), serial on its own,
 // so Messages, the games and the scenes go on while one is written; #3107: so do the other stories' (sideStoryLane).
-import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
+import { estimateTextTokens, sliceTextToTokenBudget } from "@forge-kit/shared-token-estimator.mjs";
 import {
   fitForgeMemoryPrompt,
   forgeComposeMemoryPrompt,
@@ -68,7 +70,7 @@ import type { GenerationJob, World } from "../../../../client/src/features/otome
 import { OtomeForgeError, noJobConnection } from "./http.js";
 import { playerId, worldId } from "./ids.js";
 import { logOtomePrompt, type PromptMessage } from "./prompt-log.js";
-import { loreAt, withLore, type LoreEntry } from "./prompts.js";
+import { LORE_SHARE, loreAt, withLore, type LoreEntry } from "./prompts.js";
 import { normalizePlayer } from "./schemas/player.js";
 import { normalizeWorld } from "./schemas/world.js";
 import type { OtomeStore } from "./store.js";
@@ -98,6 +100,11 @@ export interface GenerateJsonRequest<T extends object> {
     pool?: ForgeMemoryContext;
     evidence?: ForgeMemoryContext;
   };
+  /**
+   * A text the messages carry as it is (a card's example dialogue, the scenes someone spoke in) that loses its last
+   * lines when the window would otherwise leave the reply less than OUTPUT_FLOOR.
+   */
+  trimmable?: string;
   /**
    * How long a prompt with cache marks asks to stay cached (see the header): five minutes unless it asks for an hour.
    * The connection's Extended token caching (1 hour) wins over it when on.
@@ -208,6 +215,27 @@ export const fitSafety = (maxContext: number) => Math.max(512, Math.ceil(maxCont
 /** What a context of `maxContext` leaves the reply after these messages and fitSafety. */
 export const promptRoom = (maxContext: number, messages: readonly OtomeMessage[]) =>
   maxContext - fitSafety(maxContext) - estimateMessages(messages);
+
+/** The smallest context window anyone knows for a call: the model's, and the one its story memory was read for. */
+function contextWindow(
+  model: CapabilityResolvedLanguageModel,
+  memoryContext: number | null | undefined,
+): number | null {
+  const known = [model.maxContext, memoryContext].filter(
+    (value): value is number => typeof value === "number" && Number.isFinite(value) && value > 0,
+  );
+  return known.length ? Math.floor(Math.min(...known)) : null;
+}
+
+/** `messages` with the last lines of `text` left out until the reply has `floor` tokens; whole when it has them. */
+function trimmed(messages: OtomeMessage[], text: string, maxContext: number, floor: number): OtomeMessage[] {
+  const over = floor - promptRoom(maxContext, messages);
+  if (!text || over <= 0) return messages;
+  const kept = sliceTextToTokenBudget(text, estimateTextTokens(text) - over);
+  const end = kept.lastIndexOf("\n");
+  const shown = end > 0 ? kept.slice(0, end) : kept;
+  return messages.map((message) => ({ ...message, content: message.content.replace(text, () => shown) }));
+}
 
 type Attempt<T> = { ok: true; value: T } | { ok: false; declined: boolean; issues: string; content: string };
 
@@ -365,12 +393,8 @@ function fitPrompt(
   prompt: OtomeMessage[],
   budget: number,
   label: string,
-  memoryContext: number | null | undefined,
+  maxContext: number | null,
 ): { messages: OtomeMessage[]; maxTokens: number } {
-  const known = [model.maxContext, memoryContext].filter(
-    (value): value is number => typeof value === "number" && Number.isFinite(value) && value > 0,
-  );
-  const maxContext = known.length ? Math.floor(Math.min(...known)) : null;
   const floor = Math.min(OUTPUT_FLOOR, budget);
   const capacity = (why: string) =>
     new OtomeForgeError(
@@ -443,11 +467,15 @@ export async function generateJson<T extends object>(
   // story text its keys match, a chapter's small memories in their own system message too.
   const lore = loreAt(request.messages) < 0 ? [] : await readStoryLore(deps, request.runId, world);
   const memory = request.memory;
-  const lored = withLore(
-    request.messages,
-    lore,
-    memory ? [memory.text, memory.recalls?.text ?? "", memory.pool?.text ?? ""] : [],
-  );
+  const maxContext = contextWindow(model, memory?.maxContext);
+  const story = memory ? [memory.text, memory.recalls?.text ?? "", memory.pool?.text ?? ""] : [];
+  // Lore fills the room this prompt and its full reply leave, so the memory gives way to LORE_SHARE of it at most.
+  const loreRoom =
+    maxContext === null ? Infinity : Math.max(LORE_SHARE, promptRoom(maxContext, request.messages) - budget);
+  let lored = withLore(request.messages, lore, story, loreRoom);
+  if (maxContext !== null && request.trimmable) {
+    lored = trimmed(lored, request.trimmable, maxContext, Math.min(OUTPUT_FLOOR, budget));
+  }
   // The memory context rides on the first message, so the repair turn (the same messages and two more) carries it too.
   // The recalls' context goes first: the fitter leaves out the first context's optional blocks first, so what follows
   // the cached part (a cached prompt's own canon, S/story/canon.ts) gives way before the cached part does (#2091), and
@@ -470,7 +498,7 @@ export async function generateJson<T extends object>(
   const complete = async (prompt: OtomeMessage[], label: string, repair = false) => {
     if (request.beforeSend) await request.beforeSend();
     request.signal?.throwIfAborted();
-    const fitted = fitPrompt(model, prompt, budget, label, request.memory?.maxContext);
+    const fitted = fitPrompt(model, prompt, budget, label, maxContext);
     const sent = fitted.messages;
     logOtomePrompt(runtime, label, sent, { debugMode: request.debugMode, redact: request.redact });
     // The output size alone (see the header); debugMode and signal are the Engine's own, never sent on. A prompt with

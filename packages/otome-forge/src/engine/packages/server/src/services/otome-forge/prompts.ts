@@ -179,7 +179,7 @@ import { conversationHistory } from "./phone/history.js";
 import { forgeMusicBriefMessages } from "@forge-kit/audio-prompts.mjs";
 import { forgeFormatCharacterCardReference } from "@forge-kit/character-card-context.mjs";
 import { forgeChoiceMessages, forgeChoicePlanMessages } from "@forge-kit/player-choices-server.mjs";
-import { estimateTextTokens, sliceTextToTokenBudget } from "@forge-kit/shared-token-estimator.mjs";
+import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeStoryExpressionPrompt } from "@forge-kit/story-expressions-server.mjs";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
 import { testPrimaryKeys, testSecondaryKeys, type SelectiveLogic } from "@marinara-engine/shared";
@@ -445,7 +445,7 @@ import {
 //
 // The scene card:
 // Every prompt except the planners' gets a love interest's scene card for the current stage instead of the bible:
-// about 150–250 tokens, each list at most 3 items. A secret not yet revealed never appears on it, only its tells.
+// every field whole, each list at most 3 items. A secret not yet revealed never appears on it, only its tells.
 // The card starts with the bible and the stage; each feature adds its lines as their state appears
 // (trust and tension, grievances, disclosures, learned tells). Prompt text: English, never localized.
 // The mask tells the protagonist has read right in Read Him (`tellsLearned`, indexes into bible.mask.tells) are a
@@ -942,9 +942,7 @@ export function otomeContractReminder(kind: ContractKind): string {
 
 // The scene card
 
-export const SCENE_CARD_MAX_TOKENS = 250;
 const LIST_MAX = 3;
-const NAME_MAX = 60;
 
 export type SceneCardUnit = Pick<Unit, "name" | "pronouns" | "bible">;
 /**
@@ -958,21 +956,8 @@ export type SceneCardState = Pick<RunState["lis"][string], "stage"> & {
   bondPlayed?: number;
 };
 
-/** One line of text, at most `max` characters (by code point, cut at a word where there is one), no full stop. */
-function clip(text: string, max: number): string {
-  const value = text.replace(/\s+/g, " ").trim().replace(/\.+$/, "");
-  const characters = [...value];
-  if (characters.length <= max) return value;
-  const cut = characters.slice(0, max - 1).join("");
-  const space = cut.lastIndexOf(" ");
-  return `${(space > cut.length / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
-}
-
-interface Limits {
-  list: number;
-  scalar: number;
-  item: number;
-}
+/** The text on one line, without its full stop. */
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim().replace(/\.+$/, "");
 
 /** His bond rank from the state a card is built with: 11 unless the caller says how far he has come. */
 function bondRankFrom(liState: Pick<SceneCardState, "points" | "bondPlayed">): number {
@@ -1012,56 +997,46 @@ function revealLines(
   };
 }
 
-function render(
-  unit: SceneCardUnit,
-  stage: number,
-  learnedTells: readonly number[],
-  limits: Limits,
-  bond: Pick<SceneCardState, "points" | "bondPlayed"> = {},
-): string {
+/**
+ * The love interest's scene card at `liState.stage`. A secret revealed at a later stage shows only as its tells; one
+ * revealed at this stage or earlier is something the protagonist knows. A list keeps its first LIST_MAX items; every
+ * field is whole.
+ */
+export function otomeSceneCard(unit: SceneCardUnit, liState: SceneCardState): string {
+  const stage = stageRow(liState.stage).stage;
   const { pronouns } = unit;
-  const header = `${clip(unit.name, NAME_MAX)} (${pronouns.subject}/${pronouns.object})`;
+  const header = `${oneLine(unit.name)} (${pronouns.subject}/${pronouns.object})`;
   const bible = unit.bible;
   if (!bible) return `${header}.`;
-  const one = (text: string) => clip(text, limits.scalar);
-  const list = (items: readonly string[]) =>
-    items
-      .map((item) => clip(item, limits.item))
-      .filter(Boolean)
-      .slice(0, limits.list)
-      .join("; ");
-  // A reached bond ladder is not a list of three: every rank's truth stays on the card, each clipped to the item limit
-  // like any other, and the card's token shrink still governs the whole.
-  const ladder = (items: readonly string[]) =>
-    items
-      .map((item) => clip(item, limits.item))
-      .filter(Boolean)
-      .join("; ");
+  const lines = (items: readonly string[]) => items.map(oneLine).filter(Boolean);
+  const list = (items: readonly string[]) => lines(items).slice(0, LIST_MAX).join("; ");
   const sentence = (...parts: Array<[label: string, value: string]>) =>
     parts
       .filter(([, value]) => value)
       .map(([label, value]) => `${label}${value}.`)
       .join(" ");
-  const { hidden, known, bonded } = revealLines(unit, stage, bond);
+  const { hidden, known, bonded } = revealLines(unit, stage, liState);
   // An index the bible no longer has (an edited bible) names nothing.
-  const learned = learnedTells.map((index) => bible.mask.tells[index] ?? "").filter((tell) => tell.trim());
+  const learned = (liState.tellsLearned ?? [])
+    .map((index) => bible.mask.tells[index] ?? "")
+    .filter((tell) => tell.trim());
   const meta = stageRow(stage);
   const title = `${meta.name[0]!.toUpperCase()}${meta.name.slice(1)}`;
   return [
     `${header} — stage ${stage} (${title}). ${meta.balance}.`,
     sentence(
-      ["Voice: ", one(bible.voice.register)],
+      ["Voice: ", oneLine(bible.voice.register)],
       ["Never: ", list(bible.voice.never)],
-      ["Care: ", one(bible.voice.careLanguage)],
-      ["Anger: ", one(bible.voice.angerStyle)],
-      ["Jealousy: ", one(bible.voice.jealousyStyle)],
+      ["Care: ", oneLine(bible.voice.careLanguage)],
+      ["Anger: ", oneLine(bible.voice.angerStyle)],
+      ["Jealousy: ", oneLine(bible.voice.jealousyStyle)],
     ),
     sentence(
-      ["Wants from the protagonist now: ", one(bible.arc[String(stage) as ArcStageKey]?.wantsFromHer ?? "")],
-      ["Own want, besides the protagonist: ", one(bible.want)],
+      ["Wants from the protagonist now: ", oneLine(bible.arc[String(stage) as ArcStageKey]?.wantsFromHer ?? "")],
+      ["Own want, besides the protagonist: ", oneLine(bible.want)],
     ),
     sentence(
-      ["Mask: ", one(bible.mask.presents)],
+      ["Mask: ", oneLine(bible.mask.presents)],
       [
         "Tells (a few possible signs among others; let one slip now and then, never explain it): ",
         list(bible.mask.tells),
@@ -1071,45 +1046,25 @@ function render(
     sentence(["Hidden (never state it; it may show only in hints, such as these tells): ", list(hidden)]),
     // A bond rank's truth is settled ground, not one more item that falls off a list: the card keeps every rank he has
     // reached, so a truth learned at rank 11 still holds at 15.
-    sentence(["The protagonist knows: ", bonded ? ladder(known) : list(known)]),
-    // Darkness comes last, so a card cut to fit keeps the red lines and moral code it kept before. It shows at every
-    // stage, so the bible keeps it to what they are; a secret's events stay in secrets (bibleMessages, Setup).
+    sentence(["The protagonist knows: ", bonded ? lines(known).join("; ") : list(known)]),
+    // Darkness shows at every stage, so the bible keeps it to what they are; a secret's events stay in secrets
+    // (bibleMessages, Setup).
     sentence(
       ["Red lines: ", list(bible.redLines)],
-      ["Moral code: ", one(bible.moralCode)],
+      ["Moral code: ", oneLine(bible.moralCode)],
       ["Darkness: ", list(bible.darkness.kinds)],
     ),
     ...(bible.alternateForm
       ? [
           sentence(
-            ["Alternate form: ", one(bible.alternateForm.name)],
-            ["Looks like: ", one(bible.alternateForm.visualDescription)],
+            ["Alternate form: ", oneLine(bible.alternateForm.name)],
+            ["Looks like: ", oneLine(bible.alternateForm.visualDescription)],
           ),
         ]
       : []),
   ]
     .filter(Boolean)
     .join("\n");
-}
-
-/**
- * The love interest's scene card at `liState.stage`. A secret revealed at a later stage shows only as its tells; one
- * revealed at this stage or earlier is something the protagonist knows. Until the card fits SCENE_CARD_MAX_TOKENS (the
- * kit's token estimate, so CJK text counts as it should), lists lose their last items, then every field shortens.
- */
-export function otomeSceneCard(unit: SceneCardUnit, liState: SceneCardState): string {
-  const stage = stageRow(liState.stage).stage;
-  let limits: Limits = { list: LIST_MAX, scalar: 160, item: 100 };
-  const learned = liState.tellsLearned ?? [];
-  let card = render(unit, stage, learned, limits, liState);
-  while (estimateTextTokens(card) > SCENE_CARD_MAX_TOKENS && limits.item > 12) {
-    limits =
-      limits.list > 1
-        ? { ...limits, list: limits.list - 1 }
-        : { list: 1, scalar: Math.floor(limits.scalar * 0.85), item: Math.floor(limits.item * 0.85) };
-    card = render(unit, stage, learned, limits, liState);
-  }
-  return estimateTextTokens(card) > SCENE_CARD_MAX_TOKENS ? sliceTextToTokenBudget(card, SCENE_CARD_MAX_TOKENS) : card;
 }
 
 // Intimacy (#1936)
@@ -1189,8 +1144,8 @@ export function groupIntimacyLine(
 // always-on entries are the LORE block right after the WORLD block. Where that block is in the cached part (a cache
 // mark at or after it), the keyword entries, which change from call to call, are a LORE block of their own after the
 // last mark, as a message just before the call's last one; otherwise they follow the always-on entries in one block.
-// Up to LORE_TOKENS in all, always-on first, each whole or not at all; none that applies, no block. The wording is
-// approved, word for word.
+// All of them, always-on first, unless the window has too little room (S/generation.ts): then each whole or not at
+// all. None that applies, no block. The wording is approved, word for word.
 
 /** One entry of the story's lorebooks, as S/generation.ts readStoryLore reads it from the Engine. */
 export interface LoreEntry {
@@ -1207,8 +1162,11 @@ export interface LoreEntry {
   selectiveLogic?: SelectiveLogic;
 }
 
-/** The most lore one prompt carries, in estimated tokens (the kit's estimator). */
-export const LORE_TOKENS = 8_000;
+/**
+ * The lore a prompt carries even when its window is too small for everything, in estimated tokens (the kit's
+ * estimator): the story memory gives way to that much, and never to more.
+ */
+export const LORE_SHARE = 8_000;
 
 const LORE_INTRO =
   "The player's lore for this world. Where it speaks, it is canon: keep to it over anything else you know.";
@@ -1263,8 +1221,15 @@ function keysMatch(entry: LoreEntry, text: string): boolean {
   );
 }
 
-/** The entry texts a prompt whose story text is `text` carries, always-on and keyword ones apart (see above). */
-export function loreFor(entries: readonly LoreEntry[], text: string): { always: string[]; keyed: string[] } {
+/**
+ * The entry texts a prompt whose story text is `text` carries within `room` estimated tokens, always-on and keyword
+ * ones apart (see above).
+ */
+export function loreFor(
+  entries: readonly LoreEntry[],
+  text: string,
+  room = Infinity,
+): { always: string[]; keyed: string[] } {
   const lore = { always: [] as string[], keyed: [] as string[] };
   let tokens = 0;
   for (const entry of [
@@ -1273,7 +1238,7 @@ export function loreFor(entries: readonly LoreEntry[], text: string): { always: 
   ]) {
     const content = entry.content.trim();
     const size = estimateTextTokens(content);
-    if (!content || tokens + size > LORE_TOKENS) continue;
+    if (!content || tokens + size > room) continue;
     tokens += size;
     (entry.constant ? lore.always : lore.keyed).push(content);
   }
@@ -1300,16 +1265,17 @@ function afterWorld(content: string, lore: readonly string[]): string {
 
 /**
  * `messages` with the story's lore (see above), or as they are when none applies. `story` is more story text to match
- * keys against (storyText).
+ * keys against (storyText); `room` is the most lore the window can hold, in estimated tokens.
  */
 export function withLore(
   messages: readonly OtomeMessage[],
   entries: readonly LoreEntry[],
   story: readonly string[] = [],
+  room = Infinity,
 ): OtomeMessage[] {
   const at = entries.length ? loreAt(messages) : -1;
   if (at < 0) return [...messages];
-  const { always, keyed } = loreFor(entries, storyText(messages, story));
+  const { always, keyed } = loreFor(entries, storyText(messages, story), room);
   // The last cache mark: when it is at or after the WORLD block, that block is cached, and the keyword entries go after
   // the mark, before the call's last message (its task), so the cached part stays the same from call to call.
   const mark = messages.map((message) => message.cacheBreakpoint === true).lastIndexOf(true);
@@ -2380,8 +2346,6 @@ function affectionLine(name: string, liState: LiState, played = 0): string {
  * What stands between them and the protagonist: trust and tension in words, open grievances (with their ids, so a
  * node can resolve them), a rupture, and what the protagonist has told them. The grievances shown are the newest
  * three, the rupture's and those `also` names (the ones a node may resolve), or every one with "all" (the planner).
- * ponytail: written beside the scene card rather than on it, so the card keeps its 250-token budget; fold it into
- * otomeSceneCard once its budget is re-measured with these lines.
  */
 export function betweenYou(
   unit: Pick<Unit, "name">,
@@ -2523,30 +2487,21 @@ export function upsetLine(unit: Pick<Unit, "name">, liState: Pick<LiState, "upse
   return `The protagonist is upset with ${name} and has said so to ${name}. ${name} knows it, and why, from what has happened between them; it stands between them until the protagonist lets it go.`;
 }
 
-/** The newest notebook entries a prompt may carry, and the line's budget. */
+/** The newest notebook entries a prompt may carry, each whole. */
 const KNOWN_SHOWN = 8;
-export const KNOWN_TOKENS = 500;
 
 type Preference = NonNullable<NotebookEntry["journal"]>;
 
 // Read Me, Read Them and Home take just one small recall, without the story's private journal.
-// Fit the owner's corrections and pins (including pins that outlived their notebook entry)
-// inside the same notebook allowance. Never fall back to a corrected or removed guess.
+// The owner's corrections and pins (including pins that outlived their notebook entry) come first
+// among the same KNOWN_SHOWN entries. Never fall back to a corrected or removed guess.
 function privateNotebook(unit: Pick<Unit, "name">, liState: LiState, saved: readonly Preference[] = []): string {
   const known = liState.known ?? [];
   const preferences = [...saved, ...known.flatMap(({ journal }) => (journal?.text ? [journal] : []))];
   if (!preferences.length) return knowsAboutYou(unit, liState);
   preferences.reverse().sort((a, b) => Number(b.pinned) - Number(a.pinned));
-  const shown: (NotebookEntry | Preference)[] = [];
-  let notebook = "";
-  for (const entry of [...preferences, ...known.filter((row) => !row.journal).reverse()]) {
-    const next = knownLine(unit, [entry, ...shown]);
-    if (estimateTextTokens(next) > KNOWN_TOKENS) continue;
-    shown.unshift(entry);
-    notebook = next;
-    if (shown.length === KNOWN_SHOWN) break;
-  }
-  return [notebook, notesLine(unit, liState)].filter(Boolean).join("\n");
+  const shown = [...preferences, ...known.filter((row) => !row.journal).reverse()].slice(0, KNOWN_SHOWN).reverse();
+  return [knownLine(unit, shown), notesLine(unit, liState)].filter(Boolean).join("\n");
 }
 
 /**
@@ -2554,16 +2509,12 @@ function privateNotebook(unit: Pick<Unit, "name">, liState: LiState, saved: read
  * prompts about them carry it, beside their own card: never another love interest's card, a planner's view of the
  * others, a banner or a care note. "" for an empty notebook, so a prompt without one is unchanged byte for byte. Told as
  * context to use where it fits, never a checklist; the player's own words are quoted as data.
- * Within KNOWN_TOKENS it keeps the newest entries whole, so the budget leaves out the oldest, never whichever category
- * is listed last, and never cuts the quoted words open.
- * ponytail: the newest entry is always kept whole. At the notebook's limits (a 300-character guess and 200 characters
- * of words) it is about 375 tokens even in Han, so it fits unless the name runs past about 90 characters; the upgrade
- * path is shortening that entry's words.
+ * It keeps the newest KNOWN_SHOWN entries whole; recall brings back the older ones (notebookMemories).
  * #2504: his notes from Messages (notesLine) follow it on a line of their own; without notes it is as it was.
  */
 export function knowsAboutYou(unit: Pick<Unit, "name">, liState: Pick<LiState, "known" | "notes">): string {
   const known = (liState.known ?? []).filter((entry) => !entry.journal).slice(-KNOWN_SHOWN);
-  const notebook = known.length ? knownLine(unit, known.slice(-knownShown(unit, known))) : "";
+  const notebook = known.length ? knownLine(unit, known) : "";
   return [notebook, notesLine(unit, liState)].filter(Boolean).join("\n");
 }
 
@@ -2591,15 +2542,6 @@ function knownLine(unit: Pick<Unit, "name">, entries: readonly (NotebookEntry | 
   const preferences = entries.flatMap((entry) => ("category" in entry ? [] : [JSON.stringify(entry.text)]));
   if (preferences.length) sections.push("preferences: " + preferences.join("; "));
   return `What ${unit.name} has come to know about the protagonist (${unit.name}'s alone; let it show where it fits, never recite it): ${sections.join(" | ")}`;
-}
-
-/** How many of the newest entries knowsAboutYou carries: at least one, and as many as fit KNOWN_TOKENS. */
-function knownShown(unit: Pick<Unit, "name">, known: readonly NotebookEntry[]): number {
-  let count = 1;
-  while (count < known.length && estimateTextTokens(knownLine(unit, known.slice(-(count + 1)))) <= KNOWN_TOKENS) {
-    count += 1;
-  }
-  return count;
 }
 
 /**
@@ -4300,12 +4242,9 @@ export function prologueFraming(openingSituation: string, units: readonly Pick<U
   ];
 }
 
-/** How much of the prologue's canon chapter 1's first scene is given. */
-const ENDING_CHARS = 1800;
-
 /**
- * The prologue as chapter 1's first scene is given it, or "" without a written one: every choice taken in it (canon,
- * which a long scene's ending alone could lose), then its canon's last part.
+ * The prologue as chapter 1's first scene is given it, or "" without a written one: every choice taken in it, then its
+ * canon.
  */
 export function prologueEnding(beat: Pick<Beat, "choices" | "choiceCanon"> | null, canon: string | null): string {
   const text = (canon ?? "").trim();
@@ -4316,7 +4255,7 @@ export function prologueEnding(beat: Pick<Beat, "choices" | "choiceCanon"> | nul
   });
   return [
     ...(chosen.length ? ["What the protagonist chose in it (who they are from now on):", ...chosen, ""] : []),
-    text.length > ENDING_CHARS ? `…${text.slice(-ENDING_CHARS)}` : text,
+    text,
   ].join("\n");
 }
 
@@ -5105,7 +5044,7 @@ export function notebookMemories(
   orderAt?: (at: string) => number,
 ): NotebookMemory[] {
   const all = (liState.known ?? []).filter((entry) => !entry.journal);
-  const older = all.slice(0, all.length - (all.length ? knownShown(unit, all.slice(-KNOWN_SHOWN)) : 0));
+  const older = all.slice(0, -KNOWN_SHOWN);
   const sets = new Map<string, NotebookEntry[]>();
   for (const entry of older) {
     const set = entry.id.slice(0, Math.max(0, entry.id.lastIndexOf("/"))) || entry.id;
@@ -6165,9 +6104,6 @@ export function goodnightMessages(input: GoodnightInput): OtomeMessage[] {
 
 // P27: care note (chat, care contract, foreground lane)
 
-/** The care card's budget: smaller than the scene card, since it carries only his voice. */
-const CARE_CARD_MAX_TOKENS = 160;
-
 const items = (values: readonly string[], count: number) =>
   values
     .map((value) => value.replace(/\s+/g, " ").trim())
@@ -6181,7 +6117,7 @@ export function careCard(unit: Pick<Unit, "name" | "pronouns" | "bible">): strin
   const header = `${name} (${pronouns.subject}/${pronouns.object}).`;
   if (!bible) return header;
   const voice = bible.voice;
-  const card = [
+  return [
     header,
     [
       voice.register.trim() && `Voice: ${voice.register.trim()}.`,
@@ -6194,7 +6130,6 @@ export function careCard(unit: Pick<Unit, "name" | "pronouns" | "bible">): strin
   ]
     .filter(Boolean)
     .join("\n");
-  return sliceTextToTokenBudget(card, CARE_CARD_MAX_TOKENS);
 }
 
 export interface CareNoteInput {
@@ -6298,8 +6233,8 @@ export function readMeMessages({
   const them = player.name || "the protagonist";
   const voice = `${name}'s own voice, said to the protagonist ("you")`;
   const reaction = `{"line": "...", "face": "${FACES.join("|")}|"}`;
-  // ponytail: knowsAboutYou carries only the newest entries within its token budget, so a guess an older entry holds may
-  // come again; the upgrade path is a compact list of every entry's text for this prompt alone.
+  // ponytail: knowsAboutYou carries only the newest KNOWN_SHOWN entries, so a guess an older entry holds may come
+  // again; the upgrade path is a compact list of every entry's text for this prompt alone.
   const known = privateNotebook(unit, liState, savedPreferences);
   const system = [
     `You write one set of "Read Me", a mini-game in an otome visual novel: ${name} studies the protagonist and makes ${READ_ME_GUESSES} guesses about them, out loud. The player answers each guess (right, close or wrong), then ${name} reacts to the answer.`,
