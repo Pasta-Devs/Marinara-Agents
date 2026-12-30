@@ -828,9 +828,10 @@ PF.brief = (() => {
     }
   }
 
-  /** The route caps userContent at 8,000 chars and 400s past it — a hard
-   *  contract, so an unbounded wizard Setting must be clamped here or the
-   *  most detailed settings would silently forfeit generation. */
+  /** The SHORTENED text, sent only after the whole one was refused: an Engine
+   *  before Marinara-Engine#12158 answers 400 past 8,000 chars of userContent, and
+   *  a prompt too large for the model's window answers "context_limit". Without it
+   *  the most detailed settings would forfeit generation there. */
   const capPreferences = (text) =>
     typeof text === "string" && text.length > 7_800 ? `${text.slice(0, 7_800)}…` : text;
 
@@ -885,10 +886,12 @@ PF.brief = (() => {
   }
 
   /** The one #5135 generation call with its failure ladder:
-   *  bounded wait; one wait-out on the server's documented-transient 409
-   *  chat_busy; one plain re-roll on truncation (the route's maxTokens is
-   *  min()-only — "never a raise" — so a numeric override could only shrink
-   *  the budget); salvage of the LONGEST truncated raw seen across attempts.
+   *  bounded wait; the player's whole text first and the shortened one once if
+   *  that is refused (`PF.api.experienceGenerationSender`); one wait-out on the
+   *  server's documented-transient 409 chat_busy; one plain re-roll on truncation
+   *  (the route's maxTokens is min()-only — "never a raise" — so a numeric
+   *  override could only shrink the budget); salvage of the LONGEST truncated raw
+   *  seen across attempts.
    *
    *  Returns a SEALED brief for the two outcomes that produce a REAL one —
    *  success and salvage — and NULL for every failure, so the caller leaves the
@@ -906,8 +909,8 @@ PF.brief = (() => {
    *  false in the one case a player cannot undo: the key is written, the chat is
    *  permanently a themed default, and the three paragraphs of setting they wrote
    *  are gone with no way back. The paid-call worry is also nearly hypothetical
-   *  now — capPreferences clamps to 7,800 against the route's 8,000 cap, so the
-   *  reachable 400 is a contract bug rather than a long setting.
+   *  now — a long setting refused with a 400 is sent again shortened, so a 400
+   *  that reaches the player is a contract bug rather than a long setting.
    *
    *  `onFailure(kind)` reports WHY, once, so the retry screen can say something
    *  truer than "something went wrong" — a deterministic refusal and a busy engine
@@ -944,24 +947,24 @@ PF.brief = (() => {
       // which is the only door the wizard's derived answer has.
       const base = {
         instructions: guidance({ lore: loreIds.length > 0 }),
-        userContent: capPreferences(preferences),
+        userContent: preferences,
         schema: schema(),
         ...(loreIds.length ? { lorebookEntryIds: loreIds } : {}),
       };
-      let response = await PF.api.postExperienceGeneration(chatId, base, controller.signal);
+      const send = PF.api.experienceGenerationSender(chatId, base, capPreferences(preferences), controller.signal);
+      let response = await send();
       if (response.status === 409) {
         // chat_busy ships Retry-After: 15 — wait it out once inside the budget
         // (busyWaitMs is a timer seam so the harness never sleeps for real).
         await new Promise((resolve) => setTimeout(resolve, busyWaitMs));
-        if (!controller.signal.aborted)
-          response = await PF.api.postExperienceGeneration(chatId, base, controller.signal);
+        if (!controller.signal.aborted) response = await send();
       }
       const rawOf = (r) =>
         r.status === 422 && r.body?.truncated && typeof r.body.raw === "string" ? r.body.raw : null;
       let bestRaw = rawOf(response);
       if (response.status === 422 && response.body?.truncated) {
         onProgress?.("Generating your world… (one more try)");
-        response = await PF.api.postExperienceGeneration(chatId, base, controller.signal);
+        response = await send();
         const retryRaw = rawOf(response);
         if (retryRaw && (!bestRaw || retryRaw.length > bestRaw.length)) bestRaw = retryRaw;
       }

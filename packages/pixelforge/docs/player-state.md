@@ -1002,12 +1002,12 @@ This is a revision. The 0.4.0 ladder sealed the themed default world on a determ
 failure, reasoning that a paid call per visit is worse than the default world. That decision predates
 the gate, which now holds play precisely so nobody invests in a world that is going to be discarded —
 so sealing a default is no longer "the world they were already walking in", it is a permanent
-decision made on the player's behalf in the one case they cannot undo. The `userContent` clamp
-(cut at 7,800 chars against the route's 8,000 — the sent payload is 7,801, because the ellipsis is
-appended after the slice) also makes a reachable 400 a contract bug rather than a long setting. That
-8,000 is a real wall and not a house rule: the experience-generation route declares
-`userContent: z.string().max(8_000)`, so a longer field is a rejected request rather than a long one.
-It bounds the world-generation call ALONE, and nothing else the player's Setting text reaches. The
+decision made on the player's behalf in the one case they cannot undo. A long
+setting does not end in `"refused"` either. Since 0.16.12 both generation calls send the Setting
+whole. An Engine before Marinara-Engine#12158 answers 400 past 8,000 chars of `userContent`, and a
+prompt too large for the model's window answers `"context_limit"`: then the call goes out once more with the
+shortened text (cut at 7,800 chars — the sent payload is 7,801, because the ellipsis is appended after
+the slice). So a 400 that reaches the player is a contract bug rather than a long setting. The
 cost is accepted by choice (§11): a generation failure blocks play behind retry instead of degrading
 into a sandbox.
 
@@ -2695,7 +2695,7 @@ against the walls that are real:
 | Engine per-row cap             | 262,144 chars (`MAX_EXPERIENCE_STATE_CHARS`; mirrored as `MAX_SNAPSHOT_CHARS`)   | the server 422s above it, and the client pre-flight exists only to keep that 422's retry loop unreachable                                  |
 | keepalive pair quota           | 57,000 bytes, **pagehide teardown path only**                                    | the Fetch standard caps TOTAL in-flight keepalive body bytes at 64 KiB per origin, and routes mode sends TWO bodies against that one quota |
 | quarantine bag tripwire        | 131,072 chars                                                                    | a pathological blob bloating chat metadata; never fires at realistic severance sizes                                                       |
-| generation `userContent` clamp | 8,000 chars (package cuts at 7,800; the payload sent is 7,801 with the ellipsis) | the Engine route's own schema — a different verb, unaffected by any of the above                                                           |
+| generation `userContent` clamp | 8,000 chars, second send only (cut at 7,800; 7,801 with the ellipsis)            | older Engines' route schema (before Marinara-Engine#12158); the first send is whole, and the model's window decides                        |
 
 The two save walls bind **different paths** and that is the point: an ordinary flush is bounded by the
 server cap alone; the pair budget binds only the write a dying page fires. When the pair does not fit,
@@ -2803,7 +2803,7 @@ it is written as a range.
 | ---- | -------------- | -------- |
 | the header's two new words | the **prompt**, every turn, permanently | **14 to 24 chars per turn.** The paren group went from `(<daypart>)` to `(<daypart>, <weather>, <season>)`, so the growth is 4 chars of separator plus the two words. The weather label runs 4 (`fair`) to 10 (`light rain`, `heavy rain`, `light snow`, `heavy snow`), the season word 6 (`spring`) to 10 (`wet season`). A range and not a number, because the label is intensity-variable |
 | the `pixelforgeWeather` metadata row | **chat metadata**, written by the `weather` GM verb | **38 bytes** for `{"word":"storm"}` with its key name; **52** with a two-digit `sinceDay`; **85** with `word` + `intensity` + `sinceDay` + `untilDay` at two digits each. Day numbers are not capped — `positiveDay()` takes any safe integer — so the true maximum is **113** at `Number.MAX_SAFE_INTEGER` days. The verb writes at most `word` + `intensity`, so the day forms are a hand-written row's only |
-| the generation digest's climate pair | the **generation request**, once per world | **+2 rows, 21 → 23**, and **136 chars** at their widest (a temperate/moderate world, whose reachable-word list is the longest). The digest's whole worst case is pinned at **2,718 chars** against a `userContent` clamp of 8,000 |
+| the generation digest's climate pair | the **generation request**, once per world | **+2 rows, 21 → 23**, and **136 chars** at their widest (a temperate/moderate world, whose reachable-word list is the longest). The digest's whole worst case is pinned at **2,718 chars** against the 8,000 of the shortened `userContent` |
 | a pack line's `w` tag | the **sealed pack**, on new packs only | the widest legal line row is **294 bytes** serialized — a 200-char line carrying both the topic tag and the sky tag, on the widest handle the location vocabulary names (`settlement`, ten characters). Measured and pinned, not rounded |
 | the default packs' enrichment | **nothing stored** — the default pack is a read-time fallback and is never written | cozy-village **5,475 → 8,705 bytes** (+3,230) and sci-fi-colony **5,558 → 8,844** (+3,286), each going from 32 lines to **56** to carry the coverage floor of two any-weather stranger lines per (handle × topic) |
 | the substance floor | which generations become permanent artifacts at all | `floorLines` **12 → 10** (ruled). Not a size; a decision about what seals |
@@ -3003,7 +3003,7 @@ one has no way to work it out from the screen:
 | **the picker's SERVER half lives in the Engine, and this package ships against Engines that predate it.** On an older Engine the request field is an unknown key: the world is written without the lore and the reply carries no lorebook block at all | **by dependency**, and the reading is deliberately soft. An absent block is a version skew, not a refusal, so it is a `console.warn` and **nothing is stored** — a `_repairs` line saying the picks were refused would outlive the mismatch and still be sitting in a checkpoint long after the Engine was updated. A block that IS present and reports zero included is the other thing entirely, and that one is written down |
 | **a truncated reply cannot say what became of the picks.** The 422 salvage path carries no lorebook block whatever the call did, and on that path an absent block does not even separate an old Engine from one cut off before writing it | recorded rather than guessed: the `_repairs` line says the entries were **sent** and that the cut-off reply did not say what became of them |
 | **the World Map now roots itself with no hint from this package.** `spatialMapInstructions` is deleted outright — root location and all — so nothing tells the host where the world's map should start | **maintainer ruling R-D4**, and the principle is the point: *the GM is never instructed to keep the player bound to a location, and the world need not be compact or walkable.* Verified to change no branch (the field is optional and the map-mode inference is `??`-guarded behind the explicit `gameWorldMapMode`); what it actually looks like is on the browser-pass list |
-| **the world-generation call clamps the Setting text at 7,800 characters**, against the route's own `userContent: z.string().max(8_000)` | **accepted**, because it is the Engine's wall rather than a choice: a longer field is a rejected request. It bounds that one call and nothing else, so the full Setting text reaches the storyteller's per-turn prompt unclipped |
+| **a generation call may shorten the Setting text to 7,800 characters**, when an older Engine or the model's context window refused the whole text | **accepted**, because the alternative is no world at all. The whole text is always sent first (0.16.12). The shortening bounds the generation calls and nothing else, so the full Setting text reaches the storyteller's per-turn prompt unclipped |
 | **the declined path's kit is a word count, not a model.** A chat that turns generation off resolves its theme by counting how many of its setting's words each kit's lexicon claims, with a tie or no hits at all landing on `cozy-village` | **by design** — it is deterministic, costs no call, and is the honest default a player who wrote nothing already gets. It can disagree with what the model would have chosen for the same text; whether it agrees often enough to be a floor is on the playtest list |
 
 **On the packless row, and it is a posture rather than a debt.** The compatibility window **rolls
