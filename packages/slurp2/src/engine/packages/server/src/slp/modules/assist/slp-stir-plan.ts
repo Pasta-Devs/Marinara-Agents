@@ -10,6 +10,7 @@ import {
 } from "../../../../../shared/src/slp/slp-actions.js";
 import { slpActionAllowed, type SlpExtensionSettings } from "../../../../../shared/src/slp/slp-extensions.js";
 import { SLP_STIR_STEPS_MAX, type SlpStirStep } from "../../../../../shared/src/slp/slp-stir.js";
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 
 export type SlpStirPlanContext = {
   text: string;
@@ -77,7 +78,7 @@ export function buildSlpStirPlanMessages(context: SlpStirPlanContext) {
         : creator.own === false
           ? " — another player's page"
           : " — the player's own page";
-      const card = creator.card ? `: ${line(creator.card).slice(0, 160)}` : "";
+      const card = creator.card ? `: ${line(creator.card)}` : "";
       return `- ${creator.id}: ${line(creator.name)} (@${creator.handle})${whose}${card}`;
     })
     .join("\n");
@@ -119,9 +120,7 @@ export function buildSlpStirPlanMessages(context: SlpStirPlanContext) {
     context.about
       ? `# In focus\n${context.about.id}: ${line(context.about.name)} ("she", "he", "they" and a plan with no name mean them)`
       : "",
-    context.post
-      ? `# The post the player came from\n${context.post.id}: ${line(context.post.caption).slice(0, 400)}`
-      : "",
+    context.post ? `# The post the player came from\n${context.post.id}: ${line(context.post.caption)}` : "",
     context.recent?.length
       ? `# The player's last plays, newest first\n${context.recent.map((play) => `- ${play.action}${play.who.length ? ` (${play.who.map(who).join(", ")})` : ""}${play.undone ? ", taken back" : ""}`).join("\n")}`
       : "",
@@ -132,10 +131,14 @@ export function buildSlpStirPlanMessages(context: SlpStirPlanContext) {
   ]
     .filter(Boolean)
     .join("\n\n");
-  return [
-    { role: "system" as const, content: system },
-    { role: "user" as const, content: user },
-  ];
+  // The action list and the player's words share the message with the cast, which is what gives way.
+  return slpMarkData(
+    [
+      { role: "system" as const, content: system },
+      { role: "user" as const, content: user },
+    ],
+    [...context.creators.map((creator) => line(creator.card ?? "")), line(context.post?.caption ?? "")],
+  );
 }
 
 const answerSchema = z.object({

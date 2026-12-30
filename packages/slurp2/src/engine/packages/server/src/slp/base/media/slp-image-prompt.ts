@@ -8,34 +8,7 @@ export { normalizeImagePrompt as normalizeSlpImagePrompt } from "@social-kit/ima
 // callers a labelled block and extend `hasInternalMarker` rather than lowering this.
 const MIN_GUIDANCE_BLOCK_LENGTH = 40;
 
-/**
- * A fallback prompt is the post's visual idea plus the character's appearance, not a context dump.
- * The rendered template leads with the draft and appearance and trails with softer guidance, so a
- * head-first cut keeps the parts that decide what the picture looks like.
- * ponytail: a flat character ceiling, not a token count. Swap in a tokenizer only if a provider
- * starts rejecting prompts that fit this.
- */
-export const MAX_FALLBACK_IMAGE_PROMPT_LENGTH = 1_500;
-
-/** Cut to the ceiling on a sentence, then a word boundary — a mid-word cut reads as a typo. */
 const squash = (value: string) => value.replace(/\s+/gu, " ");
-
-export function capFallbackImagePrompt(value: string, max = MAX_FALLBACK_IMAGE_PROMPT_LENGTH): string {
-  if (value.length <= max) return value;
-  const head = value.slice(0, max);
-  const sentenceEnd = Math.max(
-    head.lastIndexOf("."),
-    head.lastIndexOf("!"),
-    head.lastIndexOf("?"),
-    head.lastIndexOf("\n"),
-  );
-  // Only honour a boundary in the last quarter, so a prompt with one early full stop is not
-  // truncated down to that sentence.
-  const floor = Math.floor(max * 0.75);
-  if (sentenceEnd >= floor) return head.slice(0, sentenceEnd + 1).trim();
-  const wordEnd = head.lastIndexOf(" ");
-  return (wordEnd >= floor ? head.slice(0, wordEnd) : head).trim();
-}
 
 /**
  * Drop a leading field label from an appearance block.
@@ -68,9 +41,7 @@ export function stripAppearanceLabel(value: string): string {
  */
 const CLOTHING_SENTENCE =
   /\b(?:wear|wears|wearing|worn|dress|dresses|dressed|outfits?|cloth(?:es|ing)|fashion|favou?rs|cosplay|costumes?|accessor(?:y|ies)|carries|carrying|shoes|boots|jewel(?:ry|lery)|hoodies?|shirts?|skirts?|jeans|jackets?|gowns?|couture|heels|lingerie|bikinis?|sweaters?|uniforms?)\b/iu;
-// A long Stage look is written on purpose; 600 cut its last traits (scars, tattoos) off.
 const HAIR_WITH = /\s+with\s+(?:[\p{L}'-]+\s+){0,3}$/u;
-const MAX_LOOK_LENGTH = 2_000;
 /** Two or more commas and no sentence end: a tag list, not prose. */
 const TAG_LIST = /^[^.!?]*,[^.!?]*,[^.!?]*$/u;
 /** Where a sentence splits into clauses; the separator stays with the clause after it. */
@@ -135,8 +106,7 @@ export function slurpImageLook(appearance: string): string {
         .map(withoutClothes)
         .filter(Boolean)
         .join(" ");
-  const look = kept || text;
-  return look.length <= MAX_LOOK_LENGTH ? look : `${look.slice(0, look.lastIndexOf(" ", MAX_LOOK_LENGTH))}`;
+  return kept || text;
 }
 
 /**
@@ -403,22 +373,13 @@ export function slurpImageSubjectName(knownAs: string | null | undefined, names:
 }
 
 /**
- * Who the character is, for the enhancer only: the name and the start of their card, as context it
+ * Who the character is, for the enhancer only: the name and their card's description, as context it
  * must not copy. The image model still gets only visible facts.
  */
 export function slurpImageIdentityContext(name: string, cardDescription: string): string {
   const who = name.trim();
   const about = cardDescription.replace(/\s+/gu, " ").trim();
-  const cut =
-    about.length > 400
-      ? `${
-          about
-            .slice(0, 400)
-            .replace(/[^.!?]*$/u, "")
-            .trim() || about.slice(0, 400)
-        }`
-      : about;
-  return [who ? `Who this is: ${who}` : "", cut ? `From their card (context, do not copy): ${cut}` : ""]
+  return [who ? `Who this is: ${who}` : "", about ? `From their card (context, do not copy): ${about}` : ""]
     .filter(Boolean)
     .join("\n");
 }
@@ -572,10 +533,8 @@ export function slurpIsLegacyImageBrief(value: string | null | undefined): boole
 export function selectSlpImageProviderPrompt(input: {
   rewrittenPrompt: string | null | undefined;
   rawPrompt: string;
-  /** Visual facts that must survive a capped fallback when the rewrite is unavailable. */
+  /** Visual facts that lead the draft when the rewrite is unavailable. */
   fallbackPrefix?: string;
-  /** The post's own scene. When the fallback overflows the cap it leads, so the look cannot push it out. */
-  fallbackScene?: string;
   /** Never belongs in a visual prompt at any length, so it is matched whole. */
   privateContext?: ReadonlyArray<string | null | undefined>;
   /** Authored to steer the image, so only a copied block counts as a leak. */
@@ -590,20 +549,9 @@ export function selectSlpImageProviderPrompt(input: {
   const fallback = (reason: string) => {
     input.onFallback?.(reason);
     const prefix = input.fallbackPrefix?.trim() ?? "";
-    const full = [prefix && !squash(input.rawPrompt).includes(squash(prefix)) ? prefix : "", input.rawPrompt]
+    return [prefix && !squash(input.rawPrompt).includes(squash(prefix)) ? prefix : "", input.rawPrompt]
       .filter(Boolean)
       .join("\n\n");
-    if (full.length <= MAX_FALLBACK_IMAGE_PROMPT_LENGTH || (!prefix && !input.fallbackScene)) {
-      return capFallbackImagePrompt(full);
-    }
-    // Over the cap a long look led and used all of it, so the picture was an appearance and no
-    // scene. The look keeps a bounded share and the scene gets the rest.
-    const head = capFallbackImagePrompt(prefix, 900);
-    const scene = capFallbackImagePrompt(
-      input.fallbackScene?.trim() || input.rawPrompt,
-      MAX_FALLBACK_IMAGE_PROMPT_LENGTH - head.length - 2,
-    );
-    return [head, scene].filter(Boolean).join("\n\n");
   };
   const rewrittenPrompt = input.rewrittenPrompt?.trim();
   if (!rewrittenPrompt) {

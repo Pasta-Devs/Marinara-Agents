@@ -9,10 +9,8 @@ import { createHash } from "node:crypto";
 import type { DB } from "../../../db/connection.js";
 import { createLorebooksStorage } from "../../../services/storage/lorebooks.storage.js";
 
-/** Entries beyond this add cost without adding much setting, and long books blow the prompt. */
+/** Entries beyond this add cost without adding much setting. */
 const MAX_ENTRIES = 40;
-const MAX_ENTRY_CHARS = 600;
-const MAX_CONTEXT_CHARS = 6000;
 
 type LorebookContext = { text: string; revision: string; entryCount: number };
 
@@ -35,10 +33,10 @@ export async function readGarnishLorebookContext(db: DB, lorebookId: string): Pr
   const lines = entries.map((entry) => {
     const row = entry as { name?: unknown; content?: unknown; keys?: unknown };
     const keys = Array.isArray(row.keys) && row.keys.length > 0 ? ` (${row.keys.join(", ")})` : "";
-    return `- ${text_(row.name) || "Untitled"}${keys}: ${text_(row.content).trim().slice(0, MAX_ENTRY_CHARS)}`;
+    return `- ${text_(row.name) || "Untitled"}${keys}: ${text_(row.content).trim()}`;
   });
   const bookName = text_((book as { name?: unknown }).name) || "Lorebook";
-  const text = [`Setting from the lorebook "${bookName}":`, ...lines].join("\n").slice(0, MAX_CONTEXT_CHARS);
+  const text = [`Setting from the lorebook "${bookName}":`, ...lines].join("\n");
   return {
     text,
     // Hash the content itself rather than a timestamp: it is what actually changes the ads.

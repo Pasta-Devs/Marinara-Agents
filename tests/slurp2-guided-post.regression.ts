@@ -43,7 +43,7 @@ assert.match(
   "the normal generator, with nothing saved",
 );
 assert.match(drafting, /access: input\.access,/u, "the audience picked in the composer decides the guidance");
-assert.match(drafting, /noodlerPostGuide: \[wish, extra\]/u, "the wish is the post direction");
+assert.match(drafting, /noodlerPostGuide: \[input\.idea, \.\.\.lines\]/u, "the wish is the post direction");
 assert.match(drafting, /request: post\.imagePrompt \?\? "",/u, "the picture comes from the post's own image prompt");
 assert.doesNotMatch(drafting, /runSlpAssistText|request: input\.idea/u, "never the small Write prompt or the raw wish");
 assert.match(drafting, /That storyline is not this page's/u);

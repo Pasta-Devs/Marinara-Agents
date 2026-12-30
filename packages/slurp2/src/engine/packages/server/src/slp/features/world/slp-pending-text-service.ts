@@ -35,7 +35,6 @@ import { requireModelAnswer } from "../../base/model/slp-model-answer.js";
 import { slpSamplingOptions } from "../../base/prompting/slp-sampling-options.js";
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
 import {
-  SLURP_FAN_VOICE_PROMPT_MAX,
   slurpFanMemoryForPrompt,
   slurpFanVoiceForPrompt,
   slurpResolveFanType,
@@ -389,11 +388,9 @@ export async function drainSlurpPendingText(
         const speaker = member?.displayName ?? actorAccount?.displayName ?? "a reader";
         // An invited character speaks in its own words here too, so a rewritten placeholder matches
         // the voice the same character uses in comments and direct messages.
-        const characterFanVoice = await resolveSlurpCharacterFanVoice(
-          db,
-          actorAccount?.entityId,
-          SLURP_FAN_VOICE_PROMPT_MAX,
-        ).catch(() => undefined);
+        const characterFanVoice = await resolveSlurpCharacterFanVoice(db, actorAccount?.entityId).catch(
+          () => undefined,
+        );
         const post = row.postId ? await noodle.getNoodlerPostById(String(row.postId)) : null;
 
         const response = await provider.chatComplete(

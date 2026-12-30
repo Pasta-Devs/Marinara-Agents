@@ -48,6 +48,5 @@ function newsLine(post: SlpCreatorPageNewsPost): string | null {
   const line = typeof beat?.line === "string" ? beat.line.trim() : "";
   const tie = metadata.slurpTie && typeof metadata.slurpTie === "object";
   if (!tie && !(typeof beat?.type === "string" && NEWS_BEATS.has(beat.type))) return null;
-  const text = line || post.content.trim();
-  return text ? text.slice(0, 300) : null;
+  return line || post.content.trim() || null;
 }

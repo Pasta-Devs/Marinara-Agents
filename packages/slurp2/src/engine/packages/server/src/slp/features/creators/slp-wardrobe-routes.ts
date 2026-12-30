@@ -87,7 +87,7 @@ async function wardrobeImportSource(
     }
   }
   if (parts.length === 0) return null;
-  return { label: `Lorebook: ${names.join(", ")}`, text: parts.join("\n\n").slice(0, 24_000) };
+  return { label: `Lorebook: ${names.join(", ")}`, text: parts.join("\n\n") };
 }
 
 export async function slpWardrobeRoutes(app: SlpRouter, deps: SlpRouteDeps) {

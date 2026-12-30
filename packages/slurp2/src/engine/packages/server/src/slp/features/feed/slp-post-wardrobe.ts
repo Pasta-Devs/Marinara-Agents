@@ -93,7 +93,7 @@ export function planSlpPostWardrobe(
             ownerId: owner.entityId,
             outfit: outfit?.id,
             form: form?.id,
-            formDescription: form?.description.slice(0, 2000),
+            formDescription: form?.description,
           }
         : undefined;
     },

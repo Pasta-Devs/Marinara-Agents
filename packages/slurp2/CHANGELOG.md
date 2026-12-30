@@ -1,5 +1,12 @@
 # Slurp release notes
 
+## 0.7.4 — 2026-12-30
+
+- Fixed: Slurp cut many texts at a fixed length before the model read them. These texts now arrive whole: character cards (also those of invited fans and of the other creator in a collab), chat lines, comments, memories, lorebook entries, the picture descriptions of earlier posts, a player persona's About me, and the ideas, briefs and guidance you type. (#3144)
+- Changed: lorebook context in posts and messages follows each lorebook's own Token budget. Slurp no longer adds a budget of 1,500 tokens on top.
+- Changed: when a request is larger than the connection's Context size, Slurp shortens the longest background texts. Its own rules, the chat and your direction stay complete.
+- Long cards, lorebooks and picture prompts make each request larger, so it can cost more. Slurp reads a long card again once for its Life details, and it renews ads made from a long lorebook once.
+
 ## 0.7.3 — 2026-12-29
 
 - Added: "Life details: entries per list", under Backstage → Basic → How busy → What gets posted, sets how many entries each list in a creator's Life details can hold: people, places, work, things, habits, running jokes and what is always true. It goes from 6, as before, to 30, and a full list links to it. To fill longer lists from a card, press "Read card again", which clears your edits there as it always did. Lowering the number deletes nothing that is saved. More "Always true" facts make every AI request longer, because each request carries all of them. (#3131)

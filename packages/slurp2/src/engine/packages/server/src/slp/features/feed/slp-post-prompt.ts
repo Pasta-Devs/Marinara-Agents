@@ -48,6 +48,7 @@ import {
 } from "./slp-public-identity.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 export type FormattedCreatorGenerationRequest = SlpCreatorGenerationRequest & {
   /** The composer asked for an image on this post, whatever the scheduler's image setting is. */
   generateImage?: boolean;
@@ -326,6 +327,7 @@ export function buildNoodlerPostMessages(input: SlurpPostPromptInput): ChatMessa
     input.promptBlocks,
     input.promptInstructions,
   );
+  const history = formatSlurpPostHistory(input.recentPosts, protect, input.otherCreatorSubjects, !input.beat);
   const user = [
     "# Slurp account",
     `Display name: ${protect(input.account.displayName)}`,
@@ -371,7 +373,7 @@ export function buildNoodlerPostMessages(input: SlurpPostPromptInput): ChatMessa
     buildSlurpPostTimingContext(input.generatedAt ?? slurpWorldNow(), input.publicationTime),
     "",
     "# Recent Slurp posts",
-    formatSlurpPostHistory(input.recentPosts, protect, input.otherCreatorSubjects, !input.beat),
+    history,
     ...(input.variationInstruction ? ["", input.variationInstruction] : []),
     // Generated anchor text in the brief is data from the card, protected like the card.
     ...(input.beat
@@ -423,10 +425,21 @@ export function buildNoodlerPostMessages(input: SlurpPostPromptInput): ChatMessa
       : []),
     ...(input.request.noodlerPostGuide ? ["", "# Post direction", protect(input.request.noodlerPostGuide)] : []),
   ].join("\n");
-  return [
+  const messages: ChatMessage[] = [
     { role: "system", content: system },
     { role: "user", content: user },
   ];
+  // What this post is about and the Post direction come after the card and the feed, so only those give way.
+  return slpMarkData(messages, [
+    ...[
+      input.flavourBrief,
+      input.sourceCharacterContext,
+      input.loreContext,
+      input.castContext,
+      input.wardrobePrompt,
+    ].map((text) => protect(text ?? "")),
+    history,
+  ]);
 }
 
 const SLP_CREATOR_FALLBACK_TITLE_MAX_LENGTH = 80;

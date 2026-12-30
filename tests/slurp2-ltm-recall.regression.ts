@@ -151,12 +151,12 @@ async function main() {
     version: 1,
     sections: [
       { noteId: "a", type: "world", text: "{{user}} owes the shop money." },
-      { noteId: "b", type: "world", text: `Long ${"x".repeat(400)}` },
+      { noteId: "b", type: "world", text: `Long ${"x".repeat(400)} end` },
     ],
   }));
-  const capped = (await ask()).lines;
-  assert.equal(capped.length, 1, "a line about the player is never public");
-  assert.ok(capped[0].length <= 300 && capped[0].endsWith("…"), "a line is capped");
+  const shown = (await ask()).lines;
+  assert.equal(shown.length, 1, "a line about the player is never public");
+  assert.ok(shown[0].endsWith(`${"x".repeat(400)} end`), "a long memory arrives whole");
 
   // --- Gates: no call at all ---------------------------------------------------------------------------------
   calls = fake(() => ({ version: 1, sections }));

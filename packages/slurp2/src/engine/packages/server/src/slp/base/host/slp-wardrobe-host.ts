@@ -62,8 +62,9 @@ export function slpEngineLook(owner: SlpWardrobeOwner, item: SlpEngineWardrobeIt
   return {
     id: slpEngineLookId(owner.entityId, item.id),
     name,
+    // The closet list is an index; the look a post picks sends its whole description.
     summary: description.slice(0, 180),
-    description: description.slice(0, 800),
+    description,
     tags: item.tags ?? [],
     suitability: "both",
     enabled: true,

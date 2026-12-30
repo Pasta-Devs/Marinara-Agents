@@ -5,8 +5,6 @@ import { compileImagePrompt } from "../sources/engine/packages/shared/dist/utils
 import { normalizeImageGenerationProfile } from "../sources/engine/packages/shared/dist/constants/image-generation-defaults.js";
 import { normalizeImageStyleProfileSettings } from "../sources/engine/packages/shared/dist/constants/image-style-profiles.js";
 import {
-  capFallbackImagePrompt,
-  MAX_FALLBACK_IMAGE_PROMPT_LENGTH,
   selectSlpImageProviderPrompt,
   slurpSplitStyleLead,
   slurpStyledImagePrompt,
@@ -21,16 +19,15 @@ import { slurp2Source } from "./slurp2-source";
 
 const root = join(import.meta.dirname, "..");
 
-// A rewrite that could not run, or that was rejected, falls back to the draft capped at 1500 chars
-// and reports why. A deliberate skip (interpretation off, reviewed prompt) sends the draft untouched.
+// A rewrite that could not run, or that was rejected, falls back to the whole draft and reports why.
+// A deliberate skip (interpretation off, reviewed prompt) sends the same draft without a report.
 {
   const longDraft = "x".repeat(4_000);
   const reasons: string[] = [];
   const onFallback = (reason: string) => reasons.push(reason);
   assert.equal(
-    selectSlpImageProviderPrompt({ rewrittenPrompt: null, rawPrompt: longDraft, rewriteAttempted: true, onFallback })
-      .length,
-    1_500,
+    selectSlpImageProviderPrompt({ rewrittenPrompt: null, rawPrompt: longDraft, rewriteAttempted: true, onFallback }),
+    longDraft,
   );
   assert.equal(
     selectSlpImageProviderPrompt({
@@ -38,8 +35,8 @@ const root = join(import.meta.dirname, "..");
       rawPrompt: longDraft,
       rewriteAttempted: true,
       onFallback,
-    }).length,
-    1_500,
+    }),
+    longDraft,
   );
   assert.equal(reasons.length, 2);
   assert.equal(selectSlpImageProviderPrompt({ rewrittenPrompt: null, rawPrompt: longDraft, onFallback }), longDraft);
@@ -52,7 +49,11 @@ const root = join(import.meta.dirname, "..");
     fallbackPrefix: identityAndScene,
     rewriteAttempted: true,
   });
-  assert.ok(fallbackWithIdentity.startsWith(identityAndScene), "a failed rewrite must retain identity and expression");
+  assert.equal(
+    fallbackWithIdentity,
+    `${identityAndScene}\n\n${longDraft}`,
+    "a failed rewrite must retain identity, expression and the whole draft",
+  );
 
   const visualBrief = slurpVisualBriefText({
     subject: "the Creator",
@@ -73,28 +74,10 @@ const root = join(import.meta.dirname, "..");
   assert.match(fallbackWithPersonality, /Mood and production effort: chaotic, playful, and visibly amused/u);
   assert.ok(
     fallbackWithPersonality.indexOf("Mood and production effort:") < fallbackWithPersonality.indexOf("Camera rules:"),
-    "personality-bearing mood must precede camera boilerplate in a capped fallback",
+    "personality-bearing mood must precede camera boilerplate in a fallback",
   );
 }
 
-// The cap cuts on a boundary: a mid-word cut mangles the last, most specific visual detail.
-{
-  assert.equal(capFallbackImagePrompt("short prompt"), "short prompt");
-
-  const sentences = `${"Wide shot of a lit room. ".repeat(200)}Trailing filler.`;
-  const capped = capFallbackImagePrompt(sentences);
-  assert.ok(capped.length <= MAX_FALLBACK_IMAGE_PROMPT_LENGTH);
-  assert.ok(capped.endsWith("."), "a cap must land on a sentence end when one is near the ceiling");
-  assert.ok(sentences.startsWith(capped), "the kept text is the head, where the draft and appearance live");
-
-  const words = `${"detail ".repeat(1_000)}tail`;
-  const cappedWords = capFallbackImagePrompt(words);
-  assert.ok(cappedWords.length <= MAX_FALLBACK_IMAGE_PROMPT_LENGTH);
-  assert.ok(cappedWords.endsWith("detail"), "no mid-word cut");
-
-  // No boundary at all: the hard ceiling still holds.
-  assert.equal(capFallbackImagePrompt("x".repeat(4_000)).length, MAX_FALLBACK_IMAGE_PROMPT_LENGTH);
-}
 const rawPrompt = "A person reading beside a window.";
 const renderedTemplatePrompt =
   "Create a post. User image instructions: private instructions. Personality: private context.";
@@ -337,8 +320,8 @@ for (const source of [images, publicImages]) {
     "art style and image preferences must reach the provider; personality is checked at any length",
   );
   assert.match(source, /selectSlpImageProviderPrompt/u);
-  // Creator posts carry the clothing-free look inside the rendered template; a full card paragraph as
-  // a prefix pushed the scene past the length cap. Public posts still lead with appearance.
+  // Creator posts carry the clothing-free look inside the rendered template. Public posts lead with
+  // appearance.
   if (source === images) assert.match(source, /slurpImageLook\(characterDescription\)/u, "creator look must be used");
   else
     assert.match(source, /fallbackPrefix: \[\s*characterDescription/u, "fallbacks must lead with Creator appearance");

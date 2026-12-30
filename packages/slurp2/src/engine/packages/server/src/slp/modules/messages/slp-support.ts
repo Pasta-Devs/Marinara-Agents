@@ -291,7 +291,7 @@ export const SLURP_SUPPORT_PHOTO_GUIDANCE =
 
 /** The picture when the model forgot one: Support's own words are its subject, so it differs each time. */
 export function slurpSupportPhotoFallback(request: string): { prompt: string; caption: string; spicy: boolean } {
-  const asked = request.replace(/\s+/gu, " ").trim().slice(0, 400);
+  const asked = request.replace(/\s+/gu, " ").trim();
   return {
     prompt: asked
       ? `a phone photo taken right now that shows what was asked for: "${asked}"; candid, natural light`

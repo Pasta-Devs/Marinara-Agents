@@ -33,7 +33,7 @@ function artworkPrompt(
   profile: { displayName: string; bio: string; stagePersonality: string },
   options: SlpCreatorArtworkPromptOptions,
 ): string {
-  const voice = [profile.bio, profile.stagePersonality].filter(Boolean).join(" ").slice(0, 400);
+  const voice = [profile.bio, profile.stagePersonality].filter(Boolean).join(" ");
   return [
     kind === "avatar" ? "Avatar image." : "Banner image.",
     options.creatorDetails ? `For ${profile.displayName}. ${voice}` : "",
@@ -99,7 +99,7 @@ export async function generateCreatorArtwork(
       (mappedId ? await connections.getWithKey(mappedId) : null) ?? (await connections.getDefaultForImageGeneration());
     if (!imageConnection) return "unavailable" as const;
     const settings = await noodle.getSettings();
-    const guidance = input.guidance?.trim().slice(0, 2000);
+    const guidance = input.guidance?.trim();
     const options = input.options ?? {
       creatorDetails: true,
       appearance: input.kind === "avatar",

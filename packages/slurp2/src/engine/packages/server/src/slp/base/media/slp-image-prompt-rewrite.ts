@@ -15,8 +15,9 @@ import type { SlurpVisualBrief } from "./slp-visual-brief.js";
 import { slurpVisualBriefPolicyText, slurpVisualBriefText } from "./slp-visual-brief.js";
 import { resolveSlurpTextConnection } from "../identity/slp-connection.js";
 import { requireModelAnswer } from "../model/slp-model-answer.js";
+import { slpFitCall, slpMarkData } from "../model/slp-prompt-fit.js";
 import { claimSlurpModelBudget, type SlurpModelBudget } from "../model/slp-model-worker.js";
-import { MAX_INSTRUCTIONS_LENGTH, MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
+import { MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
 
 /** The model's answer as a prompt, or why it is not one (for the fallback warning). */
 function readRewrittenPrompt(value: unknown): { prompt: string } | { failure: string } {
@@ -95,7 +96,7 @@ export async function rewriteSlpImagePrompt(input: {
   budget?: SlurpModelBudget;
   /**
    * The budget refused the call. That is the player's setting, not a failed rewrite: the caller
-   * sends the draft as with enhancing off, uncapped and without a warning.
+   * sends the draft as with enhancing off, without a warning.
    */
   onBudgetSkip?: () => void;
   /** Why an attempted rewrite returned nothing, so the fallback warning can say what failed. */
@@ -108,17 +109,16 @@ export async function rewriteSlpImagePrompt(input: {
     messages: { role: string; content: string }[];
   }) => void;
 }): Promise<string | null> {
-  const instructions = input.instructions?.trim().replace(/\s+/g, " ").slice(0, MAX_INSTRUCTIONS_LENGTH) || "";
-  const prompt = input.prompt.trim().slice(0, MAX_REWRITTEN_PROMPT_LENGTH);
+  const instructions = input.instructions?.trim().replace(/\s+/g, " ") || "";
+  const prompt = input.prompt.trim();
   if ((!instructions && !input.characterContext?.trim() && !input.styleGuidance?.trim()) || !prompt) return null;
-  const characterContext =
-    input.characterContext?.trim().slice(0, 8_000) || "No additional character context was provided.";
-  const postContext = input.postContent?.trim().slice(0, 4_000) || "No post caption was provided.";
+  const characterContext = input.characterContext?.trim() || "No additional character context was provided.";
+  const postContext = input.postContent?.trim() || "No post caption was provided.";
   const visualBrief = input.visualBrief
     ? slurpVisualBriefText(input.visualBrief)
     : "No typed visual brief was provided.";
   const visualPolicy = input.visualBrief ? slurpVisualBriefPolicyText(input.visualBrief) : "";
-  const styleGuidance = input.styleGuidance?.trim().slice(0, 5_000) || "";
+  const styleGuidance = input.styleGuidance?.trim() || "";
 
   try {
     const connections = createConnectionsStorage(input.db);
@@ -221,14 +221,20 @@ export async function rewriteSlpImagePrompt(input: {
       maxTokens: Math.max(resolveStoredMaxTokens(textConnection.defaultParameters, 8_192), 8_192),
       maxTokensOverride: textConnection.maxTokensOverride,
     });
-    const result = await runtime.provider.chatComplete(messages, {
-      model: runtime.model,
-      // Headroom for reasoning connections: 2048 was spent entirely on thinking, with no answer.
-      ...(runtime.suppressModelParameters ? {} : { temperature: 0.3, maxTokens }),
-      suppressModelParameters: runtime.suppressModelParameters,
-      enableCaching: runtime.enableCaching,
-      anthropicExtendedCacheTtl: runtime.anthropicExtendedCacheTtl,
-    });
+    const result = await runtime.provider.chatComplete(
+      ...slpFitCall(runtime.provider, [
+        // The instructions and the art style sit behind this context in the same message.
+        slpMarkData(messages, [prompt, postContext, characterContext]),
+        {
+          model: runtime.model,
+          // Headroom for reasoning connections: 2048 was spent entirely on thinking, with no answer.
+          ...(runtime.suppressModelParameters ? {} : { temperature: 0.3, maxTokens }),
+          suppressModelParameters: runtime.suppressModelParameters,
+          enableCaching: runtime.enableCaching,
+          anthropicExtendedCacheTtl: runtime.anthropicExtendedCacheTtl,
+        },
+      ]),
+    );
     const answer = readRewrittenPrompt(result.content);
     if ("failure" in answer) {
       input.onFailure?.(

@@ -53,9 +53,6 @@ const weight = () => num(0, 5, 1);
 /** Longest a voice may be. It rides in every fan-activity prompt, once per actor. */
 export const SLURP_FAN_VOICE_MAX = 600;
 
-/** How much of a voice a prompt carries. Shorter than the stored value on purpose. */
-export const SLURP_FAN_VOICE_PROMPT_MAX = 240;
-
 export const slurpFanTypeSchema = z.object({
   id: z.string().trim().min(1).max(64),
   name: z.string().trim().min(1).max(48),
@@ -376,16 +373,13 @@ export function slurpFanTypeTraits(type: SlurpFanType, seed: string): string[] {
   return traits;
 }
 
-/** A voice, cut to what a prompt should carry. Defensive: stored values are player-editable. */
+/** A voice on one line for a prompt. Defensive: stored values are player-editable. */
 export function slurpFanVoiceForPrompt(voice: string | null | undefined): string | undefined {
   const trimmed = String(voice ?? "")
     .replace(/\s+/gu, " ")
     .trim();
-  return trimmed ? trimmed.slice(0, SLURP_FAN_VOICE_PROMPT_MAX) : undefined;
+  return trimmed || undefined;
 }
-
-/** Longest a memory may be. It rides next to the voice in the same prompts, so it stays short. */
-export const SLURP_FAN_MEMORY_MAX = 200;
 
 /** What one tie remembers. Every field is already on the tie row; none of it costs a query. */
 export type SlurpFanMemorySubject = {
@@ -428,7 +422,7 @@ export function slurpFanMemoryForPrompt(
     quiet !== null && quiet >= 14 ? `Last seen ${quiet} days ago.` : "",
   ].filter(Boolean);
   // Four short lines is a memory; a paragraph is a biography nobody asked the model to read.
-  return lines.length > 0 ? lines.slice(0, 4).join(" ").slice(0, SLURP_FAN_MEMORY_MAX) : undefined;
+  return lines.length > 0 ? lines.slice(0, 4).join(" ") : undefined;
 }
 
 /** One member, as much of them as a rebalance needs. */

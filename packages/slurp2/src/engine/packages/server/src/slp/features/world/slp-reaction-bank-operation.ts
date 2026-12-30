@@ -27,6 +27,7 @@ import { SLURP_SHIPPED_REACTIONS, SLURP_SHIPPED_TYPE_REACTIONS } from "../../mod
 import { composeSlurpPromptBlocks } from "../../base/prompting/slp-prompt-blocks.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 
 /**
  * Growing the free comment bank.
@@ -123,46 +124,49 @@ export async function topUpSlurpReactionBank(
       }),
     ];
     const response = await provider.chatComplete(
-      [
-        {
-          role: "system",
-          content: composeSlurpPromptBlocks(
-            "reactionBank",
-            [
-              {
-                id: "task",
-                kind: "editable",
-                text: `Write ${PER_BANK} short throwaway comments for each group below, as that group would leave them under a post they liked.`,
-              },
-              {
-                id: "style",
-                kind: "editable",
-                text: [
-                  "These are the noise floor of a comment section: three or four words from somebody who wanted to be seen saying them. Not reviews, not questions, not compliments with reasons.",
-                  "Lower case. No trailing punctuation and no emoji — those are added separately.",
-                  "Each one must say nothing specific about the post: they are reused under thousands of different pictures.",
-                  "Never name a person, a body part, an act, a place, or a price.",
-                ].join("\n"),
-              },
-              {
-                id: "tone",
-                kind: "context",
-                text: slurpAudienceToneInstruction(settings.audienceTone, settings.simulationTuning.prompts.tones),
-              },
-              { id: "groups", kind: "context", text: ["Groups:", ...briefs].join("\n") },
-              {
-                id: "output",
-                kind: "required",
-                text: `Return JSON only, one key per group: {${Object.keys(targets)
-                  .map((id) => `"${id}": ["...", "..."]`)
-                  .join(", ")}}`,
-              },
-            ],
-            slurpPromptContext(settings).blocks,
-          ),
-        },
-        { role: "user", content: "Write the lines." },
-      ],
+      slpMarkData(
+        [
+          {
+            role: "system",
+            content: composeSlurpPromptBlocks(
+              "reactionBank",
+              [
+                {
+                  id: "task",
+                  kind: "editable",
+                  text: `Write ${PER_BANK} short throwaway comments for each group below, as that group would leave them under a post they liked.`,
+                },
+                {
+                  id: "style",
+                  kind: "editable",
+                  text: [
+                    "These are the noise floor of a comment section: three or four words from somebody who wanted to be seen saying them. Not reviews, not questions, not compliments with reasons.",
+                    "Lower case. No trailing punctuation and no emoji — those are added separately.",
+                    "Each one must say nothing specific about the post: they are reused under thousands of different pictures.",
+                    "Never name a person, a body part, an act, a place, or a price.",
+                  ].join("\n"),
+                },
+                {
+                  id: "tone",
+                  kind: "context",
+                  text: slurpAudienceToneInstruction(settings.audienceTone, settings.simulationTuning.prompts.tones),
+                },
+                { id: "groups", kind: "context", text: ["Groups:", ...briefs].join("\n") },
+                {
+                  id: "output",
+                  kind: "required",
+                  text: `Return JSON only, one key per group: {${Object.keys(targets)
+                    .map((id) => `"${id}": ["...", "..."]`)
+                    .join(", ")}}`,
+                },
+              ],
+              slurpPromptContext(settings).blocks,
+            ),
+          },
+          { role: "user", content: "Write the lines." },
+        ],
+        briefs,
+      ),
       {
         model: connection.model,
         ...slpSamplingOptions(

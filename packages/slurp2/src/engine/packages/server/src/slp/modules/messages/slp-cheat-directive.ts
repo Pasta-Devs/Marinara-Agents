@@ -51,5 +51,5 @@ export function parseSlurpCheatDirective(input: string): SlurpCheatDirective {
   // words available for a clear server rejection instead of accidentally treating them as model
   // guidance.
   if (/^budget(?:\s+reset)?$/iu.test(text)) return { kind: "invalid" };
-  return { kind: "guidance", text: text.slice(0, 2000) };
+  return { kind: "guidance", text };
 }

@@ -68,7 +68,7 @@ export async function listSlurpPurposeComments(
     .map((row) => ({
       postId: String(row.postId),
       handle: String(parse(row.actorSnapshot).handle ?? ""),
-      text: String(row.content).trim().slice(0, 280),
+      text: String(row.content).trim(),
       createdAt: String(row.createdAt),
     }));
 }

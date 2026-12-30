@@ -32,6 +32,7 @@ import {
   type SlurpBeatType,
   type SlurpCanonAnchors,
 } from "./slp-post-beat.js";
+import { slurpPostName } from "./slp-post-history.js";
 import { SLURP_SHARED_IDEA_DAILY_CAP } from "./slp-shared-preseed.js";
 import { slurpWeightedPick } from "./slp-weighted.js";
 
@@ -563,16 +564,11 @@ export function slurpLifeSignalsFrom(input: {
       post.likes >= Math.max(VIRAL_MIN_LIKES, VIRAL_FACTOR * median) &&
       input.posts.length >= 4,
   );
-  const label = (post: { title: string | null; content: string }) => {
-    const text = (post.title?.trim() || post.content).replace(/\s+/gu, " ").trim();
-    const words = text.split(" ");
-    return words.length > 8 ? `${words.slice(0, 8).join(" ")}…` : text;
-  };
   const reached = input.milestoneReached;
   return {
     quietDays: Number.isFinite(newest) ? Math.max(0, Math.floor((now - newest) / DAY_MS)) : 0,
     milestone: reached !== null && reached >= 100 && input.followers < reached * MILESTONE_WINDOW ? reached : null,
-    viral: viral ? { id: viral.id, label: label(viral) } : null,
+    viral: viral ? { id: viral.id, label: slurpPostName(viral).replace(/\s+/gu, " ") } : null,
     gift: input.tipTimes.some(fresh),
     busyComments: input.posts.some(
       (post) =>
