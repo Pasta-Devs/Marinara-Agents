@@ -2353,3 +2353,114 @@ test("#2669: a see-through look's faces are painted from it laid on its matte, s
     );
   }
 });
+
+// #3154: Paint this scene
+
+const ASK = "/runs/:run/art/cg";
+const FOUR = [
+  { speaker: "", text: "The lamp hisses.", place: "The Lamp Room" },
+  { speaker: "Kai", text: "You came back." },
+  { speaker: "", text: "He takes her coat.", place: "The Quay House" },
+  { speaker: "Ines", text: "Someone had to." },
+];
+
+test("#3154: a scene with no key image gets the one the player asks for, on their line, and only one", async () => {
+  const t = await sceneWorld("r-askcg-aaaaaa");
+  await t.write(0, { places: [], segments: FOUR });
+  assert.equal(t.paid.length, 0);
+  const asked = await t.call("POST", ASK, { key: KEY, i: 0, line: { at: 2 } });
+  assert.equal(asked.body.art.state, "ready", JSON.stringify(asked.body));
+  assert.equal(t.paid.length, 1);
+  const cg = (await readStoredBeat(t.store, t.runId, 0))!.cg!;
+  assert.deepEqual([cg.at, cg.cast, cg.asked, cg.explicit], [2, ["Kai", "Ines"], true, undefined]);
+  // Its prompt is written from what the player has read, with their line as the moment.
+  const [writer] = cgWriterCalls(t.calls);
+  assert.match(writer!.user, /Kai: You came back\.\n>>> He takes her coat\./);
+  assert.doesNotMatch(writer!.user, /Someone had to/);
+  // In the Album at once: they may have left the scene while it painted.
+  assert.deepEqual(
+    (await t.state()).album.cgs.map((entry) => [entry.key, entry.ref, entry.li]),
+    [[`${KEY}/0`, asked.body.art.ref, KAI]],
+  );
+  const again = await t.call("POST", ASK, { key: KEY, i: 0, line: { at: 3 } });
+  assert.equal(again.status, 409);
+  assert.equal(t.paid.length, 1, "a second ask pays for nothing");
+  // Repaint works on it as on any key image.
+  assert.equal((await t.call("POST", ASK, { key: KEY, i: 0 })).body.art.state, "ready");
+  assert.equal(t.paid.length, 2);
+
+  // One the scene writer marked keeps its place, painted or not.
+  await setImages(t.store, t.runId, { ask: true });
+  await t.write(1, { cg: CG });
+  assert.equal((await t.call("POST", ASK, { key: KEY, i: 1, line: { at: 0 } })).status, 409);
+  assert.equal((await readStoredBeat(t.store, t.runId, 1))!.cg!.asked, undefined);
+  // A line the scene doesn't have, and a story with no image connection, mark nothing.
+  await t.write(2, { places: [], segments: FOUR });
+  assert.equal((await t.call("POST", ASK, { key: KEY, i: 2, line: { at: 9 } })).status, 409);
+  await setImages(t.store, t.runId, { connectionId: null });
+  assert.notEqual((await t.call("POST", ASK, { key: KEY, i: 2, line: { at: 1 } })).status, 200);
+  assert.equal((await readStoredBeat(t.store, t.runId, 2))!.cg, undefined);
+  assert.equal(t.paid.length, 2);
+});
+
+test("#3154: a review nobody sent and a failed paint leave the scene open to another line", async () => {
+  let fail = false;
+  const t = await sceneWorld("r-askcg-bbbbbb", {
+    runKey: "r-askcg-bbbbbb",
+    before: () => {
+      if (fail) throw new Error("The image service is down.");
+    },
+  });
+  await t.write(0, { places: [], segments: FOUR });
+  const review = await t.call("POST", `${ASK}/prompt`, { key: KEY, i: 0, line: { at: 1 } });
+  assert.match(review.body.prompt, /^The moment: Kai: You came back/);
+  assert.equal(t.paid.length, 0);
+  // Opening the scene again paints nothing by itself.
+  await queueScenePaints(t.deps, t.runId, (await readStoredBeat(t.store, t.runId, 0))!, { debugMode: false });
+  assert.equal(t.paid.length, 0);
+  fail = true;
+  const failed = await t.call("POST", ASK, { key: KEY, i: 0, line: { at: 1 }, prompt: review.body.prompt });
+  assert.equal(failed.body.art.state, "failed");
+  assert.equal(cgWriterCalls(t.calls).length, 1, "the paint uses the prompt its review wrote");
+  assert.deepEqual((await t.state()).album.cgs, []);
+  fail = false;
+  const other = await t.call("POST", ASK, { key: KEY, i: 0, line: { at: 3 } });
+  assert.equal(other.body.art.state, "ready");
+  assert.equal((await readStoredBeat(t.store, t.runId, 0))!.cg!.at, 3);
+});
+
+test("#3154: a picture asked for is explicit only once the planned sex is on the page, on the path that has it", async () => {
+  const t = await sceneWorld("r-askcg-cccccc");
+  await setImages(t.store, t.runId, { rating: "explicit", ask: true });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (current) => ({
+    ...current,
+    content: { ...current.content, heat: "explicit" as const },
+  }));
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, KEY)), normalizeChapter, (current) => ({
+    ...current!,
+    nodes: current!.nodes.map((node) => ({ ...node, sex: true as const })),
+  }));
+  const option = (id: string) => ({
+    id,
+    text: id,
+    selection: { kind: "action" as const, text: `You ${id}.` },
+    segments: [{ speaker: "", text: `They ${id}.` }],
+  });
+  const scene = {
+    places: [],
+    segments: [FOUR[0]!, FOUR[1]!, { speaker: "", text: "Morning, on the quay.", place: "The Quay" }],
+    choices: [{ id: "choice-1", kind: "small" as const, at: 1, options: [option("stay"), option("leave")] }],
+    choiceCanon: { "choice-1": "stay" },
+    sexAt: [{ at: 1, branch: { choice: "choice-1", option: "stay", step: 1 } }],
+  };
+  const explicitAt = async (line: object) => {
+    await t.write(0, scene);
+    await t.call("POST", `${ASK}/prompt`, { key: KEY, i: 0, line });
+    return (await readStoredBeat(t.store, t.runId, 0))!.cg?.explicit;
+  };
+  const branch = (name: string) => ({ choice: "choice-1", option: name, step: 1 });
+  assert.equal(await explicitAt({ at: 1, branch: branch("stay") }), true);
+  assert.equal(await explicitAt({ at: 0 }), undefined, "not before it");
+  assert.equal(await explicitAt({ at: 1, branch: branch("leave") }), undefined, "nor when the player declined");
+  assert.equal(await explicitAt({ at: 2 }), undefined, "nor the next morning, somewhere else");
+});

@@ -65,6 +65,7 @@ import {
   notFound,
 } from "../http.js";
 import { isChapterKey, isItemStoryKey } from "../ids.js";
+import { CgLineSchema } from "../schemas/story.js";
 import { CG_PEOPLE_MAX } from "../prompts.js";
 import { readItem } from "../items/open.js";
 import { wornLookUrl } from "../schemas/common.js";
@@ -93,6 +94,8 @@ const BeatRef = { key: z.string().min(1).max(120), i: z.number().int().min(0).ma
 // showCaptions), so it has room for the shared prompt and one caption each.
 const CgBody = z.object({
   ...BeatRef,
+  // #3154: the line the player asks for a picture on.
+  line: CgLineSchema.optional(),
   ...Edited,
   prompt: z
     .string()
@@ -100,6 +103,7 @@ const CgBody = z.object({
     .optional(),
 });
 const CgRefBody = z.object(BeatRef);
+const CgPromptBody = z.object({ ...BeatRef, line: CgLineSchema.optional() });
 const StickerRef = { sticker: z.string().regex(STICKER_ID) };
 const StickerBody = z.object({ ...StickerRef, ...Edited });
 const StickerRefBody = z.object(StickerRef);
@@ -280,6 +284,7 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
       const art = await paintCgNow(deps, runId, key, i, {
         debugMode: debugModeOf(request),
         edited: { prompt: body.prompt, negativePrompt: body.negativePrompt },
+        line: body.line,
       });
       return { art: art ?? null };
     }),
@@ -288,10 +293,10 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/cg/prompt",
     handle(async (request) => {
-      const body = parseBody(CgRefBody, request.body);
+      const body = parseBody(CgPromptBody, request.body);
       const { runId } = runParam(request);
       const { key, i } = beatRef(body.key, body.i);
-      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i, {}, debugModeOf(request));
+      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i, {}, debugModeOf(request), body.line);
       return { prompt, negativePrompt };
     }),
   );

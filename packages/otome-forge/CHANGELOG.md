@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.95.0 — 2026-12-30
+
+- You can ask for a picture of the moment you're reading. Paint this scene, among the reader's controls, paints the line on screen with whoever is there, for 1 call on Image prompts and 1 image. You can keep reading while it paints, and it joins your Album once it's done.
+- A scene can have one picture. The button is greyed out when the scene already has one, or when one comes later in it. A chapter's other scenes can still get theirs.
+- In an intimate scene with explicit images allowed, a picture you ask for is explicit from the point where the scene is. Scenes written before this version get a milder picture; Rewrite the scene to change that.
+
 ## 0.94.0 — 2026-12-30
 
 - A child can join your story as a friend. Add a friend has an optional Age: under 18, they get their own messages, Hangouts, stories and stickers, like any friend.

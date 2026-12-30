@@ -65,6 +65,7 @@ import { accentOf } from "../../lib/accent";
 import {
   canonOption,
   cgOnLine,
+  cgOpens,
   hapticAt,
   lineRef,
   readyUrl,
@@ -87,7 +88,7 @@ import { EditLinesDialog } from "./EditLinesDialog";
 import { OwnAnswerDialog, type OwnAnswer } from "./OwnAnswerDialog";
 import { QuestionsDialog } from "./QuestionsDialog";
 import { FACE_LABEL_KEYS, FacePlate, QuietCg } from "./FacePlate";
-import { ReaderControls, chapterTitle } from "./ReaderControls";
+import { ReaderControls, chapterTitle, type CgAskState } from "./ReaderControls";
 import { SpeakerPlate, useSpeakerSprite } from "./SpeakerPlate";
 import { WhoSaidWhat } from "./WhoSaidWhat";
 import { stageNameKey } from "../story/StoryHome";
@@ -263,8 +264,25 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const paintsByItself = usePaintsByItself(view.world.images);
   const placeState = placeInfo?.art?.state;
   // From its line until the scene moves to another place (it used to stay to the end of the scene).
+  // #3154: one the player asked for leaves the scene as it is until it's painted; only a failed one says so in its place.
+  const askedState = reader.cg?.asked && !readyUrl(reader.cg.art) ? (reader.cg.art?.state ?? "waiting-consent") : null;
+  const askedFailed = askedState === "failed" || askedState === "stopped";
   const cg =
-    reader.cg && current && cgOnLine(reader.timeline, reader.cg, reader.lineIndex, reader.places) ? reader.cg : null;
+    reader.cg &&
+    current &&
+    (!askedState || askedFailed) &&
+    cgOnLine(reader.timeline, reader.cg, reader.lineIndex, reader.places)
+      ? reader.cg
+      : null;
+  // The one picture a scene can have: on this line or an earlier one (`taken`), or on a later line (`later`).
+  const cgAsk: CgAskState =
+    reader.painting || askedState === "pending"
+      ? "busy"
+      : !reader.cg || askedState
+        ? "open"
+        : cgOpens(reader.timeline, reader.cg) > reader.lineIndex
+          ? "later"
+          : "taken";
   const cgUrl = readyUrl(cg?.art);
   // #2923: a failed paint names the Explicit pictures connection only when it went to it, kept picture or not.
   const cgExplicitFailed = cg?.art?.state === "failed" && cg.art.connection === "explicit";
@@ -556,6 +574,9 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
                   onPaint: () => void reader.paintCg(),
                 }
               : undefined
+          }
+          cgAsk={
+            reading && canPaint && reader.canAskCg ? { state: cgAsk, onPaint: () => void reader.askCg() } : undefined
           }
           sidePaint={reading ? sidePaint : undefined}
           onPlaceBackground={() => place && openDialog({ background: placeInfo?.name ?? place })}

@@ -345,6 +345,7 @@ interface BeatBody {
   places: Array<{ name: string; tags: string }>;
   musicMood: MusicMood;
   cg?: Beat["cg"];
+  sexAt?: Beat["sexAt"];
 }
 
 /** The reply's places by name (#2710: matched by name alone; no story prompt lists every saved one). */
@@ -931,6 +932,17 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
       return 'keep the planned scene on the shared path for an ordinary Date choice. If the choice decides whether to proceed, set "consent": true on it and include both an accepting and a declining path. Respect any refusal';
     }
   }
+  // #3154: a picture the player asks for is explicit only from these lines on.
+  result.sexAt = [
+    ...result.segments.flatMap((line, at) => (marks.has(line) ? [{ at }] : [])),
+    ...result.choices.flatMap((choice) =>
+      choice.options.flatMap((option) =>
+        option.segments.flatMap((line, index) =>
+          marks.has(line) ? [{ at: choice.at, branch: { choice: choice.id, option: option.id, step: index + 1 } }] : [],
+        ),
+      ),
+    ),
+  ];
   // A shared image would show the unchosen branch to players who declined.
   if (branched && result.cg?.explicit) delete result.cg;
   return result;
@@ -1796,6 +1808,7 @@ async function generateBeat(
       })(),
       musicMood: scene.musicMood,
       ...(scene.cg ? { cg: scene.cg } : {}),
+      ...(scene.sexAt ? { sexAt: scene.sexAt } : {}),
     };
     written = { connectionId, model };
   }
