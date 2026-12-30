@@ -1,5 +1,11 @@
 # Story Writer release notes
 
+## 0.10.3 — 2026-12-30
+
+- The timeline reads every chapter that has no summary yet from start to end. Before, those chapters shared 60,000 characters, so long ones were read only in part. (#3145)
+- Illustrate reads the whole passage and all the text blocks before it, instead of 6,000 and 2,000 characters. (#3145)
+- Chapters and summaries are no longer cut when a story is very long. If a story does not fit your model, the oldest text is left out first and the instructions stay whole. (#3145)
+
 ## 0.10.2 — 2026-12-29
 
 - Messages write "global gallery" in small letters, as Marinara does now. Nothing else changes.

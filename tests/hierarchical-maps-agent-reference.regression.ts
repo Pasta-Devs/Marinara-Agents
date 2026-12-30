@@ -263,6 +263,32 @@ async function main() {
     );
     assert.equal(ordinaryFit.trimmed, false, "the ordinary complete map prompt fits this connection");
     assert.equal(ordinaryFit.maxTokens, first.maxTokens, "the ordinary map response reserve also fits");
+    // Long sources go to the model whole. On a smaller window the last lore entries are left out, never the instructions.
+    const longSources = await books.create({ name: "Long map sources" });
+    assert(longSources);
+    for (const name of ["North", "South", "West"])
+      await books.createEntry({
+        lorebookId: longSources.id,
+        name,
+        content: `${name} coast. ${"Cliffs, coves and wrecks. ".repeat(1_200)}${name.toUpperCase()}_ENDS`,
+      });
+    await chats.patchMetadata(otherChat.id, {
+      gameWorldOverview: `${"Rain falls over the islands. ".repeat(300)}OVERVIEW_ENDS`,
+    });
+    const longBody = { ...body, sourceLorebookIds: [longSources.id] };
+    const generate = async (connectionId: string) => {
+      await request(`/api/chats/${otherChat.id}/spatial-context/generate`, { ...longBody, connectionId });
+      return prompts.at(-1)!;
+    };
+    const longPreview = await preview(otherChat.id, longBody);
+    for (const text of [longPreview.user, await generate(connection.id)])
+      for (const end of ["NORTH_ENDS", "SOUTH_ENDS", "WEST_ENDS", "OVERVIEW_ENDS"])
+        assert(text.includes(end), `the prompt holds the end of its sources: ${end}`);
+    const smaller = await generate(limitedConnection.id);
+    assert(smaller.includes(longPreview.system), "a small window keeps the instructions whole");
+    assert.match(smaller, /Design a navigable harbor\./);
+    assert.match(smaller, /NORTH_ENDS[\s\S]*OVERVIEW_ENDS|OVERVIEW_ENDS[\s\S]*NORTH_ENDS/);
+    assert.doesNotMatch(smaller, /WEST_ENDS/);
     await chats.patchMetadata(chat.id, { lorebookTokenBudget: 0 });
     assert.match(
       (await preview(chat.id)).user,
