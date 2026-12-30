@@ -1,4 +1,4 @@
-// Procedural Music 0.1.0 — Marinara Engine music source (single-file client bundle)
+// Procedural Music 0.1.1 — Marinara Engine music source (single-file client bundle)
 // Built from packages/procedural-music/src (4 modules) by scripts/build-procedural-music-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";

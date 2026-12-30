@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.8.2 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Image generation", "Context size". Nothing else changes.
+
 ## 1.8.1 — 2026-12-18
 
 - Nothing changes in Noodle. Its automatic refresh now stops only through Noodle's own cleanup when you turn Noodle off or close Marinara, instead of also through a hook on the Engine's web server, another step toward a Marinara app that runs without Node.js. (#3008)

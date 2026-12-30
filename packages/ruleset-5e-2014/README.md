@@ -1,6 +1,6 @@
 # 5e (SRD 5.1)
 
-A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It provides 5e rules
+A downloadable Game mode **ruleset** (capability package, `ruleset` kind). It provides 5e rules
 from the System Reference Document 5.1 for ability checks, skill checks, saving throws, spell
 slots, hit dice, class resources, conditions, rests, a full character sheet, and 5e combat itself:
 a battle in a game on this ruleset is fought by these rules, on screen, against the SRD's own
@@ -18,8 +18,8 @@ Engine's terms, and [CHANGELOG.md](CHANGELOG.md) is the release history.
 
 ## Installing
 
-Install it from **Agents** and **Download Agents** in Marinara Engine. After installing, choose it
-under **Rules** in the Game Mode setup wizard when you create a new game. Fights are played on the
+Install it from **Agents → Agent organizer** in Marinara Engine. After installing, choose it
+under **Rules** in the Game mode setup wizard when you create a new game. Fights are played on the
 **Tactical** battlefield, or, if you choose **Narrated** in the same wizard, told by the Game Master
 in the story with no battle screen.
 

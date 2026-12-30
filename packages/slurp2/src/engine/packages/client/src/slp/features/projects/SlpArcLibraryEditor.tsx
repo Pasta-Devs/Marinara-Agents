@@ -98,14 +98,14 @@ export function ArcLibraryEditor({
       };
       if (!imported.name)
         throw new Error(
-          t("ui.slurp.settings.arcLibrary.importNeedsName", { defaultValue: "The imported Arc needs a name." }),
+          t("ui.slurp.settings.arcLibrary.importNeedsName", { defaultValue: "The imported arc needs a name." }),
         );
       replace(imported);
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : t("ui.slurp.settings.arcLibrary.importFailed", { defaultValue: "Could not import that Arc." }),
+          : t("ui.slurp.settings.arcLibrary.importFailed", { defaultValue: "Could not import that arc." }),
       );
     }
   };

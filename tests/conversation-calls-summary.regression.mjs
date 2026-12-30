@@ -86,7 +86,7 @@ assert.deepEqual(buildCallSummaryCompletionOptions(selected.model), {
 
 const packageRoot = join(repoRoot, "packages/conversation-calls");
 const manifest = JSON.parse(await readFile(join(packageRoot, "manifest.json"), "utf8"));
-assert.equal(manifest.version, "1.6.1");
+assert.equal(manifest.version, "1.6.2");
 assert.equal(manifest.engine.min, "2.5.3");
 // Calls keeps its files in the Engine's package folder (Capability API 1.866) and copies the two old folders in once.
 // It reads avatars through api.media (1.867).
@@ -114,7 +114,7 @@ assert.match(artifactClient, /Per-chat call access\./u);
 assert.match(artifactClient, /aria-expanded/u);
 assert.doesNotMatch(artifactClient, /Per-chat call access, microphone handling/u);
 // The mobile call-chat sheet is a chat-local modal, so Engine hides the floating Chat Settings bubble over its close button.
-assert.match(artifactClient, /role:"dialog","aria-modal":"true","aria-label":"Call Chat"/u);
+assert.match(artifactClient, /role:"dialog","aria-modal":"true","aria-label":"Call chat"/u);
 
 const callSurfaceSource = await readFile(
   join(packageRoot, "src/engine/packages/client/src/components/chat/ConversationCallSurface.tsx"),

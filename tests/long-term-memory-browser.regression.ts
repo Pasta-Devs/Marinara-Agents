@@ -122,7 +122,7 @@ async function main() {
       assert.equal(artifactManifest.version, packageManifest.version);
       assert.doesNotMatch(
         String(artifactManifest.description),
-        /Misc Agents for Conversation/u,
+        /Misc agents for Conversation/u,
         "Long-Term Memory guidance must not send Conversation users to Misc Agents",
       );
       assert.doesNotMatch(
@@ -3810,14 +3810,14 @@ async function main() {
         desktopTabs.map((tab) => [
           tab.destination,
           tab.icon,
-          /Memories|Review|Sources|Activity|Memory Settings/u.exec(tab.text)?.[0],
+          /Memories|Review|Sources|Activity|Memory settings/u.exec(tab.text)?.[0],
         ]),
         [
           ["vault", true, "Memories"],
           ["review", true, "Review"],
           ["sources", true, "Sources"],
           ["activity", true, "Activity"],
-          ["settings", true, "Memory Settings"],
+          ["settings", true, "Memory settings"],
         ],
         "each desktop tab has an icon and its full name",
       );
@@ -3843,7 +3843,7 @@ async function main() {
       // Memory Settings states its scope in one line under the tabs instead of a subtitle.
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
       const settingsRegion = page.locator("[data-ltm-destination-content]");
-      await settingsRegion.getByRole("heading", { name: "Memory Settings", exact: true }).first().waitFor();
+      await settingsRegion.getByRole("heading", { name: "Memory settings", exact: true }).first().waitFor();
       assert.equal(await settingsRegion.locator("[data-ltm-tab-subtitle]").count(), 0);
       await settingsRegion.locator("[data-ltm-settings-reassurance]").waitFor();
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
@@ -4682,10 +4682,10 @@ async function main() {
         );
         const download = await downloadPromise;
         assert.match(download.suggestedFilename(), /^ltm-debug-log-\d{4}/u);
-        await toastWith(activityPage, "Full Activity log exported.").waitFor({ timeout: 5000 });
+        await toastWith(activityPage, "Full activity log exported.").waitFor({ timeout: 5000 });
         // The result is the toast alone: nothing stays behind in the Activity view, and no live copy is mounted there.
         assert.equal(
-          await activity.locator("[data-ltm-status]", { hasText: "Full Activity log exported." }).count(),
+          await activity.locator("[data-ltm-status]", { hasText: "Full activity log exported." }).count(),
           0,
         );
         assert.equal(await activity.locator('[data-ltm-status][role="status"]').count(), 0);
@@ -5633,7 +5633,7 @@ async function main() {
         assert.equal(await graphPage.locator("[data-ltm-vault-view-graph]").getAttribute("aria-pressed"), "true");
         // One Vault header in Graph view too: the title, the count, the switch and the search share its row.
         const vaultHeader = graphPage.locator("[data-ltm-vault-header]");
-        const headerHeading = vaultHeader.getByRole("heading", { name: "Memory Vault" });
+        const headerHeading = vaultHeader.getByRole("heading", { name: "Memory vault" });
         await headerHeading.waitFor();
         await vaultHeader.getByText("7 shown").waitFor();
         await vaultHeader.getByLabel("Search memories", { exact: true }).waitFor();
@@ -7009,7 +7009,7 @@ async function main() {
           "the row sits in its type's group",
         );
         assert.equal(await eventRow.getByText("Timeline event", { exact: true }).count(), 0);
-        assert.equal(await eventRow.getByText("Timeline Events", { exact: true }).count(), 0);
+        assert.equal(await eventRow.getByText("Timeline events", { exact: true }).count(), 0);
         // The sort select shows "Recently updated" whole at phone and desktop width. It sits in the Filters panel.
         for (const width of [390, 1440]) {
           await widthsPage.setViewportSize({ width, height: 844 });
@@ -8039,7 +8039,7 @@ async function main() {
         );
         assert.deepEqual(
           groups,
-          [{ group: "sharing", heading: "Other Agents", labelled: true }],
+          [{ group: "sharing", heading: "Other agents", labelled: true }],
           `Recall groups at ${width}px`,
         );
         const inGroup = (group: string) => recall.locator(`[data-ltm-recall-group="${group}"]`);
@@ -8061,7 +8061,7 @@ async function main() {
           assert.equal(await recall.getByLabel(label, { exact: true }).count(), 0, `${label} is hidden on a preset`);
         }
         assert.equal(
-          await inGroup("sharing").getByRole("button", { name: "Add Agent", exact: true }).count(),
+          await inGroup("sharing").getByRole("button", { name: "Add agent", exact: true }).count(),
           1,
           "Add Agent is in sharing",
         );
@@ -9444,7 +9444,7 @@ async function main() {
         await table.waitFor();
         const slurpRow = table.locator('[data-ltm-sharing-agent="slurp2"]');
         await slurpRow.getByText("This week: read 3× · 7 returned · 1 added", { exact: true }).waitFor();
-        assert.equal(await sharing.getByText("Other Agents can read memories", { exact: true }).count(), 0);
+        assert.equal(await sharing.getByText("Other agents can read memories", { exact: true }).count(), 0);
         assert.equal(await sharing.getByText("What other Agents read and added", { exact: true }).count(), 0);
         const slurpAdd = table.getByRole("switch", { name: "Slurp can add memories", exact: true });
         const confirmsReach = (count: number) =>
@@ -9459,7 +9459,7 @@ async function main() {
         assert.ok(hintId, "Can add is described by its hint");
         assert.match(
           await sharingPage.locator(`[id="${hintId}"]`).innerText(),
-          /Can add lets an Agent save its own memories here\.$/u,
+          /Can add lets an agent save its own memories here\.$/u,
         );
         // The Slurp question is asked when the switch is flipped, not at Save, and changes nothing yet.
         await slurpAdd.check();
@@ -9473,7 +9473,7 @@ async function main() {
         assert.equal(await slurpAdd.isChecked(), false, "Discard turns the switch back off");
         assert.deepEqual(slurpPatches, [], "Discard after a yes applies nothing");
         assert.equal(settingsWrites.length, 0, "Discard writes no settings");
-        await sharing.getByRole("button", { name: "Add Agent", exact: true }).click();
+        await sharing.getByRole("button", { name: "Add agent", exact: true }).click();
         await sharing.getByRole("button", { name: "Noodle", exact: true }).click();
         const noodleRead = table.getByRole("switch", { name: "Noodle can read memories", exact: true });
         await noodleRead.waitFor();
@@ -9495,8 +9495,8 @@ async function main() {
         );
         const noodleRow = table.locator('[data-ltm-sharing-agent="noodle"]');
         assert.equal(await noodleRow.getByText("Not offered", { exact: true }).count(), 1, "Noodle cannot add");
-        await sharing.getByRole("button", { name: "Add Agent", exact: true }).click();
-        await sharing.getByText("No other installed Agent can be added.", { exact: true }).waitFor();
+        await sharing.getByRole("button", { name: "Add agent", exact: true }).click();
+        await sharing.getByText("No other installed agent can be added.", { exact: true }).waitFor();
         await slurpAdd.check();
         await confirmsReach(3);
         assert.equal((await offersSoFar()).length, 3, "turning it on again asks again (Slurp, Discard, Slurp)");
@@ -10620,7 +10620,7 @@ async function main() {
         assert.equal(await fixPage.locator("[data-ltm-vault-fix-panel]").count(), 0, "nothing opens until Fix");
         await fix.click();
         assert.equal(await fix.getAttribute("aria-expanded"), "true");
-        const fixPanel = fixPage.getByRole("group", { name: "Vault Maintenance" });
+        const fixPanel = fixPage.getByRole("group", { name: "Vault maintenance" });
         await fixPanel.waitFor();
         assert.match((await fixPanel.textContent()) ?? "", /1 integrity issue\(s\) found\./u);
         const runFix = fixPanel.getByRole("button", { name: "Run selected maintenance", exact: true });

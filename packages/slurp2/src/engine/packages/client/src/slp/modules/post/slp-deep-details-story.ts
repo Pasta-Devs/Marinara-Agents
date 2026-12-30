@@ -92,7 +92,7 @@ export function slpPurposeSentence(t: SlpLocalize, purpose: SlpPurpose | null, l
     case "daily_life":
       return say(t, "ui.slurp.deepDetails.story.purpose.dailyLife", "A moment from their day");
     case "poll_answer":
-      return say(t, "ui.slurp.deepDetails.story.purpose.pollAnswer", "What fans picked in a Story poll: {{answer}}", {
+      return say(t, "ui.slurp.deepDetails.story.purpose.pollAnswer", "What fans picked in a story poll: {{answer}}", {
         answer: purpose.answer ?? "?",
       });
     case "new_post":
@@ -169,7 +169,7 @@ function purposeChain(
         {
           label: label.tease,
           text: self(
-            ["ui.slurp.deepDetails.story.chain.teaseThisStory", "This Story, free for everyone"],
+            ["ui.slurp.deepDetails.story.chain.teaseThisStory", "This story, free for everyone"],
             ["ui.slurp.deepDetails.story.chain.teaseThisPost", "This post, free for everyone"],
           ),
           state: "this",
@@ -213,7 +213,7 @@ function purposeChain(
         {
           label: label.drop,
           text: self(
-            ["ui.slurp.deepDetails.story.chain.dropThisStory", "This Story, behind the lock"],
+            ["ui.slurp.deepDetails.story.chain.dropThisStory", "This story, behind the lock"],
             ["ui.slurp.deepDetails.story.chain.dropThisPost", "This post, behind the lock"],
           ),
           state: "this",
@@ -224,7 +224,7 @@ function purposeChain(
         {
           label: say(t, "ui.slurp.deepDetails.story.chain.label.countdown", "Countdown"),
           text: self(
-            ["ui.slurp.deepDetails.story.chain.thisStory", "This Story"],
+            ["ui.slurp.deepDetails.story.chain.thisStory", "This story"],
             ["ui.slurp.deepDetails.story.chain.thisPost", "This post"],
           ),
           state: "this",
@@ -248,7 +248,7 @@ function purposeChain(
         {
           label: label.poll,
           text: self(
-            ["ui.slurp.deepDetails.story.chain.pollThisStory", "This Story asks fans to pick"],
+            ["ui.slurp.deepDetails.story.chain.pollThisStory", "This story asks fans to pick"],
             ["ui.slurp.deepDetails.story.chain.pollThisPost", "This post asks fans to pick"],
           ),
           state: "this",
@@ -265,7 +265,7 @@ function purposeChain(
       return [
         {
           label: label.poll,
-          text: related(purpose.pollPostId) ?? say(t, "ui.slurp.deepDetails.story.chain.storyPoll", "A Story poll"),
+          text: related(purpose.pollPostId) ?? say(t, "ui.slurp.deepDetails.story.chain.storyPoll", "A story poll"),
           state: "done",
         },
         {
@@ -276,7 +276,7 @@ function purposeChain(
         {
           label: label.answer,
           text: self(
-            ["ui.slurp.deepDetails.story.chain.thisStory", "This Story"],
+            ["ui.slurp.deepDetails.story.chain.thisStory", "This story"],
             ["ui.slurp.deepDetails.story.chain.thisPost", "This post"],
           ),
           state: "this",
@@ -291,7 +291,7 @@ function purposeChain(
         },
         {
           label: say(t, "ui.slurp.deepDetails.story.chain.label.story", "Story"),
-          text: say(t, "ui.slurp.deepDetails.story.chain.pointsTo", "This Story points to it"),
+          text: say(t, "ui.slurp.deepDetails.story.chain.pointsTo", "This story points to it"),
           state: "this",
         },
       ];
@@ -310,7 +310,7 @@ function purposeChain(
             },
             {
               label: say(t, "ui.slurp.deepDetails.story.chain.label.reply", "Reply"),
-              text: say(t, "ui.slurp.deepDetails.story.chain.answersIt", "This Story answers it"),
+              text: say(t, "ui.slurp.deepDetails.story.chain.answersIt", "This story answers it"),
               state: "this",
             },
           ]
@@ -415,7 +415,7 @@ const BEAT_SOURCE: Record<string, SlpLabel> = {
 function beatSource(t: SlpLocalize, beat: Beat): string {
   if (beat.nudgeId) return say(t, "ui.slurp.deepDetails.story.beatSource.idea", "Your idea for them");
   if (beat.sharedId?.startsWith("poll:")) {
-    return say(t, "ui.slurp.deepDetails.story.beatSource.poll", "What fans picked in a Story poll");
+    return say(t, "ui.slurp.deepDetails.story.beatSource.poll", "What fans picked in a story poll");
   }
   const occasion = occasionOf(beat);
   if (occasion) return say(t, "ui.slurp.deepDetails.story.beatSource.occasion", "Part of {{occasion}}", { occasion });
@@ -537,7 +537,7 @@ export const SLP_STORY_NODES: Partial<
     ],
     why: [
       "ui.slurp.deepDetails.story.node.steering",
-      "You pick what happens. The Creator decides how, in their own way.",
+      "You pick what happens. The creator decides how, in their own way.",
     ],
   },
   voice: {
@@ -545,7 +545,7 @@ export const SLP_STORY_NODES: Partial<
     feeds: [["writing-prompt", ["ui.slurp.deepDetails.story.edge.whoTheyAre", "who they are"]]],
     why: [
       "ui.slurp.deepDetails.story.node.voice",
-      "A few true details and a line of their own keep one Creator from sounding like every other.",
+      "A few true details and a line of their own keep one creator from sounding like every other.",
     ],
   },
   spice: {
@@ -556,7 +556,7 @@ export const SLP_STORY_NODES: Partial<
     ],
     why: [
       "ui.slurp.deepDetails.story.node.spice",
-      "How far the post goes, never past the Creator's level or the Slurp-wide limit.",
+      "How far the post goes, never past the creator's level or the Slurp-wide limit.",
     ],
   },
 };

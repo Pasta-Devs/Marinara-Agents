@@ -265,6 +265,7 @@ import {
 } from "../../../../client/src/features/otome-forge/shared/mc-quiz.js";
 import { GOODNIGHT_WORDS, GOODNIGHT_WORDS_MAX } from "../../../../client/src/features/otome-forge/shared/goodnight.js";
 import { hapticsOn } from "../../../../client/src/features/otome-forge/shared/haptics.js";
+import { roomsNear } from "../../../../client/src/features/otome-forge/shared/places.js";
 import {
   DATE_BEATS,
   type DatePlace,
@@ -2765,7 +2766,8 @@ export function sceneCardBlock(
 // Nothing in the story context may follow the node, its cast or the prompt's kind. #2710: P6 sends the chapter's
 // recalls and its cast (chapterCastText: the scene cards of every love interest in the chapter and what everyone wears,
 // saved by its first scene) in the chapter's own cached part below, so its last turn holds only the newest scene and the
-// node; no story prompt lists the saved places (a place is matched by its name, S/art/places.ts). P6, P12 and
+// node. A place is matched by its name (S/art/places.ts), and no story prompt lists every saved one: that last turn
+// names only the rooms of the location the node opens in (#3123, placeLines). P6, P12 and
 // P12c send the chapter's small memories (S/story/canon.ts `pool`) as a cached part of their own right after it, the same for every
 // scene of the chapter; P5's own recalls still follow its cached part.
 
@@ -3908,6 +3910,20 @@ export function chapterCastText({
     .trim();
 }
 
+/** Where a node opens, and (#3123) the rooms the story already has there: names only, so a return keeps the picture. */
+const placeLines = (world: Pick<World, "places">, { place }: Pick<ChapterNode, "place">) => {
+  if (!place) return [""];
+  const rooms = roomsNear(world.places, place);
+  return [
+    `It opens here: ${place}`,
+    ...(rooms.length
+      ? [
+          `Other places the story has been to there: ${rooms.join("; ")}. When the scene moves to one of them, write its name exactly as it is here. Anywhere else gets a name of its own.`,
+        ]
+      : []),
+  ];
+};
+
 export function beatMessages({
   world,
   friends,
@@ -4031,7 +4047,7 @@ export function beatMessages({
           "Play out the event this Moment promises within the player's limits and choices. If it calls for sex between adults, give it room before the aftermath. Attraction alone does not call for sex.",
         ]
       : []),
-    node.place ? `It opens here: ${node.place}` : "",
+    ...placeLines(world, node),
     framing,
     ...arcLines,
     dateFraming,
@@ -4843,7 +4859,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     "",
     `Write the confrontation of node ${node.i + 1} of ${chapter.nodes.length}, between ${protagonist} and ${name} (id ${li}):`,
     `What happens: ${node.guide}`,
-    node.place ? `It opens here: ${node.place}` : "",
+    ...placeLines(world, node),
     ...arcFraming({ chapter, node, units, state, world, friends }),
     ...toysLines(world, toys),
     otomeContractReminder("scene"),
@@ -4944,7 +4960,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
           "Only the opened ending, if the choices and limits permit it, carries the planned sex through on the page. Leave every other ending free of it.",
         ]
       : []),
-    node.place ? `It opens here: ${node.place}` : "",
+    ...placeLines(world, node),
     ...arcFraming({ chapter, node, units, state, world, friends }),
     ...toysLines(world, toys),
     otomeContractReminder("scene"),

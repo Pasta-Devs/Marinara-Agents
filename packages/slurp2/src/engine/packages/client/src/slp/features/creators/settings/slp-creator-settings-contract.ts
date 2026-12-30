@@ -14,8 +14,11 @@ export type SlpCreatorSettingsCreator = NonNullable<ReturnType<typeof useCreator
  */
 export type SlpCreatorSettingsSectionProps = {
   creator: SlpCreatorSettingsCreator;
-  /** Close the modal. Used after an action that removes the Creator the modal is describing. */
-  onClose: () => void;
+  /**
+   * Close the modal, for an action that removes its Creator or leads elsewhere. False when the player keeps it open for
+   * unsaved profile changes.
+   */
+  onClose: () => Promise<boolean>;
   /**
    * Leave for the full-page AI redraft review. That flow has to accept the source snapshot the
    * model was given, so it cannot be reduced to a tab inside this modal.

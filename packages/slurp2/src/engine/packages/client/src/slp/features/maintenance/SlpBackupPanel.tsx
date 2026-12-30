@@ -255,7 +255,7 @@ export function SlpBackupPanel(page: SlpBackstagePageProps) {
               <p className="mt-1">
                 {t("ui.slurp.settings.maintenance.backupProgress", {
                   defaultValue:
-                    "{{creators}} Creators · {{posts}} posts · {{interactions}} interactions · {{done}}/{{files}} media files · {{size}}",
+                    "{{creators}} creators · {{posts}} posts · {{interactions}} interactions · {{done}}/{{files}} media files · {{size}}",
                   creators: backupJob.creators,
                   posts: backupJob.posts,
                   interactions: backupJob.interactions,

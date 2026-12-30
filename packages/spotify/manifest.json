@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "spotify",
   "name": "Music DJ",
-  "version": "1.0.4",
-  "description": "Plays music that fits the mood of the story, from Spotify, YouTube, or your own Game Assets music. Enable the music player in Settings → General. Add both as a Command and an Agent in Chat Settings → Agents → Commands/Misc Agents/Music DJ for Conversation, Roleplay, and Game modes.",
+  "version": "1.0.5",
+  "description": "Plays music that fits the mood of the story, from Spotify, YouTube, or your own game assets music. Enable the music player in Settings → General. Add both as a command and an agent in Chat settings → Agents → Commands/Misc agents/Music DJ for Conversation, Roleplay, and Game modes.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"
@@ -17,7 +17,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "017bdb280510c2d64e3bea2b45f185b1e79daaca7daa55c413b7b55ed6c22c19",
+      "sha256": "caaafe21b88855b911b97d9d4729aa06211eaee8c7dea1a9fbbc5e9f1f7ce5c0",
       "bytes": 8294
     }
   ],

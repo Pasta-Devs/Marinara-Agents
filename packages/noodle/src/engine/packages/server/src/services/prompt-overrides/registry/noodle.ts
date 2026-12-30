@@ -16,7 +16,7 @@ export type NoodleImageInterpretCtx = Record<string, string | number | undefined
 /** Defines the editable instruction used to interpret Noodle image art styles. */
 export const NOODLE_IMAGE_INTERPRET: PromptOverrideKeyDef<NoodleImageInterpretCtx> = {
   key: "noodle.imageInterpret",
-  label: "Noodle Image Style Interpretation",
+  label: "Noodle image style interpretation",
   description:
     "Instruction for applying a character's art style to a Noodle image prompt. An explicit style in the prompt takes precedence.",
   variables: [],
@@ -27,7 +27,7 @@ export const NOODLE_IMAGE_INTERPRET: PromptOverrideKeyDef<NoodleImageInterpretCt
 
 export const NOODLE_IMAGE_POST: PromptOverrideKeyDef<NoodleImagePostCtx> = {
   key: "noodle.imagePost",
-  label: "Noodle Post Image",
+  label: "Noodle post image",
   description:
     "Template that assembles the base image-generation prompt. When the selected image connection has image instructions, Marinara first tries to have an agent text model apply them; if rewriting is unavailable, the prompt is sent without them. The default sends the visual idea and appearance notes, without the post text, your Noodle image instructions (those are also given to the timeline model), or the character's personality and image habits (those are given to the agent text model).",
   variables: [
@@ -45,14 +45,14 @@ export const NOODLE_IMAGE_POST: PromptOverrideKeyDef<NoodleImagePostCtx> = {
     {
       name: "userInstructions",
       description:
-        "Noodle image instructions from Noodle Settings. These go to the timeline model when it writes the visual idea, so the default template no longer appends them to the image prompt. Still available for custom templates.",
+        "Noodle image instructions from Noodle settings. These go to the timeline model when it writes the visual idea, so the default template no longer appends them to the image prompt. Still available for custom templates.",
       example:
         "Create either a social-media-ready character image or a meme. Mention build, clothing, appearance, pose, expression, setting, lighting, mood, composition, meme format, and short visible meme text when relevant.",
     },
     {
       name: "characterDescription",
       description:
-        "Character appearance notes from Include descriptions in Noodle Settings. Empty in the prompt an agent text model rewrites, because that model gets them as character context instead.",
+        "Character appearance notes from Include descriptions in Noodle settings. Empty in the prompt an agent text model rewrites, because that model gets them as character context instead.",
       example: "Character appearance notes:\nDottore's Appearance: tall, slim build, blue hair, red eyes, mask.",
     },
     {
@@ -93,7 +93,7 @@ export type NoodleTimelineBaseCtx = Record<string, string | number | undefined>;
 
 export const NOODLE_TIMELINE_BASE: PromptOverrideKeyDef<NoodleTimelineBaseCtx> = {
   key: "noodle.timelineBase",
-  label: "Noodle Timeline Prompt",
+  label: "Noodle timeline prompt",
   description:
     "The editable base system prompt used for Noodle timeline refreshes. Timeline voice and tone instructions are appended after this prompt.",
   variables: [],
@@ -110,9 +110,9 @@ export interface NoodleTimelineVoiceCtx extends Record<string, string | number |
 
 export const NOODLE_TIMELINE_VOICE: PromptOverrideKeyDef<NoodleTimelineVoiceCtx> = {
   key: "noodle.timelineVoice",
-  label: "Noodle Timeline Voice & Tone",
+  label: "Noodle timeline voice & tone",
   description:
-    "Tone and creative-freedom instructions for Noodle timeline refreshes: how much personality/attitude each account's voice should carry, and how much accounts may banter, joke, or clash with each other. This text is appended after the editable Noodle Timeline Prompt.",
+    "Tone and creative-freedom instructions for Noodle timeline refreshes: how much personality/attitude each account's voice should carry, and how much accounts may banter, joke, or clash with each other. This text is appended after the editable Noodle timeline prompt.",
   variables: [],
   defaultBuilder: (ctx) => noodleTimelineVoiceDefaultText(ctx.enhanced === "true", ctx.allowRandomUsers !== "false"),
   exampleContext: { enhanced: "false", allowRandomUsers: "true" },

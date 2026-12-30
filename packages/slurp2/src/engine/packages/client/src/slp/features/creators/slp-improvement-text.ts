@@ -5,11 +5,11 @@ type Label = readonly [key: string, english: string];
 // The fields the server proposes (slurpImprovementDraftProposals). Each English is the humanized id, as before.
 const FIELD_NAMES: Record<string, Label> = {
   bio: ["ui.slurp.creatorWorkshop.field.bio", "Bio"],
-  stagePersonality: ["ui.slurp.creatorWorkshop.field.stagePersonality", "Stage Personality"],
-  displayName: ["ui.slurp.creatorWorkshop.field.displayName", "Display Name"],
+  stagePersonality: ["ui.slurp.creatorWorkshop.field.stagePersonality", "Stage personality"],
+  displayName: ["ui.slurp.creatorWorkshop.field.displayName", "Display name"],
   handle: ["ui.slurp.creatorWorkshop.field.handle", "Handle"],
   tags: ["ui.slurp.creatorWorkshop.field.tags", "Tags"],
-  autoPosting: ["ui.slurp.creatorWorkshop.field.autoPosting", "Auto Posting"],
+  autoPosting: ["ui.slurp.creatorWorkshop.field.autoPosting", "Auto posting"],
 };
 
 /** A proposal's field name. An id outside the table (a newer server's) shows humanized, as recorded. */

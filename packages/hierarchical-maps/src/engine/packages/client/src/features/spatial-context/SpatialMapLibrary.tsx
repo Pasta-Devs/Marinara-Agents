@@ -298,7 +298,7 @@ export function SpatialMapLibrary({
         : [],
     );
     toast.success(
-      `Map added to your ${options.target === "shared-world" ? "shared worlds" : "templates"}.${sharedArtworkAdded > 0 ? ` ${sharedArtworkAdded} artwork file${sharedArtworkAdded === 1 ? " was" : "s were"} added to Global Gallery.` : ""}${sharedArtworkReused > 0 ? ` ${sharedArtworkReused} existing shared image${sharedArtworkReused === 1 ? " was" : "s were"} reused.` : ""}${failedArtworkCount > 0 ? ` ${failedArtworkCount} artwork file${failedArtworkCount === 1 ? "" : "s"} could not be restored.` : ""}`,
+      `Map added to your ${options.target === "shared-world" ? "shared worlds" : "templates"}.${sharedArtworkAdded > 0 ? ` ${sharedArtworkAdded} artwork file${sharedArtworkAdded === 1 ? " was" : "s were"} added to global gallery.` : ""}${sharedArtworkReused > 0 ? ` ${sharedArtworkReused} existing shared image${sharedArtworkReused === 1 ? " was" : "s were"} reused.` : ""}${failedArtworkCount > 0 ? ` ${failedArtworkCount} artwork file${failedArtworkCount === 1 ? "" : "s"} could not be restored.` : ""}`,
     );
     if (options.target === "shared-world") setEditingSharedWorldId(created.id);
     else setEditingId(created.id);
@@ -489,7 +489,7 @@ export function SpatialMapLibrary({
     }
     const confirmed = await ask({
       title: "Delete shared world?",
-      message: `Delete “${world.name}”? Shared Global Gallery images remain available because templates or other worlds may still use them.`,
+      message: `Delete “${world.name}”? Shared global gallery images remain available because templates or other worlds may still use them.`,
       confirmLabel: "Delete shared world",
       tone: "destructive",
     });
@@ -499,7 +499,7 @@ export function SpatialMapLibrary({
         id: world.id,
         expectedRevision: world.revision,
       });
-      toast.success("Shared world deleted. Reusable Global Gallery artwork was kept.");
+      toast.success("Shared world deleted. Reusable global gallery artwork was kept.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The shared world could not be deleted.");
     }
@@ -926,7 +926,7 @@ export function SpatialMapLibrary({
                   Shared worlds
                 </h2>
                 <p className="mt-1 max-w-2xl text-xs text-[var(--marinara-editor-muted)]">
-                  One canonical definition and Global Gallery artwork set. Each linked chat keeps separate travel
+                  One canonical definition and global gallery artwork set. Each linked chat keeps separate travel
                   history and unpublished discoveries.
                 </p>
               </div>
@@ -1068,7 +1068,7 @@ export function SpatialMapLibrary({
           <div className="mb-3 border-b border-[var(--marinara-editor-divider)] pb-3">
             <h2 className="text-sm font-semibold text-[var(--marinara-editor-title)]">Independent templates</h2>
             <p className="mt-1 max-w-2xl text-xs text-[var(--marinara-editor-muted)]">
-              Apply a fresh copy when each scenario should diverge safely. Shared Global Gallery artwork is reused
+              Apply a fresh copy when each scenario should diverge safely. Shared global gallery artwork is reused
               without duplicating image files.
             </p>
           </div>

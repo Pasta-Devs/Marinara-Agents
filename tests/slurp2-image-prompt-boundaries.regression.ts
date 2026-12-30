@@ -94,7 +94,7 @@ assert.match(briefBuilder, /sexualLevel: slurpPostSexualLevel\(/u);
 assert.doesNotMatch(briefBuilder, /intent === "teaser" \? "suggestive"/u);
 assert.match(brief, /slurpVisualBriefPromptViolatesPolicy/u);
 assert.match(preview, /Runtime data can add more context during generation/u);
-assert.match(preview, /runs the post generator with the selected Creator/u);
+assert.match(preview, /runs the post generator with the selected creator/u);
 assert.match(preview, /Final image-provider prompt/u);
 
 console.log("slurp2 image prompt boundaries regression passed");

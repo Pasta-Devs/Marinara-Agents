@@ -184,6 +184,26 @@ test("reordered room and building names reuse the saved painting without losing 
   assert.deepEqual(readPlace({ places: both }, t.runId, gallery.name), saved[placeKey(gallery.name)]);
 });
 
+test("#3123: 'the' in a room's name or a missing comma pays for no other picture", async () => {
+  const t = await sceneWorld("r-roomnames-aaaaaa");
+  const balcony = { name: "Opera House, Balcony", tags: "red velvet seats" };
+  await t.write(0, { places: [balcony] });
+  const saved = (await t.world()).places;
+  const names = ["The Opera House, the Balcony", "Opera House Balcony", "The Balcony, Opera House"];
+  for (const [i, name] of names.entries()) await t.write(i + 1, { places: [{ ...balcony, name }] });
+  assert.equal(t.paid.length, 1);
+  assert.deepEqual((await t.world()).places, saved);
+  const scene = await t.call("GET", "/runs/:run/art/scene", { key: KEY, i: "1" });
+  assert.deepEqual(scene.body.places[0], saved[placeKey(balcony.name)], "the scene shows the first picture");
+  await t.write(4, { places: [{ ...balcony, name: "Opera House, Balcony Bar" }] });
+  assert.equal(t.paid.length, 2, "another room of the same building is painted");
+  // Two pictures an older story already paid for: each name keeps its own.
+  const other = { ...balcony, name: names[0]!, art: { state: "ready" as const, at: CG_AT, url: "/other.png" } };
+  const both = { ...saved, [placeKey(other.name)]: other };
+  assert.deepEqual(readPlace({ places: both }, t.runId, other.name), other);
+  assert.deepEqual(readPlace({ places: both }, t.runId, balcony.name), saved[placeKey(balcony.name)]);
+});
+
 test("a reordered room prefers a painted saved place over a blank alternative", async () => {
   const t = await sceneWorld("r-threeplaces-aaaaaa");
   const blank = { name: "Atrium, East Wing, Museum", tags: "glass ceiling" };

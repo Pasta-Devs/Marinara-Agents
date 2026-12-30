@@ -3,7 +3,8 @@
 // The tracker belongs to this device, not to a story: nothing here is saved to a package document. Every change is made
 // to the tracker as stored now and the screen follows other tabs (C/screens/home/HomeScreen.tsx useCycle), so a Delete
 // all or a mode chosen elsewhere is never overwritten. Its copy is the agreed wording, word for word
-// (ui.otomeForge.tracker.enable, .stored, .sendTodayText).
+// (ui.otomeForge.tracker.enable, .stored, .sendTodayText). In the Marinara app there is no mode to choose (#3121):
+// nothing is sent there, and the tab says so, also while the tracker is off.
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Flower2, HandHeart, Heart, ShieldCheck, Trash2, Upload, X } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   exportFileName,
   IMPORT_BYTES_MAX,
   importCycle,
+  isInPhoneApp,
 } from "../../lib/cycle-storage";
 import { localDay } from "../../lib/tap-mood";
 import { useOtomeProps } from "../../props";
@@ -355,19 +357,25 @@ export function TrackerSettings({ run }: { run: RunView | null }) {
             />
             {statusIn("cycle")}
           </Section>
-
-          <Section title={t("ui.otomeForge.tracker.modelTitle")}>
-            <ChoiceCards
-              legend={t("ui.otomeForge.tracker.modeLegend")}
-              value={cycle.mode}
-              choices={modes}
-              columns={1}
-              onChange={(mode) => save("mode", (data) => ({ ...data, mode }))}
-            />
-            <p className="of-hint">{t("ui.otomeForge.tracker.whenSent")}</p>
-            {statusIn("mode")}
-          </Section>
         </>
+      ) : null}
+
+      {isInPhoneApp() ? (
+        <Section title={t("ui.otomeForge.tracker.modelTitle")}>
+          <p className="of-body">{t("ui.otomeForge.tracker.keepOffAppText")}</p>
+        </Section>
+      ) : cycle.enabled ? (
+        <Section title={t("ui.otomeForge.tracker.modelTitle")}>
+          <ChoiceCards
+            legend={t("ui.otomeForge.tracker.modeLegend")}
+            value={cycle.mode}
+            choices={modes}
+            columns={1}
+            onChange={(mode) => save("mode", (data) => ({ ...data, mode }))}
+          />
+          <p className="of-hint">{t("ui.otomeForge.tracker.whenSent")}</p>
+          {statusIn("mode")}
+        </Section>
       ) : null}
 
       <Section title={t("ui.otomeForge.tracker.dataTitle")} hint={t("ui.otomeForge.tracker.dataHint")}>

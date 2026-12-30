@@ -85,7 +85,7 @@ Object.assign(QM.dock, {
     Object.assign(contentContainer.style, { display: "flex", flexDirection: "column", gap: "8px" });
     this._wardrobeContentContainer = contentContainer;
     this.wardrobeBuilderBackdrop = this._openDialog({
-      title: "Build Wardrobe",
+      title: "Build wardrobe",
       width: "max-w-sm",
       panelWidth: "360px",
       border: QM_COLOR_SUCCESS,
@@ -307,10 +307,10 @@ Object.assign(QM.dock, {
 
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const confirmButton = QM.button("Confirm and Add to Inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const confirmButton = QM.button("Confirm and add to inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     confirmButton.style.flex = "1";
     if (this._wardrobeRun.hiddenMatches.length > 0) {
-      confirmButton.textContent = "Next: Hidden Items";
+      confirmButton.textContent = "Next: Hidden items";
       confirmButton.addEventListener("click", () => {
         this._wardrobeRun.viewState = "hidden";
         this._renderWardrobeBuilderContent();
@@ -350,7 +350,7 @@ Object.assign(QM.dock, {
 
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const confirmButton = QM.button("Confirm and Add to Inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const confirmButton = QM.button("Confirm and add to inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     confirmButton.style.flex = "1";
     confirmButton.addEventListener("click", () => this._submitWardrobeConfirm(confirmButton));
     const backButton = QM.button("Back", { border: true });
@@ -497,7 +497,7 @@ Object.assign(QM.dock, {
     Object.assign(message.style, { fontSize: "12px", color: QM_COLOR_DANGER });
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const tryAgainButton = QM.button("Try Again", { border: true });
+    const tryAgainButton = QM.button("Try again", { border: true });
     tryAgainButton.addEventListener("click", () => {
       this._forgetWardrobeRun();
       this._renderWardrobeBuilderContent();

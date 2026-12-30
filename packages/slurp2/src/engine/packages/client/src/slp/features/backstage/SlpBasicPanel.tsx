@@ -77,7 +77,7 @@ export function SlpBasicPanel(page: SlpBackstagePageProps) {
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 {tx(
                   "noText",
-                  "No text connection yet. Without one, Creators cannot post or answer, and Slurp only runs by hand.",
+                  "No text connection yet. Without one, creators cannot post or answer, and Slurp only runs by hand.",
                 )}
               </p>
             ) : (
@@ -150,7 +150,7 @@ export function SlpBasicPanel(page: SlpBackstagePageProps) {
 
         <SettingsGroup title={tx("heat", "Heat")}>
           <p className="text-sm text-[var(--slurp-muted)]">
-            {tx("heatDetail", "How explicit Slurp may get, for every Creator, and the tastes it leans into.")}
+            {tx("heatDetail", "How explicit Slurp may get, for every creator, and the tastes it leans into.")}
           </p>
           {more("spice", tx("heat", "Heat"), "spice")}
         </SettingsGroup>
@@ -166,7 +166,7 @@ export function SlpBasicPanel(page: SlpBackstagePageProps) {
             label={t("ui.slurp.settings.messaging.awayReplies")}
             detail={tx(
               "awayDetail",
-              "Creators answer your messages while you are away. This is not about writing first: a Creator can still text you first either way. Off, promises, reminders and finished commissions still arrive.",
+              "Creators answer your messages while you are away. This is not about writing first: a creator can still text you first either way. Off, promises, reminders and finished commissions still arrive.",
             )}
             value={settings.messagesAwayRepliesEnabled}
             onChange={(value) => update("messagesAwayRepliesEnabled", value)}
@@ -189,7 +189,7 @@ export function SlpBasicPanel(page: SlpBackstagePageProps) {
             label={t("ui.slurp.settings.messaging.dmPolicy")}
             detail={tx(
               "dmPolicyDetail",
-              "Who can start a new chat with a Creator who has no rule of their own. Subscribers and chats already running always get through.",
+              "Who can start a new chat with a creator who has no rule of their own. Subscribers and chats already running always get through.",
             )}
             options={DM_POLICIES.map((value) => ({
               value,

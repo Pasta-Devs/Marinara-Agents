@@ -122,7 +122,7 @@ import {
   HIS_SIDE_MIN_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { heldAgainst, type DateScore } from "../../../../../client/src/features/otome-forge/shared/dates.js";
-import { placeKey, placePartsKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
+import { placeKey, roomKeys } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import {
   LIMIT_IDS,
@@ -267,13 +267,12 @@ const str = (value: unknown, max: number) => (typeof value === "string" ? value.
 const nameKey = (value: unknown, saved?: World["places"]) => {
   const name = str(value, NAME_MAX);
   if (!name) return "";
-  // An older story may own two pictures under the two orders. Keep its exact labels distinct.
+  // An older story may own two pictures under two spellings. Keep its exact labels distinct.
   if (saved) {
     const key = placeKey(name, saved);
     if (Object.hasOwn(saved, key)) return `saved:${key}`;
   }
-  const parts = placePartsKey(name);
-  return parts ? `parts:${parts}` : `name:${name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ")}`;
+  return `room:${roomKeys(name)[0] ?? name}`;
 };
 
 // The narrator's reply
@@ -341,7 +340,7 @@ interface BeatBody {
   cg?: Beat["cg"];
 }
 
-/** The reply's places by name (#2710: matched by name alone; no story prompt lists the saved ones any more). */
+/** The reply's places by name (#2710: matched by name alone; no story prompt lists every saved one). */
 function declaredPlaces(raw: unknown, saved?: World["places"]) {
   const declared = new Map<string, { name: string; tags: string }>();
   for (const entry of Array.isArray(raw) ? raw : []) {
@@ -1418,6 +1417,7 @@ async function generateBeat(
       // Long-term recall: exactly the earlier chapters its plan chose, in their order (S/story/canon.ts), its Lead's
       // route and repair chapters among them (#2304).
       ...(chapter.recalled ? { recalled: chapter.recalled, recallPieces: chapter.recallPieces } : {}),
+      ...(chapter.friendStory?.kind === "hangout" ? { friends: friendly } : {}),
       ...(choosing ? { chooseBy: [chapter.title, node.guide], places: chapter.nodes.map((entry) => entry.place) } : {}),
       ...(isSoloMain(chapter)
         ? { recallLed: null }

@@ -223,11 +223,11 @@ async function resolveRequestedVideoGenerationConnection(
     throw new Error(
       requestedConnectionId
         ? "Selected video generation connection was not found."
-        : "No Default for Videos connection is configured.",
+        : "No Default for videos connection is configured.",
     );
   }
   if (videoConnection.provider !== "video_generation") {
-    throw new Error("Selected connection is not a Video Generation connection.");
+    throw new Error("Selected connection is not a video generation connection.");
   }
   return videoConnection;
 }
@@ -2575,7 +2575,7 @@ export function conversationCallsRoutes(
       if (!character) return json({ error: "Character not found" }, 404);
       const ttsSettings = await readTTSSettings(app);
       if (ttsSettings.callCharacterVideoEnabled !== true) {
-        return json({ error: "Character video presence is not enabled for Conversation Calls." }, 403);
+        return json({ error: "Character video presence is not enabled for conversation calls." }, 403);
       }
       const data = parseCharacterData(character);
       const body = parseJsonRecord(await readBody(request));
@@ -2612,7 +2612,7 @@ export function conversationCallsRoutes(
       if (!character) return json({ error: "Character not found" }, 404);
       const ttsSettings = await readTTSSettings(app);
       if (ttsSettings.callCharacterVideoEnabled !== true) {
-        return json({ error: "Character video presence is not enabled for Conversation Calls." }, 403);
+        return json({ error: "Character video presence is not enabled for conversation calls." }, 403);
       }
       const data = parseCharacterData(character);
       const body = parseJsonRecord(await readBody(request));
@@ -2666,7 +2666,7 @@ export function conversationCallsRoutes(
       if (!persona) return json({ error: "Persona not found" }, 404);
       const ttsSettings = await readTTSSettings(app);
       if (ttsSettings.callCharacterVideoEnabled !== true) {
-        return json({ error: "Character video presence is not enabled for Conversation Calls." }, 403);
+        return json({ error: "Character video presence is not enabled for conversation calls." }, 403);
       }
       const body = parseJsonRecord(await readBody(request));
       let videoConnection: Awaited<ReturnType<typeof resolveRequestedVideoGenerationConnection>>;
@@ -2703,7 +2703,7 @@ export function conversationCallsRoutes(
       if (!persona) return json({ error: "Persona not found" }, 404);
       const ttsSettings = await readTTSSettings(app);
       if (ttsSettings.callCharacterVideoEnabled !== true) {
-        return json({ error: "Character video presence is not enabled for Conversation Calls." }, 403);
+        return json({ error: "Character video presence is not enabled for conversation calls." }, 403);
       }
       const body = parseJsonRecord(await readBody(request));
       const label = typeof body.label === "string" ? body.label.trim() : "";
@@ -2766,7 +2766,7 @@ export function conversationCallsRoutes(
         return json({ error: "Calls are not enabled for this conversation" }, 400);
       const ttsSettings = await readTTSSettings(app);
       if (ttsSettings.callAudioEnabled !== true) {
-        return json({ error: "Conversation call audio is not enabled in Chat Settings" }, 400);
+        return json({ error: "Conversation call audio is not enabled in Chat settings" }, 400);
       }
       const commandToggles = parseJsonRecord(meta.conversationCommandToggles);
       if (input.initiator === "character" && (meta.characterCommands === false || commandToggles.call === false)) {
@@ -3007,7 +3007,7 @@ export function conversationCallsRoutes(
         if (!chat) return json({ error: "Chat not found" }, 404);
         const ttsSettings = await readTTSSettings(app);
         if (ttsSettings.callAudioEnabled !== true) {
-          return json({ error: "Conversation call audio is not enabled in Chat Settings" }, 400);
+          return json({ error: "Conversation call audio is not enabled in Chat settings" }, 400);
         }
         // The whole form is read before any field is used: the client sends transcriptionMode after the file.
         const form = await readUploadForm(request, MAX_AUDIO_UPLOAD_BYTES);
@@ -3035,7 +3035,7 @@ export function conversationCallsRoutes(
         const kind = requestedKind ?? mediaKindFromMime(mimeType, data.filename || "");
         if (!kind) return json({ error: "Unsupported call media type" }, 400);
         if (kind === "video" && ttsSettings.callVideoInputEnabled !== true) {
-          return json({ error: "Video input is disabled in Chat Settings" }, 400);
+          return json({ error: "Video input is disabled in Chat settings" }, 400);
         }
 
         const nativePreferred =

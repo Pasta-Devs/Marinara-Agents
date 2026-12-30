@@ -366,7 +366,7 @@ test("rank stories wait in order for the level; the Wingman waives a love intere
   await assert.rejects(() => askWingman(t.deps, t.runId, KAVEH, KAI), /already helped|nothing for them/u);
 });
 
-test("End the Story is offered once every love interest stands at level 20, and plans nothing before", async () => {
+test("End the story is offered once every love interest stands at level 20, and plans nothing before", async () => {
   const at20 = { points: 20000, stage: 6 };
   const bond = Object.fromEntries(
     Array.from({ length: 10 }, (_, i) => [`story-bond-${KAI}-${11 + i}`, { beatsRead: 1, completed: "x" }]),

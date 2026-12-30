@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "combat",
   "name": "Combat",
-  "version": "1.0.3",
-  "description": "Manages combat encounters, initiative, HP tracking, and turn-based actions. Add as an Agent in Chat Settings → Agents → Misc Agents for Roleplay mode.",
+  "version": "1.0.4",
+  "description": "Manages combat encounters, initiative, HP tracking, and turn-based actions. Add as an agent in Chat settings → Agents → Misc agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"
@@ -17,7 +17,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "5970b4207db7b2723aa5af90eeeff751bff37307d8a316f35559acc827cf1454",
+      "sha256": "3e3fa4b6b292fae1fafeefd77eddefc1d5e7a7edc3d016808db23a4f219141e9",
       "bytes": 2177
     }
   ],

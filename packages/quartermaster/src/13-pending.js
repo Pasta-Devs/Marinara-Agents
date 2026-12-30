@@ -226,7 +226,7 @@ QM.pendingPopup = {
 
   _open() {
     const intro = QM.textNode(
-      "The agent tried to change hidden items. Closing this keeps them waiting under Pending Item Changes " +
+      "The agent tried to change hidden items. Closing this keeps them waiting under Pending item changes " +
         "in Quartermaster.",
     );
     Object.assign(intro.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
@@ -239,7 +239,7 @@ QM.pendingPopup = {
     Object.assign(content.style, { display: "flex", flexDirection: "column", gap: "8px", fontSize: "12px" });
     content.append(intro, list);
     const closeModal = openHostModal(
-      { title: "Pending Item Changes", onClose: () => this.close(), width: "max-w-md" },
+      { title: "Pending item changes", onClose: () => this.close(), width: "max-w-md" },
       content,
     );
     if (closeModal) {
@@ -265,7 +265,7 @@ QM.pendingPopup = {
 
     const panel = document.createElement("div");
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "Pending Item Changes");
+    panel.setAttribute("aria-label", "Pending item changes");
     Object.assign(panel.style, {
       background: "var(--card, #1c1c1c)",
       color: "var(--card-foreground, inherit)",
@@ -286,7 +286,7 @@ QM.pendingPopup = {
     const header = document.createElement("div");
     Object.assign(header.style, { display: "flex", alignItems: "center", gap: "8px" });
     const title = document.createElement("div");
-    title.textContent = "Pending Item Changes";
+    title.textContent = "Pending item changes";
     Object.assign(title.style, { fontWeight: "600", flex: "1" });
     const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
     closeButton.style.padding = "0 6px";

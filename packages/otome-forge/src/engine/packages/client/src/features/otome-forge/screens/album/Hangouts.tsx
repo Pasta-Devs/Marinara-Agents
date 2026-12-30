@@ -30,7 +30,7 @@ import { HANGOUT_TOPIC_MAX } from "../../shared/friends";
 import { useNames } from "../dates/DateNight";
 import { threadQueryKey } from "../phone/PhoneScreen";
 import { LookPicker, wornDateLook } from "../dates/LookPicker";
-import { PlacePicker, paintedPlaces, type PlacePick } from "../dates/PlacePicker";
+import { PlacePicker, type PlacePick } from "../dates/PlacePicker";
 import { TextField } from "../setup/parts";
 import { useWardrobe } from "../wardrobe/Wardrobe";
 
@@ -370,7 +370,7 @@ function PlanHangout({
       <WhoTiles legend={t("ui.otomeForge.hangouts.who")} people={friends} chosen={chosen} onToggle={toggle} />
       <PlacePicker
         partnerName={firstName || t("ui.otomeForge.hangouts.them")}
-        storyPlaces={paintedPlaces(view.world)}
+        world={view.world}
         value={place}
         onChange={setPlace}
         legend={t("ui.otomeForge.hangouts.where")}

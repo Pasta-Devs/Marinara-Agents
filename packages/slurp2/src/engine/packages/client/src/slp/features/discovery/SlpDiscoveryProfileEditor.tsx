@@ -66,7 +66,7 @@ export function SlurpDiscoveryProfileEditor({
         </h3>
         <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">
           {localizeUi("ui.slurp.profile.discoveryProfileDetail", {
-            defaultValue: "Help the right people find this Creator. AI suggestions are always editable.",
+            defaultValue: "Help the right people find this creator. AI suggestions are always editable.",
           })}
         </p>
       </div>
@@ -186,7 +186,7 @@ export function SlurpDiscoveryProfileEditor({
           <p className="text-xs text-[var(--muted-foreground)]">
             {localizeUi("ui.slurp.discover.tagLimitReached", {
               count: SLURP_DISCOVERY_TAG_LIMIT,
-              defaultValue: "A Creator can have {{count}} tags. Remove one to add your own.",
+              defaultValue: "A creator can have {{count}} tags. Remove one to add your own.",
             })}
           </p>
         )}

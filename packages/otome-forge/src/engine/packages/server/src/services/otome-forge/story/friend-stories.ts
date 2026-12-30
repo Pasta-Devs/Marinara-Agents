@@ -196,6 +196,8 @@ export async function planFriendChapter(
       // #2615, long-term recall (S/story/canon.ts): a friend's story's earlier chapters, among those every scene of it
       // may know (shared, or the friend's own), saved below for its scenes; the epilogue's, among the shared alone.
       recallFor: reader[0] ? { li: reader[0] } : {},
+      // #3124: a hangout's, the earlier stories and hangouts with every friend who comes.
+      ...(story.friendStory?.kind === "hangout" ? { friends: reader } : {}),
       chooseBy: chooseFriendBy(
         planFor,
         run.units.filter((unit) => cast.includes(unit.id)).map((unit) => unit.name),
@@ -203,7 +205,8 @@ export async function planFriendChapter(
       signal,
       debugMode,
     };
-    const memory = await recallText(deps, runId, recallOptions);
+    // #3124: a hangout's picked place is known before its plan, so the plan recalls by it too.
+    const memory = await recallText(deps, runId, { ...recallOptions, places: [story.friendStory?.place] });
     const context = { world: run.world, nodes, cast, look };
     const { value, connectionId } = await generateJson(deps, {
       runId,

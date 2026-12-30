@@ -426,7 +426,7 @@ export function createSlurpMessagesContext(db: DB, createCore: SlurpMessagesCore
     const note = String(payment.note ?? "");
     if (note !== "profile tip" && note !== "direct-message tip") return;
     const creator = await slurp.getNoodlerAccountById(String(payment.creatorAccountId));
-    if (!creator) throw new Error("Tip Creator was not found while applying durable effects");
+    if (!creator) throw new Error("Tip creator was not found while applying durable effects");
     await db.transaction(async (tx) => {
       const current = (
         await tx.select().from(slurpPaymentCompensations).where(eq(slurpPaymentCompensations.id, paymentId))

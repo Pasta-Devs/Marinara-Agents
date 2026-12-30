@@ -348,7 +348,7 @@ test("the view hides the guard and the answers not taken; a stance of the other 
   assert.equal((await answer(t, 1, "ask")).body.code, "locked", "a round is played once");
 });
 
-test("Opened up earns trust and one Love Timeline first; Mirror is told once; replays change nothing", async () => {
+test("Opened up earns trust and one Love timeline first; Mirror is told once; replays change nothing", async () => {
   const t = await closerWorld("r-closeropen-aaaaaa");
   const before = (await t.state()).lis[KAI]!;
   const results = await play(t, ["mirror", "reassure", "reassure"]);

@@ -495,7 +495,7 @@ export function NoodlerPostComposer({
       width="max-w-xl"
       title={
         story
-          ? localizeUi("ui.slurp.composer.newStory", { defaultValue: "New Story" })
+          ? localizeUi("ui.slurp.composer.newStory", { defaultValue: "New story" })
           : localizeUi("ui.slurp.composer.newPost", { defaultValue: "New post" })
       }
       headerAccessory={
@@ -531,7 +531,7 @@ export function NoodlerPostComposer({
               {manualPending
                 ? localizeUi("ui.noodle.noodlerpostcomposer.posting")
                 : story
-                  ? localizeUi("ui.slurp.composer.shareStory", { defaultValue: "Share Story" })
+                  ? localizeUi("ui.slurp.composer.shareStory", { defaultValue: "Share story" })
                   : localizeUi("ui.slurp.composer.post", { defaultValue: "Post" })}
             </SlpPrimaryButton>
           </div>

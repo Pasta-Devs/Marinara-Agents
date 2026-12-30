@@ -462,10 +462,10 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       const { protagonist } = setup;
       const bibles = setup.bibles === undefined ? null : readBibleFile(setup.bibles);
       const filed = setup.lis.flatMap((li) => (li.source === "bible" ? [li.index] : []));
-      if ((filed.length || protagonist.source === "bible") && !bibles) throw badRequest("No Bibles file was sent.");
-      if (new Set(filed).size !== filed.length) throw badRequest("Each Bibles file love interest is one at most.");
-      if (bibles && filed.some((index) => !bibles.lis[index])) throw badRequest("No such Bibles file love interest.");
-      if (protagonist.source === "bible" && !bibles?.player) throw badRequest("The Bibles file has no protagonist.");
+      if ((filed.length || protagonist.source === "bible") && !bibles) throw badRequest("No bibles file was sent.");
+      if (new Set(filed).size !== filed.length) throw badRequest("Each bibles file love interest is one at most.");
+      if (bibles && filed.some((index) => !bibles.lis[index])) throw badRequest("No such bibles file love interest.");
+      if (protagonist.source === "bible" && !bibles?.player) throw badRequest("The bibles file has no protagonist.");
       const fromFile = protagonist.source === "bible" ? bibles!.player! : null;
       // #2570: a protagonist made new has no persona: their name is the player's, and their picture may be uploaded.
       const made = protagonist.source === "quiz" ? protagonist : null;
@@ -551,7 +551,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           picturedLis.push(liIds[index]!);
         } catch (error) {
           runtime.logger.warn(
-            "[otome-forge] %s's portrait from the Bibles file was not kept: %s",
+            "[otome-forge] %s's portrait from the bibles file was not kept: %s",
             liIds[index],
             error instanceof Error ? error.message : String(error),
           );

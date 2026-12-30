@@ -212,10 +212,10 @@ export function spatialMapJsonErrorPayload(result: SpatialMapJsonParseError): Sp
   return {
     error:
       result.failure.kind === "truncated"
-        ? "The model's map draft ended before a complete JSON response was available. Raise the connection's Max Output Tokens or choose a smaller map size, then try again."
+        ? "The model's map draft ended before a complete JSON response was available. Raise the connection's Max output tokens or choose a smaller map size, then try again."
         : result.repairAttempted
-          ? "The model returned malformed World Map JSON, and one formatting repair could not correct it. Try generating the map again."
-          : "The model returned malformed World Map JSON. Try generating the map again.",
+          ? "The model returned malformed world map JSON, and one formatting repair could not correct it. Try generating the map again."
+          : "The model returned malformed world map JSON. Try generating the map again.",
     code: result.failure.kind === "truncated" ? "spatial_ai_output_truncated" : "spatial_ai_json_invalid",
     details: {
       finishReason: result.primaryFailure.finishReason,

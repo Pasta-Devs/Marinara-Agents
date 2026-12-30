@@ -2823,7 +2823,7 @@ for (const ended of [false, true]) {
   });
 }
 
-test("Otome Hearth Story (#2591): an arc's ways on and End the Story show beside a side story still open", async ({
+test("Otome Hearth Story (#2591): an arc's ways on and End the story show beside a side story still open", async ({
   page,
 }) => {
   const stub = createStoryStub();
@@ -2887,7 +2887,7 @@ test("Otome Hearth Story (#2591): an arc's ways on and End the Story show beside
   // The server plans the finale with a side story open (nextEndingStep waits only for a main chapter), so End the Story
   // is there to press, not the hint to finish the chapter first.
   const ending = root.getByRole("region", { name: "Your ending" });
-  await expect(ending.getByRole("button", { name: "End the Story" })).toBeVisible();
+  await expect(ending.getByRole("button", { name: "End the story" })).toBeVisible();
   await expect(ending).not.toContainText("Finish the chapter you're reading first");
 });
 

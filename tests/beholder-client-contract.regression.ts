@@ -54,14 +54,15 @@ const STATE = {
 };
 
 // Markup digests verified byte-for-byte against GetBeholder/Beholder-ST#4
-// (434a2f2), including the shared keyboard-accessibility attributes.
+// (434a2f2), including the shared keyboard-accessibility attributes. Since 1.4.1 the
+// region headings are in sentence case, so the digests differ from that commit's.
 const EXPECTED_RENDER = {
-  "paired/front": "432bdf9266add92f",
-  "paired/back": "e0d52f1c25a791fd",
-  "columns/front": "86cb398d429cd09d",
-  "columns/back": "79af15f4e3c27685",
-  "list/front": "454cb65d87122813",
-  "list/back": "31833126c6ee508a",
+  "paired/front": "8ef409acb890bdd9",
+  "paired/back": "ab16e0b027683813",
+  "columns/front": "3a039e720fe41a4d",
+  "columns/back": "c58c7cf1cff8b5a8",
+  "list/front": "62f524d3403d347f",
+  "list/back": "eb63a832236398a8",
 };
 
 // The renderer half of the bundle: everything before the dock, which is the part
@@ -587,7 +588,7 @@ const beholderChromeSource = ["50-editor.js", "52-sheet.js", "56-banner.js", "70
   assert.match(beholderChromeSource, /bh-pick-slot/u, "which lists slots to pick from");
   assert.match(beholderChromeSource, /bh-slot-picker/u);
   // Regions, so the list is navigable rather than 26 flat rows.
-  for (const region of ["Head & Face", "Torso", "Arms & Hands", "Legs & Feet"]) {
+  for (const region of ["Head & face", "Torso", "Arms & hands", "Legs & feet"]) {
     assert.ok(beholderChromeSource.includes(region), `the picker must group slots under ${region}`);
   }
 }

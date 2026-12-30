@@ -45,6 +45,7 @@ import {
   slurpBeatFactFromPost,
   slurpCanonAnchorsPrompt,
   slurpPageAboutText,
+  SLURP_LIFE_DETAILS_DEFAULT,
 } from "../../modules/feed/slp-post-brief.js";
 import { protectCreatorGeneratedIdentity, type PublicIdentity } from "../../base/identity/slp-identity-protection.js";
 import {
@@ -112,6 +113,8 @@ export async function completeSlurpBeatJson(
   label: string,
   /** Extractions stay close to the card; idea generation needs more range. */
   temperature = 0.2,
+  /** Reasoning headroom, as the continuity extraction uses. */
+  maxTokens = 2048,
 ): Promise<unknown> {
   const { connection } = context;
   // An automatic post's reading runs only while background work may use the connection (no chat streaming, none
@@ -139,8 +142,7 @@ export async function completeSlurpBeatJson(
       maxTokens: clampGenerationMaxOutputTokens({
         provider: connection.provider as APIProvider,
         model: connection.model,
-        // Reasoning headroom, as the continuity extraction uses.
-        maxTokens: 2048,
+        maxTokens,
         maxTokensOverride: connection.maxTokensOverride,
       }),
       stream: false,
@@ -152,20 +154,37 @@ export async function completeSlurpBeatJson(
 const readingText = (context: Pick<SlurpBeatContext, "canonText" | "readingText">) =>
   context.readingText ?? context.canonText;
 
+/** Output tokens to allow for one more entry in each of the seven lists. */
+const TOKENS_PER_LIST_ENTRY = 150;
+
 /**
  * This Creator's canon anchors, or null when the card was never read (this post is then planned
  * the classic way). A missing or stale entry starts one background reading: one model call, never
  * awaited.
  */
-export function slurpBeatAnchorsFor(
+export async function slurpBeatAnchorsFor(
   db: DB,
   accountId: string,
   context: SlurpBeatContext,
 ): Promise<SlurpCanonAnchors | null> {
-  return slurpCanonAnchorsFor(db, accountId, readingText(context), async () =>
-    normalizeSlurpCanonAnchors(
-      await completeSlurpBeatJson(context, slurpCanonAnchorsPrompt(readingText(context)), "canon anchors"),
-    ),
+  const { lifeDetailsMax } = await createSlurpStorage(db).getSettings();
+  return slurpCanonAnchorsFor(
+    db,
+    accountId,
+    readingText(context),
+    async () =>
+      normalizeSlurpCanonAnchors(
+        await completeSlurpBeatJson(
+          context,
+          slurpCanonAnchorsPrompt(readingText(context), lifeDetailsMax),
+          "canon anchors",
+          undefined,
+          // Longer lists need a longer answer, or it is cut off and the whole reading is lost.
+          2048 + (lifeDetailsMax - SLURP_LIFE_DETAILS_DEFAULT) * TOKENS_PER_LIST_ENTRY,
+        ),
+        lifeDetailsMax,
+      ),
+    lifeDetailsMax,
   );
 }
 

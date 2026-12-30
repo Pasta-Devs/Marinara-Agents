@@ -609,11 +609,11 @@ export async function slpFeedPostRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     }
     if (decoded.data.linkedPostId) {
       if (decoded.data.postType !== "story") {
-        return reply.code(400).send({ error: "Only Stories can link to a Post." });
+        return reply.code(400).send({ error: "Only stories can link to a post." });
       }
       const linkedPost = await noodle.getNoodlerPostById(decoded.data.linkedPostId);
       if (!linkedPost || linkedPost.authorAccountId !== decoded.data.targetAccountId) {
-        return reply.code(400).send({ error: "The linked Post must belong to this Creator." });
+        return reply.code(400).send({ error: "The linked post must belong to this creator." });
       }
     }
     const result = await createCreatorPost(app.db, decoded.data, decoded.media);

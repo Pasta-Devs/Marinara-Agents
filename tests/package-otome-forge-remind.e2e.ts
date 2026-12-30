@@ -9,7 +9,7 @@
 // keep. Across midnight, a caring message that shows gives way to its button rather than ask again, one still on its
 // way is not kept for yesterday, and its part of the window goes with the day. In two tabs, a mode, a change or a
 // Delete all made in the other one is what counts, and focus waits on the window's Close when the part goes while it
-// holds focus. At common phone sizes and on a desktop, on Home with a painted look and place or with neither, with long
+// holds focus. In the Marinara app (#3121) a saved "Send today's line" sends nothing, and every text says so. At common phone sizes and on a desktop, on Home with a painted look and place or with neither, with long
 // names, a four-word mood and a two-sentence note: the rail's order (#2587) and its four round buttons (Remind Me, Your
 // thoughts…, Goodnight and the Hearth's door, side by side at the foot of the rail) are wholly on screen, and no rail
 // button covers the note, the nameplate, the top bar, the dock or his tap zones. Over his painted look, in Midnight and
@@ -334,7 +334,7 @@ async function seedTracker(page: Page, root: Locator, value: Json) {
     key: CYCLE_KEY,
     data: value,
   });
-  await root.getByRole("button", { name: "Remind Me" }).click();
+  await root.getByRole("button", { name: "Remind me" }).click();
   await root.getByRole("button", { name: "Back", exact: true }).click();
 }
 
@@ -405,6 +405,7 @@ function roughDay(page: Page, root: Locator) {
 }
 const posts = (stub: Stub, suffix: string) =>
   stub.calls.filter((call) => call.method === "POST" && call.path.endsWith(suffix));
+const aboutCycle = (entry: Seen) => /period|cycle|starts/iu.test(entry.url + entry.body);
 
 /** No horizontal scroll anywhere on the stage (390 px included). */
 async function expectNoSideways(root: Locator) {
@@ -416,7 +417,7 @@ async function expectNoSideways(root: Locator) {
   expect(overflow).toEqual([]);
 }
 
-test("Otome Forge Remind Me: the calendar, the tracker off by default, hearts, a Caring message and Delete all", async ({
+test("Otome Forge Remind me: the calendar, the tracker off by default, hearts, a Caring message and Delete all", async ({
   page,
 }, testInfo) => {
   test.setTimeout(150_000);
@@ -442,8 +443,8 @@ test("Otome Forge Remind Me: the calendar, the tracker off by default, hearts, a
   expect(await stored(page, CYCLE_KEY)).toBeNull();
 
   // Remind Me: focus lands on its heading; his birthday is coming up, the story began today.
-  await root.getByRole("button", { name: "Remind Me" }).click();
-  const heading = root.getByRole("heading", { level: 1, name: "Remind Me" });
+  await root.getByRole("button", { name: "Remind me" }).click();
+  const heading = root.getByRole("heading", { level: 1, name: "Remind me" });
   await expect(heading).toBeFocused();
   const grid = root.getByRole("grid");
   const todayCell = grid.locator(`[data-day="${today}"]`);
@@ -546,7 +547,6 @@ test("Otome Forge Remind Me: the calendar, the tracker off by default, hearts, a
   });
   // No other request to the Engine, Otome Hearth's or not, ever carried anything about the cycle: not in its path,
   // its query string or its body. Only the one care-note POST names it, and no request names a logged day.
-  const aboutCycle = (entry: Seen) => /period|cycle|starts/iu.test(entry.url + entry.body);
   expect(seen.filter(aboutCycle).map((entry) => `${entry.method} ${entry.url}`)).toEqual([
     `POST /api/otome-forge/runs/${RUN}/care-note`,
   ]);
@@ -613,7 +613,7 @@ test("Otome Forge Remind Me: the calendar, the tracker off by default, hearts, a
   expect(pageErrors).toEqual([]);
 });
 
-test("Otome Forge Remind Me with its storage blocked, at reduced motion in Pearl: everything renders and says what it can't keep", async ({
+test("Otome Forge Remind me with its storage blocked, at reduced motion in Pearl: everything renders and says what it can't keep", async ({
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -634,8 +634,8 @@ test("Otome Forge Remind Me with its storage blocked, at reduced motion in Pearl
   await stubRoutes(page, stub, []);
   const root = await openHome(page);
 
-  await root.getByRole("button", { name: "Remind Me" }).click();
-  await expect(root.getByRole("heading", { level: 1, name: "Remind Me" })).toBeFocused();
+  await root.getByRole("button", { name: "Remind me" }).click();
+  await expect(root.getByRole("heading", { level: 1, name: "Remind me" })).toBeFocused();
   await expect(root.getByRole("grid")).toBeVisible();
   await expect(root.getByRole("region", { name: "Coming up" })).toContainText("Ilvar Thorne’s birthday");
   // In Pearl the selected day keeps a 2 px border in its deeper champagne (Pearl's champagne-text, 4.5:1 or more on any
@@ -725,7 +725,7 @@ test("Otome Forge Caring message across midnight: one that shows gives way to it
     },
   );
   // Home reads the tracker as it opens.
-  await root.getByRole("button", { name: "Remind Me" }).click();
+  await root.getByRole("button", { name: "Remind me" }).click();
   await root.getByRole("button", { name: "Back", exact: true }).click();
   await expect.poll(() => stored(page, CARE_KEY)).toBeNull();
 
@@ -853,7 +853,7 @@ test("Otome Forge in two tabs: a mode, a change or a Delete all made in the othe
   await close.click();
 
   // Remind Me logs a start on the tracker as stored now: a change it never heard of (irregular) stays.
-  await root.getByRole("button", { name: "Remind Me" }).click();
+  await root.getByRole("button", { name: "Remind me" }).click();
   await page.evaluate(({ key, data }) => localStorage.setItem(key, JSON.stringify(data)), {
     key: CYCLE_KEY,
     data: tracker([yesterday], { mode: "keep-off-model", irregular: true }),
@@ -878,6 +878,77 @@ test("Otome Forge in two tabs: a mode, a change or a Delete all made in the othe
   expect(await stored(page, CYCLE_KEY)).toBeNull();
   await other.close();
   expect(pageErrors).toEqual([]);
+});
+
+test.describe("in the Marinara app", () => {
+  test.use({ userAgent: async ({ userAgent }, use) => use(`${userAgent} MarinaraEngineApp`) });
+
+  test("Otome Forge Caring message with a saved “Send today’s line” sends nothing, and every text says so (#3121)", async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const stub = createRemindStub();
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    const seen = await stubRoutes(page, stub, []);
+    const root = await openHome(page);
+    await expect(root.getByRole("heading", { level: 1, name: "Ilvar Thorne" })).toBeVisible();
+    const today = dayIn(stub.zone(), new Date());
+    const yesterday = shift(today, -1);
+    await seedTracker(page, root, tracker([yesterday]));
+    const { rough, part, caring, close } = roughDay(page, root);
+    const keptOff = "Kept off the model: one of Ilvar Thorne’s comfort lines, written in advance.";
+
+    await rough.click();
+    await caring.click();
+    await expect(part.locator(".of-comfort-line")).toBeVisible();
+    expect(posts(stub, "/care-note")).toHaveLength(0);
+    await expect(part.locator(".of-comfort-line")).toHaveText("“Sit. Tea first, then everything else.”");
+    await expect(part).toContainText(keptOff);
+    await close.click();
+
+    // A note the model wrote earlier today is not shown again: its Play would send it to the voice provider.
+    await page.evaluate(({ key, data }) => localStorage.setItem(key, JSON.stringify(data)), {
+      key: CARE_KEY,
+      data: {
+        version: 1,
+        dayKey: today,
+        notes: { [`${RUN} ${ILVAR}`]: { text: CARE_NOTE, source: "model", state: "day:2", at: "" } },
+      },
+    });
+    const appText =
+      "In the Marinara app, nothing about your cycle is sent to a model. Love interests answer with comfort lines written in advance.";
+    await rough.click();
+    await expect(part).toContainText(appText);
+    await page.screenshot({ path: testInfo.outputPath("07-app-rough-day.png") });
+    await caring.click();
+    await expect(part).toContainText(keptOff);
+    await expect(part).not.toContainText(CARE_NOTE);
+    await close.click();
+
+    // Settings → Tracker: nothing to choose, the tracker itself as ever, and the same words while it is off.
+    await root.getByRole("button", { name: "Settings" }).click();
+    await root.getByRole("tab", { name: "Tracker" }).click();
+    await expect(root.getByText("Today is day 2 of your period.")).toBeVisible();
+    await expect(root.getByText(appText)).toBeVisible();
+    await expect(root.locator(".of-tracker").getByRole("radio")).toHaveCount(0);
+    await expect(root.locator(".of-tracker")).not.toContainText(/one line/iu);
+    await root.getByRole("switch", { name: "My cycle is irregular" }).check();
+    expect(JSON.parse((await stored(page, CYCLE_KEY))!)).toMatchObject({ irregular: true, starts: [yesterday] });
+    await root.getByText(appText).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath("08-app-tracker.png") });
+    await root.getByRole("switch", { name: /Period tracker/ }).uncheck();
+    await expect(root.getByText(appText)).toBeVisible();
+
+    await root.getByRole("tab", { name: "Privacy & data" }).click();
+    await expect(root.getByText(/In the app, nothing about your cycle is sent to a model/)).toBeVisible();
+    await expect(root.getByText(/one line about today/iu)).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("09-app-privacy.png") });
+
+    expect(posts(stub, "/care-note")).toHaveLength(0);
+    expect(seen.filter(aboutCycle)).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });
 
 test("Otome Forge Caring message that goes while it holds focus in the Rough day window: focus waits on Close", async ({
@@ -962,7 +1033,7 @@ function lowestContrast(page: Page, png: string, color: string) {
 // Goodnight and the Hearth's door are locked here, greyed as a control that leads nowhere is.)
 for (const scheme of ["dark", "light"] as const) {
   for (const lookFill of [LOOK_FILL, "#d9d3e6"]) {
-    test(`Otome Forge Remind Me and Your thoughts… over his painted look (${lookFill}) in ${scheme === "dark" ? "Midnight" : "Pearl"}: labels keep 4.5:1 and icons 3:1`, async ({
+    test(`Otome Forge Remind me and Your thoughts… over his painted look (${lookFill}) in ${scheme === "dark" ? "Midnight" : "Pearl"}: labels keep 4.5:1 and icons 3:1`, async ({
       page,
     }) => {
       test.setTimeout(120_000);
@@ -985,7 +1056,7 @@ for (const scheme of ["dark", "light"] as const) {
         await part.evaluate((element, hide) => ((element as HTMLElement).style[hide] = ""), hide);
         return lowestContrast(page, png, color);
       };
-      for (const name of ["Remind Me", "Your thoughts…"]) {
+      for (const name of ["Remind me", "Your thoughts…"]) {
         const button = root.getByRole("button", { name });
         await expect(button).toBeVisible();
         for (const label of await button.locator("span:not(.of-visually-hidden)").all()) {
@@ -1080,13 +1151,13 @@ for (const layout of LAYOUTS) {
     const rail = root.locator(".of-home-rail");
     const items = rail.locator(":scope > :not(.of-home-rail-row), .of-home-rail-row > *");
     await expect(items).toHaveCount(8);
-    const remind = root.getByRole("button", { name: "Remind Me" });
+    const remind = root.getByRole("button", { name: "Remind me" });
     const hearth = root.getByRole("button", { name: "Hearth", exact: true });
     await expect(items.nth(0)).toHaveAccessibleName("Who stands on Home");
     await expect(items.nth(1)).toHaveAccessibleName("Messages");
     await expect(items.nth(2)).toHaveAccessibleName("Rough day");
     await expect(items.nth(3)).toHaveAccessibleName("Who’s home");
-    await expect(items.nth(4)).toHaveAccessibleName("Remind Me");
+    await expect(items.nth(4)).toHaveAccessibleName("Remind me");
     await expect(items.nth(5)).toHaveAccessibleName("Your thoughts…");
     await expect(items.nth(6)).toHaveAccessibleName("Goodnight");
     await expect(items.nth(7)).toHaveAccessibleName("Hearth");
@@ -1104,7 +1175,7 @@ for (const layout of LAYOUTS) {
       for (const cover of covers) expect(overlaps(box, cover.box), `${cover.name} and ${label}`).toBe(false);
     }
     const [remindBox, hearthBox] = [(await remind.boundingBox())!, (await hearth.boundingBox())!];
-    expect(Math.abs(remindBox.y - hearthBox.y), "Remind Me and the Hearth's door share a row").toBeLessThan(1.5);
+    expect(Math.abs(remindBox.y - hearthBox.y), "Remind me and the Hearth's door share a row").toBeLessThan(1.5);
     const railBoxes: Box[] = [];
     for (const button of await rail.locator(":scope > *").all()) railBoxes.push((await button.boundingBox())!);
     expect(new Set(railBoxes.map((box) => Math.round(box.x))).size, "the rail keeps to one column").toBe(1);

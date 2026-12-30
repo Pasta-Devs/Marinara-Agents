@@ -157,10 +157,10 @@ export function SlpCreatorPublishingSection({ creator, active, mode = "automatio
             creatorId={creator.id}
             guidance={postGuidanceQuery.data}
             inherited=""
-            label={t("ui.slurp.settings.creators.contentMenu", { defaultValue: "What this Creator offers" })}
+            label={t("ui.slurp.settings.creators.contentMenu", { defaultValue: "What this creator offers" })}
             detail={t("ui.slurp.settings.creators.contentMenuDetail", {
               defaultValue:
-                "Private. List what this Creator offers and what they will not do. Posts, comment replies, and messages follow it. Fans never see it.",
+                "Private. List what this creator offers and what they will not do. Posts, comment replies, and messages follow it. Fans never see it.",
             })}
             clearLabel={t("ui.slurp.settings.creators.contentMenuClear", { defaultValue: "Clear menu" })}
             savedMessage={t("ui.slurp.settings.creators.contentMenuSaved", { defaultValue: "Content menu saved." })}

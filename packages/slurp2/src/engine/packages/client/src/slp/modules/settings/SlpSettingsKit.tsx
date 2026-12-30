@@ -235,8 +235,8 @@ export function BackstageWizard<P extends string, S extends object>({
 const scopeLabels: Record<SlpSettingScope, string> = {
   "all-slurp": "All Slurp",
   "this-viewer": "This viewer",
-  "new-creators": "New Creators",
-  creator: "This Creator",
+  "new-creators": "New creators",
+  creator: "This creator",
 };
 
 export function SlpSettingScopeBadge({ scope, creatorName }: { scope: SlpSettingScope; creatorName?: string | null }) {

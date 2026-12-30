@@ -356,7 +356,7 @@ export function SlurpWalletView({
                 const profile = creatorById.get(creatorId);
                 const name =
                   creatorById.get(creatorId)?.displayName ??
-                  localizeUi("ui.slurp.wallet.unknownCreator", { defaultValue: "Unavailable Creator" });
+                  localizeUi("ui.slurp.wallet.unknownCreator", { defaultValue: "Unavailable creator" });
                 return (
                   <li key={creatorId} className="flex min-h-16 items-center gap-3 px-4 py-2.5">
                     <Avatar

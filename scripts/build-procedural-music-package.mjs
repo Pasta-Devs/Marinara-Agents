@@ -21,12 +21,12 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageRoot = join(repoRoot, "packages/procedural-music");
 const artifactsDir = join(repoRoot, "artifacts");
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const CAPABILITY_API = Object.freeze({ major: 1, minor: 857 });
 const ENGINE_MIN = "2.5.3";
 const MAX_ENGINE_EXCLUSIVE = "4.0.0";
 const BASE_DESCRIPTION =
-  "A music player that composes its own soundtrack instead of playing files. Music DJ picks its mood, energy, tension, tempo, mode and palette, and Game Mode moves it through combat and calm scenes; every chat gets its own seeded melody.";
+  "A music player that composes its own soundtrack instead of playing files. Music DJ picks its mood, energy, tension, tempo, mode and palette, and Game mode moves it through combat and calm scenes; every chat gets its own seeded melody.";
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 

@@ -1,5 +1,9 @@
 # Story Writer release notes
 
+## 0.10.2 — 2026-12-29
+
+- Messages write "global gallery" in small letters, as Marinara does now. Nothing else changes.
+
 ## 0.10.1 — 2026-12-23
 
 - Story Writer also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.

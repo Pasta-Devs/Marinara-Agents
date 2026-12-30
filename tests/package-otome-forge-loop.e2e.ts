@@ -1409,7 +1409,7 @@ const dock = (root: Locator, name: string) =>
 const starlight = (root: Locator) => root.locator(".of-topbar .of-starlight");
 const amount = (value: number) => value.toLocaleString("en-US");
 
-test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home, the phone, Wish, Wardrobe, Album, the games and Remind Me", async ({
+test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home, the phone, Wish, Wardrobe, Album, the games and Remind me", async ({
   page,
 }, testInfo) => {
   test.setTimeout(600_000);
@@ -1635,7 +1635,7 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await shot("06-wardrobe");
   });
 
-  await test.step("Album: the wish's Memory, the Love Timeline", async () => {
+  await test.step("Album: the wish's Memory, the Love timeline", async () => {
     await dock(root, "Album").click();
     await expect(root.getByRole("heading", { level: 1, name: "Album" })).toBeFocused();
     await auditScreen(page, root, "album");
@@ -1652,7 +1652,7 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     // The Love Timeline comes right after Cards.
     await tabs.getByRole("tab", { name: "Cards", exact: true }).click();
     await page.keyboard.press("ArrowRight");
-    await expect(tabs.getByRole("tab", { name: "Love Timeline" })).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.getByRole("tab", { name: "Love timeline" })).toHaveAttribute("aria-selected", "true");
     await expect(root.getByText("The night Ilvar first said your name.")).toBeVisible();
     await auditScreen(page, root, "album: timeline");
     await shot("07-album");
@@ -1806,11 +1806,11 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await expect(starlight(root)).toContainText(amount(2310 + 20 + 30 * caught));
   });
 
-  await test.step("Remind Me, the tracker, and a Caring message", async () => {
+  await test.step("Remind me, the tracker, and a Caring message", async () => {
     await root.getByRole("button", { name: "Home with Ilvar Thorne" }).click();
     await expect(root.getByRole("heading", { level: 1, name: "Ilvar Thorne" })).toBeFocused();
-    await root.getByRole("button", { name: "Remind Me" }).click();
-    const heading = root.getByRole("heading", { level: 1, name: "Remind Me" });
+    await root.getByRole("button", { name: "Remind me" }).click();
+    const heading = root.getByRole("heading", { level: 1, name: "Remind me" });
     await expect(heading).toBeFocused();
     await expect(root.getByRole("region", { name: "Coming up" })).toContainText("Ilvar Thorne’s birthday");
     await auditScreen(page, root, "remind me");

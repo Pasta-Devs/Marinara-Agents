@@ -2056,7 +2056,7 @@ export function compileEvidenceUnitExtraction(options: {
       code: "ltm_model_output_incomplete",
       message: options.finishCutOffAnswers
         ? "Extraction output was cut off by the model limit; the source remains retryable."
-        : "The answer stopped at the output limit, so Retry will stop at the same place. Turn on 'Finish cut-off answers' in Memory Settings to fetch the rest.",
+        : "The answer stopped at the output limit, so Retry will stop at the same place. Turn on 'Finish cut-off answers' in Memory settings to fetch the rest.",
     });
   }
   // Review gating must see every diagnostic, including ones dropped by the retained-list bound below.

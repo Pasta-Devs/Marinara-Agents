@@ -31,7 +31,7 @@ const DETAIL_NOTE: Record<string, SlpLabel> = {
   voice: ["ui.slurp.deepDetails.story.detailNote.voice", "how they talk"],
   never: ["ui.slurp.deepDetails.story.detailNote.never", "something they never do"],
   life: ["ui.slurp.deepDetails.story.detailNote.life", "from their card"],
-  lately: ["ui.slurp.deepDetails.story.detailNote.lately", "what your other Agents noticed"],
+  lately: ["ui.slurp.deepDetails.story.detailNote.lately", "what your other agents noticed"],
 };
 
 const DAY_WORDS: Record<string, SlpLabel> = {
@@ -257,7 +257,7 @@ export function togetherRow(t: SlpLocalize, data: SlpDeepDetailsResponse, name: 
     const person = id ? data.people?.[id] : undefined;
     return person
       ? `@${person.handle}`
-      : say(t, "ui.slurp.deepDetails.story.together.anotherCreator", "another Creator");
+      : say(t, "ui.slurp.deepDetails.story.together.anotherCreator", "another creator");
   };
   const partner = who(tie.partnerId);
   const stamp = readTie(data.post.metadata) ?? tie;
@@ -465,7 +465,7 @@ export function pictureRow(t: SlpLocalize, data: SlpDeepDetailsResponse, locale:
       : null,
     run.styleProfile.name
       ? run.styleProfile.chosenBy === "creator"
-        ? say(t, "ui.slurp.deepDetails.story.picture.styleKeptOwn", "Style kept: {{name}}, the Creator's own.", {
+        ? say(t, "ui.slurp.deepDetails.story.picture.styleKeptOwn", "Style kept: {{name}}, the creator's own.", {
             name: run.styleProfile.name,
           })
         : say(t, "ui.slurp.deepDetails.story.picture.styleKept", "Style kept: {{name}}.", {

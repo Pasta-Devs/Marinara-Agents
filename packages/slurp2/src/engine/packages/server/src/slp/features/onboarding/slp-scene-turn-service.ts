@@ -58,14 +58,14 @@ export async function generateSlpSceneTurn(
   const { request } = input;
   const noodle = createSlurpStorage(db);
   const publicAccount = await noodle.resolveSourceByEntityId(request.sourceAccountId);
-  if (!publicAccount) throw new Error("That character is not available for a Creator page.");
+  if (!publicAccount) throw new Error("That character is not available for a creator page.");
   const disclosureMode = slurpDisclosureMode(request.disclosureMode);
   const settings = await noodle.getSettings();
   const allowedTags = settings.discoveryTags.map((entry) => entry.tag);
   const helper = request.helperCreatorId
     ? ((await noodle.listNoodlerStageProfiles()).find((profile) => profile.id === request.helperCreatorId) ?? null)
     : null;
-  if (request.preset === "seat" && !helper) throw new Error("The Creator who was helping is gone.");
+  if (request.preset === "seat" && !helper) throw new Error("The creator who was helping is gone.");
   const publicIdentity = await slpCreatorPublicIdentityFor(db, publicAccount);
   const messages = buildSlpSceneTurnMessages({
     request: { ...request, disclosureMode },

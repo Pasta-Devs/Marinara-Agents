@@ -44,8 +44,8 @@ export async function slpCommissionsRoutes(app: SlpRouter, messaging: SlpMessage
     if (!viewer) return reply.code(404).send({ error: "Slurp persona not found" });
     const commission = await messages.createCommission(viewer.id, parsed.data.creatorAccountId, parsed.data.brief);
     if (commission === "open_request")
-      return reply.code(409).send({ error: "You already have a commission request open with this Creator." });
-    if (!commission) return reply.code(403).send({ error: "This Creator is not accepting commissions." });
+      return reply.code(409).send({ error: "You already have a commission request open with this creator." });
+    if (!commission) return reply.code(403).send({ error: "This creator is not accepting commissions." });
     recordSlurpTasteSignal(app.db, { text: parsed.data.brief }, "request");
     // A commission needs a review step. Character Creators quote from the world tick, while a
     // persona-owned Creator can review and negotiate it here without charging the fan first.

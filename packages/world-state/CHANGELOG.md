@@ -1,5 +1,8 @@
 # World State
 
+## 1.2.2 — 2026-12-29
+- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: "Chat settings". Nothing else changes.
+
 ## 1.2.1 — 2026-12-28
 - The agent no longer reads your persona's card unless you ask for it, so a request for this agent alone gets shorter. It still reads the character cards, because their Scenario often says where and when the story begins. Settings you saved in the Agent Editor stay as they are. To send your persona again, set Persona to Full card under Context Sources in the Agent Editor.
 

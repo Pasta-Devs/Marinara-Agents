@@ -132,10 +132,10 @@ export async function slpWardrobeRoutes(app: SlpRouter, deps: SlpRouteDeps) {
           : null;
       return (await saveSlpWardrobeChat(app.db, id, owner, body.data.chatId)) ? "saved" : "invalid";
     });
-    if (!saved.acquired) return reply.code(409).send({ error: "Another Creator operation is already running." });
+    if (!saved.acquired) return reply.code(409).send({ error: "Another creator operation is already running." });
     if (saved.value === "missing") return reply.code(404).send({ error: "Creator account not found" });
     if (saved.value === "invalid")
-      return reply.code(400).send({ error: "Choose a chat that uses this Creator's card." });
+      return reply.code(400).send({ error: "Choose a chat that uses this creator's card." });
     return { ok: true };
   });
 
@@ -147,7 +147,7 @@ export async function slpWardrobeRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const locked = await tryCreatorAccountOperation(id, () =>
       noodle.createWardrobeLooks(id, [parsed.data], { kind: "manual" }),
     );
-    if (!locked.acquired) return reply.code(409).send({ error: "Another Creator operation is already running." });
+    if (!locked.acquired) return reply.code(409).send({ error: "Another creator operation is already running." });
     return reply.code(201).send(locked.value[0]);
   });
 
@@ -157,7 +157,7 @@ export async function slpWardrobeRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     if (!(await creator(id))) return reply.code(404).send({ error: "Creator account not found" });
     const locked = await tryCreatorAccountOperation(id, () => noodle.updateWardrobeLook(id, lookId, parsed.data));
-    if (!locked.acquired) return reply.code(409).send({ error: "Another Creator operation is already running." });
+    if (!locked.acquired) return reply.code(409).send({ error: "Another creator operation is already running." });
     return locked.value ?? reply.code(404).send({ error: "Wardrobe look not found" });
   });
 
@@ -165,7 +165,7 @@ export async function slpWardrobeRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const { id, lookId } = req.params as { id: string; lookId: string };
     if (!(await creator(id))) return reply.code(404).send({ error: "Creator account not found" });
     const locked = await tryCreatorAccountOperation(id, () => noodle.deleteWardrobeLook(id, lookId));
-    if (!locked.acquired) return reply.code(409).send({ error: "Another Creator operation is already running." });
+    if (!locked.acquired) return reply.code(409).send({ error: "Another creator operation is already running." });
     if (!locked.value) return reply.code(404).send({ error: "Wardrobe look not found" });
     return { deleted: true };
   });
@@ -244,7 +244,7 @@ export async function slpWardrobeRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const locked = await tryCreatorAccountOperation(id, () =>
       noodle.createWardrobeLooks(id, parsed.data.looks, parsed.data.source),
     );
-    if (!locked.acquired) return reply.code(409).send({ error: "Another Creator operation is already running." });
+    if (!locked.acquired) return reply.code(409).send({ error: "Another creator operation is already running." });
     return reply.code(201).send({ looks: locked.value });
   });
 }

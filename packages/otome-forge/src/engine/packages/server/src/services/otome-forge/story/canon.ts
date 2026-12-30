@@ -78,7 +78,9 @@
 //   (recallAtPlaces) and saves that list, and a main chapter that context, in place of the first, when one set there is
 //   among them and the list differs. The plan itself read the first choice; only its scenes send the place-aware list.
 //   A date's own place, known before its plan, and a Moment's or first-wear scene's nodes, which have no plan, go to
-//   the first choice. The room and how it is filled are as above, so nothing more is sent;
+//   the first choice. The room and how it is filled are as above, so nothing more is sent. #3124: a hangout's picked
+//   place goes to both choices, and in each the earlier stories and hangouts with the friends who come (`friends`) go
+//   before anything close in meaning: the ones set there first, then each friend's newest in turn;
 // - around the previous chapter, in story order, every other chapter the prompt may know that the timeline does not
 //   cover: by its saved summary when it has one ("# Recent canon summary"), and in full only while it has none, being
 //   summarized, its summary failed or never written ("# Canon in full"). A chapter that has a summary never goes in
@@ -918,6 +920,11 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    */
   recallFor?: { li?: LiId };
   /**
+   * #3124: the friends a hangout brings, for its plan and its scenes. The earlier stories and hangouts with any of them
+   * may be recalled in detail, titled private as ever, and its plan chooses them before anything recalled by meaning.
+   */
+  friends?: readonly LiId[];
+  /**
    * A chapter's small memories (see the header): the recall pool for everyone in the chapter, or exactly its saved
    * `ids`. With `cached` they are the context's `pool`, and the ones sent come back as its `memories`.
    */
@@ -1243,6 +1250,7 @@ export async function recallText(
     recallLed,
     fit,
     recallFor,
+    friends = [],
     ...recall
   } = options;
   const chapterPool = !!cached && !!recall.pool;
@@ -1435,6 +1443,7 @@ export async function recallText(
             : {}),
           ...(listedAt ? { listed: listedAt(memoryTokens) } : {}),
           ...(deadline ? { deadline } : {}),
+          ...(chooseBy && !recall.pool ? { planning: true } : {}),
           runId,
           excludeChapterIds: [...(recall.excludeChapterIds ?? []), ...(previousKey ? [previousKey] : []), ...sideKeys],
           ...(fitting && recall.pool ? { pool: { ...recall.pool, fit: true } } : {}),
@@ -1526,6 +1535,8 @@ export async function recallText(
     (completed.chapter.kind === "main" && completed.chapter.lead === recallLed) ||
     ledOwn(completed) ||
     hisStory(completed);
+  const withFriend = ({ chapter, audience }: Completed, friend: LiId) =>
+    !!chapter.friendStory && !!audience?.includes(friend);
   const entries = new Set(timeline.entries.map((entry) => entry.key));
   const recallable = (completed: Completed) =>
     (kindOf(completed.chapter) === "chapter" || isItemStoryKey(completed.chapter.key)) &&
@@ -1536,6 +1547,7 @@ export async function recallText(
     !sideKeys.includes(completed.chapter.key) &&
     completed !== lastStory &&
     (ledOwn(completed) ||
+      friends.some((friend) => withFriend(completed, friend)) ||
       (cached
         ? !own(completed.chapter)
         : mayKnow(recall, completed.audience) &&
@@ -1666,30 +1678,43 @@ export async function recallText(
     }
     if (fitting || sent(earlier) > ceiling) earlier = fitted(earlier);
   } else if (chooseBy) {
+    // #2676 (see the header): the ones set at a planned place the story has been to, read only when there is one.
+    const planned = new Set(savedPlaceKeys(world, places ?? []));
+    const setThere = async (list: readonly Completed[]) => {
+      if (!world || !planned.size) return [];
+      const there = await Promise.all(
+        list.map(({ chapter }) => wasSetAt(deps.store, runId, chapter, planned, world.places)),
+      );
+      return list.filter((_, at) => there[at]);
+    };
+    // #3124: a hangout continues no character's chapters, so the earlier stories and hangouts with the friends who come
+    // go first instead: the ones set at its place, then each friend's newest in turn, so none is crowded out.
+    const theirs = friends.flatMap((friend) =>
+      candidates
+        .filter((completed) => withFriend(completed, friend))
+        .reverse()
+        .map((completed, nth) => ({ completed, nth })),
+    );
+    const there = new Set(await setThere([...new Set(theirs.map(({ completed }) => completed))]));
+    theirs.sort((a, b) => Number(there.has(b.completed)) - Number(there.has(a.completed)) || a.nth - b.nth);
     // #2643: during a character's own chapters (route, repair, Character Stories, bond stories, friend rank/make-up
     // stories), always prioritize his earlier condensed character chapters newest first inside the 10% recall budget
     // before semantic recall fills any remaining room, even without embeddings or an overlapping topic.
     const ownPrioritized = continuesOwner
       ? candidates.filter((completed) => isOwnCharacterChapter(completed, continuesOwner)).reverse()
-      : [];
-    const ownSet = new Set(ownPrioritized);
+      : [...new Set(theirs.map(({ completed }) => completed))];
+    // The friends' ones are offered too, so that one too long for the room can go in as its closest passage.
+    const ownSet = new Set(continuesOwner ? ownPrioritized : []);
     const offered = candidates.filter(
       (completed) =>
         !ownSet.has(completed) && (led(completed) || (continues === "main" && completed.chapter.kind === "main")),
     );
+    atPlace = there;
     let semantic: Completed[] = [];
     if (deps.recall && offered.length) {
       // How the previous chapter ended, its last scene's last words, with what the chapter is about.
       const ending = lastWords(scenes.at(-1) ?? "", ENDING_WORDS);
-      // #2676 (see the header): the ones set at a planned place the story has been to, read only when there is one.
-      const planned = new Set(savedPlaceKeys(world, places ?? []));
-      const setAt =
-        world && planned.size
-          ? await Promise.all(
-              offered.map((completed) => wasSetAt(deps.store, runId, completed.chapter, planned, world.places)),
-            )
-          : [];
-      atPlace = new Set(offered.filter((_, at) => setAt[at]));
+      atPlace = new Set([...there, ...(await setThere(offered))]);
       // #2615: under the wait for the query's vectors every choice by meaning has (queryDeadline), so a slow embedder
       // never holds the plan up: past it, none is chosen.
       const wait = deadline ?? queryDeadline(recall.signal);
@@ -1724,7 +1749,7 @@ export async function recallText(
     }
     if (ownPrioritized.length || semantic.length) {
       // Chosen and fitted once, here (fitted); the chapter's scenes send exactly these (`recalled`).
-      earlier = fitted([...ownPrioritized, ...semantic]);
+      earlier = fitted([...new Set([...ownPrioritized, ...semantic])]);
     }
   }
   const overview = storySoFar(earlier);

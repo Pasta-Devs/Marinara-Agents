@@ -6,7 +6,7 @@
   },
   "package": {
     "name": "Card Evolution Auditor",
-    "description": "Suggests character card updates when the story changes a character, for you to approve. Add the Agent in Chat Settings → Agents → Writer Agents for Roleplay mode."
+    "description": "Suggests character card updates when the story changes a character, for you to approve. Add the agent in Chat settings → Agents → Writer agents for Roleplay mode."
   },
   "agents": {
     "card-evolution-auditor": {

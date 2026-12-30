@@ -377,7 +377,7 @@ export async function slpMessagesThreadRoutes(app: SlpRouter, messaging: SlpMess
       .safeParse(req.body ?? {});
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     if (!(await ownsCreator(parsed.data.personaId, parsed.data.creatorAccountId))) {
-      return reply.code(403).send({ error: "Only the Creator's owner can open this conversation." });
+      return reply.code(403).send({ error: "Only the creator's owner can open this conversation." });
     }
     const target = await slurp.getNoodlerAccountById(parsed.data.viewerAccountId, { includeHidden: true });
     if (!target) return reply.code(404).send({ error: "Audience member not found" });

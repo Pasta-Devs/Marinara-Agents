@@ -387,7 +387,7 @@ export function SlpMessagingPanel(page: SlpBackstagePageProps) {
               label={t("ui.slurp.settings.messaging.coolOff", { defaultValue: "Time away after a fight" })}
               detail={t("ui.slurp.settings.messaging.coolOffDetail", {
                 defaultValue:
-                  "Minutes a Creator stays away when they have had enough. 0 means they stay in the chat. Two fights in two weeks still end the chat.",
+                  "Minutes a creator stays away when they have had enough. 0 means they stay in the chat. Two fights in two weeks still end the chat.",
               })}
             >
               <NumberSetting

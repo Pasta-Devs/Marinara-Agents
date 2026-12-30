@@ -22,9 +22,9 @@ export interface RoleplayGalleryVideoDirectorCtx extends Record<string, string |
 
 export const ROLEPLAY_GALLERY_VIDEO_DIRECTOR: PromptOverrideKeyDef<RoleplayGalleryVideoDirectorCtx> = {
   key: "roleplay.galleryVideoDirector",
-  label: "Roleplay Gallery Animation Director",
+  label: "Roleplay gallery animation director",
   description:
-    "Instructions sent to the selected Prompt Model when planning motion for a Roleplay Gallery animation.",
+    "Instructions sent to the selected prompt model when planning motion for a Roleplay gallery animation.",
   variables: [
     {
       name: "durationSeconds",

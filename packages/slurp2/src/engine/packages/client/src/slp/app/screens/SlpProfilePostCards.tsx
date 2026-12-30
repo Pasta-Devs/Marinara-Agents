@@ -267,7 +267,7 @@ export function SlpProfilePostCards({ model }: { model: StageProfileViewModel })
         ) : (
           <SlpEmptyState
             title={emptyTabTitle}
-            action={viewingOwnCreator ? localizeUi("ui.slurp.moments.add", { defaultValue: "Add Story" }) : undefined}
+            action={viewingOwnCreator ? localizeUi("ui.slurp.moments.add", { defaultValue: "Add story" }) : undefined}
             onAction={() => openComposer("story")}
           />
         )

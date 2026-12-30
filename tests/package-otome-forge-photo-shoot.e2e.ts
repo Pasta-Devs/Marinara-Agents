@@ -414,7 +414,7 @@ test("Otome Hearth Photo Shoot: unavailable without an image connection; with on
   root = page.locator("marinara-capability-otome-forge .of-root");
   await expect(root).toBeVisible({ timeout: 60_000 });
   await openPhotoShoot(root);
-  await expect(root.getByRole("radio", { name: /The Glass Conservatory/u })).toBeChecked();
+  await expect(root.getByRole("radio", { name: /The Frozen Canal/u })).toBeChecked();
   // A look she owns is not painted yet: the hint about it never hides that the photo wears nothing.
   await expect(root.locator(".of-looks-note")).toHaveText(
     "Only the photo wears these: what you both wear at home stays as it is. A look you own appears here once it’s painted: open it in the Wardrobe.",
@@ -433,13 +433,15 @@ test("Otome Hearth Photo Shoot by keyboard at 390 × 844: a shared pose mirrors,
   const root = await openOtome(page, { review: true });
   await openPhotoShoot(root);
 
-  // The second painted place, by the arrow keys from the first (checked to begin with).
+  // #3117: the place painted last comes first and is checked to begin with; the arrow keys move to the one before it.
   const placeGroup = root.getByRole("group", { name: "Where you and Kai Ardent take the photo" });
-  const first = placeGroup.getByRole("radio", { name: /The Glass Conservatory/u });
-  await expect(first).toBeChecked();
-  await first.focus();
+  const newest = placeGroup.getByRole("radio", { name: /The Frozen Canal/u });
+  await expect(newest).toBeChecked();
+  await newest.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(placeGroup.getByRole("radio", { name: /The Frozen Canal/u })).toBeChecked();
+  await expect(placeGroup.getByRole("radio", { name: /The Glass Conservatory/u })).toBeChecked();
+  await page.keyboard.press("ArrowLeft");
+  await expect(newest).toBeChecked();
 
   const his = root.getByRole("region", { name: "Kai Ardent" });
   const hers = root.getByRole("region", { name: "You" });
@@ -698,4 +700,111 @@ test("Otome Hearth Home: the newest photo is taped into his note, its words wrap
     mirrored.print.right - 1,
   );
   await page.screenshot({ path: testInfo.outputPath("home-photo-rtl.png") });
+});
+
+test("#3117: a place the story paints while the list is open waits for the next visit, and moves nothing", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const stub = createPhotoStub({
+    places: Array.from({ length: 45 }, (_, i) => ({ key: `lane${i + 1}`, name: `Lane${i + 1}` })),
+  });
+  // Work in progress keeps the page reading the story again.
+  stub.view.cutoutsPending = true;
+  await stubRoutes(page, stub);
+  const root = await openOtome(page);
+  await openPhotoShoot(root);
+  const cards = root.getByRole("group", { name: "Where you and Kai Ardent take the photo" }).locator(".of-date-place");
+  const { places } = stub.view.world;
+  const paint = async (name: string) => {
+    places[name.toLowerCase().replace(/[^a-z0-9]+/gu, "-")] = { ...places.lane45, name };
+    const reads = () =>
+      stub.calls.filter(({ method, path }) => method === "GET" && path.endsWith(`/runs/${RUN}`)).length;
+    const before = reads();
+    await expect.poll(reads, { timeout: 20_000 }).toBeGreaterThan(before + 1);
+  };
+  await expect(cards).toHaveCount(40);
+  await expect(cards.nth(0).getByRole("radio", { name: /^Lane45\b/u })).toBeChecked();
+  await paint("The Frozen Canal");
+  await expect(cards.nth(0).getByRole("radio", { name: /^Lane45\b/u })).toBeChecked();
+
+  // The last card stays the last one, chosen and with the focus, though the new place shares its location's name.
+  const last = cards.nth(39).getByRole("radio", { name: /^Lane6\b/u });
+  await cards.nth(39).click();
+  await expect(last).toBeChecked();
+  await expect(last).toBeFocused();
+  await paint("Lane6, Bridge");
+  await expect(cards).toHaveCount(40);
+  await expect(last).toBeChecked();
+  await expect(last).toBeFocused();
+});
+
+test("#3117: a story's places come newest first, by location and 40 at a time, with the Engine's smaller pictures", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  // Oldest first, as the story saves them: 45 places that share nothing, 42 of one opera house, then the newest.
+  const place = (name: string) => ({ key: name.toLowerCase().replace(/[^a-z0-9]+/gu, "-"), name });
+  const names = [
+    ...Array.from({ length: 45 }, (_, i) => `Lane${i + 1}`),
+    ...Array.from({ length: 42 }, (_, i) => `Opera House, Box ${i + 1}`),
+    "The Frozen Canal",
+  ];
+  const stub = createPhotoStub({ places: names.map(place) });
+  await stubRoutes(page, stub);
+  const pictures: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes(`${FILE}/`)) pictures.push(request.url());
+  });
+  const root = await openOtome(page);
+  await openPhotoShoot(root);
+  const press = (target: Locator) => (isMobile ? target.tap() : target.click());
+  const group = root.getByRole("group", { name: "Where you and Kai Ardent take the photo" });
+  const cards = group.locator(".of-date-place");
+  const more = group.getByRole("button", { name: "Show more places", exact: true });
+
+  await expect(cards).toHaveCount(40);
+  await expect(cards.nth(0)).toContainText("The Frozen Canal");
+  await expect(cards.nth(0).getByRole("radio")).toBeChecked();
+  const opera = group.getByRole("button", { name: "Opera House 42 places", exact: true });
+  await expect(cards.nth(1)).toHaveAccessibleName("Opera House 42 places");
+  await expect(cards.nth(2)).toContainText("Lane45");
+  await expect(cards.nth(0).locator("img")).toHaveAttribute("src", `${FILE}/the-frozen-canal.png?w=1024`);
+  await group.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("places.png") });
+
+  // Show more adds the rest and hands the focus to the first new card.
+  await press(more);
+  await expect(cards).toHaveCount(47);
+  await expect(more).toHaveCount(0);
+  await expect(group.getByRole("radio", { name: /^Lane7\b/u })).toBeFocused();
+
+  // The opera house opens in the list's place, 40 at a time too; its way back has the focus.
+  await press(opera);
+  const back = group.getByRole("button", { name: "All places", exact: true });
+  await expect(back).toBeFocused();
+  await expect(back).toBeInViewport();
+  await expect(back).toHaveAccessibleDescription("Opera House");
+  await expect(cards).toHaveCount(40);
+  await expect(cards.nth(0)).toContainText("Opera House, Box 42");
+  await press(more);
+  await expect(cards).toHaveCount(42);
+  await press(group.locator("label").filter({ hasText: /Opera House, Box 2(?!\d)/u }));
+  await page.screenshot({ path: testInfo.outputPath("location.png") });
+
+  // Back on the list, which is as long as it was: the card says which place is chosen, and has the focus.
+  await press(back);
+  await expect(cards).toHaveCount(47);
+  const chosen = group.getByRole("button", { name: "Opera House Chosen: Opera House, Box 2", exact: true });
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toBeInViewport();
+  await expect(group.getByRole("radio", { checked: true })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("chosen.png") });
+  await root.getByRole("button", { name: "Take picture" }).click();
+  await expect.poll(() => posts(stub, "/photos").length).toBe(1);
+  expect(posts(stub, "/photos")[0]!.body).toMatchObject({ place: "opera-house-box-2" });
+  // No card asked for a full painting.
+  expect(pictures.filter((url) => /(?:lane|opera|canal)/u.test(url) && !url.endsWith("?w=1024"))).toEqual([]);
 });

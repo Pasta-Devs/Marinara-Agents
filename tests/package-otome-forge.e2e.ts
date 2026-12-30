@@ -534,7 +534,7 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   });
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 10_000 }),
-    root.getByRole("button", { name: "Export Bibles", exact: true }).click(),
+    root.getByRole("button", { name: "Export bibles", exact: true }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^otome-hearth-bibles.*\.json$/u);
   const exported = JSON.parse(readFileSync(await download.path(), "utf8"));
@@ -845,7 +845,7 @@ test("Otome Hearth: a story from before the protagonist's bible offers Create yo
   expect(pageErrors).toEqual([]);
 });
 
-test("Otome Hearth: Remove the file drops a Bibles file still being read (#2925)", async ({ page }) => {
+test("Otome Hearth: Remove the file drops a bibles file still being read (#2925)", async ({ page }) => {
   test.setTimeout(120_000);
   const stub = createOtomeStub();
   const pageErrors: string[] = [];

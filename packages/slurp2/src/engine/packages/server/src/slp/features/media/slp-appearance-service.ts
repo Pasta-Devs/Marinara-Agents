@@ -28,7 +28,7 @@ import type { SlpAppearanceProfileMode } from "../../../../../shared/src/slp/slp
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-const MISSING_APPEARANCE = "Add an appearance to this Creator or its linked character before generating pictures.";
+const MISSING_APPEARANCE = "Add an appearance to this creator or its linked character before generating pictures.";
 const appearanceFlights = new Map<string, Promise<string>>();
 
 /** Resolve text before image admission; reference images are only an optional addition downstream. */

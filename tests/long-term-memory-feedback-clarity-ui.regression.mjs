@@ -1751,7 +1751,7 @@ assert.equal(
   "the source and regular editor headers show the chip",
 );
 assert.equal(locale["ui.longTermMemory.memoryvault.originSlurp"], "Slurp");
-assert.equal(locale["ui.longTermMemory.memoryvault.originAdvancedMemory"], "Advanced Memory");
+assert.equal(locale["ui.longTermMemory.memoryvault.originAdvancedMemory"], "Advanced memory");
 
 // soup/confirm: one confirm and one unsaved-changes dialog live in shared-controls; no caller keeps its own copy.
 const settingsShared = readFileSync(join(dirname(ltmSourcePaths.settings), "settings-shared.tsx"), "utf8");

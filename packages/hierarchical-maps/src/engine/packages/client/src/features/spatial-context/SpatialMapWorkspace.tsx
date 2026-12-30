@@ -971,7 +971,7 @@ export function SpatialMapWorkspace({
       if (artworkGenerationOperationRef.current !== operation) return;
       if (artworkPreviewSourceEnvironment !== artworkPreviewEnvironmentSignature(currentPreview)) {
         setArtworkPreviewSourceEnvironment(null);
-        toast.error("Image or Chat Settings changed. Refresh prompts before creating artwork.");
+        toast.error("Image or Chat settings changed. Refresh prompts before creating artwork.");
         return;
       }
     } catch (error) {
@@ -1615,8 +1615,8 @@ export function SpatialMapWorkspace({
       );
       toast.success(
         templateMode
-          ? `World map imported into this template. Review it, then Save template.${sharedArtworkAdded > 0 ? ` ${sharedArtworkAdded} artwork file${sharedArtworkAdded === 1 ? " was" : "s were"} added to Global Gallery.` : ""}${sharedArtworkReused > 0 ? ` ${sharedArtworkReused} existing shared image${sharedArtworkReused === 1 ? " was" : "s were"} reused.` : ""}${failedArtworkCount > 0 ? ` ${failedArtworkCount} artwork file${failedArtworkCount === 1 ? "" : "s"} could not be restored.` : ""}`
-          : `World map imported into the working copy. Review it, then Save.${chatArtworkRestored > 0 ? ` ${chatArtworkRestored} artwork file${chatArtworkRestored === 1 ? " was" : "s were"} restored to this chat's Gallery.` : ""}${sharedArtworkAdded > 0 ? ` ${sharedArtworkAdded} shared artwork file${sharedArtworkAdded === 1 ? " was" : "s were"} added to Global Gallery.` : ""}${sharedArtworkReused > 0 ? ` ${sharedArtworkReused} existing shared image${sharedArtworkReused === 1 ? " was" : "s were"} reused.` : ""}${failedArtworkCount > 0 ? ` ${failedArtworkCount} artwork file${failedArtworkCount === 1 ? "" : "s"} could not be restored.` : ""}`,
+          ? `World map imported into this template. Review it, then Save template.${sharedArtworkAdded > 0 ? ` ${sharedArtworkAdded} artwork file${sharedArtworkAdded === 1 ? " was" : "s were"} added to global gallery.` : ""}${sharedArtworkReused > 0 ? ` ${sharedArtworkReused} existing shared image${sharedArtworkReused === 1 ? " was" : "s were"} reused.` : ""}${failedArtworkCount > 0 ? ` ${failedArtworkCount} artwork file${failedArtworkCount === 1 ? "" : "s"} could not be restored.` : ""}`
+          : `World map imported into the working copy. Review it, then Save.${chatArtworkRestored > 0 ? ` ${chatArtworkRestored} artwork file${chatArtworkRestored === 1 ? " was" : "s were"} restored to this chat's Gallery.` : ""}${sharedArtworkAdded > 0 ? ` ${sharedArtworkAdded} shared artwork file${sharedArtworkAdded === 1 ? " was" : "s were"} added to global gallery.` : ""}${sharedArtworkReused > 0 ? ` ${sharedArtworkReused} existing shared image${sharedArtworkReused === 1 ? " was" : "s were"} reused.` : ""}${failedArtworkCount > 0 ? ` ${failedArtworkCount} artwork file${failedArtworkCount === 1 ? "" : "s"} could not be restored.` : ""}`,
       );
     },
     [
@@ -1754,7 +1754,7 @@ export function SpatialMapWorkspace({
     const name = `${chat?.name?.trim() || "Untitled"} map`;
     const confirmed = await confirmAction({
       title: "Save map as a template?",
-      message: `Save a reusable copy named “${name}” to Agents → Maps? Referenced chat artwork will be added to or reused from Global Gallery. Campaign history, current location, and Game bindings are not copied.`,
+      message: `Save a reusable copy named “${name}” to Agents → Maps? Referenced chat artwork will be added to or reused from global gallery. Campaign history, current location, and Game bindings are not copied.`,
       confirmLabel: "Save template",
     });
     if (!confirmed) return;
@@ -1771,7 +1771,7 @@ export function SpatialMapWorkspace({
         hierarchyProfile: normalizeHierarchyProfile(draftHierarchyProfile, promotion.definition),
       });
       toast.success(
-        `Map template saved.${promotion.promoted > 0 ? ` ${promotion.promoted} artwork file${promotion.promoted === 1 ? " was" : "s were"} added to Global Gallery.` : ""}${promotion.reused > 0 ? ` ${promotion.reused} existing shared image${promotion.reused === 1 ? " was" : "s were"} reused.` : ""}${promotion.missing > 0 ? ` ${promotion.missing} missing artwork link${promotion.missing === 1 ? " was" : "s were"} omitted.` : ""}`,
+        `Map template saved.${promotion.promoted > 0 ? ` ${promotion.promoted} artwork file${promotion.promoted === 1 ? " was" : "s were"} added to global gallery.` : ""}${promotion.reused > 0 ? ` ${promotion.reused} existing shared image${promotion.reused === 1 ? " was" : "s were"} reused.` : ""}${promotion.missing > 0 ? ` ${promotion.missing} missing artwork link${promotion.missing === 1 ? " was" : "s were"} omitted.` : ""}`,
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The map template could not be saved.");
@@ -1814,7 +1814,7 @@ export function SpatialMapWorkspace({
       title: "Create a shared world from this map?",
       message: nameCollision
         ? `A shared world named “${baseName}” already exists. Create a separate canonical world named “${name}” and link this chat to the new copy? Matching names are not treated as the same world.`
-        : `Create “${name}” as one account-owned world and link this chat to it? The map structure and Global Gallery artwork can then be reused by other chats. This chat keeps its own current location and travel history.`,
+        : `Create “${name}” as one account-owned world and link this chat to it? The map structure and global gallery artwork can then be reused by other chats. This chat keeps its own current location and travel history.`,
       confirmLabel: "Create and link",
     });
     if (!confirmed) return;
@@ -1844,7 +1844,7 @@ export function SpatialMapWorkspace({
         );
       }
       toast.success(
-        `Shared world created and linked.${promotion.promoted > 0 ? ` ${promotion.promoted} artwork file${promotion.promoted === 1 ? " was" : "s were"} added to Global Gallery.` : ""}${promotion.reused > 0 ? ` ${promotion.reused} existing shared image${promotion.reused === 1 ? " was" : "s were"} reused.` : ""}`,
+        `Shared world created and linked.${promotion.promoted > 0 ? ` ${promotion.promoted} artwork file${promotion.promoted === 1 ? " was" : "s were"} added to global gallery.` : ""}${promotion.reused > 0 ? ` ${promotion.reused} existing shared image${promotion.reused === 1 ? " was" : "s were"} reused.` : ""}`,
       );
       const refreshed = await spatial.refetch();
       if (refreshed.data?.definition) {
@@ -1891,7 +1891,7 @@ export function SpatialMapWorkspace({
     }
     const confirmed = await confirmAction({
       title: "Publish changes to the shared world?",
-      message: `Publish this chat's reviewed map changes to “${sharedStatus.worldName ?? "the shared world"}”? Clean linked chats cached in this window will refresh automatically. Chats with unpublished drafts keep them and show a conflict; reopen other tabs or windows to refresh them. Referenced chat artwork will be promoted to Global Gallery first.`,
+      message: `Publish this chat's reviewed map changes to “${sharedStatus.worldName ?? "the shared world"}”? Clean linked chats cached in this window will refresh automatically. Chats with unpublished drafts keep them and show a conflict; reopen other tabs or windows to refresh them. Referenced chat artwork will be promoted to global gallery first.`,
       confirmLabel: "Publish changes",
     });
     if (!confirmed) return;
@@ -1916,7 +1916,7 @@ export function SpatialMapWorkspace({
       setServerIssues(result.spatial.warnings);
       setSavedFlash(true);
       toast.success(
-        `Canonical revision ${result.world.revision} saved for ${result.world.linkedChatCount} linked chat${result.world.linkedChatCount === 1 ? "" : "s"}. Cached chats in this window were refreshed; reopen other tabs or windows to load it.${promotion.promoted > 0 ? ` ${promotion.promoted} artwork file${promotion.promoted === 1 ? " was" : "s were"} added to Global Gallery.` : ""}${promotion.reused > 0 ? ` ${promotion.reused} shared image${promotion.reused === 1 ? " was" : "s were"} reused.` : ""}`,
+        `Canonical revision ${result.world.revision} saved for ${result.world.linkedChatCount} linked chat${result.world.linkedChatCount === 1 ? "" : "s"}. Cached chats in this window were refreshed; reopen other tabs or windows to load it.${promotion.promoted > 0 ? ` ${promotion.promoted} artwork file${promotion.promoted === 1 ? " was" : "s were"} added to global gallery.` : ""}${promotion.reused > 0 ? ` ${promotion.reused} shared image${promotion.reused === 1 ? " was" : "s were"} reused.` : ""}`,
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The shared-world changes could not be published.");
@@ -2294,7 +2294,7 @@ export function SpatialMapWorkspace({
     if (pendingSetupReview) {
       onClearPendingDraftReview?.();
       onClose();
-      toast.info("Map draft skipped. You can build one later from Chat Settings.");
+      toast.info("Map draft skipped. You can build one later from Chat settings.");
       return;
     }
     setAiBuilderOpen(false);
@@ -3565,7 +3565,7 @@ export function SpatialMapWorkspace({
                       This will send {artworkPreview.requestCount} separate request
                       {artworkPreview.requestCount === 1 ? "" : "s"} to your image provider. Existing available artwork
                       is not replaced. Each new image fills only the missing role, or both roles when both are missing.
-                      Prompts use the relevant Chat Settings and global image-generation settings.
+                      Prompts use the relevant Chat settings and global image-generation settings.
                     </p>
                     {artworkPreviewStale && (
                       <p className="mt-2 text-[0.6875rem] font-semibold text-amber-200" role="status">

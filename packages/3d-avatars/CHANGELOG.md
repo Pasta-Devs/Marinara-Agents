@@ -1,3 +1,7 @@
+## 0.1.3 — 2026-12-29
+
+- The description writes Marinara's menu names with a capital only at the start, as Marinara does now: "Chat settings". Nothing else changes.
+
 ## 0.1.2 — 2026-11-01
 
 - The description now says which model files work: VRM everywhere, and MMD PMX plus rigged GLB and FBX on Marinara Engine versions after 2.5.1.

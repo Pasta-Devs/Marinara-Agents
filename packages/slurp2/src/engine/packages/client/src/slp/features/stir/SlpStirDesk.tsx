@@ -89,7 +89,7 @@ export function SlpStirDesk({
       <p className={cn(SLP_TYPE.meta, "px-1 text-[var(--slurp-muted)]")}>
         {tx(
           "detail",
-          "You are Slurp's staff. Every Creator has a case file: how much they trust Slurp, how suspicious they are, and what you have running with them.",
+          "You are Slurp's staff. Every creator has a case file: how much they trust Slurp, how suspicious they are, and what you have running with them.",
         )}
       </p>
       {query.isPending ? (
@@ -97,7 +97,7 @@ export function SlpStirDesk({
       ) : query.isError && !query.data ? (
         <SlpErrorState title={tx("loadError", "Could not load the desk")} onRetry={() => void query.refetch()} />
       ) : cases.length === 0 ? (
-        <SlpEmptyState icon={Headset} title={tx("empty", "No Creators to look after yet")} />
+        <SlpEmptyState icon={Headset} title={tx("empty", "No creators to look after yet")} />
       ) : (
         <div className={SLP_GROUP_CLASS}>
           {shown.map((entry) => {
@@ -173,7 +173,7 @@ export function SlpStirDesk({
             >
               {all
                 ? tx("showFewer", "Show fewer")
-                : tx("showAll", "Show all {{count}} Creators", { count: cases.length })}
+                : tx("showAll", "Show all {{count}} creators", { count: cases.length })}
             </button>
           )}
         </div>

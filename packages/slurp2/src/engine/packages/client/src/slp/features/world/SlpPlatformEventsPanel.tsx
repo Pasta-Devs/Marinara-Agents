@@ -293,7 +293,7 @@ export function SlurpPlatformEventsSettings({
         )}
       </fieldset>
       <label className="grid gap-1 text-xs font-semibold">
-        {t("ui.slurp.settings.events.guidance", { defaultValue: "Guidance for Creators" })}
+        {t("ui.slurp.settings.events.guidance", { defaultValue: "Guidance for creators" })}
         <textarea
           value={draft.guidance}
           maxLength={SLURP_PLATFORM_EVENT_GUIDANCE_MAX}

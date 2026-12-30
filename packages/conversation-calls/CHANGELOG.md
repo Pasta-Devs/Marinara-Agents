@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.6.2 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Call chat", "Default for videos". Nothing else changes.
+
 ## 1.6.1 — 2026-12-24
 
 - Fixed: the microphone in calls on an iPhone or iPad. The mic button turned off again, or speech-to-text heard nothing, because Marinara's page used a sound mode that leaves another app's music playing, and an iPhone or iPad gives no microphone in that mode. A call now leaves that mode when you turn the mic on and goes back to it when the call ends. Music from another app may pause in between. (#3097)

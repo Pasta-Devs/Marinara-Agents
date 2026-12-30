@@ -12,10 +12,10 @@ type SourceId = "creator" | "card" | "memory" | "slurp" | "prompts" | "engine";
 const SOURCES: Record<SourceId, { title: Label; where: Label; what: Label }> = {
   creator: {
     title: ["ui.slurp.deepDetails.origin.creator.title", "Creator profile"],
-    where: ["ui.slurp.deepDetails.origin.creator.where", "Backstage › Creators › this Creator"],
+    where: ["ui.slurp.deepDetails.origin.creator.where", "Backstage › Creators › this creator"],
     what: [
       "ui.slurp.deepDetails.origin.creator.what",
-      "The Creator's own settings: posting strategy, appearance, access, image style, and image connection.",
+      "The creator's own settings: posting strategy, appearance, access, image style, and image connection.",
     ],
   },
   card: {
@@ -23,14 +23,14 @@ const SOURCES: Record<SourceId, { title: Label; where: Label; what: Label }> = {
     where: ["ui.slurp.deepDetails.origin.card.where", "The character or persona card in Marinara"],
     what: [
       "ui.slurp.deepDetails.origin.card.what",
-      "The source character behind the Creator: personality, description, appearance, and avatar.",
+      "The source character behind the creator: personality, description, appearance, and avatar.",
     ],
   },
   memory: {
     title: ["ui.slurp.deepDetails.origin.memory.title", "Memory and schedule"],
     where: [
       "ui.slurp.deepDetails.origin.memory.where",
-      "Backstage › Stories & events, Backstage › Posting › Automation, and the Creator's history",
+      "Backstage › Stories & events, Backstage › Posting › Automation, and the creator's history",
     ],
     what: [
       "ui.slurp.deepDetails.origin.memory.what",
@@ -46,8 +46,8 @@ const SOURCES: Record<SourceId, { title: Label; where: Label; what: Label }> = {
     ],
   },
   prompts: {
-    title: ["ui.slurp.deepDetails.origin.prompts.title", "Prompt Studio"],
-    where: ["ui.slurp.deepDetails.origin.prompts.where", "Backstage › Prompts › Prompt Studio"],
+    title: ["ui.slurp.deepDetails.origin.prompts.title", "Prompt studio"],
+    where: ["ui.slurp.deepDetails.origin.prompts.where", "Backstage › Prompts › Prompt studio"],
     what: ["ui.slurp.deepDetails.origin.prompts.what", "The templates and instructions Slurp sends to the models."],
   },
   engine: {
@@ -128,7 +128,7 @@ export function originTable(t: Localize, run: SlpDeepDetailsImageRun | null): Re
   const creator = say(...SOURCES.creator.where);
   const creatorImages = say(
     "ui.slurp.deepDetails.origin.where.creatorImages",
-    "Backstage › Creators › this Creator › Images",
+    "Backstage › Creators › this creator › Images",
   );
   const slurpImages = say("ui.slurp.deepDetails.origin.where.slurpImages", "Backstage › Posting › Images");
   const engineConnections = say(
@@ -149,7 +149,7 @@ export function originTable(t: Localize, run: SlpDeepDetailsImageRun | null): Re
       ? from(
           "creator",
           appearanceField,
-          say("ui.slurp.deepDetails.origin.where.creatorProfile", "Backstage › Creators › this Creator › Profile"),
+          say("ui.slurp.deepDetails.origin.where.creatorProfile", "Backstage › Creators › this creator › Profile"),
         )
       : run.appearance.source === "none"
         ? from(
@@ -162,7 +162,7 @@ export function originTable(t: Localize, run: SlpDeepDetailsImageRun | null): Re
           )
         : from(
             ["card", "slurp"],
-            say("ui.slurp.deepDetails.origin.field.cardAppearance", "Appearance, used because the Creator has none"),
+            say("ui.slurp.deepDetails.origin.field.cardAppearance", "Appearance, used because the creator has none"),
             say(
               "ui.slurp.deepDetails.origin.where.cardAppearance",
               "the card's Appearance field; mode in Slurp › Images",
@@ -240,7 +240,7 @@ export function originTable(t: Localize, run: SlpDeepDetailsImageRun | null): Re
       say("ui.slurp.deepDetails.origin.field.storylines", "Storylines"),
       say("ui.slurp.deepDetails.origin.where.storylines", "Backstage › Stories & events › Storylines"),
     ),
-    "plan:Post number": from("memory", say("ui.slurp.deepDetails.origin.field.postCount", "The Creator's post count")),
+    "plan:Post number": from("memory", say("ui.slurp.deepDetails.origin.field.postCount", "The creator's post count")),
     "plan:Intent weights": after(STEP.creatorStrategy, OUTPUT.intentWeights),
     "plan:Access setting": from(
       "creator",
@@ -324,7 +324,7 @@ export function originTable(t: Localize, run: SlpDeepDetailsImageRun | null): Re
     "final:Look": after(STEP.appearance, OUTPUT.look),
     "final:Size": from(
       "slurp",
-      say("ui.slurp.deepDetails.origin.field.size", "Image width and height (Story size for stories)"),
+      say("ui.slurp.deepDetails.origin.field.size", "Image width and height (story size for stories)"),
       slurpImages,
     ),
     "final:Negative prompt": after(STEP.styleAndBrief, OUTPUT.negativeTagsAndLevel),
@@ -343,7 +343,7 @@ export function originTable(t: Localize, run: SlpDeepDetailsImageRun | null): Re
     ),
     "reuse:Source post": from(
       "memory",
-      say("ui.slurp.deepDetails.origin.field.earlierPosts", "The Creator's earlier posts"),
+      say("ui.slurp.deepDetails.origin.field.earlierPosts", "The creator's earlier posts"),
     ),
     "final:Stored image prompt": after(STEP.brief, OUTPUT.savedBrief),
     "result:File": after(STEP.provider, OUTPUT.picture),

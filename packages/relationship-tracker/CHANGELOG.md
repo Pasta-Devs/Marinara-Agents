@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Update from history", "Context size". Nothing else changes.
+
 ## 0.9.2 — 2026-12-23
 
 - Relationship Tracker also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.

@@ -1,6 +1,6 @@
 # Procedural Music
 
-Procedural Music is a music player that composes its own soundtrack instead of playing files. Music DJ picks a mood, energy, tension, tempo, mode and palette from the scene, and the package turns them into a seeded melody, chords, bass and soft percussion. In Game Mode it follows the scene without the Music DJ: fights get faster and darker as the encounter tier rises, and rests and dialogue settle down.
+Procedural Music is a music player that composes its own soundtrack instead of playing files. Music DJ picks a mood, energy, tension, tempo, mode and palette from the scene, and the package turns them into a seeded melody, chords, bass and soft percussion. In Game mode it follows the scene without the Music DJ: fights get faster and darker as the encounter tier rises, and rests and dialogue settle down.
 
 Every chat gets its own seed, so two stories do not sound the same. Changes arrive as short fades, so moving from a calm room into a fight thickens the music rather than starting a new track.
 
@@ -13,18 +13,18 @@ Every chat gets its own seed, so two stories do not sound the same. Changes arri
 
 ## Install and open
 
-1. Open **Agents → Download Agents** and install **Procedural Music**. It starts working without a restart.
-2. In a chat, open **Chat Settings → Agents**, find the Music DJ card and choose **Procedural** in its player control. You can also cycle the mini player's source button until it reads **Procedural**.
+1. Open **Agents → Agent organizer** and install **Procedural Music**. It starts working without a restart.
+2. In a chat, open **Chat settings → Agents**, find the Music DJ card and choose **Procedural** in its player control. You can also cycle the mini player's source button until it reads **Procedural**.
 3. Turn the music player on in **Settings → General** if it is off. The mini player shows the **Procedural** label and **Ready**.
 
 ## Try it
 
-Open a Roleplay chat with Music DJ enabled and send a scene, such as walking into a crowded market. The Music DJ returns a procedural intent and the music moves to fit it. Then open a Game Mode chat and start a fight: the music switches to the combat mood by itself, and the tempo and weight rise with the encounter tier. The mini player's volume slider and **Stop music** button control it.
+Open a Roleplay chat with Music DJ enabled and send a scene, such as walking into a crowded market. The Music DJ returns a procedural intent and the music moves to fit it. Then open a Game mode chat and start a fight: the music switches to the combat mood by itself, and the tempo and weight rise with the encounter tier. The mini player's volume slider and **Stop music** button control it.
 
 ## Settings
 
 - **Volume and mute** live in the mini player, on the desktop top bar and in the phone widget.
-- **Game Mode** uses the game's own scene. Combat, a boss fight, dialogue, exploration and rest each map to a different intent; the Music DJ does not have to speak every turn.
+- **Game mode** uses the game's own scene. Combat, a boss fight, dialogue, exploration and rest each map to a different intent; the Music DJ does not have to speak every turn.
 - **Chat seeds** come from the chat you are in. Switching chats starts that chat's own progression; switching back returns to its seed.
 
 ## When something goes wrong

@@ -184,7 +184,7 @@ export function SlurpAgeGate({ personaName, onComplete, onCelebrate, onLeave, is
         <p className="font-mono text-lg tracking-[0.12em] tabular-nums">{shownNumber}</p>
         <div className="flex items-end justify-between text-xs">
           <div>
-            <p className="text-[11px] leading-[14px] uppercase text-zinc-400">{tt("cardHolder", "Card Holder")}</p>
+            <p className="text-[11px] leading-[14px] uppercase text-zinc-400">{tt("cardHolder", "Card holder")}</p>
             <p className="font-semibold uppercase">{displayName}</p>
           </div>
           <div>

@@ -6,27 +6,27 @@
   },
   "package": {
     "name": "Quest Tracker",
-    "description": "Keeps track of your quests, their goals, and their rewards. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
+    "description": "Keeps track of your quests, their goals, and their rewards. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode."
   },
   "agents": {
     "quest": {
       "name": "Quest Tracker",
-      "description": "Keeps track of your quests, their goals, and their rewards. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
+      "description": "Keeps track of your quests, their goals, and their rewards. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
       "promptTemplates": {
         "epic-campaign": {
-          "name": "Epic Campaign",
+          "name": "Epic campaign",
           "description": "No active-quest cap; supports many concurrent, multi-stage questlines for long campaigns."
         },
         "real-life-goals": {
-          "name": "Real-Life Goals",
+          "name": "Real-life goals",
           "description": "Tracks real-world goals the user has said they want to do. With section injection on, the character can encourage them (breaks the fourth wall); turn injection off to keep the journal private."
         },
         "single-focus": {
-          "name": "Single Focus",
+          "name": "Single focus",
           "description": "Tracks exactly one quest at a time; when it resolves, the next one begins. Minimal and low-token."
         },
         "mystery-board": {
-          "name": "Mystery Board",
+          "name": "Mystery board",
           "description": "Investigation-focused: tracks cases with leads, clues, and suspects as objectives. Great for mystery and detective roleplay."
         },
         "custom": {
