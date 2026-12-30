@@ -48,9 +48,11 @@ model calls**). The settlement is named from your Setting, selected lore, or the
 The visual kit is resolved from your Setting text when preparation starts. The model can choose a
 supported `artTheme` in the existing world call; the final kit is sealed in `pixelforgeBrief.theme`
 with the world, so editing the Setting later does not repaint a saved game. Existing explicit theme
-selections and older saved worlds remain readable. World-writing preferences retain their existing
-**7,800-character** limit; the content call uses the remaining space after its world digest, within
-the Engine's 8,000-character request limit. The full Setting remains in the Engine setup for later turns.
+selections and older saved worlds remain readable. Both calls send your **whole Setting**, however
+long it is. If the Engine refuses the request because it is too long (older Engines take 8,000
+characters), or the prompt does not fit the model's context window, Pixelforge sends that call once
+more with a shortened Setting: 7,800 characters for the world, and the space left after the world
+digest for the content. The full Setting always remains in the Engine setup for later turns.
 
 **Lorebook entries are selected on the Engine's Lorebooks step.** The package reads
 `gameSetupConfig.activeLorebookEntryIds` first, including an explicitly empty selection; older

@@ -181,6 +181,21 @@ PF.api = {
     }
     return { status: res.status, body: payload };
   },
+  /** Returns the send function of ONE generation call, whose `body` carries the
+   *  player's whole text. An older Engine refuses a `userContent` over 8,000
+   *  characters with a 400, and a prompt too large for the model's window comes
+   *  back as a 422 "context_limit". Either one sends the call once more with the
+   *  `shortened` text, and every later send keeps it. A text that needed no
+   *  shortening is never sent twice. */
+  experienceGenerationSender(chatId, body, shortened, signal) {
+    return async () => {
+      const response = await PF.api.postExperienceGeneration(chatId, body, signal);
+      const tooLong = response.status === 400 || (response.status === 422 && response.body?.code === "context_limit");
+      if (!tooLong || body.userContent === shortened) return response;
+      body = { ...body, userContent: shortened };
+      return PF.api.postExperienceGeneration(chatId, body, signal);
+    };
+  },
   async getSpatial(chatId) {
     const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/spatial-context`, {
       headers: { Accept: "application/json" },
