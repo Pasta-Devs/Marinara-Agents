@@ -3945,7 +3945,7 @@ export interface BeatMessagesInput {
   cast?: string;
 }
 
-/** #2509: the looks of a chapter's people as the scene writer sees them: names only, never what they look like. */
+/** #2509: the looks of a chapter's people as the scene writer sees them: each one's name and its outfit's image tags. */
 export interface SceneLooks {
   /** Someone in the chapter may change looks: the writer gets the `wear` rule, the same for each of its scenes. */
   change: boolean;
@@ -3957,7 +3957,7 @@ export interface SceneLooks {
   people: Array<{
     name: string;
     now: string;
-    can: string[];
+    can: Array<{ name: string; outfit: string }>;
     underwear?: string | undefined;
     alternateForm?: string | undefined;
   }>;
@@ -3969,7 +3969,7 @@ export interface SceneLooks {
 
 /** #2509, #2646: P6's `wear` (S/story/beats.ts wearOf). */
 const WEAR_RULE =
-  '- wear: everyone in this node who is in other clothes than they wear now, changing on the page or coming in already changed: {"<exact name>": "<a look from their list under WHAT THEY WEAR>"}, else {}. Only "wear" dresses them and changes their picture, for this whole node and the ones after, so never write a change of clothes without it. Change clothes only when it makes sense, and when someone undresses in a sex scene, put them in their underwear look. When someone shifts into or out of a disguise, transformation, or alternate form, switch them to their alternate form look (or back to everyday).';
+  '- wear: everyone in this node who is in other clothes than they wear now, changing on the page or coming in already changed: {"<exact name>": "<the name of a look from their list under WHAT THEY WEAR>"}, else {}. Only "wear" dresses them and changes their picture, for this whole node and the ones after, so never write a change of clothes without it. Change clothes only when it makes sense, and when someone undresses in a sex scene, put them in their underwear look. The image tags after a look in that list say what it is: choose one that suits the place and the occasion. When someone shifts into or out of a disguise, transformation, or alternate form, switch them to their alternate form look (or back to everyday).';
 
 /**
  * #2710 (cards and looks are picked once per chapter, and cached): the chapter's cast as
@@ -4314,15 +4314,18 @@ function movedLines(player: Player, present: readonly Unit[], looks: SceneLooks 
 
 /**
  * #2509: what the protagonist wears (her look left the cached story context, since a scene may change it), and the
- * looks each person may change into, by name; #2710: as the chapter opens, in its cast (chapterCastText). Nothing when
- * there is neither.
+ * looks each person may change into, each with its image tags, a line of its own; #2710: as the chapter opens, in its
+ * cast (chapterCastText). Nothing when there is neither.
  */
 function wearingLines(player: Player, looks: SceneLooks | undefined): string[] {
   const hers = protagonistLook(player);
-  const lists = (looks?.people ?? []).map(({ name, now, can, underwear, alternateForm }) => {
+  const lists = (looks?.people ?? []).flatMap(({ name, now, can, underwear, alternateForm }) => {
     const tag = (look: string) =>
       look === underwear ? " (underwear)" : look === alternateForm ? " (alternate form)" : "";
-    return `- ${name}, in ${JSON.stringify(now)} now; their looks: ${can.map((look) => `${JSON.stringify(look)}${tag(look)}`).join(", ")}.`;
+    return [
+      `- ${name}, in ${JSON.stringify(now)} now; their looks (English image tags):`,
+      ...can.map((look) => `  - ${JSON.stringify(look.name)}${tag(look.name)}${look.outfit ? `: ${look.outfit}` : ""}`),
+    ];
   });
   return hers || lists.length ? ["", "WHAT THEY WEAR", ...(hers ? [hers] : []), ...lists] : [];
 }

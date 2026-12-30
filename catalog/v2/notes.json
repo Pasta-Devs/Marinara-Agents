@@ -1100,6 +1100,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.96.0",
+          "date": "2026-12-30",
+          "notes": "- The look someone wears at home is now always one that scenes can choose for them, for your love interests and for you. It comes on top of the looks picked at random for each chapter. A chapter you've already started keeps its list.\n- The model now reads what each look is, not only its name, so it can choose one that suits the place and the occasion. It costs no extra call.",
+          "highlight": true
+        },
+        {
           "version": "0.95.1",
           "date": "2026-12-30",
           "notes": "- On a phone, Paint this scene is now an icon like the rest of More reader controls. It costs the same: 1 call on Image prompts and 1 image.",
@@ -1212,12 +1218,6 @@
           "date": "2026-12-23",
           "notes": "- Wardrobe and the story keep the original picture if background removal leaves a blank sprite. For supported PNGs, Hearth also checks whether most of the figure disappeared against a bright, solid background. Update Marinara Engine too so Hearth can rebuild cut-outs from earlier cleanup revisions without spending image credits.",
           "highlight": false
-        },
-        {
-          "version": "0.89.0",
-          "date": "2026-12-23",
-          "notes": "- You can play a game or leave the Album while Hearth plans a Hangout with friends. When you’re ready, open Album → Hangouts and choose Continue. You can also cancel a pending plan or try again if it fails.",
-          "highlight": true
         }
       ]
     },

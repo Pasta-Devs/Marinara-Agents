@@ -207,7 +207,7 @@ import {
   dressRun,
   dressed,
   lookOf,
-  offeredNames,
+  offeredLooks,
   withOutfits,
 } from "./scene-looks.js";
 import { fingerprintOf } from "../memory/recall-index.js";
@@ -1568,7 +1568,7 @@ async function generateBeat(
   const fitted = fitChapterMemory(memory, storySoFar, run.world.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
   memory = fitted.memory;
   // #2509: what everyone wears in this node, from the chapter's wardrobe (picked and saved by its first scene, S/story/
-  // scene-looks.ts): the scene writer sees them dressed in it, and the looks they may change into, by name.
+  // scene-looks.ts): the scene writer sees them dressed in it, and the looks they may change into, each described.
   const picking = !chapter.wardrobe;
   const wardrobe = await chapterWardrobe(deps, runId, chapter, run, {
     ...(memory.previous ? { previous: memory.previous } : {}),
@@ -1585,7 +1585,7 @@ async function generateBeat(
         name: unit.name,
         person: dressed.units.find((entry) => entry.id === unit.id) ?? unit,
       })),
-    ].map((wearer) => ({ ...wearer, looks: offeredNames(wardrobe, wearer.who, wearer.person) }));
+    ].map((wearer) => ({ ...wearer, looks: offeredLooks(wardrobe, wearer.who, wearer.person) }));
   const wearers = wearersIn(dressedRun, present);
   const changing = wearers.filter((wearer) => wearer.looks.length > 1);
   const lookName = (own: ReadonlyArray<{ id: string; name: string }>, who: string, worn: typeof looksNow) =>
@@ -1606,7 +1606,7 @@ async function generateBeat(
           .map(({ who, name, looks: own }) => ({
             name,
             now: lookName(own, who, wardrobe.start),
-            can: own.map((look) => look.name),
+            can: own.map(({ name: look, outfit }) => ({ name: look, outfit })),
             underwear: own.find((look) => look.id === costumeItemId("underwear", who))?.name,
             alternateForm: who === ME ? undefined : own.find((look) => look.id === altFormItemId(who))?.name,
           })),
