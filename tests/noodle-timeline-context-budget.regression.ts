@@ -12,6 +12,7 @@ import {
   noodleTimelineRefreshMaxTokens,
 } from "../packages/noodle/src/engine/packages/server/src/services/noodle/noodle-post-target.js";
 import { wrapContent } from "../sources/engine/packages/server/src/services/prompt/format-engine.js";
+import { fittingModel } from "./fixtures/fitting-model.ts";
 import { fitMessagesToContext as fit, type FitMessage } from "./fixtures/vendored-fitter.ts";
 
 // The shape buildRefreshPrompt sends: rules, the context body, then the JSON format.
@@ -279,6 +280,16 @@ async function chatActivityBlock() {
   assert.ok(!block.includes("Guest 10 is done."), "the setting decides how many");
   assert.equal(buildNoodleCarryoverBlock([{ content: " " }], 5, "xml"), null);
 }
+
+// Where the rules leave less than half of the window, the answer and the texts share the rest, whatever their length.
+const tight = fittingModel(2_000, () => "");
+const besideRules = ([text]: readonly string[]) => [
+  { role: "system", content: "r".repeat(6_000) },
+  { role: "user", content: text! },
+];
+const shared = besideRules(partsThatFit(tight, 600, ["t".repeat(10_000)], besideRules));
+assert.equal(shared[1]!.content.length, 1_000);
+assert.deepEqual(tight.fitContext(shared, { maxTokens: 600 }), { messages: shared, maxTokens: 250, trimmed: false });
 
 void wholeTexts()
   .then(chatActivityBlock)
