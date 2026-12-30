@@ -1264,8 +1264,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "ca79dc8d32c09984eeb7b3090889db84137389db9c0738acec1434cbeac9089f",
-            "bytes": 1928483
+            "sha256": "116b39d07939fcc5f1ad02879d0fd3218025367c7926c12c0b718876f2e43f7a",
+            "bytes": 1928481
           },
           {
             "path": "farm-asc.webp",
@@ -2598,8 +2598,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/gacha-forge.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/gacha-forge-1.29.4.zip",
-        "sha256": "a947122e54893c51b0e9b631fe7cf65225a78120aae861892125e568d45376c8",
-        "bytes": 9997579
+        "sha256": "59ddb8e50a490e02c7ed1d7e203cd8933e560e9c06051f31c1c24a7fe2395ce6",
+        "bytes": 9997577
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md"
     },

@@ -2495,7 +2495,7 @@
             },
             {
               "find": "var oy=[{version:null,changed:[",
-              "replace": "var oy=[{version:null,changed:[\"Characters remember the whole story you have played when they message you, also when their connection has no Context size. Before, they then knew only its last 6,000 characters.\", \"Your world description and your characters' descriptions reach the writing model whole. Before, long ones were cut in some prompts, such as fights and voice lines.\", \"When the model has to correct a reply, it sees the whole reply and the whole problem.\"]},{version:\"1.29.3\",changed:["
+              "replace": "var oy=[{version:null,changed:[\"Characters remember the whole story you have played when they message you, also when their connection has no Context size. Before, they then knew only its last 6,000 characters.\",\"Your world description and your characters' descriptions reach the writing model whole. Before, long ones were cut in some prompts, such as fights and voice lines.\",\"When the model has to correct a reply, it sees the whole reply and the whole problem.\"]},{version:\"1.29.3\",changed:["
             }
           ]
         }
@@ -4427,8 +4427,8 @@
               "reason": "The failed reply is shown only where the next one keeps its room"
             },
             {
-              "find": "$g=6e3,",
-              "replace": "",
+              "find": "K0=16,$g=6e3,V0=600",
+              "replace": "K0=16,V0=600",
               "reason": "A chat without story memory carries the whole story"
             },
             {
