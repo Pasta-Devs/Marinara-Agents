@@ -156,12 +156,12 @@ function Tool({ label, Icon, onClick, pressed, disabled, className = "" }: ToolP
 /** Whether the player can ask for the scene's picture (Reader.tsx cgAsk). */
 export type CgAskState = "open" | "busy" | "taken" | "later";
 
-/** Paint this scene: what the button says and, greyed, why. */
-const CG_ASK_KEYS: Record<CgAskState, { text: string; label: string }> = {
-  open: { text: "ui.otomeForge.reader.cgAsk", label: "ui.otomeForge.reader.cgAskLabel" },
-  busy: { text: "ui.otomeForge.wish.painting", label: "ui.otomeForge.wish.painting" },
-  taken: { text: "ui.otomeForge.reader.cgAskTaken", label: "ui.otomeForge.reader.cgAskTakenLabel" },
-  later: { text: "ui.otomeForge.reader.cgAskLater", label: "ui.otomeForge.reader.cgAskLaterLabel" },
+/** Paint this scene: the icon's label, with its cost or, greyed, why. */
+const CG_ASK_KEYS: Record<CgAskState, string> = {
+  open: "ui.otomeForge.reader.cgAskLabel",
+  busy: "ui.otomeForge.wish.painting",
+  taken: "ui.otomeForge.reader.cgAskTakenLabel",
+  later: "ui.otomeForge.reader.cgAskLaterLabel",
 };
 
 interface ReaderControlsProps {
@@ -322,28 +322,14 @@ export function ReaderControls(props: ReaderControlsProps) {
       <span>{t("ui.otomeForge.reader.edit")}</span>
     </button>
   ) : null;
-  // The phone's menu has no hover to show a cost, so it's written on the button; the desktop has room for the icon.
   const { cgAsk } = props;
-  const askCgTool = cgAsk ? (
+  const askCg = cgAsk ? (
     <Tool
-      label={t(CG_ASK_KEYS[cgAsk.state].label)}
+      label={t(CG_ASK_KEYS[cgAsk.state])}
       Icon={Paintbrush}
       disabled={cgAsk.state !== "open"}
       onClick={cgAsk.onPaint}
     />
-  ) : null;
-  const askCg = cgAsk ? (
-    <button
-      type="button"
-      className="of-reader-pill of-reader-pill--paint of-glass"
-      aria-label={t(CG_ASK_KEYS[cgAsk.state].label)}
-      title={t(CG_ASK_KEYS[cgAsk.state].label)}
-      aria-disabled={cgAsk.state === "open" ? undefined : true}
-      onClick={cgAsk.state === "open" ? cgAsk.onPaint : undefined}
-    >
-      <Paintbrush size={14} strokeWidth={2.1} aria-hidden="true" />
-      <span>{t(CG_ASK_KEYS[cgAsk.state].text)}</span>
-    </button>
   ) : null;
   const ease = props.canEaseOff ? (
     <button
@@ -396,7 +382,7 @@ export function ReaderControls(props: ReaderControlsProps) {
             {auto}
             {skip}
             {log}
-            {askCgTool}
+            {askCg}
           </div>
           <FullscreenButton className="of-reader-tool" />
           <button

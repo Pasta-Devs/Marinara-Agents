@@ -1859,19 +1859,15 @@ ${R} .of-reader-tool { width: 44px; height: 44px; }
 ${R} .of-reader-secondary[data-expanded="true"] {
   /* Keep the focus padding outside the More button's column. */
   position: absolute; top: calc(100% + 6px); inset-inline-end: -4px;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding: 4px;
-  /* #3154: it's as wide as its widest button, so a tap beside a narrow one goes to the scene. */
-  pointer-events: none;
+  display: flex; flex-direction: column; gap: 6px; padding: 4px;
   /* --of-memory-banner-h: a memory banner above the reader (components/MemoryBanner.tsx) takes that much more. */
   max-height: max(44px, calc(100cqh - 120px - var(--of-memory-banner-h, 0px) - var(--of-reader-top, max(12px, env(safe-area-inset-top))) - max(10px, env(safe-area-inset-bottom))));
   overflow-y: auto; overscroll-behavior: contain;
   scrollbar-width: none;
 }
-${R} .of-reader-secondary > button { flex: none; pointer-events: auto; }
+${R} .of-reader-secondary > button { flex: none; }
 ${R} .of-reader-secondary .of-reader-pill { width: 44px; height: 44px; padding: 0; justify-content: center; }
 ${R} .of-reader-secondary .of-reader-pill > span { display: none; }
-${R} .of-reader-secondary .of-reader-pill--paint { width: auto; padding: 0 14px; }
-${R} .of-reader-secondary .of-reader-pill--paint > span { display: inline; }
 ${R} .of-reader-bottom { margin-top: auto; }
 /* The cut-out continues behind the dialogue, rather than fitting its whole body above the panel. */
 ${R} .of-reader-stage:has(.of-face-art) {

@@ -2008,9 +2008,6 @@ test("#3154: Paint this scene asks for a picture of the line being read, and rea
   await next(root);
   await setReaderControlsExpanded(root);
   const ask = root.getByRole("button", { name: /^Paint this scene · 1 call, 1 image/u });
-  if (testInfo.project.name === "mobile-chromium") {
-    await expect(ask).toHaveText("Paint this scene · 1 call, 1 image");
-  }
   await page.screenshot({ path: testInfo.outputPath("3154-paint-this-scene.png") });
   await ask.click();
   await expect(root.getByRole("button", { name: "Painting…" })).toHaveAttribute("aria-disabled", "true");
@@ -2700,7 +2697,7 @@ test.describe("Otome Forge reader mobile", () => {
         "Skip what you’ve read",
         "Hide the text",
         "Backlog",
-        // #3154: the only one with its words on it, for its cost: the scene's own key moment comes on a later line.
+        // #3154: the scene's own key moment comes on a later line.
         expect.stringMatching(/picture comes later/u),
         expect.stringMatching(/^Rewrite this scene/u),
         "Edit the lines of this scene you’ve read",
@@ -2716,7 +2713,8 @@ test.describe("Otome Forge reader mobile", () => {
         const box = boxes[i]!;
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(box.x + box.width).toBeCloseTo(boxes[0]!.x + boxes[0]!.width, 0);
+        expect(box.x).toBeCloseTo(boxes[0]!.x, 0);
+        expect(box.width).toBeCloseTo(boxes[0]!.width, 0);
         if (i) expect(box.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height);
       }
       if (viewport.width > viewport.height) {
@@ -2736,7 +2734,7 @@ test.describe("Otome Forge reader mobile", () => {
         const box = (await tool.boundingBox())!;
         expect(box.y).toBeGreaterThanOrEqual(0);
         expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
-        if ((await tool.innerText()).trim()) continue;
+        expect(await tool.innerText()).toBe("");
         const center = await centeredIcon(tool);
         expect.soft(Math.abs(center - moreCenter), "secondary button directly below More").toBeLessThanOrEqual(1);
       }
