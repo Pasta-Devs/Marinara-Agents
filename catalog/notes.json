@@ -1018,6 +1018,18 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.93.0",
+          "date": "2026-12-30",
+          "notes": "- Pick the voice that reads your own lines: **Voice**, on your card in **Your cast**, lists the voices of your voice service. You no longer need a persona or a character for it.\n- **Silent** keeps your lines from being read aloud. **Automatic**, the default, works as before.\n- If you switch to another voice service, the story uses Automatic until you pick a voice again or switch back.",
+          "highlight": true
+        },
+        {
+          "version": "0.92.5",
+          "date": "2026-12-30",
+          "notes": "- Your lines are voiced when your protagonist was made new in setup: they use the voice assigned to a character or persona with the same name. Before, those lines were always silent.\n- The same goes for a protagonist made from a persona that has no voice of its own. A voice assigned to the persona still comes first.",
+          "highlight": false
+        },
+        {
           "version": "0.92.4",
           "date": "2026-12-29",
           "notes": "- When Hearth plans a main chapter, it looks through the older conversations, Snapshots, games and readings of whoever leads it for the ones that fit this chapter and Your thoughts…. Before, it looked for what that character wants in general, so nearly the same old memories came back every time.\n- A bond story's plan looks for the ones that fit its theme.\n- A plan can bring back up to 5 of these older memories instead of 3. The memory size stays the same, so a few of the less recent ones can give way. Chapters already planned don't change.",
@@ -1124,18 +1136,6 @@
           "date": "2026-12-19",
           "notes": "- Under Explicit Heat, Otome Hearth checks for a sex scene when a new Moment, Memory or Wish Date promises one. On Dates you plan, the writer looks for a direct request in your own words. Your choices, Lines and Veils still apply. Saved scenes stay as you read them.",
           "highlight": false
-        },
-        {
-          "version": "0.86.0",
-          "date": "2026-12-19",
-          "notes": "- Choose No one to lead a main chapter yourself. Explore alone, meet someone new or run into a love interest the arc has plans for. A chapter like this can end with a riddle or an important choice. It skips Confrontations and Closers.\n- Each scene you finish in these chapters pays 50 Starlight instead of 30. You still earn 160 for finishing the chapter. Love interests' affection stays the same.",
-          "highlight": true
-        },
-        {
-          "version": "0.85.0",
-          "date": "2026-12-19",
-          "notes": "- Open Settings → Memories to see what each love interest remembers. Add a note, correct an entry or pin a memory to give it priority.\n- Hearth draws a recap of each finished arc from its chapter summaries. Another lead can recall public events. When a matching summary is too long, the story can use the relevant passage.\n- Memory size limits the combined story memory in each prompt. Pinned notes and scenes from the previous chapter count toward it. A smaller setting applies to the next scene, even while the story is being condensed.",
-          "highlight": true
         }
       ]
     },

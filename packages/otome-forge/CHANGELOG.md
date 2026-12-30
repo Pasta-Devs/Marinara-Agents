@@ -1,5 +1,16 @@
 # Otome Hearth release notes
 
+## 0.93.0 — 2026-12-30
+
+- Pick the voice that reads your own lines: **Voice**, on your card in **Your cast**, lists the voices of your voice service. You no longer need a persona or a character for it.
+- **Silent** keeps your lines from being read aloud. **Automatic**, the default, works as before.
+- If you switch to another voice service, the story uses Automatic until you pick a voice again or switch back.
+
+## 0.92.5 — 2026-12-30
+
+- Your lines are voiced when your protagonist was made new in setup: they use the voice assigned to a character or persona with the same name. Before, those lines were always silent.
+- The same goes for a protagonist made from a persona that has no voice of its own. A voice assigned to the persona still comes first.
+
 ## 0.92.4 — 2026-12-29
 
 - When Hearth plans a main chapter, it looks through the older conversations, Snapshots, games and readings of whoever leads it for the ones that fit this chapter and Your thoughts…. Before, it looked for what that character wants in general, so nearly the same old memories came back every time.

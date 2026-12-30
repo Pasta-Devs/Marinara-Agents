@@ -15,9 +15,10 @@
 //   while chapter themes are on. Home's music is the Album → Soundtrack row the player chose for it (a mood, or
 //   a chapter's saved theme), Home's own otherwise.
 // - Voices: the kit's voice picking over the Engine's TTS settings (explicit assignments win, and anyone outside the
-//   cast takes the voice assigned to their name, lib/audio.ts lineVoice; the protagonist uses her persona's voice or
-//   stays silent; love interests and, with "voice everyone else", anyone else get the Engine's pool voice for their
-//   gender). Narration and thoughts are never voiced. Each line has a cache key, so a replay from the
+//   cast takes the voice assigned to their name, lib/audio.ts lineVoice; the protagonist uses the voice the player
+//   picked in Your cast (#3137), else her persona's voice, else the one assigned to her name, or stays silent; love
+//   interests and, with "voice everyone else", anyone else
+//   get the Engine's pool voice for their gender). Narration and thoughts are never voiced. Each line has a cache key, so a replay from the
 //   backlog plays the saved clip; a comfort line (the Rough day's) is voiced with none, so it never lands in the
 //   Engine's audio cache. A scene's lines after the one on screen are made ahead, one at a time (prepare,
 //   on an Engine with capability API 1.835's prepareAudio), so each plays as its text starts; on an older Engine a
@@ -183,7 +184,7 @@ interface ControllerDeps {
   lis: readonly RunLiView[];
   /** #2458: her friends, voiced as the love interests are; absent before a run view lists them. */
   friends?: readonly RunFriendView[];
-  player: Pick<Player, "name" | "personaId">;
+  player: Pick<Player, "name" | "personaId" | "ttsVoice">;
   onTracks: (tracks: SoundtrackTrack[]) => void;
 }
 
@@ -312,7 +313,8 @@ export class OtomeAudioController {
   setDeps(deps: ControllerDeps) {
     if (
       this.deps &&
-      deps.lis.some((li) => this.deps?.lis.find((before) => before.id === li.id)?.cardId !== li.cardId)
+      (deps.player.ttsVoice !== this.deps.player.ttsVoice ||
+        deps.lis.some((li) => this.deps?.lis.find((before) => before.id === li.id)?.cardId !== li.cardId))
     ) {
       this.ttsConfig = null;
     }

@@ -16,6 +16,8 @@
 //                                               (400 for anything else, or one too large). It becomes their look and
 //                                               the forge's `paint:player` step is done. 409 `busy` while their look
 //                                               is being painted.
+// POST /runs/:run/player/voice {voice: {silent: true} | {id, source} | null}
+//                                             → {voice}; #3137: the voice that reads their lines, null for Automatic.
 // The bible's intimacy block and the kinks the player types exist only under NSFW Heat: an SFW story neither reads,
 // keeps nor shows them (a block written before Heat was lowered stays stored, as a love interest's does).
 import { z } from "zod";
@@ -40,13 +42,14 @@ import {
   badRequest,
   conflict,
 } from "../http.js";
-import { playerId, worldId } from "../ids.js";
+import { playerId, runDocTarget, worldId } from "../ids.js";
 import {
   KinksSchema,
   McQuizSchema,
   McSheetSchema,
   PlayerAgeSchema,
   PlayerBibleSchema,
+  PlayerVoiceSchema,
   normalizePlayer,
   toPlayerView,
 } from "../schemas/player.js";
@@ -68,6 +71,7 @@ const CreateBody = z.union([
 ]);
 const EditBody = z.object({ bible: PlayerBibleSchema });
 const AvatarBody = z.object({ image: z.string().min(1).max(PLAYER_AVATAR_URL_MAX) });
+const VoiceBody = z.object({ voice: PlayerVoiceSchema.nullable() });
 
 const noBible = () => new OtomeForgeError(404, "The protagonist has no bible yet.", "not-found");
 
@@ -156,6 +160,20 @@ export const registerPlayerRoutes: RegisterRoutes = (router, deps) => {
       if (!player?.bible) throw runNotFound();
       // Heat as it is now, read after the write as the create's answer reads it: Settings may have changed it meanwhile.
       return { bible: shown(player.bible, intimacyOpen((await readWorld(runId)).content)) };
+    }),
+  );
+
+  router.post(
+    "/runs/:run/player/voice",
+    handle(async (request) => {
+      const { voice } = parseBody(VoiceBody, request.body);
+      const { runId } = runParam(request);
+      const player = await store.updateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (current) => {
+        const { ttsVoice: _before, ...rest } = current;
+        return voice ? { ...rest, ttsVoice: voice } : rest;
+      });
+      if (!player) throw runNotFound();
+      return { voice: player.ttsVoice ?? null };
     }),
   );
 
