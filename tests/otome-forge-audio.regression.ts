@@ -534,7 +534,8 @@ test("#3135: the protagonist takes the voice assigned to their name when their p
   assert.equal(await voice("", [ownRow]), "ines-persona-voice", "or a persona's");
   assert.equal(await voice("", [cardRow], "you"), "ines-card-voice", "however the line names them");
   assert.equal(await voice("persona-ines", [cardRow]), "ines-card-voice", "a linked persona with no voice of its own");
-  assert.equal(await voice("persona-ines", [cardRow, ownRow]), "ines-persona-voice", "the persona's own voice wins");
+  const namesake = { ...cardRow, characterName: "Ines" };
+  assert.equal(await voice("persona-ines", [namesake, ownRow]), "ines-persona-voice", "the persona's own voice wins");
   assert.equal(await voice("", [{ ...cardRow, characterName: "Kai" }]), null, "no voice under that name: silence");
 });
 
