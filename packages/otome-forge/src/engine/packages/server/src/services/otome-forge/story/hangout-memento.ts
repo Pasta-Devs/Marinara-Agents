@@ -21,6 +21,7 @@ import { OtomeForgeError, runNotFound, notFound, conflict, busy, noConnection } 
 import { chapterId, runDocTarget } from "../ids.js";
 import {
   SCENE_SIZE,
+  childTag,
   keepsakePrompt,
   withCaptionLines,
   wornOutfitLine,
@@ -153,6 +154,7 @@ async function mementoSubject(deps: MementoDeps, runId: string, key: string) {
       identityLine: member.identityLine || member.friend!.look.identityLine,
       outfitLine: wornOutfitLine(member) || member.outfitLine || member.friend!.look.outfitLine,
       presentation: member.friend!.look.presentation,
+      child: childTag(member),
     })),
     {
       name: run.player.name || "Protagonist",

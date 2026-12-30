@@ -2378,6 +2378,8 @@ export type RunFriendView = RunCastMember &
   Pick<RunLiView, "level"> & {
     affectionProgress: { current: number; required: number };
     arc: number;
+    /** #3150: a child friend (SH/friends.ts isChildAge). */
+    child?: true;
   };
 
 export type SetupLi =

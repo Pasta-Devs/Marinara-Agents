@@ -40,7 +40,7 @@ import {
 import { intimacyOpen } from "../shared/content";
 import { LAST_STAGE } from "../shared/arcs";
 import { BOND_RANKS } from "../shared/bond";
-import { FRIEND_MAX_LEVEL, type FriendBible, type FriendStance } from "../shared/friends";
+import { FRIEND_MAX_LEVEL, friendAgeFits, isChildAge, type FriendBible, type FriendStance } from "../shared/friends";
 import {
   PLAYER_AGE_MAX,
   PLAYER_BIBLE_LISTS,
@@ -1121,9 +1121,15 @@ export function FriendBibleView({
   const save = async () => {
     if (!draft || busy) return;
     const bibleToSave = trimLines(draft, FRIEND_SECTIONS);
-    // The server's rule (FriendBibleSchema): a whole number, 18 or older.
-    if (!Number.isInteger(bibleToSave.age) || bibleToSave.age < MIN_AGE) {
-      setStatus({ error: true, text: t("ui.otomeForge.setup.friendAdult") });
+    // The server's rules: a whole number that never crosses 18 (#3150), and never the Lovers for a child friend.
+    const age = bible.data?.age ?? bibleToSave.age;
+    const problem = !friendAgeFits(age, bibleToSave.age)
+      ? t(isChildAge(age) ? "ui.otomeForge.setup.friendChild" : "ui.otomeForge.setup.friendAdult")
+      : isChildAge(age) && bibleToSave.arcana === "lovers"
+        ? t("ui.otomeForge.setup.friendChildLovers")
+        : "";
+    if (problem) {
+      setStatus({ error: true, text: problem });
       return;
     }
     setBusy(true);

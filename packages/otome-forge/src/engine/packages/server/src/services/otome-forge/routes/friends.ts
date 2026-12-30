@@ -4,17 +4,22 @@
 // POST /runs/:run/friends {source: "met"|"card"|"new", …}        → {friend: {id, name}}: writes one friend (S/story/
 //      friends.ts addFriend), in the run's foreground queue so two taps write one. 409 `conflict` when none may join.
 //      Someone she has met takes `cardId` (one of the player's cards), null for none, or by default the card their
-//      name matches.
+//      name matches. #3150: `age` is optional; under 18 they join as a child friend.
 // GET  /runs/:run/friends/:li/bible?spoilers=1                   → {bible}: a friend's bible (`unit.friend`), asked for
 //      only behind Your cast's "Show spoilers" gate, as a love interest's is
 // POST /runs/:run/friends/:li/bible {bible}                      → {bible}: the player's edit, checked whole
-//      (FriendBibleSchema); stances on anyone not a love interest are dropped, and a changed look steers the next paint
+//      (FriendBibleSchema); stances on anyone not a love interest are dropped, and a changed look steers the next paint.
+//      #3150: 400 for an age that crosses 18
 import { z } from "zod";
+import { isIntimateCostume } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import { DATE_PLACE_IDS } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import {
+  FRIEND_AGE_MAX,
   HANGOUT_TOPIC_MAX,
+  friendAgeFits,
   friendBlock,
   friendHeld,
+  isChildAge,
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { cancellableSave } from "../story/beats.js";
 import { runForeground } from "../generation.js";
@@ -49,32 +54,35 @@ import {
   openRankStory,
   startHangout,
 } from "../story/friend-stories.js";
-import { addFriend, currentArc, metPeople, withCast } from "../story/friends.js";
+import { addFriend, currentArc, friendAgeProblem, metPeople, withCast } from "../story/friends.js";
 import { mementoPromptFor, mementoView, paintMemento } from "../story/hangout-memento.js";
 import { readChapter } from "../story/canon.js";
 import { mainChapters } from "../story/chapters.js";
 import { herLookFor } from "./wardrobe.js";
 import { registerBackgroundPlans, sideStoryPlanner } from "./background-plans.js";
-import { CG_PEOPLE_MAX } from "../prompts.js";
+import { CG_PEOPLE_MAX, childNames } from "../prompts.js";
 
 const Pronouns = z.object({
   subject: z.string().trim().min(1).max(20),
   object: z.string().trim().min(1).max(20),
   possessive: z.string().trim().min(1).max(20),
 });
+const FriendAge = z.number().int().min(1).max(FRIEND_AGE_MAX).optional();
 const FriendBody = z.union([
   z.object({
     source: z.literal("met"),
     key: z.string().min(1).max(200),
     pronouns: Pronouns,
     cardId: z.string().min(1).max(200).nullable().optional(),
+    age: FriendAge,
   }),
-  z.object({ source: z.literal("card"), cardId: z.string().min(1).max(200), pronouns: Pronouns }),
+  z.object({ source: z.literal("card"), cardId: z.string().min(1).max(200), pronouns: Pronouns, age: FriendAge }),
   z.object({
     source: z.literal("new"),
     name: z.string().trim().min(1).max(80),
     pronouns: Pronouns,
     notes: z.string().max(500).optional(),
+    age: FriendAge,
   }),
 ]);
 
@@ -252,7 +260,11 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
         }
       }
       // Eligibility gates a new plan. It cannot revoke a Hangout saved before a friend needed space.
-      const { company } = hangoutCompany(run, body.friends);
+      const { company, coming } = hangoutCompany(run, body.friends);
+      // #3150
+      if (isIntimateCostume(body.herLook) && childNames(coming.map((card) => card.unit)).length) {
+        throw badRequest("Pick another look: a child is coming along.");
+      }
       const first = run.friends?.find((unit) => unit.id === body.friends[0])?.name ?? "";
       const place = placeText(body.place, first);
       const { debugMode } = mode(request);
@@ -383,6 +395,16 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       const bible = withCast(body.bible, run.units);
       const unit = await store.updateDoc(runDocTarget("unit", unitId(runId, id)), normalizeUnit, (current) => {
         if (!current.friend) throw notFound("friend");
+        // #3150: checked here, against the age as saved: a child friend stays one, and so does an adult.
+        if (!friendAgeFits(current.friend.age, bible.age)) {
+          throw badRequest(
+            isChildAge(current.friend.age)
+              ? "A child friend's age stays under 18."
+              : "This friend's age stays 18 or older.",
+          );
+        }
+        const problem = friendAgeProblem(bible);
+        if (problem) throw badRequest("A child friend's card cannot be The Lovers.");
         // Their look lives on the unit too (the next paint reads it there): a line the edit changed steers it, and one
         // left as it was keeps what the unit has (a look she met them in, an appearance edited in Your cast).
         const { identityLine, outfitLine } = current.friend.look;

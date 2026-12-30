@@ -75,7 +75,9 @@ import {
   SCENE_SIZE,
   cgPrompt,
   cgWriterMessages,
+  childTag,
   effectiveImageRating,
+  pictureWorld,
   withCaptionLines,
 } from "../prompts.js";
 import { coreOf, fold, nameWords } from "../names.js";
@@ -504,6 +506,7 @@ function castSubjects(
       // #2646: an alternate form with keepLikeness === false uses its own description as identityLine (so explicit CGs
       // keep its anatomy when clothing is stripped) and omits base identity and card/portrait references.
       const keepLikeness = worn?.keepLikeness !== false;
+      const child = childTag(unit);
       return {
         person: {
           name: unit.name,
@@ -515,6 +518,7 @@ function castSubjects(
             ? worn?.outfitLine || unit.outfitLine || (unit.bible ?? unit.friend)?.look.outfitLine || ""
             : "",
           presentation: (unit.bible ?? unit.friend)?.look.presentation ?? "person",
+          ...(child ? { child } : {}),
         },
         image: {
           kind: "character",
@@ -603,7 +607,11 @@ async function writeCgPrompt(
   const captions = guide.captions > 0 && style.novelai === true && people.length >= 2;
   const connectionId = resolveConnectionId(world, "imagePrompts");
   if (!connectionId) throw noJobConnection("imagePrompts");
-  const rating = effectiveImageRating({ world, use: "cg", explicitScene: scene.explicit });
+  const rating = effectiveImageRating({
+    world: pictureWorld(world, people),
+    use: "cg",
+    explicitScene: scene.explicit,
+  });
   const { value } = await generateJson(deps, {
     runId,
     job: "imagePrompts",
@@ -667,7 +675,7 @@ export async function writeTapPrompt(
   debugMode: boolean,
 ): Promise<CgWrittenPrompt> {
   const connectionId = imageConnectionFor(world.images, "scene");
-  const rating = effectiveImageRating({ world, use: "cg" });
+  const rating = effectiveImageRating({ world: pictureWorld(world, people), use: "cg" });
   // The writer's own connection and guide too (#2724): a change of either writes it again.
   const guide = (connectionId && (await imagesOf(deps).promptWriter?.(connectionId))) || NO_GUIDE;
   const writer = [resolveConnectionId(world, "imagePrompts"), guide.illustration, guide.instructions, guide.captions];
@@ -690,7 +698,9 @@ export async function writeTapPrompt(
  */
 function promptBasis(connectionId: string | null, style: StyleProfile, people: readonly CgPerson[]): string {
   const looks = people.map((person) =>
-    [person.name, person.presentation, person.identityLine, person.outfitLine].map((part) => part.trim()).join("|"),
+    [person.name, person.presentation, person.identityLine, person.outfitLine, ...(person.child ? [person.child] : [])]
+      .map((part) => part.trim())
+      .join("|"),
   );
   const key = [connectionId ?? "", style.tagged === true, style.novelai === true, ...looks].join("\n");
   return createHash("sha256").update(key).digest("hex").slice(0, 16);
@@ -732,32 +742,31 @@ async function buildCg(
   const subjects = await outfitCutouts(
     deps,
     runId,
-    // A cast that names nobody is taken from the brief, else from the line the key image opens on.
-    cgSubjects(cg.cast, dressedRun.units, dressedRun.player, {
+    // A cast that names nobody is taken from the brief, else from the line the key image opens on. #3150: a friend in it
+    // is drawn as themselves too, so a child is known for one.
+    cgSubjects(cg.cast, [...dressedRun.units, ...(run.friends ?? [])], dressedRun.player, {
       present,
       brief: cg.brief || beat.segments[cg.at]?.text || "",
     }),
   );
   const images = imagesOf(deps);
+  const people = subjects.map((subject) => subject.person);
+  // #3150: with a child in it the picture is safe for work, whatever the scene marked.
+  const world = pictureWorld(run.world, people);
   // #2923: an explicit one on the Explicit pictures connection, in its style and with its guide.
-  const kind = sceneKind(run.world, cg.explicit);
+  const kind = sceneKind(world, cg.explicit);
   const style = await worldStyle(images, run.world.images, kind);
   // A prompt written under another rating (Heat or the image rating changed since) is written again, so a moment
   // written explicit is never painted from its words at a lower rating.
-  const rating = effectiveImageRating({ world: run.world, use: "cg", explicitScene: cg.explicit === true });
+  const rating = effectiveImageRating({ world, use: "cg", explicitScene: cg.explicit === true });
   const connectionId = imageConnectionFor(run.world.images, kind);
-  const basis = promptBasis(
-    connectionId,
-    style,
-    subjects.map((subject) => subject.person),
-  );
+  const basis = promptBasis(connectionId, style, people);
   const current = (prompt: BeatCg["prompt"]) =>
     prompt?.rating === rating && prompt.basis === basis ? prompt : undefined;
   let written = rewrite ? undefined : current(cg.prompt);
   if (!written) {
     const guide = (connectionId && (await images.promptWriter?.(connectionId))) || NO_GUIDE;
     const scene = { lines: beat.segments.map(sceneLine), at: cg.at, explicit: cg.explicit === true };
-    const people = subjects.map((subject) => subject.person);
     const keep = {
       ...(await writeCgPrompt(deps, runId, run.world, scene, people, style, guide, debugMode)),
       basis,
@@ -765,7 +774,14 @@ async function buildCg(
     // The rating changed while it was written (#2537): built again, so the prompt, its tags and its
     // negatives are all the ones in force now. Each lap needs the player to change a setting, so it ends.
     const now = await readRun(deps.store, runId);
-    if (now && effectiveImageRating({ world: now.world, use: "cg", explicitScene: cg.explicit === true }) !== rating) {
+    const ratingNow =
+      now &&
+      effectiveImageRating({
+        world: pictureWorld(now.world, people),
+        use: "cg",
+        explicitScene: cg.explicit === true,
+      });
+    if (ratingNow && ratingNow !== rating) {
       return buildCg(deps, runId, beat, edited, { debugMode, rewrite });
     }
     // A review and a paint that wrote at once both use the one stored first, so what was reviewed is what is painted;
@@ -778,7 +794,7 @@ async function buildCg(
   const prompt = cgPrompt(
     {
       brief: cg.brief ?? "",
-      people: subjects.map((subject) => subject.person),
+      people,
       world: run.world,
       style,
       use: "cg",

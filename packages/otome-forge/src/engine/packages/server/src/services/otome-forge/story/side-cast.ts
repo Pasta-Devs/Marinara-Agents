@@ -95,6 +95,14 @@ export function namesPerson(speaker: string, name: string): boolean {
   return !!key && (key === theirs.join(" ") || key === theirs[0]);
 }
 
+/** #3150: `text` names `name` by its first core word, whole. ponytail: an inflected name slips by; its speaker never does. */
+export function mentionsPerson(text: string, name: string): boolean {
+  const words = (value: string): string[] => value.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const core = nameCore(name)[0];
+  const first = words(name).find((word) => nameKey(word) === core) ?? words(name)[0];
+  return !!first && words(text).includes(first);
+}
+
 /** #2458: either name names the other ("Kai" and "Kai Moreno"), so one would be credited with the other's lines. */
 export const namesClash = (a: string, b: string): boolean => namesPerson(a, b) || namesPerson(b, a);
 

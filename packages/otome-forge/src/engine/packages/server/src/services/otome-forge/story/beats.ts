@@ -152,6 +152,9 @@ import {
   beatMessages,
   chapterCastText,
   chapterNotebooks,
+  childNames,
+  childrenOfStory,
+  childWorld,
   closerMessages,
   confrontationMessages,
   explicitBeat,
@@ -178,7 +181,7 @@ import { countedNow, gateShut, healRupture, passGate } from "../state/stages.js"
 import { arcCovering, listArcs } from "./arc.js";
 import type { ChapterDeps } from "./chapters.js";
 import { revealAlternateForm } from "../items/alternate-form.js";
-import { noteSideSpeakers, type SideCastDeps } from "./side-cast.js";
+import { namesPerson, noteSideSpeakers, type SideCastDeps } from "./side-cast.js";
 import {
   OWN_ANSWER_LABEL,
   type StoryContext,
@@ -306,6 +309,8 @@ export interface BeatContext {
   pov?: LiId;
   /** The story's haptics are on (SH/haptics.ts hapticsOn): a segment keeps its haptic cues. */
   haptics?: boolean;
+  /** #3150: her child friends, by name (S/prompts.ts childNames). */
+  children?: readonly string[];
   /** The world's Emotion cues are on: a spoken line keeps its bracketed cues in `voiced`, never in `text`. */
   cues?: boolean;
   /** #2585: the world's Sound cues are on: a narration line keeps its first bracketed cue in `sound`, never in `text`. */
@@ -787,6 +792,25 @@ function lineCount(reply: BeatReply): number {
   );
 }
 
+/**
+ * #3150: why a scene cannot be this one ("" when it can): it reaches sex, or its key image is explicit, and a child
+ * friend speaks in it or is in that image. Any other scene a child speaks in loses its haptic cues.
+ */
+export function childSceneProblem(
+  { node, children = [] }: Pick<BeatContext, "node" | "children">,
+  lines: readonly Segment[],
+  cg: Beat["cg"],
+): string {
+  const child = (name: string) => children.find((entry) => namesPerson(name, entry));
+  const speaker = lines.map((line) => child(line.speaker)).find(Boolean);
+  const here = speaker ?? (cg?.cast ?? []).map(child).find(Boolean);
+  if (here && (node.sex || node.intimate || cg?.explicit)) {
+    return `${here} is a child and can never be in a scene that reaches sex or has an explicit key image: write it without ${here}, who does not speak, is not there and is not spoken or thought of`;
+  }
+  if (speaker) for (const line of lines) delete line.haptic;
+  return "";
+}
+
 /** The reply as a beat body with its choices, or the reason it is refused (the repair turn names it). */
 export function normalizeBeatReply(written: BeatReply, context: BeatContext): NormalizedBeat | string {
   const reply = unmasked(written, context);
@@ -855,6 +879,9 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   if (dateProblem) return dateProblem;
   const sideWith = context.sideWith ? readSideWith(reply, choices, context) : undefined;
   if (typeof sideWith === "string") return sideWith;
+  const branchLines = choices.flatMap((choice) => choice.options.flatMap((option) => option.segments));
+  const childProblem = childSceneProblem(context, [...beat.segments, ...branchLines], beat.cg);
+  if (childProblem) return childProblem;
   const body: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
   const result = context.riddle ? riddleOf(reply, body) : body;
   if (typeof result === "string" || !marks || !context.explicitSources) return result;
@@ -1592,8 +1619,10 @@ async function generateBeat(
   const last = i === chapter.nodes.length - 1;
   const mustChoose =
     chapter.kind === "route" && !!node.gate && !!chapter.stage && stageRow(chapter.stage).gate === "confrontation";
-  const cgOpen = nodeCgOpen(run.world, node);
-  const cgExplicit = explicitCgAllowed(run.world);
+  // #3150: a child friend's own story has no Heat (S/prompts.ts beatMessages), so no explicit key image or haptics.
+  const sceneWorld = childrenOfStory(chapter, run.friends).length ? childWorld(run.world) : run.world;
+  const cgOpen = nodeCgOpen(sceneWorld, node);
+  const cgExplicit = explicitCgAllowed(sceneWorld);
   const side = sideWithCast(chapter, node, units);
   const context: BeatContext = {
     node,
@@ -1605,7 +1634,8 @@ async function generateBeat(
     ...(last && node.riddle ? { riddle: true } : {}),
     cgOpen,
     cgExplicit,
-    ...(hapticsOn(run.world) ? { haptics: true } : {}),
+    ...(hapticsOn(sceneWorld) ? { haptics: true } : {}),
+    children: childNames(run.friends),
     ...(run.world.audio.emotionCues && run.world.audio.tts ? { cues: true } : {}),
     ...(run.world.audio.soundCues ? { sounds: true } : {}),
     ...(chapter.kind === "date" ? { date: { goesWrong: chapter.date?.goesWrong ?? false } } : {}),
@@ -1644,7 +1674,7 @@ async function generateBeat(
     // A main chapter's first scene picks up from the last Character Story, as its plan does (S/story/canon.ts).
     handOff: memory.handOff ?? "",
     ...(told ? { hisSide: told.text } : {}),
-    ...(hapticsOn(run.world) ? { toys: deps.haptics?.devicesText() ?? "" } : {}),
+    ...(hapticsOn(sceneWorld) ? { toys: deps.haptics?.devicesText() ?? "" } : {}),
     // #2458: her friends, in the chapters they come into, as its first scene told them (chapterFriends).
     friends: pov ? undefined : await chapterFriends(deps, runId, chapter, run),
   };
@@ -1668,7 +1698,7 @@ async function generateBeat(
       schema: ConfrontationReplySchema,
       normalize: (reply) => {
         const game = normalizeConfrontationReply(reply, shape, lists);
-        return typeof game === "string" ? game : reply;
+        return typeof game === "string" ? game : childSceneProblem(context, confrontationLines(game), game.cg) || reply;
       },
       maxTokens: 7000,
       debugMode,
@@ -1680,6 +1710,7 @@ async function generateBeat(
       ReturnType<typeof normalizeConfrontationReply>,
       string
     >;
+    childSceneProblem(context, confrontationLines(game), game.cg);
     body = {
       places: game.places,
       segments: game.segments,

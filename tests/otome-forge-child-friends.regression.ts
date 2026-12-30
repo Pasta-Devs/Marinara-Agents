@@ -1,0 +1,467 @@
+// Otome Hearth #3150: a friend under 18 joins as a child friend. Whatever the story's settings: nothing sexual or
+// romantic involves them (S/prompts.ts childContract, childRule), pictures with them are safe for work and draw them as
+// a child (pictureWorld), they are never in a scene that reaches sex (S/story/beats.ts childSceneProblem,
+// S/story/chapters.ts childNodeProblem), and their age never crosses 18 (SH/friends.ts friendAgeFits). Everything dark
+// that is not sexual follows the story's Darkness, Lines and Veils, as for everyone.
+// Run: npx tsx --tsconfig tests/tsconfig.regressions.json --test tests/otome-forge-child-friends.regression.ts
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { ChapterNode } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
+import { costumeItemId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/costumes.ts";
+import { friendAgeFits } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/friends.ts";
+import {
+  chapterId,
+  itemId,
+  runDocTarget,
+  sideCastId,
+  stateId,
+  unitId,
+  worldId,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { costumeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/costume.ts";
+import {
+  cgPrompt,
+  cgWriterMessages,
+  chatMemoryMessages,
+  chatReplyMessages,
+  expressionPrompt,
+  friendBibleMessages,
+  friendPlanMessages,
+  keepsakePrompt,
+  lookPrompt,
+  stickerPrompt,
+  storyContext,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import { registerArtRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/art.ts";
+import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
+import { normalizeSideCast } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/side-cast.ts";
+import {
+  normalizeState,
+  readRun,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import { normalizeChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
+import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
+import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
+import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import { normalizeBeatReply } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
+import { childNodeProblem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/chapters.ts";
+import { chapterWardrobe } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/scene-looks.ts";
+import { artWorld, beat, routesOf, saveBeat, seedChapter } from "./fixtures/otome-forge-art.ts";
+import {
+  CAST,
+  HE,
+  KAI,
+  KAVEH,
+  SHE,
+  at,
+  beatReply,
+  closerReply,
+  friendBible,
+  isCloserPrompt,
+  json,
+  seedFriend,
+  storyWorld,
+} from "./fixtures/otome-forge-story.ts";
+
+const CHILD_LOOK = {
+  identityLine: "small, freckled, red hair",
+  outfitLine: "wool jumper",
+  presentation: "woman" as const,
+};
+const childBible = (changes: Parameters<typeof friendBible>[0] = {}) =>
+  friendBible({ age: 11, role: "The lamplighter's ward", look: CHILD_LOOK, ...changes });
+/** Wren, 11, in the place of the fixture's adult friend. */
+const WREN = {
+  id: KAVEH,
+  name: "Wren",
+  pronouns: SHE,
+  friend: childBible(),
+  identityLine: CHILD_LOOK.identityLine,
+  outfitLine: CHILD_LOOK.outfitLine,
+  bible: null,
+  outfits: [],
+} as never;
+const ADULT = { ...(WREN as object), name: "Kaveh", friend: friendBible() } as never;
+const units = CAST.map((li) => ({ id: li.id, name: li.name, pronouns: HE, bible: null, outfits: [] })) as never;
+const player = normalizePlayer({ name: "Ines" });
+/** Everything a story can turn on: explicit Heat and pictures, Dark, haptics, and the player's own limits. */
+const OPEN = {
+  heat: "explicit",
+  darkness: "dark",
+  mcRole: "switch",
+  limits: { "non-consent": "allow", "dubious-consent": "allow", pregnancy: "allow", torture: "allow" },
+  custom: [
+    { text: "child abuse as a theme", level: "allow" },
+    { text: "breeding kink", level: "allow" },
+    { text: "violence toward children", level: "veil" },
+  ],
+};
+const world = normalizeWorld({
+  setting: "A harbour city.",
+  language: "English",
+  content: { ...defaultContent(), ...OPEN, limits: { ...defaultContent().limits, ...OPEN.limits } },
+  images: { rating: "explicit", connectionId: "conn-image" },
+  audio: { haptics: true },
+});
+const whole = (messages: ReadonlyArray<{ content: string }>) => messages.map((message) => message.content).join("\n\n");
+const SEX_ON = /Heat: NSFW|explicit, anatomically|sex between adults|breeding|are adults\./u;
+
+test("#3150: a friend's age never crosses 18, either way", () => {
+  assert.deepEqual(
+    [friendAgeFits(11, 12), friendAgeFits(11, 17), friendAgeFits(24, 18), friendAgeFits(24, 300)],
+    [true, true, true, true],
+  );
+  assert.deepEqual(
+    [friendAgeFits(11, 18), friendAgeFits(17, 40), friendAgeFits(24, 17), friendAgeFits(11, 0), friendAgeFits(11, 9.5)],
+    [false, false, false, false, false],
+  );
+});
+
+test("#3150: what is a child friend's own has no Heat in an explicit story, and keeps its dark topics and the player's limits", () => {
+  const thread = (unit: never, bible: ReturnType<typeof friendBible>) =>
+    chatReplyMessages({
+      world,
+      player,
+      unit,
+      liState: normalizeState({ lis: { [KAVEH]: {} } }).lis[KAVEH]!,
+      bondPlayed: false,
+      tail: [],
+      memories: [],
+      story: "",
+      friend: { bible, level: 2, lis: [] },
+    } as never);
+  const chat = thread(WREN, childBible());
+  assert.match(whole(thread(ADULT, friendBible())), /haptic/iu, "the story's toys are on");
+  assert.doesNotMatch(whole(chat), /haptic/iu, "never for a child");
+  const own = {
+    chat,
+    memory: chatMemoryMessages({
+      world,
+      names: { li: "Wren", player: "Ines" },
+      conversation: "Wren: The gulls are back.",
+      child: true,
+    }),
+    hangout: friendPlanMessages({
+      world,
+      player,
+      units,
+      for: { kind: "hangout", friends: [{ unit: WREN, level: 2 }], place: "the quay" },
+      memory: "",
+      nodes: 3,
+    }),
+    bible: friendBibleMessages({ world, player, member: { unit: WREN } as never, lis: units, scenes: "", age: 11 }),
+  };
+  for (const [name, messages] of Object.entries(own)) {
+    const text = whole(messages);
+    assert.match(text, /Wren is a child, under 18\. Nothing sexual or romantic ever involves them/u, name);
+    assert.match(text, /Heat: none/u, name);
+    assert.doesNotMatch(text, SEX_ON, name);
+    // Dark and not sexual stays as the player set it: nothing is added to their Veils or taken from their Allows.
+    assert.match(text, /Darkness: Dark\. Anything dark that is not sexual may be explored/u, name);
+    assert.match(text, /Allowed on the page[^\n]*torture[^\n]*child abuse as a theme/u, name);
+    assert.match(text, /Veils \([^\n]*violence toward children/u, name);
+    assert.match(text, /Lines \([^\n]*non-consent[^\n]*pregnancy/u, name);
+  }
+  assert.match(whole(chat), /you don't like it, and you talk about something else/u);
+  assert.match(whole(own.bible), /age: exactly 11\./u);
+
+  // An adult friend's own text is the story's, as before.
+  const adult = whole(
+    friendPlanMessages({
+      world,
+      player,
+      units,
+      for: { kind: "hangout", friends: [{ unit: ADULT, level: 2 }], place: "the quay" },
+      memory: "",
+      nodes: 3,
+    }),
+  );
+  assert.match(adult, SEX_ON);
+  assert.doesNotMatch(adult, /is a child/u);
+});
+
+test("#3150: a chapter a child friend comes into keeps the story's Heat, with their rule beside who they are", () => {
+  const text = storyContext({ world, player, units, memory: "", friends: [{ unit: WREN, level: 2 }] });
+  assert.match(text, SEX_ON);
+  assert.match(text, /Wren \(she\/her\/her\), a child of 11, friendship 2 of 5/u);
+  assert.match(text, /never in a scene with desire, undressing or sex/u);
+  const adult = storyContext({ world, player, units, memory: "", friends: [{ unit: ADULT, level: 2 }] });
+  assert.doesNotMatch(adult, /a child of|is a child/u);
+});
+
+test("#3150: every picture with a child friend is safe for work and draws a child, at the Explicit rating too", () => {
+  const wren = { name: "Wren", ...CHILD_LOOK, child: "child" as const };
+  const ines = { name: "Ines", identityLine: "tall, grey eyes", outfitLine: "coat", presentation: "woman" as const };
+  const people = [wren, ines];
+  for (const tagged of [false, true]) {
+    const style = { styleText: "ink", positiveTags: "nsfw, best quality", negativeTags: "", tagged } as never;
+    const cg = { brief: "On the quay, naked shoulders. They feed the gulls.", people, world, style };
+    const pictures = {
+      look: lookPrompt({ ...wren, world, style }),
+      edited: lookPrompt({ ...wren, world, style }, { prompt: "red hair, lingerie, smiling" }),
+      sticker: stickerPrompt({ ...wren, look: "grinning", world, style }),
+      face: expressionPrompt({ unit: WREN, base: "/x.png", face: "tender", world, style }),
+      cg: cgPrompt({ ...cg, use: "cg", explicit: true }),
+      memento: keepsakePrompt(cg),
+    };
+    for (const [name, { prompt, negativePrompt }] of Object.entries(pictures)) {
+      assert.match(prompt, /safe for work|A facial-expression edit of a child/u, name);
+      assert.match(prompt, /\bchild\b/u, name);
+      assert.doesNotMatch(prompt, /nsfw|explicit|uncensored|naked|lingerie|romantic/u, name);
+      assert.match(negativePrompt, /nudity/u, name);
+      if (name !== "cg" && name !== "memento") assert.doesNotMatch(prompt, /\badult\b/u, name);
+    }
+    assert.match(pictures.cg.prompt, /Wren: small, freckled/u, "a dropped part never takes their name with it");
+    assert.match(pictures.cg.prompt, /adult woman/u, "the grown-up beside them stays one");
+    // The same picture without them is as it was.
+    assert.match(cgPrompt({ ...cg, people: [ines], use: "cg", explicit: true }).prompt, /explicit/u);
+  }
+  const captioned = cgPrompt({
+    brief: "",
+    people,
+    world,
+    style: { styleText: "", positiveTags: "", negativeTags: "", tagged: true, novelai: true, captions: true } as never,
+    use: "cg",
+    explicit: true,
+    written: {
+      text: "quay, gulls",
+      rating: "sfw",
+      captions: [{ name: "Wren", prompt: "smiling, topless" }],
+    } as never,
+  });
+  assert.equal(captioned.characterPrompts![0]!.prompt, "girl, child, small, freckled, red hair, wool jumper, smiling");
+  const writer = whole(
+    cgWriterMessages({ world, style: {} as never, people, lines: ["Wren: Look!"], at: 0, explicit: true }),
+  );
+  assert.match(writer, /Everyone in the frame is fully clothed, and nothing in it is romantic or suggestive/u);
+  assert.match(writer, /Wren \(a child\): small/u);
+  assert.doesNotMatch(writer, /Everyone in the frame is an adult|nudity or sex/u);
+});
+
+test("#3150: a scene that reaches sex, or has an explicit key image, never holds a child friend", () => {
+  const scene = (node: Partial<ChapterNode>, extra: Record<string, unknown> = {}, speaker = "Wren") =>
+    normalizeBeatReply(
+      {
+        segments: [
+          { speaker: "", text: "The rain does not let up." },
+          { speaker, text: "Look at the gulls!", haptic: [{ action: "vibrate", intensity: 0.3 }] },
+        ],
+        ...extra,
+      },
+      {
+        node: { i: 0, kind: "beat", guide: "Night.", cast: [KAI], ...node },
+        units: [{ id: KAI, name: "Kai Arden" }],
+        state: normalizeState({ lis: { [KAI]: { stage: 3 } } }),
+        last: false,
+        cgOpen: true,
+        cgExplicit: true,
+        haptics: true,
+        children: ["Wren Alder"],
+      },
+    );
+  for (const mark of [{ sex: true as const }, { intimate: true as const }]) {
+    assert.match(String(scene(mark)), /^Wren Alder is a child and can never be in a scene that reaches sex/u);
+    assert.equal(typeof scene(mark, {}, "Kai"), "object", "the same scene without them is fine");
+  }
+  const cg = { at: 1, brief: "The two of them.", cast: ["Wren", "Kai"], explicit: true };
+  assert.match(String(scene({ cg: true }, { cg }, "Kai")), /^Wren Alder is a child/u, "in its key image");
+  const branch = {
+    choices: [
+      {
+        kind: "small",
+        at: 1,
+        options: ["Stay", "Go"].map((label) => ({
+          text: label,
+          selection: { kind: "dialogue", text: label },
+          segments: [{ speaker: "Wren", text: "Me too!" }],
+        })),
+      },
+    ],
+  };
+  assert.match(String(scene({ sex: true }, branch, "Kai")), /^Wren Alder is a child/u, "in a choice's branch");
+  // Any other scene keeps them, without the haptic cues.
+  const ordinary = scene({});
+  assert.ok(typeof ordinary === "object", String(ordinary));
+  assert.equal(ordinary.segments[1]!.speaker, "Wren");
+  assert.ok(ordinary.segments.every((segment) => !segment.haptic));
+
+  const node = (guide: string, mark = {}) => ({ i: 1, kind: "beat", guide, cast: [KAI], ...mark }) as ChapterNode;
+  assert.match(childNodeProblem([node("Wren watches.", { sex: true })], ["Wren Alder"]), /leave Wren Alder out/u);
+  assert.equal(childNodeProblem([node("Wren watches.")], ["Wren Alder"]), "", "an ordinary node may hold them");
+  assert.equal(childNodeProblem([node("A wrench falls.", { sex: true })], ["Wren Alder"]), "", "whole words only");
+});
+
+test("#3150: a typed age makes a child friend, and the bible is asked again until it fits", async () => {
+  const t = await storyWorld({
+    runKey: "r-childfriend-aaaaaa",
+    replies: [json(friendBible({ age: 24 })), json(childBible())],
+  });
+  for (const age of [0, 10.5, "11"]) {
+    const bad = await t.call("POST", "/runs/:run/friends", { source: "new", name: "Wren", pronouns: SHE, age });
+    assert.equal(bad.status, 400, `age ${age}`);
+  }
+  assert.equal(t.calls.length, 0);
+  const added = await t.call("POST", "/runs/:run/friends", { source: "new", name: "Wren", pronouns: SHE, age: 11 });
+  assert.equal(added.status, 200, JSON.stringify(added.body));
+  assert.equal(t.calls.length, 2, "an adult's bible is refused once");
+  const run = (await readRun(t.store, t.runId))!;
+  assert.equal(run.friends![0]!.friend!.age, 11);
+  const view = (await routesOf(registerRunRoutes, t.deps, "r-childfriend-aaaaaa")("GET", "/runs/:run")).body.view;
+  assert.equal(view.friends[0].child, true);
+});
+
+test("#3150: someone the story drew as a child joins as one, never as an adult or with the Lovers", async () => {
+  const t = await storyWorld({
+    runKey: "r-childfriend-bbbbbb",
+    replies: [json(childBible({ arcana: "lovers" })), json(childBible())],
+  });
+  await t.store.mutateDoc(runDocTarget("sides", sideCastId(t.runId)), normalizeSideCast, (sides) => ({
+    ...sides,
+    people: {
+      wren: {
+        key: "wren",
+        name: "Wren",
+        chapters: ["main-1"],
+        at,
+        look: { ...CHILD_LOOK, child: true, at },
+      } as never,
+    },
+  }));
+  const met = { source: "met", key: "wren", pronouns: SHE };
+  const grown = await t.call("POST", "/runs/:run/friends", { ...met, age: 20 });
+  assert.equal(grown.status, 400, JSON.stringify(grown.body));
+  assert.equal(t.calls.length, 0, "refused before anything is paid for");
+  const added = await t.call("POST", "/runs/:run/friends", met);
+  assert.equal(added.status, 200, JSON.stringify(added.body));
+  assert.match(whole(t.calls[0]!.messages), /a whole number under 18\. They are a child in this story/u);
+  assert.equal(t.calls.length, 2, "the Lovers is refused once");
+  const unit = (await readRun(t.store, t.runId))!.friends![0]!;
+  assert.deepEqual([unit.friend!.age, unit.friend!.arcana], [11, "star"]);
+});
+
+test("#3150: a child friend's bible takes an edit under 18, and refuses 18 or more and the Lovers", async () => {
+  const t = await artWorld({ runKey: "r-childfriend-cccccc" });
+  await seedFriend(t, { name: "Wren", friend: childBible() });
+  const edit = (changes: Parameters<typeof friendBible>[0]) =>
+    t.call("POST", "/runs/:run/friends/:li/bible", { bible: childBible(changes) }, { li: KAVEH });
+  assert.equal((await edit({ age: 18 })).status, 400);
+  assert.equal((await edit({ arcana: "lovers" })).status, 400);
+  assert.equal((await t.store.readDoc(unitId(t.runId, KAVEH), normalizeUnit))!.friend!.age, 11);
+  const older = await edit({ age: 12 });
+  assert.equal(older.status, 200, JSON.stringify(older.body));
+  assert.equal(older.body.bible.age, 12);
+});
+
+test("#3150: a scene's key picture knows her friends: a child in it makes it safe for work, an adult has their own look", async () => {
+  const t = await artWorld({ runKey: "r-childfriend-dddddd", images: { rating: "explicit" } });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (current) => ({
+    ...current,
+    content: world.content,
+  }));
+  await seedChapter(t.store, t.runId);
+  const art = routesOf(registerArtRoutes, t.deps, "r-childfriend-dddddd");
+  const review = async (friend: Record<string, unknown>, name: string) => {
+    await seedFriend(t, { name, ...friend });
+    await saveBeat(t.store, t.runId, beat(1, { cg: { at: 1, brief: "On the quay.", cast: [name, KAI] } }));
+    const answer = await art("POST", "/runs/:run/art/cg/prompt", { key: "main-1", i: 1 });
+    assert.equal(answer.status, 200, JSON.stringify(answer.body));
+    return { prompt: answer.body.prompt as string, writer: whole(t.calls.at(-1)!.messages) };
+  };
+  const child = await review({ friend: childBible(), identityLine: CHILD_LOOK.identityLine }, "Wren");
+  assert.match(child.prompt, /safe for work, fully clothed, child/u);
+  assert.match(child.writer, /Wren \(a child\): small, freckled, red hair/u);
+  const adult = await review({}, "Kaveh");
+  assert.match(adult.writer, /Kaveh: tall, ash hair/u);
+  assert.match(adult.prompt, /adult man/u);
+  assert.doesNotMatch(adult.prompt, /safe for work/u);
+});
+
+test("#3150: nobody wears an intimate costume on a hangout with a child friend", async () => {
+  const t = await artWorld({ runKey: "r-childfriend-eeeeee" });
+  await seedFriend(t, { name: "Wren", friend: childBible() });
+  const underwear = costumeItemId("underwear", "me");
+  await t.store.mutateDoc(runDocTarget("item", itemId(t.runId, underwear)), normalizeItem, () => ({
+    ...costumeItem("underwear", "me", undefined, at),
+    look: { name: "Plain Cotton", outfitLine: "plain cotton underwear" },
+    art: { state: "ready", at, url: "/api/global-gallery/file/underwear.png", ref: "underwear" },
+  }));
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    owned: { ...state.owned, items: [...state.owned.items, underwear] },
+  }));
+  const hangout = { friends: [KAVEH], place: "partner-choice", herLook: underwear };
+  const refused = await t.call("POST", "/runs/:run/hangouts", hangout);
+  assert.equal(refused.status, 400, JSON.stringify(refused.body));
+  assert.equal(t.calls.length, 0);
+  const wardrobeOf = async (key: string) => {
+    const chapter = {
+      key,
+      kind: "story",
+      lead: "",
+      nodes: [{ i: 0, kind: "beat", guide: "g", cast: [] }],
+      friendStory: { kind: "hangout", friends: [KAVEH], herLook: underwear },
+    } as never;
+    return chapterWardrobe(t.deps, t.runId, chapter, (await readRun(t.store, t.runId))!, { underway: false });
+  };
+  assert.deepEqual(await wardrobeOf("story-hangout-1"), { offered: { me: ["base"] }, start: { me: "base" } });
+  await seedFriend(t);
+  assert.ok((await wardrobeOf("story-hangout-2")).offered.me!.includes(underwear), "with an adult friend they stay");
+});
+
+test("#3150: the scene writer drops Heat in a child friend's own story, and asks again for a climax that brings one into sex", async () => {
+  let games = 0;
+  const wrens = { opened: [{ speaker: "Wren", text: "Can I come up too?" }] };
+  const replies = Array.from({ length: 8 }, () => (messages: Array<{ content: string }>) => {
+    if (!isCloserPrompt(messages)) return json(beatReply());
+    games += 1;
+    const game = closerReply();
+    return json(games === 1 ? { ...game, endings: { ...game.endings, ...wrens } } : game);
+  });
+  const t = await storyWorld({ runKey: "r-childfriend-ffffff", replies: replies as never, content: world.content });
+  await seedFriend(t, { name: "Wren", friend: childBible() });
+  const open = async (chapter: Record<string, unknown>) => {
+    const key = String(chapter.key);
+    await t.store.mutateDoc(
+      runDocTarget("chapter", chapterId(t.runId, key)),
+      normalizeChapter,
+      () =>
+        ({
+          ledger: { relationship: [], conflict: [], offscreen: [] },
+          plannedAt: at,
+          connectionId: "conn-text",
+          title: "",
+          summary: "",
+          tags: [],
+          ...chapter,
+        }) as never,
+    );
+    const before = t.calls.length;
+    const answer = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key, i: "0" });
+    assert.equal(answer.status, 200, JSON.stringify(answer.body));
+    await t.settle();
+    return t.calls.slice(before).map((call) => whole(call.messages));
+  };
+  const [hangout] = await open({
+    key: "story-hangout-1",
+    kind: "story",
+    lead: "",
+    nodes: [{ i: 0, kind: "beat", guide: "They feed the gulls.", cast: [] }],
+    friendStory: { kind: "hangout", friends: [KAVEH] },
+  });
+  assert.match(hangout!, /Wren is a child, under 18\. Nothing sexual or romantic ever involves them/u);
+  assert.match(hangout!, /Darkness: Dark\. Anything dark that is not sexual/u);
+  assert.doesNotMatch(hangout!, SEX_ON);
+
+  const closer = await open({
+    key: "main-1",
+    number: 1,
+    kind: "main",
+    lead: KAI,
+    nodes: [{ i: 0, kind: "closer", guide: "He lets her in.", cast: [KAI], intimate: true }],
+  });
+  assert.match(closer[0]!, /Wren is not in this scene\./u);
+  assert.equal(games, 2, "the game with Wren in an ending is asked for again");
+  assert.match(closer[1]!, /Wren is a child and can never be in a scene that reaches sex/u);
+});

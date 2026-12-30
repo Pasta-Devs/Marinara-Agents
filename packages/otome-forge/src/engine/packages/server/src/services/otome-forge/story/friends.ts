@@ -23,6 +23,7 @@ import {
   friendAirKey,
   friendBlock,
   friendRankOf,
+  isChildAge,
   type FriendBible,
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
@@ -40,11 +41,14 @@ import { mainChapters } from "./chapters.js";
 import { canonicalSegments, readBeat } from "./canon.js";
 import { namesClash, namesPerson, readLines, sideScenes } from "./side-cast.js";
 
-/** Who joins: someone she has met (by their side-cast key), one of the player's cards, or someone new. */
+/**
+ * Who joins: someone she has met (by their side-cast key), one of the player's cards, or someone new. #3150: `age` is
+ * the player's; without one it comes from who they are. Under 18 they join as a child friend.
+ */
 export type FriendArrival =
-  | { source: "met"; key: string; pronouns: Pronouns; cardId?: string | null }
-  | { source: "card"; cardId: string; pronouns: Pronouns }
-  | { source: "new"; name: string; pronouns: Pronouns; notes?: string };
+  | { source: "met"; key: string; pronouns: Pronouns; cardId?: string | null; age?: number }
+  | { source: "card"; cardId: string; pronouns: Pronouns; age?: number }
+  | { source: "new"; name: string; pronouns: Pronouns; notes?: string; age?: number };
 
 export type FriendDeps = GenerationDeps & {
   runtime: GenerationDeps["runtime"] & Pick<CapabilityRuntimeHost, "resources">;
@@ -108,6 +112,20 @@ export function metPeople(
     .slice(0, MET_MAX);
 }
 
+/**
+ * #3150: why `bible` cannot be this person's ("" when it can): not the age the player gave, an adult made of someone the
+ * story drew as a child, or a child with the Lovers.
+ */
+export function friendAgeProblem(
+  bible: Pick<FriendBible, "age" | "arcana">,
+  { age, child = false }: { age?: number; child?: boolean } = {},
+): string {
+  if (age !== undefined && bible.age !== age) return `age must be ${age}`;
+  if (!isChildAge(bible.age))
+    return child ? "they are a child in this story: age must be their true age, under 18" : "";
+  return bible.arcana === "lovers" ? "arcana cannot be lovers for someone under 18: choose another card" : "";
+}
+
 /** Keeps only the love interests the bible may speak of: their stance is keyed by id. */
 export function withCast(bible: FriendBible, lis: ReadonlyArray<Pick<Unit, "id">>): FriendBible {
   const ids = new Set(lis.map((li) => li.id));
@@ -167,13 +185,22 @@ export async function addFriend(
     throw badRequest(`${name} is already in your story's cast.`);
   }
 
-  // A friend's unit out of the friends for the same person (a bible that failed, or was never saved) is taken back.
+  // #3150: someone the story drew as a child never joins as an adult.
+  const drawnChild = met?.look?.child === true;
+  if (drawnChild && arrival.age !== undefined && !isChildAge(arrival.age)) {
+    throw badRequest(`${name} is a child in your story, so their age must be under 18.`);
+  }
+  const ageRules = { ...(arrival.age === undefined ? {} : { age: arrival.age }), child: drawnChild };
+
+  // A friend's unit out of the friends for the same person (a bible that failed, or was never saved) is taken back,
+  // unless its bible breaks the age rules.
   const stored = (await deps.store.listRun("unit", runId)).map((record) => normalizeUnit(record.data));
   const kept = stored.find(
     (unit) =>
       !Object.hasOwn(run.state.lis, unit.id) &&
       !Object.hasOwn(run.state.friends, unit.id) &&
       !unit.bible &&
+      !(unit.friend && friendAgeProblem(unit.friend, ageRules)) &&
       unit.name === name &&
       (unit.cardId ?? "") === (cardId ?? ""),
   );
@@ -214,9 +241,11 @@ export async function addFriend(
         member: member!,
         lis: run.units,
         scenes: met ? await sideScenes(deps, runId, met) : "",
+        ...(arrival.age === undefined ? {} : { age: arrival.age }),
+        ...(drawnChild ? { child: true } : {}),
       }),
       schema: FriendBibleSchema,
-      normalize: (reply) => withCast(reply, run.units),
+      normalize: (reply) => friendAgeProblem(reply, ageRules) || withCast(reply, run.units),
       maxTokens: 4000,
       debugMode: !!debugMode,
       lane: "foreground",

@@ -40,7 +40,7 @@ import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/c
 import { generateJson, readOrGenerate, saveBackgroundPlan, sideStoryLane } from "../generation.js";
 import { notFound, locked, badRequest, conflict } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
-import { friendPlanMessages, type FriendPlanFor } from "../prompts.js";
+import { childrenOfStory, childWorld, friendPlanMessages, type FriendPlanFor } from "../prompts.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { mendOpen } from "../state/friends.js";
@@ -207,7 +207,9 @@ export async function planFriendChapter(
     };
     // #3124: a hangout's picked place is known before its plan, so the plan recalls by it too.
     const memory = await recallText(deps, runId, { ...recallOptions, places: [story.friendStory?.place] });
-    const context = { world: run.world, nodes, cast, look };
+    // #3150: a child friend's own story is planned without Heat, as it is written (S/prompts.ts friendPlanMessages).
+    const childStory = planFor.kind !== "epilogue" && childrenOfStory(story, run.friends).length > 0;
+    const context = { world: childStory ? childWorld(run.world) : run.world, nodes, cast, look };
     const { value, connectionId } = await generateJson(deps, {
       runId,
       job: "narration",

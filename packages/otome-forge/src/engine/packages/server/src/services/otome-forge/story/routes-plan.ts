@@ -46,6 +46,7 @@ import { withPersonaStoryAbout } from "../setup/cast.js";
 import { recallAtPlaces, recallText, type RecallTextOptions } from "./canon.js";
 import { friendCards } from "./friends.js";
 import {
+  childNodeProblem,
   clean,
   climaxChapters,
   planLedger,
@@ -56,7 +57,7 @@ import {
   type PlanContext,
   type PlannedChapter,
 } from "./chapters.js";
-import { repairPlanMessages, routePlanMessages } from "../prompts.js";
+import { childNames, repairPlanMessages, routePlanMessages } from "../prompts.js";
 import { ChapterPlanSchema, type ChapterPlanReply } from "./replies.js";
 import { laneOf, saveSideStory, type SideStoryOptions } from "./side-story-plan.js";
 
@@ -94,6 +95,8 @@ function planArc(
     return `the chapter needs ${min} to ${max} nodes, not ${reply.nodes.length}`;
   }
   const nodes = planNodes(reply, context);
+  const childProblem = childNodeProblem(nodes, context.children);
+  if (childProblem) return childProblem;
   if (nodes.some((node) => node.kind === "closer")) return "a route or repair chapter has no closer node";
   const away = nodes.find((node) => !node.cast.includes(context.li));
   if (away) return `${context.li} must be in every node; node ${away.i + 1} leaves them out`;
@@ -269,6 +272,7 @@ export async function planRouteChapter(
       stage: next.stage,
       secrets: unit.bible?.secrets ?? [],
       sex: sexHandoff(run.world),
+      children: childNames(run.friends),
       ...(climax ? { climax } : {}),
     };
     const { value, connectionId } = await generateJson(deps, {
@@ -395,6 +399,7 @@ export async function planRepairChapter(
       grievance: grievance.id,
       key: offer.key,
       sex: sexHandoff(run.world),
+      children: childNames(run.friends),
     };
     const { value, connectionId } = await generateJson(deps, {
       runId,
