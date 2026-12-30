@@ -19,6 +19,7 @@ import { newId } from "../../../utils/id-generator.js";
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
 import { claimSlurpModelBudget, slurpModelWorkerAllows } from "../../base/model/slp-model-worker.js";
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
+import { listSlurpCreatorsToPick } from "../../data/creators/slp-persona-identity-storage.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { readSlurpCreatorSteering } from "../../data/creators/slp-steering-storage.js";
 import {
@@ -182,7 +183,7 @@ export async function planSlpStir(
     settings.modelBudget.connectionId ?? settings.generationConnectionId,
   );
   if (!connection) return { ok: false, status: 409, error: "Select a text generation connection first." };
-  const accounts = (await storage.listNoodlerAccounts()) as Account[];
+  const accounts: Account[] = await listSlurpCreatorsToPick(db);
   const about = request.creatorId ? accounts.find((account) => account.id === request.creatorId) : null;
   const post = request.postId ? await storage.getPostById(request.postId) : null;
   const [fullWorld, catalog, plays] = await Promise.all([
@@ -354,7 +355,7 @@ export async function readSlpStirView(
   const storage = createSlurpStorage(db);
   const [allAccounts, fullWorld, fullDocument, allPlays, occurrences, dismissed, allTieCreators, settings] =
     await Promise.all([
-      storage.listNoodlerAccounts() as Promise<Account[]>,
+      listSlurpCreatorsToPick(db) as Promise<Account[]>,
       readSlpStirWorld(db, at),
       readSlurpCreatorTiesDocument(db),
       readSlurpStirPlays(db),

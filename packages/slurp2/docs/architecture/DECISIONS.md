@@ -843,3 +843,21 @@ checks.
   Engine and to the Engine's folder layout.
 - **Migration consequence:** none for stored data or routes. The architecture regression fails when
   a server file imports the disk or the Engine's data folder again.
+
+## A persona and its open page are one person (2026-12-30)
+
+- **Problem:** a persona has a fan account and may run a creator page. Handles were numbered across
+  all accounts, so the second of the two became `ryusho_2`, and comments, comment answers and live
+  chat treated the fan account as a stranger. Pasta-Devs/Marinara-Agents#3160.
+- **Decision:** the two rows and the `invited` flag stay as they are. While the page is open about who
+  runs it, the two share a handle, and other people see the page's name on what the fan account does.
+  That name is read each time and never stored. A concealed page and its persona stay two strangers:
+  no handle, name, prompt or route may link them.
+- **Affected modules:** the rules are in `modules/creators/slp-persona-identity.ts`, the reads and
+  repairs in `data/creators/slp-persona-identity-storage.ts`.
+- **Rejected alternatives:** merging the two rows or changing `invited` (either hides the creator
+  page); writing the page's name into saved comments (a page that goes under cover later would stay
+  readable in them).
+- **Migration consequence:** no storage change. Old numbered handles of such a pair are put right the
+  next time accounts load, and comments of a fan account that no longer exists go to the persona's
+  current one.

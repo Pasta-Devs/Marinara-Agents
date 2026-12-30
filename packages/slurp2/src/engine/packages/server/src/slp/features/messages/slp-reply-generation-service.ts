@@ -30,6 +30,7 @@ import { createConnectionsStorage } from "../../../services/storage/connections.
 import { describeSlurpPostCondition } from "../feed/slp-feed-contract.js";
 import { createSlurpMessagesStorage, createSlurpStorage } from "../../data/slp-storage.js";
 import { describeSlurpRapport } from "../../modules/messages/slp-rapport.js";
+import { slurpIsOpenPersonaPage } from "../../modules/creators/slp-persona-identity.js";
 import type { SlurpMessage } from "../../data/messages/slp-messages-storage-types.js";
 import { createSlurpPopulationStorage } from "../../data/audience/slp-audience-storage-funnel.js";
 import { slurpAudienceArcDescription } from "../../modules/projects/slp-audience-arc.js";
@@ -389,6 +390,9 @@ async function describeCommenterDms(
     const dms = createSlurpMessagesStorage(db);
     const thread = await dms.getThread(viewerId, creatorAccountId);
     if (!thread) return "";
+    // Everybody reads the answer. Someone with a concealed page may have told her in private, so their DMs stay there.
+    const page = await createSlurpStorage(db).getSlurpAccountForEntity("persona", viewerId);
+    if (page && !slurpIsOpenPersonaPage(page)) return "";
     const recent = ((await dms.listMessages(thread.id, DM_GIST_MESSAGES * 2)) as SlurpMessage[])
       .filter((message) => message.content.trim())
       .slice(-DM_GIST_MESSAGES)

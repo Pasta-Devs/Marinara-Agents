@@ -24,6 +24,7 @@ import {
   nextAvailablePublicHandle,
 } from "../../modules/records/slp-storage-model.js";
 import { mapAccount } from "../host/slp-storage-mappers.js";
+import { relinkSlurpPersonaActivity, slurpTakenHandles } from "./slp-persona-identity-storage.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 export function createCreatorsStorage4(context: SlurpStorageContext) {
@@ -138,8 +139,8 @@ export function createCreatorsStorage4(context: SlurpStorageContext) {
         const timestamp = now();
         const accountId = newId();
         const displayName = input.displayName.trim() || (input.kind === "persona" ? "User" : "Character");
-        const publicRows = await tx.select().from(slpAccounts).where(eq(slpAccounts.platform, "slurp"));
-        const reserved = new Set(publicRows.map((row) => normalizeHandle(row.handle, row.entityId)));
+        const isFan = input.kind === "persona" && input.invited !== false;
+        const reserved = await slurpTakenHandles(tx, isFan ? { id: input.entityId, as: "fan" } : undefined);
         const handle = nextAvailablePublicHandle(normalizeHandle(displayName, input.entityId), reserved);
         await tx.insert(slpAccounts).values({
           id: accountId,
@@ -164,6 +165,8 @@ export function createCreatorsStorage4(context: SlurpStorageContext) {
           createdAt: timestamp,
           updatedAt: timestamp,
         });
+        // A fan account that was removed before: what it did goes to the new one.
+        if (isFan) await relinkSlurpPersonaActivity(tx);
         return accountId;
       });
       return (await this.getAccountById(id, { includeHidden: true }))!;

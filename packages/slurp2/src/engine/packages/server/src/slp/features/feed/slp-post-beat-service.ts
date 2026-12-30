@@ -33,6 +33,7 @@ import { createSlurpStorage } from "../../data/slp-storage.js";
 import { resolveCreatorCharacterCanon } from "../../data/creators/slp-source-resolve.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import type { SlurpAccount } from "../../modules/records/slp-storage-model.js";
+import { slurpOncePerPerson } from "../../modules/creators/slp-persona-identity.js";
 import { planSlurpBondBeat, planSlurpTieBeat } from "../projects/slp-projects-contract.js";
 import { planSlurpDramaBeat } from "../world/slp-world-contract.js";
 import { planSlurpTrendBeat } from "../discovery/slp-discovery-contract.js";
@@ -554,7 +555,7 @@ export async function resolveSlurpBeatCastContext(db: DB, castIds: readonly stri
 export async function resolveSlurpMentionedCast(db: DB, selfId: string, text: string, personas = true) {
   const handles = new Set(findSlpTextMentions(text).map((mention) => mention.handle));
   if (!handles.size) return { ids: [] as string[], names: [] as string[] };
-  const accounts = (await createSlurpStorage(db).listNoodlerAccounts()).filter(
+  const accounts = slurpOncePerPerson(await createSlurpStorage(db).listNoodlerAccounts()).filter(
     (account) =>
       account.id !== selfId &&
       handles.has(account.handle.toLowerCase()) &&

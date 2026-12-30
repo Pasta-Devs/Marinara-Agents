@@ -1,5 +1,6 @@
 import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { logger } from "../../../lib/logger.js";
+import { listSlurpCreatorsToPick } from "../../data/creators/slp-persona-identity-storage.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { generateAndApplyCreatorPost, resolveSlurpAutomaticPostAccess } from "../feed/slp-feed-contract.js";
 import { z } from "zod";
@@ -100,7 +101,7 @@ export async function slpCreatorTiesRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const { pool } = createGarnishAds(app.db);
     const [{ ties, deals, couples, bonds }, accounts, ads, brands] = await Promise.all([
       readSlurpCreatorTiesDocument(app.db),
-      noodle.listNoodlerAccounts(),
+      listSlurpCreatorsToPick(app.db),
       pool.listAll("slurp"),
       pool.listBrands("slurp"),
     ]);
