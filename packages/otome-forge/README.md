@@ -200,7 +200,7 @@ Friends are the close, platonic friendships beside your love interests, in the s
 - **Child friends** have everything a friend has: Messages, Hangouts, friendship stories, stickers and five levels. Four things always hold, whatever your story's settings:
   - Nothing sexual or romantic involves them, now or in their past. Their own messages and stories have no Heat.
   - Every picture with them in it is safe for work, with everyone clothed, and draws them as a child. You can't wear underwear, a kink outfit or a bunny suit on a Hangout with them.
-  - They are never in a scene that reaches sex.
+  - They are never in a scene that reaches sex, and nobody talks about them in one. If the model writes them into it anyway, the scene is written again.
   - Their age stays under 18. An adult friend's age stays 18 or older.
 - Violence, abuse, loss and other dark topics that aren't sexual follow your story's **Darkness** and **Lines & veils** for a child friend, as they do for everyone. If you want less of that around children, add your own limit in **Settings → Content**, such as "violence toward children", as a Veil or a Line.
 - You can have as many friends as love interests, and one can join in each story arc. The button says why it waits.

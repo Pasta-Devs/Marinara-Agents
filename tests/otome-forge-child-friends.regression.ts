@@ -196,7 +196,12 @@ test("#3150: every picture with a child friend is safe for work and draws a chil
   const ines = { name: "Ines", identityLine: "tall, grey eyes", outfitLine: "coat", presentation: "woman" as const };
   const people = [wren, ines];
   for (const tagged of [false, true]) {
-    const style = { styleText: "ink", positiveTags: "nsfw, best quality", negativeTags: "", tagged } as never;
+    const style = {
+      styleText: "Romantic ink",
+      positiveTags: "nsfw, romantic, kissing, best quality",
+      negativeTags: "",
+      tagged,
+    } as never;
     const cg = { brief: "On the quay, naked shoulders. They feed the gulls.", people, world, style };
     const pictures = {
       look: lookPrompt({ ...wren, world, style }),
@@ -209,16 +214,21 @@ test("#3150: every picture with a child friend is safe for work and draws a chil
     for (const [name, { prompt, negativePrompt }] of Object.entries(pictures)) {
       assert.match(prompt, /safe for work|A facial-expression edit of a child/u, name);
       assert.match(prompt, /\bchild\b/u, name);
-      assert.doesNotMatch(prompt, /nsfw|explicit|uncensored|naked|lingerie|romantic/u, name);
+      assert.doesNotMatch(prompt, /nsfw|explicit|uncensored|naked|lingerie|romantic|kissing/iu, name);
       assert.match(negativePrompt, /nudity/u, name);
       if (name !== "cg" && name !== "memento") assert.doesNotMatch(prompt, /\badult\b/u, name);
     }
     assert.match(pictures.cg.prompt, /Wren: small, freckled/u, "a dropped part never takes their name with it");
     assert.match(pictures.cg.prompt, /adult woman/u, "the grown-up beside them stays one");
+    assert.match(pictures.cg.prompt, /\bink\b.*best quality/su, "the rest of the style stays");
+    // #3150: one the picture only names, though its cast leaves them out, makes it safe for work too.
+    const named = cgPrompt({ ...cg, people: [ines], children: ["Wren"], use: "cg", explicit: true });
+    assert.match(named.prompt, /safe for work/u);
+    assert.doesNotMatch(named.prompt, /nsfw|explicit|uncensored|naked/u);
     // The same picture without them is as it was.
     assert.match(cgPrompt({ ...cg, people: [ines], use: "cg", explicit: true }).prompt, /explicit/u);
   }
-  const captioned = cgPrompt({
+  const caption = {
     brief: "",
     people,
     world,
@@ -230,14 +240,34 @@ test("#3150: every picture with a child friend is safe for work and draws a chil
       rating: "sfw",
       captions: [{ name: "Wren", prompt: "smiling, topless" }],
     } as never,
-  });
+  } as const;
+  const captioned = cgPrompt(caption);
   assert.equal(captioned.characterPrompts![0]!.prompt, "girl, child, small, freckled, red hair, wool jumper, smiling");
+  const reviewed = cgPrompt(caption, { prompt: "quay, gulls\n\nWren: waving\n\nInes: smiling" });
+  assert.deepEqual(
+    reviewed.characterPrompts!.map(({ prompt }) => prompt),
+    ["child, waving", "smiling"],
+    "an edited caption still says who is the child",
+  );
   const writer = whole(
     cgWriterMessages({ world, style: {} as never, people, lines: ["Wren: Look!"], at: 0, explicit: true }),
   );
   assert.match(writer, /Everyone in the frame is fully clothed, and nothing in it is romantic or suggestive/u);
   assert.match(writer, /Wren \(a child\): small/u);
   assert.doesNotMatch(writer, /Everyone in the frame is an adult|nudity or sex/u);
+  const naming = whole(
+    cgWriterMessages({
+      world,
+      style: {} as never,
+      people: [ines],
+      children: ["Wren"],
+      lines: ["Wren waves."],
+      at: 0,
+      explicit: true,
+    }),
+  );
+  assert.match(naming, /Wren is a child, under 18\. Draw them as the child they are/u);
+  assert.doesNotMatch(naming, /Everyone in the frame is an adult|nudity or sex/u);
 });
 
 test("#3150: a scene that reaches sex, or has an explicit key image, never holds a child friend", () => {
@@ -281,6 +311,12 @@ test("#3150: a scene that reaches sex, or has an explicit key image, never holds
     ],
   };
   assert.match(String(scene({ sex: true }, branch, "Kai")), /^Wren Alder is a child/u, "in a choice's branch");
+  // Named by the narration or by someone else, there or not (review of #3151).
+  const told = (text: string, speaker = "") => scene({ sex: true }, { segments: [{ speaker, text }] });
+  assert.match(String(told("Wren waits beside the window.")), /^Wren Alder is a child/u);
+  assert.match(String(told("Is WREN asleep?", "Kai")), /^Wren Alder is a child/u);
+  assert.equal(typeof told("Mr. Alder is out, and a wrench falls."), "object");
+  assert.equal(typeof scene({}, { segments: [{ speaker: "Kai", text: "Is Wren asleep?" }] }), "object");
   // Any other scene keeps them, without the haptic cues.
   const ordinary = scene({});
   assert.ok(typeof ordinary === "object", String(ordinary));
@@ -291,6 +327,10 @@ test("#3150: a scene that reaches sex, or has an explicit key image, never holds
   assert.match(childNodeProblem([node("Wren watches.", { sex: true })], ["Wren Alder"]), /leave Wren Alder out/u);
   assert.equal(childNodeProblem([node("Wren watches.")], ["Wren Alder"]), "", "an ordinary node may hold them");
   assert.equal(childNodeProblem([node("A wrench falls.", { sex: true })], ["Wren Alder"]), "", "whole words only");
+  assert.match(childNodeProblem([node("WREN waits outside.", { sex: true })], ["Wren Alder"]), /leave Wren Alder out/u);
+  const will = (guide: string) => childNodeProblem([node(guide, { sex: true })], ["Will"]);
+  assert.equal(will("Tonight they will kiss. Will you stay?"), "", "an ordinary word names nobody");
+  assert.match(will("Kai sends Will to bed."), /leave Will out/u);
 });
 
 test("#3150: a typed age makes a child friend, and the bible is asked again until it fits", async () => {
@@ -332,6 +372,13 @@ test("#3150: someone the story drew as a child joins as one, never as an adult o
   const met = { source: "met", key: "wren", pronouns: SHE };
   const grown = await t.call("POST", "/runs/:run/friends", { ...met, age: 20 });
   assert.equal(grown.status, 400, JSON.stringify(grown.body));
+  const renamed = await t.call("POST", "/runs/:run/friends", {
+    source: "new",
+    name: "Wren Alder",
+    pronouns: SHE,
+    age: 20,
+  });
+  assert.equal(renamed.status, 400, "nor as someone new");
   assert.equal(t.calls.length, 0, "refused before anything is paid for");
   const added = await t.call("POST", "/runs/:run/friends", met);
   assert.equal(added.status, 200, JSON.stringify(added.body));
@@ -376,6 +423,56 @@ test("#3150: a scene's key picture knows her friends: a child in it makes it saf
   assert.match(adult.writer, /Kaveh: tall, ash hair/u);
   assert.match(adult.prompt, /adult man/u);
   assert.doesNotMatch(adult.prompt, /safe for work/u);
+});
+
+test("#3150: a key picture that can show a child is painted safe for work on Scene art, though its cast leaves them out", async () => {
+  const t = await artWorld({
+    runKey: "r-childfriend-gggggg",
+    images: { rating: "explicit", sceneConnectionId: "conn-scene", explicitConnectionId: "conn-explicit" },
+  });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (current) => ({
+    ...current,
+    content: world.content,
+  }));
+  await seedChapter(t.store, t.runId);
+  const art = routesOf(registerArtRoutes, t.deps, "r-childfriend-gggggg");
+  const PORTRAIT = "/api/global-gallery/file/friend.png";
+  const paint = async (friend: Record<string, unknown>, cg: { cast: string[]; brief: string }, line: string) => {
+    await seedFriend(t, { ...friend, cardId: "card-friend", portrait: PORTRAIT });
+    const stored = beat(1, { cg: { at: 1, explicit: true, ...cg } });
+    stored.segments[1] = { speaker: "", text: line };
+    await saveBeat(t.store, t.runId, stored);
+    const answer = await art("POST", "/runs/:run/art/cg", { key: "main-1", i: 1 });
+    assert.equal(answer.body.art?.state, "ready", JSON.stringify(answer.body));
+    return t.paid.at(-1)!.request;
+  };
+  const wren = { name: "Wren Alder", friend: childBible(), identityLine: CHILD_LOOK.identityLine };
+  const shown = {
+    "by a surname in its cast": await paint(wren, { cast: ["Alder"], brief: "On the quay." }, "The gulls circle."),
+    "by its line": await paint(wren, { cast: ["Kai"], brief: "" }, "Wren waves from the quay."),
+    "by its brief": await paint(wren, { cast: ["Kai"], brief: "Kai and Wren on the quay." }, "The gulls circle."),
+  };
+  for (const [how, request] of Object.entries(shown)) {
+    assert.equal(request.connectionId, "conn-scene", how);
+    assert.match(request.prompt, /safe for work/u, how);
+    assert.doesNotMatch(request.prompt, /nsfw|explicit|uncensored/u, how);
+  }
+  const {
+    prompt,
+    connectionId,
+    units: sent,
+  } = await paint(
+    { name: "Kaveh", friend: friendBible() },
+    { cast: ["Kaveh", "Kai"], brief: "On the quay." },
+    "The gulls circle.",
+  );
+  assert.equal(connectionId, "conn-explicit", "with grown-ups alone it is painted as marked");
+  assert.match(prompt, /explicit/u);
+  // Their painted look goes cut out, as a love interest's does, and not their card's avatar.
+  assert.ok(
+    sent!.some((unit) => (unit as { avatarPath?: string }).avatarPath === `${PORTRAIT}.cut.png`),
+    JSON.stringify(sent),
+  );
 });
 
 test("#3150: nobody wears an intimate costume on a hangout with a child friend", async () => {
@@ -464,4 +561,18 @@ test("#3150: the scene writer drops Heat in a child friend's own story, and asks
   assert.match(closer[0]!, /Wren is not in this scene\./u);
   assert.equal(games, 2, "the game with Wren in an ending is asked for again");
   assert.match(closer[1]!, /Wren is a child and can never be in a scene that reaches sex/u);
+
+  // Kai's side of that scene has no friends block, so the scene's own turn says who is a child.
+  await saveBeat(t.store, t.runId, beat(1));
+  const [side] = await open({
+    key: `side-${KAI}-0`,
+    kind: "story",
+    li: KAI,
+    lead: "",
+    nodes: [{ i: 0, kind: "beat", guide: "Kai's side.", cast: [KAI] }],
+    hisSide: { arc: 0, ref: "main-1/1", moment: "truth", stage: 3, trust: 0, tension: 0, open: [], rupture: null, at },
+  });
+  assert.match(side!, /THE SCENE AS THE PROTAGONIST LIVED IT/u);
+  assert.match(side!, /If they come up: Wren \(11\) is a child, under 18\. Nothing sexual or romantic ever involves/u);
+  assert.doesNotMatch(hangout! + closer[0]!, /If they come up/u, "said once where the friends block has it");
 });

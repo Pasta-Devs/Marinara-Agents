@@ -46,7 +46,7 @@ import { updateIfChanged } from "../art/paint.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId } from "../generation.js";
 import { runDocTarget, sideCastId, worldId } from "../ids.js";
-import { nameCore, nameKey } from "../names.js";
+import { fold, nameCore, nameKey } from "../names.js";
 import { sideLookMessages } from "../prompts.js";
 import {
   CANON_MAX,
@@ -95,12 +95,22 @@ export function namesPerson(speaker: string, name: string): boolean {
   return !!key && (key === theirs.join(" ") || key === theirs[0]);
 }
 
-/** #3150: `text` names `name` by its first core word, whole. ponytail: an inflected name slips by; its speaker never does. */
+/** A question's first words ("Will you", "May I"), which name nobody called Will or May. */
+const ASKING = /\b(?:will|may)\s+(?=(?:i|you|he|she|it|we|they|this|that|the|there)\b)/giu;
+
+/**
+ * #3150: `text` names `name` by its first core word, whole: as written, or with a capital letter in it ("WREN"). In
+ * lowercase it is an ordinary word ("they will" for Will). ponytail: an inflected name slips by, and a name that is
+ * also a word counts where a sentence starts with it; upgrade path: the writer marks who a line is about.
+ */
 export function mentionsPerson(text: string, name: string): boolean {
   const words = (value: string): string[] => value.match(/[\p{L}\p{N}]+/gu) ?? [];
   const core = nameCore(name)[0];
   const first = words(name).find((word) => nameKey(word) === core) ?? words(name)[0];
-  return !!first && words(text).includes(first);
+  if (!first) return false;
+  return words(text.replace(ASKING, " ")).some(
+    (word) => word === first || (word !== word.toLowerCase() && fold(word) === fold(first)),
+  );
 }
 
 /** #2458: either name names the other ("Kai" and "Kai Moreno"), so one would be credited with the other's lines. */

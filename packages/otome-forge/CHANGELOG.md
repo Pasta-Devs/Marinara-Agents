@@ -2,7 +2,7 @@
 
 ## 0.94.0 — 2026-12-30
 
-- A child can join your story as a friend. **Add a friend** has an optional **Age**: under 18, they get their own messages, Hangouts, stories and stickers, like any friend.
+- A child can join your story as a friend. Add a friend has an optional Age: under 18, they get their own messages, Hangouts, stories and stickers, like any friend.
 - Whatever your settings, nothing sexual or romantic involves a child friend, pictures with them are safe for work, they are never in intimate scenes, and their age stays under 18. Dark topics that aren't sexual follow your Darkness and Lines & veils.
 - You can no longer add someone your story drew as a child as an adult friend. With Age left blank, a friend whose card says they are a child joins as one. Friends you already have stay adults.
 - A scene's key picture now draws a friend from their own look. Before, it knew only their name.

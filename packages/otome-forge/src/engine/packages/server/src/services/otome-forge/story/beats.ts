@@ -154,6 +154,7 @@ import {
   chapterNotebooks,
   childNames,
   childrenOfStory,
+  childTag,
   childWorld,
   closerMessages,
   confrontationMessages,
@@ -181,7 +182,7 @@ import { countedNow, gateShut, healRupture, passGate } from "../state/stages.js"
 import { arcCovering, listArcs } from "./arc.js";
 import type { ChapterDeps } from "./chapters.js";
 import { revealAlternateForm } from "../items/alternate-form.js";
-import { namesPerson, noteSideSpeakers, type SideCastDeps } from "./side-cast.js";
+import { mentionsPerson, namesPerson, noteSideSpeakers, type SideCastDeps } from "./side-cast.js";
 import {
   OWN_ANSWER_LABEL,
   type StoryContext,
@@ -794,7 +795,8 @@ function lineCount(reply: BeatReply): number {
 
 /**
  * #3150: why a scene cannot be this one ("" when it can): it reaches sex, or its key image is explicit, and a child
- * friend speaks in it or is in that image. Any other scene a child speaks in loses its haptic cues.
+ * friend speaks in it, is named by a line of it, or is in that image. Any other scene a child speaks in loses its
+ * haptic cues.
  */
 export function childSceneProblem(
   { node, children = [] }: Pick<BeatContext, "node" | "children">,
@@ -803,9 +805,12 @@ export function childSceneProblem(
 ): string {
   const child = (name: string) => children.find((entry) => namesPerson(name, entry));
   const speaker = lines.map((line) => child(line.speaker)).find(Boolean);
-  const here = speaker ?? (cg?.cast ?? []).map(child).find(Boolean);
-  if (here && (node.sex || node.intimate || cg?.explicit)) {
-    return `${here} is a child and can never be in a scene that reaches sex or has an explicit key image: write it without ${here}, who does not speak, is not there and is not spoken or thought of`;
+  if (node.sex || node.intimate || cg?.explicit) {
+    const said = [...lines.map((line) => line.text), cg?.brief ?? ""].join("\n");
+    const here =
+      speaker ?? (cg?.cast ?? []).map(child).find(Boolean) ?? children.find((name) => mentionsPerson(said, name));
+    if (here)
+      return `${here} is a child and can never be in a scene that reaches sex or has an explicit key image: write it without ${here}, who does not speak, is not there and is not spoken or thought of`;
   }
   if (speaker) for (const line of lines) delete line.haptic;
   return "";
@@ -1677,6 +1682,8 @@ async function generateBeat(
     ...(hapticsOn(sceneWorld) ? { toys: deps.haptics?.devicesText() ?? "" } : {}),
     // #2458: her friends, in the chapters they come into, as its first scene told them (chapterFriends).
     friends: pov ? undefined : await chapterFriends(deps, runId, chapter, run),
+    // #3150: his side, a date and any other chapter without that block still say who is a child.
+    children: (run.friends ?? []).filter((unit) => childTag(unit)),
   };
   let body: Omit<Beat, "key" | "i" | "kind" | "choiceCanon" | "applied" | "readThrough" | "written" | "rewrites">;
   let written: { connectionId: string; model: string };

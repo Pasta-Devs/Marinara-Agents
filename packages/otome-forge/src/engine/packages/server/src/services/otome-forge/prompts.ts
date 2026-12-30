@@ -3926,6 +3926,8 @@ export interface BeatMessagesInput {
   pool?: string;
   /** A main chapter's arc (#1980), for the story context, or null. */
   arc?: StoryArc | null;
+  /** #3150: every child friend; the ones `friends` does not hold get childRule in the scene's own turn. */
+  children?: readonly Unit[];
   /** #2155: his side's scene as the protagonist lived it (S/story/his-side.ts hisSideSource), or none. */
   hisSide?: string;
   /** The last Character Story's title when this chapter picks up from it (recallText `handOff`, storyHandOff), or "". */
@@ -4061,6 +4063,7 @@ export function beatMessages({
   arc = null,
   prologue = "",
   hisSide = "",
+  children: herChildren = [],
   handOff = "",
   toys = "",
   looks,
@@ -4125,6 +4128,7 @@ export function beatMessages({
         : node.kind === "moment" && node.moment
           ? MOMENT_FRAMING[node.moment]
           : "";
+  const unlisted = herChildren.filter((unit) => !friends?.some((card) => card.unit.id === unit.id));
   const arcLines =
     chapter.kind === "prologue"
       ? prologueFraming(world.openingSituation, units)
@@ -4154,6 +4158,9 @@ export function beatMessages({
     ...answersLines(player, chapter, node.i),
     ...(pov && hisSide.trim()
       ? ["", `THE SCENE AS THE PROTAGONIST LIVED IT ("${chapter.title}"):\n${hisSide.trim()}`]
+      : []),
+    ...(unlisted.length
+      ? ["", `If they come up: ${childRule(unlisted.map((unit) => `${unit.name} (${unit.friend?.age})`))}`]
       : []),
     "",
     `Narrate node ${node.i + 1} of ${chapter.nodes.length}${last ? ", the chapter's last" : ""}:`,
@@ -8621,21 +8628,27 @@ function adultsOnly(world: Pick<World, "images">, prompt: string, keep = ""): st
 const SUGGESTIVE_NEGATIVE_TAGS = "nude, topless, nipples, sex";
 
 /** A picture with a child in it (LookInput.child, CgPerson.child): what SFW rules out, in words and as tags. */
-const CHILD_NEGATIVE = `${RATING_NEGATIVE.sfw}, ${SUGGESTIVE_NEGATIVE_TAGS}`;
+const CHILD_NEGATIVE = `${RATING_NEGATIVE.sfw}, ${SUGGESTIVE_NEGATIVE_TAGS}, romance, kissing`;
 /** A part of a prompt that sexualises or undresses someone (English: image prompts are always English). */
 const SEXUAL_TERMS =
-  /\b(nsfw|explicit|uncensored|nude|nudity|naked|topless|bottomless|nipples?|breasts?|cleavage|lingerie|underwear|panties|bra|bikini|swimsuit|sex|sexual|sexy|lewd|erotic|seductive|suggestive)\b/i;
+  /\b(nsfw|explicit|uncensored|nude|nudity|naked|topless|bottomless|nipples?|breasts?|cleavage|lingerie|underwear|panties|bra|bikini|swimsuit|sex|sexual|sexy|lewd|erotic|seductive|suggestive|sensual|flirt(?:s|y|ing|atious)?|kiss(?:es|ed|ing)?|lovers)\b/i;
+/** A style's own word for a love story, taken out alone: the rest of its part ("romantic anime art") is the style. */
+const ROMANCE_WORDS = /\b(?:romantic(?:ally)?|romance)\b\s*/giu;
 
 /**
- * A prompt with a child in it keeps no part (between commas or sentence ends) that sexualises or undresses anyone, whoever wrote it (the
- * player's edit, a style profile's tags). ponytail: an English word list, as adultsOnly; ceiling: a paraphrase it does
- * not list; upgrade path: an Engine-side check before the paid call.
+ * A prompt with a child in it keeps no part (between commas or sentence ends) that sexualises or undresses anyone, and
+ * no word for romance, whoever wrote it (the player's edit, a style profile's tags). ponytail: an English word list, as
+ * adultsOnly; ceiling: a paraphrase it does not list; upgrade path: an Engine-side check before the paid call.
  */
 function childSafe(prompt: string): string {
   // Cut at sentence ends too, so a dropped part never takes the start of the next sentence (a person's name) with it.
   return prompt
     .split(/(?<=,)|(?<=[.;])(?=\s)/u)
     .filter((part) => !SEXUAL_TERMS.test(part))
+    .flatMap((part) => {
+      const plain = part.replace(ROMANCE_WORDS, "");
+      return plain === part || /[\p{L}\p{N}]/u.test(plain) ? [plain] : [];
+    })
     .join("")
     .trim()
     .replace(/,$/u, "");
@@ -8910,6 +8923,8 @@ export interface CgInput {
   use: Extract<ImageUse, "cg" | "clothed">;
   /** The story CG's brief set `explicit` (beat.cg.explicit). */
   explicit?: boolean;
+  /** #3150: the child friends it can show (S/art/cg.ts cgChildren), in `people` or not: safe for work with any. */
+  children?: readonly string[];
   /** The shot's framing tags; CG_FRAMING by default (a keepsake has its own). */
   framing?: string;
   /**
@@ -8947,8 +8962,8 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
   const { style, use, written } = input;
   const people = input.people.slice(0, CG_PEOPLE_MAX);
   // #3150: with a child in it the picture is painted safe for work, so it is never explicit below.
-  const child = people.some((person) => person.child);
-  const world = pictureWorld(input.world, people);
+  const child = !!input.children?.length || people.some((person) => person.child);
+  const world = child ? childWorld(input.world) : input.world;
   const safe = (prompt: string) => (child ? childSafe(prompt) : prompt);
   const explicitScene = input.explicit === true;
   const required = otomeImageTags({ world, people, use, explicitScene, tagged: style.tagged === true });
@@ -8986,7 +9001,9 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
   const characterPrompts = captioned
     ? people.map((person, index): CharacterCaption => {
         const own = written?.captions?.find((caption) => caption.name === names[index]);
-        const reviewed = reviewedCaptions.get(names[index]!);
+        // #3150: an edited caption still says which of them is the child.
+        const edit = reviewedCaptions.get(names[index]!);
+        const reviewed = edit && person.child ? mergeTags(person.child, edit) : edit;
         return {
           name: names[index]!,
           prompt: safe(
@@ -9085,6 +9102,8 @@ export interface CgWriterInput {
   at: number;
   /** The scene writer marked it explicit (beat.cg.explicit), and the world allows it. */
   explicit?: boolean;
+  /** #3150: the child friends it can show, in `people` or not (CgInput.children). */
+  children?: readonly string[];
   /** The Engine Illustrator's Illustration prompt mode, whole; absent while the Illustrator is not installed. */
   illustration?: { name: string; text: string } | null;
   /** The image connection's Image prompting instructions, whole. */
@@ -9112,13 +9131,16 @@ function cgWriterRatingRule(world: Pick<World, "content" | "images">, explicit: 
 export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
   const { style } = input;
   const people = input.people.slice(0, CG_PEOPLE_MAX);
-  const world = pictureWorld(input.world, people);
   const names = imageNames(people.map((person) => person.name));
-  const children = names.filter((_, index) => people[index]!.child);
+  const children = [
+    ...names.filter((_, index) => people[index]!.child),
+    ...(input.children ?? []).filter((name) => !people.some((person) => person.name === name)),
+  ];
+  const world = children.length ? childWorld(input.world) : input.world;
   const bare = input.explicit === true && explicitCgAllowed(world);
   // #3150
   const rating = children.length
-    ? `${areChildren(children)} Draw ${children.length === 1 ? "them as the child they are" : "them as the children they are"}, with a child's face and build. Everyone in the frame is fully clothed, and nothing in it is romantic or suggestive. Never draw a Line; a Veil only as its before or after.`
+    ? `${areChildren(children)} Draw ${children.length === 1 ? "them as the child they are" : "them as the children they are"}, with a child's face and build, wherever they are in the frame. Everyone in the frame is fully clothed, and nothing in it is romantic or suggestive. Never draw a Line; a Veil only as its before or after.`
     : cgWriterRatingRule(world, input.explicit === true);
   const captions = input.captions === true && people.length >= 2;
   const shape = captions

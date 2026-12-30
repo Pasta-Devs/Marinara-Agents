@@ -158,8 +158,9 @@ export async function addFriend(
   let cardId: string | undefined;
   let notes = "";
   let met: SidePerson | undefined;
+  const sides = (await deps.store.readDoc(sideCastId(runId), normalizeSideCast))?.people ?? {};
   if (arrival.source === "met") {
-    met = (await deps.store.readDoc(sideCastId(runId), normalizeSideCast))?.people[canonicalSideKey(arrival.key)];
+    met = sides[canonicalSideKey(arrival.key)];
     if (!met) throw badRequest("No one by that name has spoken in the story yet.");
     name = met.name;
     // The card the player chose, none (null), or else the one their name matches while it is no one else's.
@@ -185,8 +186,10 @@ export async function addFriend(
     throw badRequest(`${name} is already in your story's cast.`);
   }
 
-  // #3150: someone the story drew as a child never joins as an adult.
-  const drawnChild = met?.look?.child === true;
+  // #3150: someone the story drew as a child never joins as an adult, added as someone new or from a card either.
+  const drawnChild = Object.values(sides).some(
+    (person) => person.look?.child === true && namesClash(person.name, name),
+  );
   if (drawnChild && arrival.age !== undefined && !isChildAge(arrival.age)) {
     throw badRequest(`${name} is a child in your story, so their age must be under 18.`);
   }
