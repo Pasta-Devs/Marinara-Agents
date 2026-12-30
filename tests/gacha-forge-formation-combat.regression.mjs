@@ -807,6 +807,9 @@ test("the server seats enemies front-first and keeps Classic guides byte-identic
     ["fire"],
   );
   assert.match(prompt[0].content, /ZERO-BASED indices into this encounter's full formation array/u);
+  // #3146: a kit is designed from the whole world description.
+  const scenario = `WORLD-START ${"a harbour of lamps ".repeat(500)}WORLD-END`;
+  assert.ok(adapter.kit({ run: { scenario }, unit: {}, cardContext: "" })[1].content.includes(scenario));
   assert.match(prompt[0].content, /ordered enemies are placed in the Front Row/u);
   assert.match(prompt[0].content, /EVERY elite and boss MUST have one/u);
   const classic = [{ role: "system", content: "Write an encounter." }];

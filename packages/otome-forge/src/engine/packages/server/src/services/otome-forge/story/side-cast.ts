@@ -16,7 +16,7 @@
 // - Their look (not for a card with an Appearance; a card without one gets a look too): one structured call on the
 //   Messages connection, on the background lane (one job per
 //   person, the queue's key), once they qualify: English visual-only tags (identityLine, outfitLine, presentation) from
-//   the setting and the scenes they spoke in (bounded, SIDE_SCENES_MAX). A known character of an existing world gets
+//   the setting and the scenes they spoke in. A known character of an existing world gets
 //   their canonical look, the scenes deciding only their clothes, and `canon`, their name with its work for
 //   the sprite prompt (S/prompts.ts sideLookMessages), and `child`. It is kept once written; one that failed
 //   waits SIDE_LOOK_RETRY_MS before the next tend queues it again. Then their sprite is claimed (S/art/side-sprites.ts
@@ -70,8 +70,6 @@ export interface SideCastDeps extends SideSpriteDeps {
 
 /** How long a look call that failed is left alone before the next tend queues it again. */
 export const SIDE_LOOK_RETRY_MS = 10 * 60_000;
-/** The most text of their scenes the look call reads, in characters. */
-export const SIDE_SCENES_MAX = 12_000;
 const LOOK_LINE_MAX = 600;
 
 /** The love interests, (#2458) her friends and the protagonist: never side characters. */
@@ -304,7 +302,7 @@ function normalizeLook(reply: LookReply): LookReply | string {
 
 /**
  * The text of the read scenes they spoke in (readBeats, readLines: never a scene written ahead or cut by Ease off), in
- * the order first heard, each around their lines, at most SIDE_SCENES_MAX.
+ * the order first heard, each around their lines.
  */
 export async function sideScenes(
   deps: Pick<SideCastDeps, "store">,
@@ -315,7 +313,6 @@ export async function sideScenes(
     .filter((beat) => person.chapters.includes(beat.key))
     .sort((a, b) => person.chapters.indexOf(a.key) - person.chapters.indexOf(b.key) || a.i - b.i);
   const parts: string[] = [];
-  let left = SIDE_SCENES_MAX;
   for (const beat of beats) {
     const segments = readLines(beat);
     const theirs = segments.flatMap((line, index) =>
@@ -323,13 +320,12 @@ export async function sideScenes(
     );
     if (!theirs.length) continue;
     // From a little before their first line (who they are, as the narration brings them in) to just after their last.
-    const text = segments
-      .slice(Math.max(0, theirs[0]! - 3), theirs.at(-1)! + 2)
-      .map((line) => (line.speaker.trim() ? `${line.speaker.trim()}: ${line.text}` : line.text))
-      .join("\n");
-    parts.push(text.slice(0, left));
-    left -= text.length;
-    if (left <= 0) break;
+    parts.push(
+      segments
+        .slice(Math.max(0, theirs[0]! - 3), theirs.at(-1)! + 2)
+        .map((line) => (line.speaker.trim() ? `${line.speaker.trim()}: ${line.text}` : line.text))
+        .join("\n"),
+    );
   }
   return parts.join("\n\n");
 }
@@ -364,11 +360,13 @@ export async function writeSideLook(
   const owed = (someone: SidePerson) => !someone.look || (rewrite && outdated(someone));
   if (!world || !spritesOn(world) || !person || !owed(person) || !qualifies(person)) return;
   if (await cardAppearance(deps, person)) return;
+  const scenes = await sideScenes(deps, runId, person);
   const { value } = await generateJson(deps, {
     runId,
     job: "chat",
     label: "side-look",
-    messages: sideLookMessages({ world, name: person.name, scenes: await sideScenes(deps, runId, person) }),
+    messages: sideLookMessages({ world, name: person.name, scenes }),
+    trimmable: [scenes],
     schema: LookReplySchema,
     normalize: normalizeLook,
     maxTokens: 600,

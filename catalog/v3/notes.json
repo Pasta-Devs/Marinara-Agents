@@ -420,6 +420,12 @@
     "gacha-forge": {
       "versions": [
         {
+          "version": "1.29.4",
+          "date": "2026-12-30",
+          "notes": "- Characters remember the whole story you have played when they message you, also when their connection has no Context size. Before, they then knew only its last 6,000 characters.\n- Your world description and your characters' descriptions reach the writing model whole. Before, long ones were cut in some prompts, such as fights and voice lines. Now they are shortened only when they do not fit the model's context window.\n- When the model has to correct a reply, it sees the whole reply and the whole problem. A reply that does not fit the model's context window is left out.",
+          "highlight": false
+        },
+        {
           "version": "1.29.3",
           "date": "2026-12-29",
           "notes": "- Titles and messages use a capital only at the start and for names, as the rest of Marinara does: \"Your worlds\", \"Bond rewards\".",
@@ -531,12 +537,6 @@
           "version": "1.26.2",
           "date": "2026-10-28",
           "notes": "- Nothing changes in play. Expression portraits, choice labels, dialogue voice picking, music briefs, soundtracks and a few log lines now take optional settings, so another package can reuse them. Gacha Forge keeps its own values for all of them.",
-          "highlight": false
-        },
-        {
-          "version": "1.26.1",
-          "date": "2026-10-28",
-          "notes": "- A chapter you forged before starting a story event no longer keeps pre-forging while the event holds it, and a big choice it already wrote no longer stops the event from starting, its scenes or its pre-forge. Once the event is finished, ends or Seasonal events is turned off, **Continue** on the chapter's map picks its pre-forge up again, and its choice waits for you as before. A Character Story's pending choice still stops the event from starting.\n- While story memory catches up, a companion chat, a character message or a Character Story knows only the scenes you have played, not the ones pre-forge wrote ahead or a Compress summary of them.",
           "highlight": false
         }
       ]
@@ -1024,6 +1024,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.93.1",
+          "date": "2026-12-30",
+          "notes": "- Texts reach the writing model whole. Before, long ones were cut or left out in some prompts: each love interest's scene card, the newest notebook entries, the prologue's ending, a card's example dialogue, and the scenes a side character's look or a new friend is written from. Now a text is shortened only when it does not fit the model's context window.\n- Lorebooks are no longer held to about 8,000 tokens a prompt. Every entry that applies is sent when the model's context window has room for it. Prompts can be larger with big lorebooks.",
+          "highlight": false
+        },
+        {
           "version": "0.93.0",
           "date": "2026-12-30",
           "notes": "- Pick the voice that reads your own lines: **Voice**, on your card in **Your cast**, lists the voices of your voice service. You no longer need a persona or a character for it.\n- **Silent** keeps your lines from being read aloud. **Automatic**, the default, works as before.\n- If you switch to another voice service, the story uses Automatic until you pick a voice again or switch back.",
@@ -1136,12 +1142,6 @@
           "date": "2026-12-20",
           "notes": "- Invite someone on a date and leave the screen while Hearth plans it. Come back to Album → Dates to play when you're ready.\n- If you saved your birthday in Remind Me, look for a cake on Home that day. Choose Play to start a scene with your lead. Hearth tells the writer it's your birthday and keeps the saved date on your device.",
           "highlight": true
-        },
-        {
-          "version": "0.86.1",
-          "date": "2026-12-19",
-          "notes": "- Under Explicit Heat, Otome Hearth checks for a sex scene when a new Moment, Memory or Wish Date promises one. On Dates you plan, the writer looks for a direct request in your own words. Your choices, Lines and Veils still apply. Saved scenes stay as you read them.",
-          "highlight": false
         }
       ]
     },

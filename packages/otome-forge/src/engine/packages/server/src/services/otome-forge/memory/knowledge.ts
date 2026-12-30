@@ -18,7 +18,7 @@ export function pastFacts({ bible }: Pick<Player, "bible">) {
         const text = segment.trim().replace(/\s+/gu, " ");
         if (!text) continue;
         n++;
-        if (text.length <= 500 && facts.size < 64 && !facts.has(text)) facts.set(text, label + " #" + n);
+        if (facts.size < 64 && !facts.has(text)) facts.set(text, label + " #" + n);
       }
     }
   };

@@ -9,13 +9,12 @@
 // - A banner (P20) and a caring message never carry any notebook.
 // - An empty notebook adds nothing, not even a blank line: a prompt with one is the prompt without it plus its line.
 // - The player's own words are quoted as data.
-// - Over its token budget the line keeps the newest entries whole, and one entry at the notebook's limits fits it.
+// - The line carries the newest eight entries, each whole.
 // - The real call sites (the story routes, the Home note and a Messages reply) pass the notebook through.
 // - #2504: his notes from Messages ([note: …]) ride on the line after it into each of his own prompts (P17 reads them
 //   after its cached part), never another's, and a banner carries none.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
 import type {
   ChapterNode,
@@ -30,7 +29,6 @@ import {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/read-me.ts";
 import {
   type BeatMessagesInput,
-  KNOWN_TOKENS,
   bannerPlanMessages,
   beatMessages,
   careNoteMessages,
@@ -384,48 +382,38 @@ function quotedWords(line: string): string[] {
     });
 }
 
-test("over its budget, the notebook line keeps the newest entries whole, not the first categories", () => {
+test("the notebook line carries the newest eight entries whole, at the notebook's limits and in Han too (#3146)", () => {
   const { units } = inputs();
   const kai = unitOf(units, KAI);
-  // Oldest first, as LiState.known keeps them: the oldest in likes, the newest in other.
-  const categories = ["likes", "dislikes", "habits", "fears", "dreams", "likes", "habits", "other"] as const;
+  // Oldest first, as LiState.known keeps them: the oldest in likes, the newest in other. The schema's longest guess
+  // (300 characters) and longest words, in the script that costs the most tokens.
+  const categories = [
+    "likes",
+    "likes",
+    "dislikes",
+    "habits",
+    "fears",
+    "dreams",
+    "likes",
+    "habits",
+    "fears",
+    "other",
+  ] as const;
   const known: NotebookEntry[] = categories.map((category, i) => ({
     id: `rm-kai0002-aaaaaa/${i}`,
     category,
-    text: `ENTRY-${i}: ${"c".repeat(60)}.`,
+    text: `ENTRY-${i}: ${"海".repeat(290)}`,
     verdict: "right",
     // READ_ME_WORDS_MAX characters each, with a quote mark and a backslash to escape.
-    words: `WORDS-${i} "${"a".repeat(READ_ME_WORDS_MAX - 23)}" \\ ${"b".repeat(10)}`,
+    words: `WORDS-${i} "${"海".repeat(READ_ME_WORDS_MAX - 23)}" \\ ${"b".repeat(10)}`,
     at,
   }));
   const line = knowsAboutYou(kai, { known });
-  assert.ok(estimateTextTokens(line) <= KNOWN_TOKENS, `within ${KNOWN_TOKENS} tokens: ${estimateTextTokens(line)}`);
-  assert.ok(line.includes("other: ENTRY-7"), "the newest entry, though its category is listed last");
-  assert.ok(!line.includes("ENTRY-0"), "the oldest entry is the one left out");
-  const kept = quotedWords(line);
-  assert.ok(kept.length >= 2, "more than the newest fit");
-  const shown = known.filter((entry) => line.includes(`${entry.text.split(":")[0]}:`));
-  assert.deepEqual(shown, known.slice(-shown.length), "the kept entries are the newest ones");
-  assert.deepEqual([...kept].sort(), shown.map((entry) => entry.words).sort(), "each kept entry's words, whole");
+  const shown = known.filter((entry) => line.includes(entry.text));
+  assert.deepEqual(shown, known.slice(-8), "the newest eight, each guess whole");
+  assert.deepEqual(quotedWords(line).sort(), shown.map((entry) => entry.words).sort(), "each one's words, whole");
+  assert.ok(!line.includes("ENTRY-0") && !line.includes("ENTRY-1:"), "recall brings back the older ones");
   assert.equal(knowsAboutYou(kai, { known: [] }), "", "an empty notebook still renders nothing");
-});
-
-test("one entry at the notebook's limits fits the budget whole, even in Han", () => {
-  const kai = unitOf(inputs().units, KAI);
-  // The schema's longest guess (300 characters) and longest words, in the script that costs the most tokens.
-  const entry = (i: number, category: NotebookEntry["category"]): NotebookEntry => ({
-    id: `rm-kai0003-aaaaaa/${i}`,
-    category,
-    text: `${i}${"海".repeat(299)}`,
-    verdict: "wrong",
-    words: "海".repeat(READ_ME_WORDS_MAX),
-    at,
-  });
-  const newest = entry(1, "other");
-  const line = knowsAboutYou(kai, { known: [entry(0, "likes"), newest] });
-  assert.ok(estimateTextTokens(line) <= KNOWN_TOKENS, `within ${KNOWN_TOKENS} tokens: ${estimateTextTokens(line)}`);
-  assert.ok(line.endsWith(`other: not so: ${newest.text} (in the protagonist's own words: "${newest.words}")`));
-  assert.ok(!line.includes("likes:"), "the older one, which no longer fits beside it, is left out");
 });
 
 test("the story routes, the Home note and a Messages reply pass each love interest's own notebook through", async () => {

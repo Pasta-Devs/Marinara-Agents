@@ -327,6 +327,7 @@ export async function serveGoodnight(
         const night = normalizeGoodnightReply(reply, reading);
         return typeof night === "string" ? night : reply;
       },
+      trimmable: [recalled],
       maxTokens: GOODNIGHT_MAX_TOKENS,
       debugMode,
       lane: "foreground",

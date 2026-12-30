@@ -377,6 +377,7 @@ export async function startReadMe(
       }),
       schema: ReadMeReplySchema,
       normalize: checkReadMeReply,
+      trimmable: [recalled],
       maxTokens: READ_ME_MAX_TOKENS,
       debugMode,
       lane: "foreground",

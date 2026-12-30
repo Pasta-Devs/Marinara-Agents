@@ -3128,7 +3128,8 @@ test("#3069: the scene guide retrieves a whole exchange even when the plan misse
   const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, background: t.background });
   t.deps.memory = memory;
   const question = "Why is your typewriter gathering dust?";
-  const answer = "It works. I choose to write by hand.";
+  // #3146: the quote is whole, however long.
+  const answer = `It works. I choose to write by hand.${" Every letter I sent, I wrote slowly.".repeat(60)} ANSWER-END.`;
   await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, "main-1", 0)), normalizeBeat, (beat) => ({
     ...beat,
     segments: [
@@ -3144,14 +3145,15 @@ test("#3069: the scene guide retrieves a whole exchange even when the plan misse
   await t.settle();
   const planner = t.calls.find((call) => isPlanner(call.messages))!;
   const scene = t.calls.find((call) => isScene(call.messages))!;
-  assert.ok(!JSON.stringify(planner.messages).includes(answer));
-  assert.ok(!JSON.stringify(scene.messages.slice(0, -1)).includes(answer));
+  const partOfIt = "choose to write by hand";
+  assert.ok(!JSON.stringify(planner.messages).includes(partOfIt));
+  assert.ok(!JSON.stringify(scene.messages.slice(0, -1)).includes(partOfIt));
   const task = scene.messages.at(-1)!.content;
   assert.ok(task.includes(question) && task.includes(answer), task);
   assert.match(task, /Already visited together.*The Old Pier/u);
   assert.doesNotMatch(task, /found the ledger on page/u);
   const saved = await t.store.readDoc(chapterId(t.runId, "main-7"), normalizeChapter);
-  assert.ok(!JSON.stringify(saved?.context).includes(answer));
+  assert.ok(!JSON.stringify(saved?.context).includes(partOfIt));
   memory.dispose();
   t.recall.dispose();
 });

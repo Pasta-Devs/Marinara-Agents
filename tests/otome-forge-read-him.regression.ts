@@ -49,6 +49,7 @@ import {
   normalizeSet,
   readHimId,
   readHimMemorySources,
+  recalledLine,
   shuffleRound,
   type ReadHimReply,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-him.ts";
@@ -200,6 +201,14 @@ async function answerAll(
     assert.equal(answered.status, 200);
   }
 }
+
+test("the one memory his set is written with goes whole, however long (#3146)", async () => {
+  const content = `Kai walked Ines home.${" The lamps were out along the quay.".repeat(60)} RECALLED-END`;
+  const memory = {
+    recall: async () => ({ status: { phase: "ready" }, recalls: [{ content, tag: "[After chapter 2]" }] }),
+  } as unknown as Parameters<typeof recalledLine>[0];
+  assert.equal(await recalledLine(memory, "r-one", { id: KAI, name: "Kai" }, false), `[After chapter 2] ${content}`);
+});
 
 test("P25's reply holds exactly one true reading a round, and the readings are shuffled with the truth", () => {
   const check = checkReadHimReply(TELLS.length);
