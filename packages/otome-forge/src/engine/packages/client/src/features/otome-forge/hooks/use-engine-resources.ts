@@ -6,6 +6,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { isRecord } from "@helper-kit/readers";
 import { api } from "../../../lib/api-client";
 import { avatarCropOf, type AvatarCrop } from "../components/Avatar";
+import { speechSource } from "../lib/audio";
 import { musicAssetFolders } from "../shared/audio";
 
 export interface ConnectionOption {
@@ -50,6 +51,7 @@ export const engineResourceKeys = {
   personas: ["otome-forge", "engine", "personas"] as const,
   backgrounds: ["otome-forge", "engine", "backgrounds"] as const,
   lorebooks: ["otome-forge", "engine", "lorebooks"] as const,
+  voices: ["otome-forge", "engine", "voices"] as const,
 };
 
 function text(value: unknown): string {
@@ -103,6 +105,55 @@ function loadState(query: UseQueryResult<unknown>) {
     retrying,
     /** Asks the Engine again: after a failed load, or once the player has added one in the Engine. */
     refetch: query.refetch,
+  };
+}
+
+export interface SpeechVoice {
+  id: string;
+  name: string;
+}
+
+/** The voices of a GET /tts/voices reply, by name: the named ones when the Engine lists names, else the plain ids. */
+export function speechVoices(value: unknown): SpeechVoice[] {
+  const reply = isRecord(value) ? value : {};
+  const named = rowsOf(reply.voiceOptions).map((row) => ({
+    id: text(row.id).trim(),
+    name: text(row.name).trim() || text(row.id).trim(),
+  }));
+  const plain = (Array.isArray(reply.voices) ? reply.voices : []).map((id) => ({
+    id: text(id).trim(),
+    name: text(id).trim(),
+  }));
+  const byId = new Map((named.length ? named : plain).filter((voice) => voice.id).map((voice) => [voice.id, voice]));
+  return [...byId.values()].sort(byName);
+}
+
+/**
+ * #3137: the voice service the Engine's voice settings use (lib/audio.ts speechSource, "" while speech is off or not
+ * read yet) and the voices it offers. The service is kept when only its list fails to load.
+ */
+export function useSpeechVoices() {
+  const config = useQuery({
+    queryKey: engineResourceKeys.voices,
+    queryFn: () => api.get<unknown>("/tts/config"),
+    staleTime: STALE_TIME,
+  });
+  const source = speechSource(config.data);
+  const connectionId = isRecord(config.data) ? text(config.data.connectionId).trim() : "";
+  const voices = useQuery({
+    queryKey: [...engineResourceKeys.voices, source],
+    queryFn: async () =>
+      speechVoices(
+        await api.get<unknown>(`/tts/voices${connectionId ? `?connectionId=${encodeURIComponent(connectionId)}` : ""}`),
+      ),
+    enabled: !!source,
+    staleTime: STALE_TIME,
+  });
+  return {
+    source,
+    known: config.isSuccess,
+    voices: voices.data ?? [],
+    ...loadState(config.isSuccess ? voices : config),
   };
 }
 

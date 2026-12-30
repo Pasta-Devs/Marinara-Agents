@@ -9,6 +9,7 @@ import type {
   PlayerBible,
   PlayerCreation,
   PlayerView,
+  PlayerVoice,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { intimacyOpen, type ContentSettings } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
@@ -109,6 +110,12 @@ export const McSheetSchema = z.object({
   more: sheetText("more"),
 });
 
+/** #3137: the voice picked for the protagonist, as POST /runs/:run/player/voice takes it and the document keeps it. */
+export const PlayerVoiceSchema: ZodType<PlayerVoice> = z.union([
+  z.strictObject({ silent: z.literal(true) }),
+  z.strictObject({ id: z.string().trim().min(1).max(300), source: z.string().trim().min(1).max(300) }),
+]);
+
 /**
  * The protagonist as the client sees them: without what the player typed for the bible call, and with their bible's
  * intimacy block only while the story's Heat is NSFW (it stays stored, as a love interest's does when Heat is lowered).
@@ -192,6 +199,7 @@ export function normalizePlayer(data: unknown): Player {
       bibleEdited: z.boolean().optional(),
       origin: z.enum(["persona", "quiz"]).optional(),
       creation: normalizeCreation,
+      ttsVoice: PlayerVoiceSchema.optional(),
     },
     defaultPlayer,
     isRecord(data) ? data : undefined,

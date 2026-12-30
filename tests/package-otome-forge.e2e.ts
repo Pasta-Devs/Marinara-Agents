@@ -197,6 +197,11 @@ function createOtomeStub({ failPlayerBible = false, older = false } = {}) {
       run.player.bibleEdited = true;
       return { status: 200, json: { bible: run.player.bible } };
     }
+    if (run && path === `/runs/${run.runKey}/player/voice`) {
+      const { voice } = call.body!;
+      run.player = { ...run.player, ttsVoice: voice ?? undefined };
+      return { status: 200, json: { voice } };
+    }
     if (run && path === `/runs/${run.runKey}/player/avatar`) {
       const image = call.body!.image;
       run.player = { ...run.player, portrait: image, art: { state: "ready", at: now(), url: image } };
@@ -575,6 +580,25 @@ test("Otome Hearth: someone new from the quiz and the sheet, whose card and bibl
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await stubEngine(page, stub);
+  // #3137: the Engine's voice settings and the voices of the service they use.
+  let voicesFail = true;
+  let voiceService = "conn-tts";
+  await page.route("**/api/tts/config", (route) =>
+    route.fulfill({ json: { enabled: true, connectionId: voiceService, connectionProfiles: {} } }),
+  );
+  await page.route("**/api/tts/voices*", (route) =>
+    voicesFail
+      ? route.fulfill({ status: 502, json: { error: "Could not load voices." } })
+      : route.fulfill({
+          json: {
+            voices: ["voice-b", "voice-a"],
+            voiceOptions: [
+              { id: "voice-b", name: "Brook" },
+              { id: "voice-a", name: "Amber" },
+            ],
+          },
+        }),
+  );
   const root = await openOtomeForge(page, keptDraft());
   const width = page.viewportSize()!.width;
   const noSideways = async () =>
@@ -688,6 +712,27 @@ test("Otome Hearth: someone new from the quiz and the sheet, whose card and bibl
   await expect(root.getByRole("button", { name: "Repaint Your look" })).toHaveCount(0);
   await noSideways();
   await page.screenshot({ path: testInfo.outputPath("quiz-5-cast.png") });
+
+  // #3137: they have no persona, so their voice is picked here from the Engine's voice service, whose list failed once.
+  const voices = () => stub.calls.filter((call) => call.path.endsWith("/player/voice")).map((call) => call.body!.voice);
+  const voiceForm = you.getByRole("form", { name: "Your voice" });
+  const voiceSelect = voiceForm.getByLabel("Voice", { exact: true });
+  await expect(voiceSelect).toHaveValue("");
+  await expect(voiceForm.getByText("The voices couldn’t be loaded.")).toBeVisible({ timeout: 30_000 });
+  await expect(voiceSelect.locator("option")).toHaveText(["Automatic", "Silent"]);
+  voicesFail = false;
+  await voiceForm.getByRole("button", { name: "Try again" }).click();
+  await expect(voiceSelect.locator("option")).toHaveText(["Automatic", "Silent", "Amber", "Brook"]);
+  await voiceSelect.selectOption({ label: "Brook" });
+  await voiceForm.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(voiceForm.getByText("Voice saved.")).toBeVisible();
+  expect(voices()).toEqual([{ id: "voice-b", source: "conn-tts" }]);
+  await voiceForm.scrollIntoViewIfNeeded();
+  await noSideways();
+  await page.screenshot({ path: testInfo.outputPath("quiz-5-voice.png") });
+  await voiceSelect.selectOption({ label: "Silent" });
+  await voiceForm.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect.poll(voices).toEqual([{ id: "voice-b", source: "conn-tts" }, { silent: true }]);
   await you.getByRole("button", { name: "Open your bible" }).click();
   await expect(root.getByRole("heading", { name: "Your bible" })).toBeFocused();
   await expect(root.getByText("A night-ferry pilot who knows every canal by its sound.")).toBeVisible();
@@ -721,6 +766,31 @@ test("Otome Hearth: someone new from the quiz and the sheet, whose card and bibl
   await expect(root.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await noSideways();
   await page.screenshot({ path: testInfo.outputPath("quiz-6-bible.png") });
+
+  // #3137: with the Engine on another voice service, which lists the same id, the picked voice waits and the card says so.
+  stub.answer({
+    method: "POST",
+    path: "/api/otome-forge/runs/r-e2e-abc123/player/voice",
+    query: {},
+    body: { voice: { id: "voice-b", source: "conn-tts" } },
+  });
+  voiceService = "conn-other";
+  await page.reload();
+  await page.getByRole("tab", { name: "Open Otome Hearth" }).click();
+  await root.getByRole("button", { name: "Settings", exact: true }).click();
+  await root.getByRole("tab", { name: "Stories", exact: true }).click();
+  await root.getByRole("tabpanel").getByRole("button", { name: "Open your cast", exact: true }).click();
+  await expect(
+    voiceForm.getByText("The voice you picked belongs to another voice service", { exact: false }),
+  ).toBeVisible();
+  await expect(voiceSelect.locator("option")).toHaveText([
+    "Automatic",
+    "Silent",
+    "voice-b (not in the list now)",
+    "Amber",
+    "Brook",
+  ]);
+  await expect(voiceSelect.locator("option:checked")).toHaveText("voice-b (not in the list now)");
   expect(pageErrors).toEqual([]);
 });
 

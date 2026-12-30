@@ -21,6 +21,7 @@ import {
   runIdOf,
   soundKey,
   soundsOn,
+  speechSource,
   VoicePrep,
   wouldPlaySound,
   wouldVoice,
@@ -40,6 +41,7 @@ import {
 import { playsHomeCue } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/screens/screens.ts";
 import type {
   HapticCue,
+  PlayerVoice,
   RunFriendView,
   RunLiView,
   Segment,
@@ -537,6 +539,40 @@ test("#3135: the protagonist takes the voice assigned to their name when their p
   const namesake = { ...cardRow, characterName: "Ines" };
   assert.equal(await voice("persona-ines", [namesake, ownRow]), "ines-persona-voice", "the persona's own voice wins");
   assert.equal(await voice("", [{ ...cardRow, characterName: "Kai" }]), null, "no voice under that name: silence");
+});
+
+test("#3137: the voice the player picked for the protagonist comes first, on its own voice service, and Silent is silence", async () => {
+  const profiles = {
+    "tts-1": {
+      voiceAssignments: [{ characterId: "persona-ines", characterName: "Ines", voice: "ines-persona-voice" }],
+    },
+  };
+  const config: Record<string, unknown> = { connectionId: "tts-1", connectionProfiles: profiles };
+  const settings = { tts: true, otherVoices: true, muted: false, dialogueVolume: 1 } as Parameters<
+    typeof wouldVoice
+  >[0];
+  const voice = async (ttsVoice: PlayerVoice | undefined, from = config, speaker = "Ines", personaId = "") => {
+    const who = lineSpeaker({ speaker, text: "A line." }, [], { name: "Ines", personaId, ttsVoice });
+    if (!wouldVoice(settings, who)) return "silent";
+    return lineVoice(from, who, true, async () => ["any-1"]);
+  };
+  const picked = { id: "picked-voice", source: "tts-1" };
+  assert.equal(await voice(picked), "picked-voice", "no character or persona is needed");
+  assert.equal(await voice(picked, config, "you"), "picked-voice", "however the line names them");
+  assert.equal(await voice(picked, config, "Ines", "persona-ines"), "picked-voice", "before their persona's voice");
+  assert.equal(await voice(picked, config, "The Harbour Master"), "any-1", "and nobody else takes it");
+  assert.equal(await voice(undefined), "ines-persona-voice", "Automatic is as before");
+  assert.equal(await voice({ silent: true }), "silent", "Silent wins over a voice assigned to their name");
+  assert.equal(await voice({ silent: true }, config, "you"), "silent");
+  // Another voice service: Automatic, until the Engine is back on the one it was picked on.
+  assert.equal(await voice({ ...picked, source: "tts-2" }), "ines-persona-voice");
+  // The Engine's own source settings, with no Audio connection, are a service too; with speech off nothing is voiced.
+  const own = { enabled: true, connectionId: "", source: "openai" };
+  assert.equal(speechSource(config), "tts-1");
+  assert.equal(speechSource(own), "tts-source:openai");
+  assert.equal(speechSource({ ...own, enabled: false }), "");
+  assert.equal(await voice({ id: "alloy", source: "tts-source:openai" }, own), "alloy");
+  assert.equal(await voice({ id: "alloy", source: "tts-source:openai" }, { ...own, enabled: false }), null);
 });
 
 test("#2658: assigned card voices and cast speakers match across titles and leading articles", async () => {

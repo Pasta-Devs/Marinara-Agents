@@ -19,7 +19,7 @@
 // #2925: Export Bibles saves the love interests' bibles and the protagonist's, with their portraits, in one file a new
 // story's setup can import (SH/bible-file.ts). Nothing else of the story goes into it. It sits at the end of Your
 // cast, under the friends, and saves each friend's bible and portrait too (setup never imports them).
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -42,6 +42,8 @@ import { Avatar, playerPortraitUrl } from "../components/Avatar";
 import { CostHint } from "../components/CostHint";
 import { PictureButton } from "../components/PictureButton";
 import { PromptReviewDialog, type ImagePrompt } from "../components/PromptReviewDialog";
+import { RetryNotice } from "../components/RetryNotice";
+import { useSpeechVoices } from "../hooks/use-engine-resources";
 import { invalidateCollection } from "../hooks/use-items";
 import { bibleQueryKey, patchCastMember, patchRun, runQueryKey, useRun } from "../hooks/use-run";
 import { accentOf } from "../lib/accent";
@@ -55,6 +57,7 @@ import type {
   ForgeStepState,
   Paint,
   PlayerView,
+  PlayerVoice,
   RunCastMember,
   RunLiView,
   RunView,
@@ -839,7 +842,7 @@ function ExportBibles({ view }: { view: RunView }) {
 /**
  * #2570: the protagonist's own card, first in Your cast: their picture, Upload a picture (it becomes their look, and
  * nothing is painted over it unless the player asks for a Repaint), their look's Repaint (or Retry) as its step has it,
- * and their bible, which has no spoiler gate. A story with no bible yet shows the empty bible with Create your bible;
+ * the voice that reads their lines (#3137), and their bible, which has no spoiler gate. A story with no bible yet shows the empty bible with Create your bible;
  * once written, it opens.
  */
 function PlayerCard({
@@ -915,6 +918,7 @@ function PlayerCard({
         </div>
         {paint}
       </div>
+      <PlayerVoicePicker key={`${runKey}:voice`} runKey={runKey} voice={player.ttsVoice} />
       {player.bible ? (
         <button
           type="button"
@@ -929,6 +933,113 @@ function PlayerCard({
         <PlayerBibleEmpty key={runKey} runKey={runKey} view={view} onCreated={() => onOpenBible(PLAYER_BIBLE)} />
       )}
     </li>
+  );
+}
+
+/**
+ * #3137: the voice that reads the protagonist's lines: Automatic (lib/audio.ts lineVoice), Silent, or one of the voices
+ * the Engine's voice service lists. A voice picked on another service is kept and said so; Automatic is used meanwhile.
+ */
+function PlayerVoicePicker({ runKey, voice }: { runKey: string; voice: PlayerVoice | undefined }) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const id = useId();
+  const speech = useSpeechVoices();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const picked = voice && "id" in voice ? voice : null;
+  const elsewhere = !!picked && speech.known && picked.source !== speech.source;
+  // A voice of another service has a value of its own: this service may list a voice with the same id.
+  const saved = !voice ? "" : !picked ? "silent" : `${elsewhere ? "elsewhere" : "voice"}:${picked.id}`;
+  const value = draft ?? saved;
+  const unlisted = picked && (elsewhere || !speech.voices.some((option) => option.id === picked.id)) ? picked.id : "";
+  const save = async () => {
+    if (busy || value === saved) return;
+    setBusy(true);
+    setStatus(null);
+    const choice: PlayerVoice | null = value.startsWith("voice:")
+      ? { id: value.slice("voice:".length), source: speech.source }
+      : value === "silent"
+        ? { silent: true }
+        : null;
+    try {
+      const result = await otome.post<{ voice: PlayerVoice | null }>(
+        `/runs/${encodeURIComponent(runKey)}/player/voice`,
+        { voice: choice },
+      );
+      patchRun(queryClient, runKey, (current) => ({
+        ...current,
+        player: { ...current.player, ttsVoice: result.voice ?? undefined },
+      }));
+      setDraft(null);
+      setStatus({ error: false, text: t("ui.otomeForge.setup.playerVoiceSaved") });
+    } catch (failure) {
+      setStatus({ error: true, text: otome.errorMessage(failure, "ui.otomeForge.setup.playerVoiceFailed") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const note =
+    speech.known && !speech.source
+      ? "ui.otomeForge.setup.playerVoicesOff"
+      : elsewhere
+        ? "ui.otomeForge.setup.playerVoiceElsewhere"
+        : speech.isLoading
+          ? "ui.otomeForge.setup.playerVoicesLoading"
+          : speech.isError || speech.voices.length
+            ? ""
+            : "ui.otomeForge.setup.playerVoicesNone";
+  return (
+    <form
+      className="of-cast-appearance"
+      aria-label={t("ui.otomeForge.setup.playerVoiceForm")}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <div className="of-field">
+        <label className="of-label" htmlFor={id}>
+          {t("ui.otomeForge.setup.playerVoice")}
+        </label>
+        <p id={`${id}-hint`} className="of-hint">
+          {t("ui.otomeForge.setup.playerVoiceHint")}
+        </p>
+        <select
+          id={id}
+          className="of-input of-select"
+          value={value}
+          disabled={busy}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setStatus(null);
+          }}
+        >
+          <option value="">{t("ui.otomeForge.setup.playerVoiceAutomatic")}</option>
+          <option value="silent">{t("ui.otomeForge.setup.playerVoiceSilent")}</option>
+          {unlisted ? (
+            <option value={saved}>{t("ui.otomeForge.setup.playerVoiceUnlisted", { voice: unlisted })}</option>
+          ) : null}
+          {speech.voices.map((option) => (
+            <option key={option.id} value={`voice:${option.id}`}>
+              {option.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {note ? <p className="of-hint">{t(note)}</p> : null}
+      {speech.isError ? (
+        <RetryNotice
+          message={t("ui.otomeForge.setup.playerVoicesFailed")}
+          onRetry={() => void speech.refetch()}
+          retrying={speech.retrying}
+        />
+      ) : null}
+      <SaveBar changed={value !== saved} busy={busy} status={status} onSave={() => void save()} />
+    </form>
   );
 }
 
