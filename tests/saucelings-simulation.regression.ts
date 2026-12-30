@@ -131,6 +131,7 @@ import {
 import {
   cardPersona,
   extractReducedCard,
+  makeCareVoice,
   normalizeCareProfile,
   normalizePhrasebook,
 } from "../packages/saucelings/src/engine/packages/server/src/services/saucelings/care-profile.ts";
@@ -158,9 +159,13 @@ import {
 import {
   evolutionLookOf,
   fallbackEvolutions,
+  generateDesign,
+  generateEvolutions,
+  generateNature,
   normalizeDesign,
   normalizeEvolutions,
   normalizeNature,
+  suggestScene,
 } from "../packages/saucelings/src/engine/packages/server/src/services/saucelings/design.ts";
 import {
   eggFindChance,
@@ -173,6 +178,7 @@ import {
 } from "../packages/saucelings/src/engine/packages/server/src/services/saucelings/store.ts";
 import {
   applyLines,
+  generateLineWithModel,
   reserveLines,
 } from "../packages/saucelings/src/engine/packages/server/src/services/saucelings/words.ts";
 import {
@@ -187,6 +193,8 @@ import {
   evaluateTemperamentShift,
   ownTemperamentDue,
 } from "../packages/saucelings/src/engine/packages/server/src/services/saucelings/temperament.ts";
+import { configureSaucelingsRuntime } from "../packages/saucelings/src/engine/packages/server/src/services/saucelings/package-runtime.ts";
+import { fittingModel } from "./fixtures/fitting-model.ts";
 
 const t0 = "2026-10-20T00:00:00.000Z";
 const profile = neutralCareProfile("char-1", "Dottore", "digest-1");
@@ -4000,4 +4008,74 @@ async function testBundledServer() {
 const widePanelStyles = SAUCELINGS_STYLES.slice(SAUCELINGS_STYLES.indexOf("@container sl-shell (min-width: 48rem)"));
 assert.match(widePanelStyles.slice(0, widePanelStyles.indexOf("\n}\n")), /\.sl-stage-card \{ align-self: start; \}/u);
 
-void testBundledServer();
+// 8. Every call that reads the caretaker's card reads all of it. On a small model the card is shortened, and the
+// instructions around it stay whole
+async function testLongCard() {
+  const long = (name: string) => `${"word ".repeat(600)}[end of ${name}]`;
+  const record = {
+    id: "char-1",
+    comment: "",
+    data: {
+      name: "Dottore",
+      description: long("description"),
+      personality: long("personality"),
+      scenario: long("scenario"),
+      system_prompt: long("system prompt"),
+      post_history_instructions: long("post-history"),
+      mes_example: long("dialogue"),
+      first_mes: long("greeting"),
+      creator_notes: long("notes"),
+      extensions: {
+        backstory: long("backstory"),
+        appearance: long("appearance"),
+        depth_prompt: { prompt: long("depth prompt") },
+      },
+    },
+  };
+  const { pet: egg } = createEggFromCaretaker({ profile, nowIso: t0, seed: 7 });
+  const pet: SaucelingPet = { ...egg, species: "mossaboo", stage: "adult" };
+  const after = { id: "char-1", name: "Dottore" };
+  for (const maxContext of [128_000, 6_000]) {
+    const model = fittingModel(maxContext, () =>
+      JSON.stringify({ text: "Hm.", scene: "a lab", voice: { speechStyle: "Dry." } }),
+    );
+    const release = configureSaucelingsRuntime({
+      isDebugAgentsEnabled: () => false,
+      getAgentConfig: async () => null,
+      json: { parseJsonish: (raw: string) => JSON.parse(raw) },
+      languageModels: { resolveForRequest: async () => model },
+      resources: { listCharacters: async () => [record] },
+    } as never);
+    await generateLineWithModel({
+      profile,
+      pet,
+      event: { id: "1", kind: "check-in", createdAt: t0, text: "", generated: false },
+      settings: normalizeSaucelingSettings({}),
+    });
+    await suggestScene(pet, null);
+    await generateEvolutions(pet, null);
+    await generateNature({ pet, connectionId: null, name: true, temperament: { after, previous: null, steps: 1 } });
+    await generateDesign({ characterId: "char-1", connectionId: null });
+    await makeCareVoice("char-1", null);
+    release();
+
+    assert.equal(
+      model.asked.length,
+      8,
+      "a line, a scene, two evolutions, a nature, a design and a voice in three calls",
+    );
+    assert.equal(model.trimmed.length, 0, "the Engine never has to cut the instructions");
+    const whole = ["description", "personality", "backstory", "system prompt", "post-history", "depth prompt"];
+    for (const [index, messages] of model.asked.entries()) {
+      const text = messages.map(({ content }) => content).join("\n");
+      assert.match(messages[0]!.content, /Return ONLY JSON/u);
+      const parts = [...whole, ...(index === 0 ? ["dialogue", "greeting"] : [])];
+      if (index > 2) parts.push("scenario", "dialogue", "greeting", "appearance", "notes");
+      if (maxContext > 6_000)
+        for (const part of parts) assert.ok(text.includes(`[end of ${part}]`), `${part} (${index})`);
+      else assert.ok(text.length > 11_000 && text.includes("word word"), `the card fills the room there is (${index})`);
+    }
+  }
+}
+
+void testLongCard().then(testBundledServer);
