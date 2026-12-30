@@ -248,6 +248,9 @@ try {
     assert.match(prompt[1].content, /AUTHORED_DESCRIPTION/u);
     assert.match(prompt[1].content, /AUTHORED_BACKSTORY/u);
     assert.doesNotMatch(prompt[1].content, /OLD_SUMMARY|ROLEPLAY_SCENARIO/u);
+    // #3146: the world goes whole.
+    const scenario = `WORLD-START ${"a harbour of lamps ".repeat(400)}WORLD-END`;
+    assert.ok(forgeCombatVoiceMessages(actor, { scenario })[1].content.includes(scenario));
   });
   await test("simultaneous requests share one saved line set and clip reservation", async () => {
     const gate = deferred();

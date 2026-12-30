@@ -971,7 +971,7 @@
         },
         "id": "gacha-forge",
         "name": "Gacha Forge",
-        "version": "1.29.3",
+        "version": "1.29.4",
         "description": "A complete gacha game mode. Describe a world and Gacha Forge builds the rest: banners to pull on, a cast the model writes and paints for you, story chapters told by a visual-novel narrator, and the battles, gear and events that grow around them. Install it, restart Marinara Engine when prompted, then open Home → Gacha Forge.",
         "engine": {
           "min": "2.5.3",
@@ -1264,8 +1264,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "6f1fb0920bac4b2e79f7f3b715190aaacc2c43efa11561aa7529e40cb8aa3b39",
-            "bytes": 1928018
+            "sha256": "ca79dc8d32c09984eeb7b3090889db84137389db9c0738acec1434cbeac9089f",
+            "bytes": 1928483
           },
           {
             "path": "farm-asc.webp",
@@ -1739,13 +1739,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "f35c9565466a4a6136bb47eff34dffc0ecd49714d30ceebebceb19c148164872",
-            "bytes": 1035895
+            "sha256": "4635196cdfd5826f0c068c5f481402eb1f26b47c3b21e7d025b1a9f909c16f6e",
+            "bytes": 1036223
           },
           {
             "path": "phone-server.js",
-            "sha256": "204f88118c07516f4dd4a32b7fff9d38763d0641b95abbea3c9434e46f1afec6",
-            "bytes": 802919
+            "sha256": "60a8b41d5b5f364c5ef8dc92bb4266f8f1e8743146574d98f24b5f37ff6a5705",
+            "bytes": 802843
           },
           {
             "path": "skill-aoe_damage-dark.webp",
@@ -2509,8 +2509,8 @@
           },
           {
             "path": "src/formation-combat-server.mjs",
-            "sha256": "2c679bf29206b90111bb0c54c666ef1caf241e4d833565881838d04092dfc760",
-            "bytes": 24623
+            "sha256": "c3bb6276202e60c9abcf5e3fca2910eaca2ae7d127a249131f86a577caada700",
+            "bytes": 24608
           },
           {
             "path": "src/formation-combat-shared.mjs",
@@ -2549,8 +2549,8 @@
           },
           {
             "path": "src/combat-voices-server.mjs",
-            "sha256": "91f70db1860794a430226803ca57ce10953d47e241ff69eceb8963ab266c8cc9",
-            "bytes": 16196
+            "sha256": "937d98d411ef28cf672ff17d60f12c833229dc83ff83e0fc6e18c241b6df648e",
+            "bytes": 16181
           },
           {
             "path": "src/proactive-messages-en.mjs",
@@ -2564,13 +2564,13 @@
           },
           {
             "path": "src/proactive-messages-server.mjs",
-            "sha256": "189feb34ca7ef671c1b835238b85b0453fa9e5a17c2955736fc0b55f13b50649",
-            "bytes": 14946
+            "sha256": "f5787c2149a7dd54aa4f0430d551fa6d622d1ce755f59f5dfacea1ea70cfe73e",
+            "bytes": 15308
           },
           {
             "path": "src/proactive-messages-adapter.mjs",
-            "sha256": "adb2d3f079a7c8f98fb86d8a918fcc91619ba819cc5d91c7418d887ca19e2d9a",
-            "bytes": 3267
+            "sha256": "63249af3f9e32be6061679225d99a4384f3cd2c80d69aa4eaaae8b9dd0aa49aa",
+            "bytes": 3234
           },
           {
             "path": "src/background-download-client.mjs",
@@ -2597,9 +2597,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/gacha-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/gacha-forge-1.29.3.zip",
-        "sha256": "a2a0ee99bef763f8e2154fcb41c56efef062ef100f9b24be2bc3917e86a1bd27",
-        "bytes": 9996563
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/gacha-forge-1.29.4.zip",
+        "sha256": "a947122e54893c51b0e9b631fe7cf65225a78120aae861892125e568d45376c8",
+        "bytes": 9997579
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md"
     },
@@ -3545,7 +3545,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.93.0",
+        "version": "0.93.1",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3604,13 +3604,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "0308efbbf2837e3a6b032bbf6fd9182e7e1493babc74c2e894da3f62edffa846",
-            "bytes": 1069596
+            "sha256": "43ea052a4deb9f4ab5834f9a03c7a9b9098aad1c35c50077af4b210ea52e8a96",
+            "bytes": 1068956
           },
           {
             "path": "phone-server.js",
-            "sha256": "d03d5752a91230d915b2e6302f9c310a3af8e929aa287f5fc2cf2673ea7add1a",
-            "bytes": 1554606
+            "sha256": "a7b8f4b59861bbb5e6b5f7551f78fdc5c531789f3c3fe20c93413350ca71a6b6",
+            "bytes": 1553966
           },
           {
             "path": "client.js",
@@ -3744,9 +3744,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.93.0.zip",
-        "sha256": "9d8a64b277e78b7b10f1c4b1734e2ea2e74049e3cbee4292b63618597216d76e",
-        "bytes": 5566666
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.93.1.zip",
+        "sha256": "2d236bfeea9201e6f249418c7c675afbd451fe5ae82ef094462c6ce0dfed851d",
+        "bytes": 5565386
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },

@@ -47,7 +47,7 @@ A back support: {"preferredRow":"back","standard":{"name":"Soft Chime","descript
     },
     {
       role: "user",
-      content: `World: ${typeof run?.scenario === "string" ? run.scenario.trim().slice(0, 6000) : ""}\nCharacter: ${JSON.stringify({ name: unit?.name, rarity: unit?.rarity, role: unit?.role, affinity: unit?.affinity, description: unit?.description, personality: unit?.personality, backstory: unit?.backstory, appearance: unit?.appearance, skill: unit?.skill, passive: unit?.passive })}\nCurrent authored card canon:\n${typeof cardContext === "string" ? cardContext : JSON.stringify(cardContext)}`,
+      content: `World: ${typeof run?.scenario === "string" ? run.scenario.trim() : ""}\nCharacter: ${JSON.stringify({ name: unit?.name, rarity: unit?.rarity, role: unit?.role, affinity: unit?.affinity, description: unit?.description, personality: unit?.personality, backstory: unit?.backstory, appearance: unit?.appearance, skill: unit?.skill, passive: unit?.passive })}\nCurrent authored card canon:\n${typeof cardContext === "string" ? cardContext : JSON.stringify(cardContext)}`,
     },
   ];
 }

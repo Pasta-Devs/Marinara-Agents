@@ -30,7 +30,7 @@ export function forgeCombatVoiceMessages(unit, run = {}) {
     },
     {
       role: "user",
-      content: `Character: ${String(unit?.name || "")}\n${canon}\nWorld: ${String(run.scenario || "").slice(0, 4000)}${run.language ? `\nLanguage: ${String(run.language)}` : ""}`,
+      content: `Character: ${String(unit?.name || "")}\n${canon}\nWorld: ${String(run.scenario || "")}${run.language ? `\nLanguage: ${String(run.language)}` : ""}`,
     },
   ];
 }

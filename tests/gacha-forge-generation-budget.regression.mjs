@@ -18,8 +18,12 @@ const source = await readFile(
   process.env.GACHA_CHAT_SERVER_UNDER_TEST || new URL("../packages/gacha-forge/server.mjs", import.meta.url),
   "utf8",
 );
-await writeFile(payload, source + "\nexport { dS as budgetDispatcher };\n");
-const { budgetDispatcher } = await import(pathToFileURL(payload).href);
+await writeFile(
+  payload,
+  source +
+    "\nexport { dS as budgetDispatcher, $A as sexesMessages, forgeLegacyCharacterSummary as characterSummary };\n",
+);
+const { budgetDispatcher, characterSummary, sexesMessages } = await import(pathToFileURL(payload).href);
 after(() => rm(directory, { recursive: true, force: true }));
 
 async function routeFixture({ maxContext = 262144, maxOutputTokens = null } = {}) {
@@ -121,6 +125,7 @@ async function dispatch({
   maxContext = 262144,
   maxOutputTokens = null,
   starved = false,
+  refused = "",
 } = {}) {
   const calls = [];
   const fetchBefore = globalThis.fetch;
@@ -155,7 +160,7 @@ async function dispatch({
                   completionReasoningTokens: requestOptions.maxTokens,
                 },
               };
-            return { content: "Accepted.", finishReason: "stop" };
+            return { content: refused && calls.length === 1 ? refused : "Accepted.", finishReason: "stop" };
           },
         };
       },
@@ -168,7 +173,8 @@ async function dispatch({
       connectionId: chatConnectionId,
       messages: [{ role: "user", content: "A short controlled request." }],
       ...(omitted ? {} : { options }),
-      parse: (value) => ({ value }),
+      parse: (value) =>
+        value === refused ? { error: "invalid-shape", why: `${"a named problem, ".repeat(40)}WHY-END` } : { value },
       label: "private-budget-boundary",
     });
     return { result, calls };
@@ -293,3 +299,127 @@ for (const proactive of [false, true]) {
     }
   });
 }
+
+test("a repair turn shows the whole failed reply and the whole problem (#3146)", async () => {
+  const refused = `REPLY-START ${"a line of the reply ".repeat(600)}REPLY-END`;
+  const wide = await dispatch({ refused });
+  assert.equal(wide.result.value, "Accepted.");
+  assert.deepEqual(
+    wide.calls[1].messages.map(({ role }) => role),
+    ["user", "assistant", "user"],
+  );
+  assert.equal(wide.calls[1].messages[1].content, refused);
+  assert.match(wide.calls[1].messages[2].content, /did not match the required format[\s\S]*WHY-END\. Fix THAT/u);
+  // With no room for the reply beside a new one, the correction alone is sent: the retry never fails for its size.
+  const small = await dispatch({ refused, maxContext: 10000 });
+  assert.equal(small.result.value, "Accepted.");
+  assert.deepEqual(
+    small.calls[1].messages.map(({ role }) => role),
+    ["user", "user"],
+  );
+  assert.match(small.calls[1].messages[1].content, /WHY-END\. Fix THAT/u);
+  assert.ok(small.calls[1].options.maxTokens >= answerFloor);
+});
+
+// Chapter 1, played up to its third scene: about 9000 characters of story.
+const scenes = [0, 1, 2].map(
+  (scene) => `SCENE-${scene} ${"The keeper spoke of tides. ".repeat(110)}SCENE-${scene}-END`,
+);
+function firstChapter(f) {
+  const nodes = ["story", "story", "story", "story"].map((type, index) => ({
+    index: index + 1,
+    type,
+    title: `Node ${index + 1}`,
+    goal: "Continue.",
+  }));
+  const seed = (id, kind, data) => f.docs.set(id, { id, kind, packageId: "gacha-forge", name: id, revision: 1, data });
+  seed(`${chatRunId}:chapter:1`, "chapter-plan", { chapter: 1, title: "The First Lamp", nodes });
+  for (const [storyIndex, text] of scenes.entries())
+    seed(`${chatRunId}:beat:1:${storyIndex}`, "beat", {
+      chapter: 1,
+      storyIndex,
+      segments: [{ speaker: "Arden", text }],
+    });
+  f.session().progress = { 1: { normal: 3 } };
+}
+
+for (const proactive of [false, true]) {
+  const label = proactive ? "an unprompted message" : "a chat reply";
+  const answer = async (f) => {
+    if (!proactive) return f.post("/chat/send", { text: "Do you remember the lamp?" });
+    assert.equal((await f.due()).body.status, "scheduled");
+    f.makeDue();
+    return f.due();
+  };
+  // A connection with no Context size has no story memory: a message carries the story itself.
+  test(`${label} without a Context size remembers the whole story, or its newest part in a small window (#3146)`, async () => {
+    for (const [maxContext, first] of [
+      [0, 0],
+      [262144, 0],
+      [11500, 1],
+    ]) {
+      const f = await routeFixture({ maxContext: null });
+      f.transport.maxContext = maxContext;
+      try {
+        firstChapter(f);
+        const reply = await answer(f);
+        assert.equal(reply.body.ok, true, JSON.stringify(reply));
+        const [system] = f.calls.at(-1).body.messages;
+        for (const [index, scene] of scenes.entries())
+          assert.equal(system.content.includes(scene), index >= first, `${maxContext}: scene ${index}`);
+        assert.match(system.content, /^You are Arden\. You are writing to the player/u);
+        assert.match(system.content, /HARD RULE: write ONLY your own message/u);
+        assert.match(system.content, /HARD RULE: never narrate the story or tell it back/u);
+        assert.ok(f.transport.completionOptions.at(-1).maxTokens >= answerFloor);
+      } finally {
+        await f.close();
+      }
+    }
+  });
+}
+
+const longUnit = (name) => ({
+  kind: "character",
+  rarity: 5,
+  name,
+  description: `DESCRIPTION-START ${"keeps the lamp ".repeat(60)}DESCRIPTION-END`,
+  personality: `PERSONALITY-START ${"patient ".repeat(60)}PERSONALITY-END`,
+  appearance: `APPEARANCE-START ${"grey coat ".repeat(80)}APPEARANCE-END`,
+  outfitLine: `wearing ${"a long travelling coat ".repeat(20)}OUTFIT-END`,
+});
+
+test("character summaries and the sexes call read each character whole (#3146)", () => {
+  const unit = longUnit("Arden");
+  const summary = characterSummary([unit], true);
+  for (const text of [unit.description, unit.personality, unit.outfitLine.slice("wearing ".length)])
+    assert.ok(summary.includes(text), text.slice(0, 20));
+  const [, asked] = sexesMessages([unit]);
+  for (const field of ["description", "personality", "appearance"])
+    assert.ok(asked.content.includes(unit[field]), field);
+});
+
+test("a window too small for every character asks for the sexes of half of them (#3146)", async () => {
+  const f = await routeFixture({ maxContext: 20000 });
+  try {
+    firstChapter(f);
+    const names = Array.from({ length: 24 }, (_, index) => `Keeper ${index}`);
+    for (const [index, name] of names.entries()) {
+      const id = `${chatRunId}:unit:keeper-${index}`;
+      f.docs.set(id, { id, kind: "unit", packageId: "gacha-forge", name: id, revision: 1, data: longUnit(name) });
+    }
+    f.docs.get(chatUnitId).data.identitySex = "male";
+    f.transport.reply = (body) => {
+      const count = body.messages[1]?.content.match(/^\d+\. Keeper/gmu)?.length ?? 0;
+      return /answer their sex/u.test(body.messages[0].content)
+        ? JSON.stringify({ sexes: Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, "female"])) })
+        : JSON.stringify({ places: [], segments: [{ speaker: "Arden", text: "A line." }] });
+    };
+    await f.post("/beat", { chapter: 1, storyIndex: 3 });
+    const [asked] = f.calls.filter((call) => /answer their sex/u.test(call.body.messages[0].content));
+    assert.ok(asked, "the sexes were asked for");
+    const known = [...f.docs.values()].filter((doc) => doc.data?.identitySex === "female").length;
+    assert.equal(known, 12);
+  } finally {
+    await f.close();
+  }
+});
