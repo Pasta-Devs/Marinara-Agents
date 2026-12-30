@@ -309,6 +309,15 @@ export function createPublicNoodleGenerationService(db: DB) {
           await Promise.all(selectedParticipants.map((account) => noodle.getAccountById(account.id)))
         ).filter((account): account is NoodleAccount => account !== null);
         const activeAccounts = [...selectedParticipants, ...(personaAccount ? [personaAccount] : [])];
+        const timelineMaxTokens = clampGenerationMaxOutputTokens({
+          provider: input.connection.provider as APIProvider,
+          model: input.connection.model,
+          maxTokens: resolveStoredMaxTokens(
+            input.connection.defaultParameters,
+            noodleTimelineRefreshMaxTokens(selectedParticipants.length),
+          ),
+          maxTokensOverride: input.connection.maxTokensOverride,
+        });
         const prompt = await buildRefreshPrompt({
           db,
           noodle,
@@ -321,6 +330,8 @@ export function createPublicNoodleGenerationService(db: DB) {
           timeZone: input.timeZone,
           imageCaptioning,
           debugMode,
+          maxContext: timelineProvider.maxContextValue ?? undefined,
+          maxTokens: timelineMaxTokens,
         });
         let visionSupport: boolean | null = null;
         if (prompt.visionAttachmentCount > 0) {
@@ -367,15 +378,6 @@ export function createPublicNoodleGenerationService(db: DB) {
           prompt: firstPromptForLog,
         });
         const runId = run.id;
-        const timelineMaxTokens = clampGenerationMaxOutputTokens({
-          provider: input.connection.provider as APIProvider,
-          model: input.connection.model,
-          maxTokens: resolveStoredMaxTokens(
-            input.connection.defaultParameters,
-            noodleTimelineRefreshMaxTokens(selectedParticipants.length),
-          ),
-          maxTokensOverride: input.connection.maxTokensOverride,
-        });
         const completionOptions = {
           model: input.connection.model,
           ...noodleSamplingOptions(

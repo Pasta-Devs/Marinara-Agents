@@ -80,7 +80,6 @@ export const DISABLED_IMAGE_CAPTIONING: ImageCaptioningRuntime = {
 };
 
 const IMAGE_CAPTION_MAX_TOKENS = 700;
-const IMAGE_CAPTION_MAX_CHARS = 4_000;
 const IMAGE_CAPTION_MAX_GENERATIONS = 8;
 const IMAGE_CAPTION_CONCURRENCY = 2;
 
@@ -224,8 +223,7 @@ function normalizeImageCaptionText(value: unknown): string | null {
     .replace(/^```(?:\w+)?\s*/i, "")
     .replace(/```\s*$/i, "")
     .trim();
-  if (!text) return null;
-  return text.length > IMAGE_CAPTION_MAX_CHARS ? `${text.slice(0, IMAGE_CAPTION_MAX_CHARS).trim()}...` : text;
+  return text || null;
 }
 
 function readCachedImageCaption(attachment: PromptAttachment, imageCaptioning: ImageCaptioningRuntime): string | null {

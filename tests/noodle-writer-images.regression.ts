@@ -4,7 +4,12 @@ import { stripTypeScriptTypes } from "node:module";
 import { runInNewContext } from "node:vm";
 import * as noodlePrompt from "../packages/noodle/src/engine/packages/server/src/services/noodle/noodle-prompt.js";
 import { selectNoodleVisionRequest } from "../packages/noodle/src/engine/packages/server/src/services/noodle/noodle-model-capabilities.js";
-import { noodleTimelinePostTargetInstruction } from "../packages/noodle/src/engine/packages/server/src/services/noodle/noodle-post-target.js";
+import {
+  noodleTimelineMaxTokensForPrompt,
+  noodleTimelinePostTargetInstruction,
+} from "../packages/noodle/src/engine/packages/server/src/services/noodle/noodle-post-target.js";
+import { partsThatFit } from "@helper-kit/fit-prompt";
+import { fitMessagesToContext } from "./fixtures/vendored-fitter.ts";
 
 // "Show images to the writer" (Agents#1223): when it is off, no timeline image reaches the timeline
 // writer as an image input on any request, including one whose caption failed. When it is on or was
@@ -72,6 +77,9 @@ async function buildPrompt(settings: Record<string, unknown>, captioning: boolea
   const context = {
     ...noodlePrompt,
     noodleTimelinePostTargetInstruction,
+    noodleTimelineMaxTokensForPrompt,
+    fitMessagesToContext,
+    partsThatFit,
     AbortSignal,
     input: {
       settings: {
@@ -100,7 +108,7 @@ async function buildPrompt(settings: Record<string, unknown>, captioning: boolea
     characterScheduleContext: "",
     loreContext: "",
     randomUserContext: "",
-    chatContext: "No chats.",
+    chatContext: { lines: [], write: () => "No chats." },
     enhancedTimelineWriting: false,
     timelineFeatureInstructions: [],
     activeCharacters: [{}],

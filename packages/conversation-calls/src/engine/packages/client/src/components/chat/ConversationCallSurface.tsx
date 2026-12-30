@@ -178,7 +178,6 @@ const MOBILE_CALL_PICKER_TABS: ConversationMediaPickerTab[] = [
 const CALL_SILENCE_CHECK_MS = 150_000;
 const CALL_SILENCE_POLL_MS = 10_000;
 const CALL_TTS_INTERRUPT_VOICED_MS = 600;
-const CALL_TTS_INTERRUPT_TEXT_MAX_CHARS = 1200;
 const CALL_TTS_MAX_REQUEST_CHARS = 3_900;
 const CALL_VIDEO_LOOP_GUARD_SECONDS = 0.12;
 const CALL_OPTIMISTIC_MESSAGE_RECONCILE_MS = 5 * 60 * 1000;
@@ -1962,7 +1961,7 @@ export function ConversationCallSurface({
       {
         characterId: activeVoice.characterId,
         speakerName: activeVoice.speakerName,
-        spokenText: activeVoice.spokenText.slice(0, CALL_TTS_INTERRUPT_TEXT_MAX_CHARS),
+        spokenText: activeVoice.spokenText,
       },
       {
         onError: (error) => {
