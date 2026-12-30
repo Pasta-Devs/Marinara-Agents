@@ -20,6 +20,7 @@ import { imagesOf, type ArtDeps } from "../art/paint.js";
 import { OtomeForgeError, runNotFound, notFound, conflict, busy, noConnection } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import {
+  childrenNamed,
   SCENE_SIZE,
   childTag,
   keepsakePrompt,
@@ -34,7 +35,6 @@ import { normalizeChapter } from "../schemas/story.js";
 import type { OtomeStore } from "../store.js";
 import { readChapter } from "./canon.js";
 import { ME, chapterEndLooks, dressed, lookOf } from "./scene-looks.js";
-import { childrenNamed } from "./side-cast.js";
 
 type MementoDeps = ArtDeps & { store: OtomeStore };
 
@@ -195,7 +195,7 @@ async function buildMemento(
 ) {
   const children = childrenNamed(run.friends, brief);
   const written = await writeTapPrompt(deps, runId, run.world, [brief], people, style, debugMode, children);
-  return keepsakePrompt({ brief, people, children, world: run.world, style, references, written }, edited);
+  return keepsakePrompt({ brief, people, friends: run.friends, world: run.world, style, references, written }, edited);
 }
 
 /** POST /runs/:run/hangouts/:key/memento/prompt */

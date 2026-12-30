@@ -372,6 +372,7 @@ import { knownPast } from "./memory/knowledge.js";
 import { relationshipLines } from "./memory/relationships.js";
 import { STORY_NODES_MAX, STORY_NODES_MIN, prestigeKindsFor } from "./items/replies.js";
 import type { SummaryJob, SummaryRequest } from "./memory/memory.js";
+import { mentionsPerson } from "./names.js";
 import {
   GROUP_REPLY_MAX,
   GROUP_SQUABBLE_MAX,
@@ -945,6 +946,12 @@ export function childTag(unit: Pick<Unit, "friend"> | undefined): ChildTag | und
 /** The child friends among `units`, by name. */
 export const childNames = (units: ReadonlyArray<Pick<Unit, "name" | "friend">> | undefined): string[] =>
   (units ?? []).filter((unit) => childTag(unit)).map((unit) => unit.name);
+
+/** The child friends among `friends` whom any of `texts`, the words a picture is made from, names. */
+export const childrenNamed = (
+  friends: Parameters<typeof childNames>[0],
+  ...texts: ReadonlyArray<string | undefined>
+): string[] => childNames(friends).filter((name) => mentionsPerson(texts.filter(Boolean).join("\n"), name));
 
 /** The children whose own story `chapter` is (a hangout with one too), by name; [] for any other chapter. */
 export const childrenOfStory = (
@@ -8394,8 +8401,6 @@ export interface ImageTagsInput {
   world: Pick<World, "content" | "images">;
   /** Everyone drawn, as "adult <presentation>"; none for a place. */
   people: readonly ContractPerson[];
-  /** #3150: a child friend may be in the picture though not in `people`: it is never told "adults only". */
-  beside?: boolean;
   use: ImageUse;
   /** A story CG whose brief set `explicit` (P6, P12). */
   explicitScene?: boolean;
@@ -8443,7 +8448,7 @@ export function otomeImageTags(input: ImageTagsInput): string {
   const { use, tagged = false } = input;
   const world = pictureWorld(input.world, input.people);
   const drawn = input.people.map((person) => person.child ?? `adult ${person.presentation ?? "person"}`);
-  const people = [...new Set(drawn.length || input.beside ? drawn : ["adults only"])];
+  const people = [...new Set(drawn.length ? drawn : ["adults only"])];
   // #2739: a place draws nobody, so at SFW it is not told to be "fully clothed" or "adults only".
   if (world.images.rating === "sfw") return use === "place" ? "safe for work" : [SFW_TAGS, ...people].join(", ");
   // Above SFW a place is scenery only: "adults only" or a rating tag would put people or nudity into it.
@@ -8607,6 +8612,8 @@ const CHILD_NEGATIVE = `${RATING_NEGATIVE.sfw}, ${SUGGESTIVE_NEGATIVE_TAGS}, rom
 /** A part of a prompt that sexualises or undresses someone (English: image prompts are always English). */
 const SEXUAL_TERMS =
   /\b(nsfw|explicit|uncensored|nude|nudity|naked|topless|bottomless|nipples?|breasts?|cleavage|lingerie|underwear|panties|bra|bikini|swimsuit|sex|sexual|sexy|lewd|erotic|seductive|suggestive|sensual|flirt(?:s|y|ing|atious)?|kiss(?:es|ed|ing)?|lovers)\b/i;
+/** What says that only grown-ups are in it: the tag of a picture that lists nobody, or an edit of an explicit one. */
+const ONLY_ADULTS = /\beveryone shown is an adult\b|\badults only\b/iu;
 /** A style's own word for a love story, taken out alone: the rest of its part ("romantic anime art") is the style. */
 const ROMANCE_WORDS = /\b(?:romantic(?:ally)?|romance)\b\s*/giu;
 
@@ -8619,7 +8626,7 @@ function childSafe(prompt: string): string {
   // Cut at sentence ends too, so a dropped part never takes the start of the next sentence (a person's name) with it.
   return prompt
     .split(/(?<=,)|(?<=[.;])(?=\s)/u)
-    .filter((part) => !SEXUAL_TERMS.test(part))
+    .filter((part) => !SEXUAL_TERMS.test(part) && !ONLY_ADULTS.test(part))
     .flatMap((part) => {
       const plain = part.replace(ROMANCE_WORDS, "");
       return plain === part || /[\p{L}\p{N}]/u.test(plain) ? [plain] : [];
@@ -8900,6 +8907,8 @@ export interface CgInput {
   explicit?: boolean;
   /** #3150: the child friends it can show (S/art/cg.ts cgChildren), in `people` or not: safe for work with any. */
   children?: readonly string[];
+  /** #3150: her friends: a child among them whom the brief, the written prompt or an edit names is one of `children`. */
+  friends?: ReadonlyArray<Pick<Unit, "name" | "friend">>;
   /** The shot's framing tags; CG_FRAMING by default (a keepsake has its own). */
   framing?: string;
   /**
@@ -8932,22 +8941,38 @@ export function withCaptionLines({ prompt, negativePrompt, characterPrompts }: C
 /** NovelAI's caption lead for one person ("girl", "boy", "other"), as novelAiCounts counts them. */
 const CAPTION_LEAD: Record<Presentation, string> = { woman: "girl", man: "boy", person: "other" };
 
-/** #3150: a child friend this picture may show beside the people it lists. */
-const childBeside = ({ people, children = [] }: Pick<CgInput, "people" | "children">): boolean =>
-  children.some((name) => !people.some((person) => person.name === name));
+/**
+ * #3150: the child friends this picture may show (`children`), those of them who are not in `people` (`beside`), and
+ * what it is told of each one its words name there, so they are drawn as a child without a look of their own (`tags`).
+ */
+function picturedChildren(
+  { brief, people, children = [], friends = [], written, style }: Omit<CgInput, "world" | "use">,
+  edited: Partial<ImagePrompt>,
+) {
+  const own = written ? [written.text, ...(written.captions ?? []).map((caption) => caption.prompt)] : [brief];
+  const all = [...new Set([...children, ...childrenNamed(friends, brief, ...own, edited.prompt)])];
+  const beside = all.filter((name) => !people.some((person) => person.name === name));
+  // By the words that are sent: one the player's edit took out is not asked for again.
+  const named = childrenNamed(friends, ...(edited.prompt?.trim() ? [edited.prompt] : own));
+  const tags = friends
+    .filter((friend) => beside.includes(friend.name) && named.includes(friend.name))
+    .map((friend) => (style.tagged === true ? childTag(friend)! : `${friend.name} is a ${childTag(friend)!}`));
+  return { children: all, beside: beside.length > 0, tags };
+}
 
 /** A story CG: the brief, each person's look, then the framing, rating and adult tags for every person. */
 export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): CaptionedPrompt {
   const { style, use, written } = input;
   const people = input.people.slice(0, CG_PEOPLE_MAX);
   // #3150: with a child in it the picture is painted safe for work, so it is never explicit below.
-  const child = !!input.children?.length || people.some((person) => person.child);
+  const { children, beside, tags } = picturedChildren({ ...input, people }, edited);
+  const child = children.length > 0 || people.some((person) => person.child);
   const world = child ? childWorld(input.world) : input.world;
   const safe = (prompt: string) => (child ? childSafe(prompt) : prompt);
   const explicitScene = input.explicit === true;
-  // A child the picture may show beside `people`: nothing in the prompt says that only the grown-ups are in it.
-  const beside = childBeside({ people, children: input.children });
-  const required = otomeImageTags({ world, people, use, explicitScene, tagged: style.tagged === true, beside });
+  const required = [otomeImageTags({ world, people, use, explicitScene, tagged: style.tagged === true }), ...tags].join(
+    ", ",
+  );
   const negative = child ? CHILD_NEGATIVE : requiredNegative(world, use, style.tagged === true, explicitScene);
   // An explicit moment draws each person from who they are: their outfit line would dress it again.
   const bare = effectiveImageRating({ world, use, explicitScene }) === "explicit";
@@ -9223,7 +9248,7 @@ export type KeepsakeInput = Omit<CgInput, "framing" | "use" | "explicit">;
 export function keepsakePrompt(input: KeepsakeInput, edited: Partial<ImagePrompt> = {}): CaptionedPrompt {
   // #2303: a date with several draws her with two of them, so the count tag follows the people drawn.
   const count = COUNT_WORDS[Math.min(input.people.length, CG_PEOPLE_MAX)] ?? "two people";
-  const beside = childBeside(input);
+  const { beside } = picturedChildren(input, edited);
   const child = beside || input.people.some((person) => person.child);
   const framing = child ? CHILD_KEEPSAKE_FRAMING : KEEPSAKE_FRAMING;
   return cgPrompt({ ...input, use: "cg", framing: beside ? framing : `${count}, ${framing}` }, edited);
@@ -9244,7 +9269,8 @@ export function selfiePrompt(
 ): ImagePrompt {
   const name = imageNames(input.people.map((person) => person.name))[0] ?? "";
   const brief = `A selfie ${name} took to send in a message: ${input.shows.trim() || "a plain, casual selfie"}`;
-  const framing = childBeside(input) ? SELFIE_FRAMING : `one person, ${SELFIE_FRAMING}`;
+  const { beside } = picturedChildren({ ...input, brief }, edited);
+  const framing = beside ? SELFIE_FRAMING : `one person, ${SELFIE_FRAMING}`;
   return cgPrompt({ ...input, brief, use: "cg", framing }, edited);
 }
 
@@ -9593,6 +9619,8 @@ export interface TarotCardInput {
   people: readonly CgPerson[];
   /** Whom each reference shows, in order (S/art/cg.ts cgReferences). */
   references?: readonly string[];
+  /** #3150: her friends (CgInput.friends). */
+  friends?: CgInput["friends"];
   world: Pick<World, "content" | "images">;
   style: StyleProfile;
 }
@@ -9635,6 +9663,7 @@ export function tarotCardPrompt(input: TarotCardInput, edited: Partial<ImageProm
       style,
       use: "clothed",
       framing: TAROT_FRAMING,
+      friends: input.friends,
       ...(input.references ? { references: input.references } : {}),
     },
     edited,
@@ -9785,6 +9814,8 @@ export interface PhotoInput {
   style: StyleProfile;
   /** #2719: the photo's prompt as its writer wrote it from photoMoment (S/art/cg.ts writeTapPrompt). */
   written?: CgWrittenPrompt;
+  /** #3150: her friends (CgInput.friends). */
+  friends?: CgInput["friends"];
 }
 
 const fillNames = (text: string, me: string, other: string) =>
@@ -9905,6 +9936,7 @@ export function photoPrompt(input: PhotoInput, edited: Partial<ImagePrompt> = {}
       style: input.style,
       use: "clothed",
       framing: mergeTags(sharedPose(input)?.turned ? PHOTO_TURNED_FRAMING : PHOTO_FRAMING, placeTags),
+      friends: input.friends,
       ...(written ? { written } : {}),
     },
     edited,

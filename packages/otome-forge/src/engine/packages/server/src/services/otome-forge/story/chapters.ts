@@ -65,7 +65,6 @@ import { needsSpace } from "../state/stages.js";
 import { waitingRank } from "./friend-stories.js";
 import { endingView, readEpilogue } from "./ending.js";
 import { friendCards } from "./friends.js";
-import { mentionsPerson } from "./side-cast.js";
 import {
   LAST_STAGE,
   QUESTIONS_MAX,
@@ -133,6 +132,7 @@ import {
   type StoryMemory,
 } from "./canon.js";
 import { waitingBondRank } from "./bond.js";
+import { mentionsPerson } from "../names.js";
 import { chapterPlanMessages, childNames, choiceBoundaries, contentBoundaries, knownRows } from "../prompts.js";
 import {
   ANGST_TYPES,

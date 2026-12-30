@@ -41,7 +41,7 @@ import type { OtomeStore } from "../store.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
 import { readBeat, readChapter } from "../story/canon.js";
 import { beatLooks, dressRun } from "../story/scene-looks.js";
-import { mentionsPerson, namesPerson } from "../story/side-cast.js";
+import { namesPerson } from "../story/side-cast.js";
 import {
   GALLERY_REF_PREFIX,
   imageConnectionFor,
@@ -83,7 +83,7 @@ import {
   pictureWorld,
   withCaptionLines,
 } from "../prompts.js";
-import { coreOf, fold, nameWords } from "../names.js";
+import { coreOf, fold, mentionsPerson, nameWords } from "../names.js";
 
 type BeatCg = NonNullable<Beat["cg"]>;
 
@@ -677,7 +677,7 @@ export async function writeTapPrompt(
   people: readonly CgPerson[],
   style: StyleProfile,
   debugMode: boolean,
-  /** #3150: the child friends its brief names (S/story/side-cast.ts childrenNamed). */
+  /** #3150: the child friends its brief names (S/prompts.ts childrenNamed). */
   children: readonly string[] = [],
 ): Promise<CgWrittenPrompt> {
   const connectionId = imageConnectionFor(world.images, "scene");
@@ -725,14 +725,16 @@ const drawable = (run: Pick<RunDocuments, "units" | "friends">) => [...run.units
 
 /**
  * #3150: the child friends a story key image can show, by name (`children`): whoever its cast means, and whoever its
- * brief or the line it opens on names or gives the words to, since the picture may draw them though its cast leaves
- * them out. `added` are the ones its brief shows or who speak that line: they are in the picture, so it draws them as
- * themselves. One the line only talks about may not be, so nothing asks for a child there.
+ * brief, the player's edit or the line it opens on names or gives the words to, since the picture may draw them though
+ * its cast leaves them out. `added` are the ones its brief shows or who speak that line: they are in the picture, so it
+ * draws them as themselves. One the line only talks about may not be, so nothing asks for a child there unless the
+ * words that are sent name them (S/prompts.ts picturedChildren).
  */
 function cgChildren(
   run: RunDocuments,
   beat: Beat,
   present: readonly string[],
+  edited: Partial<ImagePrompt>,
 ): { children: string[]; added: string[] } {
   const names = childNames(run.friends);
   if (!names.length || !beat.cg) return { children: [], added: [] };
@@ -746,7 +748,10 @@ function cgChildren(
       !drawn.includes(name) && (namesPerson(line?.speaker ?? "", name) || mentionsPerson(beat.cg!.brief ?? "", name)),
   );
   const children = names.filter(
-    (name) => drawn.includes(name) || added.includes(name) || mentionsPerson(line?.text ?? "", name),
+    (name) =>
+      drawn.includes(name) ||
+      added.includes(name) ||
+      [line?.text, edited.prompt].some((text) => mentionsPerson(text ?? "", name)),
   );
   return { children, added };
 }
@@ -755,11 +760,17 @@ function cgChildren(
  * What a story key image is painted as, read the same way by the start, the tap, the check before the paid call and the
  * build: its world (#3150: a childWorld when it can show a child friend), whose connection it uses (#2923) and which.
  */
-async function cgPlan(deps: Pick<ArtDeps, "store">, runId: string, run: RunDocuments, beat: Beat) {
+async function cgPlan(
+  deps: Pick<ArtDeps, "store">,
+  runId: string,
+  run: RunDocuments,
+  beat: Beat,
+  edited: Partial<ImagePrompt> = {},
+) {
   const chapter = await readChapter(deps.store, runId, beat.key);
   // The node's love interests settle a name several share, and stand in for a cast that names nobody.
   const present = chapter?.nodes[beat.i]?.cast ?? [];
-  const { children, added } = cgChildren(run, beat, present);
+  const { children, added } = cgChildren(run, beat, present, edited);
   const world = children.length ? childWorld(run.world) : run.world;
   const kind = sceneKind(world, beat.cg?.explicit);
   return { chapter, present, children, added, world, kind, connectionId: imageConnectionFor(run.world.images, kind) };
@@ -793,7 +804,7 @@ async function buildCg(
   if (!cg) throw noCg();
   // #3150: with a child in it the picture is safe for work, whatever the scene marked. #2923: an explicit one is on the
   // Explicit pictures connection, in its style and with its guide.
-  const { chapter, present, children, added, world, kind, connectionId } = await cgPlan(deps, runId, run, beat);
+  const { chapter, present, children, added, world, kind, connectionId } = await cgPlan(deps, runId, run, beat, edited);
   // #2509: each of them in the look this scene dresses them in (S/story/scene-looks.ts): its picture is their reference.
   const dressedRun = dressRun(run, chapter ? await beatLooks(deps.store, runId, chapter, beat.i) : null);
   const everyone = drawable({ units: dressedRun.units, friends: run.friends });
@@ -858,6 +869,7 @@ async function buildCg(
       use: "cg",
       explicit: cg.explicit === true,
       children,
+      friends: run.friends,
       references: cgReferences(subjects).labels,
       written,
     },
@@ -912,7 +924,7 @@ async function paintCg(
       if (!run || !paintsFor(current, writtenAt, at)) return "gone";
       // Eased off before its line: it can never be shown or unlocked, so nothing is paid for it.
       if (current!.easedOff && current!.easedOff.at < current!.cg!.at) return "stopped";
-      if ((await cgPlan(deps, runId, run, current!)).connectionId !== connectionId) return "stopped";
+      if ((await cgPlan(deps, runId, run, current!, options.edited)).connectionId !== connectionId) return "stopped";
       if (!options.consent && run.world.images.ask) return "waiting-consent";
       return "paint";
     },
@@ -1080,7 +1092,7 @@ export async function paintCgNow(
     async () => {
       const run = await readRun(deps.store, runId);
       if (!run) throw runNotFound();
-      const { connectionId } = await cgPlan(deps, runId, run, beat);
+      const { connectionId } = await cgPlan(deps, runId, run, beat, edited);
       if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       // Repaint (a ready picture) writes its prompt again; Retry and consent keep it,

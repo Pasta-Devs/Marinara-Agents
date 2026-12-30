@@ -196,10 +196,10 @@ Each love interest moves through six stages, from Mask to Bond.
 Friends are the close, platonic friendships beside your love interests, in the spirit of Persona's confidants.
 
 - **Add a friend** on **Story → Friends** takes someone you've met (anyone who has spoken in your story), one of your characters, or someone new from a name and a few notes. For someone you've met you can also choose one of your characters, or none. The one their name matches comes chosen, and their portrait is painted from its picture. You also choose how they are addressed. It writes their bible in one call: who they are, how you know each other, what each rank of the friendship explores, and how they feel about you with each love interest. They may ship you with one and be wary of another. With an image connection, their portrait is painted and they get faces like a love interest's.
-- **Age** is optional. Leave it blank and it comes from who they are: their character card, their scenes or your notes. A friend under 18 joins as a child.
+- **Age** is optional. Leave it blank and it comes from who they are: their character card, their scenes or your notes. A model reads that and can get it wrong, so type the age in for a child. A friend under 18 joins as a child.
 - **Child friends** have everything a friend has: Messages, Hangouts, friendship stories, stickers and five levels. Four things always hold, whatever your story's settings:
   - Nothing sexual or romantic involves them, now or in their past. Their own messages and stories have no Heat.
-  - Every picture with them in it is safe for work, with everyone clothed, and draws them as a child. You can't wear underwear, a kink outfit or a bunny suit on a Hangout with them.
+  - Every picture with them in it is safe for work, with everyone clothed, and draws them as a child. That includes a picture whose prompt you edit to add them by name. You can't wear underwear, a kink outfit or a bunny suit on a Hangout with them.
   - They are never in a scene that reaches sex, and nobody talks about them in one. If the model writes them into it anyway, the scene is written again.
   - Their age stays under 18. An adult friend's age stays 18 or older.
 - Violence, abuse, loss and other dark topics that aren't sexual follow your story's **Darkness** and **Lines & veils** for a child friend, as they do for everyone. If you want less of that around children, add your own limit in **Settings → Content**, such as "violence toward children", as a Veil or a Line.

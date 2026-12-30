@@ -148,6 +148,7 @@ import { generateJson, readOrGenerate, runForeground, writerDeclined } from "../
 import type { OtomeArt } from "../art/expressions.js";
 import type { OtomeHaptics } from "../haptics.js";
 import { friendCards, friendsHeard } from "./friends.js";
+import { mentionsPerson } from "../names.js";
 import {
   beatMessages,
   chapterCastText,
@@ -182,7 +183,7 @@ import { countedNow, gateShut, healRupture, passGate } from "../state/stages.js"
 import { arcCovering, listArcs } from "./arc.js";
 import type { ChapterDeps } from "./chapters.js";
 import { revealAlternateForm } from "../items/alternate-form.js";
-import { mentionsPerson, namesPerson, noteSideSpeakers, type SideCastDeps } from "./side-cast.js";
+import { namesPerson, noteSideSpeakers, type SideCastDeps } from "./side-cast.js";
 import {
   OWN_ANSWER_LABEL,
   type StoryContext,
@@ -795,8 +796,8 @@ function lineCount(reply: BeatReply): number {
 
 /**
  * #3150: why a scene cannot be this one ("" when it can): it reaches sex, or its key image is explicit, and a child
- * friend speaks in it, is named by a line or a choice (`offered`) of it, or is in that image. Any other scene a child speaks in loses its
- * haptic cues.
+ * friend speaks in it, is named by a line of it or by what it offers (`offered`: a choice, a riddle), or is in that
+ * image. Any other scene a child speaks in loses its haptic cues.
  */
 export function childSceneProblem(
   { node, children = [] }: Pick<BeatContext, "node" | "children">,
@@ -885,15 +886,21 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   if (dateProblem) return dateProblem;
   const sideWith = context.sideWith ? readSideWith(reply, choices, context) : undefined;
   if (typeof sideWith === "string") return sideWith;
-  const branchLines = choices.flatMap((choice) => choice.options.flatMap((option) => option.segments));
-  const offered = choices.flatMap((choice) =>
-    choice.options.flatMap((option) => [option.text, option.selection?.text]),
-  );
-  const childProblem = childSceneProblem(context, [...beat.segments, ...branchLines], beat.cg, offered);
-  if (childProblem) return childProblem;
   const body: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
   const result = context.riddle ? riddleOf(reply, body) : body;
-  if (typeof result === "string" || !marks || !context.explicitSources) return result;
+  if (typeof result === "string") return result;
+  // #3150: what the player reads: the choices a riddle left, and the riddle.
+  const branchLines = result.choices.flatMap((choice) => choice.options.flatMap((option) => option.segments));
+  const offered = result.choices.flatMap((choice) =>
+    choice.options.flatMap((option) => [option.text, option.selection?.text]),
+  );
+  const childProblem = childSceneProblem(context, [...result.segments, ...branchLines], result.cg, [
+    ...offered,
+    result.riddle?.question,
+    result.riddle?.answer,
+  ]);
+  if (childProblem) return childProblem;
+  if (!marks || !context.explicitSources) return result;
   if (hasEvidence(reply.limited)) {
     if (!matchesSceneBoundary(reply.limited, context.explicitSources)) {
       return 'for a changed plan, "limited" must quote the complete applicable limit or player decision. Respect the boundary. Do not cite unrelated details';

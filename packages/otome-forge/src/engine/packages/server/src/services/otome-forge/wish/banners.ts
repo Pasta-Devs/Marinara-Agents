@@ -133,7 +133,6 @@ import type { OtomeStore } from "../store.js";
 import { listArcs } from "../story/arc.js";
 import { cancellable } from "../story/beats.js";
 import { recallText } from "../story/canon.js";
-import { childrenNamed } from "../story/side-cast.js";
 import {
   BANNER_PLAN_TOKENS,
   BannerPlanSchema,
@@ -1091,7 +1090,7 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
       {
         brief,
         people: subjects.map((subject) => subject.person),
-        children: childrenNamed(run.friends, brief),
+        friends: run.friends,
         world: run.world,
         style,
         use: "clothed",
