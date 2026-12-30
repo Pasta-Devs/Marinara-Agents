@@ -1210,7 +1210,7 @@
         {
           "version": "0.4.0",
           "date": "2026-12-30",
-          "notes": "- Generate missing images: one window lists every item and saved outfit without an image. Tick the ones you want, and they are drawn and saved one after another. You find it in Settings → Image generation and at the end of Build wardrobe.\n- When an image can't be made, that window shows the reason the image service gave.",
+          "notes": "- Generate missing images: one window lists items and saved outfits without an image. Tick the ones you want, and they are drawn and saved one after another. You find it in Settings → Image generation and at the end of Build wardrobe.\n- When an image can't be made, that window shows the reason the image service gave.",
           "highlight": true
         },
         {

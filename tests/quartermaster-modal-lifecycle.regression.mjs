@@ -2812,6 +2812,25 @@ await test("a run goes on while its window is closed, and skips what was deleted
   await images.until("1 image is missing.");
 });
 
+await test("an item that shows a same-named image by the time its own is drawn keeps that one", async (t) => {
+  const held = heldDraws();
+  const images = await missingImages(t, held);
+  const { server, dock, state } = images;
+  await server.seed("chat-1", items("Hat", "Hat"));
+  dock._openMissingImages();
+  await images.until("2 images are missing.");
+  images.tick("Hat"); // The first of the two.
+  images.press("Generate 1 image");
+  await images.until(held.started(1));
+  const isTicked = (item) => dock._missingTicked.has(`item:${item.id}`);
+  const shown = state.items.find(isTicked);
+  const twin = state.items.find((item) => !isTicked(item));
+  await state.uploadItemImage(twin.id, "data:image/png;base64,bWluZQ==");
+  held.finish(0);
+  await images.until("1 was skipped, because it has an image by now or was deleted.");
+  assert.equal(await server.image("chat-1", shown.id), "mine");
+});
+
 await test("each dialog opens in the Engine's Modal, or in its own shell on an Engine without one", async () => {
   const node = treeNode;
   const keyListeners = new Set();

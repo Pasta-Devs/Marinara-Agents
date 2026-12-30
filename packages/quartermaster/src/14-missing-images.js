@@ -426,12 +426,13 @@ Object.assign(QM.dock, {
     };
     const before = savedFile();
     if (before === undefined || (isOutfit && before)) return "skipped";
-    // Asked again now: an item with the same name can have its image from the
-    // one saved a moment ago.
-    if (!isOutfit && (await qmItemImageStatus(chatId, id)) !== "none") {
+    // An item can show an image saved a moment ago for another of the same name.
+    const showsImage = async () => {
+      if (isOutfit || (await qmItemImageStatus(chatId, id)) === "none") return false;
       this._paint();
-      return "skipped";
-    }
+      return true;
+    };
+    if (await showsImage()) return "skipped";
     // An image that was drawn but not saved is kept on the entry, so Try again
     // saves it without paying twice.
     if (!entry.imageDataUrl) {
@@ -444,7 +445,8 @@ Object.assign(QM.dock, {
     // Cancel keeps this one, since it may be paid for. Another chat doesn't get
     // it, and an image the user added meanwhile isn't replaced.
     if (this._missingRun !== run) return "cancelled";
-    if (savedFile() !== before) return "skipped";
+    if (savedFile() !== before || (await showsImage())) return "skipped";
+    if (this._missingRun !== run) return "cancelled";
     const outcome = isOutfit
       ? await QM.state.uploadOutfitPortrait(id, entry.imageDataUrl)
       : await QM.state.uploadItemImage(id, entry.imageDataUrl, "generated");

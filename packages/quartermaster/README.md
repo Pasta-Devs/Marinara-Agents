@@ -173,8 +173,8 @@ Settings also has a **Refresh images** button, which re-checks every item for a 
 you've just dropped new images into the items folder for items that were missing pictures, click
 Refresh images and they'll pick up the new files.
 
-**Generate missing images…**, in the same place and at the end of Build wardrobe, lists every item
-and saved outfit without a picture. Tick the ones you want: they're drawn one after another from
+**Generate missing images…**, in the same place and at the end of Build wardrobe, lists items
+and saved outfits without a picture. Tick the ones you want: they're drawn one after another from
 your prompt templates, and each is saved as soon as it's there. Nothing starts ticked, because most
 image services charge for every image. You can cancel, try only the ones that went wrong again, or
 close the window and open it again while it works; switching to another chat stops it. Items whose
@@ -312,8 +312,8 @@ overwrite an already-released version's artifact file if you forget to bump `VER
 ## Changelog
 
 ### 0.4.0
-- Generate missing images: one window lists every item and saved outfit without an image. Tick the
-  ones you want, and they are drawn and saved one after another. You find it in Settings → Image
+- Generate missing images: one window lists items and saved outfits without an image. Tick the ones
+  you want, and they are drawn and saved one after another. You find it in Settings → Image
   generation and at the end of Build wardrobe.
 - When an image can't be made, that window shows the reason the image service gave.
 
