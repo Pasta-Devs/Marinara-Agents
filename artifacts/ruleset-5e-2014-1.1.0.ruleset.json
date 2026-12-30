@@ -6,8 +6,8 @@
     "minor": 879
   },
   "builtAgainst": {
-    "engineVersion": "2.5.1",
-    "engineCommit": "05ad846e7615f72709949043d8d519f1f2e37505"
+    "engineVersion": "2.5.4",
+    "engineCommit": "b0ac2ba1cb69af4a5f6d7ddb916db2fff5dea3f2"
   },
   "id": "ruleset-5e-2014",
   "name": "5e (SRD 5.1)",

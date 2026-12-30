@@ -119,8 +119,8 @@
           "minor": 879
         },
         "builtAgainst": {
-          "engineVersion": "2.5.1",
-          "engineCommit": "05ad846e7615f72709949043d8d519f1f2e37505"
+          "engineVersion": "2.5.4",
+          "engineCommit": "b0ac2ba1cb69af4a5f6d7ddb916db2fff5dea3f2"
         },
         "id": "ruleset-5e-2014",
         "name": "5e (SRD 5.1)",
@@ -227,7 +227,7 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-5e-2014.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-5e-2014-1.1.0.ruleset.json",
-        "sha256": "95964b75627b3670ba63c9c08dfea7b114d661fbfaa54d812b66254e19728eae",
+        "sha256": "30ca4728bdbde3c7efda0c74959c737e48b4537df6f0124334fd58cc59c792c1",
         "bytes": 6972783
       },
       "locales": {
