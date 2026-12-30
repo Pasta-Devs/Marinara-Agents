@@ -733,6 +733,21 @@ test("Otome Hearth: someone new from the quiz and the sheet, whose card and bibl
   await voiceSelect.selectOption({ label: "Silent" });
   await voiceForm.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect.poll(voices).toEqual([{ id: "voice-b", source: "conn-tts" }, { silent: true }]);
+  // A pick not saved yet when the Engine's voice settings, read again, name another service: dropped, as its id is the
+  // old service's. (They are read again on a reconnect once they are 30 seconds old.)
+  await voiceSelect.selectOption({ label: "Amber" });
+  voiceService = "conn-other";
+  await page.evaluate(() => {
+    const now = Date.now.bind(Date);
+    Date.now = () => now() + 60_000;
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+  });
+  await expect(voiceSelect).toHaveValue("silent");
+  await expect(voiceForm.getByRole("button", { name: "Save changes", exact: true })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   await you.getByRole("button", { name: "Open your bible" }).click();
   await expect(root.getByRole("heading", { name: "Your bible" })).toBeFocused();
   await expect(root.getByText("A night-ferry pilot who knows every canal by its sound.")).toBeVisible();

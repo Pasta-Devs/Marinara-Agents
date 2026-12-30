@@ -946,14 +946,16 @@ function PlayerVoicePicker({ runKey, voice }: { runKey: string; voice: PlayerVoi
   const queryClient = useQueryClient();
   const id = useId();
   const speech = useSpeechVoices();
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ value: string; source: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
   const picked = voice && "id" in voice ? voice : null;
   const elsewhere = !!picked && speech.known && picked.source !== speech.source;
   // A voice of another service has a value of its own: this service may list a voice with the same id.
   const saved = !voice ? "" : !picked ? "silent" : `${elsewhere ? "elsewhere" : "voice"}:${picked.id}`;
-  const value = draft ?? saved;
+  // An unsaved voice is dropped when the Engine turns out to be on another service than the one that listed it.
+  const kept = draft && (!draft.value || draft.value === "silent" || draft.source === speech.source);
+  const value = kept ? draft.value : saved;
   const unlisted = picked && (elsewhere || !speech.voices.some((option) => option.id === picked.id)) ? picked.id : "";
   const save = async () => {
     if (busy || value === saved) return;
@@ -1014,7 +1016,7 @@ function PlayerVoicePicker({ runKey, voice }: { runKey: string; voice: PlayerVoi
           disabled={busy}
           aria-describedby={`${id}-hint`}
           onChange={(event) => {
-            setDraft(event.target.value);
+            setDraft({ value: event.target.value, source: speech.source });
             setStatus(null);
           }}
         >
