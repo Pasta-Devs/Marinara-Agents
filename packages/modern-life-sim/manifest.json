@@ -10,8 +10,8 @@
   },
   "id": "modern-life-sim",
   "name": "Modern Life Sim",
-  "version": "0.3.4",
-  "description": "A modern life sim in its own Home tab: a town on a clock, a job, rent and needs, and a cast drawn from your character cards whose relationships grow scene by scene, with a visual-novel narrator for the scenes that matter. Install it, restart Marinara Engine when prompted, then open Home → Life Sim.",
+  "version": "0.3.5",
+  "description": "Abandonware for now: it won't get updates until its maintainer is back or someone else picks it up. A modern life sim in its own Home tab: a town on a clock, a job, rent and needs, and a cast drawn from your character cards whose relationships grow scene by scene, with a visual-novel narrator for the scenes that matter. Install it, restart Marinara Engine when prompted, then open Home → Life Sim.",
   "engine": {
     "min": "2.4.4",
     "maxExclusive": "4.0.0"
@@ -40,23 +40,23 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "ddcda224d65454296d5e3a69d376f26c33c39de4e0f935f014d5a0d8595483bd",
-      "bytes": 678
+      "sha256": "2dec35b6895e3400da3c312e37052157ee5baf96d09030f7d4d85750f1f0480b",
+      "bytes": 778
     },
     {
       "path": "client.js",
-      "sha256": "185ca87725f6d3e588c63ff6c756b4b00d6b791155b9f18a4c7aba56283fbac4",
-      "bytes": 960211
+      "sha256": "2dbc2d50b4628b3b0e472e53fbc11d643f3519570733de6dca80bae85b2382a7",
+      "bytes": 961226
     },
     {
       "path": "server.mjs",
-      "sha256": "68d86f9f44032c44bbf18d7e830fdbe79512060e55e3a20c100e653dc20c5148",
-      "bytes": 1288208
+      "sha256": "5a5a89a2023827fd497794d0698aceb013577b8f6543ccabc9c13cfd0c6afd8a",
+      "bytes": 1288502
     },
     {
       "path": "phone-server.js",
-      "sha256": "42948eee4278b6721ebda7863644b10092c237f908d2e43a9d8e5ad67f853700",
-      "bytes": 1296490
+      "sha256": "455a99332a71bab9cfc4e7638854616a0a08df8d6411b0a0ccb7f1a6abb11915",
+      "bytes": 1296784
     },
     {
       "path": "life-sim-icon.png",

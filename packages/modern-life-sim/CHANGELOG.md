@@ -1,3 +1,10 @@
+## 0.3.5 — 2026-12-30 [highlight]
+
+- Modern Life Sim is back, and everyone can install it. It is abandonware for now: it won't get updates until its maintainer is back or someone else picks it up.
+- The game no longer stays on its logo when Marinara runs on another computer or in Docker. Save Marinara's admin secret in this browser once, or sign in to Marinara, and it opens.
+- When the game can't load, it says why and gives you a TRY AGAIN button. It gives up after a minute if Marinara doesn't answer.
+- The lives you already have are still there.
+
 ## 0.3.4 — 2026-12-23
 
 - Modern Life Sim also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.

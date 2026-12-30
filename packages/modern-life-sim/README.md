@@ -1,10 +1,26 @@
 # Modern Life Sim
 
+> **Abandonware for now.** Modern Life Sim won't get updates until its maintainer is back or someone else picks it up. You can install and play it as it is. Problems may stay unfixed.
+
 Modern Life Sim is a life simulation in its own Home tab. You live in a small town on a clock — a job to find and keep, bills to pay, energy and hunger to look after — and the people around you are a cast drawn from your own character cards. Each of them has a personality of their own, keeps a week of their own, remembers what you did together, and grows closer (or drifts away) scene by scene.
 
-Find the package in **Agents → Download Agents**. Installation requires a restart: once installed and Marinara Engine restarts, **Life Sim** appears as a tab in Home's browser shell. Uninstalling the package removes that tab and stops its routes after restart.
+## Install and open it
 
-This is an **alpha** and the package is **staging only**: Engine `staging` testers are offered it and stable `main` users are not. It is listed in the repository README's *In development* table for that reason. While it is in alpha, a release that changes something older saves stand on marks them: opening such a save says so, and you can start a new life or continue at your own risk.
+1. Open **Agents → Agent organizer** and install **Modern Life Sim**.
+2. Restart Marinara Engine when it asks you to.
+3. Open **Home → Life Sim**.
+
+To remove it, uninstall it in the same place and restart Marinara Engine. The tab goes away. Your lives stay on the server, so they are there again if you install it later.
+
+Some screens are still rough, and money, jobs and friendships aren't balanced. If someone updates the game one day, a life from an older version may not load. The game then says so, and you can start a new life or continue at your own risk.
+
+## Play from another device
+
+If Marinara runs on another computer or in Docker, the browser you play in needs access first. Either sign in to Marinara there, or do this once:
+
+1. On the computer that runs Marinara, open **Settings → Advanced → Server & updates → Admin access** and make the admin secret. With Docker, set `ADMIN_SECRET` in the server's `.env` file instead.
+2. In the browser you play in, open the same place, enter the secret and save it.
+3. Open **Life Sim** again, or choose **TRY AGAIN** if the game already says it could not load.
 
 ## What this release contains
 
@@ -38,9 +54,20 @@ This is an **alpha** and the package is **staging only**: Engine `staging` teste
 
 0.3.4 also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
 
+0.3.5 brings the game back for everyone, as abandonware. It opens again when Marinara runs on another computer or in Docker, and when it can't load it says why and lets you try again.
+
 All generation — cast readings, scene lines, backgrounds and outfit pictures — runs through the Engine profile's own configured model and image connections. The package adds no external services and sends nothing anywhere else. The numbers (bonds, money, time, outcomes) are always decided by the package's code; the model only writes the words.
 
 ## Requirements
 
 - A Marinara Engine release after 2.5.4 (Capability API 1.877), below 4.0.0. An older one keeps the version it has.
 - A text connection for the model. An image connection is optional: without one, places show their illustrated cards instead of generated backgrounds.
+
+## If you want to pick it up
+
+This repository holds the finished files the game runs from, not the source they were made from:
+
+- `client.js` and `server.mjs` are finished bundles. Nobody can rebuild them from here.
+- `bundle-patches.json` lists every edit made to these two files in this repository since version 0.3.2. `scripts/build-modern-life-sim-package.mjs` applies the edits, makes `phone-server.js` from `server.mjs`, and writes the package and the catalogs.
+
+So a small fix is a new edit in `bundle-patches.json`. Bigger work needs the source, or new source written from these files. See [Contributing](../../CONTRIBUTING.md) for how to send a change.
