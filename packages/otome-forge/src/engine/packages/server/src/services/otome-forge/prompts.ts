@@ -372,7 +372,7 @@ import { knownPast } from "./memory/knowledge.js";
 import { relationshipLines } from "./memory/relationships.js";
 import { STORY_NODES_MAX, STORY_NODES_MIN, prestigeKindsFor } from "./items/replies.js";
 import type { SummaryJob, SummaryRequest } from "./memory/memory.js";
-import { mentionsPerson } from "./names.js";
+import { mentionsOf, mentionsPerson } from "./names.js";
 import {
   GROUP_REPLY_MAX,
   GROUP_SQUABBLE_MAX,
@@ -958,6 +958,21 @@ export const childrenOfStory = (
   chapter: Pick<Chapter, "friendStory">,
   friends: ReadonlyArray<Pick<Unit, "id" | "name" | "friend">> | undefined,
 ): string[] => childNames((friends ?? []).filter((unit) => chapter.friendStory?.friends.includes(unit.id)));
+
+/**
+ * #3151: the child friends the player's edit of a picture's prompt adds, in any case ("wren beside Kai", as tags are
+ * typed): named there more often than in `shown`, the prompt they edited, whose own words ("hazel eyes") name nobody.
+ */
+export const childrenAdded = (
+  friends: Parameters<typeof childNames>[0],
+  edited: Partial<ImagePrompt>,
+  shown: ImagePrompt,
+): string[] =>
+  childNames(friends).filter((name) =>
+    [false, true].some(
+      (anyCase) => mentionsOf(edited.prompt ?? "", name, anyCase) > mentionsOf(shown.prompt, name, anyCase),
+    ),
+  );
 
 /** `world` as a child friend's own text and pictures see it: SFW Heat and pictures, with Darkness and the limits kept. */
 export function childWorld<T extends Pick<World, "content" | "images">>(world: T): T {
@@ -8945,17 +8960,21 @@ const CAPTION_LEAD: Record<Presentation, string> = { woman: "girl", man: "boy", 
  * #3150: the child friends this picture may show (`children`), those of them who are not in `people` (`beside`), and
  * what it is told of each one its words name there, so they are drawn as a child without a look of their own (`tags`).
  */
-function picturedChildren(
-  { brief, people, children = [], friends = [], written, style }: Omit<CgInput, "world" | "use">,
-  edited: Partial<ImagePrompt>,
-) {
+function picturedChildren(input: Omit<CgInput, "use">, edited: Partial<ImagePrompt>) {
+  const { brief, people, children = [], friends = [], written, style, framing = "" } = input;
+  const edit = edited.prompt?.trim();
   const own = written ? [written.text, ...(written.captions ?? []).map((caption) => caption.prompt)] : [brief];
-  const all = [...new Set([...children, ...childrenNamed(friends, brief, ...own, edited.prompt)])];
+  // The prompt as the review showed it, which the player's edit is read against.
+  const added =
+    edit && childNames(friends).length
+      ? childrenAdded(friends, edited, withCaptionLines(cgPrompt({ ...input, use: "cg" })))
+      : [];
+  const all = [...new Set([...children, ...childrenNamed(friends, brief, framing, ...own), ...added])];
   const beside = all.filter((name) => !people.some((person) => person.name === name));
-  // By the words that are sent: one the player's edit took out is not asked for again.
-  const named = childrenNamed(friends, ...(edited.prompt?.trim() ? [edited.prompt] : own));
+  // By the words that are sent, in any case: one the player's edit took out is not asked for again.
+  const sent = edit || [framing, ...own].join("\n");
   const tags = friends
-    .filter((friend) => beside.includes(friend.name) && named.includes(friend.name))
+    .filter((friend) => beside.includes(friend.name) && mentionsPerson(sent, friend.name, true))
     .map((friend) => (style.tagged === true ? childTag(friend)! : `${friend.name} is a ${childTag(friend)!}`));
   return { children: all, beside: beside.length > 0, tags };
 }

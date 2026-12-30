@@ -77,6 +77,8 @@ import {
   cgPrompt,
   cgWriterMessages,
   childNames,
+  childrenAdded,
+  childrenNamed,
   childTag,
   childWorld,
   effectiveImageRating,
@@ -721,11 +723,11 @@ function promptBasis(
 }
 
 /** Everyone a story key image can draw as themselves: the love interests and (#3150) her friends. */
-const drawable = (run: Pick<RunDocuments, "units" | "friends">) => [...run.units, ...(run.friends ?? [])];
+export const drawable = (run: Pick<RunDocuments, "units" | "friends">) => [...run.units, ...(run.friends ?? [])];
 
 /**
  * #3150: the child friends a story key image can show, by name (`children`): whoever its cast means, and whoever its
- * brief, the player's edit or the line it opens on names or gives the words to, since the picture may draw them though
+ * brief, the player's edit (`inEdit`) or the line it opens on names or gives the words to, since the picture may draw them though
  * its cast leaves them out. `added` are the ones its brief shows or who speak that line: they are in the picture, so it
  * draws them as themselves. One the line only talks about may not be, so nothing asks for a child there unless the
  * words that are sent name them (S/prompts.ts picturedChildren).
@@ -734,7 +736,7 @@ function cgChildren(
   run: RunDocuments,
   beat: Beat,
   present: readonly string[],
-  edited: Partial<ImagePrompt>,
+  inEdit: readonly string[],
 ): { children: string[]; added: string[] } {
   const names = childNames(run.friends);
   if (!names.length || !beat.cg) return { children: [], added: [] };
@@ -749,9 +751,7 @@ function cgChildren(
   );
   const children = names.filter(
     (name) =>
-      drawn.includes(name) ||
-      added.includes(name) ||
-      [line?.text, edited.prompt].some((text) => mentionsPerson(text ?? "", name)),
+      drawn.includes(name) || added.includes(name) || inEdit.includes(name) || mentionsPerson(line?.text ?? "", name),
   );
   return { children, added };
 }
@@ -765,12 +765,12 @@ async function cgPlan(
   runId: string,
   run: RunDocuments,
   beat: Beat,
-  edited: Partial<ImagePrompt> = {},
+  inEdit: readonly string[] = [],
 ) {
   const chapter = await readChapter(deps.store, runId, beat.key);
   // The node's love interests settle a name several share, and stand in for a cast that names nobody.
   const present = chapter?.nodes[beat.i]?.cast ?? [];
-  const { children, added } = cgChildren(run, beat, present, edited);
+  const { children, added } = cgChildren(run, beat, present, inEdit);
   const world = children.length ? childWorld(run.world) : run.world;
   const kind = sceneKind(world, beat.cg?.explicit);
   return { chapter, present, children, added, world, kind, connectionId: imageConnectionFor(run.world.images, kind) };
@@ -787,7 +787,11 @@ async function buildCg(
   runId: string,
   beat: Beat,
   edited: Partial<ImagePrompt> = {},
-  { debugMode = false, rewrite = false }: { debugMode?: boolean; rewrite?: boolean } = {},
+  {
+    debugMode = false,
+    rewrite = false,
+    inEdit = [],
+  }: { debugMode?: boolean; rewrite?: boolean; inEdit?: readonly string[] } = {},
 ): Promise<
   CaptionedPrompt & {
     world: World;
@@ -804,7 +808,8 @@ async function buildCg(
   if (!cg) throw noCg();
   // #3150: with a child in it the picture is safe for work, whatever the scene marked. #2923: an explicit one is on the
   // Explicit pictures connection, in its style and with its guide.
-  const { chapter, present, children, added, world, kind, connectionId } = await cgPlan(deps, runId, run, beat, edited);
+  const plan = await cgPlan(deps, runId, run, beat, inEdit);
+  const { chapter, present, children, added, world, kind, connectionId } = plan;
   // #2509: each of them in the look this scene dresses them in (S/story/scene-looks.ts): its picture is their reference.
   const dressedRun = dressRun(run, chapter ? await beatLooks(deps.store, runId, chapter, beat.i) : null);
   const everyone = drawable({ units: dressedRun.units, friends: run.friends });
@@ -851,7 +856,7 @@ async function buildCg(
         explicitScene: cg.explicit === true,
       });
     if (ratingNow && ratingNow !== rating) {
-      return buildCg(deps, runId, beat, edited, { debugMode, rewrite });
+      return buildCg(deps, runId, beat, edited, { debugMode, rewrite, inEdit });
     }
     // A review and a paint that wrote at once both use the one stored first, so what was reviewed is what is painted;
     // a Repaint's review replaces the old one.
@@ -860,6 +865,11 @@ async function buildCg(
     );
     written = (rewrite ? undefined : current(saved?.beat.cg?.prompt)) ?? keep;
   }
+  // #3151: the writer read the whole scene, so it may draw a child another of its lines names, in lowercase as tags are.
+  const wrote = [written.text, ...(written.captions ?? []).map((caption) => caption.prompt)].join("\n");
+  const drew = childrenNamed(run.friends, ...beat.segments.map(sceneLine)).filter((name) =>
+    mentionsPerson(wrote, name, true),
+  );
   const prompt = cgPrompt(
     {
       brief: cg.brief ?? "",
@@ -868,7 +878,7 @@ async function buildCg(
       style,
       use: "cg",
       explicit: cg.explicit === true,
-      children,
+      children: [...new Set([...children, ...drew])],
       friends: run.friends,
       references: cgReferences(subjects).labels,
       written,
@@ -876,6 +886,26 @@ async function buildCg(
     edited,
   );
   return { ...prompt, world: run.world, subjects, connectionId, kind };
+}
+
+/**
+ * #3151: the child friends the player's edit of a CG's prompt adds (S/prompts.ts childrenAdded). Read once, at the tap:
+ * the paint may write the prompt again for them. A prompt that cannot be built here fails again in the paint, which
+ * records why, so until then every name in the edit counts.
+ */
+async function childrenInEdit(
+  deps: ArtDeps,
+  runId: string,
+  run: RunDocuments,
+  beat: Beat,
+  edited: Partial<ImagePrompt> = {},
+  debugMode = false,
+): Promise<string[]> {
+  if (!edited.prompt?.trim() || !childNames(run.friends).length) return [];
+  const shown = await buildCg(deps, runId, beat, {}, { debugMode })
+    .then(withCaptionLines)
+    .catch(() => ({ prompt: "", negativePrompt: "" }));
+  return childrenAdded(run.friends, edited, shown);
 }
 
 /** The prompt a CG's paint sends (the review dialog shows it), with `edited` text kept and made safe. */
@@ -906,8 +936,9 @@ async function paintCg(
   beat: Beat,
   at: string,
   connectionId: string,
-  options: PaintOptions & { consent: boolean; edited?: Partial<ImagePrompt> },
+  options: PaintOptions & { consent: boolean; edited?: Partial<ImagePrompt>; inEdit?: readonly string[] },
 ): Promise<Paint | null> {
+  const { inEdit } = options;
   const writtenAt = beat.written.at;
   const images = imagesOf(deps);
   // #2923: whose connection the paid call went to, saved beside its failure.
@@ -924,7 +955,7 @@ async function paintCg(
       if (!run || !paintsFor(current, writtenAt, at)) return "gone";
       // Eased off before its line: it can never be shown or unlocked, so nothing is paid for it.
       if (current!.easedOff && current!.easedOff.at < current!.cg!.at) return "stopped";
-      if ((await cgPlan(deps, runId, run, current!, options.edited)).connectionId !== connectionId) return "stopped";
+      if ((await cgPlan(deps, runId, run, current!, inEdit)).connectionId !== connectionId) return "stopped";
       if (!options.consent && run.world.images.ask) return "waiting-consent";
       return "paint";
     },
@@ -932,13 +963,13 @@ async function paintCg(
     // the writer works still stops the paint before it pays (paintRecord checks again).
     async prepare() {
       const stored = await readBeat(deps.store, runId, beat.key, beat.i);
-      if (stored?.cg) await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode });
+      if (stored?.cg) await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode, inEdit });
     },
     async paint() {
       // Built now, so the rating, the 18+ gate and everyone's looks are the ones in force at the paid call.
       // The beat as stored now: the prompt review may have written its prompt since this paint was queued.
       const stored = (await readBeat(deps.store, runId, beat.key, beat.i)) ?? beat;
-      const built = await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode });
+      const built = await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode, inEdit });
       // #2923: Settings → Images changed after the check, so the prompt is in another connection's style: nothing paid.
       if (built.connectionId !== connectionId) return "stopped";
       tried = built.kind;
@@ -1092,7 +1123,9 @@ export async function paintCgNow(
     async () => {
       const run = await readRun(deps.store, runId);
       if (!run) throw runNotFound();
-      const { connectionId } = await cgPlan(deps, runId, run, beat, edited);
+      if (!(await cgPlan(deps, runId, run, beat)).connectionId) throw noConnection();
+      const inEdit = await childrenInEdit(deps, runId, run, beat, edited, debugMode);
+      const { connectionId } = await cgPlan(deps, runId, run, beat, inEdit);
       if (!connectionId) throw noConnection();
       const at = new Date().toISOString();
       // Repaint (a ready picture) writes its prompt again; Retry and consent keep it,
@@ -1105,7 +1138,7 @@ export async function paintCgNow(
       }));
       if (!saved) throw conflict("This scene changed. Open it again.");
       if (saved.changed) {
-        await paintCg(deps, runId, saved.beat, at, connectionId, { debugMode, consent: true, edited, active });
+        await paintCg(deps, runId, saved.beat, at, connectionId, { debugMode, consent: true, edited, inEdit, active });
       }
       return cgView(runId, await read())?.art;
     },

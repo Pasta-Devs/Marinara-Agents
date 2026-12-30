@@ -14,7 +14,15 @@ import { cgReferences, cgSubjects, outfitCutouts } from "../art/cg.js";
 import { sceneKind, worldStyle } from "../art/image-client.js";
 import { imagesOf, type ArtDeps } from "../art/paint.js";
 import { notFound } from "../http.js";
-import { childrenNamed, childWorld, LOOK_SIZE, selfiePrompt, type ImagePrompt } from "../prompts.js";
+import {
+  childNames,
+  childrenAdded,
+  childrenNamed,
+  childWorld,
+  LOOK_SIZE,
+  selfiePrompt,
+  type ImagePrompt,
+} from "../prompts.js";
 import { paintOnce, paintView, type PaintJob } from "../story/hangout-memento.js";
 import { chatTarget, loadThreadRun, normalizeThread, readThread } from "./chat.js";
 
@@ -43,26 +51,26 @@ async function selfieJob(
   const subjects = await outfitCutouts(deps, runId, cgSubjects([li], [unit], run.player));
   const { units, labels } = cgReferences(subjects);
   const people = subjects.map((subject) => subject.person);
+  const input = {
+    shows: selfie.brief,
+    explicit: selfie.explicit === true,
+    people,
+    friends: run.friends,
+    world: run.world,
+    references: labels,
+  };
   // #3150: a child friend he, or the player's edit, says is in it: safe for work, whatever he marked it.
-  const children = childrenNamed(run.friends, selfie.brief, edited.prompt);
+  const children = childrenNamed(run.friends, selfie.brief);
+  if (edited.prompt?.trim() && childNames(run.friends).length) {
+    const style = await worldStyle(imagesOf(deps), run.world.images, sceneKind(run.world, selfie.explicit));
+    children.push(...childrenAdded(run.friends, edited, selfiePrompt({ ...input, style })));
+  }
   return {
     world: run.world,
     art: selfie.art,
     name: unit.name.split(/\s+/)[0] || "Selfie",
     units,
-    prompt: (style) =>
-      selfiePrompt(
-        {
-          shows: selfie.brief,
-          explicit: selfie.explicit === true,
-          people,
-          friends: run.friends,
-          world: run.world,
-          style,
-          references: labels,
-        },
-        edited,
-      ),
+    prompt: (style) => selfiePrompt({ ...input, children, style }, edited),
     size: LOOK_SIZE,
     save: (art) =>
       deps.store.updateDoc(chatTarget(runId, li), normalizeThread, (current) => {

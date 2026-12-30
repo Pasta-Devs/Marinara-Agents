@@ -19,6 +19,7 @@ import { PROLOGUE_KEY, chapterId, runDocTarget, stateId } from "../ids.js";
 import { normalizeState, readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import type { OtomeStore } from "../store.js";
+import { HANGUL, UNSPACED, UNSPACED_LETTER } from "../names.js";
 import { GUIDE } from "../prompts.js";
 
 /** The prologue chapter, made once; 409 `conflict` while the world is still being forged. */
@@ -59,15 +60,6 @@ export async function ensurePrologue(deps: { store: OtomeStore }, runId: string)
   });
 }
 
-/** Scripts written without spaces between words, where a name is found anywhere in the running text. */
-const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
-/** Korean spaces its words but attaches particles to a name (민이, 민은): a word start, then any ending. */
-const HANGUL = /\p{Script=Hangul}/u;
-/**
- * Letters of scripts that use no spaces, with kana's long-vowel mark ー (a letter of no script of its own): a
- * Latin-spelled name written against them still ends there.
- */
-const UNSPACED_LETTER = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}\\u30FC";
 /** What ends a word around a name: anything but a letter or digit, or an unspaced letter (Hangul too, unless Korean). */
 const edge = (korean: boolean) => `(?:[^\\p{L}\\p{N}]|[${UNSPACED_LETTER}${korean ? "" : "\\p{Script=Hangul}"}])`;
 
