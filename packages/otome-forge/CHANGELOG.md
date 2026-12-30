@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.92.5 — 2026-12-30
+
+- Your lines are voiced when your protagonist was made new in setup: they use the voice assigned to a character or persona with the same name. Before, those lines were always silent.
+- The same goes for a protagonist made from a persona that has no voice of its own. A voice assigned to the persona still comes first.
+
 ## 0.92.4 — 2026-12-29
 
 - When Hearth plans a main chapter, it looks through the older conversations, Snapshots, games and readings of whoever leads it for the ones that fit this chapter and Your thoughts…. Before, it looked for what that character wants in general, so nearly the same old memories came back every time.
