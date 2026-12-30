@@ -1,16 +1,14 @@
 // Otome Hearth's scene card: a secret not yet revealed never reaches a prompt, only its tells do; a revealed one is
-// something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
-// script. The writing rules carry the knowledge boundary only for prompts that write story. Tells are a few possible
+// something the protagonist knows; every list keeps at most 3 items and every field is whole, in any script. The
+// writing rules carry the knowledge boundary only for prompts that write story. Tells are a few possible
 // signs among others, and the writing rules forbid reusing one, or a sentence, within a chapter. #2521: the
 // bible prompts ask for small tics. The voice rule says how people's lives make them speak, and that a clever
 // person still talks in everyday words. #2577: no bible holds sample lines, and one saved with them sends none.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
 import type { Bible } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import {
-  SCENE_CARD_MAX_TOKENS,
   SPOKEN_LINE_RULE,
   aboutLine,
   bibleBlock,
@@ -114,7 +112,6 @@ test("the card names a love interest's darkness after their red lines, and leave
     },
   );
   assert.match(dark, /Red lines: [^\n]*\. Darkness: cruelty for its own sake; experiments on the living\./);
-  // A card cut to fit loses the darkness before the red lines it kept before (#2055).
   assert.ok(dark.indexOf("Red lines: ") < dark.indexOf("Darkness: "));
   assert.doesNotMatch(otomeSceneCard(unit(), { stage: 1 }), /Darkness: /, "an empty list adds nothing");
 });
@@ -128,34 +125,37 @@ test("every list keeps at most 3 items", () => {
   assert.doesNotMatch(card, /hums/);
 });
 
-test("the card fits its token budget, in Latin and CJK text, and never leaks a truth while shrinking", () => {
-  const long = (word: string) => Array.from({ length: 80 }, () => word).join(" ");
+test("every field on the scene card and the care card is whole, in Latin and CJK text, and no truth leaks (#3146)", () => {
   for (const word of ["harbour", "灯台守の秘密"]) {
-    const card = otomeSceneCard(
-      unit({
-        want: long(word),
-        moralCode: long(word),
-        redLines: [long(word), long(word), long(word)],
-        mask: { presents: long(word), tells: [long(word), long(word), long(word)] },
-        voice: {
-          register: long(word),
-          tics: [],
-          never: [long(word), long(word), long(word)],
-          careLanguage: long(word),
-          angerStyle: long(word),
-          jealousyStyle: long(word),
-        },
-      }),
-      { stage: 3 },
-    );
-    assert.ok(estimateTextTokens(card) <= SCENE_CARD_MAX_TOKENS, `${word}: ${estimateTextTokens(card)} tokens`);
+    const long = (name: string) => `${Array.from({ length: 80 }, () => word).join(" ")} ${name}-END`;
+    const voice = {
+      register: long("REGISTER"),
+      tics: [long("TIC")],
+      never: [long("NEVER-1"), long("NEVER-2"), long("NEVER-3")],
+      careLanguage: long("CARE"),
+      angerStyle: long("ANGER"),
+      jealousyStyle: long("JEALOUSY"),
+    };
+    const love = unit({
+      want: long("WANT"),
+      moralCode: long("CODE"),
+      redLines: [long("RED-1"), long("RED-2"), long("RED-3")],
+      mask: { presents: long("MASK"), tells: [long("TELL-1"), long("TELL-2"), long("TELL-3")] },
+      voice,
+    });
+    const card = otomeSceneCard(love, { stage: 3 });
+    const onCard = [
+      "REGISTER, NEVER-1, NEVER-2, NEVER-3, CARE, ANGER, JEALOUSY, WANT, CODE, RED-1, RED-2, RED-3, MASK, TELL-1, TELL-2",
+      "TELL-3",
+    ];
+    for (const name of onCard.join(", ").split(", ")) assert.ok(card.includes(long(name)), `${word}: ${name} is whole`);
     assert.doesNotMatch(card, /TRUTH-STAGE-FOUR/);
     assert.match(card, /^Sol \(they\/them\) — stage 3 \(Pull\)/);
+    const care = careCard(love);
+    for (const name of ["REGISTER", "NEVER-1", "NEVER-2", "NEVER-3", "CARE", "TIC"]) {
+      assert.ok(care.includes(long(name)), `${word}: ${name} is whole on the care card`);
+    }
   }
-  // A plain bible fits without shrinking anything.
-  const plain = otomeSceneCard(unit(), { stage: 1 });
-  assert.doesNotMatch(plain, /…/);
-  assert.ok(estimateTextTokens(plain) <= SCENE_CARD_MAX_TOKENS);
 });
 
 test("a love interest whose bible is still being written gets only a name line; the stage is clamped", () => {

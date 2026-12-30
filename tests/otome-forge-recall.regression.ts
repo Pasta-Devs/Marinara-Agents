@@ -3128,7 +3128,8 @@ test("#3069: the scene guide retrieves a whole exchange even when the plan misse
   const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, background: t.background });
   t.deps.memory = memory;
   const question = "Why is your typewriter gathering dust?";
-  const answer = "It works. I choose to write by hand.";
+  // #3146: the quote is whole, however long.
+  const answer = `It works. I choose to write by hand.${" Every letter I sent, I wrote slowly.".repeat(60)} ANSWER-END.`;
   await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, "main-1", 0)), normalizeBeat, (beat) => ({
     ...beat,
     segments: [

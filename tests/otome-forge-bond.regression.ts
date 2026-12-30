@@ -16,9 +16,7 @@ import * as economy from "../packages/otome-forge/src/engine/packages/client/src
 import {
   beatMessages,
   otomeSceneCard,
-  SCENE_CARD_MAX_TOKENS,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
-import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import {
   runDocTarget,
   stateId,
@@ -202,7 +200,7 @@ test("past the finale the scene card sends the bond reveals, not the stage secre
   }
   assert.ok(!tested.includes("BOND-TRUTH-16"), "rank 16 is not known yet");
   assert.ok(!tested.includes("Hidden ("), "nothing is hidden any more: the route revealed his secrets");
-  // The ladder stays inside the card's 250-token budget, so it never crowds out his voice or the red lines.
+  // Each truth on the ladder is whole, beside the red lines.
   const full = normalizeUnit({
     id: KAI,
     name: "Kai",
@@ -217,7 +215,9 @@ test("past the finale the scene card sends the bond reveals, not the stage secre
   })!;
   for (const played of [0, 4, 9]) {
     const whole = otomeSceneCard(full, { stage: 6, points: 99_999, bondPlayed: played });
-    assert.ok(estimateTextTokens(whole) <= SCENE_CARD_MAX_TOKENS, `rank ${11 + played}'s card fits the budget`);
+    for (const { level, truth } of full.bible!.bond!.filter((entry) => entry.level <= 11 + played)) {
+      assert.ok(whole.includes(truth.replace(/\.$/u, "")), `rank ${level}'s truth is whole at rank ${11 + played}`);
+    }
     assert.ok(whole.includes("Red lines:"), "the ladder never pushes the red lines off the card");
   }
 });

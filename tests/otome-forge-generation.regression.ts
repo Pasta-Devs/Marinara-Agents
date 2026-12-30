@@ -8,8 +8,8 @@
 // nothing else, so the connection's own saved settings are what the Engine sends. #2637: a story's lorebooks go into
 // the prompt as the LORE block after its WORLD block: always-on entries, keyword entries whose keys match the prompt's
 // story text by the entry's own Engine options (never the fixed rules), in a cached prompt after its cached part; never
-// a switched-off book, folder or entry; {{user}} as the protagonist's name; up to LORE_TOKENS of whole entries, and no
-// block when none applies.
+// a switched-off book, folder or entry; {{user}} as the protagonist's name; every whole entry the window has room for,
+// at least LORE_SHARE of them (#3146), and no block when none applies.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
@@ -43,7 +43,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { REDACTED } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompt-log.ts";
 import {
-  LORE_TOKENS,
+  LORE_SHARE,
   costumeMessages,
   loreFor,
   storyContext,
@@ -832,7 +832,11 @@ const LOREBOOKS = [
 
 async function loreSetup(
   lorebookIds: string[],
-  { lorebooks = LOREBOOKS, name = "" }: { lorebooks?: FakeRuntimeOptions["lorebooks"]; name?: string } = {},
+  {
+    lorebooks = LOREBOOKS,
+    name = "",
+    ...model
+  }: Pick<FakeRuntimeOptions, "lorebooks" | "maxContext" | "maxOutputTokens"> & { name?: string } = {},
 ) {
   const fake = createFakeDocuments();
   const store = createOtomeStore(fake.documents);
@@ -842,7 +846,8 @@ async function loreSetup(
     lorebookIds,
   }));
   if (name) await store.mutateDoc(runDocTarget("player", playerId(RUN)), normalizePlayer, (p) => ({ ...p, name }));
-  const host = createFakeRuntime({ documents: fake.documents, replies: ['{"premise":"A bell rings."}'], lorebooks });
+  const replies = ['{"premise":"A bell rings."}'];
+  const host = createFakeRuntime({ documents: fake.documents, replies, lorebooks, ...model });
   const reads: string[][] = [];
   const list = host.runtime.resources.listLorebooks;
   host.runtime.resources.listLorebooks = async (ids) => (reads.push(ids ?? []), list(ids));
@@ -888,21 +893,72 @@ test("no LORE block when no entry applies, when the prompt has no WORLD block, o
   assert.equal(calls[0]!.messages[0]!.content, LORE_USER, "a story with no lorebooks sends its prompt as it was");
 });
 
-test("lore is capped at LORE_TOKENS of whole entries, always-on entries first (#2637)", () => {
+test("lore takes every entry that applies, or whole ones up to the room it has, always-on entries first (#2637, #3146)", () => {
   // The kit's estimator counts a Latin letter as a quarter of a token.
-  const sized = (tokens: number, mark: string) => mark + "a".repeat(tokens * 4 - mark.length);
+  const letters = (tokens: number, mark: string) => mark + "a".repeat(tokens * 4 - mark.length);
   const entries: LoreEntry[] = [
-    { content: sized(100, "small keyword:"), keys: ["bell"], constant: false },
-    { content: sized(3_000, "big keyword:"), keys: ["bell"], constant: false },
-    { content: sized(LORE_TOKENS - 2_000, "first always-on:"), keys: [], constant: true },
-    { content: sized(3_000, "second always-on:"), keys: [], constant: true },
+    { content: letters(100, "small keyword:"), keys: ["bell"], constant: false },
+    { content: letters(3_000, "big keyword:"), keys: ["bell"], constant: false },
+    { content: letters(6_000, "first always-on:"), keys: [], constant: true },
+    { content: letters(3_000, "second always-on:"), keys: [], constant: true },
   ];
-  const { always, keyed } = loreFor(entries, "Who rang the bell?");
+  const marks = (room?: number) => {
+    const { always, keyed } = loreFor(entries, "Who rang the bell?", room);
+    return [...always, ...keyed].map((text) => text.split(":")[0]);
+  };
+  assert.deepEqual(marks(), ["first always-on", "second always-on", "small keyword", "big keyword"]);
   assert.deepEqual(
-    [...always, ...keyed].map((text) => text.split(":")[0]),
+    marks(8_000),
     ["first always-on", "small keyword"],
     "an entry that does not fit is left out whole, and a smaller one after it still goes in",
   );
+});
+
+test("lore fills what the window has left; a small one still gets LORE_SHARE and its whole instructions (#3146)", async () => {
+  // Three entries of about 6000 tokens: more than the share together, and each one less.
+  const big = ["ONE", "TWO", "THREE"].map((mark) => `${mark}-START ${sized("lore", 6_000)} ${mark}-END`);
+  const lorebooks = [
+    {
+      id: "book-big",
+      data: { id: "book-big", name: "Everything", enabled: true },
+      entries: big.map((content) => entry(content, { constant: true })),
+    },
+  ];
+  const messages = [request().messages[0]!, { role: "user" as const, content: LORE_USER }];
+  const wide = await loreSetup(["book-big"], { lorebooks, maxContext: 131_072, maxOutputTokens: null });
+  await generateJson(wide.deps, request({ messages }));
+  for (const content of big) assert.ok(wide.calls[0]!.messages[1]!.content.includes(content), content.slice(0, 9));
+  // The reply's whole budget (24192) leaves 32768 tokens less than the share: the lore has it, the reply the rest.
+  const small = await loreSetup(["book-big"], { lorebooks, maxOutputTokens: null });
+  await generateJson(small.deps, request({ messages }));
+  const [system, user] = small.calls[0]!.messages;
+  assert.deepEqual(
+    big.map((content) => user!.content.includes(content)),
+    [true, false, false],
+  );
+  assert.ok(6_000 < LORE_SHARE && !user!.content.includes("TWO-START"), "an entry goes whole or not at all");
+  assert.deepEqual(system, messages[0]);
+  assert.ok(user!.content.startsWith("WORLD\n") && user!.content.endsWith("\n\nA premise, please."));
+  assert.ok(small.calls[0]!.options!.maxTokens! >= OUTPUT_FLOOR);
+});
+
+test("a long text a prompt carries goes whole, and loses its last lines alone where the reply would have no room (#3146)", async () => {
+  const trimmable = Array.from({ length: 500 }, (_, n) => `LINE-${n}. ${"lamp ".repeat(40).trim()}`).join("\n");
+  const messages = [
+    { role: "system" as const, content: "Reply with {premise}." },
+    { role: "user" as const, content: `SCENES\n${trimmable}\n\nA premise, please.` },
+  ];
+  const wide = await setup(['{"premise":"x"}'], { maxOutputTokens: null, maxContext: 131_072 });
+  await generateJson(wide.deps, request({ messages, trimmable }));
+  assert.deepEqual(wide.calls[0]!.messages, messages, "whole, LINE-499 and all");
+  const small = await setup(['{"premise":"x"}'], { maxOutputTokens: null });
+  await generateJson(small.deps, request({ messages, trimmable }));
+  const [system, user] = small.calls[0]!.messages;
+  assert.deepEqual(system, messages[0]);
+  const kept = /^SCENES\n([\s\S]+)\n\nA premise, please\.$/u.exec(user!.content)?.[1];
+  assert.ok(kept && trimmable.startsWith(`${kept}\n`), "whole lines, from the first");
+  assert.match(kept, /^LINE-300\. /mu, "and as many as fit");
+  assert.ok(small.calls[0]!.options!.maxTokens! >= OUTPUT_FLOOR);
 });
 
 test("the LORE block follows a WORLD: block and a story context's WORLD block (#2637)", () => {

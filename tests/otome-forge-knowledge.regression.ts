@@ -321,6 +321,9 @@ test("private knowledge follows a sentence across bible edits, never its positio
   const reminder = knownPast({ bible: long }, unit, full);
   assert.match(reminder, /Backstory #8/u);
   assert.ok(reminder.length < 1300);
+  // #3146: a long sentence is a fact like any other.
+  const saga = `I kept the lamp ${"through one more storm ".repeat(40)}SAGA-END.`;
+  assert.ok(pastFacts({ bible: { ...edited, backstory: saga } }).some(({ text }) => text === saga));
   assert.equal(knownPast({ bible: { ...edited, backstory: "I grew up inland. I love swimming." } }, unit, state), "");
   assert.equal(knownPast({}, unit, state), "");
 });

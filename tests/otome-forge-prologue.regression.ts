@@ -45,14 +45,15 @@ const NAMES_KAI = beatReply({
   ],
   choices: [CHOICE("Kai would laugh at you for this.")],
 });
+const PROLOGUE_LINES = [
+  { speaker: "", text: "PROLOGUE-START: dawn finds you on the quay with ink on your fingers.", place: "The Quay" },
+  { speaker: "Ines", text: `Third night this week${" the lamps burned low, and".repeat(100)} low.`, thought: true },
+  { speaker: "Old Bren", text: "Map's not going to finish itself, girl." },
+  { speaker: "", text: "PROLOGUE-END: down the quay, the first lantern gutters." },
+];
 const PROLOGUE = beatReply({
   places: [{ name: "The Quay", tags: "harbour quay at dawn, lanterns, no humans" }],
-  segments: [
-    { speaker: "", text: "Dawn finds you on the quay with ink on your fingers.", place: "The Quay" },
-    { speaker: "Ines", text: "Third night this week the lamps burned low.", thought: true },
-    { speaker: "Old Bren", text: "Map's not going to finish itself, girl." },
-    { speaker: "", text: "PROLOGUE-END: down the quay, the first lantern gutters." },
-  ],
+  segments: PROLOGUE_LINES,
   choices: [CHOICE("The chart grows by a street.")],
 });
 
@@ -156,8 +157,9 @@ test("Begin's prologue is a scene of the protagonist's own, and chapter 1 opens 
   const opening = text(scene(1)!.messages);
   assert.match(opening, /The story opens here: The lanterns along the quay go dark one by one\./);
   assert.match(opening, /The prologue, the protagonist alone before they meet anyone in this story, ended like this/);
-  assert.match(opening, /PROLOGUE-END: down the quay, the first lantern gutters\./);
-  // The choice taken leads, so a long prologue's ending can't lose it.
+  // #3146: the whole prologue, from its first line to its last.
+  for (const { text: line } of PROLOGUE_LINES) assert.ok(opening.includes(line), line.slice(0, 40));
+  // The choice taken leads.
   assert.match(
     opening,
     /What the protagonist chose in it \(who they are from now on\):\n- Finish the chart tonight\. PROLOGUE-CHOICE: you light another candle\./,
