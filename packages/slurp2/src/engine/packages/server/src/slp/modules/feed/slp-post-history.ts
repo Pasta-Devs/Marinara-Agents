@@ -1,10 +1,19 @@
 import { slurpIsLegacyImageBrief, slurpWithoutCameraDevice } from "../../base/media/slp-image-prompt.js";
 import type { SlpCreatorManagedPost } from "../../../../../shared/src/slp/slp-social.types.js";
 
-const SLURP_HISTORY_IMAGE_LENGTH = 240;
-// An older picture only has to be recognisable as a repeat; its first clause is the action.
-const SLURP_HISTORY_OLDER_IMAGE_LENGTH = 100;
-const SLURP_HISTORY_SUBJECT_LENGTH = 80;
+/**
+ * What a prompt calls a post: its title, or the first sentence of one without. An old caption is
+ * never quoted whole here, or the next post copies its habits (see `formatSlurpPostHistory`).
+ */
+export function slurpPostName(post: { title?: string | null; content: string }): string {
+  return (
+    post.title?.trim() ||
+    post.content
+      .trim()
+      .split(/(?<=[.!?])\s|(?<=[。！？])|\n/u)[0]!
+      .trim()
+  );
+}
 
 /**
  * What this page and the rest of the feed already posted about, as subjects rather than text.
@@ -26,14 +35,14 @@ export function formatSlurpPostHistory(
   /** False in beats mode: the last post is a continuity fact there, not a quote. */
   quoteLast = true,
 ): string {
-  const showed = (post: SlpCreatorManagedPost, length: number) =>
+  const showed = (post: SlpCreatorManagedPost) =>
     post.imagePrompt && !slurpIsLegacyImageBrief(post.imagePrompt)
       ? // What the picture was of, not how it was taken: a history full of "phone raised for a
         // mirror selfie" taught the next post to take the same picture again.
-        slurpWithoutCameraDevice(post.imagePrompt).replace(/\s+/gu, " ").trim().slice(0, length)
+        slurpWithoutCameraDevice(post.imagePrompt).replace(/\s+/gu, " ").trim()
       : "";
-  const withShowed = (line: string, post: SlpCreatorManagedPost, length = SLURP_HISTORY_IMAGE_LENGTH) =>
-    showed(post, length) ? `${line}\n  (showed: ${protect(showed(post, length))})` : line;
+  const withShowed = (line: string, post: SlpCreatorManagedPost) =>
+    showed(post) ? `${line}\n  (showed: ${protect(showed(post))})` : line;
   const [latest, ...rest] = posts;
   const older = quoteLast ? rest : posts;
   const lines = latest
@@ -50,13 +59,7 @@ export function formatSlurpPostHistory(
         ...(older.length
           ? [
               "Earlier subjects on this page. Pick a different setting, framing, and look; the page's own recurring theme stays welcome:",
-              ...older.map((post) =>
-                withShowed(
-                  `- ${post.createdAt}: ${protect(post.title || post.content.slice(0, SLURP_HISTORY_SUBJECT_LENGTH))}`,
-                  post,
-                  SLURP_HISTORY_OLDER_IMAGE_LENGTH,
-                ),
-              ),
+              ...older.map((post) => withShowed(`- ${post.createdAt}: ${protect(slurpPostName(post))}`, post)),
             ]
           : []),
       ]

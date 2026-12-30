@@ -48,7 +48,7 @@ export async function generateSlurpCommissionImage(
   const disclosureMode = account.settings.privacy.identityDisclosure ?? "open";
   const settings = await noodle.getSettings();
   const contentPolicy = await resolveSlurpCreatorMenu(db, account.id).catch(() => "");
-  const brief = input.brief.trim().slice(0, 2000);
+  const brief = input.brief.trim();
   const level = input.level ?? (await resolveSlurpExplicitLevel(db, account.id).catch(() => "suggestive" as const));
   const image = await generateCreatorPostImage({
     account,
@@ -104,7 +104,7 @@ export async function generateSlurpViewerPhoto(
   if (!imageConnection) return "unavailable";
   const characters = createCharactersStorage(db);
   const appearance = input.personaId ? ((await characters.getPersona(input.personaId))?.appearance?.trim() ?? "") : "";
-  const brief = input.brief.trim().slice(0, 2000);
+  const brief = input.brief.trim();
   const image = await generateCreatorPostImage({
     account,
     linkedPublicAccount: null,

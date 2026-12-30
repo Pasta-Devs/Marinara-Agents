@@ -36,7 +36,7 @@ export function slpSceneTranscript(
             ? `(sent paid content, unlocked) ${message.content}`.trim()
             : "(sent locked paid content)"
           : message.content.trim() || (message.imageUrl ? "(sent a picture)" : "");
-    if (content) lines.push({ speaker, content: content.slice(0, 1200) });
+    if (content) lines.push({ speaker, content });
   }
   return lines.slice(-limit);
 }
@@ -52,7 +52,7 @@ export function slpSceneRecapLine(input: {
     kind: "recap",
     sceneChatId: input.sceneChatId,
     title: input.title.replace(/^Scene:\s*/u, "").slice(0, 80),
-    summary: input.summary.trim().slice(0, 2400),
+    summary: input.summary.trim(),
     reach: input.reach,
   };
 }

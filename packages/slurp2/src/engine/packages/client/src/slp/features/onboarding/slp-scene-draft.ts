@@ -398,25 +398,18 @@ export function slpSceneTranscript(items: readonly SlpSceneItem[], max = SLP_SCE
     .slice(-max);
 }
 
-/** The chat as guidance for a full redraft: newest lines first win the 2000 characters. */
+/** The chat as guidance for a full redraft. */
 export function slpSceneGuidance(items: readonly SlpSceneItem[], hostLabel: string, direction: string): string {
   const lines = slpSceneTranscript(items).map(
     (line) => `${line.speaker === "host" ? hostLabel : "Newcomer"}: ${line.text}`,
   );
-  const head = [
+  return [
     "Build the page from what the newcomer said in this sign-up chat. Keep their words and taste.",
     direction ? `Direction: ${direction}` : "",
+    ...lines,
   ]
     .filter(Boolean)
     .join("\n");
-  const kept: string[] = [];
-  let length = head.length;
-  for (const line of lines.reverse()) {
-    if (length + line.length + 1 > 1990) break;
-    kept.unshift(line);
-    length += line.length + 1;
-  }
-  return [head, ...kept].join("\n");
 }
 
 /** What the image pipeline is asked for at the first photo shoot. */
@@ -425,8 +418,8 @@ export function slpSceneShootGuidance(kind: "avatar" | "banner", outfit: string,
     kind === "avatar"
       ? "The first profile photo from their first photo shoot."
       : "The cover photo from the same first photo shoot, a wide shot of the place.",
-    outfit.trim() ? `Outfit: ${outfit.trim().slice(0, 400)}.` : "",
-    place.trim() ? `Place: ${place.trim().slice(0, 400)}.` : "",
+    outfit.trim() ? `Outfit: ${outfit.trim()}.` : "",
+    place.trim() ? `Place: ${place.trim()}.` : "",
   ]
     .filter(Boolean)
     .join(" ");

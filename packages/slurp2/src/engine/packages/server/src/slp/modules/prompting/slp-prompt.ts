@@ -1,4 +1,3 @@
-import { LIMITS } from "@marinara-engine/shared";
 import { readSlpPollFromMetadata } from "../../../../../shared/src/slp/slp-polls.js";
 import {
   type SlpAccountKind,
@@ -321,18 +320,6 @@ export function sampleSlpPastMemoriesWeighted<T>(
   });
   keyed.sort((left, right) => left.key - right.key);
   return keyed.slice(0, count).map((entry) => entry.item);
-}
-
-/**
- * Noodle can batch far more characters into one refresh (up to 100, or uncapped with "All
- * invited") than a normal chat turn (1-2 characters), so it scales its own lorebook budget by
- * active character count rather than reusing DEFAULT_LOREBOOK_TOKEN_BUDGET outright — a
- * single-character refresh gets at least the floor, and a large roster is capped at Noodle's
- * explicit 8k-token hard ceiling, never more.
- */
-export function slpLorebookTokenBudget(activeCharacterCount: number): number {
-  const scaled = Math.max(activeCharacterCount, 0) * LIMITS.NOODLE_LOREBOOK_TOKEN_BUDGET_PER_ACCOUNT;
-  return Math.min(LIMITS.NOODLE_LOREBOOK_TOKEN_BUDGET_MAX, Math.max(LIMITS.NOODLE_LOREBOOK_TOKEN_BUDGET_FLOOR, scaled));
 }
 
 export function slpTimelineFeatureInstructions(settings: SlpTimelineFeatureSettings): string[] {

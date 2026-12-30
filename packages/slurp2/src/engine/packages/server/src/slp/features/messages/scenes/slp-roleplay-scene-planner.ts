@@ -139,7 +139,7 @@ export async function planSlpRoleplayScene(
       subscribed ? `${input.viewer.displayName} subscribes to her.` : `${input.viewer.displayName} does not subscribe.`,
     ],
     continuity,
-    fan: { name: input.viewer.displayName, description: String(persona?.description ?? "").slice(0, 1200) },
+    fan: { name: input.viewer.displayName, description: String(persona?.description ?? "") },
     transcript: slpSceneTranscript(history, { creator: creator.displayName, fan: input.viewer.displayName }),
     idea: invitePitch || input.idea,
     invitedByCreator: Boolean(invitePitch),

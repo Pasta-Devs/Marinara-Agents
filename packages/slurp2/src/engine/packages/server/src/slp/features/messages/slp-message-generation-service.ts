@@ -73,7 +73,6 @@ import {
 import { SLURP_PLATFORM_CONTEXT } from "../../modules/prompting/slp-prompt.js";
 import { createSlurpPopulationStorage } from "../../data/audience/slp-audience-storage-funnel.js";
 import {
-  SLURP_FAN_VOICE_PROMPT_MAX,
   slurpFanMemoryForPrompt,
   slurpFanVoiceForPrompt,
   slurpResolveFanType,
@@ -368,10 +367,8 @@ export function buildSlurpMessageChat(input: {
       // description. Context for the creator's reply, never an instruction to write the fan's part.
       ...(input.fanVoice ? { voice: input.fanVoice } : {}),
       // A player persona's public profile (its About me or card description), so the creator knows
-      // who is writing. Short, like a profile a creator would glance at; still never a voice.
-      ...(!input.fanVoice && input.viewer.bio?.trim()
-        ? { about: protect(input.viewer.bio).slice(0, SLURP_FAN_VOICE_PROMPT_MAX) }
-        : {}),
+      // who is writing. Still never a voice.
+      ...(!input.fanVoice && input.viewer.bio?.trim() ? { about: protect(input.viewer.bio) } : {}),
       ...(input.fanMemory ? { memory: input.fanMemory } : {}),
     },
     relationship: support ? undefined : describeSlurpRapportForDm(input.rapport, parties.viewer.name),
@@ -526,13 +523,9 @@ export async function buildSlurpMessagePrompt(input: SlurpMessagePromptInput): P
     .get(input.viewer.id)
     .catch(() => null);
   // An invited character is not the player either, and its own card is the reason it was invited,
-  // so the card supplies the voice. Same helper and budget as the fan-activity cast, so a character
+  // so the card supplies the voice. Same helper as the fan-activity cast, so a character
   // reads the same in a DM as in a comment.
-  const characterFanVoice = await resolveSlurpCharacterFanVoice(
-    input.db,
-    input.viewer.entityId,
-    SLURP_FAN_VOICE_PROMPT_MAX,
-  ).catch(() => undefined);
+  const characterFanVoice = await resolveSlurpCharacterFanVoice(input.db, input.viewer.entityId).catch(() => undefined);
   const fanVoice =
     characterFanVoice ??
     (fanMember ? slurpFanVoiceForPrompt(slurpResolveFanType(settings.fanTypes, fanMember).voice) : undefined);

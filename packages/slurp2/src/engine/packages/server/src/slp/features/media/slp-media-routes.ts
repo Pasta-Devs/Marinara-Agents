@@ -183,7 +183,8 @@ export async function slpMediaRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const parsed = z
       .object({
         kind: z.enum(["avatar", "banner"]),
-        guidance: z.string().max(2000).optional(),
+        // No length: the sign-up's photo shoot sends the page's whole wardrobe and places here.
+        guidance: z.string().optional(),
         options: z
           .object({
             creatorDetails: z.boolean(),

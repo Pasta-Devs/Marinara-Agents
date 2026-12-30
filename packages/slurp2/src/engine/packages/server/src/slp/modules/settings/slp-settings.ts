@@ -252,8 +252,8 @@ export const slurpSettingsSchema = z.object({
   /**
    * Most character fans that may act at once.
    *
-   * The user sets this because the cost is theirs: each character fan in a cast adds up to
-   * `SLURP_FAN_VOICE_PROMPT_MAX` characters to that prompt. The default keeps a fresh install
+   * The user sets this because the cost is theirs: each character fan in a cast adds the
+   * personality and description of their card to that prompt. The default keeps a fresh install
    * bounded; a user with a long context window may raise it.
    */
   audienceCharacterLimit: z.number().int().min(0).max(10),

@@ -51,6 +51,9 @@ export type SlpPurpose = {
   part?: number;
 };
 
+/** How much of the comment it answers a Story's sticker shows. */
+export const SLP_STICKER_COMMENT_MAX = 280;
+
 const str = (value: unknown, max = 240) =>
   typeof value === "string" && value.trim() ? value.slice(0, max) : undefined;
 
@@ -75,7 +78,7 @@ export function readSlpPurpose(metadata: Record<string, unknown> | null | undefi
     ...(str(value.answer, 120) ? { answer: str(value.answer, 120) } : {}),
     ...(str(value.answeredAt, 40) ? { answeredAt: str(value.answeredAt, 40) } : {}),
     ...(comment && str(comment.text)
-      ? { comment: { handle: str(comment.handle, 60) ?? "", text: str(comment.text, 280)! } }
+      ? { comment: { handle: str(comment.handle, 60) ?? "", text: str(comment.text, SLP_STICKER_COMMENT_MAX)! } }
       : {}),
     ...(subject ? { subject: value.subject as SlpPurpose["subject"] } : {}),
     ...(part && part > 0 ? { part } : {}),

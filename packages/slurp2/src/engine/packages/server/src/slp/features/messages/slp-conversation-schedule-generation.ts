@@ -3,6 +3,8 @@ import { createLLMProvider } from "../../../services/llm/provider-registry.js";
 import type { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
 import { composeSlurpPromptBlocks, type SlurpPromptBlockOverrides } from "../../base/prompting/slp-prompt-blocks.js";
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
+import type { ChatMessage } from "../../../services/llm/base-provider.js";
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 
 type GenerationConnection = NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;
 
@@ -188,14 +190,16 @@ export async function generateSlurpConversationSchedule(
     },
     { role: "user", content: "Generate the current week's schedule." },
   ] as const;
+  // The card sits among the rules in the one system message.
+  const marked = slpMarkData<ChatMessage>(messages, [character.description, character.personality]);
   let validationError: unknown;
   let lastContent = "";
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const result = await provider.chatComplete(
       attempt === 0
-        ? [...messages]
+        ? marked
         : [
-            ...messages,
+            ...marked,
             {
               role: "user" as const,
               content:

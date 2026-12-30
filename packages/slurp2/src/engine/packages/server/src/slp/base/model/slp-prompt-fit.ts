@@ -1,0 +1,130 @@
+import type { ChatMessage } from "../../../services/llm/base-provider.js";
+
+/** A stretch of data inside a message. `keepEnd`: it runs oldest to newest, so the start gives way. */
+type SlpDataPart = { start: number; text: string; keepEnd?: boolean };
+type SlpPromptMessage = ChatMessage & { dataParts?: SlpDataPart[] };
+
+// The Engine's own margin and per-message costs, so a prompt fitted here is not cut again there.
+const WINDOW_MARGIN_TOKENS = 500;
+const WINDOW_MARGIN_RATIO = 0.02;
+const MESSAGE_TOKENS = 6;
+const IMAGE_TOKENS = 256;
+const ESTIMATE_SLACK_TOKENS = 64;
+/** A shorter text frees nothing worth a mark. */
+const DATA_PART_MIN = 80;
+const GAP = "\n[…]\n";
+/** Chinese, Japanese and Korean characters cost more tokens than Latin letters. */
+const WIDE = /[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7ff\uf900-\ufaff]/gu;
+
+const estimate = (text: string) => Math.ceil(text.length / 4 + (text.match(WIDE)?.length ?? 0) * 0.42);
+
+/**
+ * Mark texts that are data inside messages that also hold instructions, so a small window shortens only
+ * them. Texts are found as written or as a JSON string; a message without them stays as it is.
+ */
+export function slpMarkData<M extends ChatMessage>(
+  messages: readonly M[],
+  texts: readonly (string | null | undefined)[],
+  keepEnd = false,
+): M[] {
+  const data = texts.map((text) => text?.trim() ?? "").filter((text) => text.length >= DATA_PART_MIN);
+  return messages.map((message) => {
+    const parts: SlpDataPart[] = [];
+    for (const text of data) {
+      for (const form of new Set([text, JSON.stringify(text).slice(1, -1)])) {
+        let start = message.content.indexOf(form);
+        while (
+          start >= 0 &&
+          parts.some((part) => start < part.start + part.text.length && part.start < start + form.length)
+        )
+          start = message.content.indexOf(form, start + 1);
+        if (start < 0) continue;
+        parts.push({ start, text: form, ...(keepEnd ? { keepEnd } : {}) });
+        break;
+      }
+    }
+    return parts.length ? { ...message, dataParts: parts.sort((a, b) => a.start - b.start) } : message;
+  });
+}
+
+/** The size the largest texts are cut to, so together they stay within `budget` and small ones stay whole. */
+function commonSize(sizes: number[], budget: number): number {
+  const ascending = [...sizes].sort((a, b) => a - b);
+  let left = budget;
+  for (const [index, size] of ascending.entries()) {
+    const share = Math.floor(left / (ascending.length - index));
+    if (size > share) return share;
+    left -= size;
+  }
+  return Infinity;
+}
+
+function shorten(text: string, size: number, keepEnd?: boolean): string {
+  const cost = estimate(text);
+  if (cost <= size) return text;
+  const keep = Math.max(0, Math.floor((text.length * size) / cost) - GAP.length);
+  const headLength = keepEnd ? 0 : Math.ceil(keep * 0.65);
+  // Never half of a surrogate pair.
+  const head = text.slice(0, headLength).replace(/[\ud800-\udbff]$/, "");
+  const tail = text.slice(text.length - (keep - headLength)).replace(/^[\udc00-\udfff]/, "");
+  return `${head}${GAP}${tail}`;
+}
+
+/**
+ * Fit a prompt to the connection's window by shortening its data, never its instructions.
+ *
+ * The Engine fits too, but a one-off prompt has no chat history to drop, so it cuts the largest
+ * system message from its end: the output rules went first. Here the longest marked texts give way,
+ * then, when that is not enough, the middle of the longest messages that are not system messages.
+ */
+export function slpFitPrompt(
+  messages: readonly SlpPromptMessage[],
+  options: { maxTokens?: number; responseFormat?: unknown },
+  maxContext: number | null | undefined,
+): ChatMessage[] {
+  const plain = messages.map(({ dataParts: _dataParts, ...message }) => message);
+  if (!maxContext) return plain;
+  const usable =
+    maxContext -
+    Math.max(WINDOW_MARGIN_TOKENS, Math.ceil(maxContext * WINDOW_MARGIN_RATIO)) -
+    (options.responseFormat ? estimate(JSON.stringify(options.responseFormat)) : 0);
+  // The reply keeps up to a quarter of the window; the Engine gives the prompt the rest of a larger reply limit.
+  const room = usable - Math.min(options.maxTokens ?? 0, Math.floor(usable / 4)) - ESTIMATE_SLACK_TOKENS;
+  const total = plain.reduce(
+    (sum, message) =>
+      sum + MESSAGE_TOKENS + estimate(message.content ?? "") + (message.images?.length ?? 0) * IMAGE_TOKENS,
+    0,
+  );
+  if (total <= room) return plain;
+
+  const marked = messages.map((message) =>
+    (message.dataParts ?? []).filter((part) => message.content.startsWith(part.text, part.start)),
+  );
+  for (const wholeMessages of [false, true]) {
+    const parts = messages.map((message, index) =>
+      message.role === "system" || (!wholeMessages && marked[index]!.length)
+        ? marked[index]!
+        : [{ start: 0, text: message.content ?? "" } as SlpDataPart],
+    );
+    const sizes = parts.flat().map((part) => estimate(part.text));
+    const budget = room - (total - sizes.reduce((sum, size) => sum + size, 0));
+    if (budget <= 0) continue;
+    const size = commonSize(sizes, budget);
+    return plain.map((message, index) => {
+      let content = message.content;
+      // From the last part to the first, so the earlier positions stay right.
+      for (const part of [...parts[index]!].reverse())
+        content = `${content.slice(0, part.start)}${shorten(part.text, size, part.keepEnd)}${content.slice(part.start + part.text.length)}`;
+      return { ...message, content };
+    });
+  }
+  return plain;
+}
+
+/** The arguments of one `chatComplete`, fitted to the window of the provider that gets them. */
+export function slpFitCall<A extends unknown[] | []>(provider: object, args: A): A {
+  const [messages, options] = args;
+  if (!Array.isArray(messages)) return args;
+  const { maxContextValue } = provider as { maxContextValue?: number | null };
+  return [slpFitPrompt(messages, options ?? {}, maxContextValue), ...args.slice(1)] as unknown as A;
+}

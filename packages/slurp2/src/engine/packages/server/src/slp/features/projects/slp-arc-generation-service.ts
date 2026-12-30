@@ -33,6 +33,7 @@ import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
 
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 export class SlurpArcGenerationFailure extends Error {
   constructor(
     message: string,
@@ -57,7 +58,7 @@ export function buildSlurpArcGenerationMessages(input: {
   partners?: readonly { name: string; stagePersonality: string; tags: readonly string[]; collab?: string }[];
   promptBlocks?: SlurpPromptBlockOverrides;
 }): ChatMessage[] {
-  return [
+  const prompt: ChatMessage[] = [
     {
       role: "system",
       content: composeSlurpPromptBlocks(
@@ -105,7 +106,7 @@ export function buildSlurpArcGenerationMessages(input: {
             ].join("\n"),
           },
           ...(input.brief?.trim()
-            ? [{ id: "brief", kind: "context" as const, text: `# Player brief\n${input.brief.trim().slice(0, 2_000)}` }]
+            ? [{ id: "brief", kind: "context" as const, text: `# Player brief\n${input.brief.trim()}` }]
             : []),
         ],
         input.promptBlocks,
@@ -118,7 +119,7 @@ export function buildSlurpArcGenerationMessages(input: {
         input.stagePersonality || "Not set.",
         `Gender: ${input.gender ?? "not set"}`,
         `Tags: ${input.tags.join(", ") || "none"}`,
-        ...(input.brief?.trim() ? ["", "# Player brief", input.brief.trim().slice(0, 2_000)] : []),
+        ...(input.brief?.trim() ? ["", "# Player brief", input.brief.trim()] : []),
         ...(input.storyHooks?.length
           ? ["", "# Story hooks from recent world events (lean toward these when they fit)", ...input.storyHooks]
           : []),
@@ -141,6 +142,8 @@ export function buildSlurpArcGenerationMessages(input: {
       ].join("\n"),
     },
   ];
+  // The brief and the posts sit among the rules, in both messages.
+  return slpMarkData(prompt, [input.brief, ...input.recentPosts]);
 }
 
 /** Parse the answer, or throw so the caller can retry once. */
@@ -218,7 +221,7 @@ export async function generateSlurpArc(
           )
           .map((fact) => `- Fact: ${fact.label}`),
       ].slice(0, 10),
-      recentPosts: posts.map((post) => `${post.title ? `${post.title} — ` : ""}${post.content}`.slice(0, 200)),
+      recentPosts: posts.map((post) => `${post.title ? `${post.title} — ` : ""}${post.content}`),
       libraryNames: settings.arcLibrary.filter((type) => !type.hidden).map((type) => type.name),
       pastArcTitles: (await slurp.listProjects(creator.id)).map((project) => project.title),
       partners,

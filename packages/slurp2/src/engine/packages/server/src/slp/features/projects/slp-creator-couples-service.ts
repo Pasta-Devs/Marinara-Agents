@@ -229,7 +229,7 @@ export async function slurpCoupleDmPage(
   const recentPosts = posts
     .filter((post) => post.access === "public" && post.content.trim())
     .slice(0, 3)
-    .map((post) => post.content.slice(0, 200));
+    .map((post) => post.content);
   const party = open && { ...open, ...(recentPosts.length ? { recentPosts } : {}) };
   if (!page || page.id === creatorId || page.id === viewerId || page.invited) return party;
   const player = page.kind === "persona" && page.sourceKind === "persona";

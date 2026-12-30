@@ -30,7 +30,6 @@ import { resolveImageAppearance } from "./slp-appearance-service.js";
 import {
   slurpApplyImageLook,
   slurpLookForWriter,
-  capFallbackImagePrompt,
   selectSlpImageProviderPrompt,
   slurpWithoutCameraDevice,
   stripAppearanceLabel,
@@ -360,9 +359,7 @@ export async function generateSlpPostImage(input: {
     rewrittenPrompt: acceptedRewrittenPrompt,
     rawPrompt: rawProviderPrompt,
     fallbackPrefix: [
-      characterDescription
-        ? `Appearance: ${capFallbackImagePrompt(stripAppearanceLabel(characterDescription), 500)}`
-        : "",
+      characterDescription ? `Appearance: ${stripAppearanceLabel(characterDescription)}` : "",
       input.visualBrief ? slurpVisualBriefText(input.visualBrief) : "",
     ]
       .filter(Boolean)
@@ -371,7 +368,7 @@ export async function generateSlpPostImage(input: {
     rewriteFailure: rewriteViolatesPolicy ? "the rewrite broke the scene's content level" : rewriteFailure,
     onFallback: (reason) => {
       usedRewrite = false;
-      logger.warn("[slurp] Image prompt rewrite unusable (%s); sending the capped draft", reason);
+      logger.warn("[slurp] Image prompt rewrite unusable (%s); sending the draft", reason);
     },
     // Art style and the character's image habits are meant to reach the provider, so a rewrite
     // that applies them is doing its job. Personality never belongs in a visual prompt at any

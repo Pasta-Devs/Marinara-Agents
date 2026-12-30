@@ -336,7 +336,6 @@ export async function generateCreatorReply(input: {
  */
 /** DM lines a comment reply remembers: enough for "we talked about this", not a transcript. */
 const DM_GIST_MESSAGES = 6;
-const DM_GIST_CHARS = 160;
 
 async function describeCommenterRelationship(
   db: DB,
@@ -390,11 +389,10 @@ async function describeCommenterDms(
     const recent = ((await dms.listMessages(thread.id, DM_GIST_MESSAGES * 2)) as SlurpMessage[])
       .filter((message) => message.content.trim())
       .slice(-DM_GIST_MESSAGES)
-      .map((message) => {
-        const text = message.content.replace(/\s+/gu, " ").trim();
-        const short = text.length > DM_GIST_CHARS ? `${text.slice(0, DM_GIST_CHARS - 1)}…` : text;
-        return `${message.role === "creator" ? "you" : viewerName}: ${short}`;
-      });
+      .map(
+        (message) =>
+          `${message.role === "creator" ? "you" : viewerName}: ${message.content.replace(/\s+/gu, " ").trim()}`,
+      );
     if (!recent.length) return "";
     const rapport = describeSlurpRapport(await dms.rapportFor(viewerId, creatorAccountId), viewerName);
     return `. You also talk in DMs; this is someone you know, not a stranger. ${rapport} Your latest DMs, oldest first: ${recent.join(" | ")}. Do not quote private DMs in public; let them shape how you answer.`;
