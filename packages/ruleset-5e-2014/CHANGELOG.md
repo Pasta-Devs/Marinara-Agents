@@ -1,5 +1,12 @@
 # 5e (SRD 5.1)
 
+## 1.1.0 - 2026-12-30
+
+- Fights may be Narrated: the Game Master tells them in the story, with no battle screen. Tactical is still the battle-screen style.
+- Grappling needs a free hand, so a character holding a weapon and a shield, or a two-handed weapon, can't grapple. A grapple ends when the two end up more than 5 feet apart, as when a shove pushes the grappled creature away, and when the grappler is stunned or paralyzed.
+- Brutal is harder than Hard. Above SRD 5.2.1's Low, Moderate and High budgets there are three steps of this package's own: Severe (a quarter more than High), Deadly (half again as much) and Last stand (twice High). Brutal plays Deadly, and a boss fight takes the next step up, Severe on Hard and Last stand on Brutal.
+- A fight the Game Master invents that is worth less than 70% of its budget has its invented opponents raised one challenge rating at a time until it reaches that share. It needs Capability API 1.879.
+
 ## 1.0.4 - 2026-12-29
 
 - The description writes the mode's name as Marinara does now: "Game mode". The rules do not change.
