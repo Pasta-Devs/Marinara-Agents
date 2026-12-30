@@ -7,6 +7,7 @@ import { forgeSpeakerVoice, forgeStoryPersona, type ForgeVoiceSpeaker } from "@f
 import type {
   AudioSettings,
   Player,
+  PlayerVoice,
   Pronouns,
   RunFriendView,
   RunLiView,
@@ -97,6 +98,8 @@ export interface LineSpeaker extends ForgeVoiceSpeaker {
   cast: boolean;
   /** #2458: one of her friends: with no card, the voice the Engine assigned to their name comes first, as anyone else's. */
   friend?: true;
+  /** #3137: the voice the player picked for the protagonist, or silence; absent: automatic. */
+  ttsVoice?: PlayerVoice;
 }
 
 /** "male" or "female" from a love interest's pronouns, for the voice pool; "" when they say neither. */
@@ -107,21 +110,22 @@ export function pronounGender(pronouns: Pronouns | undefined): "male" | "female"
 
 /**
  * Who speaks a line, for the voice picker: a love interest (his Engine card's own voice when he has one, otherwise the
- * pool for his voice), the protagonist (her persona's voice, else the one assigned to her name, or silence), one of her
- * friends (#2458: voiced as a love interest is), or anyone else (the pool for the line's gender). Narration and thoughts
+ * pool for his voice), the protagonist (#3137: the voice the player picked, else her persona's voice, else the one
+ * assigned to her name, or silence), one of her friends (#2458: voiced as a love interest is), or anyone else (the pool for the line's gender). Narration and thoughts
  * are never voiced: null.
  */
 export function lineSpeaker(
   segment: Segment,
   lis: readonly RunLiView[],
-  player: Pick<Player, "name" | "personaId">,
+  player: Pick<Player, "name" | "personaId" | "ttsVoice">,
   friends: readonly RunFriendView[] = [],
 ): LineSpeaker | null {
   if (segment.thought || !segment.text.trim()) return null;
   const voice = voiceOf(segment, lis, player.name);
   if (voice.kind === "narration") return null;
+  const picked = player.ttsVoice ? { ttsVoice: player.ttsVoice } : {};
   if (voice.kind === "protagonist") {
-    return { name: player.name, characterId: player.personaId || null, persona: true, cast: true };
+    return { name: player.name, characterId: player.personaId || null, persona: true, cast: true, ...picked };
   }
   if (voice.kind === "li") {
     const li = voice.li;
@@ -135,7 +139,7 @@ export function lineSpeaker(
   }
   // "You", "me", or her first name where the cast could not settle it: her own voice, never the pool.
   const persona = forgeStoryPersona({ name: player.name, personaId: player.personaId }, voice.name);
-  if (persona) return { name: persona.name, characterId: persona.characterId, persona: true, cast: true };
+  if (persona) return { name: persona.name, characterId: persona.characterId, persona: true, cast: true, ...picked };
   const friend = friends.find((candidate) => sameName(voice.name, candidate.name));
   if (friend) {
     const gender = friend.voiceGender || segment.gender || pronounGender(friend.pronouns);
@@ -169,6 +173,16 @@ function ttsBaseName(value: unknown): string {
       .trim();
   }
   return name.match(/^(.+?)\s+(?:[-–—:|])\s+[^-–—:|]+$/)?.[1]?.trim() || name;
+}
+
+/**
+ * #3137: the voice service the Engine's TTS settings speak with, as its own getTTSVoiceSourceKey names it for a picked
+ * voice: the Audio connection, or the source when the settings use none. "" while speech is off.
+ */
+export function speechSource(config: unknown): string {
+  const settings = config as { enabled?: boolean; connectionId?: string; source?: string } | null;
+  if (!settings || (!settings.connectionId && settings.enabled === false)) return "";
+  return settings.connectionId?.trim() || `tts-source:${settings.source ?? ""}`;
 }
 
 /**
@@ -214,6 +228,7 @@ export function namedVoice(config: unknown, name: string): string | null {
  * The voice that reads a speaker's line: the kit's pick (a card's own row, the protagonist's persona, the NPC pool),
  * except that someone outside the cast with no card first takes the voice the Engine assigned to their name. #3135: the
  * protagonist takes it when their persona has no voice, or no persona is linked (one made new in setup has none).
+ * #3137: a voice the player picked for the protagonist comes before both, on the voice service it was picked on.
  */
 export async function lineVoice(
   config: unknown,
@@ -222,15 +237,21 @@ export async function lineVoice(
   listVoices: (config: unknown) => Promise<string[]>,
 ): Promise<string | null> {
   if (speaker.persona) {
+    const picked = speaker.ttsVoice;
+    if (picked && "id" in picked && picked.source === speechSource(config)) return picked.id;
     return (await forgeSpeakerVoice(config, speaker, others, listVoices)) ?? namedVoice(config, speaker.name);
   }
   const named = (!speaker.cast || speaker.friend) && !speaker.characterId ? namedVoice(config, speaker.name) : null;
   return named ?? forgeSpeakerVoice(config, speaker, others, listVoices);
 }
 
-/** True when the settings would voice this speaker at all (the Engine may still have no voice for them). */
+/**
+ * True when the settings would voice this speaker at all (the Engine may still have no voice for them). #3137: never
+ * for a protagonist the player made silent.
+ */
 export function wouldVoice(settings: AudioSettings, speaker: LineSpeaker | null): speaker is LineSpeaker {
   if (!speaker || !settings.tts || settings.muted || settings.dialogueVolume <= 0) return false;
+  if (speaker.ttsVoice && "silent" in speaker.ttsVoice) return false;
   return speaker.cast || settings.otherVoices;
 }
 

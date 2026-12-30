@@ -464,6 +464,12 @@ export interface PlayerCreation {
   kinks?: string;
 }
 
+/**
+ * #3137: the player's choice of voice for the protagonist: silence, or a voice of the Engine's voice service. `source`
+ * is the service it was picked on (C/lib/audio.ts speechSource): on another one the choice waits and Automatic is used.
+ */
+export type PlayerVoice = { silent: true } | { id: string; source: string };
+
 /** `${R}:player`: the protagonist, from an Engine persona or (#2570) made new with the quiz and the sheet. */
 export interface Player {
   /** "" for a protagonist made new (`origin: "quiz"`): they have no persona. */
@@ -505,6 +511,8 @@ export interface Player {
   origin?: "persona" | "quiz";
   /** #2570: see PlayerCreation. */
   creation?: PlayerCreation;
+  /** #3137: absent is Automatic: their persona's voice, else the one assigned to their name, else silence. */
+  ttsVoice?: PlayerVoice;
 }
 
 /** The protagonist as the client sees them: never what the player typed for the bible call (`creation`). */
