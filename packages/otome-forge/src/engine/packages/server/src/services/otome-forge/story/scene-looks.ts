@@ -1,8 +1,9 @@
 // Otome Hearth: the looks people wear in a chapter's scenes (#2509)
-// Wear at home dresses someone on Home only. In the story, a chapter's first scene picks, for the protagonist and every
-// love interest in it, the looks its scenes may put them in (`Chapter.wardrobe.offered`): the everyday look, the look
-// they start in, at random among the painted looks they own up to SCENE_LOOKS of each rarity, and on top of those
-// their Underwear once its look is written and painted (a sex scene undresses them into it). The pick is saved on the
+// Wear at home dresses someone on Home, and its look is always among those the story may choose. In the story, a
+// chapter's first scene picks, for the protagonist and every love interest in it, the looks its scenes may put them in
+// (`Chapter.wardrobe.offered`): the everyday look, the look they start in, at random among the painted looks they own up
+// to SCENE_LOOKS of each rarity, and on top of those the look they wear at home as the chapter starts, and their
+// Underwear once its look is written and painted (a sex scene undresses them into it). The pick is saved on the
 // chapter, as its small memories are, so every scene of it sends the same lists (the prompt cache holds).
 // They start in what they wore as the chapter the story memory sends in full ended (its saved start and its scenes'
 // changes), with no record kept per person. A date or a hangout dresses her in the look picked for it and its love
@@ -204,13 +205,13 @@ export async function chapterWardrobe(
     const own = ownedLooks(items, run.state.owned.items, who).filter((look) => !covered || !isIntimateCostume(look.id));
     const first = lookOf(begun, who);
     start[who] = own.some((look) => look.id === first) ? first : BASE_LOOK;
-    // Their Underwear and (#2646) alternate form, once painted, are always offered and take none of the random 4★ places.
-    const underwear = costumeItemId("underwear", who);
-    const altForm = who === ME ? null : altFormItemId(who);
-    const fixed = [underwear, ...(altForm ? [altForm] : [])].filter((id) => own.some((look) => look.id === id));
-    const fixedSet = new Set(fixed);
+    // The look they wear at home, their Underwear and (#2646) alternate form, once painted, are always offered and take
+    // none of the random places.
+    const home = (who === ME ? run.player : run.units.find((unit) => unit.id === who))?.wornOutfit;
+    const always = [home, costumeItemId("underwear", who), who === ME ? null : altFormItemId(who)];
+    const fixedSet = new Set(always.filter((id): id is string => own.some((look) => look.id === id)));
     const looks = own.filter((look) => !fixedSet.has(look.id));
-    offered[who] = [...pickOffered(looks, start[who]!), ...fixed];
+    offered[who] = [...pickOffered(looks, start[who]!), ...fixedSet];
   }
   // Each offered look among its wearer's outfits, as Wear at home adds it: it stands on stage and gets its faces.
   const used = new Set(Object.values(offered).flat());
@@ -227,18 +228,31 @@ export async function chapterWardrobe(
 export const anyChange = (wardrobe: ChapterWardrobe | undefined) =>
   !!wardrobe && Object.values(wardrobe.offered).some((looks) => looks.length > 1);
 
-/** The names of `who`'s offered looks as the scene writer sees them, by look id ("everyday" for the everyday one). */
-export function offeredNames(
+/**
+ * `who`'s offered looks as the scene writer sees them, by look id: each one's name ("everyday" for the everyday one) and
+ * its outfit in English image tags ("" when nothing describes it), since a name alone doesn't say what it is fit for.
+ */
+export function offeredLooks(
   wardrobe: ChapterWardrobe,
   who: string,
-  person: { outfits: readonly Outfit[] },
-): Array<{ id: string; name: string }> {
+  person: {
+    outfits: readonly Outfit[];
+    outfitLine?: string;
+    look?: { outfitLine: string };
+    bible?: { look: { outfitLine: string } } | null;
+  },
+): Array<{ id: string; name: string; outfit: string }> {
   return (wardrobe.offered[who] ?? [BASE_LOOK]).flatMap((id) => {
-    if (id === BASE_LOOK) return [{ id, name: EVERYDAY }];
-    const outfit = person.outfits.find((entry) => entry.id === id);
-    return outfit?.name.trim() ? [{ id, name: outfit.name.trim() }] : [];
+    if (id === BASE_LOOK) {
+      const everyday = person.outfitLine || person.look?.outfitLine || person.bible?.look.outfitLine || "";
+      return [{ id, name: EVERYDAY, outfit: oneLine(everyday) }];
+    }
+    const look = person.outfits.find((entry) => entry.id === id);
+    return look?.name.trim() ? [{ id, name: look.name.trim(), outfit: oneLine(look.outfitLine) }] : [];
   });
 }
+
+const oneLine = (text: string) => text.replace(/\s+/gu, " ").trim();
 
 /** The everyday look's name in the scene writer's lists. */
 export const EVERYDAY = "everyday";

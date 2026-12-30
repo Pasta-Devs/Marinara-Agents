@@ -1047,12 +1047,15 @@ test("#2509: a date dresses her in the look picked for it, for the date only; he
   await playDate(t, "date-1", [1, 2, 1]);
   const scene = (node: number) =>
     contentOf(t.calls.filter((call) => !isDatePlanner(call.messages) && nodeOf(call.messages) === node).at(-1)!);
-  // His first scene asks him to choose, from his looks by name only; never one he does not own.
+  // His first scene asks him to choose from his looks, each described; never one he does not own.
   const first = scene(0);
   assert.match(first, /Kai chose what to wear for this date: dress Kai with "wear" in this scene\./);
-  assert.match(first, /- Kai, in "everyday" now; their looks: "everyday", "Harbour Night"\./);
-  assert.match(first, /- Ines, in "Lantern Dress" now; their looks: "everyday", "Lantern Dress"\./);
-  assert.doesNotMatch(first, /HIS-LOOK|Pier Shirt/);
+  assert.match(
+    first,
+    /- Kai, in "everyday" now; [^\n]*\n  - "everyday": [^\n]+\n  - "Harbour Night": HIS-LOOK[^\n]*\n/,
+  );
+  assert.match(first, /- Ines, in "Lantern Dress" now; [^\n]*\n  - "everyday"\n  - "Lantern Dress": [^\n]+\n/);
+  assert.doesNotMatch(first, /wearing HIS-LOOK|Pier Shirt/);
   // From then on he wears it, and so does every picture of them.
   const second = scene(1);
   assert.match(second, /- Kai, in "Harbour Night" now/);
