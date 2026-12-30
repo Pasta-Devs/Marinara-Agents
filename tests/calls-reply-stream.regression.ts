@@ -16,6 +16,7 @@ import {
   createCallTurnStreamParser,
   type CallTurnStreamEvent,
 } from "../packages/conversation-calls/src/engine/packages/server/src/services/conversation/call-turn-stream.ts";
+import { conversationCallInterruptionSchema } from "../sources/engine/packages/shared/dist/schemas/conversation-call.schema.js";
 
 // Pasta-Devs/Marinara-Agents#2798: a call reply is heard while the model writes it.
 
@@ -302,6 +303,11 @@ test("a reply that was not streamed plays from the saved turns the same way", { 
     "speak Second sentence follows it.",
     "run command [soundboard: sound=airhorn]",
   ]);
+});
+
+test("an interruption is saved with everything the character had said", () => {
+  const spokenText = `${"And then I told her all about it. ".repeat(400)}Hello?`;
+  assert.equal(conversationCallInterruptionSchema.parse({ spokenText }).spokenText, spokenText);
 });
 
 test(

@@ -59,7 +59,7 @@ async function main() {
     "LTM people",
     async () => {
       await storage.initializeLtmStore();
-      const longTail = "TAIL-NOT-SENT";
+      const longTail = "She learned the craft from an aunt in Vell.";
       const liz = await storage.createNote(
         note(
           "character",
@@ -123,7 +123,7 @@ async function main() {
         assert.ok(system.includes("When unsure, leave them out."));
       }
       for (const prompt of prompts) {
-        for (const text of ["Beth", "Kettle Lane |", "Lizzie and Bram", longTail])
+        for (const text of ["Beth", "Kettle Lane |", "Lizzie and Bram"])
           assert.ok(!prompt.includes(text), `not sent to the model: ${text}`);
         for (const id of [liz.id, lizzie.id, elspeth.id]) assert.ok(!prompt.includes(id), "real ids are never sent");
         assert.ok(!(prompt.includes("Elspeth") && prompt.includes("Lizzie")), "places are not mixed");
@@ -133,7 +133,7 @@ async function main() {
         .split("\n")
         .find((line) => line.includes("| Elizabeth Marlow |"))!;
       assert.match(lizLine, /^m\d+ \| Elizabeth Marlow \| A glassblower/);
-      assert.ok(lizLine.split(" | ")[2]!.length <= 200, "text is cut to 200 characters");
+      assert.ok(lizLine.endsWith(longTail), "a long memory is read to its end");
       assert.equal(preview.total, 8, "active people in places that hold at least two");
       assert.equal(preview.checked, 8);
       assert.equal(preview.truncated, false);

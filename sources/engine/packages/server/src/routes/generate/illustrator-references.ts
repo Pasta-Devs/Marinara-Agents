@@ -56,7 +56,6 @@ export function isNovelAiImageConnection(args: {
 }
 
 const MAX_ILLUSTRATOR_REFERENCE_IMAGES = 6;
-const MAX_ILLUSTRATOR_APPEARANCE_CHARS = 1400;
 const NAME_STOPWORDS = new Set(["the", "a", "an", "il", "la", "le", "de", "van", "von", "dr", "mr", "ms"]);
 
 export const ILLUSTRATOR_TEXT_NEGATIVE_PROMPT =
@@ -145,11 +144,7 @@ function readAppearance(data: Record<string, unknown>): string | null {
       : typeof data.appearance === "string"
         ? data.appearance
         : "";
-  const cleaned = stripMacroComments(raw).replace(/\s+/g, " ").trim();
-  if (!cleaned) return null;
-  return cleaned.length > MAX_ILLUSTRATOR_APPEARANCE_CHARS
-    ? `${cleaned.slice(0, MAX_ILLUSTRATOR_APPEARANCE_CHARS).trimEnd()}...`
-    : cleaned;
+  return stripMacroComments(raw).replace(/\s+/g, " ").trim() || null;
 }
 
 function textContainsAlias(normalizedText: string, alias: string): boolean {

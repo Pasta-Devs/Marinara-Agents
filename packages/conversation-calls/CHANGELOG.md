@@ -1,5 +1,10 @@
 # Calls release notes
 
+## 1.6.3 — 2026-12-30
+
+- When you interrupt a reply, the character is told everything they had said, not only the first 1,200 characters. (#3145)
+- A selfie in a call uses the whole appearance text of the character instead of its first 1,400 characters. (#3145)
+
 ## 1.6.2 — 2026-12-29
 
 - Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Call chat", "Default for videos". Nothing else changes.

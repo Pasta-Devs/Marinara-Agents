@@ -8,7 +8,7 @@ import {
   type SpatialContextDefinition,
   type SpatialTravelPromptSummary,
 } from "@marinara-engine/shared";
-import { defaultSpatialTurnPromptTemplates, renderSpatialTurnPromptTemplate } from "./maps-model.js";
+import { defaultSpatialTurnPromptTemplates, renderSpatialPromptTemplate } from "./maps-model.js";
 
 const MAX_PROMPT_BREADCRUMB_NODES = 20;
 const MAX_PROMPT_KNOWN_LOCATIONS = 50;
@@ -158,7 +158,7 @@ export function formatOwnerSpatialPrompt(projection: ResolvedOwnerSpatialProject
     template ??
     (projection as ResolvedOwnerSpatialProjectionWithTemplate).turnPromptTemplate ??
     defaults[projection.ownerMode];
-  const body = renderSpatialTurnPromptTemplate(selectedTemplate, {
+  const body = renderSpatialPromptTemplate(selectedTemplate, {
     ownerMode: projection.ownerMode,
     currentPath: breadcrumb,
     currentLocationId: escapeXmlText(projection.currentLocationId),

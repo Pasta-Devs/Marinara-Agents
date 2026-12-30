@@ -9,10 +9,6 @@ import { wrapContent } from "../prompt/format-engine.js";
 import { createNoodleStorage } from "../storage/noodle.storage.js";
 import { sinceHoursIso } from "./noodle-public-support.js";
 
-export const NOODLE_CARRYOVER_TOKEN_BUDGET = 8192;
-const NOODLE_CARRYOVER_CHARACTER_BUDGET = NOODLE_CARRYOVER_TOKEN_BUDGET * 4;
-const NOODLE_DIGEST_CONTENT_LIMIT = 1200;
-
 function modeAllowed(carryoverModes: readonly NoodleCarryoverTarget[], chatMode: ChatMode) {
   if (carryoverModes.includes("conversation") && chatMode === "conversation") return true;
   if (carryoverModes.includes("roleplay") && chatMode === "roleplay") return true;
@@ -20,41 +16,19 @@ function modeAllowed(carryoverModes: readonly NoodleCarryoverTarget[], chatMode:
   return false;
 }
 
-/**
- * Keep the newest relevant digest entries, render them in chronological order, and hard-cap the
- * complete wrapped block using the same chars/4 estimate as lorebook prompt budgeting.
- */
+/** The newest `maxItems` digest entries, in chronological order. */
 export function buildNoodleCarryoverBlock(
   newestFirstDigests: readonly Pick<NoodleDigestEntry, "content">[],
   maxItems: number,
   wrapFormat: "xml" | "markdown" | "none",
 ): string | null {
-  const selected: string[] = [];
-  const itemLimit = Math.max(0, Math.floor(maxItems));
-  const sampleWrappedLength = wrapContent("x", "Recent Social Media Activity", wrapFormat).length;
-  const wrapperOverhead = sampleWrappedLength - 1;
-  let bodyLength = 0;
-  let nonEmptyLineCount = 0;
-  for (const digest of newestFirstDigests.slice(0, itemLimit)) {
-    const content = digest.content.trim().slice(0, NOODLE_DIGEST_CONTENT_LIMIT);
-    if (!content) continue;
-    const line = `- ${content}`;
-    const renderedLineLength = selected.length === 0 ? line.trimEnd().length : line.length;
-    const candidateBodyLength = bodyLength + (selected.length > 0 ? 1 : 0) + renderedLineLength;
-    const candidateNonEmptyLineCount =
-      nonEmptyLineCount + line.split("\n").filter((part) => part.trim().length > 0).length;
-    const xmlIndentLength = wrapFormat === "xml" ? Math.max(0, candidateNonEmptyLineCount - 1) * 4 : 0;
-    if (wrapperOverhead + candidateBodyLength + xmlIndentLength > NOODLE_CARRYOVER_CHARACTER_BUDGET) break;
-    selected.push(content);
-    bodyLength = candidateBodyLength;
-    nonEmptyLineCount = candidateNonEmptyLineCount;
-  }
-  if (selected.length === 0) return null;
-  const lines = selected
-    .slice()
+  const lines = newestFirstDigests
+    .slice(0, Math.max(0, Math.floor(maxItems)))
+    .map((digest) => digest.content.trim())
+    .filter(Boolean)
     .reverse()
     .map((content) => `- ${content}`);
-  return wrapContent(lines.join("\n"), "Recent Social Media Activity", wrapFormat);
+  return lines.length > 0 ? wrapContent(lines.join("\n"), "Recent Social Media Activity", wrapFormat) : null;
 }
 
 export async function buildRecentSocialMediaActivityBlock(input: {

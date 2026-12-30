@@ -1,5 +1,11 @@
 # Long-Term Memory changelog
 
+## 1.8.8 — 2026-12-30
+
+- Tidy with AI, Link memories and People read each memory to its end. Before, they read its first 600 characters, or 200 for a person, so they could miss what a long memory says. These checks send more text to your model now. (#3145)
+- When a chat import names people you already have memories of, the model sees everything saved about them instead of 6,000 characters in all, so it repeats fewer details. (#3145)
+- If something does not fit your model, the longest memories get shorter first. The instructions and the text being imported stay whole. (#3145)
+
 ## 1.8.7 — 2026-12-29
 
 - Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Memory settings", "Memory vault". Nothing else changes.

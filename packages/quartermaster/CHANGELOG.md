@@ -1,5 +1,9 @@
 # Quartermaster changelog
 
+## 0.4.1 — 2026-12-30
+
+- Build wardrobe reads your whole persona and your whole style direction. Before, each persona field was cut after 2,000 characters and the style direction after 4,000. (#3145)
+
 ## 0.4.0 — 2026-12-30
 
 - Generate missing images: one window lists items and saved outfits without an image. Tick the ones you want, and they are drawn and saved one after another. You find it in Settings → Image generation and at the end of Build wardrobe.
