@@ -3,7 +3,6 @@ import { z } from "zod";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 import { slpLiveView, slpLiveViewers } from "../../../../../shared/src/slp/slp-live.js";
 import { creatorMediaExists, resolveCreatorMediaStorePath, sendSlurpImageFile } from "../../base/media/slp-media.js";
-import { slurpPersonaInPublic } from "../../data/creators/slp-persona-identity-storage.js";
 import { createSlurpLiveStorage } from "../../data/live/slp-live-storage.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { endSlurpLiveShow, hostSlurpLiveShow, simulateSlurpLiveShow } from "./slp-live-service.js";
@@ -25,11 +24,6 @@ const TIP_ERRORS = {
 export async function slpLiveRoutes(app: SlpRouter, { noodle, resolveViewerPersona }: SlpRouteDeps) {
   const storage = createSlurpLiveStorage(app.db);
   const liveOn = async () => slpExtensionOn(await noodle.getSettings(), "live");
-  // The room reads along, so the viewer chats and tips under the name of their open page.
-  const resolveChatViewer = async (personaId: string) => {
-    const viewer = await resolveViewerPersona(personaId);
-    return viewer && slurpPersonaInPublic(app.db, personaId, viewer);
-  };
 
   app.get("/slurp/live", async () => {
     // Nobody is live while Live is off: an empty list keeps the polling screen's console clean.
@@ -86,7 +80,7 @@ export async function slpLiveRoutes(app: SlpRouter, { noodle, resolveViewerPerso
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const { personaId, message, joined } = parsed.data;
     if (message && !personaId) return reply.code(400).send({ error: "Pick a persona to talk in a live show" });
-    const viewer = personaId ? await resolveChatViewer(personaId) : null;
+    const viewer = personaId ? await resolveViewerPersona(personaId) : null;
     if (personaId && !viewer) return reply.code(404).send({ error: "Slurp persona not found" });
     const showId = (req.params as { id: string }).id;
     const result = await beatSlurpLiveShow(app.db, {
@@ -122,7 +116,7 @@ export async function slpLiveRoutes(app: SlpRouter, { noodle, resolveViewerPerso
       .safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const showId = (req.params as { id: string }).id;
-    const viewer = await resolveChatViewer(parsed.data.personaId);
+    const viewer = await resolveViewerPersona(parsed.data.personaId);
     if (!viewer) return reply.code(404).send({ error: "Slurp persona not found" });
     if (parsed.data.itemId) {
       const item = (await storage.get(showId))?.state.menu.find((entry) => entry.id === parsed.data.itemId);
@@ -146,7 +140,7 @@ export async function slpLiveRoutes(app: SlpRouter, { noodle, resolveViewerPerso
       .safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
     const showId = (req.params as { id: string }).id;
-    const viewer = await resolveChatViewer(parsed.data.personaId);
+    const viewer = await resolveViewerPersona(parsed.data.personaId);
     if (!viewer) return reply.code(404).send({ error: "Slurp persona not found" });
     const result = await tipSlurpLiveShow(app.db, {
       ...parsed.data,

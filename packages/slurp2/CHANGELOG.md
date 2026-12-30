@@ -3,7 +3,7 @@
 ## 0.7.5 — 2026-12-30
 
 - Fixed: a persona with its own creator page got a second account with a number, such as @ryusho_2, after viewing a story or commenting. The two now share one handle, and an existing number from _2 to _9 goes away, also in mentions. Two different people with the same name still get a number. (#3160)
-- Fixed: under a comment, creators treated the persona behind a creator page as a stranger. They now know its subscription, ties and messages. In live chat they see its page's name.
+- Fixed: under a comment, creators treated the persona behind a creator page as a stranger. They now know its subscription, ties and messages, and see the name of its page.
 - Fixed: activity of an account that was lost and made again belongs to the persona again, so its comments can be edited and deleted.
 - Fixed: a persona that had liked, commented or viewed a story can be picked as a new creator again.
 - Changed: Stir, creator ties and the cast of a post list a persona and its page once. A running couple or drama keeps its people.

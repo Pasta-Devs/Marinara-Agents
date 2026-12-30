@@ -128,13 +128,15 @@ export async function relinkSlurpPersonaActivity(db: DB): Promise<void> {
 
 const relinked = new WeakSet<object>();
 
-/** `relinkSlurpPersonaActivity` once per opened database, for what an older version left behind. Never throws. */
+/** `relinkSlurpPersonaActivity` once per opened database, for what an older version left behind. Never throws; the next
+ *  storage tries a failed one again. */
 export async function relinkSlurpPersonaActivityOnce(db: DB): Promise<void> {
   if (relinked.has(db._fileStore)) return;
   relinked.add(db._fileStore);
-  await relinkSlurpPersonaActivity(db).catch((error: unknown) =>
-    logger.warn(error, "[slurp] Could not give old comments back to their persona"),
-  );
+  await relinkSlurpPersonaActivity(db).catch((error: unknown) => {
+    relinked.delete(db._fileStore);
+    logger.warn(error, "[slurp] Could not give old comments back to their persona");
+  });
 }
 
 /** The persona as everybody else on Slurp knows it: by its Creator page's name while that page is open. */

@@ -16,6 +16,7 @@ type FileDb = {
   select: () => { from: (table: unknown) => Promise<Row[]> };
   insert: (table: unknown) => { values: (row: unknown) => Promise<void> };
   delete: (table: unknown) => { where: (condition: unknown) => Promise<void> };
+  transaction: (run: unknown) => Promise<unknown>;
   _fileStore: { close: () => Promise<void>; registerTables: (tables: unknown[]) => Promise<void> };
 };
 type Snapshot = { handle: string; displayName: string };
@@ -90,9 +91,6 @@ async function main() {
           load<{ slpFeedPostRoutes: (router: unknown, deps: object) => Promise<void> }>(
             `${server}/slp/features/feed/slp-feed-post-routes.ts`,
           ),
-          load<{ slpLiveRoutes: (router: unknown, deps: object) => Promise<void> }>(
-            `${server}/slp/features/live/slp-live-routes.ts`,
-          ),
           load<{ slpDiscoveryRoutes: (router: unknown, deps: object) => Promise<void> }>(
             `${server}/slp/features/discovery/slp-discovery-routes.ts`,
           ),
@@ -122,9 +120,6 @@ async function main() {
             `${server}/services/storage/app-settings.storage.ts`,
           ),
           load<{ bindHostRuntime: (runtime: unknown) => void }>(`${server}/lib/host-runtime.ts`),
-          load<{ slpLiveStart: (input: { level: string; fans: number }) => { log: Row[] } }>(
-            "packages/shared/src/slp/slp-live.ts",
-          ),
         ]),
       ]);
     const [
@@ -134,15 +129,8 @@ async function main() {
       { planSlpStir },
       { createAppSettingsStorage },
       runtime,
-      live,
     ] = engine;
-    const [
-      { createSlpRouteHost },
-      { createSlpViewerContext },
-      { slpFeedPostRoutes },
-      { slpLiveRoutes },
-      { slpDiscoveryRoutes },
-    ] = routes;
+    const [{ createSlpRouteHost }, { createSlpViewerContext }, { slpFeedPostRoutes }, { slpDiscoveryRoutes }] = routes;
     runtime.bindHostRuntime({
       integrations: { llm: { createProvider: () => provider, withFallback: () => provider } },
       resources: {
@@ -169,7 +157,6 @@ async function main() {
     const host = createSlpRouteHost(router, storage());
     const deps = { ...host, ...createSlpViewerContext(host, async () => new Map()) };
     await slpFeedPostRoutes(router, deps);
-    await slpLiveRoutes(router, deps);
     await slpDiscoveryRoutes(router, deps);
     const call = async (method: string, path: string, params: Row, body: unknown, query: unknown = {}) => {
       const route = router.routes.find((candidate) => candidate.method === method && candidate.path === path)!;
@@ -452,7 +439,7 @@ async function main() {
       model: "test-model",
       isDefault: true,
     });
-    await storage().updateSettings({ generationConnectionId: connection.id, extLive: true });
+    await storage().updateSettings({ generationConnectionId: connection.id });
     await check("a plan leaves out what another persona's fan account is in", async () => {
       const [mine, other] = [await persona("Uma"), await persona("Zoe")];
       for (const id of [mine, other]) {
@@ -545,39 +532,6 @@ async function main() {
       assert.ok(!views.text.includes(page.id) && !views.text.includes("entityId"));
     });
 
-    await check("a live chat greets the open page, and a concealed one by the persona's name", async () => {
-      const greet = async (name: string, page: Row) => {
-        const id = await persona(name);
-        await storage().createNoodlerAccount("persona", id, page);
-        const showId = `show-${name}`;
-        const start = Date.now() - 60_000;
-        await insert("slurpLiveShows", {
-          id: showId,
-          hostKind: "creator",
-          hostId: "mia",
-          startedAt: new Date(start).toISOString(),
-          endsAt: new Date(start + 3_600_000).toISOString(),
-          endedAt: null,
-          state: JSON.stringify(live.slpLiveStart({ level: "none", fans: 0 })),
-          createdAt: new Date(start).toISOString(),
-        });
-        prompts.length = 0;
-        const beat = await call(
-          "POST",
-          "/slurp/live/:id/beat",
-          { id: showId },
-          { personaId: id, message: "hello mia", joined: true },
-        );
-        assert.equal(beat.status, 200, beat.text);
-        return prompts.join("\n");
-      };
-      const open = await greet("Gia", profile("Golden Gia", "golden_gia"));
-      assert.match(open, /Golden Gia \(the viewer\)/u);
-      const hidden = await greet("Hana", profile("Red Lotus", "red_lotus", "hinted"));
-      assert.match(hidden, /Hana \(the viewer\)/u);
-      assert.doesNotMatch(hidden, /red.?lotus/iu);
-    });
-
     await check("comments an older version left without an owner find it at the next start", async () => {
       const tess = await persona("Tess");
       await row("tess-fan", tess, "tess", true, { displayName: "Tess" });
@@ -600,6 +554,16 @@ async function main() {
       await store._fileStore.close();
       db = await createFileNativeDB();
       await db._fileStore.registerTables(Object.values(schema));
+      // The first try fails, as on a full disk: Slurp opens all the same, and the next storage tries again.
+      const { transaction } = db;
+      let tries = 0;
+      db.transaction = () => {
+        db!.transaction = transaction;
+        tries += 1;
+        return Promise.reject(new Error("no space left"));
+      };
+      await storageModule.createSlurpStorage(db).listAccounts();
+      assert.equal(tries, 1);
       await storageModule.createSlurpStorage(db).listAccounts();
       const rows = (await db.select().from(schema.slpInteractions)).filter((entry) =>
         /^tess-|^nobody/u.test(entry.id!),
