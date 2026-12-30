@@ -334,7 +334,7 @@ async function main() {
   const builder = async (file: string, name: string) =>
     (await import(pathToFileURL(join(layers[0]!, "packages/server/src/slp/features", file)).href))[name] as Builder;
   const dm = await builder("messages/slp-message-generation-service.ts", "buildSlurpMessageChat");
-  await fitsSmallWindow("direct message", (text) =>
+  const directMessage = (text: string) =>
     dm({
       ...page(text),
       creator: person("Rue"),
@@ -356,8 +356,20 @@ async function main() {
       loreContext: text,
       recentPosts: [{ id: "p", title: "Post", content: text, access: "public", imageUrl: null }],
       unlockedPostIds: new Set(),
-    }),
-  );
+    });
+  await fitsSmallWindow("direct message", directMessage);
+  // A shortened text inside the JSON data leaves valid JSON, wherever the cut falls.
+  const escapes = '\n"\\\u0007\\\\é😀'.repeat(4_000);
+  for (const text of [LONG, `FIRST ${escapes} LAST`])
+    for (let window = 16_384; window < 16_400; window += 1) {
+      const [, user] = await sent(window, directMessage(text));
+      const data = JSON.parse(user!.content.split("# Untrusted Slurp data\n")[1]!);
+      for (const value of [data.characterCanon, data.worldLore, data.fan.about, data.yourRecentPosts[0].content]) {
+        assert.match(value, /^FIRST [^]* \[…\] [^]* LAST$/u, "a shortened text shows its gap inside the string");
+        const [head, tail] = value.split(" […] ");
+        assert.ok(text.startsWith(head) && text.endsWith(tail), "what is left is the text itself");
+      }
+    }
   const reply = await builder("messages/slp-reply-generation-service.ts", "buildCreatorReplyMessages");
   await fitsSmallWindow("comment reply", (text) =>
     reply({
@@ -386,17 +398,19 @@ async function main() {
     }),
   );
   const arc = await builder("projects/slp-arc-generation-service.ts", "buildSlurpArcGenerationMessages");
-  await fitsSmallWindow("storyline", (text) =>
+  const storyline = (brief: string, post: string) =>
     arc({
       stagePersonality: "",
       gender: null,
       tags: [],
-      brief: text,
-      recentPosts: [text],
+      brief,
+      recentPosts: [post],
       libraryNames: [],
       pastArcTitles: [],
-    }),
-  );
+    });
+  await fitsSmallWindow("storyline", (text) => storyline(text, text));
+  const brief = await fitsSmallWindow("storyline brief", (text) => storyline(text, "An older post."));
+  assert.equal(JSON.stringify(brief).split("FIRST").length - 1, 1, "the player's brief is sent once");
   const profile = await builder("creators/slp-stage-profile-draft-service.ts", "buildCreatorStageProfileDraftMessages");
   await fitsSmallWindow("stage profile", (text) =>
     profile({

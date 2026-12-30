@@ -260,8 +260,11 @@ const guidanceItems = [
 const guidance = slpSceneGuidance(guidanceItems, "Slurp Support", "keep it casual");
 assert.match(guidance, /Direction: keep it casual/u);
 assert.equal(slpSceneTranscript(guidanceItems).length, 40, "a turn sends the last 40 lines");
-for (const line of slpSceneTranscript(guidanceItems))
-  assert.ok(guidance.includes(`Newcomer: ${line.text}`), "the redraft reads every line a turn sends");
+assert.deepEqual(
+  guidance.split("\n").slice(2),
+  slpSceneTranscript(guidanceItems, 60).map((line) => `Newcomer: ${line.text}`),
+  "the redraft reads the whole chat, its first lines too",
+);
 
 // 11. The photo shoot asks the image pipeline for the chosen outfit and place.
 assert.equal(

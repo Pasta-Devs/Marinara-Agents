@@ -398,9 +398,9 @@ export function slpSceneTranscript(items: readonly SlpSceneItem[], max = SLP_SCE
     .slice(-max);
 }
 
-/** The chat as guidance for a full redraft. */
+/** The whole chat as guidance for a full redraft. */
 export function slpSceneGuidance(items: readonly SlpSceneItem[], hostLabel: string, direction: string): string {
-  const lines = slpSceneTranscript(items).map(
+  const lines = slpSceneTranscript(items, items.length).map(
     (line) => `${line.speaker === "host" ? hostLabel : "Newcomer"}: ${line.text}`,
   );
   return [

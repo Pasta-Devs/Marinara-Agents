@@ -14,7 +14,10 @@ const IMAGE_TOKENS = 256;
 const ESTIMATE_SLACK_TOKENS = 64;
 /** A shorter text frees nothing worth a mark. */
 const DATA_PART_MIN = 80;
-const GAP = "\n[…]\n";
+/** No line break: the text around it can be a JSON string, which must stay valid. */
+const GAP = " […] ";
+/** A cut moves back to the start of a JSON escape; `\u0007` is the longest. */
+const ESCAPE_LENGTH = 6;
 /** Chinese, Japanese and Korean characters cost more tokens than Latin letters. */
 const WIDE = /[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7ff\uf900-\ufaff]/gu;
 
@@ -66,14 +69,24 @@ function commonSize(sizes: number[], budget: number): number {
   return Infinity;
 }
 
+/** The last place up to `at` that is not inside a surrogate pair or a JSON escape. */
+function cutBefore(text: string, at: number): number {
+  if (/[\ud800-\udbff]/.test(text.charAt(at - 1))) return at - 1;
+  const slash = text.lastIndexOf("\\", at - 1);
+  if (slash < 0 || !/^\\(?:u[\da-f]{0,3})?$/i.test(text.slice(slash, at))) return at;
+  // `\\` is one escaped backslash, so only an odd run leaves one open.
+  let run = slash;
+  while (text[run - 1] === "\\") run -= 1;
+  return (slash - run) % 2 ? at : slash;
+}
+
 function shorten(text: string, size: number, keepEnd?: boolean): string {
   const cost = estimate(text);
   if (cost <= size) return text;
-  const keep = Math.max(0, Math.floor((text.length * size) / cost) - GAP.length);
+  const keep = Math.max(0, Math.floor((text.length * size) / cost) - GAP.length - ESCAPE_LENGTH);
   const headLength = keepEnd ? 0 : Math.ceil(keep * 0.65);
-  // Never half of a surrogate pair.
-  const head = text.slice(0, headLength).replace(/[\ud800-\udbff]$/, "");
-  const tail = text.slice(text.length - (keep - headLength)).replace(/^[\udc00-\udfff]/, "");
+  const head = text.slice(0, cutBefore(text, headLength));
+  const tail = text.slice(cutBefore(text, text.length - (keep - headLength)));
   return `${head}${GAP}${tail}`;
 }
 

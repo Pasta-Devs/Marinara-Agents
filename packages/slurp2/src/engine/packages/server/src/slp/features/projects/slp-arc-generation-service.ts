@@ -119,7 +119,6 @@ export function buildSlurpArcGenerationMessages(input: {
         input.stagePersonality || "Not set.",
         `Gender: ${input.gender ?? "not set"}`,
         `Tags: ${input.tags.join(", ") || "none"}`,
-        ...(input.brief?.trim() ? ["", "# Player brief", input.brief.trim()] : []),
         ...(input.storyHooks?.length
           ? ["", "# Story hooks from recent world events (lean toward these when they fit)", ...input.storyHooks]
           : []),
@@ -142,7 +141,7 @@ export function buildSlurpArcGenerationMessages(input: {
       ].join("\n"),
     },
   ];
-  // The brief and the posts sit among the rules, in both messages.
+  // The brief and the posts sit among the rules.
   return slpMarkData(prompt, [input.brief, ...input.recentPosts]);
 }
 

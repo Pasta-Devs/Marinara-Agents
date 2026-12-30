@@ -1,18 +1,16 @@
 import { slurpIsLegacyImageBrief, slurpWithoutCameraDevice } from "../../base/media/slp-image-prompt.js";
 import type { SlpCreatorManagedPost } from "../../../../../shared/src/slp/slp-social.types.js";
 
+/** Up to the first sentence or line end after 40 characters: "Dr." or "Hey." alone names nothing. */
+const OPENING = /^.{40,}?(?=(?<=[.!?])\s|(?<=[。！？])|\n|$)/su;
+
 /**
- * What a prompt calls a post: its title, or the first sentence of one without. An old caption is
+ * What a prompt calls a post: its title, or the opening of one without. A long old caption is
  * never quoted whole here, or the next post copies its habits (see `formatSlurpPostHistory`).
  */
 export function slurpPostName(post: { title?: string | null; content: string }): string {
-  return (
-    post.title?.trim() ||
-    post.content
-      .trim()
-      .split(/(?<=[.!?])\s|(?<=[。！？])|\n/u)[0]!
-      .trim()
-  );
+  const content = post.content.trim();
+  return post.title?.trim() || (OPENING.exec(content)?.[0] ?? content).replace(/\s+/gu, " ").trim();
 }
 
 /**
