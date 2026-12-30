@@ -14,8 +14,9 @@ import { cgReferences, cgSubjects, outfitCutouts } from "../art/cg.js";
 import { sceneKind, worldStyle } from "../art/image-client.js";
 import { imagesOf, type ArtDeps } from "../art/paint.js";
 import { notFound } from "../http.js";
-import { LOOK_SIZE, selfiePrompt, type ImagePrompt } from "../prompts.js";
+import { childWorld, LOOK_SIZE, selfiePrompt, type ImagePrompt } from "../prompts.js";
 import { paintOnce, paintView, type PaintJob } from "../story/hangout-memento.js";
+import { childrenNamed } from "../story/side-cast.js";
 import { chatTarget, loadThreadRun, normalizeThread, readThread } from "./chat.js";
 
 const claimOf = (runId: string, li: LiId, id: string) => `${runId}|selfie:${li}:${id}`;
@@ -43,6 +44,8 @@ async function selfieJob(
   const subjects = await outfitCutouts(deps, runId, cgSubjects([li], [unit], run.player));
   const { units, labels } = cgReferences(subjects);
   const people = subjects.map((subject) => subject.person);
+  // #3150: a child friend he says is in it: safe for work, whatever he marked it.
+  const children = childrenNamed(run.friends, selfie.brief);
   return {
     world: run.world,
     art: selfie.art,
@@ -54,6 +57,7 @@ async function selfieJob(
           shows: selfie.brief,
           explicit: selfie.explicit === true,
           people,
+          children,
           world: run.world,
           style,
           references: labels,
@@ -74,7 +78,7 @@ async function selfieJob(
     gone: () => notFound("selfie"),
     label: `the selfie on ${id}`,
     // #2923: an explicit one paints on the Explicit pictures connection while one is chosen.
-    kind: sceneKind(run.world, selfie.explicit),
+    kind: sceneKind(children.length ? childWorld(run.world) : run.world, selfie.explicit),
   };
 }
 

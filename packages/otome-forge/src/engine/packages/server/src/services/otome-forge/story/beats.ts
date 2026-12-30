@@ -795,18 +795,19 @@ function lineCount(reply: BeatReply): number {
 
 /**
  * #3150: why a scene cannot be this one ("" when it can): it reaches sex, or its key image is explicit, and a child
- * friend speaks in it, is named by a line of it, or is in that image. Any other scene a child speaks in loses its
+ * friend speaks in it, is named by a line or a choice (`offered`) of it, or is in that image. Any other scene a child speaks in loses its
  * haptic cues.
  */
 export function childSceneProblem(
   { node, children = [] }: Pick<BeatContext, "node" | "children">,
   lines: readonly Segment[],
   cg: Beat["cg"],
+  offered: ReadonlyArray<string | undefined> = [],
 ): string {
   const child = (name: string) => children.find((entry) => namesPerson(name, entry));
   const speaker = lines.map((line) => child(line.speaker)).find(Boolean);
   if (node.sex || node.intimate || cg?.explicit) {
-    const said = [...lines.map((line) => line.text), cg?.brief ?? ""].join("\n");
+    const said = [...lines.map((line) => line.text), ...offered, cg?.brief].join("\n");
     const here =
       speaker ?? (cg?.cast ?? []).map(child).find(Boolean) ?? children.find((name) => mentionsPerson(said, name));
     if (here)
@@ -885,7 +886,10 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   const sideWith = context.sideWith ? readSideWith(reply, choices, context) : undefined;
   if (typeof sideWith === "string") return sideWith;
   const branchLines = choices.flatMap((choice) => choice.options.flatMap((option) => option.segments));
-  const childProblem = childSceneProblem(context, [...beat.segments, ...branchLines], beat.cg);
+  const offered = choices.flatMap((choice) =>
+    choice.options.flatMap((option) => [option.text, option.selection?.text]),
+  );
+  const childProblem = childSceneProblem(context, [...beat.segments, ...branchLines], beat.cg, offered);
   if (childProblem) return childProblem;
   const body: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
   const result = context.riddle ? riddleOf(reply, body) : body;
@@ -1696,6 +1700,13 @@ async function generateBeat(
     const lists = segmentLists(context);
     const intimateRoom = run.world.content.heat === "explicit";
     const shape = { li: opponent, node, cgOpen, cgExplicit, climax, intimateRoom } as const;
+    type Game = Exclude<ReturnType<typeof normalizeConfrontationReply>, string>;
+    // #3150: its lines, and the label and words of each move it offers.
+    const childProblemOf = (game: Game) => {
+      const options = game.confrontation.rounds.flatMap((round) => Object.values(round.options));
+      const offered = options.flatMap((option) => [option.label, option.selection.text]);
+      return childSceneProblem(context, confrontationLines(game), game.cg, offered);
+    };
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
       job,
@@ -1705,7 +1716,7 @@ async function generateBeat(
       schema: ConfrontationReplySchema,
       normalize: (reply) => {
         const game = normalizeConfrontationReply(reply, shape, lists);
-        return typeof game === "string" ? game : childSceneProblem(context, confrontationLines(game), game.cg) || reply;
+        return typeof game === "string" ? game : childProblemOf(game) || reply;
       },
       maxTokens: 7000,
       debugMode,
@@ -1713,11 +1724,8 @@ async function generateBeat(
       signal,
     });
     signal?.throwIfAborted();
-    const game = normalizeConfrontationReply(value, shape, lists) as Exclude<
-      ReturnType<typeof normalizeConfrontationReply>,
-      string
-    >;
-    childSceneProblem(context, confrontationLines(game), game.cg);
+    const game = normalizeConfrontationReply(value, shape, lists) as Game;
+    childProblemOf(game);
     body = {
       places: game.places,
       segments: game.segments,

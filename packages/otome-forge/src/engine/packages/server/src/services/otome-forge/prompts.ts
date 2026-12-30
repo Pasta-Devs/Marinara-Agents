@@ -8421,6 +8421,8 @@ export interface ImageTagsInput {
   world: Pick<World, "content" | "images">;
   /** Everyone drawn, as "adult <presentation>"; none for a place. */
   people: readonly ContractPerson[];
+  /** #3150: a child friend may be in the picture though not in `people`: it is never told "adults only". */
+  beside?: boolean;
   use: ImageUse;
   /** A story CG whose brief set `explicit` (P6, P12). */
   explicitScene?: boolean;
@@ -8468,7 +8470,7 @@ export function otomeImageTags(input: ImageTagsInput): string {
   const { use, tagged = false } = input;
   const world = pictureWorld(input.world, input.people);
   const drawn = input.people.map((person) => person.child ?? `adult ${person.presentation ?? "person"}`);
-  const people = [...new Set(drawn.length ? drawn : ["adults only"])];
+  const people = [...new Set(drawn.length || input.beside ? drawn : ["adults only"])];
   // #2739: a place draws nobody, so at SFW it is not told to be "fully clothed" or "adults only".
   if (world.images.rating === "sfw") return use === "place" ? "safe for work" : [SFW_TAGS, ...people].join(", ");
   // Above SFW a place is scenery only: "adults only" or a rating tag would put people or nudity into it.
@@ -8957,6 +8959,10 @@ export function withCaptionLines({ prompt, negativePrompt, characterPrompts }: C
 /** NovelAI's caption lead for one person ("girl", "boy", "other"), as novelAiCounts counts them. */
 const CAPTION_LEAD: Record<Presentation, string> = { woman: "girl", man: "boy", person: "other" };
 
+/** #3150: a child friend this picture may show beside the people it lists. */
+const childBeside = ({ people, children = [] }: Pick<CgInput, "people" | "children">): boolean =>
+  children.some((name) => !people.some((person) => person.name === name));
+
 /** A story CG: the brief, each person's look, then the framing, rating and adult tags for every person. */
 export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): CaptionedPrompt {
   const { style, use, written } = input;
@@ -8966,7 +8972,9 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
   const world = child ? childWorld(input.world) : input.world;
   const safe = (prompt: string) => (child ? childSafe(prompt) : prompt);
   const explicitScene = input.explicit === true;
-  const required = otomeImageTags({ world, people, use, explicitScene, tagged: style.tagged === true });
+  // A child the picture may show beside `people`: nothing in the prompt says that only the grown-ups are in it.
+  const beside = childBeside({ people, children: input.children });
+  const required = otomeImageTags({ world, people, use, explicitScene, tagged: style.tagged === true, beside });
   const negative = child ? CHILD_NEGATIVE : requiredNegative(world, use, style.tagged === true, explicitScene);
   // An explicit moment draws each person from who they are: their outfit line would dress it again.
   const bare = effectiveImageRating({ world, use, explicitScene }) === "explicit";
@@ -9049,7 +9057,7 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
               `Reference images, in order: ${sent.join("; ")}. Use them only for each person's ${uses}, never for the pose, framing or background`,
             )
           : "",
-        people.length
+        people.length && !beside
           ? sentence(
               `Draw exactly ${COUNT_WORDS[people.length] ?? `${people.length} people`}, ${people.length === 1 ? "once" : "each appearing once"}`,
             )
@@ -9081,7 +9089,12 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
         .filter(Boolean)
         .join(", "),
       // One person: nobody else may appear. Two or more: the Engine's own "extra people" is left out on purpose.
-      negativePrompt: mergeTags(CG_NEGATIVE, people.length <= 1 ? "extra people" : "", negative, style.negativeTags),
+      negativePrompt: mergeTags(
+        CG_NEGATIVE,
+        people.length <= 1 && !beside ? "extra people" : "",
+        negative,
+        style.negativeTags,
+      ),
     }),
     required,
     negative,
@@ -9237,13 +9250,15 @@ export type KeepsakeInput = Omit<CgInput, "framing" | "use" | "explicit">;
 export function keepsakePrompt(input: KeepsakeInput, edited: Partial<ImagePrompt> = {}): CaptionedPrompt {
   // #2303: a date with several draws her with two of them, so the count tag follows the people drawn.
   const count = COUNT_WORDS[Math.min(input.people.length, CG_PEOPLE_MAX)] ?? "two people";
-  const framing = input.people.some((person) => person.child) ? CHILD_KEEPSAKE_FRAMING : KEEPSAKE_FRAMING;
-  return cgPrompt({ ...input, use: "cg", framing: `${count}, ${framing}` }, edited);
+  const beside = childBeside(input);
+  const child = beside || input.people.some((person) => person.child);
+  const framing = child ? CHILD_KEEPSAKE_FRAMING : KEEPSAKE_FRAMING;
+  return cgPrompt({ ...input, use: "cg", framing: beside ? framing : `${count}, ${framing}` }, edited);
 }
 
 // #2504: his selfie in Messages
 
-const SELFIE_FRAMING = "one person, selfie, looking at the viewer, detailed background";
+const SELFIE_FRAMING = "selfie, looking at the viewer, detailed background";
 
 /**
  * The selfie a love interest sends in his own Messages thread (S/phone/selfie.ts): him alone, from what his [selfie: …]
@@ -9256,7 +9271,8 @@ export function selfiePrompt(
 ): ImagePrompt {
   const name = imageNames(input.people.map((person) => person.name))[0] ?? "";
   const brief = `A selfie ${name} took to send in a message: ${input.shows.trim() || "a plain, casual selfie"}`;
-  return cgPrompt({ ...input, brief, use: "cg", framing: SELFIE_FRAMING }, edited);
+  const framing = childBeside(input) ? SELFIE_FRAMING : `one person, ${SELFIE_FRAMING}`;
+  return cgPrompt({ ...input, brief, use: "cg", framing }, edited);
 }
 
 export interface ExpressionInput {

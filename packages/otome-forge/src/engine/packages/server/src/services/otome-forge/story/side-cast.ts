@@ -47,7 +47,7 @@ import type { BackgroundQueue } from "../background-queue.js";
 import { generateJson, resolveConnectionId } from "../generation.js";
 import { runDocTarget, sideCastId, worldId } from "../ids.js";
 import { fold, nameCore, nameKey } from "../names.js";
-import { sideLookMessages } from "../prompts.js";
+import { childNames, sideLookMessages } from "../prompts.js";
 import {
   CANON_MAX,
   SIDE_CHAPTERS_MAX,
@@ -112,6 +112,10 @@ export function mentionsPerson(text: string, name: string): boolean {
     (word) => word === first || (word !== word.toLowerCase() && fold(word) === fold(first)),
   );
 }
+
+/** #3150: her child friends whom `text`, what a picture shows in the model's words, names. */
+export const childrenNamed = (friends: Parameters<typeof childNames>[0], text: string): string[] =>
+  childNames(friends).filter((name) => mentionsPerson(text, name));
 
 /** #2458: either name names the other ("Kai" and "Kai Moreno"), so one would be credited with the other's lines. */
 export const namesClash = (a: string, b: string): boolean => namesPerson(a, b) || namesPerson(b, a);

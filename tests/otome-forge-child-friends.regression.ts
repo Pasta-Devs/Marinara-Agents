@@ -11,6 +11,7 @@ import { defaultContent } from "../packages/otome-forge/src/engine/packages/clie
 import { costumeItemId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/costumes.ts";
 import { friendAgeFits } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/friends.ts";
 import {
+  bannerId,
   chapterId,
   itemId,
   runDocTarget,
@@ -43,8 +44,23 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { normalizeChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
-import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
+import {
+  normalizeBanner,
+  normalizeItem,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import {
+  paintSelfie,
+  selfiePromptFor,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/selfie.ts";
+import {
+  chatTarget,
+  normalizeThread,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/chat.ts";
+import { itemArtPrompt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/outfits.ts";
+import { keepsakePromptFor } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
+import { mementoPromptFor } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/hangout-memento.ts";
+import { bannerArtPromptFor } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import { normalizeBeatReply } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
 import { childNodeProblem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/chapters.ts";
 import { chapterWardrobe } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/scene-looks.ts";
@@ -224,7 +240,12 @@ test("#3150: every picture with a child friend is safe for work and draws a chil
     // #3150: one the picture only names, though its cast leaves them out, makes it safe for work too.
     const named = cgPrompt({ ...cg, people: [ines], children: ["Wren"], use: "cg", explicit: true });
     assert.match(named.prompt, /safe for work/u);
-    assert.doesNotMatch(named.prompt, /nsfw|explicit|uncensored|naked/u);
+    assert.doesNotMatch(named.prompt, /nsfw|explicit|uncensored|naked|Draw exactly/u);
+    assert.doesNotMatch(named.negativePrompt, /extra people/u, "nothing keeps the child out or makes them an adult");
+    const alone = cgPrompt({ ...cg, people: [], children: ["Wren"], use: "cg", explicit: true });
+    assert.doesNotMatch(alone.prompt, /adults only/u);
+    assert.match(cgPrompt({ ...cg, people: [], use: "cg" }).prompt, /adults only/u);
+    assert.match(cgPrompt({ ...cg, people: [ines], use: "cg" }).negativePrompt, /extra people/u);
     // The same picture without them is as it was.
     assert.match(cgPrompt({ ...cg, people: [ines], use: "cg", explicit: true }).prompt, /explicit/u);
   }
@@ -311,6 +332,17 @@ test("#3150: a scene that reaches sex, or has an explicit key image, never holds
     ],
   };
   assert.match(String(scene({ sex: true }, branch, "Kai")), /^Wren Alder is a child/u, "in a choice's branch");
+  const offer = (text: string, said: string) => {
+    const [choice] = branch.choices;
+    const options = [
+      { text, selection: { kind: "dialogue", text: said }, segments: [{ speaker: "Kai", text: "Stay." }] },
+      { ...choice!.options[1]!, segments: [{ speaker: "Kai", text: "Go, then." }] },
+    ];
+    return scene({ sex: true }, { choices: [{ ...choice, options }] }, "Kai");
+  };
+  assert.match(String(offer("Ask Wren to wait", "One moment.")), /^Wren Alder is a child/u, "in a choice's text");
+  assert.match(String(offer("Ask for a moment", "Wren, wait outside.")), /^Wren Alder is a child/u, "in its words");
+  assert.equal(typeof offer("Ask for a moment", "One moment."), "object");
   // Named by the narration or by someone else, there or not (review of #3151).
   const told = (text: string, speaker = "") => scene({ sex: true }, { segments: [{ speaker, text }] });
   assert.match(String(told("Wren waits beside the window.")), /^Wren Alder is a child/u);
@@ -452,6 +484,12 @@ test("#3150: a key picture that can show a child is painted safe for work on Sce
     "by its line": await paint(wren, { cast: ["Kai"], brief: "" }, "Wren waves from the quay."),
     "by its brief": await paint(wren, { cast: ["Kai"], brief: "Kai and Wren on the quay." }, "The gulls circle."),
   };
+  const drawn = Object.values(shown).map((request) => /\bchild\b/u.test(request.prompt));
+  assert.deepEqual(
+    drawn,
+    [true, false, true],
+    "drawn as themselves when the brief shows them, not when a line says so",
+  );
   for (const [how, request] of Object.entries(shown)) {
     assert.equal(request.connectionId, "conn-scene", how);
     assert.match(request.prompt, /safe for work/u, how);
@@ -473,6 +511,104 @@ test("#3150: a key picture that can show a child is painted safe for work on Sce
     sent!.some((unit) => (unit as { avatarPath?: string }).avatarPath === `${PORTRAIT}.cut.png`),
     JSON.stringify(sent),
   );
+});
+
+test("#3150: a selfie, a keepsake, a memento, a banner and a Memory whose words name a child friend are safe for work", async () => {
+  const runKey = "r-childfriend-hhhhhh";
+  const t = await artWorld({
+    runKey,
+    images: { rating: "explicit", sceneConnectionId: "conn-scene", explicitConnectionId: "conn-explicit" },
+  });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (current) => ({
+    ...current,
+    content: world.content,
+  }));
+  await seedFriend(t, { name: "Wren", friend: childBible() });
+  const ROSA = "li-rosa-ef56";
+  await t.store.mutateDoc(runDocTarget("unit", unitId(t.runId, ROSA)), normalizeUnit, (current) => ({
+    ...current,
+    id: ROSA,
+    name: "Rosa",
+    friend: friendBible(),
+  }));
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    friends: { ...state.friends, [ROSA]: state.friends[KAVEH]! },
+    chapters: Object.fromEntries(
+      ["date-1", "story-hangout-9"].map((key) => [key, { beatsRead: 1, completed: at, applied: ["1/finish"] }]),
+    ),
+  }));
+  const chapter = (key: string, more: Record<string, unknown>) =>
+    t.store.mutateDoc(
+      runDocTarget("chapter", chapterId(t.runId, key)),
+      normalizeChapter,
+      () =>
+        ({
+          key,
+          title: "",
+          summary: "",
+          tags: [],
+          lead: KAI,
+          nodes: [{ i: 0, kind: "beat", guide: "g", cast: [] }],
+          ledger: { relationship: [], conflict: [], offscreen: [] },
+          plannedAt: at,
+          connectionId: "conn-text",
+          ...more,
+        }) as never,
+    );
+  const looks = { place: "aquarium", placeName: "The Aquarium", herLook: "base", hisLook: "base" };
+  const pictures = {
+    selfie: async (brief: string) => {
+      await t.store.mutateDoc(chatTarget(t.runId, KAI), normalizeThread, (thread) => ({
+        ...thread,
+        messages: [{ id: "m1", who: "li", text: "Look.", at, selfie: { brief, explicit: true } }] as never,
+      }));
+      const { prompt } = await selfiePromptFor(t.deps as never, t.runId, KAI, "m1");
+      await paintSelfie(t.deps as never, t.runId, KAI, "m1", { debugMode: false });
+      const connection = t.paid.at(-1)!.request.connectionId;
+      assert.equal(connection, /Wren/u.test(brief) ? "conn-scene" : "conn-explicit", brief);
+      return prompt;
+    },
+    keepsake: async (brief: string) => {
+      const date = { li: KAI, ...looks, goesWrong: false, makeItRight: null, keepsake: { brief } };
+      await chapter("date-1", { kind: "date", date });
+      return (await keepsakePromptFor(t.deps as never, t.runId, "date-1")).prompt;
+    },
+    memento: async (brief: string) => {
+      const friendStory = { kind: "hangout", friends: [ROSA], place: "the quay", memento: { brief } };
+      await chapter("story-hangout-9", { kind: "story", lead: "", friendStory });
+      return (await mementoPromptFor(t.deps as never, t.runId, "story-hangout-9")).prompt;
+    },
+    banner: async (brief: string) => {
+      await t.store.mutateDoc(runDocTarget("item", itemId(t.runId, "memories-1-f")), normalizeItem, () =>
+        normalizeItem({ id: "memories-1-f", kind: "memory5", rarity: 5, title: "T", cg: { brief, cast: [KAI] } }),
+      );
+      await t.store.mutateDoc(runDocTarget("banner", bannerId(t.runId, "memories-1")), normalizeBanner, () =>
+        normalizeBanner({
+          key: "memories-1",
+          kind: "memories",
+          rotation: 1,
+          items: { five: ["memories-1-f"], four: ["memories-1-a1"], three: ["memories-1-s1"] },
+        }),
+      );
+      return (await bannerArtPromptFor(t.deps as never, t.runId, "memories-1")).prompt;
+    },
+    memory: async (brief: string) =>
+      (
+        await itemArtPrompt(
+          t.deps as never,
+          t.runId,
+          normalizeItem({ id: "memories-1-f", kind: "memory5", rarity: 5, title: "T", cg: { brief, cast: [KAI] } })!,
+        )
+      ).prompt,
+  };
+  for (const [name, promptOf] of Object.entries(pictures)) {
+    const without = await promptOf("On the quay at dusk.");
+    assert.doesNotMatch(without, /safe for work/u, `${name}: as before without a child`);
+    const prompt = await promptOf("On the quay at dusk, Wren on his shoulders.");
+    assert.match(prompt, /safe for work/u, name);
+    assert.doesNotMatch(prompt, /nsfw|explicit|romantic|one person|two people|Draw exactly/u, name);
+  }
 });
 
 test("#3150: nobody wears an intimate costume on a hangout with a child friend", async () => {
@@ -514,7 +650,13 @@ test("#3150: the scene writer drops Heat in a child friend's own story, and asks
     if (!isCloserPrompt(messages)) return json(beatReply());
     games += 1;
     const game = closerReply();
-    return json(games === 1 ? { ...game, endings: { ...game.endings, ...wrens } } : game);
+    if (games === 1) return json({ ...game, endings: { ...game.endings, ...wrens } });
+    if (games !== 3) return json(game);
+    // The second game's first try leaves Wren out of every line, and names them in a move it offers.
+    const [first, ...rest] = game.rounds as Array<{ options: Record<string, { label: string }> }>;
+    const [move, option] = Object.entries(first!.options)[0]!;
+    const options = { ...first!.options, [move]: { ...option, label: "Call Wren" } };
+    return json({ ...game, rounds: [{ ...first, options }, ...rest] });
   });
   const t = await storyWorld({ runKey: "r-childfriend-ffffff", replies: replies as never, content: world.content });
   await seedFriend(t, { name: "Wren", friend: childBible() });
@@ -551,17 +693,21 @@ test("#3150: the scene writer drops Heat in a child friend's own story, and asks
   assert.match(hangout!, /Darkness: Dark\. Anything dark that is not sexual/u);
   assert.doesNotMatch(hangout!, SEX_ON);
 
-  const closer = await open({
-    key: "main-1",
-    number: 1,
-    kind: "main",
-    lead: KAI,
-    nodes: [{ i: 0, kind: "closer", guide: "He lets her in.", cast: [KAI], intimate: true }],
-  });
+  const game = (key: string, number: number) =>
+    open({
+      key,
+      number,
+      kind: "main",
+      lead: KAI,
+      nodes: [{ i: 0, kind: "closer", guide: "He lets her in.", cast: [KAI], intimate: true }],
+    });
+  const closer = await game("main-1", 1);
   assert.match(closer[0]!, /Wren is not in this scene\./u);
   assert.equal(games, 2, "the game with Wren in an ending is asked for again");
   assert.match(closer[1]!, /Wren is a child and can never be in a scene that reaches sex/u);
 
+  await game("story-other", 2);
+  assert.equal(games, 4, "and so is the one that offers to call Wren");
   // Kai's side of that scene has no friends block, so the scene's own turn says who is a child.
   await saveBeat(t.store, t.runId, beat(1));
   const [side] = await open({

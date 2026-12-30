@@ -161,6 +161,7 @@ import {
 import { ME, chapterEndLooks, dressed, lookOf } from "../story/scene-looks.js";
 import { planBoundaries, planTags, promisedSceneProblem } from "../story/chapters.js";
 import { ANGST_TYPES } from "../story/replies.js";
+import { childrenNamed } from "../story/side-cast.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
 
 export type DateDeps = BeatDeps & {
@@ -1182,8 +1183,9 @@ async function buildKeepsake(
 ) {
   const style = await worldStyle(imagesOf(deps), run.world.images, "scene");
   const brief = plan.keepsake.brief;
-  const written = await writeTapPrompt(deps, runId, run.world, [brief], people, style, debugMode);
-  return keepsakePrompt({ brief, people, world: run.world, style, references, written }, edited);
+  const children = childrenNamed(run.friends, brief);
+  const written = await writeTapPrompt(deps, runId, run.world, [brief], people, style, debugMode, children);
+  return keepsakePrompt({ brief, people, children, world: run.world, style, references, written }, edited);
 }
 
 /** POST /runs/:run/art/keepsake/prompt: the prompt the paint would send (the review dialog shows it). */

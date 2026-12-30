@@ -49,6 +49,7 @@ import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeBanner, normalizeItem } from "../schemas/wish.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
+import { childrenNamed } from "../story/side-cast.js";
 import type { OtomeArt } from "./expressions.js";
 import { cgReferences, cgSubjects, loadedCutouts, outfitCutouts, resolveCast, warnUnmatched } from "./cg.js";
 import { galleryRef, worldStyle, type ImageSubject, type PaintedImage } from "./image-client.js";
@@ -353,6 +354,7 @@ async function buildItemArt(
       {
         brief,
         people: subjects.map((subject) => subject.person),
+        children: childrenNamed(run.friends, brief),
         world: run.world,
         style,
         use: "clothed",

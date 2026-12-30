@@ -677,18 +677,23 @@ export async function writeTapPrompt(
   people: readonly CgPerson[],
   style: StyleProfile,
   debugMode: boolean,
+  /** #3150: the child friends its brief names (S/story/side-cast.ts childrenNamed). */
+  children: readonly string[] = [],
 ): Promise<CgWrittenPrompt> {
   const connectionId = imageConnectionFor(world.images, "scene");
-  const rating = effectiveImageRating({ world: pictureWorld(world, people), use: "cg" });
+  const rating = effectiveImageRating({
+    world: children.length ? childWorld(world) : pictureWorld(world, people),
+    use: "cg",
+  });
   // The writer's own connection and guide too (#2724): a change of either writes it again.
   const guide = (connectionId && (await imagesOf(deps).promptWriter?.(connectionId))) || NO_GUIDE;
   const writer = [resolveConnectionId(world, "imagePrompts"), guide.illustration, guide.instructions, guide.captions];
   const key = createHash("sha256")
-    .update(JSON.stringify([runId, promptBasis(connectionId, style, people), writer, rating, lines]))
+    .update(JSON.stringify([runId, promptBasis(connectionId, style, people, children), writer, rating, lines]))
     .digest("hex");
   const kept = tapPrompts.get(key);
   if (kept) return kept;
-  const scene = { lines, at: lines.length - 1, explicit: false };
+  const scene = { lines, at: lines.length - 1, explicit: false, children };
   const written = await writeCgPrompt(deps, runId, world, scene, people, style, guide, debugMode);
   tapPrompts.set(key, written);
   if (tapPrompts.size > TAP_PROMPTS_MAX) tapPrompts.delete(tapPrompts.keys().next().value!);
@@ -719,21 +724,31 @@ function promptBasis(
 const drawable = (run: Pick<RunDocuments, "units" | "friends">) => [...run.units, ...(run.friends ?? [])];
 
 /**
- * #3150: the child friends a story key image can show, by name: whoever its cast means, and whoever its brief or the line
- * it opens on names or gives the words to, since the picture may draw them though its cast leaves them out.
+ * #3150: the child friends a story key image can show, by name (`children`): whoever its cast means, and whoever its
+ * brief or the line it opens on names or gives the words to, since the picture may draw them though its cast leaves
+ * them out. `added` are the ones its brief shows or who speak that line: they are in the picture, so it draws them as
+ * themselves. One the line only talks about may not be, so nothing asks for a child there.
  */
-function cgChildren(run: RunDocuments, beat: Beat, present: readonly string[]): string[] {
+function cgChildren(
+  run: RunDocuments,
+  beat: Beat,
+  present: readonly string[],
+): { children: string[]; added: string[] } {
   const names = childNames(run.friends);
-  if (!names.length || !beat.cg) return [];
+  if (!names.length || !beat.cg) return { children: [], added: [] };
   const line = beat.segments[beat.cg.at];
   const brief = beat.cg.brief || line?.text || "";
-  const drawn = castSubjects(beat.cg.cast, drawable(run), run.player, { present, brief });
-  return names.filter(
-    (name) =>
-      drawn.some((subject) => subject.person.name === name) ||
-      namesPerson(line?.speaker ?? "", name) ||
-      mentionsPerson(`${beat.cg!.brief ?? ""}\n${line?.text ?? ""}`, name),
+  const drawn = castSubjects(beat.cg.cast, drawable(run), run.player, { present, brief }).map(
+    (subject) => subject.person.name,
   );
+  const added = names.filter(
+    (name) =>
+      !drawn.includes(name) && (namesPerson(line?.speaker ?? "", name) || mentionsPerson(beat.cg!.brief ?? "", name)),
+  );
+  const children = names.filter(
+    (name) => drawn.includes(name) || added.includes(name) || mentionsPerson(line?.text ?? "", name),
+  );
+  return { children, added };
 }
 
 /**
@@ -744,10 +759,10 @@ async function cgPlan(deps: Pick<ArtDeps, "store">, runId: string, run: RunDocum
   const chapter = await readChapter(deps.store, runId, beat.key);
   // The node's love interests settle a name several share, and stand in for a cast that names nobody.
   const present = chapter?.nodes[beat.i]?.cast ?? [];
-  const children = cgChildren(run, beat, present);
+  const { children, added } = cgChildren(run, beat, present);
   const world = children.length ? childWorld(run.world) : run.world;
   const kind = sceneKind(world, beat.cg?.explicit);
-  return { chapter, present, children, world, kind, connectionId: imageConnectionFor(run.world.images, kind) };
+  return { chapter, present, children, added, world, kind, connectionId: imageConnectionFor(run.world.images, kind) };
 }
 
 /**
@@ -778,20 +793,24 @@ async function buildCg(
   if (!cg) throw noCg();
   // #3150: with a child in it the picture is safe for work, whatever the scene marked. #2923: an explicit one is on the
   // Explicit pictures connection, in its style and with its guide.
-  const { chapter, present, children, world, kind, connectionId } = await cgPlan(deps, runId, run, beat);
+  const { chapter, present, children, added, world, kind, connectionId } = await cgPlan(deps, runId, run, beat);
   // #2509: each of them in the look this scene dresses them in (S/story/scene-looks.ts): its picture is their reference.
   const dressedRun = dressRun(run, chapter ? await beatLooks(deps.store, runId, chapter, beat.i) : null);
+  const everyone = drawable({ units: dressedRun.units, friends: run.friends });
   // Each person's outfit goes cut out, so what is not cut yet is cut first (free), for the paint and for the
   // prompt review alike, so both name the same pictures.
   const subjects = await outfitCutouts(
     deps,
     runId,
     // A cast that names nobody is taken from the brief, else from the line the key image opens on. #3150: a friend in it
-    // is drawn as themselves too, so a child is known for one.
-    cgSubjects(cg.cast, drawable({ units: dressedRun.units, friends: run.friends }), dressedRun.player, {
-      present,
-      brief: cg.brief || beat.segments[cg.at]?.text || "",
-    }),
+    // is drawn as themselves too, so a child is known for one, and so is a child only the brief or the speaker names.
+    [
+      ...cgSubjects(cg.cast, everyone, dressedRun.player, {
+        present,
+        brief: cg.brief || beat.segments[cg.at]?.text || "",
+      }),
+      ...cgSubjects(added, everyone, dressedRun.player),
+    ].slice(0, CG_PEOPLE_MAX),
   );
   const images = imagesOf(deps);
   const people = subjects.map((subject) => subject.person);

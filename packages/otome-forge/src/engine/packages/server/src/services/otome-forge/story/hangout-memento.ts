@@ -34,6 +34,7 @@ import { normalizeChapter } from "../schemas/story.js";
 import type { OtomeStore } from "../store.js";
 import { readChapter } from "./canon.js";
 import { ME, chapterEndLooks, dressed, lookOf } from "./scene-looks.js";
+import { childrenNamed } from "./side-cast.js";
 
 type MementoDeps = ArtDeps & { store: OtomeStore };
 
@@ -192,8 +193,9 @@ async function buildMemento(
   edited: Partial<ImagePrompt>,
   debugMode: boolean,
 ) {
-  const written = await writeTapPrompt(deps, runId, run.world, [brief], people, style, debugMode);
-  return keepsakePrompt({ brief, people, world: run.world, style, references, written }, edited);
+  const children = childrenNamed(run.friends, brief);
+  const written = await writeTapPrompt(deps, runId, run.world, [brief], people, style, debugMode, children);
+  return keepsakePrompt({ brief, people, children, world: run.world, style, references, written }, edited);
 }
 
 /** POST /runs/:run/hangouts/:key/memento/prompt */
