@@ -49,6 +49,14 @@ const ROUTES = {
     ({ roleplay }) => `/api/memory-nag/participants/${roleplay}`,
     (answer) => assert.equal(answer[0].name, "Bed character"),
   ),
+  // Its server asks the Engine's own API for the characters, at the port the Engine answers on.
+  "modern-life-sim": route("/api/modern-life-sim/resources", (answer) => {
+    assert.deepEqual(answer.problems, []);
+    assert.deepEqual(
+      answer.cards.map(({ name }) => name),
+      ["Bed character"],
+    );
+  }),
   "otome-forge": route("/api/otome-forge/index", (answer) => assert.deepEqual(answer.index.runs, [])),
   quartermaster: route(
     ({ roleplay }) => `/api/quartermaster/inventory/${roleplay}/persona`,
