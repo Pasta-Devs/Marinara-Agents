@@ -227,6 +227,7 @@ export function useStoryIllustration(args: {
             loadPromptLore(settings.lorebookIds, `${source.before}\n\n${source.passage}`),
           ]);
           if (signal.aborted) return;
+          const maxTokens = tokenBudget(PICTURE_PROMPT_MAX_TOKENS, textConnection.savedMaxTokens);
           const messages = buildIllustrationMessages({
             settings,
             characters,
@@ -234,6 +235,7 @@ export function useStoryIllustration(args: {
             lore,
             passage: source.passage,
             before: source.before,
+            window: { maxContext: textConnection.maxContext, maxTokens },
           });
           run.runId = createClientId("story-picture");
           const result = await api.post<{ content?: unknown; aborted?: unknown }>(
@@ -243,7 +245,7 @@ export function useStoryIllustration(args: {
               messages,
               streaming: false,
               runId: run.runId,
-              parameters: { maxTokens: tokenBudget(PICTURE_PROMPT_MAX_TOKENS, textConnection.savedMaxTokens) },
+              parameters: { maxTokens },
               // Older Engines reject unknown keys, so the field is only sent when debug mode is on.
               ...(debugMode ? { debugMode: true } : {}),
             },

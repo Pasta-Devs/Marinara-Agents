@@ -16,6 +16,8 @@ export interface ConnectionOption {
   provider: string;
   isDefault: boolean;
   savedMaxTokens: number | null;
+  /** The context window, in tokens. */
+  maxContext: number | null;
 }
 
 export interface PickerItem {
@@ -89,6 +91,7 @@ function connectionOption(row: Row, id: string, provider: string): ConnectionOpt
     provider,
     isDefault: row.isDefault === "true" || row.isDefault === true,
     savedMaxTokens: readSavedMaxTokens(row.defaultParameters),
+    maxContext: typeof row.maxContext === "number" && row.maxContext > 0 ? row.maxContext : null,
   };
 }
 
