@@ -1100,6 +1100,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.97.0",
+          "date": "2026-12-30",
+          "notes": "- In a main chapter, all the other love interests in its scenes now share 100 affection evenly when you finish it. Before, only one of them earned any, and it was 50. The chapter's lead still earns 150, 100 or 50, depending on how the chapter ends.\n- When many people earn something, the list at a chapter's end now scrolls, so its title and buttons stay in view.",
+          "highlight": true
+        },
+        {
           "version": "0.96.0",
           "date": "2026-12-30",
           "notes": "- The look someone wears at home is now always one that scenes can choose for them, for your love interests and for you. It comes on top of the looks picked at random for each chapter. A chapter you've already started keeps its list.\n- The model now reads what each look is, not only its name, so it can choose one that suits the place and the occasion. It costs no extra call.",
@@ -1211,12 +1217,6 @@
           "version": "0.89.2",
           "date": "2026-12-23",
           "notes": "- You can leave the app while a scene is being written. When you come back, Hearth asks for the scene again, so it no longer stays on “Writing the next scene…” after your phone cut the connection. Hearth does the same for a scene you chose to Rewrite, and one tap never rewrites it twice. Only Cancel stops the writing.",
-          "highlight": false
-        },
-        {
-          "version": "0.89.1",
-          "date": "2026-12-23",
-          "notes": "- Wardrobe and the story keep the original picture if background removal leaves a blank sprite. For supported PNGs, Hearth also checks whether most of the figure disappeared against a bright, solid background. Update Marinara Engine too so Hearth can rebuild cut-outs from earlier cleanup revisions without spending image credits.",
           "highlight": false
         }
       ]

@@ -1681,6 +1681,9 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     const score = root.getByRole("heading", { name: "You read Ilvar Thorne right 5 of 5 times" });
     await expect(score).toBeFocused();
     await expect(root.locator(".of-rh-done")).toContainText("+40 Starlight");
+    // #3164: the page scrolls when the result is tall; its list never hides what was earned.
+    const cut = await root.locator(".of-rh-done .of-grants").evaluate((list) => list.scrollHeight - list.clientHeight);
+    expect(cut).toBeLessThanOrEqual(1);
     await auditScreen(page, root, "read them: done", score);
     await shot("08-read-them");
     await root.getByRole("button", { name: "Back" }).first().click();

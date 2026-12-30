@@ -216,7 +216,7 @@ export async function planFriendChapter(
       label: `friend-plan/${key}`,
       messages: friendPlanMessages({
         world: run.world,
-        // #2509: in the look picked for a hangout, else her everyday one (the story never reads her Home look).
+        // #2509: in the look picked for a hangout, else her everyday one (the plan never reads her Home look).
         player: dressed(run.player, story.friendStory?.herLook ?? BASE_LOOK),
         units: run.units,
         for: planFor,

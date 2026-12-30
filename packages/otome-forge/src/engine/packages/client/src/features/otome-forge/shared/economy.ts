@@ -85,8 +85,11 @@ export function levelFloor(level: number): number {
  * OUTSIDE_AFFECTION_DAILY_CAP.
  */
 export const AFFECTION_EARNINGS = {
-  /** The chapter's Foil, when its last node is read (50, was 60). The Lead's: LEAD_AFFECTION. */
-  foil: 50,
+  /**
+   * The love interests on the page in a main chapter beside its Lead share this evenly when its last node is read (it was
+   * 50, for the Foil alone). The Lead's: LEAD_AFFECTION.
+   */
+  others: 100,
   date: 100,
   readHim: 40,
   /** A finished Read Me set (#1945, proposal), plus readMeRight per guess they got right and readMeClose per close one. */
@@ -246,7 +249,7 @@ export function affectionFloorOf(points: number, open = false, played = 0): numb
 }
 
 /**
- * Where an earning comes from. Story sources (a beat, a chapter, a route chapter, and its Lead and Foil affection) are
+ * Where an earning comes from. Story sources (a beat, a chapter, a route chapter, and its love interests' affection) are
  * never capped; every other source is an activity, capped per local day, but for the affection a date pays a love
  * interest (#2608).
  */

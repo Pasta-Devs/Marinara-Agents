@@ -216,6 +216,8 @@ function createStoryStub({
   askLate = false,
   /** #2503: they were answered meanwhile in another tab: Continue's answers are refused as `conflict`. */
   answeredElsewhere = false,
+  /** #3164: more love interests, by name, who took part in the chapter and share its affection with Cassian. */
+  others = [] as string[],
 } = {}) {
   const calls: Call[] = [];
   const now = () => new Date().toISOString();
@@ -278,6 +280,15 @@ function createStoryStub({
         level: 1,
         stage: 1,
       },
+      ...others.map((name, index) => ({
+        id: `li-other-000${index}`,
+        name,
+        pronouns: { subject: "they", object: "them", possessive: "their" },
+        source: "archetype",
+        accent: "#B8E7A6",
+        level: 1,
+        stage: 1,
+      })),
     ],
     forge: { phase: "ready", steps: [] },
     starlight: 2000,
@@ -327,7 +338,12 @@ function createStoryStub({
       grants.push(
         { source: "chapter", starlight: 160 },
         { source: "lead", li: ILVAR, affection: 150 },
-        { source: "foil", li: CASSIAN, affection: 60 },
+        { source: "foil", li: CASSIAN, affection: 100 / (others.length + 1) },
+        ...others.map((_, index) => ({
+          source: "foil",
+          li: `li-other-000${index}`,
+          affection: 100 / (others.length + 1),
+        })),
       );
       view.starlight += 160;
       view.lis[0].level = 3;
@@ -3908,6 +3924,53 @@ test("Otome Hearth Write your own… (#2146) on a 375 × 667 phone: four options
   await noSideways();
   await next(root);
   await expect(root.getByRole("heading", { name: "Chapter complete" })).toBeVisible();
+});
+
+test("#3164: a chapter's end lists everyone who earned affection, scrolling between its title and its buttons", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const others = ["Mireille Vantablanc", "Jack of the Lanterns", "Jill Harrowgate"];
+  const stub = createStoryStub({ startAt: 2, storyBeats: [...BEATS.slice(0, 2), closingBeat()], others });
+  const root = await toClosingDecision(page, stub, mobile);
+  await root.getByRole("button", { name: "Stay with him." }).click();
+  await expect(line(root)).toContainText("I’m still here.");
+  await next(root);
+  const title = root.getByRole("heading", { name: "Chapter complete" });
+  await expect(title).toBeFocused();
+  const rows = root.locator(".of-grant");
+  await expect(rows).toHaveCount(6);
+  await expect(rows.last()).toContainText("Jill Harrowgate · +25 affection");
+  const sizes = mobile
+    ? [
+        { width: 375, height: 667 },
+        { width: 320, height: 568 },
+        { width: 844, height: 390 },
+      ]
+    : [{ width: 1280, height: 720 }];
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    const head = (await root.locator(".of-reader-head").boundingBox())!;
+    for (const row of [rows.first(), rows.last()]) {
+      await row.scrollIntoViewIfNeeded();
+      await expect(row).toBeInViewport({ ratio: 0.9 });
+      const box = (await title.boundingBox())!;
+      expect(box.y, `the title is below the header at ${size.width}`).toBeGreaterThanOrEqual(head.y + head.height);
+      await root.getByRole("button", { name: "Back to the story" }).click({ trial: true });
+    }
+    await page.screenshot({ path: testInfo.outputPath(`chapter-end-${size.width}.png`) });
+  }
+  if (mobile) return;
+  // From the keyboard: the list is the next stop after the title, and Page Down scrolls it.
+  const list = root.getByRole("list", { name: "What you earned" });
+  await list.evaluate((element) => element.scrollTo(0, 0));
+  await title.focus();
+  await page.keyboard.press("Tab");
+  await expect(list).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 });
 
 test("Otome Hearth a failed summary is never silent: every screen of the story shows it, with Retry and the Memory connection", async ({

@@ -2734,8 +2734,8 @@ export const protagonistLook = (player: Player) =>
 /**
  * Who the protagonist is (name, pronouns, traits, goal, the persona) and what they wear now (protagonistLook).
  * `wearing: false` leaves the look out where a prompt names the look itself (P19, P24), and (#2509) in the story's
- * cached context: the story dresses her scene by scene (S/story/scene-looks.ts), never in the look she wears at home,
- * so each scene says what she wears in its own part. The planners give her everyday look, as bibleBlock does his.
+ * cached context: the story dresses her scene by scene (S/story/scene-looks.ts), and the look she wears at home is only one
+ * it may choose, so each scene says what she wears in its own part. The planners give her everyday look, as bibleBlock does his.
  */
 export function protagonistBlock(player: Player, { wearing = true } = {}): string {
   return [
@@ -2829,7 +2829,7 @@ export function bibleBlock(unit: Unit, state: RunState, knows: readonly LiId[], 
   return [
     `id ${unit.id}: ${unit.name} (${pronounText(unit.pronouns)}), stage ${liState.stage}.`,
     `BIBLE: ${JSON.stringify(bond?.length ? { ...bible, bond } : bible)}`,
-    // #2509: planners see the everyday look: the scenes choose what they wear, never Wear at home.
+    // #2509: planners see the everyday look: the scenes choose what they wear.
     ...[appearanceLine({ ...unit, wornOutfit: undefined }), intimacyLine(world, unit)].filter(Boolean),
     // Every unresolved grievance, so a node may resolve any of them. ponytail: the ceiling is GRIEVANCES_MAX (60) at
     // up to 300 characters each; the upgrade path is clipping those older than the newest three to an id and excerpt.

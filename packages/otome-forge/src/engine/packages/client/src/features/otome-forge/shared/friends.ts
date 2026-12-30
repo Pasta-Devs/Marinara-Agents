@@ -15,7 +15,7 @@ import type { Arcana } from "./tarot";
 export const FRIEND_MAX_LEVEL = 5;
 /** The points each friend level costs, from level 1→2 to 4→5: the love interests' first four steps. */
 export const FRIEND_LEVEL_COSTS: readonly number[] = LEVEL_COSTS.slice(0, FRIEND_MAX_LEVEL - 1);
-/** What a friend earns for speaking in a main chapter read to its end (as a Foil does). */
+/** What a friend earns for speaking in a main chapter read to its end. */
 export const FRIEND_CHAPTER_AFFECTION = 50;
 /** How a friend feels about the protagonist being with one love interest. */
 export const FRIEND_STANCES = ["ships", "supports", "wary", "against"] as const;

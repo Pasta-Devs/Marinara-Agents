@@ -26,7 +26,7 @@
 //   (Starlight, ledgers, a gate, a repair, memory upkeep) is as for any pick. Every other choice takes only its
 //   options.
 // - Reading a beat to its end for the first time grants its Starlight; reading the chapter's last node completes it
-//   (Starlight, Lead and Foil affection, ledgers, lastLead), then starts memory upkeep in the background. The Lead
+//   (Starlight, the love interests' affection, ledgers, lastLead), then starts memory upkeep in the background. The Lead
 //   earns by how the chapter's climax ended (climaxEnding, read as its last node finishes).
 // - Ease off: no model call. The beat's canon is cut at the segment on screen and closed with EASE_OFF_MARKER, the
 //   beat counts as read, and the lookahead written from the uncut scene is removed (again on a retry, and by the
@@ -2472,7 +2472,7 @@ async function climaxEnding(
 
 /**
  * Counts `beat` as read to its end, once and in order (S/state/rewards.ts readBeatToEnd: its Starlight, and on the
- * chapter's last node the chapter's Starlight, Lead and Foil affection, ledgers and lastLead), with what a route
+ * chapter's last node the chapter's Starlight, its love interests' affection, ledgers and lastLead), with what a route
  * chapter's gate or a repair's resolving node does (S/state/stages.ts), all in one write. Starts memory upkeep in the
  * background when the chapter completes.
  */
