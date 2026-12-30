@@ -1,5 +1,9 @@
 # 5e (SRD 5.1)
 
+## 1.1.1 - 2026-12-30
+
+- The names of the three new budget steps, Severe, Deadly and Last stand, are translated in all 11 language packs.
+
 ## 1.1.0 - 2026-12-30
 
 - Fights may be Narrated: the Game Master tells them in the story, with no battle screen. Tactical is still the battle-screen style.

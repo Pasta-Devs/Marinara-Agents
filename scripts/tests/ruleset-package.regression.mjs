@@ -15064,7 +15064,7 @@ console.log("ruleset 0.449.0 casters as strong as their challenge regression che
 
 // 1.0.0: the first full release. The ruleset version keeps counting past 0.451.0's 451, so every game updates.
 {
-  assert.ok(["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.1.0"].includes(shippedManifest.version));
+  assert.ok(["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.1.0", "1.1.1"].includes(shippedManifest.version));
   assert.ok(parsedAsset.version >= 452);
 }
 console.log("ruleset 1.0.0 first full release regression checks passed");
@@ -15077,7 +15077,7 @@ console.log("ruleset 1.0.1 renumbered regression checks passed");
 
 // 1.0.2: the Low magic layer, whose market and loot changes take Capability API 1.813 (a layer's `items`).
 {
-  assert.ok(["1.0.2", "1.0.3", "1.0.4", "1.1.0"].includes(shippedManifest.version));
+  assert.ok(["1.0.2", "1.0.3", "1.0.4", "1.1.0", "1.1.1"].includes(shippedManifest.version));
   assert.ok(parsedAsset.version >= 454);
   const lowMagic = parsedAsset.layers?.find((layer) => layer.id === "low_magic");
   assert.ok(lowMagic, "the Low magic layer ships");
@@ -15093,7 +15093,7 @@ console.log("ruleset 1.0.2 low magic layer regression checks passed");
 
 // 1.0.3: the Low magic layer's words and the Spell level filter, translated in every language pack.
 {
-  assert.ok(["1.0.3", "1.0.4", "1.1.0"].includes(shippedManifest.version));
+  assert.ok(["1.0.3", "1.0.4", "1.1.0", "1.1.1"].includes(shippedManifest.version));
   assert.ok(parsedAsset.version >= 455);
   const lowMagic = parsedAsset.layers.find((layer) => layer.id === "low_magic");
   const words = [lowMagic.label, lowMagic.summary, "Spell level"];
@@ -15110,8 +15110,8 @@ console.log("ruleset 1.0.3 low magic translations regression checks passed");
 
 // 1.1.0: Narrated fights, a grapple that needs a free hand and ends apart, six budget steps and a floor (1.879).
 {
-  assert.equal(shippedManifest.version, "1.1.0");
-  assert.equal(parsedAsset.version, 456);
+  assert.ok(["1.1.0", "1.1.1"].includes(shippedManifest.version));
+  assert.ok(parsedAsset.version >= 456);
   assert.deepEqual(parsedAsset.combat.styles, ["tactical", "narrated"]);
   const grapple = parsedAsset.combat.contests.find((contest) => contest.id === "grapple");
   assert.deepEqual(grapple.freeSlot, { slot: "hands" });
@@ -15137,3 +15137,22 @@ console.log("ruleset 1.0.3 low magic translations regression checks passed");
   assert.equal(budget.crowd, undefined, "SRD 5.2.1 counts no crowd");
 }
 console.log("ruleset 1.1.0 narrated, grapple and budget regression checks passed");
+
+// 1.1.1: the three new budget steps' names, translated in every language pack.
+{
+  assert.equal(shippedManifest.version, "1.1.1");
+  assert.equal(parsedAsset.version, 457);
+  const words = parsedAsset.combat.threat.budget.steps
+    .filter((step) => ["severe", "deadly", "last_stand"].includes(step.id))
+    .map((step) => step.label);
+  assert.deepEqual(words, ["Severe", "Deadly", "Last stand"]);
+  const localeDir = join(packageRoot, "locales");
+  for (const name of (await readdir(localeDir)).filter((file) => file.endsWith(".json") && file !== "en.json")) {
+    const strings = JSON.parse(await readFile(join(localeDir, name), "utf8")).ruleset;
+    for (const english of words) {
+      assert.equal(typeof strings[english], "string", `${name} translates ${english}`);
+      assert.ok(strings[english].trim() && strings[english] !== english, `${name} translates ${english}`);
+    }
+  }
+}
+console.log("ruleset 1.1.1 budget step translations regression checks passed");
