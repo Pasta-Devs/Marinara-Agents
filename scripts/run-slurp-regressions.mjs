@@ -13,6 +13,7 @@ const ENGINE_OVERLAY = new Set([
   "tests/slurp2-reset-activity.regression.ts",
   "tests/slurp2-anchor-edits.regression.ts",
   "tests/slurp2-message-deep-details.regression.ts",
+  "tests/slurp2-one-persona-identity.regression.ts",
   "tests/slurp2-dm-write-again.regression.ts",
   "tests/slurp2-engine-avatar-variant.regression.ts",
   "tests/slurp2-restore-media.regression.ts",

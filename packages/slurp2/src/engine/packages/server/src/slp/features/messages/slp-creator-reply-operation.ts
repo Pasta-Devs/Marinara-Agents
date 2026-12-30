@@ -4,6 +4,7 @@ import { logger } from "../../../lib/logger.js";
 import { createConnectionsStorage } from "../../../services/storage/connections.storage.js";
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
+import { slurpPersonaInPublic } from "../../data/creators/slp-persona-identity-storage.js";
 import { createSlurpMessagesStorage } from "../../data/slp-storage.js";
 import { tryCreatorAccountOperation } from "../../base/locking/slp-account-operation-lock.js";
 import { generateCreatorReply } from "./slp-reply-generation-service.js";
@@ -52,7 +53,11 @@ export async function generateAndApplyCreatorReply(
       ({ content, moodShift } = await generateCreatorReply({
         db,
         creator: claim.creator,
-        viewer: claim.viewer,
+        // Subscriptions, ties and DMs are the persona's own, not its fan account's.
+        viewer: {
+          ...(await slurpPersonaInPublic(db, input.viewerPersonaId, claim.viewer)),
+          id: input.viewerPersonaId,
+        },
         post: claim.post,
         parent: claim.parent,
         allowLockedImageContext: true,
@@ -66,7 +71,7 @@ export async function generateAndApplyCreatorReply(
     // Being rude in public counts as much as being rude in private. Never at the price of the
     // reply itself, which is already written by this point.
     await createSlurpMessagesStorage(db)
-      .applyExternalMoodShift(claim.viewer.id, claim.creator.id, moodShift)
+      .applyExternalMoodShift(input.viewerPersonaId, claim.creator.id, moodShift)
       .catch(() => undefined);
     const interaction = await noodle.finalizeNoodlerCreatorReplyClaim(claim.claimId, content);
     if (!interaction) {

@@ -12,6 +12,7 @@ import {
   slpInteractionUpdateSchema,
 } from "../../../../../shared/src/slp/slp-social.schema.js";
 import { z } from "zod";
+import { parseRecord } from "@helper-kit/readers";
 import { canViewCreatorPost } from "../../base/identity/slp-access.js";
 import {
   readCreatorMediaPath,
@@ -35,7 +36,9 @@ import { isDirectlyInvitedSlpCharacter } from "../../modules/feed/slp-invited-po
 import { resolveSlurpTextConnection } from "../../base/identity/slp-connection.js";
 import { generateInvitedSlpPostDraft } from "./slp-invited-post-draft-service.js";
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
+import { slurpPersonaFaces } from "../../modules/creators/slp-persona-identity.js";
 import { listSlurpPostMedia } from "../../data/feed/slp-post-media-storage.js";
+import { snapshotForAccount } from "../../data/host/slp-storage-mappers.js";
 import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpPostTypeSchema } from "../../modules/requests/slp-request-schemas.js";
 import {
@@ -380,11 +383,8 @@ export async function slpFeedPostRoutes(app: SlpRouter, deps: SlpRouteDeps) {
         type: "story_view",
         content: null,
         imageUrl: null,
-        actorSnapshot: JSON.stringify({
-          id: identity.actor.id,
-          handle: identity.actor.handle,
-          displayName: identity.actor.displayName,
-        }),
+        // The whole identity, as for a comment: it is how a fan account that comes back finds its views.
+        actorSnapshot: JSON.stringify(snapshotForAccount(identity.actor)),
         createdAt: now(),
       });
     } catch (error) {
@@ -416,14 +416,12 @@ export async function slpFeedPostRoutes(app: SlpRouter, deps: SlpRouteDeps) {
       .select()
       .from(slpInteractions)
       .where(and(eq(slpInteractions.postId, id), eq(slpInteractions.type, "story_view")));
+    const faces = slurpPersonaFaces(await noodle.listNoodlerAccounts());
     return {
       count: rows.length,
       viewers: rows.map((row) => {
-        try {
-          return JSON.parse(row.actorSnapshot);
-        } catch {
-          return { id: row.actorAccountId, displayName: "Viewer", handle: "" };
-        }
+        const { displayName, handle } = faces.get(row.actorAccountId) ?? parseRecord(row.actorSnapshot);
+        return { id: row.actorAccountId, displayName: displayName ?? "Viewer", handle: handle ?? "" };
       }),
     };
   });

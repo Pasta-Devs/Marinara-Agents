@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpDiscoveryTagNameSchema } from "../../modules/requests/slp-request-schemas.js";
+import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.js";
 import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { listSlurpTrendViews } from "./slp-trends-service.js";
 
@@ -32,7 +33,12 @@ export async function slpDiscoveryRoutes(app: SlpRouter, deps: SlpRouteDeps) {
       noodle.listEligibleSources(),
       noodle.listNoodlerAccounts(),
     ]);
-    const linkedIds = new Set(noodlerAccounts.map((account) => `${account.sourceKind}:${account.sourceEntityId}`));
+    // A persona's fan account is not a page: a persona that only likes and comments can still become a creator.
+    const linkedIds = new Set(
+      noodlerAccounts
+        .filter((account) => !isSlurpViewerActorAccount(account))
+        .map((account) => `${account.sourceKind}:${account.sourceEntityId}`),
+    );
     const search = (query.search ?? "").trim().toLocaleLowerCase();
     const kind = query.kind === "character" || query.kind === "persona" ? query.kind : null;
     const eligibleAccounts = publicAccounts.filter(

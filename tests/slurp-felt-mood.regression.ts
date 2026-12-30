@@ -119,7 +119,7 @@ assert.doesNotMatch(commentReply, /slpGeneratedCreatorReplySchema/u);
 const creatorReply = slurp2Source(
   "packages/slurp2/src/engine/packages/server/src/services/slurp/slurp-creator-reply.operation.ts",
 );
-assert.match(creatorReply, /applyExternalMoodShift\(claim\.viewer\.id, claim\.creator\.id, moodShift\)/u);
+assert.match(creatorReply, /applyExternalMoodShift\(input\.viewerPersonaId, claim\.creator\.id, moodShift\)/u);
 // Never at the price of the reply, which is already written by then.
 assert.match(creatorReply, /applyExternalMoodShift[\s\S]{0,120}?\.catch\(/u);
 

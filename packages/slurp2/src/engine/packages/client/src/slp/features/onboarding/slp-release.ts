@@ -1,7 +1,7 @@
 import { SLURP2_LEGACY_RELEASES } from "./slp-release-archive";
 
 // The splash screen needs the shipped version and its public notes inside the client bundle.
-export const SLURP2_VERSION = "0.7.4";
+export const SLURP2_VERSION = "0.7.5";
 
 export interface Slurp2ReleaseEntry {
   version: string;
@@ -14,6 +14,15 @@ export interface Slurp2ReleaseEntry {
  * in-universe bullets per release (technical detail lives in CHANGELOG.md).
  */
 export const SLURP2_RELEASES: Slurp2ReleaseEntry[] = [
+  {
+    version: "0.7.5",
+    date: "2026-12-30",
+    notes: [
+      "You and your own creator page now share one handle. No second account with a number after its name appears any more.",
+      "Creators recognize you under their posts and in live chat, and you can edit and delete your older comments again.",
+      "A page that hides who runs it still never gives you away.",
+    ],
+  },
   {
     version: "0.7.4",
     date: "2026-12-30",

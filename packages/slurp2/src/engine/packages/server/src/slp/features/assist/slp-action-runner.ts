@@ -4,6 +4,7 @@ import {
   patchSlurpCreatorSteering,
   readSlurpCreatorSteering,
 } from "../../data/creators/slp-steering-storage.js";
+import { listSlurpCreatorsToPick } from "../../data/creators/slp-persona-identity-storage.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { generateAndApplyCreatorPost, resolveSlurpAutomaticPostAccess } from "../feed/slp-feed-contract.js";
 import { listSlurpBrandCatalog, slurpBrandDealLever, slurpRunsItself } from "../projects/slp-projects-contract.js";
@@ -174,13 +175,11 @@ async function dispatch(
       return {
         ok: true,
         value: {
-          creators: (await createSlurpStorage(db).listNoodlerAccounts()).map(
-            (account: { id: string; displayName: string; handle: string }) => ({
-              id: account.id,
-              name: account.displayName,
-              handle: account.handle,
-            }),
-          ),
+          creators: (await listSlurpCreatorsToPick(db)).map((account) => ({
+            id: account.id,
+            name: account.displayName,
+            handle: account.handle,
+          })),
         },
       };
     case "add-idea": {
