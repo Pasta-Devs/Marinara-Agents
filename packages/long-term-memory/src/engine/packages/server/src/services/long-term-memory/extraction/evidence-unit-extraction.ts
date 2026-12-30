@@ -1,3 +1,4 @@
+import { textsThatFit } from "@helper-kit/fit-prompt";
 import { z } from "zod";
 import {
   DEFAULT_LTM_EXTRACTION_MAX_TOKENS,
@@ -72,15 +73,6 @@ const MIN_LTM_EXTRACTION_OUTPUT_TOKENS = 256;
 const MAX_LTM_EXTRACTION_DIAGNOSTICS = 500;
 /** The most memories of one kind a prompt lists: existing world memories, and earlier pieces' characters or relationships. */
 export const LISTED_MEMORY_LIMIT = 40;
-/**
- * The most saved section text a prompt shows for one listed character, and for all of them together.
- * ponytail: listed characters are walked newest first, as they are listed, and a character's sections are cut at the
- * per-character cap in stored order, so an older or very long memory shows only its start. To show more, summarize a
- * long memory instead of cutting it. The extra text (about 1,500 tokens at most) also shrinks the answer budget the
- * context preflight leaves, and it is not dropped first when the prompt itself does not fit.
- */
-export const SAVED_SECTIONS_CHARACTER_CHARS = 1_500;
-export const SAVED_SECTIONS_TOTAL_CHARS = 6_000;
 
 /** Capitalized title words that do not name anyone on their own. */
 const TITLE_WORDS_NOT_NAMES = new Set([
@@ -105,53 +97,38 @@ const TITLE_WORDS_NOT_NAMES = new Set([
   "Princess",
 ]);
 
+type SavedSection = { id: string; key: string; text: string };
+
 /**
- * A listed character this piece names, by any capitalized word of its title, gets its saved section text, within the
- * caps.
+ * The saved sections of every listed character this piece names, by any capitalized word of its title.
  * ponytail: a piece that names a character only by a nickname or alias does not count as naming it, and a title in a
  * script without capital letters (Japanese, Chinese, Arabic) never matches; matching the trusted catalog's aliases, and
  * other letters without word boundaries, would.
  */
-function savedCharacterSections(characters: readonly LtmNote[], sourceText: string) {
-  const shown = new Map<string, Record<string, string>>();
-  let budget = SAVED_SECTIONS_TOTAL_CHARS;
-  for (const note of characters) {
-    if (budget < 100) break;
-    const named = (note.title ?? "")
+function savedCharacterSections(characters: readonly LtmNote[], sourceText: string): SavedSection[] {
+  const named = characters.filter((note) =>
+    (note.title ?? "")
       .split(/\s+/)
       .filter((word) => /^\p{Lu}/u.test(word) && !TITLE_WORDS_NOT_NAMES.has(word.replace(/\.$/, "")))
       .some((word) =>
         new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(
           sourceText,
         ),
-      );
-    if (!named) continue;
-    const cap = Math.min(SAVED_SECTIONS_CHARACTER_CHARS, budget);
-    let room = cap;
-    const sections: Record<string, string> = {};
-    for (const [key, section] of Object.entries(note.sections ?? {})) {
-      if (room <= 0) break;
-      const text = section.text.trim();
-      if (!text) continue;
-      if (text.length <= room) {
-        sections[key] = text;
-        room -= text.length;
-        continue;
-      }
-      // Never leave half of a surrogate pair at the cut.
-      sections[key] = `${text
-        .slice(0, room - 1)
-        .replace(/[\uD800-\uDBFF]$/, "")
-        .trimEnd()}…`;
-      room -= sections[key].length;
-      break;
-    }
-    if (!Object.keys(sections).length) continue;
-    shown.set(note.id, sections);
-    budget -= cap - room;
-  }
+      ),
+  );
+  return named.flatMap(({ id, sections }) =>
+    Object.entries(sections ?? {}).map(([key, section]) => ({ id, key, text: section.text.trim() })),
+  );
+}
+
+/** The saved sections by character, with `texts` in place of their own; one with nothing left to show is left out. */
+function sectionsByCharacter(sections: readonly SavedSection[], texts: readonly string[]) {
+  const shown = new Map<string, Record<string, string>>();
+  for (const [index, { id, key }] of sections.entries())
+    if (texts[index]) shown.set(id, { ...shown.get(id), [key]: texts[index] });
   return shown;
 }
+
 const LTM_EXTRACTION_TIMELINE_LINK_RELATIONS = new Set<string>([
   "occurred_in",
   "triggered_by",
@@ -1409,9 +1386,8 @@ export function evidenceUnitMessages(options: RunLongTermMemoryEvidenceUnitExtra
   const existingWorld = listedMemory("world", options.existingWorldTone?.world);
   const existingTone = listedMemory("tone", options.existingWorldTone?.tone);
   const listedCharacters = options.previousPiece?.characters.slice(0, LISTED_MEMORY_LIMIT) ?? [];
-  const savedSections = savedCharacterSections(listedCharacters, options.sourceText);
-
-  return [
+  const sections = savedCharacterSections(listedCharacters, options.sourceText);
+  const write = (savedSections: ReturnType<typeof sectionsByCharacter>): LanguageModelMessage[] => [
     {
       role: "system",
       content: systemPrompt,
@@ -1536,6 +1512,19 @@ export function evidenceUnitMessages(options: RunLongTermMemoryEvidenceUnitExtra
       }),
     },
   ];
+  if (!sections.length) return write(new Map());
+  // The saved sections are only context, so on a window too small for the whole prompt they give way before the source.
+  const withTexts = ([texts]: string[][]) => write(sectionsByCharacter(sections, texts!));
+  const whole = [sections.map((section) => section.text)];
+  return withTexts(textsThatFit(options.languageModel, replyTokens(options), whole, withTexts));
+}
+
+/** The reply an extraction asks for: the setting, or less where the model writes less. */
+function replyTokens({
+  maxOutputTokens = DEFAULT_LTM_EXTRACTION_MAX_TOKENS,
+  languageModel,
+}: Pick<RunLongTermMemoryEvidenceUnitExtractionOptions, "maxOutputTokens" | "languageModel">) {
+  return languageModel.maxOutputTokens ? Math.min(maxOutputTokens, languageModel.maxOutputTokens) : maxOutputTokens;
 }
 
 const LTM_EXTRACTION_MAX_CONTINUATION_ROUNDS = 3;
@@ -1553,6 +1542,7 @@ function evidenceUnitSignature(unit: LtmEvidenceUnit) {
 function evidenceUnitContinuationMessages(
   messages: LanguageModelMessage[],
   units: readonly LtmEvidenceUnit[],
+  texts: readonly string[],
 ): LanguageModelMessage[] {
   return messages.map((message) =>
     message.role === "user"
@@ -1562,11 +1552,11 @@ function evidenceUnitContinuationMessages(
             ...JSON.parse(message.content),
             continuation: {
               instruction: EVIDENCE_UNIT_CONTINUATION_INSTRUCTION,
-              alreadyExtracted: units.map((unit) => ({
+              alreadyExtracted: units.map((unit, index) => ({
                 bucket: unit.bucket,
                 subjectId: unit.subjectId,
                 sectionKey: unit.sectionKey,
-                text: Array.from(unit.text).slice(0, 100).join(""),
+                text: texts[index],
               })),
             },
           }),
@@ -1603,7 +1593,16 @@ async function continueCutOffEvidenceUnitAnswer({
     try {
       // Fit the longer continuation prompt to the model's context like the first request;
       // a budget that cannot fit throws into the catch below.
-      const continuationMessages = evidenceUnitContinuationMessages(messages, held.response.units);
+      const { units } = held.response;
+      const write = ([texts]: string[][]) => evidenceUnitContinuationMessages(messages, units, texts!);
+      const continuationMessages = write(
+        textsThatFit(
+          extractionOptions.languageModel,
+          replyTokens(extractionOptions),
+          [units.map((unit) => unit.text)],
+          write,
+        ),
+      );
       const fittedMaxOutputTokens = await preflightExtractionPromptContext({
         messages: continuationMessages,
         chatOptions,
@@ -1683,11 +1682,8 @@ export async function runLongTermMemoryEvidenceUnitExtraction(
   const started = Date.now();
   const requestedReasoningEffort = options.reasoningEffort ?? DEFAULT_LTM_EXTRACTION_REASONING_EFFORT;
   const requestedVerbosity = options.verbosity ?? DEFAULT_LTM_EXTRACTION_VERBOSITY;
-  const requestedMaxOutputTokens = options.maxOutputTokens ?? DEFAULT_LTM_EXTRACTION_MAX_TOKENS;
   const debugMode = isPackageDebugAgentsEnabled();
-  const maxOutputTokens = options.languageModel.maxOutputTokens
-    ? Math.min(requestedMaxOutputTokens, options.languageModel.maxOutputTokens)
-    : requestedMaxOutputTokens;
+  const maxOutputTokens = replyTokens(options);
   const chatOptions: LtmEvidenceUnitChatOptions = {
     temperature: options.temperature ?? 0,
     maxTokens: maxOutputTokens,

@@ -299,17 +299,18 @@ async function main() {
       return { run, requests, rounds };
     };
 
+    const longUnit = { ...validUnit, text: `${"Mara sealed the observatory gate. ".repeat(20)}She kept the key.` };
     const completed = await continuationRun([
-      { content: cutContent(validUnit), finishReason: "length" },
+      { content: cutContent(longUnit), finishReason: "length" },
       {
-        content: JSON.stringify({ summary: "Rest.", units: [validUnit, laterUnit("observatory_lamp_lit")] }),
+        content: JSON.stringify({ summary: "Rest.", units: [longUnit, laterUnit("observatory_lamp_lit")] }),
         finishReason: "stop",
       },
     ]);
     assert.equal(completed.requests.length, 2);
     assert.equal(completed.requests[0].user.continuation, undefined);
     assert.deepEqual(completed.requests[1].user.continuation.alreadyExtracted, [
-      { bucket: "timeline_event", subjectId: "observatory_gate_sealed", sectionKey: "event", text: validUnit.text },
+      { bucket: "timeline_event", subjectId: "observatory_gate_sealed", sectionKey: "event", text: longUnit.text },
     ]);
     assert.equal(completed.requests[1].user.sourceText, completed.requests[0].user.sourceText);
     assert.equal(completed.requests[1].chatOptions.maxTokens, completed.requests[0].chatOptions.maxTokens);
