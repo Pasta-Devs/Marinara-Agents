@@ -1407,16 +1407,16 @@ async function generateWardrobeProposal({
     }
 
     const write = ([persona, inventory]) => [...buildWardrobePrompt(direction, persona, inventory), ...correction];
-    const fitsWithReply = (least) => (tried) => {
+    const replyWith = (tried) => {
       const { trimmed, maxTokens = WARDROBE_LLM_MAX_TOKENS } = resolved.fitContext(write(tried), { maxTokens: WARDROBE_LLM_MAX_TOKENS });
-      return !trimmed && maxTokens >= least;
+      return trimmed ? 0 : maxTokens;
     };
-    // The reply gives way before the persona and the inventory do, down to half of the model's context, and further
-    // only when the rules and the request leave no room for that.
-    const fits = fitsWithReply(Math.min(WARDROBE_LLM_MAX_TOKENS, (resolved.maxContext || Infinity) / 2));
-    let fitted = shortenToFit(texts, fits);
-    if (!fits(fitted)) fitted = shortenToFit(texts, fitsWithReply(0));
-    const messages = write(fitted);
+    // The reply gives way before the persona and the inventory do, down to half of the model's context. Where the rules
+    // and the request leave less than that, the reply and the two texts share what is left.
+    const half = Math.min(WARDROBE_LLM_MAX_TOKENS, (resolved.maxContext || Infinity) / 2);
+    const without = replyWith(["", ""]);
+    const least = without >= half ? half : Math.max(1, without / 2);
+    const messages = write(shortenToFit(texts, (tried) => replyWith(tried) >= least));
 
     // Passing debugMode to chatComplete does NOT itself produce any logging --
     // it's just forwarded to the provider call. The Engine's own
