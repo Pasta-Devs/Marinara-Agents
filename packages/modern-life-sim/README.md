@@ -22,41 +22,28 @@ If Marinara runs on another computer or in Docker, the browser you play in needs
 2. In the browser you play in, open the same place, enter the secret and save it.
 3. Open **Life Sim** again, or choose **TRY AGAIN** if the game already says it could not load.
 
-## What this release contains
+## Start your first life
 
-0.1.0 was the first release, and a whole life rather than a slice: creating a life from your persona and character cards, a town with opening hours, day and night and four seasons, a job, a home, shops, three bonds per person, scenes told by a visual-novel narrator, sleep and visits, and the phone.
+You need a text connection in Marinara, a persona, and at least one character card.
 
-0.2.0 is everything since:
+1. On the title screen, choose **NEW LIFE**.
+2. **You**: name the life, pick the persona you play, and say whether you are a woman or a man. You can also share out starting skill points and choose how much money you begin with.
+3. **The world**: pick the connection whose model writes the story. The town's name, its setting and the starting season are up to you.
+4. **The cast**: pick the people who live in the town. Then choose **READ CARDS**, and the model works out from each card who that person is, where they live and what their week looks like. You can change what it proposes.
+5. **Your home**, **Rules** and **Pictures** have sensible defaults. Choose **SKIP TO START** to leave them as they are.
+6. On the last step, choose **START**. A card on the town map then tells you where you stand: your home, your money and the job you still need.
 
-- **It plays more like a game**: a title screen with your saved lives dealt out as cards, a welcome the first time, a first-day card, the **GUIDE** (a searchable app on your phone that explains how everything works), a relationship chart in Contacts, and a redone profile and character sheet.
-- **Personalities**: each character gets their own mix of traits, read from their card (how jealous, faithful, shy or quick-tempered they are…), instead of twelve fixed archetypes. You discover them as you spend time together, and can change them in Settings.
-- **Relationships all the way**: dating, moving in, engagement and weddings (with more than one partner if every one agrees), jealousy, open relationships, secrets, and breakups — always in a scene, never on a pop-up.
-- **A town that talks**: people notice what you do and pass it on, NEWS every Monday, and friends with opinions. Outings are one long scene, plans go on a calendar, and birthdays happen.
-- **Work and money**: you start without a job and find one in JOBS; BILLS, debt and eviction; HOMES to move; five districts, and a motorbike or a car.
-- **Pictures**: key moments get their own picture in the GALLERY, outfits by season, and every kind of picture is manual or automatic per life.
-- **Modules**: optional extras, off unless you switch them on for a life. The first one, **Adult**, is for mature content and asks the player to confirm they are an adult.
+From there you walk to a place on the map to meet people, and use the round phone button for everything else. **JOBS** finds you work, **CONTACTS** shows who you know, and **GUIDE** explains how each part of the game works. Your life saves as you play. **CONTINUE** on the title screen opens it again.
 
-0.2.1 gives models that think before they answer (GLM, DeepSeek) room to do it, retries once with more room when an answer is still cut off, adds a Reasoning option of none, stops pictures flickering while others are being painted, and makes text sharp again in lists that scroll (the phone, the Guide).
+## What you can do
 
-0.2.3 makes people look like themselves in their pictures, lets you choose how big pictures of one person are drawn, picks each season's new clothes for who you play, makes three screens easier to use (the shops, the backpack, the clothes store), and finds Marinara however you run it, even from another device or on a secure connection.
+- **Get close to people.** Everyone has traits read from their card, remembers what you did together, and grows closer or drifts away. You can date, move in together, marry, argue and break up, always in a scene.
+- **Keep a life going.** Find a job, pay bills, cook, buy or rent a home, and look after your energy and hunger.
+- **Live in a town that notices.** People talk about what you do, the news comes out every Monday, and birthdays and parties happen on the calendar.
+- **Collect pictures.** With an image connection, key moments, places and outfits get pictures. You can make each kind by hand or automatically.
+- **Add modules.** They are extras that stay off until you switch them on for a life. **Adult** is for mature content and asks you to confirm that you are an adult.
 
-0.2.4 lets you use your own pictures for people's season and work outfits and for you in your outfits, lets you rename someone (by hand, or from their card), keeps scene turns when a model's reply has small mistakes, makes the clothes store's rack sharp again, keeps the phone's shop apart from a store's, and fixes something in the optional Adult Module.
-
-0.2.5 stops Contacts from freezing: it opens without loading your life again, and a part of someone's sheet that can't be shown no longer stops the whole screen.
-
-0.3.0 adds cooking and food, a home of your own (Hillcrest, buying, furniture, people noticing where you live), people dropping by and parties at home, living with friends and family, family, partners, exes and rivals from the day you start, scenes that do what the story says (favours where they're told, money asked in your own words, outings that follow the talk, a memory for everyone in the scene), clearer Special Actions, working from home, a way on whenever the model can't answer, and many fixes, with more in the optional Adult Module.
-
-0.3.1 makes NPCs a rule for each life (off by default in a new one), lets you stay the night once you're dating, and fixes the places where a life could get stuck, starting with the end of someone's party.
-
-0.3.2 fixes plans landing on a party, dating more than one person, dragging the phone button on a phone, and pictures while a new season's outfits are painted.
-
-0.3.3 fixes pictures, personas, cards and connections on a Marinara installed with its Android app.
-
-0.3.4 also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
-
-0.3.5 brings the game back for everyone, as abandonware. It opens again when Marinara runs on another computer or in Docker, and when it can't load it says why and lets you try again.
-
-All generation — cast readings, scene lines, backgrounds and outfit pictures — runs through the Engine profile's own configured model and image connections. The package adds no external services and sends nothing anywhere else. The numbers (bonds, money, time, outcomes) are always decided by the package's code; the model only writes the words.
+All generation (cast readings, scene lines, backgrounds and outfit pictures) runs through the Engine profile's own configured model and image connections. The package adds no external services and sends nothing anywhere else. The numbers (bonds, money, time, outcomes) are always decided by the package's code; the model only writes the words. [The changelog](CHANGELOG.md) lists what each version changed.
 
 ## Requirements
 

@@ -914,7 +914,7 @@
         {
           "version": "0.3.3",
           "date": "2026-11-17",
-          "notes": "- If you installed Marinara with its Android app, pictures paint and your personas, cards and connections load again. The Engine there refused Modern Life Sim's requests with \"401: Android local authentication required\". They now carry the app's local secret, as the `mari` command's do, and only to the Engine on the same device.",
+          "notes": "- If you installed Marinara with its Android app, pictures paint and your personas, cards and connections load again. The Engine there refused Modern Life Sim's requests with \"401: Android local authentication required\". They now carry the app's local secret, as the mari command's do, and only to the Engine on the same device.",
           "highlight": false
         },
         {
