@@ -303,8 +303,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "116b39d07939fcc5f1ad02879d0fd3218025367c7926c12c0b718876f2e43f7a",
-      "bytes": 1928481
+      "sha256": "adec89c3d565fe01f3c75cab184abe8343acd59faf14b10fb42ceaabb02c9dc3",
+      "bytes": 1928624
     },
     {
       "path": "farm-asc.webp",
@@ -778,13 +778,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "0287ea4db7162e52ecd007e21dc32bfe3bfe1db90a74e607f7b75eed11dd3aec",
-      "bytes": 1038562
+      "sha256": "438d4d960b5355ebfdf5b0b4b2d7805ace18d44b94c3113cd28a656c29e8f55c",
+      "bytes": 1038972
     },
     {
       "path": "phone-server.js",
-      "sha256": "92cdb3a07e2be184497bf7c008c20e11dce07751dc89288862e4a3dfd12e9ec8",
-      "bytes": 804443
+      "sha256": "2c85411e08f2cb285ba7d8093a146509d2374acea6a459fd151a104248a56279",
+      "bytes": 804746
     },
     {
       "path": "skill-aoe_damage-dark.webp",

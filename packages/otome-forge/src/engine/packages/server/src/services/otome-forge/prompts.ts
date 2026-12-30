@@ -183,6 +183,7 @@ import { forgeChoiceMessages, forgeChoicePlanMessages } from "@forge-kit/player-
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeStoryExpressionPrompt } from "@forge-kit/story-expressions-server.mjs";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
+import type { CarriedText } from "@helper-kit/carried-texts";
 import { testPrimaryKeys, testSecondaryKeys, type SelectiveLogic } from "@marinara-engine/shared";
 import type {
   ArcJudgment,
@@ -1073,19 +1074,26 @@ const CARD_HEAD = /^.+ \([^()]*\/[^()]*\)(?:\.| — stage \d \(.*)$/u;
 /** Where a field of a card starts: the full stop before it and its label. */
 const CARD_LABEL =
   /(?:^|\. )(?:Voice|Never|Care|Anger|Jealousy|Wants from the protagonist now|Own want, besides the protagonist|Mask|Tells \([^)]*\)|The protagonist has learned to read these tells and may call them out|Hidden \([^)]*\)|The protagonist knows|Red lines|Moral code|Darkness|Alternate form|Looks like|Tics): /u;
-/** How a notebook starts (knownLine), and what stands between its entries' texts: a quotation keeps its closing mark. */
+/** How a notebook starts (knownLine), the words it quotes as JSON, and what stands between its entries' other texts. */
 const NOTEBOOK_HEAD = /^What .+ has come to know about the protagonist \(.+ never recite it\): /u;
-const NOTEBOOK_BREAK = /; | \| | \(in the protagonist's own words: |"/u;
+const NOTEBOOK_WORDS = /(?<=[:;] )"(?:[^"\\\p{Cc}]|\\(?:["\\bfnrt]|u[\da-f]{4}))*"(?=\)|; |$)/gu;
+const NOTEBOOK_BREAK = /; | \| | \(in the protagonist's own words: |\n/u;
 
 /**
  * What the cards (otomeSceneCard, careCard) and notebooks (knownLine) in `messages` say, field by field: story text a
  * small window may shorten (S/generation.ts), without the labels, the rules in them or the line a card opens with.
  */
-export function cardTexts(messages: readonly OtomeMessage[]): string[] {
+export function cardTexts(messages: readonly OtomeMessage[]): CarriedText[] {
   return messages.flatMap(({ content }) => {
     let card = false;
-    return content.split("\n").flatMap((line) => {
-      if (NOTEBOOK_HEAD.test(line)) return line.replace(NOTEBOOK_HEAD, "").split(NOTEBOOK_BREAK);
+    return content.split("\n").flatMap((line): CarriedText[] => {
+      if (NOTEBOOK_HEAD.test(line)) {
+        const entries = line.replace(NOTEBOOK_HEAD, "");
+        return [
+          ...(entries.match(NOTEBOOK_WORDS) ?? []).map((text) => ({ text, json: true as const })),
+          ...entries.replace(NOTEBOOK_WORDS, "\n").split(NOTEBOOK_BREAK),
+        ];
+      }
       const [before, ...fields] = line.replace(/\.$/u, "").split(CARD_LABEL);
       const head = CARD_HEAD.test(line);
       card = head || (card && before === "" && fields.length > 0);
@@ -1250,7 +1258,7 @@ function keysMatch(entry: LoreEntry, text: string): boolean {
 
 /**
  * The entry texts a prompt whose story text is `text` carries within `room` estimated tokens, always-on and keyword
- * ones apart (see above).
+ * ones apart (see above). The room is for the blocks as they stand in the prompt, with their heading and line breaks.
  */
 export function loreFor(
   entries: readonly LoreEntry[],
@@ -1258,16 +1266,19 @@ export function loreFor(
   room = Infinity,
 ): { always: string[]; keyed: string[] } {
   const lore = { always: [] as string[], keyed: [] as string[] };
-  let tokens = 0;
+  // Each list may be a block of its own, set apart by blank lines (afterWorld).
+  const opening = estimateTextTokens(`\n\n${loreBlock([]).join("\n")}\n`);
+  let left = room;
   for (const entry of [
     ...entries.filter((entry) => entry.constant),
     ...entries.filter((entry) => !entry.constant && keysMatch(entry, text)),
   ]) {
     const content = entry.content.trim();
-    const size = estimateTextTokens(content);
-    if (!content || tokens + size > room) continue;
-    tokens += size;
-    (entry.constant ? lore.always : lore.keyed).push(content);
+    const block = entry.constant ? lore.always : lore.keyed;
+    const size = estimateTextTokens(`\n${content}`) + (block.length ? 0 : opening);
+    if (!content || size > left) continue;
+    left -= size;
+    block.push(content);
   }
   return lore;
 }
@@ -6147,9 +6158,9 @@ export function careCard(unit: Pick<Unit, "name" | "pronouns" | "bible">): strin
   return [
     header,
     [
-      voice.register.trim() && `Voice: ${voice.register.trim()}.`,
+      oneLine(voice.register) && `Voice: ${oneLine(voice.register)}.`,
       items(voice.never, 3) && `Never: ${items(voice.never, 3)}.`,
-      voice.careLanguage.trim() && `Care: ${voice.careLanguage.trim()}.`,
+      oneLine(voice.careLanguage) && `Care: ${oneLine(voice.careLanguage)}.`,
     ]
       .filter(Boolean)
       .join(" "),

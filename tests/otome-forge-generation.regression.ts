@@ -29,6 +29,7 @@ import {
   REASONING_HEADROOM,
   generateJson,
   outputBudget,
+  promptRoom,
   readOrGenerate,
   resolveConnectionId,
   runForeground,
@@ -48,6 +49,7 @@ import {
 import { REDACTED } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompt-log.ts";
 import {
   LORE_SHARE,
+  careCard,
   costumeMessages,
   knowsAboutYou,
   loreFor,
@@ -952,6 +954,31 @@ test("lore fills what the window has left; a small one still gets LORE_SHARE and
   assert.deepEqual(system, messages[0]);
   assert.ok(user!.content.startsWith("WORLD\n") && user!.content.endsWith("\n\nA premise, please."));
   assert.ok(small.calls[0]!.options!.maxTokens! >= OUTPUT_FLOOR);
+
+  // The room is for the whole block, its heading and line breaks included, and in a cached prompt for one message more:
+  // whatever the size of the last entry, it goes whole or not at all, and the reply keeps its floor.
+  const lines = Array.from({ length: 100 }, (_, index) => `LINE-${index} `.padEnd(39, "a"));
+  for (const [name, options, prompt] of [
+    ["one block", { constant: true }, messages],
+    ["its own message", { keys: ["bell"] }, [{ ...messages[1]!, cacheBreakpoint: true }, messages[0]!]],
+  ] as const) {
+    const room = promptRoom(32_768, prompt) - OUTPUT_FLOOR - 10 * lines.length;
+    const whole = [];
+    for (let size = room - 60; size <= room; size += 2) {
+      const last = "b".repeat(size * 4 - 1);
+      const entries = [...lines, last].map((content) => entry(content, options));
+      const tight = await loreSetup(["book-many"], {
+        lorebooks: [{ id: "book-many", data: { id: "book-many", name: "Many", enabled: true }, entries }],
+        maxOutputTokens: OUTPUT_FLOOR,
+      });
+      await generateJson(tight.deps, request({ messages: [...prompt] }));
+      const sent = promptOf(tight.calls[0]!);
+      assert.ok(lines.every((line) => sent.includes(`\n${line}\n`)));
+      if (sent.includes(last)) whole.push(size);
+      else assert.ok(!sent.includes("bbb"), name);
+    }
+    assert.ok(whole.length > 5 && whole.length < 25, `${name}: the last entry fits ${whole.length} times`);
+  }
 });
 
 const promptOf = (call: { messages: readonly { content: string }[] }) =>
@@ -986,6 +1013,17 @@ test("the texts a prompt carries go whole, and the longest end sooner where the 
     }),
   );
   assert.match(ending.calls[0]!.messages[1]!.content, /^BEFORE\n[\s\S]{40000,} ENDS\n\nA premise\.$/u);
+
+  // A text that stands as often as it is named ends sooner everywhere.
+  const twice = await setup(['{"premise":"x"}'], { maxOutputTokens: null });
+  await generateJson(
+    twice.deps,
+    request({
+      messages: [messages[0]!, { role: "user", content: `ONE\n${longest}\nTWO\n${longest}\nEND` }],
+      trimmable: [longest, longest],
+    }),
+  );
+  assert.match(twice.calls[0]!.messages[1]!.content, /^ONE\n(SCENES [lamp ]{40000,})\nTWO\n\1\nEND$/u);
 
   // The story memory gives way first, and nothing inside it is cut like a text of the prompt's own.
   const memory = memoryOf({ details: [{ title: "A", content: sized("DETAIL-A", 3_000) }], previous: "PREVIOUS" });
@@ -1075,6 +1113,35 @@ test("a long recalled line, card or notebook entry ends sooner in a small window
   assert.ok(
     kept.every((text) => text.length > 40_000 && text.length < guess.length),
     "both end sooner, and the words stay in their quotation marks",
+  );
+
+  // Quoted words are JSON: they end sooner as the player typed them, never within an escape.
+  const typed = `WORDS-START ${'\\"'.repeat(30_000)}`;
+  const quoting = [
+    { ...entry, id: "one", text: 'Boots, 5" heels', words: typed },
+    { ...entry, id: "two", text: "Tea, never coffee." },
+  ];
+  const escaped = await setup(['{"premise":"x"}'], { maxOutputTokens: null });
+  const line = knowsAboutYou({ name: "Kai" }, { known: quoting });
+  await generateJson(escaped.deps, request({ messages: [{ role: "user", content: `${line}\n\nA premise.` }] }));
+  const [, quoted] = promptOf(escaped.calls[0]!).match(
+    /likes: Boots, 5" heels \(in the protagonist's own words: (".*")\); Tea, never coffee\.\n\nA premise\.$/u,
+  )!;
+  const said = JSON.parse(quoted!) as string;
+  assert.ok(typed.startsWith(said) && said.length > 20_000 && said.length < typed.length, `${said.length} characters`);
+
+  // A care card's voice may be written on several lines.
+  const lines = "Low and slow.\nNever in a hurry.\n".repeat(3_000);
+  const kai = { name: "Kai", pronouns: { subject: "he", object: "him", possessive: "his" } };
+  const card = careCard({
+    ...kai,
+    bible: bible({ voice: { ...bible().voice, register: lines, careLanguage: lines } }),
+  });
+  const cared = await setup(['{"premise":"x"}'], { maxOutputTokens: null });
+  await generateJson(cared.deps, request({ messages: [{ role: "user", content: `${card}\n\nA premise.` }] }));
+  assert.match(
+    promptOf(cared.calls[0]!),
+    /^Kai \(he\/him\)\.\nVoice: Low and slow\. [^\n]{40000,}\. Care: Low and slow\. [^\n]{40000,}\.\n/u,
   );
 });
 

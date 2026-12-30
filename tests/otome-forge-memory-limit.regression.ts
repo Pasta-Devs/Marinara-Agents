@@ -26,6 +26,7 @@ import {
   fitStoryMemory,
   renderMemory,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/limit.js";
+import { sharedEvidence } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/evidence.js";
 import {
   conversationHistory,
   fitConversation,
@@ -199,6 +200,55 @@ test("all memory sizes bound one prompt across old snapshots, pending scenes, co
     }
   }
   assert.equal(stored.prefix, main.prefix);
+});
+
+test("what was said before goes in by whole exchanges within the Memory size, and the timeline stays (#3146)", () => {
+  const exchange = (mark: string, letters: string) => ({
+    li: kai,
+    name: "Kai",
+    place: "The Old Pier",
+    question: `Q-${mark} typewriter ${letters}`,
+    text: `A-${mark} typewriter ${letters} END`,
+  });
+  // Two whole exchanges of the longest lines a story saves come to about 10700 tokens of Chinese, 4000 of English.
+  for (const [memoryTokens, letters, whole] of [
+    [10_000, "秘".repeat(3950), []],
+    [30_000, "秘".repeat(3950), ["one", "two"]],
+    [10_000, "a".repeat(3950), ["one"]],
+    [30_000, "a".repeat(3950), ["one", "two"]],
+  ] as const) {
+    const detail = sharedEvidence(
+      [
+        {
+          kind: "chapter",
+          id: "main-1",
+          title: "",
+          content: "",
+          spoken: ["one", "two"].map((m) => exchange(m, letters)),
+        },
+      ],
+      { viewer: kai, places: ["The Old Pier"], query: { plan: "Ask about the typewriter." } },
+    )!;
+    const evidence = forgeMemoryContext({ details: [detail] }, { renderMemory });
+    const overview = `TIMELINE-START ${"Rain. ".repeat(4000)}`;
+    // A scene has them beside its context, a chapter's plan among its recalls.
+    const main = forgeMemoryContext({ overview }, { renderMemory });
+    for (const story of [
+      { ...main, evidence },
+      { ...main, recalls: evidence },
+    ]) {
+      const text = textOf(fitStoryMemory({ ...story, memoryTokens }));
+      assert.ok(estimateTextTokens(text) + 80 <= memoryTokens);
+      assert.match(text, /# Canon to date\nTIMELINE-START (?:Rain\. ){1000}/u);
+      assert.match(text, /Already visited together: "The Old Pier"/u);
+      for (const mark of ["one", "two"]) {
+        const { question, text: answer } = exchange(mark, letters);
+        const said = text.includes(JSON.stringify(question)) && text.includes(JSON.stringify(answer));
+        assert.equal(said, (whole as readonly string[]).includes(mark), `${memoryTokens}: ${mark}`);
+        if (!said) assert.ok(!text.includes(`Q-${mark}`) && !text.includes(`A-${mark}`), "whole or not at all");
+      }
+    }
+  }
 });
 
 test("shortening a cached chapter never attributes a private ending to someone else", () => {

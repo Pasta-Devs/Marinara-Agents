@@ -3145,14 +3145,15 @@ test("#3069: the scene guide retrieves a whole exchange even when the plan misse
   await t.settle();
   const planner = t.calls.find((call) => isPlanner(call.messages))!;
   const scene = t.calls.find((call) => isScene(call.messages))!;
-  assert.ok(!JSON.stringify(planner.messages).includes(answer));
-  assert.ok(!JSON.stringify(scene.messages.slice(0, -1)).includes(answer));
+  const partOfIt = "choose to write by hand";
+  assert.ok(!JSON.stringify(planner.messages).includes(partOfIt));
+  assert.ok(!JSON.stringify(scene.messages.slice(0, -1)).includes(partOfIt));
   const task = scene.messages.at(-1)!.content;
   assert.ok(task.includes(question) && task.includes(answer), task);
   assert.match(task, /Already visited together.*The Old Pier/u);
   assert.doesNotMatch(task, /found the ledger on page/u);
   const saved = await t.store.readDoc(chapterId(t.runId, "main-7"), normalizeChapter);
-  assert.ok(!JSON.stringify(saved?.context).includes(answer));
+  assert.ok(!JSON.stringify(saved?.context).includes(partOfIt));
   memory.dispose();
   t.recall.dispose();
 });

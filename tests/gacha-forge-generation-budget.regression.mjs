@@ -23,9 +23,10 @@ const source = await readFile(
 await writeFile(
   payload,
   source +
-    "\nexport { dS as budgetDispatcher, $A as sexesMessages, forgeLegacyCharacterSummary as characterSummary };\n",
+    "\nexport { dS as budgetDispatcher, $A as sexesMessages, forgeLegacyCharacterSummary as characterSummary, forgeComposeMemoryPrompt, forgeMemoryContext };\n",
 );
-const { budgetDispatcher, characterSummary, sexesMessages } = await import(pathToFileURL(payload).href);
+const { budgetDispatcher, characterSummary, forgeComposeMemoryPrompt, forgeMemoryContext, sexesMessages } =
+  await import(pathToFileURL(payload).href);
 after(() => rm(directory, { recursive: true, force: true }));
 
 async function routeFixture({ maxContext = 262144, maxOutputTokens = null } = {}) {
@@ -128,6 +129,8 @@ async function dispatch({
   maxOutputTokens = null,
   starved = false,
   refused = "",
+  messages = [{ role: "user", content: "A short controlled request." }],
+  trimmable = [],
 } = {}) {
   const calls = [];
   const fetchBefore = globalThis.fetch;
@@ -173,7 +176,8 @@ async function dispatch({
       runtime,
       runId: "private-budget-proof",
       connectionId: chatConnectionId,
-      messages: [{ role: "user", content: "A short controlled request." }],
+      messages,
+      trimmable,
       ...(omitted ? {} : { options }),
       parse: (value) =>
         value === refused ? { error: "invalid-shape", why: `${"a named problem, ".repeat(40)}WHY-END` } : { value },
@@ -321,6 +325,47 @@ test("a repair turn shows the whole failed reply and the whole problem (#3146)",
   );
   assert.match(small.calls[1].messages[1].content, /WHY-END\. Fix THAT/u);
   assert.ok(small.calls[1].options.maxTokens >= answerFloor);
+  // The story memory can know a smaller window than the connection does.
+  const remembered = await dispatch({ refused, messages: remembering(10000, "A request.") });
+  assert.equal(remembered.result.value, "Accepted.", remembered.result.detail);
+  assert.deepEqual(
+    remembered.calls[1].messages.map(({ role }) => role),
+    ["user", "user"],
+  );
+});
+
+/** A prompt with a story memory read for a window of `maxContext`. */
+function remembering(maxContext, content) {
+  const memory = forgeMemoryContext(
+    { overview: "The lamp is lit.", maxContext },
+    { renderMemory: ({ overview }) => overview },
+  );
+  return forgeComposeMemoryPrompt((story) => [{ role: "user", content: `${story}\n\n${content}` }], [memory]);
+}
+
+test("character texts leave the reply its room in the story memory's smaller window, repeated ones too (#3146)", async () => {
+  const [one, two] = ["DESCRIPTION-START ", "PERSONALITY-START "].map((mark) => mark + "keeps the lamp ".repeat(1500));
+  for (const [first, second] of [
+    [one, two],
+    [one, one],
+  ]) {
+    const { result, calls } = await dispatch({
+      maxContext: 20000,
+      messages: remembering(15000, `Who: ${first}\nHow: ${second}\nRULES`),
+      trimmable: [first, second],
+    });
+    assert.equal(result.value, "Accepted.", result.detail);
+    assert.ok(calls[0].options.maxTokens >= answerFloor);
+    const [, who, how] = calls[0].messages[0].content.match(/^The lamp is lit\.\n\nWho: (.+)\nHow: (.+)\nRULES$/u);
+    assert.ok(first.startsWith(who) && second.startsWith(how) && who.length === how.length && who.length > 10000);
+  }
+  // One that also stands where nobody named it may be an instruction there: it stays, and the request does not fit.
+  const refused = await dispatch({
+    maxContext: 15000,
+    messages: [{ role: "user", content: `${one}\n${one}` }],
+    trimmable: [one],
+  });
+  assert.equal(refused.result.error, "generation-output-capacity");
 });
 
 // Chapter 1, played up to its third scene: about 9000 characters of story.

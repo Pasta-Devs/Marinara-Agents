@@ -59,6 +59,18 @@ function excerpt(text: string, room: number): string {
   return kept.join("\n\n");
 }
 
+const detailCost = (detail: Detail) => cost(renderMemory({ overview: "", details: [detail] }) + "\n\n");
+
+// What was said before (evidence.ts) gives way line by line: a cut within an exchange could reverse a claim.
+function wholeLines(detail: Detail, room: number): Detail {
+  let kept = { ...detail, content: "" };
+  for (const line of detail.content.split("\n")) {
+    const next = { ...detail, content: kept.content ? kept.content + "\n" + line : line };
+    if (detailCost(next) <= room) kept = next;
+  }
+  return kept;
+}
+
 function fit(source: ForgeMemoryContext, limit: number): ForgeMemoryContext {
   if (cost(source.text) <= limit) return source;
   const details: Detail[] = [];
@@ -66,10 +78,12 @@ function fit(source: ForgeMemoryContext, limit: number): ForgeMemoryContext {
   const room = source.overview || source.prefix ? Math.floor(limit * 0.35) : left;
   let spent = 0;
   // Priority order is pins, arc recaps, then the most recent other memories. Keep whole entries.
-  for (const detail of source.details) {
-    const size = cost(renderMemory({ overview: "", details: [detail] }) + "\n\n");
-    const priority = detail.kind === "relationship" || detail.kind === "arcs";
-    if (spent + size > (priority ? left : room)) continue;
+  for (const whole of source.details) {
+    const priority = whole.kind === "relationship" || whole.kind === "arcs";
+    const open = (priority ? left : room) - spent;
+    const detail = whole.kind === "evidence" ? wholeLines(whole, open) : whole;
+    const size = detailCost(detail);
+    if (!detail.content || size > open) continue;
     details.push(detail);
     spent += size;
   }
@@ -131,14 +145,18 @@ export function fitStoryMemory(context: StoryContext, reserved = 0): StoryContex
   // Budget for the surrounding prompt too. Group chat has the longest fixed wrappers
   // (WHAT EVERYONE KNOWS OF THE STORY and OLDER MEMORIES together take 68 tokens).
   const count = (part?: ForgeMemoryContext) => cost(part?.text ?? "");
-  const size = (context.memoryTokens ?? MEMORY_TOKENS_DEFAULT) - reserved - count(context.evidence) - 80;
+  const total = (context.memoryTokens ?? MEMORY_TOKENS_DEFAULT) - reserved - 80;
   // Count each independently, including its heading, and allow for the two joins in the prompt.
-  if (count(context) + count(context.pool) + count(context.recalls) + 2 <= size) return context;
+  const { evidence: said } = context;
+  if (count(context) + count(context.pool) + count(context.recalls) + count(said) + 2 <= total) return context;
+  // What was said before is fitted first, to a quarter, so that it never takes the timeline's place.
+  const evidence = said && fit(said, Math.floor(total / 4));
+  const size = total - count(evidence);
   const pool = context.pool && fitPool(context.pool, Math.floor(size / 4));
   const room = size - count(pool) - 2;
   const recalls = context.recalls && fit(context.recalls, Math.max(Math.floor(size / 5), room - count(context)));
   const main = fit(context, room - count(recalls));
-  return { ...context, ...main, pool, recalls };
+  return { ...context, ...main, pool, recalls, evidence };
 }
 
 // Earlier scenes in this chapter are sent as separate messages. Fit them after

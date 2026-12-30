@@ -471,9 +471,12 @@ export async function generateJson<T extends object>(
   const memory = request.memory;
   const maxContext = contextWindow(model, memory?.maxContext);
   const story = memory ? [memory.text, memory.recalls?.text ?? "", memory.pool?.text ?? ""] : [];
-  // Lore fills the room this prompt and its full reply leave, so the memory gives way to LORE_SHARE of it at most.
+  // Lore fills the room this prompt and its full reply leave, so the memory gives way to LORE_SHARE of it at most. In a
+  // cached prompt the keyword entries are one message more (withLore).
   const loreRoom =
-    maxContext === null ? Infinity : Math.max(LORE_SHARE, promptRoom(maxContext, request.messages) - budget);
+    maxContext === null
+      ? Infinity
+      : Math.max(LORE_SHARE, promptRoom(maxContext, request.messages) - MESSAGE_TOKENS - budget);
   const lored = withLore(request.messages, lore, story, loreRoom);
   // The memory context rides on the first message, so the repair turn (the same messages and two more) carries it too.
   // The recalls' context goes first: the fitter leaves out the first context's optional blocks first, so what follows

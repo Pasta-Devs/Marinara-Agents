@@ -1,8 +1,8 @@
 ## 1.29.4 — 2026-12-30
 
 - Characters remember the whole story you have played when they message you, also when their connection has no Context size. Before, they then knew only its last 6,000 characters.
-- Your world description and your characters' descriptions reach the writing model whole. Before, long ones were cut in some prompts, such as fights and voice lines.
-- When the model has to correct a reply, it sees the whole reply and the whole problem.
+- Your world description and your characters' descriptions reach the writing model whole. Before, long ones were cut in some prompts, such as fights and voice lines. Now they are shortened only when they do not fit the model's context window.
+- When the model has to correct a reply, it sees the whole reply and the whole problem. A reply that does not fit the model's context window is left out.
 
 ## 1.29.3 — 2026-12-29
 

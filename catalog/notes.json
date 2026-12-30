@@ -422,7 +422,7 @@
         {
           "version": "1.29.4",
           "date": "2026-12-30",
-          "notes": "- Characters remember the whole story you have played when they message you, also when their connection has no Context size. Before, they then knew only its last 6,000 characters.\n- Your world description and your characters' descriptions reach the writing model whole. Before, long ones were cut in some prompts, such as fights and voice lines.\n- When the model has to correct a reply, it sees the whole reply and the whole problem.",
+          "notes": "- Characters remember the whole story you have played when they message you, also when their connection has no Context size. Before, they then knew only its last 6,000 characters.\n- Your world description and your characters' descriptions reach the writing model whole. Before, long ones were cut in some prompts, such as fights and voice lines. Now they are shortened only when they do not fit the model's context window.\n- When the model has to correct a reply, it sees the whole reply and the whole problem. A reply that does not fit the model's context window is left out.",
           "highlight": false
         },
         {
@@ -1026,7 +1026,7 @@
         {
           "version": "0.93.1",
           "date": "2026-12-30",
-          "notes": "- Texts reach the writing model whole. Before, long ones were cut or left out in some prompts: each love interest's scene card, the newest notebook entries, the prologue's ending, a card's example dialogue, and the scenes a side character's look or a new friend is written from.\n- Lorebooks are no longer held to about 8,000 tokens a prompt. Every entry that applies is sent when the model's context window has room for it. Prompts can be larger with big lorebooks.",
+          "notes": "- Texts reach the writing model whole. Before, long ones were cut or left out in some prompts: each love interest's scene card, the newest notebook entries, the prologue's ending, a card's example dialogue, and the scenes a side character's look or a new friend is written from. Now a text is shortened only when it does not fit the model's context window.\n- Lorebooks are no longer held to about 8,000 tokens a prompt. Every entry that applies is sent when the model's context window has room for it. Prompts can be larger with big lorebooks.",
           "highlight": false
         },
         {
