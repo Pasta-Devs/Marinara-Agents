@@ -1980,11 +1980,18 @@ test("centralMystery defaults to true, softens mystery scale, and turning it off
 });
 
 test("card example dialogue (mes_example) is included only during bible generation (P3) for voice guidance", async () => {
+  // #3146: the whole of it, however long.
+  const example = [
+    "<START>",
+    "{{char}}: Keep your boots dry, or don't come crying to me.",
+    ...Array.from({ length: 100 }, (_, n) => `{{char}}: Tea's on the stove, cup ${n}.`),
+    "{{char}}: EXAMPLE-END.",
+  ].join("\n");
   const cardData = JSON.stringify({
     name: "Kai",
     description: "Harbour keeper.",
     personality: "Dry, laconic.",
-    mes_example: "<START>\n{{char}}: Keep your boots dry, or don't come crying to me.\n{{char}}: Tea's on the stove.",
+    mes_example: example,
   });
   const runtime = {
     resources: {
@@ -2009,7 +2016,8 @@ test("card example dialogue (mes_example) is included only during bible generati
     others: [],
   });
   assert.match(messages[1]!.content, /Example dialogue from the card .*voice only; not story events/u);
-  assert.match(messages[1]!.content, /Keep your boots dry/);
+  assert.ok(messages[1]!.content.includes(forBible!.exampleDialogue!));
+  assert.match(messages[1]!.content, /Keep your boots dry[\s\S]*cup 99[\s\S]*EXAMPLE-END/u);
 });
 
 /** A data URL whose bytes start as `kind`'s do (the server sniffs them), `size` bytes long. */

@@ -87,7 +87,7 @@ A premise holds only a short sketch of the world. To give a story more, such as 
 - an entry's own matching settings work as they do in the Engine: **Whole words**, **Case sensitive** and **Regex** (a pattern the Engine's safety check refuses is matched as plain text), and for a **Selective** entry its **Secondary keys** and **Logic**;
 - in scenes and the other prompts that reuse a cached story context, the always-on entries stay in that context and the keyword entries come in a LORE block of their own after it, so the cached part stays the same from call to call;
 - `{{user}}` in an entry becomes your protagonist's name. `{{char}}` and every other macro are sent as written;
-- each prompt carries up to about 8,000 tokens of entries, always-on entries first, and an entry that doesn't fit is left out whole;
+- each prompt carries every entry that applies, always-on entries first. When the model's context window is too small for all of them, an entry that doesn't fit is left out whole;
 - a lorebook or entry switched off in the Engine is skipped. So is an entry in a switched-off folder, or in a folder inside one, on an Engine that reports switched-off folders to packages; an older Engine doesn't, and those entries still go in;
 - a lorebook deleted in the Engine shows as **Lorebook not found** until you untick it, and a story uses at most 100 lorebooks.
 

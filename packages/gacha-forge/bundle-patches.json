@@ -2484,6 +2484,20 @@
               "replace": "<span class=\"lab\">Bond rewards</span>"
             }
           ]
+        },
+        {
+          "version": "1.29.4",
+          "commits": [],
+          "edits": [
+            {
+              "find": "ds=\"1.29.3\"",
+              "replace": "ds=\"1.29.4\""
+            },
+            {
+              "find": "var oy=[{version:null,changed:[",
+              "replace": "var oy=[{version:null,changed:[\"Characters remember the whole story you have played when they message you, also when their connection has no Context size. Before, they then knew only its last 6,000 characters.\",\"Your world description and your characters' descriptions reach the writing model whole. Before, long ones were cut in some prompts, such as fights and voice lines. Now they are shortened only when they do not fit the model's context window.\",\"When the model has to correct a reply, it sees the whole reply and the whole problem. A reply that does not fit the model's context window is left out.\"]},{version:\"1.29.3\",changed:["
+            }
+          ]
         }
       ]
     },
@@ -4370,6 +4384,172 @@
               "find": "},{prefix:P0});return()=>{forgeProactiveMessages?.dispose();",
               "replace": "})(forgeWebRouteCollector(forgeRoutes));await t.registerRoutes(forgeRoutes,{prefix:P0});return()=>{forgeProactiveMessages?.dispose();",
               "reason": "Every route, the file routes and the JSON routes, goes to api.registerRoutes in one call"
+            }
+          ]
+        },
+        {
+          "version": "1.29.4",
+          "commits": [],
+          "edits": [
+            {
+              "find": "function aS(e,t,n,r){let a=e.length>gy?`${e.slice(0,gy)}\\u2026`:e,f=l(n)?` The exact problem was: ${l(n).slice(0,300)}. Fix THAT",
+              "replace": "function aS(e,t,n,r){let f=l(n)?` The exact problem was: ${l(n)}. Fix THAT",
+              "reason": "A repair turn names the whole problem"
+            },
+            {
+              "find": "return[{role:\"assistant\",content:a},{role:\"user\",content:h}]}var oS=1200",
+              "replace": "return[{role:\"assistant\",content:e},{role:\"user\",content:h}]}function forgePromptTokens(messages){return messages.reduce((sum,message)=>sum+forgeMemoryShared.estimateTextTokens(typeof message?.content===\"string\"?message.content:JSON.stringify(message?.content||\"\"))+4,0)}function forgeRoom(messages,window){let windows=[window,...messages.flatMap(message=>(message?.[forgeMemoryPrompt]||[]).map(({context})=>Number(context.maxContext)))].filter(value=>Number.isFinite(value)&&value>0);return windows.length?Math.floor(Math.min(...windows)-512-forgePromptTokens(messages)):Infinity}function forgeRepairPrompt(prompt,sent,repair,window){return[...prompt,...forgeRoom([...sent.slice(0,prompt.length),...repair],window)<8192?repair.slice(-1):repair]}var oS=1200",
+              "reason": "A repair turn shows the model its whole failed reply"
+            },
+            {
+              "find": "var nS=2,rS=.35,gy=2e3;",
+              "replace": "var nS=2,rS=.35;",
+              "reason": "No character count cuts the failed reply"
+            },
+            {
+              "find": "te=nS,ie=!1;for(let se=1;",
+              "replace": "te=nS,ie=!1,forgeWindow=0;for(let se=1;",
+              "reason": "The repair turn reads the same window the prompt was fitted to"
+            },
+            {
+              "find": "let forgeFitted=fitForgeMemoryPrompt(C,{maxContext:lw.get(A.connectionId),maxTokens:Le,estimateMessages:messages=>messages.reduce((sum,message)=>sum+forgeMemoryShared.estimateTextTokens(typeof message?.content===\"string\"?message.content:JSON.stringify(message?.content||\"\"))+4,0)});if(!forgeFitted.fits)return{",
+              "replace": "let forgeWindows=[Number(lw.get(A.connectionId)),Number($e.maxContext)].filter(value=>Number.isFinite(value)&&value>0);forgeWindow=forgeWindows.length?Math.min(...forgeWindows):0;let forgeFit=messages=>fitForgeMemoryPrompt(messages,{maxContext:forgeWindow,maxTokens:Le,estimateMessages:forgePromptTokens});C=forgeMemoryShared.messagesThatFit(C,forgeTexts||[],messages=>{let fitted=forgeFit(messages);return(fitted.fits||fitted.reason===\"context-unknown\")&&Math.min(fitted.maxTokens,forgeRoom(fitted.messages,forgeWindow))>=8192});let forgeFitted=forgeFit(C);if(!forgeFitted.fits&&forgeFitted.reason!==\"context-unknown\")return{",
+              "reason": "The story gives way to the smallest window known, then the caller's own texts, and all goes whole when none is"
+            },
+            {
+              "find": "let forgeWindows=[Number(lw.get(A.connectionId)),Number($e.maxContext)].filter(value=>Number.isFinite(value)&&value>0),forgeWindow=forgeWindows.length?Math.min(...forgeWindows):0,forgeAvailable=forgeWindow?Math.floor(forgeWindow-512-C.reduce((sum,message)=>sum+forgeMemoryShared.estimateTextTokens(typeof message?.content===\"string\"?message.content:JSON.stringify(message?.content||\"\"))+4,0)):Infinity,",
+              "replace": "let forgeAvailable=forgeRoom(C,forgeWindow),",
+              "reason": "One room for the fit, the reply and the repair turn, in the smallest window the connection or the memory has"
+            },
+            {
+              "find": "C=[...R,...aS(Ce,I,ke&&ke.why,Ee)],",
+              "replace": "C=forgeRepairPrompt(R,C,aS(Ce,I,ke&&ke.why,Ee),forgeWindow),",
+              "reason": "The failed reply is shown only where the next one keeps its room"
+            },
+            {
+              "find": "K0=16,$g=6e3,V0=600",
+              "replace": "K0=16,V0=600",
+              "reason": "A chat without story memory carries the whole story"
+            },
+            {
+              "find": "Q=U.length>$g?U.slice(-$g):U,",
+              "replace": "Q=forgeChatStory(U),",
+              "reason": "The same story helper as the unprompted messages"
+            },
+            {
+              "find": "function $A(e){let t=(a,f)=>l(a).length>f?l(a).slice(0,f-1)+\"\\u2026\":l(a),n=[",
+              "replace": "function $A(e){let n=[",
+              "reason": "The sexes call reads every character as written"
+            },
+            {
+              "find": "t(a&&a.description,240),t(a&&a.personality,160),t(a&&a.appearance,420)]",
+              "replace": "l(a&&a.description),l(a&&a.personality),l(a&&a.appearance)]",
+              "reason": "The sexes call reads every character as written"
+            },
+            {
+              "find": "let B=await _t({runtime:r,runId:s,run:P,label:`cast-sexes ${d.length}`,messages:$A(d.map(H=>H.data)),options:{temperature:0,maxTokens:It(40+d.length*12)},parse:Vt(r,H=>FA(H,d.length))});if(!B.ok)",
+              "replace": "let B;for(;;){B=await _t({runtime:r,runId:s,run:P,label:`cast-sexes ${d.length}`,messages:$A(d.map(H=>H.data)),options:{temperature:0,maxTokens:It(40+d.length*12)},parse:Vt(r,H=>FA(H,d.length)),trimmable:d.length<2?d.flatMap(H=>[l(H.data.description),l(H.data.personality),l(H.data.appearance)]):[]});if(B.ok||B.error!==\"generation-output-capacity\"||d.length<2)break;d=d.slice(0,Math.ceil(d.length/2))}if(!B.ok)",
+              "reason": "A window too small for them all asks about half; the next call asks about the rest, and one alone ends sooner"
+            },
+            {
+              "find": "var OA=220,CA=140,LA=140;function Er(e)",
+              "replace": "function Er(e)",
+              "reason": "Character summaries are whole"
+            },
+            {
+              "find": "let n=[],r=(a,f)=>{let h=l(a);return h.length>f?`${h.slice(0,f-1)}\\u2026`:h};for(let a of e||[])",
+              "replace": "let n=[];for(let a of e||[])",
+              "reason": "Character summaries are whole"
+            },
+            {
+              "find": "T=r(a.description,OA),R=r(a.personality,CA),C=",
+              "replace": "T=l(a.description),R=l(a.personality),C=",
+              "reason": "Character summaries are whole"
+            },
+            {
+              "find": "I=t?r(l(a.outfitLine).replace(/^wearing\\s+/iu,\"\"),LA):\"\"",
+              "replace": "I=t?l(a.outfitLine).replace(/^wearing\\s+/iu,\"\"):\"\"",
+              "reason": "Character summaries are whole"
+            },
+            {
+              "find": "O&&L.push(O.slice(0,200))",
+              "replace": "O&&L.push(O)",
+              "reason": "The key art's line reads each character as written"
+            },
+            {
+              "reason": "A prompt names the texts that give way before its instructions",
+              "find": "messages:a,options:f,parse:h,label:A,background:T=!1,requestBudget:forgeRequestBudget}){",
+              "replace": "messages:a,options:f,parse:h,label:A,background:T=!1,requestBudget:forgeRequestBudget,trimmable:forgeTexts}){"
+            },
+            {
+              "reason": "A prompt names the texts that give way before its instructions",
+              "find": "connectionId:R,messages:a,options:f,parse:h,label:A,background:T,requestBudget:forgeRequestBudget}",
+              "replace": "connectionId:R,messages:a,options:f,parse:h,label:A,background:T,requestBudget:forgeRequestBudget,trimmable:forgeTexts}"
+            },
+            {
+              "reason": "A prompt names the texts that give way before its instructions",
+              "find": "connectionId:C,messages:a,options:f,parse:h,label:A,background:T,requestBudget:forgeRequestBudget}",
+              "replace": "connectionId:C,messages:a,options:f,parse:h,label:A,background:T,requestBudget:forgeRequestBudget,trimmable:forgeTexts}"
+            },
+            {
+              "reason": "A prompt names the texts that give way before its instructions",
+              "find": "parse:f,label:h,requestBudget:forgeRequestBudget}){",
+              "replace": "parse:f,label:h,requestBudget:forgeRequestBudget,trimmable:forgeTexts}){"
+            },
+            {
+              "reason": "The world text ends sooner where a small window has no room for it",
+              "find": "label:\"formation-unit \"+unit.name})",
+              "replace": "label:\"formation-unit \"+unit.name,trimmable:[l(run.scenario)]})"
+            },
+            {
+              "reason": "The world text ends sooner where a small window has no room for it",
+              "find": "label:\"combat-voice-lines \"+unit.name})",
+              "replace": "label:\"combat-voice-lines \"+unit.name,trimmable:[String(run.scenario||\"\")]})"
+            },
+            {
+              "reason": "A character summary ends sooner where a small window has no room for it",
+              "find": "function vu(e,t=false){",
+              "replace": "function forgeCharacterTexts(units,outfit=false){return units.flatMap(e=>[...e.forgeCardCanon?[]:[l(e.description),l(e.personality)],...outfit?[l(e.outfitLine).replace(/^wearing\\s+/iu,\"\")]:[]])}function vu(e,t=false){"
+            },
+            {
+              "reason": "A character summary ends sooner where a small window has no room for it",
+              "find": "return{pool:vu(await forgeHydrateStoryCharacters(E,(id)=>Le().characterCard(id),r.logger)),index:",
+              "replace": "let forgeUnits=await forgeHydrateStoryCharacters(E,(id)=>Le().characterCard(id),r.logger);return{pool:vu(forgeUnits),texts:forgeCharacterTexts(forgeUnits),index:"
+            },
+            {
+              "reason": "A character summary ends sooner where a small window has no room for it",
+              "find": "return{pool:vu(await forgeHydrateStoryCharacters(P,(id)=>Le().characterCard(id),r.logger),true),index:",
+              "replace": "let forgeUnits=await forgeHydrateStoryCharacters(P,(id)=>Le().characterCard(id),r.logger);return{pool:vu(forgeUnits,true),texts:forgeCharacterTexts(forgeUnits,true),index:"
+            },
+            {
+              "reason": "A character summary ends sooner where a small window has no room for it",
+              "find": "label:\"chapter-plan\"})",
+              "replace": "label:\"chapter-plan\",trimmable:$.texts})"
+            },
+            {
+              "reason": "A character summary ends sooner where a small window has no room for it",
+              "find": "label:\"beat\"})",
+              "replace": "label:\"beat\",trimmable:ee.texts})"
+            },
+            {
+              "reason": "A character summary ends sooner where a small window has no room for it",
+              "find": "let Q=await Nr(o)+1,ne=await _t({",
+              "replace": "let Q=await Nr(o)+1,forgeUnits=await forgeHydrateStoryCharacters([S],(id)=>Le().characterCard(id),r.logger),ne=await _t({"
+            },
+            {
+              "reason": "A character summary ends sooner where a small window has no room for it",
+              "find": "unit:(await forgeHydrateStoryCharacters([S],(id)=>Le().characterCard(id),r.logger))[0],",
+              "replace": "unit:forgeUnits[0],"
+            },
+            {
+              "reason": "A character summary ends sooner where a small window has no room for it",
+              "find": "label:\"bond-chapter-plan\"})",
+              "replace": "label:\"bond-chapter-plan\",trimmable:forgeCharacterTexts(forgeUnits)})"
+            },
+            {
+              "reason": "A character summary ends sooner where a small window has no room for it",
+              "find": "label:\"banner art line\"})",
+              "replace": "label:\"banner art line\",trimmable:o.map(x=>l(x.personality)||l(x.description))})"
             }
           ]
         }

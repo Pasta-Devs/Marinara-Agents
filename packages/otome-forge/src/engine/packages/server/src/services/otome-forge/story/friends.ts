@@ -234,6 +234,7 @@ export async function addFriend(
 
   if (!written.friend) {
     const [member] = await castOf(deps.runtime, [written]);
+    const scenes = met ? await sideScenes(deps, runId, met) : "";
     const { value: friend } = await generateJson(deps, {
       runId,
       job: "structured",
@@ -243,10 +244,11 @@ export async function addFriend(
         player: run.player,
         member: member!,
         lis: run.units,
-        scenes: met ? await sideScenes(deps, runId, met) : "",
+        scenes,
         ...(arrival.age === undefined ? {} : { age: arrival.age }),
         ...(drawnChild ? { child: true } : {}),
       }),
+      trimmable: [scenes],
       schema: FriendBibleSchema,
       normalize: (reply) => friendAgeProblem(reply, ageRules) || withCast(reply, run.units),
       maxTokens: 4000,

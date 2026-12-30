@@ -1653,13 +1653,15 @@ async function generateBeat(
   };
   const opponent = confrontationOpponent(chapter, node, units);
   // Chapter 1 opens where the prologue ended, with the choices taken in it.
-  const prologue =
+  const prologueCanon =
     key === mainChapterKey(1) && i === 0
-      ? prologueEnding(
-          await readBeat(deps.store, runId, PROLOGUE_KEY, 0),
-          await chapterSoFar(deps.store, runId, PROLOGUE_KEY, 1, run.player.name),
-        )
+      ? ((await chapterSoFar(deps.store, runId, PROLOGUE_KEY, 1, run.player.name)) ?? "").trim()
       : "";
+  const prologue = prologueCanon
+    ? prologueEnding(await readBeat(deps.store, runId, PROLOGUE_KEY, 0), prologueCanon)
+    : "";
+  // In a small window the prologue starts later: this scene goes on from its end.
+  const trimmable = [{ text: prologueCanon, keep: "end" as const }];
   const input = {
     world: run.world,
     player: dressedRun.player,
@@ -1718,6 +1720,7 @@ async function generateBeat(
         const game = normalizeConfrontationReply(reply, shape, lists);
         return typeof game === "string" ? game : childProblemOf(game) || reply;
       },
+      trimmable,
       maxTokens: 7000,
       debugMode,
       lane: "foreground",
@@ -1756,6 +1759,7 @@ async function generateBeat(
         if (typeof beat === "string") return beat;
         return (chapter.kind === "prologue" && prologueProblem(beat, units)) || reply;
       },
+      trimmable,
       maxTokens: 6000,
       debugMode,
       lane: "foreground",

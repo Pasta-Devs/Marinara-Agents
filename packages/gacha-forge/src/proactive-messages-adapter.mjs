@@ -1,4 +1,4 @@
-/* global forgeProactiveMessages:writable, createForgeProactiveMessages, forgeChatRecallQuery, n, r, Os, gr, Ea, withForgeChatSend, forgeDayKey, forgeResetIn, forgeHydrateStoryCharacters, Le, Ti, K0, ss, _r, Nr, l, $g, go, Hp, Ei, forgeComposeMemoryPrompt, forgeProactiveChatMessages, cv, _t, It, ov, s, forgeStoryCancellation */
+/* global forgeProactiveMessages:writable, createForgeProactiveMessages, forgeChatRecallQuery, n, r, Os, gr, Ea, withForgeChatSend, forgeDayKey, forgeResetIn, forgeHydrateStoryCharacters, Le, Ti, K0, ss, _r, Nr, l, forgeChatStory, go, Hp, Ei, forgeComposeMemoryPrompt, forgeProactiveChatMessages, cv, _t, It, ov, s, forgeStoryCancellation */
 forgeProactiveMessages = createForgeProactiveMessages({
   packageId: n.id,
   persistence: r.persistence,
@@ -21,7 +21,6 @@ forgeProactiveMessages = createForgeProactiveMessages({
       listed: memories,
     });
     signal.throwIfAborted();
-    const story = context.length > $g ? context.slice(-$g) : context;
     const fields = {
       unit: hydrated,
       scenario: l(run.scenario),
@@ -29,7 +28,7 @@ forgeProactiveMessages = createForgeProactiveMessages({
       channelBlurb: Hp(channel),
       protagonist: run.protagonist,
       bond: gr(session.roster?.[unitId]?.bondFights),
-      story,
+      story: forgeChatStory(context),
       history,
       memories,
       photos: false,

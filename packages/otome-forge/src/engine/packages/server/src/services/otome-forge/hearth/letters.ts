@@ -158,6 +158,7 @@ export async function openLetter(
       .slice(0, RECENT_NOTES)
       .map((letter) => oneLine(letter.text ?? ""));
     const images = !!run.world.images.connectionId;
+    const recalled = await recalledLine(deps.memory, runId, unit, debugMode);
     const { value } = await generateJson(deps, {
       runId,
       job: "chat",
@@ -170,13 +171,14 @@ export async function openLetter(
         savedPreferences,
         bondPlayed,
         today: noteDay(unit, run.world, now),
-        recalled: await recalledLine(deps.memory, runId, unit, debugMode),
+        recalled,
         offscreen,
         recent,
         images,
       }),
       schema: LetterReplySchema,
       normalize: checkLetter(recent, images),
+      trimmable: [recalled],
       maxTokens: LETTER_MAX_TOKENS,
       debugMode,
       lane: "foreground",
