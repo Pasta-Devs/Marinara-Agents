@@ -5,6 +5,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
+import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
+import { OUTPUT_FLOOR } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
 import {
   runDocTarget,
@@ -12,7 +14,9 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import { chapterSoFar } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import { prologueProblem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/prologue.ts";
+import { keptTexts } from "./fixtures/kept-texts.mjs";
 import { KAI, beatReply, json, planReply, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const text = (messages: CapabilityLanguageModelMessage[]) => messages.map((message) => message.content).join("\n");
@@ -166,6 +170,47 @@ test("Begin's prologue is a scene of the protagonist's own, and chapter 1 opens 
   );
   assert.ok(scene(2), "the lookahead wrote node 2");
   assert.doesNotMatch(text(scene(2)!.messages), /PROLOGUE-END/);
+});
+
+test("a small window takes the prologue's beginning, never its end, the choice taken in it or the scene's rules (#3146)", async () => {
+  /** Chapter 1's first scene, asked for on a model with this window, and the prologue's canon it goes on from. */
+  const opening = async (maxContext: number) => {
+    const replies = Array.from({ length: 40 }, () => (messages: CapabilityLanguageModelMessage[]) => {
+      if (isPlanner(messages)) return json(planReply());
+      return json(isPrologue(messages) ? PROLOGUE : beatReply());
+    });
+    const t = await storyWorld({ runKey: "r-prologue-bbbbbb", replies, model: { maxContext: 131_072 } });
+    const at = { key: "prologue", i: "0" };
+    await t.call("POST", "/runs/:run/prologue");
+    const pick = (await t.call("POST", beatPath, {}, at)).body.beat.choices[0];
+    await t.call("POST", `${beatPath}/choose`, { choice: pick.id, option: pick.options[0].id }, at);
+    await t.call("POST", `${beatPath}/read`, { segment: 99 }, at);
+    assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+    const { languageModels } = t.runtime;
+    const resolve = languageModels.resolveForRequest;
+    languageModels.resolveForRequest = async (request) => ({
+      ...(await resolve(request)),
+      maxContext,
+      maxOutputTokens: null,
+    });
+    const served = await t.call("POST", beatPath, {}, { key: "main-1", i: "0" });
+    assert.equal(served.status, 200, JSON.stringify(served.body));
+    await t.settle();
+    const scene = t.calls.find(
+      (call) => text(call.messages).includes("Narrate node 1 of") && !isPrologue(call.messages),
+    );
+    const canon = (await chapterSoFar(t.store, t.runId, "prologue", 1, "Ines"))!.trim();
+    return { prompt: text(scene!.messages), canon };
+  };
+  const { prompt, canon } = await opening(131_072);
+  const [before, after, ...more] = prompt.split(canon);
+  assert.ok(before && after && !more.length, "the whole prologue, once");
+  // Room for the rules, the reply, the margin and about 300 tokens of the prologue.
+  const small = await opening(estimateTextTokens(before + after) + OUTPUT_FLOOR + 576 + 300);
+  assert.equal(small.canon, canon);
+  const [kept] = keptTexts(prompt, small.prompt, [canon], "end");
+  assert.ok(kept!.length > 800 && kept!.length < 1_600, `${kept!.length} characters of its end`);
+  assert.match(before, /PROLOGUE-CHOICE: you light another candle/);
 });
 
 test("the prologue refuses a love interest by name in any line", () => {

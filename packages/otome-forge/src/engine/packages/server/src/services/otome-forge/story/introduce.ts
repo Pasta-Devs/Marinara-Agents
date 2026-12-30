@@ -145,7 +145,7 @@ export async function introduceLoveInterest(
         member: member!,
         others: others.map((other) => ({ unit: other })),
       }),
-      trimmable: member?.exampleDialogue,
+      trimmable: [member?.exampleDialogue ?? ""],
       schema: BibleReplySchema,
       normalize: (reply) =>
         checkBible(reply, {

@@ -366,7 +366,7 @@ export async function writeSideLook(
     job: "chat",
     label: "side-look",
     messages: sideLookMessages({ world, name: person.name, scenes }),
-    trimmable: scenes,
+    trimmable: [scenes],
     schema: LookReplySchema,
     normalize: normalizeLook,
     maxTokens: 600,

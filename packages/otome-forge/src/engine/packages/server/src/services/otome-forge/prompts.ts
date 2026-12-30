@@ -19,6 +19,7 @@
 //   otomeContentContract: the CONTENT CONTRACT for each ContractKind (every prompt), with COMFORT_RULE, imageBriefRule
 //     (what a key image brief may show) and otomeContractReminder (the user turn's last line)
 //   otomeSceneCard: a love interest's scene card at a stage (every prompt but the planners')
+//   cardTexts: what the cards and notebooks in a prompt say, which a small window may shorten (S/generation.ts)
 //   intimacyLine, groupIntimacyLine: NSFW tastes beside a card (#1936) and group intimacy (#1975)
 //   protagonistIntimacyLine: the protagonist's own NSFW tastes, from their bible (#2570), right after the PROTAGONIST
 //     block of every prompt that carries a love interest's intimacyLine or bibleBlock, but P15
@@ -1065,6 +1066,32 @@ export function otomeSceneCard(unit: SceneCardUnit, liState: SceneCardState): st
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/** How a scene card or a care card opens: who it is, and on a scene card the stage. */
+const CARD_HEAD = /^.+ \([^()]*\/[^()]*\)(?:\.| — stage \d \(.*)$/u;
+/** Where a field of a card starts: the full stop before it and its label. */
+const CARD_LABEL =
+  /(?:^|\. )(?:Voice|Never|Care|Anger|Jealousy|Wants from the protagonist now|Own want, besides the protagonist|Mask|Tells \([^)]*\)|The protagonist has learned to read these tells and may call them out|Hidden \([^)]*\)|The protagonist knows|Red lines|Moral code|Darkness|Alternate form|Looks like|Tics): /u;
+/** How a notebook starts (knownLine), and what stands between its entries' texts: a quotation keeps its closing mark. */
+const NOTEBOOK_HEAD = /^What .+ has come to know about the protagonist \(.+ never recite it\): /u;
+const NOTEBOOK_BREAK = /; | \| | \(in the protagonist's own words: |"/u;
+
+/**
+ * What the cards (otomeSceneCard, careCard) and notebooks (knownLine) in `messages` say, field by field: story text a
+ * small window may shorten (S/generation.ts), without the labels, the rules in them or the line a card opens with.
+ */
+export function cardTexts(messages: readonly OtomeMessage[]): string[] {
+  return messages.flatMap(({ content }) => {
+    let card = false;
+    return content.split("\n").flatMap((line) => {
+      if (NOTEBOOK_HEAD.test(line)) return line.replace(NOTEBOOK_HEAD, "").split(NOTEBOOK_BREAK);
+      const [before, ...fields] = line.replace(/\.$/u, "").split(CARD_LABEL);
+      const head = CARD_HEAD.test(line);
+      card = head || (card && before === "" && fields.length > 0);
+      return head || !card ? [] : fields;
+    });
+  });
 }
 
 // Intimacy (#1936)

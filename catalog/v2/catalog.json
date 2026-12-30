@@ -1739,13 +1739,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "4635196cdfd5826f0c068c5f481402eb1f26b47c3b21e7d025b1a9f909c16f6e",
-            "bytes": 1036223
+            "sha256": "0287ea4db7162e52ecd007e21dc32bfe3bfe1db90a74e607f7b75eed11dd3aec",
+            "bytes": 1038562
           },
           {
             "path": "phone-server.js",
-            "sha256": "60a8b41d5b5f364c5ef8dc92bb4266f8f1e8743146574d98f24b5f37ff6a5705",
-            "bytes": 802843
+            "sha256": "92cdb3a07e2be184497bf7c008c20e11dce07751dc89288862e4a3dfd12e9ec8",
+            "bytes": 804443
           },
           {
             "path": "skill-aoe_damage-dark.webp",
@@ -2598,8 +2598,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/gacha-forge.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/gacha-forge-1.29.4.zip",
-        "sha256": "59ddb8e50a490e02c7ed1d7e203cd8933e560e9c06051f31c1c24a7fe2395ce6",
-        "bytes": 9997577
+        "sha256": "3dd4bf7e9b71289480676f89f763b509bda93867ca0a2594a31c56b0117e331f",
+        "bytes": 10001516
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md"
     },
@@ -3604,13 +3604,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "43ea052a4deb9f4ab5834f9a03c7a9b9098aad1c35c50077af4b210ea52e8a96",
-            "bytes": 1068956
+            "sha256": "ffa2eb945a2c4446e2803149041baa4c4a85ea1e65fcccf804d11bcb22d1723b",
+            "bytes": 1070604
           },
           {
             "path": "phone-server.js",
-            "sha256": "a7b8f4b59861bbb5e6b5f7551f78fdc5c531789f3c3fe20c93413350ca71a6b6",
-            "bytes": 1553966
+            "sha256": "40ad56956a132f38f219a4477d470fa9ae05785a5735bfa2c1b4315c03efd2ef",
+            "bytes": 1555616
           },
           {
             "path": "client.js",
@@ -3745,8 +3745,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.93.1.zip",
-        "sha256": "2d236bfeea9201e6f249418c7c675afbd451fe5ae82ef094462c6ce0dfed851d",
-        "bytes": 5565386
+        "sha256": "895bcf5873c2da42d57accfbb82ceb6f85619282fb0eea7b869a7c9b6bafe8cc",
+        "bytes": 5568684
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },

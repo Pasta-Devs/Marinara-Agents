@@ -416,6 +416,7 @@ export async function startReadHim(
       }),
       schema: ReadHimReplySchema,
       normalize: checkReadHimReply(tells.length),
+      trimmable: [recalled],
       maxTokens: READ_HIM_MAX_TOKENS,
       debugMode,
       lane: "foreground",

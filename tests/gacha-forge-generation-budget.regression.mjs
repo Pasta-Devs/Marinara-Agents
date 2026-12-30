@@ -7,7 +7,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { estimateTextTokens } from "../sources/forge-kit/shared-token-estimator.mjs";
 import { createChatRuntime, chatRunId, chatUnitId, chatConnectionId } from "./fixtures/gacha-forge-chat-runtime.mjs";
+import { keptTexts } from "./fixtures/kept-texts.mjs";
 
 const answerFloor = 8192;
 const normalBudget = answerFloor + 16000;
@@ -423,3 +425,108 @@ test("a window too small for every character asks for the sexes of half of them 
     await f.close();
   }
 });
+
+// Every call whose world or character text goes whole, asked for on a large, an unknown and a tight window.
+const worldText = `WORLD-START ${"The sea took the lower town. ".repeat(900)}WORLD-END`;
+const about = {
+  description: `DESCRIPTION-START ${"keeps the lamp ".repeat(900)}DESCRIPTION-END`,
+  personality: `PERSONALITY-START ${"patient ".repeat(1200)}PERSONALITY-END`,
+};
+const appearance = `APPEARANCE-START ${"grey coat ".repeat(900)}APPEARANCE-END`;
+const outfit = `OUTFIT-START ${"a long travelling coat ".repeat(400)}OUTFIT-END`;
+const known = { ...about, identitySex: "male" };
+const plan = (f, nodes = 4) => {
+  const id = `${chatRunId}:chapter:1`;
+  const story = { type: "story", title: "The lamp", goal: "Continue.", guide: "Arden lights the lamp." };
+  const data = { chapter: 1, title: "The First Lamp", premise: "Arden waits.", nodes: Array(nodes).fill(story) };
+  f.docs.set(id, { id, kind: "chapter-plan", packageId: "gacha-forge", name: id, revision: 1, data });
+};
+for (const [name, { world = {}, unit = {}, seed = () => {}, path, body = {}, prompt, texts }] of Object.entries({
+  "a Formation kit": {
+    world: { scenario: worldText },
+    path: "/combat-mode/switch",
+    body: { targetMode: "formation", confirmed: true },
+    prompt: /Current authored card canon:/u,
+    texts: [worldText],
+  },
+  "the combat voice lines": {
+    world: { scenario: worldText, audio: { combatVoices: true, otherVoices: true } },
+    path: "/combat-voices/prepare",
+    body: { characterId: chatUnitId, voiceIdentity: "proof" },
+    prompt: /^Character: Arden\n[\s\S]*\nWorld: /mu,
+    texts: [worldText],
+  },
+  "the sex of the one character left": {
+    unit: { ...about, appearance },
+    seed: plan,
+    path: "/beat",
+    body: { chapter: 1, storyIndex: 0 },
+    prompt: /answer their sex/u,
+    texts: [about.description, about.personality, appearance],
+  },
+  "a chapter plan": {
+    unit: known,
+    path: "/chapter-plan",
+    body: { chapter: 1 },
+    prompt: /Plan chapter 1 of the scenario/u,
+    texts: [about.description, about.personality],
+  },
+  "a story scene": {
+    unit: { ...known, outfitLine: `wearing ${outfit}` },
+    seed: plan,
+    path: "/beat",
+    body: { chapter: 1, storyIndex: 0 },
+    prompt: /You are the narrator of a gacha/u,
+    texts: [about.description, about.personality, outfit],
+  },
+  "a Character Story plan": {
+    unit: known,
+    path: "/bond-chapter/plan",
+    body: { part: 1 },
+    prompt: /planning a BOND CHAPTER/u,
+    texts: [about.description, about.personality],
+  },
+  "a banner's key art line": {
+    world: { images: { connectionId: "no-such-images" } },
+    unit: known,
+    seed: (f) => {
+      const id = `${chatRunId}:banner:char:f1`;
+      const data = { title: "Lantern Night", fiveId: chatUnitId };
+      f.docs.set(id, { id, kind: "banner", packageId: "gacha-forge", name: id, revision: 1, data });
+    },
+    path: "/banner-art",
+    body: { banner: "char-featured" },
+    prompt: /key art shows/u,
+    texts: [about.personality],
+  },
+})) {
+  test(`${name}: a window too small for the whole text gets less of it, and every instruction (#3146)`, async (t) => {
+    t.mock.method(Math, "random", () => 0.5);
+    const sent = async (maxContext) => {
+      const f = await routeFixture({ maxContext: maxContext || null });
+      f.transport.maxContext = maxContext;
+      try {
+        Object.assign(f.docs.get("index").data.runs[0], world);
+        Object.assign(f.docs.get(chatUnitId).data, unit);
+        seed(f);
+        const answer = await f.post(path, body);
+        const text = ({ body: { messages } }) => messages.map(({ content }) => content).join("\n\n");
+        for (let turn = 0; turn < 200 && !f.calls.some((call) => prompt.test(text(call))); turn += 1)
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        const index = f.calls.findIndex((call) => prompt.test(text(call)));
+        assert.ok(index >= 0, `the prompt was sent: ${JSON.stringify(answer.body)}`);
+        assert.ok(f.transport.completionOptions[index].maxTokens >= answerFloor);
+        return text(f.calls[index]);
+      } finally {
+        await f.close();
+      }
+    };
+    const whole = await sent(262144);
+    assert.equal(await sent(0), whole, "whole too where no window is known");
+    const rules = estimateTextTokens(texts.reduce((rest, text) => rest.replace(text, ""), whole));
+    // Room for the rules, the reply, the margin and about 1000 tokens of the texts.
+    const small = await sent(rules + answerFloor + 512 + 1000);
+    for (const kept of keptTexts(whole, small, texts))
+      assert.ok(kept.length > 800 && kept.length < 4100, `${kept.slice(0, 12)}: ${kept.length} characters`);
+  });
+}

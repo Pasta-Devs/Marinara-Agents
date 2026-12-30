@@ -13,9 +13,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
+import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeMemoryContext } from "@forge-kit/story-memory-fit.mjs";
 import { forgeStoryMemoryText } from "@forge-kit/story-memory.mjs";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
+import { levelFloor } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
+import { HEARTH_UNLOCK_LEVEL } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/hearth.ts";
 import {
   BACKGROUND_RETRY_MAX_MS,
   BACKGROUND_RETRY_MIN_MS,
@@ -39,18 +42,26 @@ import {
   playerId,
   runDocTarget,
   runIdOf,
+  unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { REDACTED } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompt-log.ts";
 import {
   LORE_SHARE,
   costumeMessages,
+  knowsAboutYou,
   loreFor,
   storyContext,
   withLore,
   type LoreEntry,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import { openLetter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/hearth/letters.ts";
+import { serveGoodnight } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/goodnight.ts";
+import { serveNote } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/note.ts";
+import { startReadHim } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-him.ts";
+import { startReadMe } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-me.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
+import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
 import {
   LOREBOOKS_MAX,
@@ -65,7 +76,8 @@ import {
   type FakeReply,
   type FakeRuntimeOptions,
 } from "./fixtures/otome-forge-fakes.ts";
-import { storyWorld } from "./fixtures/otome-forge-story.ts";
+import { KAI, bible, storyWorld } from "./fixtures/otome-forge-story.ts";
+import { keptTexts } from "./fixtures/kept-texts.mjs";
 
 const RUN = runIdOf("r-gen-abcdef");
 const Premise = z.object({ premise: z.string().min(1) });
@@ -942,23 +954,128 @@ test("lore fills what the window has left; a small one still gets LORE_SHARE and
   assert.ok(small.calls[0]!.options!.maxTokens! >= OUTPUT_FLOOR);
 });
 
-test("a long text a prompt carries goes whole, and loses its last lines alone where the reply would have no room (#3146)", async () => {
-  const trimmable = Array.from({ length: 500 }, (_, n) => `LINE-${n}. ${"lamp ".repeat(40).trim()}`).join("\n");
+const promptOf = (call: { messages: readonly { content: string }[] }) =>
+  call.messages.map(({ content }) => content).join("\n\n");
+
+test("the texts a prompt carries go whole, and the longest end sooner where the reply would have no room (#3146)", async () => {
+  const [longest, second, short] = [sized("SCENES", 20_000), sized("DIALOGUE", 12_000), sized("RECALLED", 500)];
   const messages = [
     { role: "system" as const, content: "Reply with {premise}." },
-    { role: "user" as const, content: `SCENES\n${trimmable}\n\nA premise, please.` },
+    { role: "user" as const, content: `SCENES\n${longest}\n\nSPEECH\n${second}\n\nEARLIER\n${short}\n\nA premise.` },
   ];
-  const wide = await setup(['{"premise":"x"}'], { maxOutputTokens: null, maxContext: 131_072 });
-  await generateJson(wide.deps, request({ messages, trimmable }));
-  assert.deepEqual(wide.calls[0]!.messages, messages, "whole, LINE-499 and all");
+  for (const maxContext of [131_072, null]) {
+    const wide = await setup(['{"premise":"x"}'], { maxOutputTokens: null, maxContext });
+    await generateJson(wide.deps, request({ messages, trimmable: [short, second, longest] }));
+    assert.deepEqual(wide.calls[0]!.messages, messages, "whole on a large model, and on one whose window is unknown");
+  }
   const small = await setup(['{"premise":"x"}'], { maxOutputTokens: null });
-  await generateJson(small.deps, request({ messages, trimmable }));
-  const [system, user] = small.calls[0]!.messages;
-  assert.deepEqual(system, messages[0]);
-  const kept = /^SCENES\n([\s\S]+)\n\nA premise, please\.$/u.exec(user!.content)?.[1];
-  assert.ok(kept && trimmable.startsWith(`${kept}\n`), "whole lines, from the first");
-  assert.match(kept, /^LINE-300\. /mu, "and as many as fit");
+  await generateJson(small.deps, request({ messages, trimmable: [short, second, longest] }));
+  const kept = keptTexts(promptOf({ messages }), promptOf(small.calls[0]!), [longest, second, short]);
+  assert.equal(kept[0]!.length, kept[1]!.length, "the longest ones, down to the same length");
+  assert.ok(kept[0]!.length > 40_000 && kept[0]!.length < second.length, "as much of each as fits");
+  assert.equal(kept[2], short, "a shorter one stays whole");
   assert.ok(small.calls[0]!.options!.maxTokens! >= OUTPUT_FLOOR);
+
+  // A text the scene goes on from keeps its end.
+  const ending = await setup(['{"premise":"x"}'], { maxOutputTokens: null });
+  await generateJson(
+    ending.deps,
+    request({
+      messages: [messages[0]!, { role: "user", content: `BEFORE\n${second}${second} ENDS\n\nA premise.` }],
+      trimmable: [{ text: `${second}${second} ENDS`, keep: "end" }],
+    }),
+  );
+  assert.match(ending.calls[0]!.messages[1]!.content, /^BEFORE\n[\s\S]{40000,} ENDS\n\nA premise\.$/u);
+
+  // The story memory gives way first, and nothing inside it is cut like a text of the prompt's own.
+  const memory = memoryOf({ details: [{ title: "A", content: sized("DETAIL-A", 3_000) }], previous: "PREVIOUS" });
+  const story = await setup(['{"premise":"x"}'], { maxOutputTokens: null });
+  await generateJson(story.deps, {
+    ...withMemory(memory),
+    messages: [...withMemory(memory).messages, { role: "user", content: `SCENES\n${longest}\n\nThe end.` }],
+    trimmable: [longest, "she kept his secret."],
+  });
+  const told = promptOf(story.calls[0]!);
+  assert.doesNotMatch(told, /DETAIL-A/u);
+  assert.match(told, /OVERVIEW-MARK[\s\S]*PREVIOUS[\s\S]*FATE-MARK: she kept his secret\./u);
+  assert.match(told, /SCENES\nSCENES (?:lamp ){8000,}[lamp]*\n\nThe end\.$/u);
+
+  // Rules that do not fit are never cut, and neither is a text that also stands among them.
+  const refused = await setup(['{"premise":"x"}'], { maxOutputTokens: null });
+  for (const [content, trimmable] of [
+    [`${longest}${second}`, []],
+    [`${longest}\n\n${longest}`, [longest]],
+    [`${sized("RULE", 26_000)}\n${short}`, [short]],
+  ] as const) {
+    await assert.rejects(
+      generateJson(refused.deps, request({ messages: [{ role: "system", content }], trimmable })),
+      failsWith(413, "capacity"),
+    );
+  }
+  assert.equal(refused.calls.length, 0);
+});
+
+test("a long recalled line, card or notebook entry ends sooner in a small window, and the rest stays (#3146)", async () => {
+  const recalled = sized("RECALLED-START", 20_000);
+  // A stored field holds at most 4000 characters.
+  const voice = sized("VOICE-START", 950);
+  const moral = sized("MORAL-START", 100);
+  const lis = { [KAI]: { stage: 5, points: levelFloor(HEARTH_UNLOCK_LEVEL) } };
+  const memory = {
+    recall: async () => ({ status: { phase: "ready" }, recalls: [{ content: recalled, tag: "[After chapter 2]" }] }),
+    maintain: async () => true,
+  } as never;
+  type World = Awaited<ReturnType<typeof storyWorld>>;
+  const now = Date.parse("2026-12-01T09:00:00.000Z");
+  const calls: Record<string, (t: World) => Promise<unknown>> = {
+    note: (t) => serveNote({ ...t.deps, memory }, t.runId, KAI, { debugMode: false, now }),
+    goodnight: (t) => serveGoodnight({ ...t.deps, memory }, t.runId, KAI, { debugMode: false, now }),
+    letter: (t) => openLetter({ ...t.deps, memory }, t.runId, { debugMode: false, now }),
+    "Read Them": (t) => startReadHim({ ...t.deps, memory }, t.runId, KAI, { debugMode: false }),
+    "Read Me": (t) => startReadMe({ ...t.deps, memory }, t.runId, KAI, { debugMode: false }),
+  };
+  for (const [name, call] of Object.entries(calls)) {
+    const sent = async (maxContext: number) => {
+      const t = await storyWorld({
+        runKey: "r-tight-aaaaaa",
+        replies: ["not json", "not json"],
+        lis,
+        model: { maxContext, maxOutputTokens: null },
+      });
+      await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+        ...unit,
+        bible: bible({ voice: { ...bible().voice, register: voice }, moralCode: moral }),
+      }));
+      // The reply does not matter here: the prompt was sent.
+      await assert.rejects(call(t), failsWith(502, "bad-format"), name);
+      assert.ok(t.calls[0]!.options!.maxTokens! >= OUTPUT_FLOOR);
+      return promptOf(t.calls[0]!);
+    };
+    const texts = [recalled, voice, moral];
+    const whole = await sent(131_072);
+    const rules = estimateTextTokens(texts.reduce((prompt, text) => prompt.replace(text, ""), whole));
+    // What the rules, the reply and the margin leave them is about 1000 tokens.
+    for (const text of keptTexts(whole, await sent(rules + OUTPUT_FLOOR + 576 + 1_000), texts)) {
+      if (text.startsWith("MORAL")) assert.equal(text, moral, `${name}: a short field stays whole`);
+      else assert.ok(text.length > 1_000 && text.length < voice.length, `${name}: ${text.length} characters`);
+    }
+  }
+
+  // The notebook's own line, entry by entry.
+  const [guess, words] = [sized("GUESS-START", 14_000), sized("WORDS-START", 14_000)];
+  const entry = { category: "likes", verdict: "right", at: "" } as const;
+  const known = [
+    { ...entry, id: "one", text: guess, words },
+    { ...entry, id: "two", text: "Tea, never coffee." },
+  ];
+  const messages = [{ role: "user" as const, content: `${knowsAboutYou({ name: "Kai" }, { known })}\n\nA premise.` }];
+  const small = await setup(['{"premise":"x"}'], { maxOutputTokens: null });
+  await generateJson(small.deps, request({ messages }));
+  const kept = keptTexts(messages[0]!.content, promptOf(small.calls[0]!), [guess, words]);
+  assert.ok(
+    kept.every((text) => text.length > 40_000 && text.length < guess.length),
+    "both end sooner, and the words stay in their quotation marks",
+  );
 });
 
 test("the LORE block follows a WORLD: block and a story context's WORLD block (#2637)", () => {

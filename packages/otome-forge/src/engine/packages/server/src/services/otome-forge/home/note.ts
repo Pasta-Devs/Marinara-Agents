@@ -244,6 +244,7 @@ export async function serveNote(
       }),
       schema: NoteReplySchema,
       normalize: checkNote(curt, recent),
+      trimmable: [recalled],
       maxTokens: NOTE_MAX_TOKENS,
       debugMode,
       lane: "foreground",

@@ -426,7 +426,7 @@ async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: b
     job: "structured",
     label: `bible/${li}`,
     messages: bibleMessages({ world, player, member, others: others.map((other) => ({ unit: other })) }),
-    trimmable: member?.exampleDialogue,
+    trimmable: [member?.exampleDialogue ?? ""],
     schema: BibleReplySchema,
     normalize: (bible) => checkBible(bible, context),
     maxTokens: 5000,

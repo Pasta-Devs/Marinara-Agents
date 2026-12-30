@@ -216,7 +216,7 @@ export async function addFriend(
         lis: run.units,
         scenes,
       }),
-      trimmable: scenes,
+      trimmable: [scenes],
       schema: FriendBibleSchema,
       normalize: (reply) => withCast(reply, run.units),
       maxTokens: 4000,
