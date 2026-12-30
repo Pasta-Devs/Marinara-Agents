@@ -1,5 +1,13 @@
 # Slurp release notes
 
+## 0.7.5 — 2026-12-30
+
+- Fixed: a persona with its own creator page got a second account with a number, such as @ryusho_2, after viewing a story or commenting. The persona and its page now share one handle, and numbers that such a pair already has go away. Mentions of the old handle follow. Two different people with the same name still get a number. (#3160)
+- Fixed: under a comment and in a live chat, creators treated the persona behind a creator page as a stranger. They now know its subscription, ties and messages, and see the name of its page.
+- Fixed: comments, likes, votes and story views from an account that was lost and made again belong to the persona again, so its comments can be edited and deleted.
+- Changed: Stir, creator ties and the cast of a post list a persona and its page once. A couple or drama that is already running keeps its people.
+- A creator page that hides who runs it stays separate from the persona. When its persona comments, the public answer no longer uses what was said in messages.
+
 ## 0.7.4 — 2026-12-30
 
 - Fixed: Slurp cut many texts at a fixed length before the model read them. These texts now arrive whole: character cards (also those of invited fans and of the other creator in a collab), chat lines, comments, memories, lorebook entries, the picture descriptions of earlier posts, a player persona's About me, and the ideas, briefs and guidance you type. (#3144)

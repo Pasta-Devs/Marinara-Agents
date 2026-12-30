@@ -576,7 +576,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.7.4",
+    version: "0.7.5",
     minEngineVersion: ROUTE_CONTRACT_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",

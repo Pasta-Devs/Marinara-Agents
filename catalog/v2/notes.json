@@ -1636,6 +1636,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.7.5",
+          "date": "2026-12-30",
+          "notes": "- Fixed: a persona with its own creator page got a second account with a number, such as @ryusho_2, after viewing a story or commenting. The persona and its page now share one handle, and numbers that such a pair already has go away. Mentions of the old handle follow. Two different people with the same name still get a number. (#3160)\n- Fixed: under a comment and in a live chat, creators treated the persona behind a creator page as a stranger. They now know its subscription, ties and messages, and see the name of its page.\n- Fixed: comments, likes, votes and story views from an account that was lost and made again belong to the persona again, so its comments can be edited and deleted.\n- Changed: Stir, creator ties and the cast of a post list a persona and its page once. A couple or drama that is already running keeps its people.\n- A creator page that hides who runs it stays separate from the persona. When its persona comments, the public answer no longer uses what was said in messages.",
+          "highlight": false
+        },
+        {
           "version": "0.7.4",
           "date": "2026-12-30",
           "notes": "- Fixed: Slurp cut many texts at a fixed length before the model read them. These texts now arrive whole: character cards (also those of invited fans and of the other creator in a collab), chat lines, comments, memories, lorebook entries, the picture descriptions of earlier posts, a player persona's About me, and the ideas, briefs and guidance you type. (#3144)\n- Changed: lorebook context in posts and messages follows each lorebook's own Token budget. Slurp no longer adds a budget of 1,500 tokens on top.\n- Changed: when a request is larger than the connection's Context size, Slurp shortens the longest background texts. Its own rules, the chat and your direction stay complete.\n- Long cards, lorebooks and picture prompts make each request larger, so it can cost more. Slurp reads a long card again once for its Life details, and it renews ads made from a long lorebook once.",
@@ -1747,12 +1753,6 @@
           "version": "0.4.36",
           "date": "2026-12-16",
           "notes": "- Changed: Slurp's client code no longer carries unused imports, locals and parameters, screens, components and hooks that nothing mounted or called (among them the old Stir drama view, the post composer shell and two popover hooks), helpers and types that nothing used, or plan codes in comments. No behaviour changes.\n- Changed: the client's two copies of the record check are gone. The package store and the prompt presets use the shared helper kit's `isRecord`, which returns the same for every input.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.35",
-          "date": "2026-12-16",
-          "notes": "- Changed: Slurp's server features and modules no longer carry unused imports, locals and parameters, helpers and types that nothing called, the leftovers of the retired timeline generation pipeline, or task-letter plan codes in comments. No behaviour changes.\n- Changed: the server's remaining copies of the record and string-list readers are gone. The storage model, image generation, settings, continuity routes and generated activity read with the shared helper kit's readers, which return the same for every input.",
           "highlight": false
         }
       ]
