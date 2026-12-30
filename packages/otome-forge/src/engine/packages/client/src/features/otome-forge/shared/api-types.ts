@@ -2149,7 +2149,8 @@ export interface ChapterDetail {
 export interface Grant {
   /**
    * #2153: `gift` is a birthday scene's gift, paid when it is read to its end, never capped. #2458: `friend` is a
-   * friend's affection for speaking in a main chapter (`li` names the friend).
+   * friend's affection for speaking in a main chapter (`li` names the friend). `foil` is the share of a love interest
+   * beside the Lead in a main chapter, one grant for each of them.
    */
   source: "beat" | "chapter" | "lead" | "foil" | "gift" | "friend";
   starlight?: number;

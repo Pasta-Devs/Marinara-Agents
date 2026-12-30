@@ -2019,7 +2019,7 @@ test("a solo chapter remembers a guest's grievance without moving affection and 
   assert.deepEqual([kai.points, kai.trust, kai.grievances.length], [90, 1, 1]);
 });
 
-test("reading the last node completes the chapter once: Starlight, Lead and Foil affection, ledger, lastLead", async () => {
+test("reading the last node completes the chapter once: Starlight, everyone's affection, ledger, lastLead", async () => {
   const t = await plannedWorld("r-done-aaaaaa");
   const reads = await readThrough(t, 0, 6);
   assert.deepEqual(reads.at(-1)!.body.grants, [
@@ -2027,13 +2027,16 @@ test("reading the last node completes the chapter once: Starlight, Lead and Foil
     { source: "chapter", starlight: 160 },
     // Its Confrontation, held all three rounds, ended in a standoff: the Lead earns the tie.
     { source: "lead", li: KAI, affection: 100 },
+    // The two others in its scenes share 100.
     { source: "foil", li: MIR, affection: 50 },
+    { source: "foil", li: SOL, affection: 50 },
   ]);
   assert.equal(reads.at(-1)!.body.chapterDone, true);
   const state = await t.state();
   assert.equal(state.wallet.starlight, 2000 + 7 * 30 + 160);
   assert.equal(state.lis[KAI]!.points, 100);
   assert.equal(state.lis[MIR]!.points, 50);
+  assert.equal(state.lis[SOL]!.points, 50);
   assert.equal(state.lis[KAI]!.lastLead, 1);
   assert.deepEqual(state.lis[KAI]!.angst, ["secret"]);
   assert.deepEqual(state.ledgers.relationship, [{ key: "main-1", li: KAI, line: "Kai let her see the lamp room." }]);

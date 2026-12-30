@@ -107,7 +107,8 @@ interface ReaderProps {
   onFinished?: () => void;
 }
 
-const INTERACTIVE = "button, a, input, select, textarea, summary, [role='dialog']";
+// #3164: the list at a chapter's end takes Space and PageDown to scroll.
+const INTERACTIVE = "button, a, input, select, textarea, summary, [role='dialog'], .of-grants";
 const ADVANCE_KEYS = new Set(["Enter", " ", "ArrowRight", "PageDown"]);
 
 /** The reader, with the story's audio: OtomeForgeView's when it holds one, its own otherwise. */
@@ -1166,7 +1167,7 @@ function ChapterEnd({
         </p>
       ) : null}
       {starlight || affection.length ? (
-        <ul className="of-grants">
+        <ul className="of-grants" tabIndex={0} aria-label={t("ui.otomeForge.reader.grants")}>
           {starlight ? (
             <li className="of-grant of-grant--starlight">
               <Sparkle size={16} strokeWidth={1.6} fill="currentColor" aria-hidden="true" />

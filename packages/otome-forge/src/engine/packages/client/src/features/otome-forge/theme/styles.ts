@@ -2237,9 +2237,28 @@ ${R} .of-tag {
   background: var(--of-tint-strong); border: 1px solid var(--of-border-strong);
 }
 ${R} .of-chapter-end { gap: 8px; }
+/* #3164: with up to five love interests and her friends paid, the list at a chapter's end scrolls when the reader runs out
+   of room (always one row or more of it), and its title and buttons stay in view. The games' results, which use the same
+   panel, scroll as pages. */
+${R} .of-reader-bottom .of-chapter-end {
+  min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--of-border-strong) transparent;
+}
+${R} .of-reader-bottom .of-chapter-end > :not(.of-grants) { flex: none; }
+${R} .of-reader-bottom .of-chapter-end > .of-grants {
+  flex: 0 1 auto; min-height: 46px; overflow-y: auto; scrollbar-width: thin; border-radius: 14px;
+}
+${R} .of-reader-bottom .of-chapter-end > .of-grants:focus-visible { outline: 2px solid var(--of-focus); outline-offset: -2px; }
+${R} .of-reader-bottom .of-chapter-end .of-grant { flex: none; }
 ${R} .of-chapter-end-mark {
   display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: var(--of-champagne-text);
   background: radial-gradient(circle, rgb(230 201 138 / 0.3), transparent 70%); box-shadow: 0 0 30px var(--of-wish-glow);
+}
+@container of-frame (max-height: 640px) { ${R} .of-reader-bottom .of-chapter-end-mark { display: none; } }
+/* A phone turned sideways: the header above names the chapter already. */
+@container of-frame (max-height: 420px) {
+  ${R} .of-reader-bottom .of-chapter-end { gap: 4px; padding-block: 10px; }
+  ${R} .of-reader-bottom .of-chapter-end > .of-subtitle { display: none; }
+  ${R} .of-reader-bottom .of-chapter-end > .of-grants { margin: 0; }
 }
 ${R} .of-chapter-end-title {
   font-family: var(--of-font-display); font-weight: 600; font-size: 1.85rem; line-height: 1.05; padding-bottom: 0.06em;
