@@ -96,6 +96,7 @@ for (const packageId of [
   "quartermaster",
   "relationship-tracker",
   "pixelforge",
+  "modern-life-sim",
   "long-term-memory",
   "memory-nag",
 ]) {
