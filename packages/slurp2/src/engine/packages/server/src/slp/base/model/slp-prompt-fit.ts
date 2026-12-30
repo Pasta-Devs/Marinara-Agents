@@ -2,7 +2,9 @@ import type { ChatMessage } from "../../../services/llm/base-provider.js";
 
 /** A stretch of data inside a message. `keepEnd`: it runs oldest to newest, so the start gives way. */
 type SlpDataPart = { start: number; text: string; keepEnd?: boolean };
-type SlpPromptMessage = ChatMessage & { dataParts?: SlpDataPart[] };
+
+/** Kept beside the messages, so nothing extra is sent, stored or logged with them. */
+const dataParts = new WeakMap<ChatMessage, SlpDataPart[]>();
 
 // The Engine's own margin and per-message costs, so a prompt fitted here is not cut again there.
 const WINDOW_MARGIN_TOKENS = 500;
@@ -22,13 +24,13 @@ const estimate = (text: string) => Math.ceil(text.length / 4 + (text.match(WIDE)
  * Mark texts that are data inside messages that also hold instructions, so a small window shortens only
  * them. Texts are found as written or as a JSON string; a message without them stays as it is.
  */
-export function slpMarkData<M extends ChatMessage>(
-  messages: readonly M[],
+export function slpMarkData<M extends readonly ChatMessage[]>(
+  messages: M,
   texts: readonly (string | null | undefined)[],
   keepEnd = false,
-): M[] {
+): M {
   const data = texts.map((text) => text?.trim() ?? "").filter((text) => text.length >= DATA_PART_MIN);
-  return messages.map((message) => {
+  for (const message of messages) {
     const parts: SlpDataPart[] = [];
     for (const text of data) {
       for (const form of new Set([text, JSON.stringify(text).slice(1, -1)])) {
@@ -39,12 +41,17 @@ export function slpMarkData<M extends ChatMessage>(
         )
           start = message.content.indexOf(form, start + 1);
         if (start < 0) continue;
-        parts.push({ start, text: form, ...(keepEnd ? { keepEnd } : {}) });
+        parts.push({ start, text: form, keepEnd });
         break;
       }
     }
-    return parts.length ? { ...message, dataParts: parts.sort((a, b) => a.start - b.start) } : message;
-  });
+    if (parts.length)
+      dataParts.set(
+        message,
+        parts.sort((a, b) => a.start - b.start),
+      );
+  }
+  return messages;
 }
 
 /** The size the largest texts are cut to, so together they stay within `budget` and small ones stay whole. */
@@ -78,27 +85,26 @@ function shorten(text: string, size: number, keepEnd?: boolean): string {
  * then, when that is not enough, the middle of the longest messages that are not system messages.
  */
 export function slpFitPrompt(
-  messages: readonly SlpPromptMessage[],
+  messages: readonly ChatMessage[],
   options: { maxTokens?: number; responseFormat?: unknown },
   maxContext: number | null | undefined,
-): ChatMessage[] {
-  const plain = messages.map(({ dataParts: _dataParts, ...message }) => message);
-  if (!maxContext) return plain;
+): readonly ChatMessage[] {
+  if (!maxContext) return messages;
   const usable =
     maxContext -
     Math.max(WINDOW_MARGIN_TOKENS, Math.ceil(maxContext * WINDOW_MARGIN_RATIO)) -
     (options.responseFormat ? estimate(JSON.stringify(options.responseFormat)) : 0);
   // The reply keeps up to a quarter of the window; the Engine gives the prompt the rest of a larger reply limit.
   const room = usable - Math.min(options.maxTokens ?? 0, Math.floor(usable / 4)) - ESTIMATE_SLACK_TOKENS;
-  const total = plain.reduce(
+  const total = messages.reduce(
     (sum, message) =>
       sum + MESSAGE_TOKENS + estimate(message.content ?? "") + (message.images?.length ?? 0) * IMAGE_TOKENS,
     0,
   );
-  if (total <= room) return plain;
+  if (total <= room) return messages;
 
   const marked = messages.map((message) =>
-    (message.dataParts ?? []).filter((part) => message.content.startsWith(part.text, part.start)),
+    (dataParts.get(message) ?? []).filter((part) => message.content.startsWith(part.text, part.start)),
   );
   for (const wholeMessages of [false, true]) {
     const parts = messages.map((message, index) =>
@@ -110,7 +116,7 @@ export function slpFitPrompt(
     const budget = room - (total - sizes.reduce((sum, size) => sum + size, 0));
     if (budget <= 0) continue;
     const size = commonSize(sizes, budget);
-    return plain.map((message, index) => {
+    return messages.map((message, index) => {
       let content = message.content;
       // From the last part to the first, so the earlier positions stay right.
       for (const part of [...parts[index]!].reverse())
@@ -118,7 +124,7 @@ export function slpFitPrompt(
       return { ...message, content };
     });
   }
-  return plain;
+  return messages;
 }
 
 /** The arguments of one `chatComplete`, fitted to the window of the provider that gets them. */

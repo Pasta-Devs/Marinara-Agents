@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { stripTypeScriptTypes } from "node:module";
 import { runInNewContext } from "node:vm";
 import { protectCreatorGeneratedIdentity as protect } from "../packages/slurp2/src/engine/packages/server/src/slp/base/identity/slp-identity-protection";
+import { slpMarkData } from "../packages/slurp2/src/engine/packages/server/src/slp/base/model/slp-prompt-fit";
 import {
   composeSlurpPromptBlocks,
   slurpPromptContext,
@@ -193,6 +194,7 @@ async function main() {
       composeSlurpPromptBlocks,
       slurpPromptContext,
       SLURP_PERFORMED_INTIMACY,
+      slpMarkData,
     },
   );
   const replyPrompt = JSON.stringify(

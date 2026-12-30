@@ -70,6 +70,7 @@ import {
   type SlurpCreatorState,
   type SlurpThreadState,
 } from "../../modules/creators/slp-creator-state.js";
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 import { SLURP_PLATFORM_CONTEXT } from "../../modules/prompting/slp-prompt.js";
 import { createSlurpPopulationStorage } from "../../data/audience/slp-audience-storage-funnel.js";
 import {
@@ -443,7 +444,7 @@ export function buildSlurpMessageChat(input: {
     }),
   };
 
-  return [
+  const messages: ChatMessage[] = [
     { role: "system", content: system },
     {
       role: "user",
@@ -452,6 +453,12 @@ export function buildSlurpMessageChat(input: {
       }`,
     },
   ];
+  // On a small window the background gives way before the conversation does.
+  return slpMarkData(messages, [
+    ...[input.characterCanon, input.loreContext, input.viewer.bio].map(protect),
+    input.fanVoice,
+    ...(input.recentPosts ?? []).map((post) => protect(post.content)),
+  ]);
 }
 
 /**

@@ -258,11 +258,10 @@ const guidanceItems = [
   { id: "p", kind: "patch" as const, chipId: "c", fields: ["bio" as const], redraft: false },
 ];
 const guidance = slpSceneGuidance(guidanceItems, "Slurp Support", "keep it casual");
-assert.ok(guidance.length <= 2000, "the redraft guidance fits the draft route");
 assert.match(guidance, /Direction: keep it casual/u);
-assert.match(guidance, /line 59 /u, "the newest lines win the space");
-assert.doesNotMatch(guidance, /line 0 /u);
 assert.equal(slpSceneTranscript(guidanceItems).length, 40, "a turn sends the last 40 lines");
+for (const line of slpSceneTranscript(guidanceItems))
+  assert.ok(guidance.includes(`Newcomer: ${line.text}`), "the redraft reads every line a turn sends");
 
 // 11. The photo shoot asks the image pipeline for the chosen outfit and place.
 assert.equal(
@@ -272,8 +271,10 @@ assert.equal(
 assert.match(slpSceneShootGuidance("banner", "", "neon diner"), /^The cover photo[^]*Place: neon diner\.$/u);
 assert.doesNotMatch(slpSceneShootGuidance("banner", "", "neon diner"), /Outfit/u, "an empty outfit is left out");
 assert.ok(
-  slpSceneShootGuidance("avatar", "x".repeat(3000), "y".repeat(3000)).length < 2000,
-  "fits the artwork guidance limit",
+  slpSceneShootGuidance("avatar", "x".repeat(3000), "y".repeat(3000)).endsWith(
+    `Outfit: ${"x".repeat(3000)}. Place: ${"y".repeat(3000)}.`,
+  ),
+  "a long outfit and place arrive whole",
 );
 
 // 12. In the creator seat the player's words are a whisper to the helper: never a line, never quoted.

@@ -52,7 +52,6 @@ const resolve = loadFunction(readSlurp("data/host/slp-lore-context.ts"), "resolv
   lorebookEntries: { id: "id" },
   inArray: (_field: string, ids: string[]) => ids,
   logger: { warn() {} },
-  slpLorebookTokenBudget: () => 123,
   readLorebookReferenceImages,
   processLorebooks: async (_db: unknown, messages: Array<{ content: string }>, chatId: unknown, options: unknown) => {
     scans++;
@@ -132,7 +131,8 @@ async function main() {
     assert.deepEqual(scannedOptions, {
       characterIds: publicPost ? ["source"] : [],
       personaId: publicPost ? null : "source",
-      tokenBudget: 123,
+      // No budget on top of the one each book has.
+      tokenBudget: 0,
       generationTriggers: ["slurp"],
       previewOnly: true,
     });

@@ -154,8 +154,8 @@ const identities = populationCreatorFanIdentityProvider([
   "creator-1",
 );
 assert.equal(identities[0]!.persona?.voice, "Writes in fragments.");
-// A player-editable value must be cut before it reaches a prompt that carries one per actor.
-assert.equal(slurpFanVoiceForPrompt("x".repeat(5_000))!.length, 240);
+// A voice the player wrote reaches the prompt whole.
+assert.equal(slurpFanVoiceForPrompt(`${"x".repeat(5_000)} end`), `${"x".repeat(5_000)} end`);
 assert.equal(slurpFanVoiceForPrompt(""), undefined);
 assert.equal(slurpFanVoiceForPrompt(null), undefined);
 

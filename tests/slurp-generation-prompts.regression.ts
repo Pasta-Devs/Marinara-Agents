@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { join } from "node:path";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire, registerHooks } from "node:module";
+import { tmpdir } from "node:os";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   modelAnswerForCorrection,
   requireModelAnswer,
@@ -8,6 +12,25 @@ import {
   slpCreatorCharacterCanonText,
   slpResolveCardMacros,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/base/prompting/slp-prompt-safety";
+import { slpEngineLook } from "../packages/slurp2/src/engine/packages/server/src/slp/base/host/slp-wardrobe-host";
+import { slurpImageLook } from "../packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-image-prompt";
+import { slpWithProviderRetry } from "../packages/slurp2/src/engine/packages/server/src/slp/base/model/slp-provider-retry";
+import {
+  buildSlpStirPlanMessages,
+  type SlpStirPlanContext,
+} from "../packages/slurp2/src/engine/packages/server/src/slp/modules/assist/slp-stir-plan";
+import { slurpContinuityInstruction } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/continuity/slp-continuity-prompt";
+import { slpCreatorPageNews } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/creators/slp-creator-page-refresh";
+import { buildSlpWardrobeImportMessages } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/creators/slp-wardrobe-import";
+import { slurpArcBeat } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-post-beat";
+import { slurpPostPurposeLine } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-post-purpose";
+import { slurpTieBeat } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-tie-beats";
+import { parseSlurpCheatDirective } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-cheat-directive";
+import { slurpDmTranscript } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-dm-roles";
+import { slpSceneTranscript } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-roleplay-scene-rules";
+import { slurpSupportPhotoFallback } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-support";
+import { slurpDeskOfferSummary } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-support-desk-talk";
+import { slurpThreadSummaryMessages } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/messages/slp-thread-export";
 import { slurp2Source } from "./slurp2-source";
 
 const root = join(import.meta.dirname, "..");
@@ -137,4 +160,302 @@ assert.match(
   "the post stance must carry the active Creator modifier lines",
 );
 
-console.log("Slurp generation prompt regressions passed");
+// ── Texts reach a prompt whole ─────────────────────────────────────────────
+// Longer than any limit these builders had, with a marker at each end.
+const LONG = `FIRST ${"a long story with many words ".repeat(6_000)}LAST`;
+const at = new Date("2026-09-20T12:00:00.000Z");
+const dmLine = (kind: string, metadata: Record<string, unknown>) =>
+  slurpDmTranscript(
+    [{ role: "creator", kind, content: LONG.slice(0, 180), price: 0, createdAt: at.toISOString(), metadata }] as never,
+    { writer: "viewer", creator: { name: "Rue" }, viewer: { name: "Sam" } } as never,
+  );
+const stirPlan = (text: string) =>
+  buildSlpStirPlanMessages({
+    text: "Give Rue a rival",
+    creators: [{ id: "rue", name: "Rue", handle: "rue", automatic: true, card: text }],
+    world: { couples: [], collabs: [], rivalries: [], events: [], storylines: [] },
+    post: { id: "p1", caption: text },
+  } as unknown as SlpStirPlanContext);
+const wholeTexts: Record<string, unknown> = {
+  "an arc direction": slurpArcBeat({ title: "Van life", direction: LONG, chapters: [], chapter: 0 }).line,
+  "a teased title": slurpPostPurposeLine({ kind: "drop", teasePostId: "t" }, { at, teaseTitle: LONG }),
+  "a brand's words": slurpTieBeat({
+    creatorId: "rue",
+    creatorText: "",
+    sequence: 1,
+    ties: { collabs: [], rivalries: [] } as never,
+    deals: [
+      { id: "d", creatorId: "rue", brand: "Glow", product: "Lamp", copy: LONG, status: "accepted", createdAt: at },
+    ] as never,
+    names: new Map(),
+    intents: ["promotion"] as never,
+    at,
+  })?.beat.line,
+  "an event": slurpContinuityInstruction({
+    facts: [],
+    events: [{ eventType: "post_published", threadId: null, payload: { summary: LONG } }] as never,
+  }),
+  "page news": slpCreatorPageNews(
+    { composedBy: "creator", updatedAt: "2026-09-01T00:00:00.000Z" } as never,
+    [{ content: LONG, createdAt: "2026-09-19T00:00:00.000Z", metadata: { slurpTie: {} } }] as never,
+    at.getTime(),
+  ),
+  "a lorebook to import looks from": buildSlpWardrobeImportMessages("Book", LONG)[1].content,
+  "a support photo request": slurpSupportPhotoFallback(LONG).prompt,
+  "a player's whisper to a Creator": parseSlurpCheatDirective(LONG),
+  "an offer's terms": slurpDeskOfferSummary("offer-challenge", { idea: LONG }),
+  "a scene's chat line": slpSceneTranscript(
+    [{ role: "viewer", kind: "text", content: LONG, imageUrl: null, price: 0, unlockedAt: null, metadata: {} }],
+    { creator: "Rue", fan: "Sam" },
+  ),
+  "a shared post without a title": dmLine("post_preview", { access: "public", content: LONG }),
+  "an Engine look": slpEngineLook(
+    { entityId: "c1", displayName: "Rue" } as never,
+    { id: "o1", name: "Dress", description: LONG } as never,
+  ).description,
+  "an appearance": slurpImageLook(`Freckles. ${LONG}.`),
+  "a thread to summarize": slurpThreadSummaryMessages(LONG, { viewer: "Sam", creator: "Rue" })[1].content,
+  "a cast member and a caption": stirPlan(LONG)[1].content,
+};
+for (const [name, value] of Object.entries(wholeTexts))
+  assert.ok(JSON.stringify(value ?? "").includes(LONG), `${name} must arrive whole, its end included`);
+// A locked post a fan has not bought still shows that fan's writer no more than the preview.
+assert.ok(!JSON.stringify(dmLine("post_preview", { access: "locked", content: LONG })).includes(LONG));
+
+// ── A small window loses data, never instructions ──────────────────────────
+type Prompt = readonly { role: string; content: string }[];
+function fakeProvider(maxContextValue: number) {
+  const provider = {
+    maxContextValue,
+    prompt: [] as Prompt,
+    chatComplete: async (prompt: never, _options: object) => {
+      provider.prompt = prompt;
+      return { content: '{"prompt":"ok"}' };
+    },
+  };
+  return provider;
+}
+async function sent(maxContextValue: number, messages: readonly unknown[]) {
+  const provider = fakeProvider(maxContextValue);
+  await slpWithProviderRetry(provider).chatComplete(messages as never, { maxTokens: 512 });
+  return provider.prompt;
+}
+async function fitsSmallWindow(name: string, build: (text: string) => Prompt) {
+  // The builder places the long text as often as it places a short one, and a large window gets all of it.
+  const places = (messages: readonly unknown[], text: string) => JSON.stringify(messages).split(text).length - 1;
+  const short = build("@@DATA@@");
+  const whole = await sent(1_000_000, build(LONG));
+  assert.ok(places(short, "@@DATA@@") > 0, name);
+  assert.equal(places(whole, LONG), places(short, "@@DATA@@"), `${name}: the long text arrives whole everywhere`);
+  assert.deepEqual(whole, build(LONG), `${name}: nothing but the prompt is sent`);
+  const fitted = await sent(16_384, build(LONG));
+  const size = fitted.reduce((sum, { content }) => sum + content.length, 0);
+  assert.ok(size / 4 < 16_384 - 500 - 512, `${name}: the prompt fits the window with room for the answer`);
+  assert.ok(size / 4 > 12_000, `${name}: the window is used, not halved`);
+  // Every word around the long text is still there, in order.
+  for (const [index, { content }] of short.entries()) {
+    let from = 0;
+    for (const piece of content.split("@@DATA@@")) {
+      const found = fitted[index]!.content.indexOf(piece, from);
+      assert.ok(found >= 0, `${name}: message ${index} lost instructions`);
+      from = found + piece.length;
+    }
+  }
+  return fitted;
+}
+// The builders below reach the Engine: files resolve the way the package build stacks its sources.
+const layers = [
+  "packages/slurp2/src/engine",
+  "sources/host-runtime-overlay",
+  "sources/claude-subscription-overlay",
+  "sources/engine",
+].map((path) => join(root, path));
+const engineRequire = createRequire(
+  join(process.env.MARINARA_ENGINE_ROOT || join(root, "../Marinara-Engine"), "packages/server/package.json"),
+);
+const testDir = mkdtempSync(join(tmpdir(), "slurp-generation-prompts-"));
+// The Engine's configuration writes a missing .env file next to its sources.
+process.env.MARINARA_ENV_FILE = join(testDir, ".env");
+// The image enhancer's connection and model: this test's own.
+const enhancerStub = join(testDir, "enhancer.cjs");
+writeFileSync(
+  enhancerStub,
+  `exports.resolveSlurpTextConnection = async () => ({ id: "txt", name: "Text", provider: "openai", model: "test" });
+exports.resolveIllustratorPromptRuntime = async () => ({ connectionId: "txt", model: "test", provider: globalThis.enhancerProvider });`,
+);
+registerHooks({
+  resolve(specifier, context, next) {
+    if (
+      context.parentURL?.endsWith("/slp-image-prompt-rewrite.ts") &&
+      /(?:slp-connection|illustrator-prompt-runtime)\.js$/u.test(specifier)
+    )
+      return { url: pathToFileURL(enhancerStub).href, shortCircuit: true };
+    const path =
+      specifier.startsWith(".") && context.parentURL ? fileURLToPath(new URL(specifier, context.parentURL)) : "";
+    const layer = layers.find((base) => path.startsWith(base + sep));
+    for (const base of layer ? layers : [])
+      for (const file of [path.replace(/\.js$/u, ".ts"), path]) {
+        const found = join(base, relative(layer!, file));
+        if (existsSync(found)) return { url: pathToFileURL(found).href, shortCircuit: true };
+      }
+    try {
+      return next(specifier, context);
+    } catch (error) {
+      if (path) throw error;
+      return { url: pathToFileURL(engineRequire.resolve(specifier)).href, shortCircuit: true };
+    }
+  },
+});
+
+const person = (id: string, bio = "") => ({
+  id,
+  displayName: id,
+  handle: id.toLowerCase(),
+  bio,
+  settings: { profile: {}, privacy: { stagePersonality: "" } },
+});
+const page = (text: string) => ({
+  disclosureMode: "open",
+  publicIdentity: null,
+  generationGuidance: "",
+  characterCanon: text,
+});
+
+async function main() {
+  const summary = await fitsSmallWindow("thread summary", (text) =>
+    slurpThreadSummaryMessages(text, { viewer: "Sam", creator: "Rue" }),
+  );
+  assert.match(summary[1]!.content, /LAST$/u, "a long thread loses its oldest lines, not its newest");
+  assert.doesNotMatch(summary[1]!.content, /FIRST/u);
+  await fitsSmallWindow("the player's plan", stirPlan);
+  await fitsSmallWindow("wardrobe import", (text) => buildSlpWardrobeImportMessages("Book", text));
+
+  type Builder = (input: object) => Prompt;
+  const builder = async (file: string, name: string) =>
+    (await import(pathToFileURL(join(layers[0]!, "packages/server/src/slp/features", file)).href))[name] as Builder;
+  const dm = await builder("messages/slp-message-generation-service.ts", "buildSlurpMessageChat");
+  await fitsSmallWindow("direct message", (text) =>
+    dm({
+      ...page(text),
+      creator: person("Rue"),
+      viewer: person("Sam", text),
+      history: Array.from({ length: 16 }, (_, index) => ({
+        id: `m${index}`,
+        role: index % 2 ? "creator" : "viewer",
+        kind: "text",
+        content: `Chat line ${index}.`,
+        createdAt: at.toISOString(),
+        metadata: {},
+      })),
+      rapport: { tier: "regular", score: 44, contributions: [] },
+      availability: {},
+      subscribed: true,
+      dmPolicy: "open",
+      isRequest: false,
+      stance: { instructions: ["Be warm."] },
+      loreContext: text,
+      recentPosts: [{ id: "p", title: "Post", content: text, access: "public", imageUrl: null }],
+      unlockedPostIds: new Set(),
+    }),
+  );
+  const reply = await builder("messages/slp-reply-generation-service.ts", "buildCreatorReplyMessages");
+  await fitsSmallWindow("comment reply", (text) =>
+    reply({
+      ...page(text),
+      creator: person("Rue"),
+      viewer: person("Sam"),
+      post: { title: "Post", content: text },
+      parent: { content: "The comment to answer." },
+      relationship: text,
+    }),
+  );
+  const post = await builder("feed/slp-post-prompt.ts", "buildNoodlerPostMessages");
+  await fitsSmallWindow("post", (text) =>
+    post({
+      ...page(text),
+      account: person("Rue"),
+      stagePersonality: "",
+      sourceCharacterContext: text,
+      castContext: text,
+      loreContext: text,
+      recentPosts: [{ id: "p", title: "Post", content: "An older post.", createdAt: at.toISOString() }],
+      request: { noodlerPostGuide: "The player's own direction." },
+      allowImagePrompt: false,
+      imageGenerationPrompt: "",
+      generatedAt: at,
+    }),
+  );
+  const arc = await builder("projects/slp-arc-generation-service.ts", "buildSlurpArcGenerationMessages");
+  await fitsSmallWindow("storyline", (text) =>
+    arc({
+      stagePersonality: "",
+      gender: null,
+      tags: [],
+      brief: text,
+      recentPosts: [text],
+      libraryNames: [],
+      pastArcTitles: [],
+    }),
+  );
+  const profile = await builder("creators/slp-stage-profile-draft-service.ts", "buildCreatorStageProfileDraftMessages");
+  await fitsSmallWindow("stage profile", (text) =>
+    profile({
+      request: { disclosureMode: "open", guidance: text },
+      publicAccount: { displayName: "Rue", handle: "rue", bio: "" },
+      source: { data: { name: "Rue", description: text } },
+      allowedTags: ["art"],
+    }),
+  );
+
+  // The image enhancer: a draft, a caption, a card, the player's instructions and an art style, all long.
+  const { rewriteSlpImagePrompt } = await import(
+    pathToFileURL(join(layers[0]!, "packages/server/src/slp/base/media/slp-image-prompt-rewrite.ts")).href
+  );
+  const enhance = async (maxContextValue: number, text: string, own: string) => {
+    const provider = fakeProvider(maxContextValue);
+    (globalThis as { enhancerProvider?: unknown }).enhancerProvider = provider;
+    const answer = await rewriteSlpImagePrompt({
+      db: {},
+      prompt: `Draft ${text}`,
+      postContent: `Caption ${text}`,
+      characterContext: `Card ${text}`,
+      instructions: `Instructions ${own}`,
+      styleGuidance: `Style ${own}`,
+      interpretationInstruction: "Keep the scene.",
+    });
+    assert.equal(answer, "ok");
+    return provider.prompt;
+  };
+  const words = `${"soft light and a wide view ".repeat(500)}THE_END`;
+  const enhanced = (await enhance(1_000_000, LONG, words))[1]!.content;
+  for (const text of [`Draft ${LONG}`, `Caption ${LONG}`, `Card ${LONG}`, `Instructions ${words}`, `Style ${words}`])
+    assert.ok(enhanced.includes(text), `the enhancer reads the whole ${text.split(" ")[0]}`);
+  const small = await enhance(16_384, LONG, words);
+  assert.equal(
+    small[0]!.content,
+    (await enhance(1_000_000, "x", words))[0]!.content,
+    "the enhancer's rules stay whole",
+  );
+  for (const text of [`Instructions ${words}`, `Style ${words}`])
+    assert.ok(small[1]!.content.includes(text), "the player's own words stay whole when the context gives way");
+
+  // A lorebook that sets the scene for ads: every entry whole.
+  const { readGarnishLorebookContext } = await import(
+    pathToFileURL(join(layers[0]!, "packages/server/src/slp/features/ads/slp-garnish-lorebook.ts")).href
+  );
+  const rows = Array.from({ length: 3 }, (_, index) => ({
+    id: `e${index}`,
+    name: `Entry ${index}`,
+    content: LONG,
+    enabled: "true",
+  }));
+  const query: object = new Proxy(
+    {},
+    { get: (_, key) => (key === "then" ? (done: (r: unknown) => void) => done(rows) : () => query) },
+  );
+  const book = await readGarnishLorebookContext(query, "book");
+  assert.equal(book.text.split(LONG).length - 1, 3, "ads read every lorebook entry whole");
+
+  console.log("Slurp generation prompt regressions passed");
+}
+void main().finally(() => rmSync(testDir, { recursive: true, force: true }));

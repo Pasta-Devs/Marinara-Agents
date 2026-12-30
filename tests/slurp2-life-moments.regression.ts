@@ -95,7 +95,7 @@ const post = (id: string, hours: number, likes: number, repliers: string[] = [],
   createdAt: hoursAgo(hours),
   access,
   title: null,
-  content: `post ${id} about the purple route and a lot of chalk everywhere`,
+  content: `post ${id} about the purple route and a lot of chalk everywhere. A second sentence nobody needs`,
   likes,
   repliers,
 });
@@ -130,7 +130,11 @@ const busy = slurpLifeSignalsFrom({
   tipTimes: [hoursAgo(10)],
 });
 assert.equal(busy.viral?.id, "a", "90 likes against a usual 5 took off");
-assert.ok(busy.viral!.label.split(" ").length <= 9, "the post is named in a few words");
+assert.equal(
+  busy.viral!.label,
+  "post a about the purple route and a lot of chalk everywhere.",
+  "an untitled post is named by its first sentence",
+);
 assert.equal(busy.gift, true);
 assert.equal(busy.busyComments, true, "six replies from three people");
 assert.equal(busy.quietDays, 0);

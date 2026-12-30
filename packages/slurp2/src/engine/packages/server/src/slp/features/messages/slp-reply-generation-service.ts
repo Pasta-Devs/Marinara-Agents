@@ -52,6 +52,7 @@ import { resolveSlurpCreatorFlavour } from "../../data/creators/slp-flavour-sour
 import { slurpRotationHash } from "../../modules/feed/slp-post-variation.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { SLURP_PERFORMED_INTIMACY } from "../../modules/creators/slp-performance.js";
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
 
 import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
@@ -190,7 +191,7 @@ export function buildCreatorReplyMessages(input: {
     creatorCondition: protect(input.creatorCondition) || "No Creator state is available right now.",
     ...(input.characterCanon && !input.flavourBrief?.trim() ? { characterCanon: protect(input.characterCanon) } : {}),
   };
-  return [
+  const messages: ChatMessage[] = [
     { role: "system", content: system },
     {
       role: "user",
@@ -199,6 +200,8 @@ export function buildCreatorReplyMessages(input: {
       }`,
     },
   ];
+  // On a small window the background gives way before the comment does.
+  return slpMarkData(messages, [input.characterCanon, input.relationship, input.post.content].map(protect));
 }
 
 export async function generateCreatorReply(input: {

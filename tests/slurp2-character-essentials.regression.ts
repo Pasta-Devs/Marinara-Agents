@@ -18,10 +18,7 @@ import {
   SLURP_LIFE_DETAILS_DEFAULT,
   SLURP_LIFE_DETAILS_LIMIT,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-post-brief.ts";
-import {
-  SLP_CANON_READING_SCALE,
-  slpCreatorCharacterCanonText,
-} from "../packages/slurp2/src/engine/packages/server/src/slp/base/prompting/slp-prompt-safety.ts";
+import { slpCreatorCharacterCanonText } from "../packages/slurp2/src/engine/packages/server/src/slp/base/prompting/slp-prompt-safety.ts";
 
 const anchors = (patch: Partial<SlurpCanonAnchors> = {}): SlurpCanonAnchors => ({
   people: [],
@@ -222,20 +219,15 @@ for (const fixture of FIXTURES) {
     assert.equal(list.length, 30);
 }
 
-// The reading sees more of a long card than a post prompt, and stays bounded.
+// Every field of a long card arrives whole, its last sentence included.
 {
-  const late = "She cannot see; she is blind.";
-  const data = { name: "Vera", description: `${"She walks the pier every day. ".repeat(80)}${late}` };
-  assert.ok(!slpCreatorCharacterCanonText(data, true).includes(late), "a post's canon cuts the late fact");
-  assert.ok(slpCreatorCharacterCanonText(data, true, SLP_CANON_READING_SCALE).includes(late));
-  const huge = { name: "Vera", description: "word ".repeat(40_000), backstory: "word ".repeat(40_000) };
-  assert.ok(slpCreatorCharacterCanonText(huge, true, SLP_CANON_READING_SCALE).length < 20_000);
-  // A short card reads the same either way, so its reading key is the post's canon.
-  const short = { name: "Vera", description: "She walks the pier." };
-  assert.equal(
-    slpCreatorCharacterCanonText(short, true, SLP_CANON_READING_SCALE),
-    slpCreatorCharacterCanonText(short, true),
+  const fields = ["description", "personality", "scenario", "appearance", "backstory"];
+  const long = (field: string) => `${"She walks the pier every day. ".repeat(400)}The end of her ${field}.`;
+  const canon = slpCreatorCharacterCanonText(
+    { name: "Vera", ...Object.fromEntries(fields.map((field) => [field, long(field)])) },
+    true,
   );
+  for (const field of fields) assert.ok(canon.includes(long(field)), `the whole ${field}`);
 }
 
 // --- A new reading with the player's edits carried over.

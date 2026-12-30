@@ -15,7 +15,7 @@ const recentPosts = [
   post(
     "p1",
     "",
-    "untitled OLDER_BODY_TWO that goes on long enough to be cut before this marker CUT_MARKER",
+    `untitled OLDER_BODY_TWO ${"that goes on and on ".repeat(10)}to its FIRST_SENTENCE_END. Then a second one, NOT_QUOTED`,
     "2026-09-23T10:00:00.000Z",
   ),
 ];
@@ -24,13 +24,13 @@ assert.match(user, /LATEST_BODY/u, "the last post stays quoted for continuity");
 assert.doesNotMatch(user, /OLDER_BODY_ONE/u, "an older caption must not be quoted");
 assert.match(user, /Cocoa stain map/u, "an older post keeps its subject");
 assert.match(user, /untitled OLDER_BODY_TWO/u, "an untitled post falls back to its opening");
-assert.doesNotMatch(user, /CUT_MARKER/u, "an untitled post is cut to a subject, not quoted");
+assert.match(user, /FIRST_SENTENCE_END/u, "its opening sentence is whole");
+assert.doesNotMatch(user, /NOT_QUOTED/u, "an untitled post is named by its first sentence, not quoted");
 assert.equal((user.match(/nuja/gu) ?? []).length, 1, "only one caption's wording reaches the model");
 assert.match(user, /Other Creators posted about these recently[^\n]*\n- Laundry day again/u);
 
-// An older picture is cut to its opening; only a repeat has to be recognisable.
-assert.match(user, /older scene x+/u);
-assert.doesNotMatch(user, /OLDER_SCENE_TAIL/u);
+// An older picture is described whole.
+assert.match(user, /older scene x+ OLDER_SCENE_TAIL/u);
 
 // Beats mode quotes no caption: the last post is a continuity fact there.
 const beats = formatSlurpPostHistory(recentPosts, (value) => value, [], false);
