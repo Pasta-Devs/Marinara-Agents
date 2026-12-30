@@ -38,6 +38,7 @@ import { generateInvitedSlpPostDraft } from "./slp-invited-post-draft-service.js
 import { getErrorMessage } from "../../modules/creators/slp-public-support.js";
 import { slurpPersonaFaces } from "../../modules/creators/slp-persona-identity.js";
 import { listSlurpPostMedia } from "../../data/feed/slp-post-media-storage.js";
+import { snapshotForAccount } from "../../data/host/slp-storage-mappers.js";
 import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { slurpPostTypeSchema } from "../../modules/requests/slp-request-schemas.js";
 import {
@@ -382,11 +383,8 @@ export async function slpFeedPostRoutes(app: SlpRouter, deps: SlpRouteDeps) {
         type: "story_view",
         content: null,
         imageUrl: null,
-        actorSnapshot: JSON.stringify({
-          id: identity.actor.id,
-          handle: identity.actor.handle,
-          displayName: identity.actor.displayName,
-        }),
+        // The whole identity, as for a comment: it is how a fan account that comes back finds its views.
+        actorSnapshot: JSON.stringify(snapshotForAccount(identity.actor)),
         createdAt: now(),
       });
     } catch (error) {

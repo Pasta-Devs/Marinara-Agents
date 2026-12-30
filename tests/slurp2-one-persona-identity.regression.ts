@@ -93,6 +93,9 @@ async function main() {
           load<{ slpLiveRoutes: (router: unknown, deps: object) => Promise<void> }>(
             `${server}/slp/features/live/slp-live-routes.ts`,
           ),
+          load<{ slpDiscoveryRoutes: (router: unknown, deps: object) => Promise<void> }>(
+            `${server}/slp/features/discovery/slp-discovery-routes.ts`,
+          ),
         ]),
         load<{ createSlpRouter: (db: FileDb) => { routes: Route[] } }>(`${server}/slp/base/host/slp-web-routes.ts`),
         Promise.all([
@@ -107,6 +110,14 @@ async function main() {
           load<{ listSlurpCreatorsToPick: (db: FileDb) => Promise<Array<{ id: string; entityId: string }>> }>(
             `${server}/slp/data/creators/slp-persona-identity-storage.ts`,
           ),
+          load<{
+            planSlpStir: (
+              db: FileDb,
+              request: { text: string },
+              own: (account: { sourceEntityId: string }) => boolean,
+              origin: string,
+            ) => Promise<unknown>;
+          }>(`${server}/slp/features/assist/slp-stir-service.ts`),
           load<{ createAppSettingsStorage: (db: FileDb) => { set: (key: string, value: string) => Promise<void> } }>(
             `${server}/services/storage/app-settings.storage.ts`,
           ),
@@ -120,11 +131,18 @@ async function main() {
       { createConnectionsStorage },
       { resolveSlurpMentionedCast },
       { listSlurpCreatorsToPick },
+      { planSlpStir },
       { createAppSettingsStorage },
       runtime,
       live,
     ] = engine;
-    const [{ createSlpRouteHost }, { createSlpViewerContext }, { slpFeedPostRoutes }, { slpLiveRoutes }] = routes;
+    const [
+      { createSlpRouteHost },
+      { createSlpViewerContext },
+      { slpFeedPostRoutes },
+      { slpLiveRoutes },
+      { slpDiscoveryRoutes },
+    ] = routes;
     runtime.bindHostRuntime({
       integrations: { llm: { createProvider: () => provider, withFallback: () => provider } },
       resources: {
@@ -152,6 +170,7 @@ async function main() {
     const deps = { ...host, ...createSlpViewerContext(host, async () => new Map()) };
     await slpFeedPostRoutes(router, deps);
     await slpLiveRoutes(router, deps);
+    await slpDiscoveryRoutes(router, deps);
     const call = async (method: string, path: string, params: Row, body: unknown, query: unknown = {}) => {
       const route = router.routes.find((candidate) => candidate.method === method && candidate.path === path)!;
       assert.ok(route, `${method} ${path}`);
@@ -262,6 +281,19 @@ async function main() {
       assert.equal((await fanOf(lina)).handle, "lina_2", "under cover, the page keeps the handle and the fan does not");
     });
 
+    await check("a persona that has only been a fan can still be picked as a new creator", async () => {
+      const offered = async (personaId: string) => {
+        const answer = await call("GET", "/slurp/eligible-accounts", {}, undefined, { kind: "persona", limit: "100" });
+        return (answer.json.items as Row[]).some((item) => item.entityId === personaId);
+      };
+      const ida = await persona("Ida");
+      assert.equal(await offered(ida), true);
+      await say(ida, "just a fan");
+      assert.equal(await offered(ida), true, "liking or commenting does not take the persona off the list");
+      await storage().createNoodlerAccount("persona", ida, profile("Ida", "ida"));
+      assert.equal(await offered(ida), false, "with a page of its own there is nothing left to add");
+    });
+
     await check("two different people with one name still get a number", async () => {
       const other = await persona("Ryusho");
       await say(other, "another ryusho");
@@ -327,6 +359,9 @@ async function main() {
       const mentioned = await resolveSlurpMentionedCast(store, "mia", "out with @ryusho tonight");
       assert.deepEqual(mentioned.ids, [(await pageOf(ryusho)).id], "a mention is one person, not two");
       assert.deepEqual((await resolveSlurpMentionedCast(store, mentioned.ids[0]!, "@ryusho here")).ids, []);
+      const cast = async (text: string) => (await resolveSlurpMentionedCast(store, "mia", text)).ids;
+      assert.deepEqual(await cast("out with @dana"), [page.id], "her fan handle names the page too");
+      assert.deepEqual(await cast("@dana, that is @nightdana"), [page.id]);
       const views = async () => {
         await watch(dana);
         const seen = await call("GET", "/slurp/stories/:id/views", { id: "story" }, undefined, { personaId: dana });
@@ -340,6 +375,11 @@ async function main() {
         ["dana", "Dana"],
       );
       assert.ok((await views()).includes("dana"));
+      assert.deepEqual(
+        await cast("out with @dana"),
+        [(await fanOf(dana)).id],
+        "under cover, the fan handle stays hers",
+      );
       assert.doesNotMatch(JSON.stringify(await table("slpInteractions")), /nightdana|midnight_rose/u);
       const pia = await persona("Pia");
       const shared = await storage().createNoodlerAccount("persona", pia, profile("Pia", "pia"));
@@ -389,6 +429,21 @@ async function main() {
       assert.equal((await call("DELETE", path, at, undefined, { personaId: kai })).status, 200);
     });
 
+    await check("a fan account that only watched a Story comes back with that view", async () => {
+      const vi = await persona("Vi");
+      await watch(vi);
+      const old = await fanOf(vi);
+      await store.delete(schema.slpAccounts).where(eq(schema.slpAccounts!.id, old.id));
+      await watch(vi);
+      const viewers = (await table("slpInteractions")).filter((entry) => entry.type === "story_view");
+      const again = await fanOf(vi);
+      assert.notEqual(again.id, old.id);
+      assert.deepEqual(
+        [old.id, again.id].map((id) => viewers.filter((entry) => entry.actorAccountId === id).length),
+        [0, 1],
+      );
+    });
+
     const connection = await createConnectionsStorage(store).create({
       name: "Model",
       provider: "custom",
@@ -398,6 +453,30 @@ async function main() {
       isDefault: true,
     });
     await storage().updateSettings({ generationConnectionId: connection.id, extLive: true });
+    await check("a plan leaves out what another persona's fan account is in", async () => {
+      const [mine, other] = [await persona("Uma"), await persona("Zoe")];
+      for (const id of [mine, other]) {
+        const name = id === mine ? "Uma" : "Zoe";
+        await storage().createNoodlerAccount("persona", id, profile(name, name.toLowerCase()));
+        await watch(id);
+      }
+      const play = (id: string, action: string, accountId: string) => ({
+        id,
+        steps: [{ action, input: { accountId } }],
+        undone: false,
+      });
+      const plays = [
+        play("a", "my-own-play", (await pageOf(mine)).id!),
+        play("b", "somebody-elses-play", (await fanOf(other)).id!),
+      ];
+      await createAppSettingsStorage(store).set("slurp2.stir-plays", JSON.stringify(plays));
+      await storage().updateSettings({ extStir: true });
+      prompts.length = 0;
+      await planSlpStir(store, { text: "something new" }, (account) => account.sourceEntityId === mine, "player");
+      assert.match(prompts.join("\n"), /my-own-play/u);
+      assert.doesNotMatch(prompts.join("\n"), /somebody-elses-play/u);
+    });
+
     const befriend = async (personaId: string, secret: string) => {
       await insert("slpAccountSubscriptions", {
         id: `sub-${personaId}`,

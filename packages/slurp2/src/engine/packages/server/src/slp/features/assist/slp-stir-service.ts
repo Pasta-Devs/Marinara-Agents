@@ -186,15 +186,13 @@ export async function planSlpStir(
   const accounts: Account[] = await listSlurpCreatorsToPick(db);
   const about = request.creatorId ? accounts.find((account) => account.id === request.creatorId) : null;
   const post = request.postId ? await storage.getPostById(request.postId) : null;
-  const [fullWorld, catalog, plays] = await Promise.all([
+  // Another persona's pages, and every tie and drama they are in, stay out of this plan.
+  const [fullWorld, catalog, plays, hidden] = await Promise.all([
     readSlpStirWorld(db),
     listSlurpBrandCatalog(db),
     readSlurpStirPlays(db),
+    readSlpStirHidden(db, own),
   ]);
-  // Another persona's pages, and every tie and drama they are in, stay out of this plan.
-  const hidden = new Set(
-    own ? accounts.filter((account) => !slurpRunsItself(account) && !own(account)).map((account) => account.id) : [],
-  );
   const seen = (...ids: string[]) => !ids.some((id) => hidden.has(id));
   const world = {
     ...fullWorld,
@@ -353,7 +351,7 @@ export async function readSlpStirView(
   personaId?: string,
 ): Promise<SlpStirView> {
   const storage = createSlurpStorage(db);
-  const [allAccounts, fullWorld, fullDocument, allPlays, occurrences, dismissed, allTieCreators, settings] =
+  const [allAccounts, fullWorld, fullDocument, allPlays, occurrences, dismissed, allTieCreators, settings, hidden] =
     await Promise.all([
       listSlurpCreatorsToPick(db) as Promise<Account[]>,
       readSlpStirWorld(db, at),
@@ -364,10 +362,8 @@ export async function readSlpStirView(
       // ponytail: every Creator's fit text on each Stir visit, for "they would click"; cache it if a big cast feels slow.
       loadSlurpTieCreators(db, at),
       storage.getSettings(),
+      readSlpStirHidden(db, own),
     ]);
-  const hidden = new Set(
-    allAccounts.filter((account) => !slurpRunsItself(account) && !own(account)).map((account) => account.id),
-  );
   const seen = (...ids: (string | undefined)[]) => !ids.some((id) => id && hidden.has(id));
   const accounts = allAccounts.filter((account) => seen(account.id));
   const tieCreators = allTieCreators.filter((creator) => seen(creator.id));
