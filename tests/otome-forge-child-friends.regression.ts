@@ -569,6 +569,21 @@ test("#3150: a key picture that can show a child is painted safe for work on Sce
     assert.match(request.prompt, /safe for work/u, how);
     assert.doesNotMatch(request.prompt, /nsfw|explicit|uncensored/u, how);
   }
+  // #3154: a picture the player asks for, even where the plan's sex was marked.
+  await saveBeat(t.store, t.runId, {
+    ...beat(1, { sexAt: [{ at: 0 }] }),
+    segments: [
+      { speaker: "Kai", text: "You came back." },
+      { speaker: "Wren", text: "Look, gulls!" },
+    ],
+  });
+  const before = t.paid.length;
+  const answer = await art("POST", "/runs/:run/art/cg", { key: "main-1", i: 1, line: { at: 1 } });
+  assert.deepEqual([answer.body.art?.state, t.paid.length], ["ready", before + 1], JSON.stringify(answer.body));
+  const asked = t.paid.at(-1)!.request;
+  assert.equal(asked.connectionId, "conn-scene");
+  assert.match(asked.prompt, /safe for work.*\bchild\b/su);
+  assert.doesNotMatch(asked.prompt, /nsfw|explicit|uncensored/u);
   // #3151: the player's edit adds one to a picture of grown-ups marked explicit.
   await paint(wren, { cast: ["Kai"], brief: "On the quay." }, "The gulls circle.");
   assert.equal(t.paid.at(-1)!.request.connectionId, "conn-explicit");

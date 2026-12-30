@@ -1963,6 +1963,70 @@ test("Otome Hearth imageless play: old locations and key moments can be painted 
   expect(posts(calls, "/api/audio/generate")).toEqual([]);
 });
 
+test("#3154: Paint this scene asks for a picture of the line being read, and reading goes on while it paints", async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const fixture = createSceneStub({ audio: false });
+  const planned = fixture.beat0.cg;
+  const calls: Call[] = [];
+  let landed: () => void = () => {};
+  const painted = new Promise<void>((resolve) => (landed = resolve));
+  await stubRoutes(
+    page,
+    (call) => {
+      if (call.path.endsWith("/art/cg")) {
+        const art = { state: "ready", at: now(), url: planned.art.url };
+        fixture.beat0.cg = { ...call.body!.line, cast: ["Ilvar Thorne"], asked: true, art };
+        return { status: 200, json: { art } };
+      }
+      // The paint put it in the Album already.
+      if (call.path.endsWith("/art/cg/seen")) return { status: 200, json: { unlocked: false, album: { cgs: [] } } };
+      return fixture.answer(call);
+    },
+    calls,
+  );
+  // Its paint takes as long as the test says (the newest route is asked first).
+  await page.route("**/art/cg", async (route) => {
+    await painted;
+    await route.fallback();
+  });
+  // The scene's own key moment is still to come: the button says so, and does nothing.
+  let root = await openStory(page);
+  await root.getByRole("button", { name: "Continue", exact: true }).first().click();
+  await expect(displayedLine(root)).toHaveText("Rain needles the glass dome.");
+  await setReaderControlsExpanded(root);
+  const later = root.getByRole("button", { name: /picture comes later/u });
+  await expect(later).toHaveAttribute("aria-disabled", "true");
+  await later.click({ force: true });
+  expect(posts(calls, "/art/cg")).toEqual([]);
+
+  fixture.beat0.cg = undefined as never;
+  root = await openStory(page);
+  await root.getByRole("button", { name: "Continue", exact: true }).first().click();
+  await expect(displayedLine(root)).toHaveText("Rain needles the glass dome.");
+  await next(root);
+  await setReaderControlsExpanded(root);
+  const ask = root.getByRole("button", { name: /^Paint this scene · 1 call, 1 image/u });
+  if (testInfo.project.name === "mobile-chromium") {
+    await expect(ask).toHaveText("Paint this scene · 1 call, 1 image");
+  }
+  await page.screenshot({ path: testInfo.outputPath("3154-paint-this-scene.png") });
+  await ask.click();
+  await expect(root.getByRole("button", { name: "Painting…" })).toHaveAttribute("aria-disabled", "true");
+  // Reading goes on, with the scene as it was.
+  await next(root);
+  await expect(root.getByRole("img", { name: "An illustration: Ilvar Thorne" })).toHaveCount(0);
+  await expect(root.getByText("A moment to keep")).toHaveCount(0);
+  landed();
+  await expect(root.getByRole("img", { name: "An illustration: Ilvar Thorne" })).toBeVisible();
+  await expect(root.getByText("New CG")).toBeVisible();
+  expect(posts(calls, "/art/cg").map((call) => call.body!.line)).toEqual([{ at: 1 }]);
+  await setReaderControlsExpanded(root);
+  await expect(root.getByRole("button", { name: /already has a picture/u })).toHaveAttribute("aria-disabled", "true");
+  await page.screenshot({ path: testInfo.outputPath("3154-painted.png") });
+});
+
 test("Otome Hearth story header: a painted picture whose file fails to load gets its description back (#1941)", async ({
   page,
 }) => {
@@ -2630,12 +2694,14 @@ test.describe("Otome Forge reader mobile", () => {
       };
       await openTools();
       const tools = secondary.getByRole("button");
-      await expect(tools).toHaveCount(7);
+      await expect(tools).toHaveCount(8);
       expect(await tools.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")))).toEqual([
         "Auto",
         "Skip what you’ve read",
         "Hide the text",
         "Backlog",
+        // #3154: the only one with its words on it, for its cost: the scene's own key moment comes on a later line.
+        expect.stringMatching(/picture comes later/u),
         expect.stringMatching(/^Rewrite this scene/u),
         "Edit the lines of this scene you’ve read",
         "Ease off",
@@ -2650,7 +2716,7 @@ test.describe("Otome Forge reader mobile", () => {
         const box = boxes[i]!;
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(box.x).toBeCloseTo(boxes[0]!.x, 0);
+        expect(box.x + box.width).toBeCloseTo(boxes[0]!.x + boxes[0]!.width, 0);
         if (i) expect(box.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height);
       }
       if (viewport.width > viewport.height) {
@@ -2670,6 +2736,7 @@ test.describe("Otome Forge reader mobile", () => {
         const box = (await tool.boundingBox())!;
         expect(box.y).toBeGreaterThanOrEqual(0);
         expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+        if ((await tool.innerText()).trim()) continue;
         const center = await centeredIcon(tool);
         expect.soft(Math.abs(center - moreCenter), "secondary button directly below More").toBeLessThanOrEqual(1);
       }

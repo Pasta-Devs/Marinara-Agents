@@ -1666,6 +1666,17 @@ export interface AffectionChange {
   amount: number;
 }
 
+/**
+ * The line of a scene a key image opens on: the mainline segment `at`, or with `branch` a line of the option picked
+ * after it, `step` lines in (0 is the pick itself).
+ */
+export interface CgLine {
+  at: number;
+  branch?: { choice: string; option: string; step: number };
+  /** #3154: what was picked at the choices before the line (choiceId → optionId), as a replay can pick otherwise. */
+  picks?: Record<string, string>;
+}
+
 /** `${R}:beat:${key}:${i}`: one written node. */
 export interface Beat {
   key: string;
@@ -1692,8 +1703,17 @@ export interface Beat {
    * `brief`: the scene writer's own staging, written before 0.50.0 (a key image's prompt is written from the scene since,
    * S/art/cg.ts). `prompt`: that written prompt, kept for the prompt review and the paint after it, and written
    * again on Repaint.
+   * `asked` (#3154): the player asked for it on the line they were reading (Paint this scene), `branch` when that line
+   * is in a picked option.
    */
-  cg?: { at: number; brief?: string; cast: string[]; explicit?: true; art?: Paint; prompt?: CgWrittenPrompt };
+  cg?: CgLine & {
+    brief?: string;
+    cast: string[];
+    explicit?: true;
+    asked?: true;
+    art?: Paint;
+    prompt?: CgWrittenPrompt;
+  };
   /** The furthest mainline segment read (skip-read starts here). */
   readThrough: number;
   /** The player ended the scene at segment `at` (no model call); `veil` is what they chose to veil from then on. */
@@ -1721,6 +1741,11 @@ export interface Beat {
    * offered looks. They wear it for the whole scene and the ones after it. Hidden from the client.
    */
   wear?: Record<string, string>;
+  /**
+   * #3154: the lines its writer marked as showing the sex the plan called for, so a picture asked for from there on may
+   * be explicit. Hidden from the client.
+   */
+  sexAt?: CgLine[];
 }
 
 /**
@@ -1866,7 +1891,7 @@ export type ChapterView = Omit<
  * A beat as the client sees it: without its effects, its stored confrontation (POST .../beats/:i sends a view) or a
  * date's scores.
  */
-export type BeatView = Omit<Beat, "effects" | "applied" | "confrontation" | "scores" | "undo" | "riddle"> & {
+export type BeatView = Omit<Beat, "effects" | "applied" | "confrontation" | "scores" | "undo" | "riddle" | "sexAt"> & {
   /** The riddle's question alone. */
   riddle?: { question: string };
   /** False when a Rewrite cannot take this scene's picks or read back (S/story/rewrite-undo.ts rewriteBlock). */

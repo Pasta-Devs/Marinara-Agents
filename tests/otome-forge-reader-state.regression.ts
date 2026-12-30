@@ -10,6 +10,7 @@ import test from "node:test";
 import { voiceCacheKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/audio.ts";
 import {
   buildTimeline,
+  cgLineAt,
   cgOnLine,
   confrontationBeat,
   formatBacklogText,
@@ -645,4 +646,39 @@ test("formatBacklogText formats narration, speakers, thoughts and aftermath as p
       "The moment passes.",
     ].join("\n\n"),
   );
+});
+
+test("#3154: a picture asked for in a picked option shows from that line on, and never when another option is picked", () => {
+  const option = (id: string, line: string) => ({
+    id,
+    text: id,
+    selection: { kind: "action" as const, text: `You ${id}.` },
+    segments: [
+      { speaker: "", text: line },
+      { speaker: "Ilvar", text: "Well." },
+    ],
+  });
+  const scene = beat({
+    segments: [
+      { speaker: "", text: "Rain on the dome.", place: "The Observation Room" },
+      { speaker: "Ilvar", text: "Stay?" },
+      { speaker: "", text: "The lens hums." },
+    ],
+    choices: [{ id: "choice-1", kind: "small", at: 1, options: [option("stay", "Warm."), option("go", "Cold.")] }],
+  });
+  const stayed = buildTimeline(scene, { "choice-1": "stay" }, "Mira");
+  assert.deepEqual(cgLineAt(stayed, 1), { at: 1 });
+  assert.deepEqual(
+    [2, 3, 4].map((index) => cgLineAt(stayed, index)?.branch),
+    [0, 1, 2].map((step) => ({ choice: "choice-1", option: "stay", step })),
+  );
+  assert.deepEqual(cgLineAt(stayed, 5), { at: 2, picks: { "choice-1": "stay" } }, "with the picks that led there");
+  const cg = cgLineAt(stayed, 3)!;
+  const shown = (timeline: ReturnType<typeof buildTimeline>) =>
+    timeline.lines.map((_, index) => cgOnLine(timeline, cg, index));
+  assert.deepEqual(shown(stayed), [false, false, false, true, true, true]);
+  assert.deepEqual(shown(buildTimeline(scene, { "choice-1": "go" }, "Mira")), Array(6).fill(false));
+  assert.deepEqual(shown(buildTimeline(scene, {}, "Mira")), [false, false, false], "nor before the choice is made");
+  const eased = buildTimeline({ ...scene, easedOff: { at: 0 } }, {}, "Mira");
+  assert.equal(cgLineAt(eased, eased.lines.length - 1), null, "the aftermath has no moment to paint");
 });

@@ -19,6 +19,7 @@ import {
   autoDelay,
   buildTimeline,
   canonOption,
+  cgLineAt,
   confrontationBeat,
   initialPicks,
   lineAddress,
@@ -44,6 +45,7 @@ import { REDUCED_EFFECTS_ATTRIBUTE, REDUCED_MOTION_QUERY, reducedFrom } from "..
 import type {
   AffectionChange,
   BeatView,
+  CgLine,
   ChapterDetail,
   ChapterView,
   ChoiceOption,
@@ -218,7 +220,8 @@ const AFTER_VOICE_MS = 900;
 
 /** What a tap paints: a key image is held by its chapter and node, as the reader may move on before it is sent. */
 type PaintTarget =
-  | { kind: "cg"; key: string; i: number }
+  /** `line` (#3154): the scene has no key image, and the player asks for one there. */
+  | { kind: "cg"; key: string; i: number; line?: CgLine }
   | { kind: "place"; place: string }
   | { kind: "side"; key: string; name: string; repaint?: boolean };
 
@@ -762,6 +765,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
           const result = await otome.post<{ art?: Paint | null }>(`${runPath(runKey)}/art/cg`, {
             key: target.key,
             i: target.i,
+            ...(target.line ? { line: target.line } : {}),
             ...edited,
           });
           const art = result?.art;
@@ -773,6 +777,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
                 ? { ...shown, art: { ...shown.art, cg: { ...shown.art.cg, art } } }
                 : shown,
             );
+          // #3154: the server keeps it in the Album at once, wherever the player has read to by now.
+          if (target.line && art?.state === "ready") pushToast({ kind: "cg" });
         } else if (target.kind === "side") {
           const result = await otome.post<{ art?: Paint | null }>(`${runPath(runKey)}/art/side`, {
             key: target.key,
@@ -819,7 +825,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         setSceneTick((tick) => tick + 1);
       }
     },
-    [chapterKey, node, otome, queryClient, runKey, sceneId],
+    [chapterKey, node, otome, pushToast, queryClient, runKey, sceneId],
   );
 
   const paint = useCallback(
@@ -834,7 +840,11 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       try {
         const initial =
           target.kind === "cg"
-            ? await otome.post<ImagePrompt>(`${runPath(runKey)}/art/cg/prompt`, { key: target.key, i: target.i })
+            ? await otome.post<ImagePrompt>(`${runPath(runKey)}/art/cg/prompt`, {
+                key: target.key,
+                i: target.i,
+                ...(target.line ? { line: target.line } : {}),
+              })
             : target.kind === "side"
               ? await otome.post<ImagePrompt>(`${runPath(runKey)}/art/side/prompt`, { key: target.key })
               : await otome.post<ImagePrompt>(`${runPath(runKey)}/art/place/prompt`, {
@@ -856,6 +866,10 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     () => (node === null ? undefined : paint({ kind: "cg", key: chapterKey, i: node })),
     [chapterKey, node, paint],
   );
+  /** #3154: Paint this scene, on the line being read; null on a line with no moment to paint. */
+  const askLine = preparingBackground ? null : cgLineAt(timeline, lineIndex);
+  const askCg = () =>
+    node === null || !askLine ? undefined : paint({ kind: "cg", key: chapterKey, i: node, line: askLine });
   const paintPlace = useCallback((place: string) => paint({ kind: "place", place }), [paint]);
   /** A recurring side character's sprite, on the tap (its consent, or Retry); `repaint` paints a ready one again. */
   const paintSide = useCallback(
@@ -1359,6 +1373,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     continueWithoutBackground,
     markCgSeen,
     paintCg,
+    askCg,
+    canAskCg: !!askLine,
     paintPlace,
     paintSide,
     chooseBackground,

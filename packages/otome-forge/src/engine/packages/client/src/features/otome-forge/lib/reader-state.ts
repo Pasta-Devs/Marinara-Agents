@@ -8,6 +8,7 @@
 import type {
   BeatState,
   BeatView,
+  CgLine,
   ChapterView,
   ChoiceOption,
   ConfrontationView,
@@ -275,6 +276,34 @@ export function readerBeat(response: BeatResponse): { beat: BeatView; confrontat
   throw new Error("The beat route answered without a beat");
 }
 
+/** #3154: where line `index` is, for a picture asked for on it. Null for the aftermath, which shows no moment. */
+export function cgLineAt(timeline: Timeline | null, index: number): CgLine | null {
+  const line = timeline?.lines[index];
+  if (!line || line.kind === "aftermath") return null;
+  const earlier = timeline.lines
+    .slice(0, index)
+    .flatMap((item) =>
+      item.kind === "selection" && item.main < line.main && item.choiceId && item.optionId
+        ? [[item.choiceId, item.optionId] as const]
+        : [],
+    );
+  const picks = earlier.length ? { picks: Object.fromEntries(earlier) } : {};
+  if (line.kind === "segment" || !line.choiceId || !line.optionId) return { at: line.main, ...picks };
+  const pick = timeline.lines.findIndex((item) => item.main === line.main && item.kind === "selection");
+  return { at: line.main, branch: { choice: line.choiceId, option: line.optionId, step: index - pick }, ...picks };
+}
+
+/** The line a key image opens on, or -1 when this read doesn't reach it (another option was picked). */
+export function cgOpens(timeline: Timeline | null, cg: CgLine): number {
+  const lines = timeline?.lines ?? [];
+  if (!cg.branch) return lines.findIndex((line) => line.main >= cg.at);
+  const { choice, option, step } = cg.branch;
+  const pick = lines.findIndex(
+    (line) => line.main === cg.at && line.kind === "selection" && line.choiceId === choice && line.optionId === option,
+  );
+  return pick >= 0 && lines[pick + step]?.optionId === option ? pick + step : -1;
+}
+
 /**
  * Whether the beat's key image is on screen at line `index`: from its own line (`at`) until the first later line that
  * moves the scene to another place, where that place's background takes over. Going back to its lines shows it
@@ -282,13 +311,14 @@ export function readerBeat(response: BeatResponse): { beat: BeatView; confrontat
  */
 export function cgOnLine(
   timeline: Timeline | null,
-  cg: { at: number } | null | undefined,
+  cg: CgLine | null | undefined,
   index: number,
   places?: readonly PlaceArt[],
 ): boolean {
   const lines = timeline?.lines;
-  if (!cg || !lines || index < 0 || index >= lines.length || lines[index]!.main < cg.at) return false;
-  const opens = lines.findIndex((line) => line.main >= cg.at);
+  if (!cg || !lines || index < 0 || index >= lines.length) return false;
+  const opens = cgOpens(timeline, cg);
+  if (opens < 0 || index < opens) return false;
   // The place the scene is in when the key image comes: the newest named up to its line.
   const placeAt = (at: number) =>
     lines

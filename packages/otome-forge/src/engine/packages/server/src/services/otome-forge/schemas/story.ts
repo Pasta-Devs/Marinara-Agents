@@ -113,6 +113,16 @@ export const SegmentSchema: ZodType<Segment> = z.object({
   edited: z.number().int().min(1).optional(),
 });
 
+/** #3154: where in a picked option a key image opens (CgLine). */
+const CgBranchSchema = z.object({ choice: short(40), option: short(40), step: z.number().int().min(0) });
+
+const CgPicksSchema = z.record(short(40), short(40));
+export const CgLineSchema = z.object({
+  at: z.number().int().min(0),
+  branch: CgBranchSchema.optional(),
+  picks: CgPicksSchema.optional(),
+});
+
 const ChoiceSchema: ZodType<ForgeChoice> = z.object({
   id: short(40),
   kind: z.enum(["small", "big"]),
@@ -459,6 +469,9 @@ export function normalizeBeat(data: unknown): Beat | null {
           brief: short(1200).optional(),
           cast: z.array(short(120)),
           explicit: z.literal(true).optional(),
+          asked: z.literal(true).optional(),
+          branch: CgBranchSchema.optional(),
+          picks: CgPicksSchema.optional(),
           art: PaintSchema.optional(),
           prompt: z
             .object({
@@ -494,6 +507,7 @@ export function normalizeBeat(data: unknown): Beat | null {
       },
 
       wear: z.record(z.string().max(80), z.string().min(1).max(80)).optional(),
+      sexAt: z.array(CgLineSchema).max(400).optional(),
     },
     () => ({
       key: data.key as string,
@@ -576,6 +590,7 @@ export function toBeatView(beat: Beat): BeatView {
     scores: _scores,
     undo: _undo,
     wear: _wear,
+    sexAt: _sexAt,
     riddle,
     ...rest
   } = beat;

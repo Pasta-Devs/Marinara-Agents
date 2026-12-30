@@ -1016,6 +1016,8 @@ test("a marked scene checks each path after deduplication and keeps a changed ch
   const reply = normalizeBeatReply(story, context);
   assert.ok(typeof reply !== "string");
   assert.doesNotMatch(JSON.stringify(reply), /"intimate"/);
+  // #3154: which lines were marked is kept, for a picture the player asks for there.
+  assert.deepEqual(reply.sexAt, [{ at: 0 }, { at: 1 }]);
   assert.match(String(normalizeBeatReply({ segments: [part, part] }, context)), /at least two segments/);
   assert.match(String(normalizeBeatReply({ ...story, limited: "Ines chose to leave." }, context)), /honour the limit/i);
   const option = (text: string, segments: unknown[]) => ({
@@ -1033,6 +1035,12 @@ test("a marked scene checks each path after deduplication and keeps a changed ch
   assert.equal(selected.cg, undefined);
   assert.equal(selected.choices[0]!.options[1]!.segments[0]!.text, limited.segments[0]!.text);
   assert.doesNotMatch(JSON.stringify(selected), /"intimate"/);
+  const stay = { choice: selected.choices[0]!.id, option: selected.choices[0]!.options[0]!.id };
+  assert.deepEqual(
+    selected.sexAt,
+    [1, 2].map((step) => ({ at: 0, branch: { ...stay, step } })),
+    "only the path that reaches it is marked",
+  );
   assert.match(String(normalizeBeatReply(branch([story.segments[0]], [story.segments[1]]), context)), /at least two/);
   const paths = branch(story.segments, limited.segments);
   const mixed = { ...paths, segments: [...paths.segments, part] };
