@@ -4019,8 +4019,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "bfa528b2c2560cfbb13d15b61f5afa25a3d78b3dc5ba0e274ad378358fea203c",
-            "bytes": 386552
+            "sha256": "447114bd4faa24570d5b5d18d19278d4a01c9f2f82baa1ab369343b4140ee3fb",
+            "bytes": 387113
           },
           {
             "path": "server.mjs",
@@ -4158,8 +4158,8 @@
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/quartermaster-0.4.0.zip",
-        "sha256": "77aa99271fb231dea675e053bc28002d2a25c4d65bf6a28f9072e2b689e5c313",
-        "bytes": 668706
+        "sha256": "f8a23f94056cac6f2aa27b93489ac77ce70790eb233ec7151b697b7653138e58",
+        "bytes": 669267
       }
     },
     {

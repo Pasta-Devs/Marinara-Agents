@@ -7962,6 +7962,20 @@ async function qmItemImageStatus(chatId, itemId) {
   return "has";
 }
 
+// Why an image couldn't be made: what the image service said, when it said
+// something. Many answer with JSON around the one sentence that matters.
+function qmImageFailureReason(error) {
+  if (error.name === "TypeError") return QM_IMAGE_GEN_ERROR_MESSAGES["engine-unreachable"]; // fetch got no answer
+  const detail = error.body?.detail;
+  if (!detail) return QM_IMAGE_GEN_ERROR_MESSAGES[error.message] || error.message;
+  const sentence = /"message"\s*:\s*("(?:[^"\\]|\\.)+")/.exec(detail)?.[1];
+  try {
+    return sentence ? JSON.parse(sentence) : detail;
+  } catch {
+    return detail;
+  }
+}
+
 Object.assign(QM.dock, {
   missingImagesBackdrop: null,
   // The open window's parts: { content, status, view }. Also what a check that
@@ -7972,8 +7986,8 @@ Object.assign(QM.dock, {
   // It outlives the window and the dock, but not a change of chat
   // (_dropMissingImages).
   _missingRun: null,
-  // Keys of the ticked entries. A run unticks what it made, so what's left can
-  // go again from the list.
+  // Keys of the ticked entries, cleared when the window opens. A run unticks
+  // what it made, so "Back to the list" has what's left still ticked.
   _missingTicked: new Set(),
 
   // Settings → Image generation, under Refresh images.
@@ -7981,7 +7995,7 @@ Object.assign(QM.dock, {
     const row = document.createElement("div");
     Object.assign(row.style, { display: "flex", alignItems: "center", gap: "10px", marginTop: "6px" });
     const description = document.createElement("span");
-    description.textContent = "Choose items and outfits without an image, and draw them one after another.";
+    description.textContent = "Draw images for items and outfits that have none.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
     const button = QM.button("Generate missing images…", {
       bg: "var(--secondary, transparent)",
@@ -8020,8 +8034,12 @@ Object.assign(QM.dock, {
       onClose: () => this._closeMissingImages(),
       children: [content],
     });
-    if (this._missingRun) this._showMissingRun();
-    else this._checkMissingImages();
+    if (this._missingRun) {
+      this._showMissingRun();
+      return;
+    }
+    this._missingTicked.clear();
+    this._checkMissingImages();
   },
 
   // A run goes on without its window. A finished one has been seen by now.
@@ -8299,12 +8317,7 @@ Object.assign(QM.dock, {
         // Deleted on the server while this dock still listed it.
         outcome = error.status === 404 ? "skipped" : "failed";
         if (outcome === "failed" && this._missingRun === run) {
-          const reason =
-            error.body?.detail ||
-            QM_IMAGE_GEN_ERROR_MESSAGES[error.message] ||
-            error.message ||
-            QM_IMAGE_GEN_ERROR_MESSAGES["generation-failed"];
-          run.failed.push({ entry, reason });
+          run.failed.push({ entry, reason: qmImageFailureReason(error) });
           failuresInARow++;
         }
       }
@@ -8467,7 +8480,8 @@ Object.assign(QM.dock, {
         ),
       );
     }
-    this._setMissingView(this._missingResultText(run), [...nodes, this._missingButtonRow(...buttons)], buttons[0]);
+    // No button gets the focus: a press meant for Cancel must not start anything.
+    this._setMissingView(this._missingResultText(run), [...nodes, this._missingButtonRow(...buttons)]);
   },
 });
 

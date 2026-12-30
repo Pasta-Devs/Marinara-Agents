@@ -2615,7 +2615,9 @@ await test("missing images are drawn one at a time, saved each, and one failure 
       }
       await flush();
       drawing--;
-      if (broken && name === "bent-spoon") throw new Error("The service refused this prompt");
+      if (broken && name === "bent-spoon") {
+        throw new Error('Image generation failed (400): {"error": {"message": "The prompt \\"spoon\\" was refused"}}');
+      }
     },
   });
   const { server, dock } = images;
@@ -2641,7 +2643,7 @@ await test("missing images are drawn one at a time, saved each, and one failure 
   assert.equal(after.items.find((item) => item.name === "Axe").imageSource, "generated");
   assert.ok(images.text().includes("1 was skipped, because it has an image by now or was deleted."));
   assert.ok(images.text().includes("Bent Spoon"));
-  assert.ok(images.text().includes("The service refused this prompt"), "the reason the service gave");
+  assert.ok(images.text().includes('The prompt "spoon" was refused'), "the reason the service gave");
 
   // The prompt is the one the window for a single image shows.
   const preview = await server.fetch(
