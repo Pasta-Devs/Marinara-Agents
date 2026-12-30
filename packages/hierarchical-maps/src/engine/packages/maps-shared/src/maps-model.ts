@@ -514,8 +514,6 @@ const PROMPT_VARIABLE_PATTERN = /\$\{([a-zA-Z_][a-zA-Z0-9_]*)\}/gu;
 const TURN_PROMPT_TOKEN_PATTERN = /\$\{([^{}]*)\}/gu;
 const TURN_PROMPT_VARIABLE_NAME_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_]*$/u;
 const PROMPT_VARIABLE_SET = new Set<string>(SPATIAL_GENERATION_PROMPT_VARIABLES);
-export const MAX_RENDERED_SPATIAL_GENERATION_PROMPT_LENGTH = 160_000;
-export const MAX_RENDERED_SPATIAL_TURN_PROMPT_LENGTH = 40_000;
 
 const TURN_PROMPT_REQUIRED_VARIABLES = [
   "currentPath",
@@ -821,34 +819,13 @@ export function normalizeSpatialTurnPromptTemplates(value: unknown): SpatialTurn
   return parsed.success ? parsed.data : defaultSpatialTurnPromptTemplates();
 }
 
-export function renderSpatialTurnPromptTemplate(
+export function renderSpatialPromptTemplate(
   template: string,
   variables: Readonly<Record<string, string | number | null | undefined>>,
 ): string {
-  let rendered = "";
-  let cursor = 0;
-  const append = (value: string) => {
-    if (rendered.length + value.length > MAX_RENDERED_SPATIAL_TURN_PROMPT_LENGTH) {
-      throw new Error(
-        `Rendered map turn prompt exceeds ${MAX_RENDERED_SPATIAL_TURN_PROMPT_LENGTH.toLocaleString()} characters. Shorten the template.`,
-      );
-    }
-    rendered += value;
-  };
-  for (const match of template.matchAll(PROMPT_VARIABLE_PATTERN)) {
-    const index = match.index ?? cursor;
-    const raw = match[0];
-    const name = match[1]!;
-    append(template.slice(cursor, index));
-    if (!Object.hasOwn(variables, name)) append(raw);
-    else {
-      const value = variables[name];
-      append(value === undefined || value === null ? "" : String(value));
-    }
-    cursor = index + raw.length;
-  }
-  append(template.slice(cursor));
-  return rendered;
+  return template.replace(PROMPT_VARIABLE_PATTERN, (raw, name: string) =>
+    Object.hasOwn(variables, name) ? String(variables[name] ?? "") : raw,
+  );
 }
 
 export function generationPreferencesWithPromptLibrary(
@@ -868,36 +845,6 @@ export function generationPreferencesWithPromptLibrary(
     activeOptionId,
     options,
   };
-}
-
-export function renderSpatialGenerationPromptTemplate(
-  template: string,
-  variables: Readonly<Record<string, string | number | null | undefined>>,
-): string {
-  let rendered = "";
-  let cursor = 0;
-  const append = (value: string) => {
-    if (rendered.length + value.length > MAX_RENDERED_SPATIAL_GENERATION_PROMPT_LENGTH) {
-      throw new Error(
-        `Rendered map generation prompt exceeds ${MAX_RENDERED_SPATIAL_GENERATION_PROMPT_LENGTH.toLocaleString()} characters. Shorten the template or custom variable values.`,
-      );
-    }
-    rendered += value;
-  };
-  for (const match of template.matchAll(PROMPT_VARIABLE_PATTERN)) {
-    const index = match.index ?? cursor;
-    const raw = match[0];
-    const name = match[1]!;
-    append(template.slice(cursor, index));
-    if (!Object.hasOwn(variables, name)) append(raw);
-    else {
-      const value = variables[name];
-      append(value === undefined || value === null ? "" : String(value));
-    }
-    cursor = index + raw.length;
-  }
-  append(template.slice(cursor));
-  return rendered;
 }
 
 export function spatialGenerationCustomVariableValues(

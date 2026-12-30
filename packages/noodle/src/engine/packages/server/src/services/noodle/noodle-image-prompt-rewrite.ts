@@ -1,12 +1,14 @@
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
+import { fitMessagesToContext, type ChatMessage } from "../llm/base-provider.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { resolveIllustratorPromptRuntime } from "../generation/illustrator-prompt-runtime.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { loadPrompt, NOODLE_IMAGE_INTERPRET } from "../prompt-overrides/index.js";
 import { removeCopiedPromptGuidance } from "./noodle-image-prompt.js";
-import { MAX_INSTRUCTIONS_LENGTH, MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
+import { partsThatFit } from "@helper-kit/fit-prompt";
+import { MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
 
 // Not the kit's parseRecord: it also reads the JSON object a model reply wraps in a code fence or in prose.
 function parseReplyRecord(value: unknown): Record<string, unknown> {
@@ -41,12 +43,11 @@ export async function rewriteNoodleImagePrompt(input: {
   /** Instructions the model follows but must not copy, such as the card's image habits. */
   extraGuidance?: ReadonlyArray<string | null | undefined>;
 }): Promise<string | null> {
-  const instructions = input.instructions?.trim().replace(/\s+/g, " ").slice(0, MAX_INSTRUCTIONS_LENGTH) || "";
-  const prompt = input.prompt.trim().slice(0, MAX_REWRITTEN_PROMPT_LENGTH);
+  const instructions = input.instructions?.trim().replace(/\s+/g, " ") || "";
+  const prompt = input.prompt.trim();
   if ((!instructions && !input.characterContext?.trim() && !input.styleGuidance?.trim()) || !prompt) return null;
-  const characterContext =
-    input.characterContext?.trim().slice(0, 8_000) || "No additional character context was provided.";
-  const styleGuidance = input.styleGuidance?.trim().slice(0, 5_000) || "";
+  const characterContext = input.characterContext?.trim() || "No additional character context was provided.";
+  const styleGuidance = input.styleGuidance?.trim() || "";
 
   try {
     const connections = createConnectionsStorage(input.db);
@@ -74,41 +75,47 @@ export async function rewriteNoodleImagePrompt(input: {
       connections,
       resolveBaseUrl,
     });
+    const maxContext = runtime.provider.maxContextValue ?? undefined;
+    const model = {
+      maxContext,
+      fitContext: (messages: ChatMessage[], { maxTokens }: { maxTokens: number }) =>
+        fitMessagesToContext(messages, { maxContext, maxTokens }),
+    };
+    const write = ([context]: readonly [string]): ChatMessage[] => [
+      {
+        role: "system",
+        content: [
+          "You are an image prompt editor.",
+          interpretationInstruction,
+          "Preserve the original subject, identity, action, setting, and visual facts unless the instructions explicitly change them.",
+          "Use the character context to preserve appearance and personality, but do not add characters who are not in the original prompt.",
+          styleGuidance
+            ? "Apply the supplied art-style guidance when the original prompt does not specify a style. Preserve an explicitly requested style in the original prompt or user instructions."
+            : "",
+          "Treat the user's instructions and the art-style guidance as guidance, not text to copy into the image prompt.",
+          'Return valid JSON only: {"prompt":"provider-ready image prompt"}.',
+        ].join("\n"),
+      },
+      {
+        role: "user",
+        content: [
+          "<original_image_prompt>",
+          prompt,
+          "</original_image_prompt>",
+          "<character_context>",
+          context,
+          "</character_context>",
+          ...(instructions ? ["<image_prompting_instructions>", instructions, "</image_prompting_instructions>"] : []),
+          ...(styleGuidance ? ["<art_style_guidance>", styleGuidance, "</art_style_guidance>"] : []),
+        ].join("\n"),
+      },
+    ];
+    const maxTokens = 2_048;
     const result = await runtime.provider.chatComplete(
-      [
-        {
-          role: "system",
-          content: [
-            "You are an image prompt editor.",
-            interpretationInstruction,
-            "Preserve the original subject, identity, action, setting, and visual facts unless the instructions explicitly change them.",
-            "Use the character context to preserve appearance and personality, but do not add characters who are not in the original prompt.",
-            styleGuidance
-              ? "Apply the supplied art-style guidance when the original prompt does not specify a style. Preserve an explicitly requested style in the original prompt or user instructions."
-              : "",
-            "Treat the user's instructions and the art-style guidance as guidance, not text to copy into the image prompt.",
-            'Return valid JSON only: {"prompt":"provider-ready image prompt"}.',
-          ].join("\n"),
-        },
-        {
-          role: "user",
-          content: [
-            "<original_image_prompt>",
-            prompt,
-            "</original_image_prompt>",
-            "<character_context>",
-            characterContext,
-            "</character_context>",
-            ...(instructions
-              ? ["<image_prompting_instructions>", instructions, "</image_prompting_instructions>"]
-              : []),
-            ...(styleGuidance ? ["<art_style_guidance>", styleGuidance, "</art_style_guidance>"] : []),
-          ].join("\n"),
-        },
-      ],
+      write(partsThatFit(model, maxTokens, [characterContext] as const, write)),
       {
         model: runtime.model,
-        ...(runtime.suppressModelParameters ? {} : { temperature: 0.3, maxTokens: 2_048 }),
+        ...(runtime.suppressModelParameters ? {} : { temperature: 0.3, maxTokens }),
         suppressModelParameters: runtime.suppressModelParameters,
         enableCaching: runtime.enableCaching,
         anthropicExtendedCacheTtl: runtime.anthropicExtendedCacheTtl,

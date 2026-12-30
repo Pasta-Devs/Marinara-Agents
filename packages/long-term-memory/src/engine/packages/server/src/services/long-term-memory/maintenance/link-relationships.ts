@@ -16,23 +16,21 @@ import { LtmServiceError } from "../service-error.js";
 import { recordLtmDebugEvent } from "./debug-log.js";
 import {
   byPlan,
+  checkMessages,
   defaultComplete,
   MAX_CHUNKS,
+  noteText,
   oneLine,
   placeKey,
   planPosition,
   summarizeRebuild,
   takeBatch,
   type LtmTidyComplete,
-  type TidyMessage,
 } from "./tidy.js";
 
 const MAX_CHUNK_RELATIONSHIPS = 40;
-const MAX_BODY_CHARS = 600;
-const MAX_PERSON_CHARS = 200;
 const MAX_PEOPLE = 100;
 const MAX_PEOPLE_PER_RELATIONSHIP = 4;
-const MAX_CHUNK_CHARS = 24_000;
 
 /** Sends one chunk's prompt to the model and returns its text. Tests replace it with a fake. */
 export type LtmLinksComplete = LtmTidyComplete;
@@ -48,12 +46,6 @@ const linkSchema = z.object({ relationship: z.string(), people: z.array(z.string
 const norm = (text: string) => oneLine(text).toLowerCase();
 const placeOf = (note: LtmNote) => JSON.stringify(placeKey(note));
 const refOf = (note: LtmNote) => ({ id: note.id, title: oneLine(note.title ?? "") || "Untitled memory" });
-const textOf = (note: LtmNote, max: number) =>
-  oneLine(
-    Object.values(note.sections)
-      .map((section) => section.text)
-      .join(" "),
-  ).slice(0, max);
 
 /** "Mira & Tomas", "Mira / Tomas", "Mira and Tomas" name two people; a name is matched whole, never by a part of it. */
 function titleNames(title: string) {
@@ -150,20 +142,9 @@ async function planLtmRelationshipLinks(storage: LongTermMemoryStorage, after?: 
     }
     if (place.people.length > MAX_PEOPLE) peopleTruncated = true;
     const people = place.people.slice(0, MAX_PEOPLE);
-    let chunk: LtmNote[] = [];
-    let chars = 0;
-    for (const relationship of rest) {
-      if (after !== undefined && planPosition(key, relationship.id) <= after) continue;
-      const size = textOf(relationship, MAX_BODY_CHARS).length + (relationship.title ?? "").length;
-      if (chunk.length && (chunk.length >= MAX_CHUNK_RELATIONSHIPS || chars + size > MAX_CHUNK_CHARS)) {
-        queue.push({ relationships: chunk, people, key });
-        chunk = [];
-        chars = 0;
-      }
-      chunk.push(relationship);
-      chars += size;
-    }
-    if (chunk.length) queue.push({ relationships: chunk, people, key });
+    const left = after === undefined ? rest : rest.filter((note) => planPosition(key, note.id) > after);
+    for (let start = 0; start < left.length; start += MAX_CHUNK_RELATIONSHIPS)
+      queue.push({ relationships: left.slice(start, start + MAX_CHUNK_RELATIONSHIPS), people, key });
   }
   return { suggestions, queue, total, checked, peopleTruncated };
 }
@@ -198,20 +179,21 @@ export async function previewLtmRelationshipLinks(options: {
   let failedChunks = 0;
   for (const chunk of processed) {
     signal?.throwIfAborted();
-    const line = (id: string, note: LtmNote, max: number) => `${id} | ${refOf(note).title} | ${textOf(note, max)}`;
-    const messages: TidyMessage[] = [
-      { role: "system", content: LINKS_SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: [
+    const lines = (letter: string, notes: LtmNote[], texts: string[]) =>
+      notes.map((note, index) => `${letter}${index + 1} | ${refOf(note).title} | ${texts[index]}`);
+    const messages = checkMessages(
+      languageModel,
+      LINKS_SYSTEM_PROMPT,
+      [chunk.people.map(noteText), chunk.relationships.map(noteText)],
+      ([people, relationships]) =>
+        [
           "People:",
-          ...chunk.people.map((note, index) => line(`p${index + 1}`, note, MAX_PERSON_CHARS)),
+          ...lines("p", chunk.people, people!),
           "",
           "Relationships:",
-          ...chunk.relationships.map((note, index) => line(`r${index + 1}`, note, MAX_BODY_CHARS)),
+          ...lines("r", chunk.relationships, relationships!),
         ].join("\n"),
-      },
-    ];
+    );
     const started = Date.now();
     const debug = {
       root,

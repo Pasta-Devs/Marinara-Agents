@@ -6,7 +6,7 @@ import {
   type NoodleSettings,
   type WeekSchedule,
 } from "@marinara-engine/shared";
-import type { ChatMessage } from "../llm/base-provider.js";
+import { fitMessagesToContext, type ChatMessage } from "../llm/base-provider.js";
 import { createCharactersStorage } from "../../lib/host-characters-storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createNoodleStorage } from "../storage/noodle.storage.js";
@@ -18,7 +18,6 @@ import {
   collectNoodlePromptImageCandidates,
   composeNoodleTimelineSystemPrompt,
   formatNoodleTimelineForPrompt,
-  noodleLorebookTokenBudget,
   noodlePastMemoryCutoff,
   noodlePastMemorySampleSize,
   noodlePersonaCommentPostIds,
@@ -51,8 +50,9 @@ import {
   parseNestedRecord,
   sinceHoursIso,
 } from "./noodle-public-support.js";
+import { partsThatFit } from "@helper-kit/fit-prompt";
 import { parseStringArray } from "@helper-kit/readers";
-import { noodleTimelinePostTargetInstruction } from "./noodle-post-target.js";
+import { noodleTimelineMaxTokensForPrompt, noodleTimelinePostTargetInstruction } from "./noodle-post-target.js";
 import { areConversationSchedulesEnabled } from "../generation/conversation-context-utils.js";
 import { getTodaySchedule, scheduleNeedsRefresh } from "../conversation/schedule.service.js";
 import {
@@ -209,18 +209,30 @@ function messageRoleLabel(role: string) {
   return "system";
 }
 
+interface ChatContextLine {
+  createdAt: string;
+  text: string;
+}
+
+/** The newest messages of the opted-in chats, oldest first, and the prompt text of the ones a refresh has room for. */
+interface OptedInChatContext {
+  lines: ChatContextLine[];
+  write(lines: readonly ChatContextLine[]): string;
+}
+
 export async function buildOptedInChatContext(
   chats: ReturnType<typeof createChatsStorage>,
   characters: ReturnType<typeof createCharactersStorage>,
   selectedCharacterIds: string[],
-) {
-  if (selectedCharacterIds.length === 0) return "No selected character chats are eligible for Noodle context.";
+): Promise<OptedInChatContext> {
+  if (selectedCharacterIds.length === 0)
+    return { lines: [], write: () => "No selected character chats are eligible for Noodle context." };
   const selected = new Set(selectedCharacterIds);
   const allChats = await chats.list();
   const relevant = allChats
     .filter((chat) => parseNestedRecord(chat.metadata).noodleTimelineContextEnabled === true)
     .filter((chat) => parseStringArray(chat.characterIds).some((characterId) => selected.has(characterId)));
-  const blocks: string[] = [];
+  const blocks: Array<{ head: string[]; lines: ChatContextLine[] }> = [];
   const characterNameCache = new Map<string, string>();
   const personaNameCache = new Map<string, string>();
   for (const chat of relevant) {
@@ -252,7 +264,7 @@ export async function buildOptedInChatContext(
         return status ? `- ${character.name}: currently ${status.status} (${status.activity})` : null;
       })
       .filter((line): line is string => Boolean(line));
-    const messageLines = await Promise.all(
+    const lines = await Promise.all(
       messages.map(async (message) => {
         const role = messageRoleLabel(message.role);
         let speaker = role === "user" ? personaName : role === "narrator" ? "Narrator" : "Assistant";
@@ -263,13 +275,12 @@ export async function buildOptedInChatContext(
         }
         const content = String(message.content ?? "")
           .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 900);
-        return `- ${speaker} (${role}): ${content}`;
+          .trim();
+        return { createdAt: message.createdAt, text: `- ${speaker} (${role}): ${content}` };
       }),
     );
-    blocks.push(
-      [
+    blocks.push({
+      head: [
         `<chat_context id="${escapePromptAttribute(chat.id)}" mode="${escapePromptAttribute(
           chat.mode,
         )}" name="${escapePromptAttribute(chat.name)}">`,
@@ -277,15 +288,23 @@ export async function buildOptedInChatContext(
         ...participantLines,
         ...(statusLines.length > 0 ? ["Current status in this story:", ...statusLines] : []),
         "Recent messages:",
-        ...messageLines,
-        `</chat_context>`,
-      ].join("\n"),
-    );
+      ],
+      lines,
+    });
     if (blocks.length >= NOODLE_CHAT_CONTEXT_CHAT_LIMIT) break;
   }
-  return blocks.length > 0
-    ? blocks.join("\n\n")
-    : "No opted-in chats with recent messages for the selected characters.";
+  return {
+    lines: blocks
+      .flatMap((block) => block.lines)
+      .sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt)),
+    write: (kept) =>
+      blocks
+        .flatMap(({ head, lines }) => {
+          const texts = lines.filter((line) => kept.includes(line)).map((line) => line.text);
+          return texts.length > 0 ? [[...head, ...texts, `</chat_context>`].join("\n")] : [];
+        })
+        .join("\n\n") || "No opted-in chats with recent messages for the selected characters.",
+  };
 }
 
 export async function buildRefreshPrompt(input: {
@@ -300,6 +319,9 @@ export async function buildRefreshPrompt(input: {
   timeZone?: string;
   imageCaptioning: ImageCaptioningRuntime;
   debugMode: boolean;
+  /** The connection's context window and the answer's token budget, which the prompt has to leave room for. */
+  maxContext?: number;
+  maxTokens: number;
 }) {
   const activeCharacters = input.activeAccounts.filter((account) => account.kind === "character");
   const activeRandomUsers = input.activeAccounts.filter((account) => account.kind === "random_user");
@@ -444,7 +466,8 @@ export async function buildRefreshPrompt(input: {
         {
           characterIds: selectedCharacterIds,
           personaId: input.personaAccount?.entityId ?? null,
-          tokenBudget: noodleLorebookTokenBudget(activeCharacters.length),
+          // Only the budgets set on the lorebooks themselves apply.
+          tokenBudget: 0,
           generationTriggers: ["noodle"],
           previewOnly: true,
           resolveContent: (value) =>
@@ -506,90 +529,88 @@ export async function buildRefreshPrompt(input: {
       else if (showImagesToWriter) visionAttachments.push(result.input.attachment);
     }
   }
-  const attachedImageKeys = new Set(visionAttachments.map((attachment) => attachment.key));
-  const visionManifest = formatNoodleVisionManifest(visionAttachments);
 
-  const buildContext = (
-    imageKeys: ReadonlySet<string>,
-    imageManifest: string,
-    imageCaptions: ReadonlyMap<string, string>,
-  ) =>
-    [
-      "# Active Noodle Accounts",
-      activeAccountList || "No active accounts.",
-      `Current user time: ${formatNoodleCurrentTime(new Date(), input.timeZone)}`,
-      "",
-      "# User Persona",
-      personaContext,
-      "",
-      "# Persona Identity Rule",
-      NOODLE_PERSONA_IDENTITY_INSTRUCTION,
-      "The User Persona above is the identity selected for this refresh only. Historical timeline authors retain the distinct accountKey recorded on their own activity.",
-      "",
-      "# Character Profiles",
-      characterContext || "No character profiles.",
-      "",
-      ...(characterScheduleContext ? ["# Today's Generated Character Schedules", characterScheduleContext, ""] : []),
-      ...(loreContext ? ["# World / Lore", loreContext, ""] : []),
-      ...(randomUserContext ? ["# Random User Profiles", randomUserContext, ""] : []),
-      "# Opted-In Chat Context",
-      "Only chats whose Chat Settings allow Noodle references are included here.",
-      chatContext,
-      "",
-      ...(memoryLines.length > 0
-        ? [
-            "# What Long-Term Memory remembers",
-            "Background on these accounts' characters and the user. Use it only where it fits naturally; posts are public, so never quote it, never mention Long-Term Memory, and never let an account reveal something it would not know or share.",
-            ...memoryLines,
-            "",
-          ]
-        : []),
-      "# Recent Noodle Timeline",
-      "Recent persona comments are especially relevant. Characters may naturally respond to them by using the comment replyId as parentInteractionId.",
-      formatNoodleTimelineForPrompt(recentPosts, recentInteractions, {
-        priorityActorAccountId: input.personaAccount?.id,
-        attachedImageKeys: imageKeys,
-        imageCaptions,
-      }),
-      ...(recalledPosts.length > 0
-        ? [
-            "",
-            "# Randomly Recalled Older Noodle Activity",
-            enhancedTimelineWriting ? NOODLE_RECALLED_MEMORY_INSTRUCTION : NOODLE_LEGACY_RECALLED_MEMORY_INSTRUCTION,
-            formatNoodleTimelineForPrompt(recalledPosts, recalledInteractions, {
-              emptyMessage: "No older Noodle activity was recalled.",
-              includeTimestamp: true,
-              priorityActorAccountId: input.personaAccount?.id,
-              attachedImageKeys: imageKeys,
-              imageCaptions,
-            }),
-          ]
-        : []),
-      ...(imageManifest ? ["", imageManifest] : []),
-      ...(timelineFeatureInstructions.length > 0
-        ? ["", "# Enabled Timeline Features", ...timelineFeatureInstructions]
-        : []),
-      "",
-      "# Quotas",
-      `posts: at most ${input.settings.maxGeneratedPostsPerRefresh}`,
-      `replies: at most ${input.settings.maxRepliesPerRefresh}`,
-      `reposts: at most ${input.settings.maxRepostsPerRefresh}`,
-      `likes: at most ${input.settings.maxLikesPerRefresh}`,
-      noodleTimelinePostTargetInstruction(
-        activeCharacters.length + activeRandomUsers.length,
-        input.settings.maxGeneratedPostsPerRefresh,
-      ),
-      "follows: optional; use sparingly when an account would naturally follow another active account after today's public activity.",
-      input.settings.enableImagePrompts
-        ? `image generation: at most ${input.settings.maxImagesPerRefresh} images this refresh; imagePrompt may request either a character image or a meme. For character images, describe concrete appearance, build, clothing, and scene composition. For memes, describe the meme format, visual gag, intended caption/text if any, and why it fits the author's personality.`
-        : "image generation: disabled; omit imagePrompt or return null.",
-      input.settings.allowGalleryImageAttachments
-        ? "gallery attachments: enabled; you may set attachGalleryImage true on posts that should reuse existing character/chat gallery media."
-        : "gallery attachments: disabled; set attachGalleryImage false or omit it.",
-    ].join("\n");
-
-  const context = buildContext(attachedImageKeys, visionManifest, captionedImages);
-  const textOnlyContext = buildContext(new Set(), "", captionedImages);
+  const buildContext = (images: NoodleVisionAttachment[]) => {
+    const imageOptions = {
+      priorityActorAccountId: input.personaAccount?.id,
+      attachedImageKeys: new Set(images.map((attachment) => attachment.key)),
+      imageCaptions: captionedImages,
+    };
+    const imageManifest = formatNoodleVisionManifest(images);
+    const recentTimeline = formatNoodleTimelineForPrompt(recentPosts, recentInteractions, imageOptions);
+    const recalledTimeline =
+      recalledPosts.length > 0
+        ? formatNoodleTimelineForPrompt(recalledPosts, recalledInteractions, {
+            ...imageOptions,
+            emptyMessage: "No older Noodle activity was recalled.",
+            includeTimestamp: true,
+          })
+        : "";
+    return (chatText: string, loreText: string) =>
+      [
+        "# Active Noodle Accounts",
+        activeAccountList || "No active accounts.",
+        `Current user time: ${formatNoodleCurrentTime(new Date(), input.timeZone)}`,
+        "",
+        "# User Persona",
+        personaContext,
+        "",
+        "# Persona Identity Rule",
+        NOODLE_PERSONA_IDENTITY_INSTRUCTION,
+        "The User Persona above is the identity selected for this refresh only. Historical timeline authors retain the distinct accountKey recorded on their own activity.",
+        "",
+        "# Character Profiles",
+        characterContext || "No character profiles.",
+        "",
+        ...(characterScheduleContext ? ["# Today's Generated Character Schedules", characterScheduleContext, ""] : []),
+        ...(loreText ? ["# World / Lore", loreText, ""] : []),
+        ...(randomUserContext ? ["# Random User Profiles", randomUserContext, ""] : []),
+        "# Opted-In Chat Context",
+        "Only chats whose Chat Settings allow Noodle references are included here.",
+        chatText,
+        "",
+        ...(memoryLines.length > 0
+          ? [
+              "# What Long-Term Memory remembers",
+              "Background on these accounts' characters and the user. Use it only where it fits naturally; posts are public, so never quote it, never mention Long-Term Memory, and never let an account reveal something it would not know or share.",
+              ...memoryLines,
+              "",
+            ]
+          : []),
+        "# Recent Noodle Timeline",
+        "Recent persona comments are especially relevant. Characters may naturally respond to them by using the comment replyId as parentInteractionId.",
+        recentTimeline,
+        ...(recalledPosts.length > 0
+          ? [
+              "",
+              "# Randomly Recalled Older Noodle Activity",
+              enhancedTimelineWriting ? NOODLE_RECALLED_MEMORY_INSTRUCTION : NOODLE_LEGACY_RECALLED_MEMORY_INSTRUCTION,
+              recalledTimeline,
+            ]
+          : []),
+        ...(imageManifest ? ["", imageManifest] : []),
+        ...(timelineFeatureInstructions.length > 0
+          ? ["", "# Enabled Timeline Features", ...timelineFeatureInstructions]
+          : []),
+        "",
+        "# Quotas",
+        `posts: at most ${input.settings.maxGeneratedPostsPerRefresh}`,
+        `replies: at most ${input.settings.maxRepliesPerRefresh}`,
+        `reposts: at most ${input.settings.maxRepostsPerRefresh}`,
+        `likes: at most ${input.settings.maxLikesPerRefresh}`,
+        noodleTimelinePostTargetInstruction(
+          activeCharacters.length + activeRandomUsers.length,
+          input.settings.maxGeneratedPostsPerRefresh,
+        ),
+        "follows: optional; use sparingly when an account would naturally follow another active account after today's public activity.",
+        input.settings.enableImagePrompts
+          ? `image generation: at most ${input.settings.maxImagesPerRefresh} images this refresh; imagePrompt may request either a character image or a meme. For character images, describe concrete appearance, build, clothing, and scene composition. For memes, describe the meme format, visual gag, intended caption/text if any, and why it fits the author's personality.`
+          : "image generation: disabled; omit imagePrompt or return null.",
+        input.settings.allowGalleryImageAttachments
+          ? "gallery attachments: enabled; you may set attachGalleryImage true on posts that should reuse existing character/chat gallery media."
+          : "gallery attachments: disabled; set attachGalleryImage false or omit it.",
+      ].join("\n");
+  };
 
   const outputFormat = [
     "# Content Uniqueness",
@@ -634,25 +655,37 @@ export async function buildRefreshPrompt(input: {
     ),
   ].join("\n");
 
-  const messages = [
-    { role: "system" as const, content: system },
-    {
-      role: "user" as const,
-      content: context,
-      ...(visionAttachments.length > 0 ? { images: visionAttachments.map((attachment) => attachment.dataUrl) } : {}),
+  const model = {
+    maxContext: input.maxContext,
+    fitContext(messages: ChatMessage[], { maxTokens }: { maxTokens: number }) {
+      const fit = fitMessagesToContext(messages, { maxContext: input.maxContext, maxTokens });
+      const room = noodleTimelineMaxTokensForPrompt(fit, maxTokens);
+      return { trimmed: room === null, maxTokens: room ?? undefined };
     },
-    { role: "user" as const, content: outputFormat },
-  ] satisfies ChatMessage[];
-  const textOnlyMessages = [
-    { role: "system" as const, content: system },
-    { role: "user" as const, content: textOnlyContext },
-    { role: "user" as const, content: outputFormat },
-  ] satisfies ChatMessage[];
+  };
+  /** A prompt too long for the model leaves out the oldest chat messages first, then lore. */
+  const buildRequest = (images: NoodleVisionAttachment[]) => {
+    const writeContext = buildContext(images);
+    const write = ([chatLines, loreLines]: readonly [ChatContextLine[], string[]]) => [
+      { role: "system" as const, content: system },
+      {
+        role: "user" as const,
+        content: writeContext(chatContext.write(chatLines), loreLines.join("\n")),
+        ...(images.length > 0 ? { images: images.map((attachment) => attachment.dataUrl) } : {}),
+      },
+      { role: "user" as const, content: outputFormat },
+    ];
+    const parts = [chatContext.lines, loreContext.split("\n")] as const;
+    const messages = write(partsThatFit(model, input.maxTokens, parts, write, "end")) satisfies ChatMessage[];
+    return { messages, promptForLog: messages.map((message) => message.content).join("\n\n") };
+  };
+  const textOnly = buildRequest([]);
+  const withImages = visionAttachments.length > 0 ? buildRequest(visionAttachments) : textOnly;
   return {
-    messages,
-    textOnlyMessages,
-    promptForLog: `${system}\n\n${context}\n\n${outputFormat}\n\n[${visionAttachments.length} Noodle timeline image input(s) attached]`,
-    textOnlyPromptForLog: `${system}\n\n${textOnlyContext}\n\n${outputFormat}`,
+    messages: withImages.messages,
+    textOnlyMessages: textOnly.messages,
+    promptForLog: `${withImages.promptForLog}\n\n[${visionAttachments.length} Noodle timeline image input(s) attached]`,
+    textOnlyPromptForLog: textOnly.promptForLog,
     visionAttachmentCount: visionAttachments.length,
     captionedImageCount: captionedImages.size,
     recalledPostIds: recalledPosts.map((post) => post.id),
