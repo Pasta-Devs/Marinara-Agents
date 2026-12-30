@@ -577,7 +577,9 @@ test("#3150: a key picture that can show a child is painted safe for work on Sce
       { speaker: "Wren", text: "Look, gulls!" },
     ],
   });
-  await art("POST", "/runs/:run/art/cg", { key: "main-1", i: 1, line: { at: 1 } });
+  const before = t.paid.length;
+  const answer = await art("POST", "/runs/:run/art/cg", { key: "main-1", i: 1, line: { at: 1 } });
+  assert.deepEqual([answer.body.art?.state, t.paid.length], ["ready", before + 1], JSON.stringify(answer.body));
   const asked = t.paid.at(-1)!.request;
   assert.equal(asked.connectionId, "conn-scene");
   assert.match(asked.prompt, /safe for work.*\bchild\b/su);

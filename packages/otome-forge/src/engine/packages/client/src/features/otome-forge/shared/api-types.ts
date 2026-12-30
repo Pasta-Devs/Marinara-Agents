@@ -1673,6 +1673,8 @@ export interface AffectionChange {
 export interface CgLine {
   at: number;
   branch?: { choice: string; option: string; step: number };
+  /** #3154: what was picked at the choices before the line (choiceId → optionId), as a replay can pick otherwise. */
+  picks?: Record<string, string>;
 }
 
 /** `${R}:beat:${key}:${i}`: one written node. */

@@ -592,12 +592,19 @@ function castSubjects(
 const lineId = (line: CgLine | null) =>
   line ? [line.at, line.branch?.choice, line.branch?.option, line.branch?.step].join("|") : "";
 
-/** The lines a read of the scene has reached at `line`, in the reader's own order; none when the scene has no such line. */
+/** True for the same line, read on the same picks. */
+const sameRead = (one: CgLine, other: CgLine) =>
+  lineId(one) === lineId(other) && JSON.stringify(one.picks ?? {}) === JSON.stringify(other.picks ?? {});
+
+/**
+ * The lines a read of the scene has reached at `line`, in the reader's own order; none when the scene has no such line.
+ * The read's own picks lead there: a replay may have picked otherwise than the first read (choiceCanon).
+ */
 function readTo(beat: Beat, line: CgLine, protagonist: string): Timeline {
   const { choice, option } = line.branch ?? {};
   const game = toConfrontationView(beat);
   const view: BeatView = game ? confrontationBeat(game) : beat;
-  const picks = { ...view.choiceCanon, ...(choice && option ? { [choice]: option } : {}) };
+  const picks = { ...view.choiceCanon, ...line.picks, ...(choice && option ? { [choice]: option } : {}) };
   const timeline = buildTimeline({ ...view, choiceCanon: picks }, picks, protagonist);
   return { ...timeline, lines: timeline.lines.slice(0, cgOpens(timeline, line) + 1) };
 }
@@ -649,13 +656,15 @@ function castAt(lines: readonly ReaderLine[], run: RunDocuments, chapter: Chapte
 /**
  * The key image a player asks for at `line`. Explicit only where the world allows it and the sex the plan called for is
  * already on the page in this place: from the first line the writer marked (Beat.sexAt), or in the ending of a
- * climax game whose plan reaches it.
+ * climax game whose plan reaches it (a Closer's only when it opened: its other endings are written free of it).
  */
 function askedCg(run: RunDocuments, chapter: Chapter, beat: Beat, line: CgLine): BeatCg {
   const read = readTo(beat, line, run.player.name);
   const { lines } = read;
   const last = lines.at(-1);
-  if (!last) throw sceneChanged();
+  // Its address as this read has it, so picks the scene doesn't have are never stored.
+  const at = cgLineAt(read, lines.length - 1);
+  if (!last || !at) throw sceneChanged();
   let place = "";
   let sex = false;
   const marked = new Set(beat.sexAt?.map((mark) => lineId(mark)));
@@ -668,10 +677,13 @@ function askedCg(run: RunDocuments, chapter: Chapter, beat: Beat, line: CgLine):
   }
   const game = beat.confrontation;
   const ending = game?.ending ? (game.endings[game.ending]?.length ?? 0) : 0;
-  const reached = game ? chapter.nodes[beat.i]?.sex === true && last.main >= confrontationMainline(beat) - ending : sex;
+  const reached = game
+    ? chapter.nodes[beat.i]?.sex === true &&
+      (game.kind !== "closer" || game.ending === "opened") &&
+      last.main >= confrontationMainline(beat) - ending
+    : sex;
   return {
-    at: line.at,
-    ...(line.branch ? { branch: line.branch } : {}),
+    ...at,
     cast: castAt(lines, run, chapter, beat.i),
     ...(reached && explicitCgAllowed(run.world) ? { explicit: true as const } : {}),
     asked: true,
@@ -681,9 +693,10 @@ function askedCg(run: RunDocuments, chapter: Chapter, beat: Beat, line: CgLine):
 /**
  * Marks the scene's key image where the player asked for one, before its prompt is written, and resolves the beat with
  * it. A scene that has one (painted, painting or marked by its writer) keeps it: a 409. One the player asked for that
- * painted nothing gives way, and keeps its written prompt when it is asked for on the same line again.
+ * painted nothing gives way, and keeps its written prompt when it is asked for on the same line again. `held`: the
+ * caller holds the scene's paint, so one still stored as painting was cut short by a restart.
  */
-async function askCg(deps: ArtDeps, runId: string, beat: Beat, line: CgLine): Promise<Beat> {
+async function askCg(deps: ArtDeps, runId: string, beat: Beat, line: CgLine, held = false): Promise<Beat> {
   const [run, chapter] = await Promise.all([readRun(deps.store, runId), readChapter(deps.store, runId, beat.key)]);
   if (!run) throw runNotFound();
   if (!chapter) throw notFound("beat");
@@ -696,9 +709,9 @@ async function askCg(deps: ArtDeps, runId: string, beat: Beat, line: CgLine): Pr
     normalizeBeat,
     (current) => {
       const old = current?.cg;
-      taken = !!old && (!old.asked || !!old.art?.url || cgView(runId, current!)?.art?.state === "pending");
+      taken = !!old && (!old.asked || !!old.art?.url || (!held && cgView(runId, current!)?.art?.state === "pending"));
       if (!current || current.written.at !== beat.written.at || taken) return undefined;
-      const same = !!old && lineId(old) === lineId(cg);
+      const same = !!old && sameRead(old, cg);
       return { ...current, cg: { ...cg, ...(same && old?.prompt ? { prompt: old.prompt } : {}) } };
     },
   );
@@ -1000,11 +1013,12 @@ async function buildCg(
       return buildCg(deps, runId, beat, edited, { debugMode, rewrite, inEdit });
     }
     // A review and a paint that wrote at once both use the one stored first, so what was reviewed is what is painted;
-    // a Repaint's review replaces the old one.
+    // a Repaint's review replaces the old one. #3154: a picture asked for on another line meanwhile keeps its own.
     const saved = await updateCg(deps, runId, beat, beat.written.at, (stored) =>
-      !rewrite && current(stored.prompt) ? null : { ...stored, prompt: keep },
+      !sameRead(stored, cg) || (!rewrite && current(stored.prompt)) ? null : { ...stored, prompt: keep },
     );
-    written = (rewrite ? undefined : current(saved?.beat.cg?.prompt)) ?? keep;
+    const stored = saved?.beat.cg;
+    written = (rewrite || !stored || !sameRead(stored, cg) ? undefined : current(stored.prompt)) ?? keep;
   }
   // #3151: the writer read the whole scene, so it may draw a child another of its lines names, in lowercase as tags are.
   const wrote = [written.text, ...(written.captions ?? []).map((caption) => caption.prompt)].join("\n");
@@ -1279,7 +1293,7 @@ export async function paintCgNow(
       return { value: art, art };
     },
     async () => {
-      if (line) beat = await askCg(deps, runId, beat, line);
+      if (line) beat = await askCg(deps, runId, beat, line, true);
       const run = await readRun(deps.store, runId);
       if (!run) throw runNotFound();
       if (!(await cgPlan(deps, runId, run, beat)).connectionId) throw noConnection();

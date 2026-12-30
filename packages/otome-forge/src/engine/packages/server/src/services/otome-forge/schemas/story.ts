@@ -116,7 +116,12 @@ export const SegmentSchema: ZodType<Segment> = z.object({
 /** #3154: where in a picked option a key image opens (CgLine). */
 const CgBranchSchema = z.object({ choice: short(40), option: short(40), step: z.number().int().min(0) });
 
-export const CgLineSchema = z.object({ at: z.number().int().min(0), branch: CgBranchSchema.optional() });
+const CgPicksSchema = z.record(short(40), short(40));
+export const CgLineSchema = z.object({
+  at: z.number().int().min(0),
+  branch: CgBranchSchema.optional(),
+  picks: CgPicksSchema.optional(),
+});
 
 const ChoiceSchema: ZodType<ForgeChoice> = z.object({
   id: short(40),
@@ -466,6 +471,7 @@ export function normalizeBeat(data: unknown): Beat | null {
           explicit: z.literal(true).optional(),
           asked: z.literal(true).optional(),
           branch: CgBranchSchema.optional(),
+          picks: CgPicksSchema.optional(),
           art: PaintSchema.optional(),
           prompt: z
             .object({

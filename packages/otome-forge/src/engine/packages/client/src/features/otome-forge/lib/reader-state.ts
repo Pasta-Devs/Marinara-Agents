@@ -280,9 +280,17 @@ export function readerBeat(response: BeatResponse): { beat: BeatView; confrontat
 export function cgLineAt(timeline: Timeline | null, index: number): CgLine | null {
   const line = timeline?.lines[index];
   if (!line || line.kind === "aftermath") return null;
-  if (line.kind === "segment" || !line.choiceId || !line.optionId) return { at: line.main };
+  const earlier = timeline.lines
+    .slice(0, index)
+    .flatMap((item) =>
+      item.kind === "selection" && item.main < line.main && item.choiceId && item.optionId
+        ? [[item.choiceId, item.optionId] as const]
+        : [],
+    );
+  const picks = earlier.length ? { picks: Object.fromEntries(earlier) } : {};
+  if (line.kind === "segment" || !line.choiceId || !line.optionId) return { at: line.main, ...picks };
   const pick = timeline.lines.findIndex((item) => item.main === line.main && item.kind === "selection");
-  return { at: line.main, branch: { choice: line.choiceId, option: line.optionId, step: index - pick } };
+  return { at: line.main, branch: { choice: line.choiceId, option: line.optionId, step: index - pick }, ...picks };
 }
 
 /** The line a key image opens on, or -1 when this read doesn't reach it (another option was picked). */

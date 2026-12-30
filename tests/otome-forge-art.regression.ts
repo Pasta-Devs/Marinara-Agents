@@ -2427,6 +2427,36 @@ test("#3154: a review nobody sent and a failed paint leave the scene open to ano
   const other = await t.call("POST", ASK, { key: KEY, i: 0, line: { at: 3 } });
   assert.equal(other.body.art.state, "ready");
   assert.equal((await readStoredBeat(t.store, t.runId, 0))!.cg!.at, 3);
+  // So does one the server stopped in the middle of.
+  const cut = { at: 1, cast: [], asked: true as const, art: { state: "pending" as const, at: CG_AT } };
+  await saveBeat(t.store, t.runId, beat(2, { places: [], segments: FOUR, cg: cut }));
+  assert.equal((await t.call("POST", ASK, { key: KEY, i: 2, line: { at: 1 } })).body.art?.state, "ready");
+});
+
+test("#3154: the prompt of a line asked for first is never kept for the line asked for after it", async () => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let started = () => {};
+  const writing = new Promise<void>((resolve) => (started = resolve));
+  const t = await sceneWorld("r-askcg-dddddd", {
+    runKey: "r-askcg-dddddd",
+    cgPromptReply: async (marked) => {
+      const first = marked.includes("You came back.");
+      if (first) {
+        started();
+        await held;
+      }
+      return JSON.stringify({ prompt: first ? "the first line" : "the second line" });
+    },
+  });
+  await t.write(0, { places: [], segments: FOUR });
+  const first = t.call("POST", `${ASK}/prompt`, { key: KEY, i: 0, line: { at: 1 } });
+  await writing;
+  await t.call("POST", `${ASK}/prompt`, { key: KEY, i: 0, line: { at: 3 } });
+  release();
+  assert.match((await first).body.prompt, /the first line/);
+  const cg = (await readStoredBeat(t.store, t.runId, 0))!.cg!;
+  assert.deepEqual([cg.at, cg.prompt?.text], [3, "the second line"]);
 });
 
 test("#3154: a picture asked for is explicit only once the planned sex is on the page, on the path that has it", async () => {
@@ -2448,7 +2478,12 @@ test("#3154: a picture asked for is explicit only once the planned sex is on the
   });
   const scene = {
     places: [],
-    segments: [FOUR[0]!, FOUR[1]!, { speaker: "", text: "Morning, on the quay.", place: "The Quay" }],
+    segments: [
+      FOUR[0]!,
+      FOUR[1]!,
+      { speaker: "", text: "The lamp burns low." },
+      { speaker: "", text: "Morning, on the quay.", place: "The Quay" },
+    ],
     choices: [{ id: "choice-1", kind: "small" as const, at: 1, options: [option("stay"), option("leave")] }],
     choiceCanon: { "choice-1": "stay" },
     sexAt: [{ at: 1, branch: { choice: "choice-1", option: "stay", step: 1 } }],
@@ -2462,5 +2497,38 @@ test("#3154: a picture asked for is explicit only once the planned sex is on the
   assert.equal(await explicitAt({ at: 1, branch: branch("stay") }), true);
   assert.equal(await explicitAt({ at: 0 }), undefined, "not before it");
   assert.equal(await explicitAt({ at: 1, branch: branch("leave") }), undefined, "nor when the player declined");
-  assert.equal(await explicitAt({ at: 2 }), undefined, "nor the next morning, somewhere else");
+  assert.equal(await explicitAt({ at: 3 }), undefined, "nor the next morning, somewhere else");
+  // A replay that picked otherwise is painted from its own path, not the first read's.
+  assert.equal(await explicitAt({ at: 2 }), true);
+  assert.equal(await explicitAt({ at: 2, picks: { "choice-1": "leave" } }), undefined);
+  assert.match(cgWriterCalls(t.calls).at(-1)!.user, /They leave\.\n>>> The lamp burns low\./);
+
+  // A Closer's plan reaches it only in the ending that opened.
+  const closing = async (ending: "opened" | "almost" | "shut", at = 4) => {
+    const line = { speaker: "Kai", text: "Stay." };
+    const answer = {
+      label: "Stay close.",
+      selection: { kind: "action" as const, text: "You stay." },
+      segments: [line],
+      composure: 0 as const,
+    };
+    const round = { his: [line], options: { reassure: answer, tease: answer, mirror: answer, ask: answer } };
+    const confrontation = {
+      kind: "closer" as const,
+      li: KAI,
+      rounds: [round, round, round],
+      endings: { opened: [line], almost: [line], shut: [line] },
+      grievance: { text: "", severity: "minor" as const },
+      disclosure: "",
+      picks: ["ask" as const, "ask" as const, "ask" as const],
+      ending,
+    };
+    await saveBeat(t.store, t.runId, beat(1, { kind: "closer", segments: [FOUR[0]!], confrontation }));
+    const review = await t.call("POST", `${ASK}/prompt`, { key: KEY, i: 1, line: { at } });
+    assert.equal(review.status, 200, JSON.stringify(review.body));
+    return (await readStoredBeat(t.store, t.runId, 1))!.cg?.explicit;
+  };
+  assert.equal(await closing("opened"), true);
+  assert.equal(await closing("opened", 3), undefined, "not in its rounds");
+  assert.deepEqual([await closing("almost"), await closing("shut")], [undefined, undefined]);
 });

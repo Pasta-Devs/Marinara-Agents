@@ -672,7 +672,7 @@ test("#3154: a picture asked for in a picked option shows from that line on, and
     [2, 3, 4].map((index) => cgLineAt(stayed, index)?.branch),
     [0, 1, 2].map((step) => ({ choice: "choice-1", option: "stay", step })),
   );
-  assert.deepEqual(cgLineAt(stayed, 5), { at: 2 });
+  assert.deepEqual(cgLineAt(stayed, 5), { at: 2, picks: { "choice-1": "stay" } }, "with the picks that led there");
   const cg = cgLineAt(stayed, 3)!;
   const shown = (timeline: ReturnType<typeof buildTimeline>) =>
     timeline.lines.map((_, index) => cgOnLine(timeline, cg, index));
