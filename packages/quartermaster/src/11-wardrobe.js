@@ -261,7 +261,17 @@ Object.assign(QM.dock, {
     const fragment = document.createDocumentFragment();
 
     if (this._wardrobeRun.summary) {
-      fragment.append(this._buildWardrobeSummaryNode(this._wardrobeRun.summary));
+      const { summary } = this._wardrobeRun;
+      fragment.append(this._buildWardrobeSummaryNode(summary));
+      if (summary.createdItemNames.length > 0 || summary.createdOutfitNames.length > 0) {
+        const imagesButton = QM.button("Generate missing images…", { border: true });
+        imagesButton.style.width = "100%";
+        imagesButton.addEventListener("click", () => {
+          this._discardWardrobe();
+          this._openMissingImages();
+        });
+        fragment.append(imagesButton);
+      }
       const closeButton = QM.button("Close", { border: true });
       closeButton.style.width = "100%";
       closeButton.addEventListener("click", () => this._discardWardrobe());

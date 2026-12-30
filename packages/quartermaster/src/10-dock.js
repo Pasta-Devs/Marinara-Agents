@@ -723,6 +723,7 @@ QM.dock = {
     this._closeAddItemModal();
     this._closeWardrobeBuilder();
     this._closeImageGenModal();
+    this._closeMissingImages();
     this.columns = null;
     this.zoomWrapper = null;
     this.uiSizeButtons = null;
@@ -805,6 +806,7 @@ QM.dock = {
     this._closeAddItemModal();
     this._closeWardrobeBuilder();
     this._closeImageGenModal();
+    this._closeMissingImages();
     if (this.root) this.root.classList.add("qm-dock-collapsed");
     if (this.unsubscribe) {
       this.unsubscribe();
@@ -1842,6 +1844,7 @@ QM.dock = {
       this._buildSettingsGroupHeader("Image generation"),
       this._buildImageGenerationSettingsRow(),
       this._buildRefreshImagesRow(),
+      this._buildMissingImagesRow(),
       this._buildSettingsGroupHeader("Data"),
       this._buildExportImportRow(),
     );
@@ -4395,10 +4398,11 @@ QM.dock = {
   },
 
   // The shell of every dialog over the dock: the two editors, Save Current
-  // Outfit and Add Item below, Build Wardrobe (11-wardrobe.js) and the image
-  // dialog (12-image-gen.js). On an Engine with a Modal (2.5.1 and later) it
-  // is that Modal, `width` being its width class (openHostModal). Otherwise
-  // it is the dock's own: a dimmed backdrop over the dock, mounted in
+  // Outfit and Add Item below, Build Wardrobe (11-wardrobe.js), the image
+  // dialog (12-image-gen.js) and Generate missing images
+  // (14-missing-images.js). On an Engine with a Modal (2.5.1 and later) it is
+  // that Modal, `width` being its width class (openHostModal). Otherwise it
+  // is the dock's own: a dimmed backdrop over the dock, mounted in
   // `this.root` so it goes when the dock does, around a panel `panelWidth`
   // wide with a `border` frame. Either way its close button, Escape and a
   // press outside it call `onClose`, and that press never closes the dock

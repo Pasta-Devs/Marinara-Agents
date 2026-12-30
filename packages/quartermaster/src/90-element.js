@@ -64,7 +64,11 @@ class QuartermasterElement extends HTMLElement {
 
   _render() {
     if (!this.isConnected) return;
-    QM.state.setChat(this._chatId);
+    // The host puts a new element in the page before it hands over the props.
+    // Without them there is no word on the chat yet, and taking that for "no
+    // chat" would end a Generate missing images run whenever a menu or the
+    // tracker panel opens.
+    if (this._props) QM.state.setChat(this._chatId);
 
     const view = this.getAttribute("view");
     if (view === "tracker") {

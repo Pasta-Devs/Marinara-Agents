@@ -64,7 +64,7 @@ const context = vm.createContext({
   setTimeout: (callback) => timers.push(callback),
 });
 vm.runInContext(hostControlsSource, context);
-for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js"]) {
+for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js", "14-missing-images.js"]) {
   vm.runInContext(await readFile(new URL(`../packages/quartermaster/src/${source}`, import.meta.url), "utf8"), context);
 }
 const dock = QM.dock;
@@ -624,6 +624,14 @@ await test("detached elements wait for connection before changing shared state o
   component.capabilityProps = { chatId: "chat-b" };
   assert.deepEqual(chats, ["chat-a"]);
   assert.equal(unmounts, 1);
+  // The host connects a new element before it hands over the props: that is no change of chat, which would end a run
+  // of Generate missing images.
+  const remounted = new Component();
+  remounted.isConnected = true;
+  remounted.connectedCallback();
+  assert.deepEqual(chats, ["chat-a"]);
+  remounted.capabilityProps = { chatId: "chat-a" };
+  assert.deepEqual(chats, ["chat-a", "chat-a"]);
 });
 
 const apiSource = await readFile(new URL("../packages/quartermaster/src/00-api.js", import.meta.url), "utf8");
@@ -1193,6 +1201,19 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
   const image = (chatId, itemId) => ({ ...inv(chatId), itemId });
   const server = {
     llmCalls,
+    // What the client's own fetch would get for this address.
+    fetch: (url, init = {}) => {
+      const parts = url.replace("/api/quartermaster", "").split("/").map(decodeURIComponent);
+      for (const [key, handler] of handlers) {
+        const [method, path] = key.split(" ");
+        const pattern = path.split("/");
+        if (method !== (init.method ?? "GET") || pattern.length !== parts.length) continue;
+        if (!pattern.every((part, index) => part.startsWith(":") || part === parts[index])) continue;
+        const params = Object.fromEntries(pattern.map((part, index) => [part.slice(1), parts[index]]));
+        return handler(new Request("http://127.0.0.1/", { method, body: init.body }), { params });
+      }
+      throw new Error(`No route for ${init.method} ${url}`);
+    },
     itemsDir: join(packageFilesRoot(dataDir, "quartermaster"), "items"),
     dataDir,
     uploadImage: (chatId, itemId, bytes, source) =>
@@ -2393,41 +2414,425 @@ await test("a wardrobe asked for before the dock closed is still there to review
   }
 });
 
-await test("each dialog opens in the Engine's Modal, or in its own shell on an Engine without one", async () => {
-  /** A DOM node that keeps its children and parent, so removing a dialog shows. */
-  const node = (text = "") => ({
-    textContent: text,
-    style: {},
-    listeners: {},
-    children: [],
-    parentNode: null,
-    get firstChild() {
-      return this.children[0] ?? null;
+/** A DOM node that keeps its children and parent, so removing a dialog shows. */
+const treeNode = (text = "") => ({
+  textContent: text,
+  style: {},
+  listeners: {},
+  children: [],
+  parentNode: null,
+  get firstChild() {
+    return this.children[0] ?? null;
+  },
+  append(...nodes) {
+    for (const child of nodes) this.appendChild(child);
+  },
+  appendChild(child) {
+    child.remove();
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  },
+  replaceChildren(...nodes) {
+    for (const child of this.children) child.parentNode = null;
+    this.children = [];
+    this.append(...nodes);
+  },
+  remove() {
+    if (!this.parentNode) return;
+    this.parentNode.children = this.parentNode.children.filter((child) => child !== this);
+    this.parentNode = null;
+  },
+  contains(other) {
+    for (let current = other; current; current = current.parentNode) if (current === this) return true;
+    return false;
+  },
+  focus() {},
+  setAttribute(name, value) {
+    this[name] = value;
+  },
+  addEventListener(name, handler) {
+    this.listeners[name] = handler;
+  },
+});
+
+// Generate missing images as the browser runs it: the real client modules against the real server routes, with a
+// stand-in for the Engine that draws. `draw(name)` returns or throws; `refuse(url, init)` breaks a request on its way.
+async function missingImages(t, { draw = () => {}, refuse = () => false, connections = 1 } = {}) {
+  const server = await startServer();
+  const drawn = [];
+  const originalFetch = globalThis.fetch;
+  t.after(() => (globalThis.fetch = originalFetch));
+  const listed = Array.from({ length: connections }, () => ({ id: "drawer", provider: "image_generation" }));
+  globalThis.fetch = async (url, init) => {
+    if (url.endsWith("/api/connections")) return Response.json(listed);
+    const { name, appearance } = JSON.parse(init.body);
+    drawn.push({ name, prompt: appearance });
+    try {
+      await draw(name);
+    } catch (error) {
+      return Response.json({ error: error.message }, { status: 502 });
+    }
+    return Response.json({
+      image: `data:image/png;base64,${Buffer.from(name).toString("base64")}`,
+      prompt: appearance,
+    });
+  };
+
+  const QM = { button: (label) => treeNode(label), hostControl: (native) => native };
+  const toasts = [];
+  const client = vm.createContext({
+    window: { localStorage: { getItem: () => null } },
+    localStorage: { getItem: () => null },
+    document: {
+      createElement: () => treeNode(),
+      querySelectorAll: () => [],
+      addEventListener() {},
+      removeEventListener() {},
     },
-    append(...nodes) {
-      for (const child of nodes) this.appendChild(child);
+    fetch: async (url, init) => {
+      if (refuse(url, init)) return Response.json({ error: "Storage is busy" }, { status: 500 });
+      return url === "/api/connections" ? Response.json(listed) : server.fetch(url, init);
     },
-    appendChild(child) {
-      child.remove();
-      child.parentNode = this;
-      this.children.push(child);
-      return child;
+    URL: { revokeObjectURL() {} },
+    setTimeout,
+  });
+  vm.runInContext(hostControlsSource, client);
+  for (const name of ["00-api", "05-state", "10-dock", "11-wardrobe", "12-image-gen", "14-missing-images"]) {
+    const url = new URL(`../packages/quartermaster/src/${name}.js`, import.meta.url);
+    vm.runInContext(await readFile(url, "utf8"), client);
+  }
+  client.qmShowToast = (text) => toasts.push(text);
+  Object.assign(vm.runInContext("QM", client), QM);
+  const { dock, state } = vm.runInContext("QM", client);
+  dock.root = Object.assign(treeNode(), { classList: new Set() });
+  dock._paint = () => {};
+  state.setChat("chat-1");
+
+  const all = (node = dock.root) => [node, ...node.children.flatMap(all)];
+  const text = () => (dock.missingImagesBackdrop ? all().map((node) => node.textContent) : []).filter(Boolean);
+  const find = (label) => all().find((node) => node.textContent === label);
+  return {
+    server,
+    drawn,
+    toasts,
+    dock,
+    state,
+    text,
+    names: () => drawn.map(({ name }) => name),
+    // Waits for a text to show, or for `label()` to hold.
+    async until(label) {
+      const holds = typeof label === "function" ? label : () => text().includes(label);
+      for (let waited = 0; waited < 1000 && !holds(); waited++) await new Promise((resolve) => setTimeout(resolve, 5));
+      assert.ok(holds(), `waited for ${label}, and the window says: ${text().join(" | ")}`);
     },
-    replaceChildren(...nodes) {
-      for (const child of this.children) child.parentNode = null;
-      this.children = [];
-      this.append(...nodes);
+    press: (label) => find(label).listeners.click(),
+    disabled: (label) => find(label).disabled,
+    // The box in the same row as this text.
+    tick(label, checked = true) {
+      const [box] = find(label).parentNode.children;
+      box.checked = checked;
+      box.listeners.change();
     },
-    remove() {
-      if (!this.parentNode) return;
-      this.parentNode.children = this.parentNode.children.filter((child) => child !== this);
-      this.parentNode = null;
-    },
-    setAttribute() {},
-    addEventListener(name, handler) {
-      this.listeners[name] = handler;
+  };
+}
+// Draws that wait until the test lets them go, in order.
+function heldDraws() {
+  const waiting = [];
+  return {
+    draw: () => new Promise((resolve, reject) => waiting.push({ resolve, reject })),
+    started: (count) => () => waiting.length === count,
+    finish: (index, error) => (error ? waiting[index].reject(new Error(error)) : waiting[index].resolve()),
+  };
+}
+const items = (...names) => names.map((name) => ({ name, description: `${name}, plain` }));
+
+await test("the missing images list leaves out what has an image, what could not be checked and what the dock hides", async (t) => {
+  let busy = "";
+  const images = await missingImages(t, { refuse: (url) => busy && url.endsWith(`${busy}/image/info`) });
+  const { server, dock } = images;
+  const seeded = await server.seed("chat-1", [
+    ...items("Saved Ring", "Matched Cloak", "Unknown Book", "Plain Rope", "Secret Letter"),
+    { name: "Attic Trunk", location: "stored:Attic" },
+    { name: "Straw Hat", location: "equipped:head", defaultSlot: "head" },
+  ]);
+  await server.uploadImage("chat-1", seeded["Saved Ring"].id, "ring", "uploaded");
+  await mkdir(join(server.itemsDir, "pack"), { recursive: true });
+  await writeFile(join(server.itemsDir, "pack", "matched-cloak.png"), "cloak");
+  await server.patchItem("chat-1", seeded["Secret Letter"].id, { hidden: true });
+  busy = seeded["Unknown Book"].id;
+  await server.saveOutfit("chat-1", { name: "Painted Outfit", description: "" });
+  await server.saveOutfit("chat-1", { name: "Bare Outfit", description: "" });
+  const painted = (await server.get("chat-1")).outfits.find((outfit) => outfit.name === "Painted Outfit");
+  const portrait = JSON.stringify({ imageDataUrl: "data:image/png;base64,AAAA" });
+  await server.fetch(`/api/quartermaster/inventory/chat-1/persona/outfits/${painted.id}/portrait`, {
+    method: "POST",
+    body: portrait,
+  });
+
+  dock._openMissingImages();
+  await images.until("4 images are missing.");
+  const shown = images.text();
+  for (const name of ["Bare Outfit", "Straw Hat", "Plain Rope", "Attic Trunk"]) assert.ok(shown.includes(name), name);
+  for (const name of ["Saved Ring", "Matched Cloak", "Unknown Book", "Secret Letter", "Painted Outfit"]) {
+    assert.ok(!shown.includes(name), `${name} is not offered`);
+  }
+  assert.ok(shown.includes("1 item could not be checked, so it is not listed. It may already have an image."));
+  for (const group of ["Everything (0 of 4)", "Saved outfits (0 of 1)", "Equipped items (0 of 1)"]) {
+    assert.ok(shown.includes(group), group);
+  }
+  assert.ok(shown.includes("Bag and stored items (0 of 2)"));
+
+  // Nothing starts ticked, and the button says what it will do.
+  assert.equal(images.disabled("Generate images"), true);
+  images.tick("Bag and stored items (0 of 2)");
+  assert.equal(images.disabled("Generate 2 images"), false);
+  images.tick("Everything (2 of 4)");
+  images.tick("Straw Hat", false);
+  assert.ok(images.text().includes("Generate 3 images"));
+
+  // Hidden items show once the dock shows them outside its Hidden tab. The box ticked for one that is no longer
+  // listed is forgotten.
+  await server.settings("chat-1", { hiddenOnlyInHiddenTab: false });
+  await server.uploadImage("chat-1", seeded["Plain Rope"].id, "rope", "uploaded");
+  dock._checkMissingImages();
+  await images.until("Everything (2 of 4)");
+  assert.ok(images.text().includes("Generate 2 images"));
+  assert.ok(images.text().includes("Secret Letter"));
+  assert.equal(images.drawn.length, 0, "nothing is drawn before the button is pressed");
+});
+
+await test("missing images are drawn one at a time, saved each, and one failure does not stop the rest", async (t) => {
+  let drawing = 0;
+  let broken = true;
+  const images = await missingImages(t, {
+    async draw(name) {
+      assert.equal(++drawing, 1, "never two at the same time");
+      // What was drawn before is saved before the next one starts.
+      for (const earlier of images.names().slice(0, -1)) {
+        if (earlier === "bent-spoon" || earlier === "travel-look") continue;
+        assert.equal(await images.server.image("chat-1", seeded[earlier].id), earlier);
+      }
+      await flush();
+      drawing--;
+      if (broken && name === "bent-spoon") {
+        throw new Error('Image generation failed (400): {"error": {"message": "The prompt \\"spoon\\" was refused"}}');
+      }
     },
   });
+  const { server, dock } = images;
+  await server.seed("chat-1", items("Axe", "Bent Spoon", "Candle", "Drum"));
+  await server.addItem("chat-1", { name: "Candle", description: "Another one", location: "stored:Attic" });
+  await server.saveOutfit("chat-1", { name: "Travel Look", description: "For the road" });
+  const saved = await server.get("chat-1");
+  const seeded = Object.fromEntries(saved.items.map((item) => [item.name.toLowerCase().replace(" ", "-"), item]));
+
+  dock._openMissingImages();
+  await images.until("6 images are missing.");
+  images.tick("Everything (0 of 6)");
+  images.press("Generate 6 images");
+  assert.ok(images.text().includes("1 of 6: Travel Look"));
+  await images.until("4 of 6 images made.");
+  // The second candle shows the first one's image by its name, so it is not paid for again.
+  assert.deepEqual(images.names().toSorted(), ["axe", "bent-spoon", "candle", "drum", "travel-look"]);
+  const after = await server.get("chat-1");
+  assert.ok(after.outfits[0].portraitFile);
+  for (const candle of after.items.filter((item) => item.name === "Candle")) {
+    assert.equal(await server.image("chat-1", candle.id), "candle");
+  }
+  assert.equal(after.items.find((item) => item.name === "Axe").imageSource, "generated");
+  assert.ok(images.text().includes("1 was skipped, because it has an image by now or was deleted."));
+  assert.ok(images.text().includes("Bent Spoon"));
+  assert.ok(images.text().includes('The prompt "spoon" was refused'), "the reason the service gave");
+
+  // The prompt is the one the window for a single image shows.
+  const preview = await server.fetch(
+    `/api/quartermaster/inventory/chat-1/persona/items/${seeded.axe.id}/image/prompt-preview`,
+    { method: "POST" },
+  );
+  assert.equal(images.drawn.find(({ name }) => name === "axe").prompt, (await preview.json()).prompt);
+
+  // Try again takes only the one that went wrong.
+  broken = false;
+  images.press("Try again (1 image)");
+  await images.until("1 image made.");
+  assert.equal(images.names().at(-1), "bent-spoon");
+  assert.equal(images.drawn.length, 6);
+});
+
+await test("an image that was drawn but not saved is saved by Try again without drawing it twice", async (t) => {
+  let full = true;
+  const images = await missingImages(t, {
+    refuse: (url, init) => full && init?.method === "POST" && url.endsWith("/image"),
+  });
+  const { apple } = await images.server.seed("chat-1", items("apple"));
+  images.dock._openMissingImages();
+  await images.until("1 image is missing.");
+  images.tick("apple");
+  images.press("Generate 1 image");
+  await images.until("0 of 1 images made.");
+  assert.ok(images.text().includes("Storage is busy"));
+  full = false;
+  images.press("Try again (1 image)");
+  await images.until("1 image made.");
+  assert.equal(images.drawn.length, 1);
+  assert.equal(await images.server.image("chat-1", apple.id), "apple");
+});
+
+await test("Cancel keeps the image being drawn and starts no other", async (t) => {
+  const held = heldDraws();
+  const images = await missingImages(t, held);
+  const seeded = await images.server.seed("chat-1", items("Axe", "Bow", "Cup"));
+  images.dock._openMissingImages();
+  await images.until("3 images are missing.");
+  images.tick("Everything (0 of 3)");
+  images.press("Generate 3 images");
+  await images.until(held.started(1));
+  held.finish(0);
+  await images.until(held.started(2));
+  images.press("Cancel");
+  assert.ok(images.text().some((line) => line.startsWith("Stopping after 2 of 3: ")));
+  held.finish(1);
+  await images.until("2 of 3 images made.");
+  assert.ok(images.text().includes("You cancelled. 1 image was not started."));
+  assert.equal(images.drawn.length, 2);
+  const kept = await Promise.all(Object.values(seeded).map(({ id }) => images.server.image("chat-1", id)));
+  assert.equal(kept.filter((image) => image !== 404).length, 2, "both drawn images are saved");
+
+  // Back in the list, the one that is left is still ticked.
+  images.press("Back to the list");
+  await images.until("Everything (1 of 1)");
+});
+
+await test("changing the chat ends a run: nothing is saved or said in either chat", async (t) => {
+  for (const back of [false, true]) {
+    for (const error of [undefined, "No credit left"]) {
+      const held = heldDraws();
+      const images = await missingImages(t, held);
+      const { server, state, dock } = images;
+      // The same items in both chats, as in a copied chat.
+      await server.seed("chat-1", items("Axe", "Bow"));
+      await server.importSheet("chat-2", await server.exportSheet("chat-1"));
+      dock._openMissingImages();
+      await images.until("2 images are missing.");
+      images.tick("Everything (0 of 2)");
+      images.press("Generate 2 images");
+      await images.until(held.started(1));
+      state.setChat("chat-2");
+      assert.equal(dock.missingImagesBackdrop, null, "the window closes");
+      if (back) state.setChat("chat-1");
+      await images.until(() => state.items?.length === 2);
+      held.finish(0, error);
+      for (let turn = 0; turn < 20; turn++) await new Promise((resolve) => setTimeout(resolve, 5));
+      assert.equal(images.drawn.length, 1, "the next one is not started");
+      for (const chatId of ["chat-1", "chat-2"]) {
+        for (const item of (await server.get(chatId)).items) {
+          assert.equal(await server.image(chatId, item.id), 404, `nothing is saved in ${chatId}`);
+        }
+      }
+      assert.equal(state.error, null);
+      assert.deepEqual(images.toasts, []);
+      dock._openMissingImages();
+      await images.until("Everything (0 of 2)");
+    }
+  }
+});
+
+await test("three failures in a row stop the run, and the rest can go again", async (t) => {
+  let credit = false;
+  let calls = 0;
+  const images = await missingImages(t, {
+    draw(name) {
+      calls++;
+      // Two failures, an image, then nothing but failures.
+      if (!credit && calls !== 3) throw new Error(`No credit left for ${name}`);
+    },
+  });
+  await images.server.seed("chat-1", items("Axe", "Bow", "Cup", "Dice", "Egg", "Fan", "Gem", "Harp"));
+  images.dock._openMissingImages();
+  await images.until("8 images are missing.");
+  images.tick("Everything (0 of 8)");
+  images.press("Generate 8 images");
+  await images.until("1 of 8 images made.");
+  assert.equal(images.drawn.length, 6);
+  assert.ok(images.text().includes("Stopped after 3 failures in a row. 2 images were not started."));
+  assert.equal(images.text().filter((line) => line.startsWith("No credit left for ")).length, 5);
+  credit = true;
+  images.press("Back to the list");
+  await images.until("Everything (7 of 7)");
+  images.press("Generate 7 images");
+  await images.until("7 images made.");
+});
+
+await test("without an image connection the list says so and nothing can be started", async (t) => {
+  const images = await missingImages(t, { connections: 0 });
+  await images.server.seed("chat-1", items("Axe"));
+  images.dock._openMissingImages();
+  await images.until("Marinara has no image connection yet, so nothing can be generated.");
+  images.tick("Axe");
+  assert.equal(images.disabled("Generate 1 image"), true);
+});
+
+await test("a run goes on while its window is closed, and skips what was deleted or got an image meanwhile", async (t) => {
+  const held = heldDraws();
+  const images = await missingImages(t, held);
+  const { server, dock, toasts } = images;
+  const seeded = await server.seed("chat-1", items("Axe", "Bow", "Cup", "Dice"));
+  dock._openMissingImages();
+  await images.until("4 images are missing.");
+  images.tick("Everything (0 of 4)");
+  images.press("Generate 4 images");
+  await images.until(held.started(1));
+  const first = dock._missingRun.name;
+  dock.close();
+  assert.equal(dock.missingImagesBackdrop, null);
+  // The one being drawn gets an image of the user's own; the next one is deleted on another screen.
+  await images.state.uploadItemImage(seeded[first].id, "data:image/png;base64,bWluZQ==");
+  const next = images.state.bagItems().find((item) => item.name !== first);
+  await server.deleteItem("chat-1", next.id);
+  held.finish(0);
+  await images.until(held.started(2));
+  assert.equal(await server.image("chat-1", seeded[first].id), "mine", "the user's own image stays");
+  assert.ok(!images.names().includes(next.name.toLowerCase()), "a deleted item is not drawn");
+  // Opened again, it shows the run where it is. Closed when it ends, a note in the corner says how it went.
+  dock._openMissingImages();
+  assert.ok(images.text().some((line) => line.startsWith("3 of 4: ")));
+  dock._closeMissingImages();
+  held.finish(1, "No credit left");
+  await images.until(held.started(3));
+  held.finish(2);
+  await images.until(() => toasts.length > 0);
+  assert.deepEqual(toasts, ["1 of 4 images made. Open Generate missing images again to see what went wrong."]);
+  dock._openMissingImages();
+  assert.ok(images.text().includes("No credit left"));
+  assert.ok(images.text().includes("2 were skipped, because they have an image by now or were deleted."));
+  // Seen and closed, the next opening starts from the list.
+  images.press("Close");
+  dock._openMissingImages();
+  await images.until("1 image is missing.");
+});
+
+await test("an item that shows a same-named image by the time its own is drawn keeps that one", async (t) => {
+  const held = heldDraws();
+  const images = await missingImages(t, held);
+  const { server, dock, state } = images;
+  await server.seed("chat-1", items("Hat", "Hat"));
+  dock._openMissingImages();
+  await images.until("2 images are missing.");
+  images.tick("Hat"); // The first of the two.
+  images.press("Generate 1 image");
+  await images.until(held.started(1));
+  const isTicked = (item) => dock._missingTicked.has(`item:${item.id}`);
+  const shown = state.items.find(isTicked);
+  const twin = state.items.find((item) => !isTicked(item));
+  await state.uploadItemImage(twin.id, "data:image/png;base64,bWluZQ==");
+  held.finish(0);
+  await images.until("1 was skipped, because it has an image by now or was deleted.");
+  assert.equal(await server.image("chat-1", shown.id), "mine");
+});
+
+await test("each dialog opens in the Engine's Modal, or in its own shell on an Engine without one", async () => {
+  const node = treeNode;
   const keyListeners = new Set();
   const body = node();
   const document = {
@@ -2486,7 +2891,7 @@ await test("each dialog opens in the Engine's Modal, or in its own shell on an E
     document,
   });
   vm.runInContext(hostControlsSource, dialogContext);
-  for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js", "13-pending.js"]) {
+  for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js", "13-pending.js", "14-missing-images.js"]) {
     const url = new URL(`../packages/quartermaster/src/${source}`, import.meta.url);
     vm.runInContext(await readFile(url, "utf8"), dialogContext);
   }
@@ -2501,6 +2906,7 @@ await test("each dialog opens in the Engine's Modal, or in its own shell on an E
     _renderWardrobeBuilderContent() {},
     _renderImageGenContent() {},
     _checkImageGenConnections() {},
+    _checkMissingImages() {},
   });
   let pendingIds = 0;
   const fields = { name: "Amulet", description: "old", quantity: 1, location: "bag" };
@@ -2532,6 +2938,7 @@ await test("each dialog opens in the Engine's Modal, or in its own shell on an E
       "imageGenBackdrop",
       () => dock._openImageGenModal({ kind: "outfit", subjectId: "outfit-a" }),
     ],
+    ["Generate missing images", "max-w-md", "missingImagesBackdrop", () => dock._openMissingImages()],
     [
       "Pending item changes",
       "max-w-md",

@@ -580,6 +580,8 @@ QM.state = {
     // wouldn't crash, but it would look like a stale leftover from the
     // previous chat.
     if (QM.dock) QM.dock.selectedSlot = null;
+    // A run of Generate missing images belongs to the chat it was started in.
+    QM.dock?._dropMissingImages?.();
     this._notify();
     this.ensureLoaded();
   },
