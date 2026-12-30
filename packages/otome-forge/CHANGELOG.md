@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.95.1 — 2026-12-30
+
+- On a phone, Paint this scene is now an icon like the rest of More reader controls. It costs the same: 1 call on Image prompts and 1 image.
+
 ## 0.95.0 — 2026-12-30
 
 - You can ask for a picture of the moment you're reading. Paint this scene, among the reader's controls, paints the line on screen with whoever is there, for 1 call on Image prompts and 1 image. You can keep reading while it paints, and it joins your Album once it's done.

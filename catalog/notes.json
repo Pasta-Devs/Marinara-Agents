@@ -1100,6 +1100,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.95.1",
+          "date": "2026-12-30",
+          "notes": "- On a phone, Paint this scene is now an icon like the rest of More reader controls. It costs the same: 1 call on Image prompts and 1 image.",
+          "highlight": false
+        },
+        {
           "version": "0.95.0",
           "date": "2026-12-30",
           "notes": "- You can ask for a picture of the moment you're reading. Paint this scene, among the reader's controls, paints the line on screen with whoever is there, for 1 call on Image prompts and 1 image. You can keep reading while it paints, and it joins your Album once it's done.\n- A scene can have one picture. The button is greyed out when the scene already has one, or when one comes later in it. A chapter's other scenes can still get theirs.\n- In an intimate scene with explicit images allowed, a picture you ask for is explicit from the point where the scene is. Scenes written before this version get a milder picture; Rewrite the scene to change that.",
@@ -1211,12 +1217,6 @@
           "version": "0.89.0",
           "date": "2026-12-23",
           "notes": "- You can play a game or leave the Album while Hearth plans a Hangout with friends. When you’re ready, open Album → Hangouts and choose Continue. You can also cancel a pending plan or try again if it fails.",
-          "highlight": true
-        },
-        {
-          "version": "0.88.0",
-          "date": "2026-12-22",
-          "notes": "- When you return to a familiar place with a love interest, Hearth can remind the writer where you went together and what they said there. It can find an earlier explanation even if the chapter summary left it out.\n- Tell one love interest about your past and Hearth can remember who heard it. Another can learn it later, even from a letter. The chapter summary checks for new revelations and leaves earlier ones alone.",
           "highlight": true
         }
       ]
