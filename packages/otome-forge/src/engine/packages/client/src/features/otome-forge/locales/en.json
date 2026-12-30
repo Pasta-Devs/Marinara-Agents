@@ -214,7 +214,7 @@
   "ui.otomeForge.audio.tts": "Voice the dialogue",
   "ui.otomeForge.audio.ttsCost": "One voice clip for each spoken line",
   "ui.otomeForge.audio.ttsCostNote": "sent to your voice provider, never retried by itself",
-  "ui.otomeForge.audio.ttsHint": "Love interests speak with their Engine voice, or a default one, in the story and on Home; you speak with your persona’s voice. Otome Hearth voices each line once and keeps it, except a Rough day comfort line, a Show them line and a Caring message, which it voices every time.",
+  "ui.otomeForge.audio.ttsHint": "Love interests speak with their Engine voice, or a default one, in the story and on Home; you speak with your persona’s voice, or with the voice assigned to a character or persona with your name. Otome Hearth voices each line once and keeps it, except a Rough day comfort line, a Show them line and a Caring message, which it voices every time.",
   "ui.otomeForge.audio.voiceFailed": "A line couldn’t be voiced. The scene goes on without it.",
   "ui.otomeForge.audio.voicesHint": "Voices are the Engine’s: assign them in its voice settings. Narration and thoughts stay silent.",
   "ui.otomeForge.audio.voicesTitle": "Voices",

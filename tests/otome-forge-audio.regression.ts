@@ -518,6 +518,27 @@ test("#2458: friends are voiced as love interests are, whenever voices are on, k
   assert.equal(await voice("Tighnari", []), null, "the same name as a side character waits for Voice everyone else");
 });
 
+test("#3135: the protagonist takes the voice assigned to their name when their persona has none, and never the pool", async () => {
+  const ownRow = { characterId: "persona-ines", characterName: "Ines", voice: "ines-persona-voice" };
+  const cardRow = { characterId: "card-ines", characterName: "Ines (Student)", voice: "ines-card-voice" };
+  const voice = async (personaId: string, voiceAssignments: unknown[], speaker = "Ines") => {
+    const config = {
+      connectionId: "tts-1",
+      connectionProfiles: { "tts-1": { voiceAssignments, npcDefaultFemaleVoices: ["f1", "f2"] } },
+    };
+    const who = lineSpeaker({ speaker, text: "A line.", gender: "female" }, [], { name: "Ines", personaId });
+    return lineVoice(config, who!, true, async () => ["any-1"]);
+  };
+  // Made new in setup or read from a bibles file: no persona is linked.
+  assert.equal(await voice("", [cardRow]), "ines-card-voice", "a character card's voice");
+  assert.equal(await voice("", [ownRow]), "ines-persona-voice", "or a persona's");
+  assert.equal(await voice("", [cardRow], "you"), "ines-card-voice", "however the line names them");
+  assert.equal(await voice("persona-ines", [cardRow]), "ines-card-voice", "a linked persona with no voice of its own");
+  const namesake = { ...cardRow, characterName: "Ines" };
+  assert.equal(await voice("persona-ines", [namesake, ownRow]), "ines-persona-voice", "the persona's own voice wins");
+  assert.equal(await voice("", [{ ...cardRow, characterName: "Kai" }]), null, "no voice under that name: silence");
+});
+
 test("#2658: assigned card voices and cast speakers match across titles and leading articles", async () => {
   const config = {
     connectionId: "tts-1",

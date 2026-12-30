@@ -107,8 +107,9 @@ export function pronounGender(pronouns: Pronouns | undefined): "male" | "female"
 
 /**
  * Who speaks a line, for the voice picker: a love interest (his Engine card's own voice when he has one, otherwise the
- * pool for his voice), the protagonist (her persona's voice, or silence), one of her friends (#2458: voiced as a love
- * interest is), or anyone else (the pool for the line's gender). Narration and thoughts are never voiced: null.
+ * pool for his voice), the protagonist (her persona's voice, else the one assigned to her name, or silence), one of her
+ * friends (#2458: voiced as a love interest is), or anyone else (the pool for the line's gender). Narration and thoughts
+ * are never voiced: null.
  */
 export function lineSpeaker(
   segment: Segment,
@@ -211,7 +212,8 @@ export function namedVoice(config: unknown, name: string): string | null {
 
 /**
  * The voice that reads a speaker's line: the kit's pick (a card's own row, the protagonist's persona, the NPC pool),
- * except that someone outside the cast with no card first takes the voice the Engine assigned to their name.
+ * except that someone outside the cast with no card first takes the voice the Engine assigned to their name. #3135: the
+ * protagonist takes it when their persona has no voice, or no persona is linked (one made new in setup has none).
  */
 export async function lineVoice(
   config: unknown,
@@ -219,6 +221,9 @@ export async function lineVoice(
   others: boolean,
   listVoices: (config: unknown) => Promise<string[]>,
 ): Promise<string | null> {
+  if (speaker.persona) {
+    return (await forgeSpeakerVoice(config, speaker, others, listVoices)) ?? namedVoice(config, speaker.name);
+  }
   const named = (!speaker.cast || speaker.friend) && !speaker.characterId ? namedVoice(config, speaker.name) : null;
   return named ?? forgeSpeakerVoice(config, speaker, others, listVoices);
 }
