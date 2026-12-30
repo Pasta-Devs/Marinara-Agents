@@ -1,5 +1,10 @@
 # Quartermaster changelog
 
+## 0.4.0 — 2026-12-30
+
+- Generate missing images: one window lists every item and saved outfit without an image. Tick the ones you want, and they are drawn and saved one after another. You find it in Settings → Image generation and at the end of Build wardrobe.
+- When an image can't be made, that window shows the reason the image service gave.
+
 ## 0.3.10 — 2026-12-29
 
 - Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Inner clothing (torso)", "Weapon (left hand)". Nothing else changes.

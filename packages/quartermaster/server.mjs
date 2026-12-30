@@ -949,7 +949,7 @@ async function engineApiFetch(path, options) {
     } catch {
       detail = "";
     }
-    throw new Error(`engine ${path} -> ${response.status}${detail ? `: ${detail}` : ""}`);
+    throw Object.assign(new Error(`engine ${path} -> ${response.status}${detail ? `: ${detail}` : ""}`), { detail });
   }
   return response.json();
 }
@@ -2847,7 +2847,7 @@ export async function activate({ api }) {
             "[quartermaster] item image generation failed: %s",
             error instanceof Error ? error.message : String(error),
           );
-          return json({ error: "generation-failed" }, 502);
+          return json({ error: "generation-failed", detail: normalizeText(error?.detail, 300) }, 502);
         }
       });
 
@@ -3157,7 +3157,7 @@ export async function activate({ api }) {
             "[quartermaster] outfit portrait generation failed: %s",
             error instanceof Error ? error.message : String(error),
           );
-          return json({ error: "generation-failed" }, 502);
+          return json({ error: "generation-failed", detail: normalizeText(error?.detail, 300) }, 502);
         }
       });
 

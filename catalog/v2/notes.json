@@ -1208,6 +1208,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.4.0",
+          "date": "2026-12-30",
+          "notes": "- Generate missing images: one window lists every item and saved outfit without an image. Tick the ones you want, and they are drawn and saved one after another. You find it in Settings → Image generation and at the end of Build wardrobe.\n- When an image can't be made, that window shows the reason the image service gave.",
+          "highlight": true
+        },
+        {
           "version": "0.3.10",
           "date": "2026-12-29",
           "notes": "- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: \"Inner clothing (torso)\", \"Weapon (left hand)\". Nothing else changes.",
@@ -1320,12 +1326,6 @@
           "date": "2026-10-28",
           "notes": "- Attempted fix for item images going missing. An uploaded or generated image now stays with its\n  item, even after a rename. Images uploaded before this update are kept on rename too.\n- A dropped connection no longer hides item images until you reload.\n- Item editor: a line under the name shows which image file the item uses. Unlink sends this\n  chat's item back to matching by name without deleting the file.\n- Bag cards have an [i] on the image with the same details. Deleting an image file moved to the\n  × in the item editor, which says the file is shared by every chat and offers Unlink instead.\n- A new image never replaces another item's file: it's saved as \"apple (1).png\" and so on.\n- Item names with characters like \"/\" upload correctly.",
           "highlight": true
-        },
-        {
-          "version": "0.1.31",
-          "date": "2026-10-25",
-          "notes": "- No changes you'll notice: a code comment was corrected.",
-          "highlight": false
         }
       ]
     },
