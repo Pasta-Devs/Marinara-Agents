@@ -1,5 +1,12 @@
 # Otome Hearth release notes
 
+## 0.94.0 — 2026-12-30
+
+- A child can join your story as a friend. Add a friend has an optional Age: under 18, they get their own messages, Hangouts, stories and stickers, like any friend.
+- Whatever your settings, nothing sexual or romantic involves a child friend, pictures with them are safe for work, they are never in intimate scenes, and their age stays under 18. Dark topics that aren't sexual follow your Darkness and Lines & veils.
+- You can no longer add someone your story drew as a child as an adult friend. With Age left blank, the model takes a friend's age from their card and can get it wrong, so type it in for a child. Friends you already have stay adults.
+- A scene's key picture now draws a friend from their own look. Before, it knew only their name.
+
 ## 0.93.1 — 2026-12-30
 
 - Texts reach the writing model whole. Before, long ones were cut or left out in some prompts: each love interest's scene card, the newest notebook entries, the prologue's ending, a card's example dialogue, and the scenes a side character's look or a new friend is written from. Now a text is shortened only when it does not fit the model's context window.

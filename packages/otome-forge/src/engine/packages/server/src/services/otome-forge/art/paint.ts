@@ -38,7 +38,7 @@ import {
   worldStyle,
   type PaintedImage,
 } from "./image-client.js";
-import { type ImagePrompt, LOOK_SIZE, lookPrompt } from "../prompts.js";
+import { type ChildTag, childTag, type ImagePrompt, LOOK_SIZE, lookPrompt } from "../prompts.js";
 
 /** Whose look: the protagonist, or `li:<li id>`. */
 export type LookOwner = "player" | `li:${LiId}`;
@@ -447,6 +447,8 @@ export interface LookSubject {
   outfitLine: string;
   presentation: Presentation;
   image: ImageSubject;
+  /** #3150: a child friend. */
+  child?: ChildTag;
 }
 
 /**
@@ -499,6 +501,7 @@ export async function readSubject(
   // #2458: a friend's look is in their friend bible.
   const look = unit.bible?.look ?? unit.friend?.look;
   if (!look) throw conflict(`${unit.name}'s bible is not written yet.`);
+  const child = childTag(unit);
   return {
     name: unit.name,
     identityLine: unit.identityLine || look.identityLine,
@@ -510,6 +513,7 @@ export async function readSubject(
       ...(unit.portrait ? { portrait: unit.portrait } : {}),
       outfits: unit.outfits,
     },
+    ...(child ? { child } : {}),
   };
 }
 

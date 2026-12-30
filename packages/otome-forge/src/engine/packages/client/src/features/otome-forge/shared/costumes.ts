@@ -58,6 +58,12 @@ export function parseCostumeItemId(id: unknown): { costume: CostumeId; owner: Co
   return match ? { costume: match[1] as CostumeId, owner: match[2]! } : null;
 }
 
+/** #3150: a costume nobody wears on a hangout with a child friend or in that friend's own story. */
+export function isIntimateCostume(id: unknown): boolean {
+  const costume = parseCostumeItemId(id)?.costume;
+  return costume === "underwear" || costume === "kink" || costume === "bunny";
+}
+
 /** The `banner` a costume item carries: no banner wrote it. */
 export const COSTUME_BANNER = "shop";
 

@@ -132,7 +132,8 @@ import {
   type StoryMemory,
 } from "./canon.js";
 import { waitingBondRank } from "./bond.js";
-import { chapterPlanMessages, choiceBoundaries, contentBoundaries, knownRows } from "../prompts.js";
+import { mentionsPerson } from "../names.js";
+import { chapterPlanMessages, childNames, choiceBoundaries, contentBoundaries, knownRows } from "../prompts.js";
 import {
   ANGST_TYPES,
   CHAPTER_TAGS,
@@ -217,6 +218,8 @@ export interface PlanContext {
   riddle?: boolean;
   /** #2728: whether the player selected a separate writer for these scenes at plan time (sexHandoff). */
   sex?: boolean;
+  /** #3150: her child friends, by name (S/prompts.ts childNames): never in a node that reaches sex. */
+  children?: readonly string[];
 }
 
 /**
@@ -315,6 +318,16 @@ export function planNodes(
       ...(storyOnly && raw.sex === true ? { intimate: true as const } : {}),
     };
   });
+}
+
+/** #3150: the first node that reaches sex and names a child friend in its guide, as the repair turn is told; "" for none. */
+export function childNodeProblem(nodes: readonly ChapterNode[], children: readonly string[] = []): string {
+  for (const node of nodes) {
+    const child = node.sex || node.intimate ? children.find((name) => mentionsPerson(node.guide, name)) : undefined;
+    if (child)
+      return `${child} is a child: node ${node.i + 1} reaches sex, so leave ${child} out of its guide completely`;
+  }
+  return "";
 }
 
 /** The reply's content tags that exist, or the problem when one reaches for a Line. */
@@ -440,6 +453,8 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
     return `the chapter needs ${NODES_MIN} to ${NODES_MAX} nodes, not ${reply.nodes.length}`;
   }
   const nodes = planNodes(reply, context);
+  const childProblem = childNodeProblem(nodes, context.children);
+  if (childProblem) return childProblem;
   const moments = nodes.filter((node) => node.kind === "moment").length;
   if (solo && moments > 2) return "a protagonist-led chapter allows at most 2 moment nodes";
   if (!solo && (moments < 1 || moments > 2)) return `the chapter needs 1 or 2 moment nodes, not ${moments}`;
@@ -785,6 +800,7 @@ export async function planNextChapter(
       arc,
       sideWith,
       sex: sexHandoff(run.world),
+      children: childNames(run.friends),
       ...(climax ? { climax } : {}),
       ...(judgment ? { judgment } : {}),
       ...(riddle ? { riddle } : {}),

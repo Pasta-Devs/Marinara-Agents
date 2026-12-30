@@ -4137,6 +4137,29 @@ test("Otome Hearth cast repaint actions share one row with separate image costs"
   expect(posts(calls, "/art/expressions/prompt")).toEqual([]);
 });
 
+/** Kaveh's friend bible (#2475), as Your cast reads it. */
+const KAVEH_BIBLE: Json = {
+  age: 24,
+  role: "Architect",
+  howWeMet: "Neighbours.",
+  publicFace: "Sharp-tongued.",
+  personality: "Proud, secretly soft.",
+  wound: "A failed bridge.",
+  want: "To build something that lasts.",
+  need: "To let someone help.",
+  fear: "Being ordinary.",
+  flaws: ["stubborn"],
+  virtues: ["loyal"],
+  voice: { register: "Precise.", tics: ["Honestly."] },
+  likes: ["blueprints"],
+  dislikes: ["mess"],
+  growth: { "1": "RANK-ONE", "2": "RANK-TWO", "3": "RANK-THREE", "4": "RANK-FOUR", "5": "RANK-FIVE" },
+  onLis: { [ILVAR]: { stance: "ships", why: "ILVAR-STANCE-WHY" } },
+  onHer: "Worried she works too hard.",
+  arcana: "star",
+  look: { identityLine: "tall, ash hair", outfitLine: "linen coat", presentation: "man" },
+};
+
 test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend takes someone she has met with a card", async ({
   page,
   isMobile,
@@ -4158,27 +4181,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
     cardId: "card-kaveh-alt",
   };
   // #2475: his friend bible, for Your cast.
-  let friendBible: Json = {
-    age: 24,
-    role: "Architect",
-    howWeMet: "Neighbours.",
-    publicFace: "Sharp-tongued.",
-    personality: "Proud, secretly soft.",
-    wound: "A failed bridge.",
-    want: "To build something that lasts.",
-    need: "To let someone help.",
-    fear: "Being ordinary.",
-    flaws: ["stubborn"],
-    virtues: ["loyal"],
-    voice: { register: "Precise.", tics: ["Honestly."] },
-    likes: ["blueprints"],
-    dislikes: ["mess"],
-    growth: { "1": "RANK-ONE", "2": "RANK-TWO", "3": "RANK-THREE", "4": "RANK-FOUR", "5": "RANK-FIVE" },
-    onLis: { [ILVAR]: { stance: "ships", why: "ILVAR-STANCE-WHY" } },
-    onHer: "Worried she works too hard.",
-    arcana: "star",
-    look: { identityLine: "tall, ash hair", outfitLine: "linen coat", presentation: "man" },
-  };
+  let friendBible: Json = KAVEH_BIBLE;
   const calls: Call[] = [];
   const answer = (call: Call): Answer | undefined => {
     const path = call.path.replace(/^\/api\/otome-forge/u, "");
@@ -4293,7 +4296,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
   await page.mouse.move(0, 0);
   await root.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    root.getByText("Friends are always adults: the age must be a whole number, 18 or older.", { exact: true }),
+    root.getByText("This friend is an adult, so the age must be a whole number, 18 or older.", { exact: true }),
   ).toBeVisible();
   expect(posts(calls, `/friends/${kaveh.id}/bible`)).toEqual([]);
   await age.fill("24");
@@ -4306,6 +4309,104 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
     expect.objectContaining({ onHer: "EDITED: cheering her on.", growth: friendBible.growth }),
   ]);
   await page.screenshot({ path: testInfo.outputPath("friends-bible.png") });
+});
+
+test("#3150: Add a friend takes an age, a child friend's bible keeps it under 18, and a hangout with them offers no underwear", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1280, height: isMobile ? 844 : 720 });
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  const fixture = createSceneStub({ images: false, audio: false });
+  const view = fixture.stub.view as Json;
+  view.friends = [];
+  const wren = {
+    ...(view.lis as Json[])[0]!,
+    id: "li-wren-0009",
+    name: "Wren",
+    level: 1,
+    affectionProgress: { current: 0, required: 200 },
+    arc: 1,
+    child: true,
+  };
+  const bible: Json = { ...KAVEH_BIBLE, age: 11, role: "The lamplighter's ward" };
+  const calls: Call[] = [];
+  const answer = (call: Call): Answer | undefined => {
+    const path = call.path.replace(/^\/api\/otome-forge/u, "");
+    if (path === `/runs/${RUN}/friends/met`) return { status: 200, json: { met: [], block: null } };
+    if (path === `/runs/${RUN}/friends` && call.method === "POST") {
+      view.friends = [wren];
+      return { status: 200, json: { friend: { id: wren.id, name: wren.name } } };
+    }
+    if (path === `/runs/${RUN}/friends/${wren.id}/bible`) return { status: 200, json: { bible } };
+    if (path === `/runs/${RUN}/hangouts`) return { status: 200, json: { hangouts: [], free: [wren.id] } };
+    if (path === `/runs/${RUN}/album`) {
+      return { status: 200, json: { cgs: [], memories: [], timeline: [], favorites: [], soundtrack: [], tells: {} } };
+    }
+    if (path === `/runs/${RUN}/wardrobe`) {
+      const base = { id: "base", owner: "me", name: "", art: null, worn: false, wearable: true, unopened: false };
+      const me = [
+        base,
+        { ...base, id: "my-wardrobe-1-a1", name: "Evening coat" },
+        { ...base, id: "costume-underwear-me", name: "Plain cotton", worn: true },
+      ];
+      return { status: 200, json: { him: {}, me, couples: [], noticed: null, noticing: false } };
+    }
+    const reply = fixture.answer(call);
+    if (path === `/runs/${RUN}/story` && reply?.json) return { ...reply, json: { ...reply.json, friendBlock: null } };
+    return reply;
+  };
+  await stubRoutes(page, answer, calls);
+  const root = await openStory(page);
+  await root
+    .getByRole("region", { name: "Friends", exact: true })
+    .getByRole("button", { name: "Add a friend", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Add a friend" });
+  await dialog.getByRole("radio", { name: "Someone new", exact: true }).check();
+  await dialog.getByRole("textbox", { name: "Their name", exact: true }).fill("Wren");
+  await dialog.getByText("she/her", { exact: true }).click();
+  const age = dialog.getByRole("spinbutton", { name: "Age (optional)", exact: true });
+  const add = dialog.getByRole("button", { name: "Add them", exact: true });
+  await expect(add).toBeEnabled();
+  await age.fill("0");
+  await expect(age).toHaveAccessibleDescription("Enter the age as a whole number, 1 or more, or leave it blank.");
+  await expect(add).toBeDisabled();
+  await age.fill("11");
+  await expect(age).toHaveAccessibleDescription(/A friend under 18 joins as a child/u);
+  await age.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("friends-add-age.png") });
+  await add.click();
+  await expect(dialog).toBeHidden();
+  expect(posts(calls, "/friends").map((call) => call.body)).toEqual([
+    expect.objectContaining({ source: "new", name: "Wren", age: 11 }),
+  ]);
+
+  // The hangout's looks: her worn underwear is neither offered nor sent.
+  const menu = root.getByRole("navigation", { name: "Game menu" });
+  await menu.getByRole("button", { name: "Album", exact: true }).click();
+  await root.getByRole("tab", { name: "Hangouts", exact: true }).click();
+  await root.getByRole("button", { name: "Plan a hangout", exact: true }).click();
+  const plan = page.getByRole("dialog", { name: "Plan a hangout" });
+  await expect(plan.getByText("Plain cotton", { exact: true })).toBeVisible();
+  await plan.getByRole("button", { name: "Wren", exact: true }).click();
+  await expect(plan.getByText("Evening coat", { exact: true })).toBeVisible();
+  await expect(plan.getByText("Plain cotton", { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("hangout-child-looks.png") });
+  await page.keyboard.press("Escape");
+  await expect(plan).toBeHidden();
+
+  await openCast(root);
+  await root.getByRole("button", { name: "Open Wren’s bible (spoilers)", exact: true }).click();
+  await root.getByRole("button", { name: "Show spoilers", exact: true }).click();
+  await root.getByRole("button", { name: "Edit", exact: true }).click();
+  await root.getByRole("spinbutton", { name: "Age", exact: true }).fill("18");
+  await page.mouse.move(0, 0);
+  await root.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    root.getByText("This friend is a child, so the age must be a whole number from 1 to 17.", { exact: true }),
+  ).toBeVisible();
+  expect(posts(calls, `/friends/${wren.id}/bible`)).toEqual([]);
 });
 
 test("#2458, #2459, #3072: a friend's rank story and Wingman, End the story, and Pinball while a hangout plans", async ({

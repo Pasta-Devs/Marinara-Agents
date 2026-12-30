@@ -134,7 +134,11 @@ import {
   type PityCounter,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
-import { friendLevelOf, friendProgressOf } from "../../../../../client/src/features/otome-forge/shared/friends.js";
+import {
+  friendLevelOf,
+  friendProgressOf,
+  isChildAge,
+} from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import {
   arcId,
   isChapterKey,
@@ -1046,6 +1050,7 @@ export function toRunView(
               level: friendLevelOf(friend.points),
               affectionProgress: friendProgressOf(friend.points),
               arc: friend.arc,
+              ...(unit.friend && isChildAge(unit.friend.age) ? { child: true as const } : {}),
             },
           ]
         : [];

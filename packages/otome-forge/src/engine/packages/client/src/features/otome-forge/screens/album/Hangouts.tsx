@@ -25,6 +25,7 @@ import type {
   RunLiView,
   RunView,
 } from "../../shared/api-types";
+import { isIntimateCostume } from "../../shared/costumes";
 import { BASE_LOOK, PARTNER_CHOICE } from "../../shared/dates";
 import { HANGOUT_TOPIC_MAX } from "../../shared/friends";
 import { useNames } from "../dates/DateNight";
@@ -317,7 +318,10 @@ function PlanHangout({
   const [place, setPlace] = useState<PlacePick | null>(draft?.place ?? (invite ? { place: PARTNER_CHOICE } : null));
   const [herLook, setHerLook] = useState<string | null>(draft?.look ?? null);
   const [topic, setTopic] = useState(draft?.topic ?? "");
-  const look = herLook ?? wornDateLook(wardrobe.data?.me);
+  // #3150: no intimate costume while a child comes along (the server refuses one too).
+  const child = friends.some((friend) => friend.child && chosen.includes(friend.id));
+  const looks = child ? wardrobe.data?.me.filter((entry) => !isIntimateCostume(entry.id)) : wardrobe.data?.me;
+  const look = herLook && !(child && isIntimateCostume(herLook)) ? herLook : wornDateLook(looks);
   const firstName = (view.friends ?? []).find((friend) => friend.id === chosen[0])?.name ?? "";
   const ready = chosen.length > 0 && !!place && (!invite || chosen[0] === invite.friend);
   const toggle = (id: LiId) => {
@@ -378,7 +382,7 @@ function PlanHangout({
       <LookPicker
         partner={null}
         player={view.player}
-        herLooks={wardrobe.data?.me}
+        herLooks={looks}
         hisLook={BASE_LOOK}
         herLook={look}
         onChange={(next) => setHerLook(next.herLook)}

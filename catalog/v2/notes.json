@@ -1024,6 +1024,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.94.0",
+          "date": "2026-12-30",
+          "notes": "- A child can join your story as a friend. Add a friend has an optional Age: under 18, they get their own messages, Hangouts, stories and stickers, like any friend.\n- Whatever your settings, nothing sexual or romantic involves a child friend, pictures with them are safe for work, they are never in intimate scenes, and their age stays under 18. Dark topics that aren't sexual follow your Darkness and Lines & veils.\n- You can no longer add someone your story drew as a child as an adult friend. With Age left blank, the model takes a friend's age from their card and can get it wrong, so type it in for a child. Friends you already have stay adults.\n- A scene's key picture now draws a friend from their own look. Before, it knew only their name.",
+          "highlight": true
+        },
+        {
           "version": "0.93.1",
           "date": "2026-12-30",
           "notes": "- Texts reach the writing model whole. Before, long ones were cut or left out in some prompts: each love interest's scene card, the newest notebook entries, the prologue's ending, a card's example dialogue, and the scenes a side character's look or a new friend is written from. Now a text is shortened only when it does not fit the model's context window.\n- Lorebooks are no longer held to about 8,000 tokens a prompt. Every entry that applies is sent when the model's context window has room for it. Prompts can be larger with big lorebooks.",
@@ -1136,12 +1142,6 @@
           "date": "2026-12-20",
           "notes": "- On Dates and in Memories, Allow means a theme can appear when it fits. The planner uses the premise and your choices to decide what belongs in the scene. The narrator follows that plan and your limits.\n- An ordinary conversation choice on a Date could hide a planned scene. Hearth now checks which paths contain the marked lines. If the narrator cites a reason to change the plan, Hearth looks for a complete match in the supplied context. It cannot tell whether that reason applies. If the writer puts its own refusal there, Hearth can now show “Your model declined this scene” without spending a correction on it.",
           "highlight": false
-        },
-        {
-          "version": "0.87.0",
-          "date": "2026-12-20",
-          "notes": "- Invite someone on a date and leave the screen while Hearth plans it. Come back to Album → Dates to play when you're ready.\n- If you saved your birthday in Remind Me, look for a cake on Home that day. Choose Play to start a scene with your lead. Hearth tells the writer it's your birthday and keeps the saved date on your device.",
-          "highlight": true
         }
       ]
     },

@@ -16,7 +16,7 @@
 // hands them the person with the scene's look there instead, and nothing is written.
 import type { Beat, Chapter, LiId, Outfit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { altFormItemId } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
-import { costumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
+import { costumeItemId, isIntimateCostume } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import {
   BASE_LOOK,
   SCENE_LOOKS,
@@ -26,6 +26,7 @@ import {
 import { ITEM_RARITY, type Item, type Rarity } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { addOutfit, lookWearer, outfitOf } from "../art/outfits.js";
 import { chapterId, isItemStoryKey, runDocTarget } from "../ids.js";
+import { childrenOfStory } from "../prompts.js";
 import { readItems } from "../items/open.js";
 import type { RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
@@ -188,7 +189,7 @@ export async function chapterWardrobe(
   deps: { store: OtomeStore },
   runId: string,
   chapter: Chapter,
-  run: Pick<RunDocuments, "units" | "player" | "state">,
+  run: Pick<RunDocuments, "units" | "player" | "state" | "friends">,
   options: { previous?: string; underway: boolean },
 ): Promise<ChapterWardrobe> {
   if (chapter.wardrobe) return chapter.wardrobe;
@@ -197,8 +198,10 @@ export async function chapterWardrobe(
   const begun = await startLooks(deps.store, runId, chapter, run, items, options);
   const offered: Record<string, string[]> = {};
   const start: Record<string, string> = {};
+  // #3150: nobody wears an intimate costume in a child friend's own story.
+  const covered = childrenOfStory(chapter, run.friends).length > 0;
   for (const who of people) {
-    const own = ownedLooks(items, run.state.owned.items, who);
+    const own = ownedLooks(items, run.state.owned.items, who).filter((look) => !covered || !isIntimateCostume(look.id));
     const first = lookOf(begun, who);
     start[who] = own.some((look) => look.id === first) ? first : BASE_LOOK;
     // Their Underwear and (#2646) alternate form, once painted, are always offered and take none of the random 4★ places.

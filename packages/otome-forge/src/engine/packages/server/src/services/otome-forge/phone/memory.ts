@@ -78,7 +78,7 @@ import {
   sessionSourceId,
   type PhoneDeps,
 } from "./chat.js";
-import { chatMemoryMessages, renderThread } from "../prompts.js";
+import { chatMemoryMessages, childTag, renderThread } from "../prompts.js";
 import { ChatMemorySchema, normalizeChatMemory, type ChatMemoryRaw } from "./replies.js";
 import { stickerLookup } from "../art/stickers.js";
 
@@ -127,7 +127,8 @@ export async function liRemembering(deps: PhoneDeps, runId: string, li: LiId): P
     how: {
       label: `phone-memory/${li}`,
       render: (open) => renderThread(open, names, "told", stickerLookup(run)),
-      messages: (conversation) => chatMemoryMessages({ world: run.world, names, conversation }),
+      messages: (conversation) =>
+        chatMemoryMessages({ world: run.world, names, conversation, child: !!childTag(unit) }),
       normalize: (raw, conversation) => normalizeChatMemory(raw, names, conversation),
       // A card's name has no length limit; the session keeps what its schema reads back.
       session: { name: sessionName(unit.name) },

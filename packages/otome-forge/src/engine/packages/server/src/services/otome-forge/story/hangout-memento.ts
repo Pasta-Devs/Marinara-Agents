@@ -20,7 +20,9 @@ import { imagesOf, type ArtDeps } from "../art/paint.js";
 import { OtomeForgeError, runNotFound, notFound, conflict, busy, noConnection } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
 import {
+  childrenNamed,
   SCENE_SIZE,
+  childTag,
   keepsakePrompt,
   withCaptionLines,
   wornOutfitLine,
@@ -153,6 +155,7 @@ async function mementoSubject(deps: MementoDeps, runId: string, key: string) {
       identityLine: member.identityLine || member.friend!.look.identityLine,
       outfitLine: wornOutfitLine(member) || member.outfitLine || member.friend!.look.outfitLine,
       presentation: member.friend!.look.presentation,
+      child: childTag(member),
     })),
     {
       name: run.player.name || "Protagonist",
@@ -190,8 +193,9 @@ async function buildMemento(
   edited: Partial<ImagePrompt>,
   debugMode: boolean,
 ) {
-  const written = await writeTapPrompt(deps, runId, run.world, [brief], people, style, debugMode);
-  return keepsakePrompt({ brief, people, world: run.world, style, references, written }, edited);
+  const children = childrenNamed(run.friends, brief);
+  const written = await writeTapPrompt(deps, runId, run.world, [brief], people, style, debugMode, children);
+  return keepsakePrompt({ brief, people, friends: run.friends, world: run.world, style, references, written }, edited);
 }
 
 /** POST /runs/:run/hangouts/:key/memento/prompt */

@@ -5,7 +5,10 @@
 // in a main chapter read to its end earns FRIEND_CHAPTER_AFFECTION, as a story earning (never capped).
 // Friends are kept apart from the love interests (`state.friends`, never `state.lis`), so no love-interest mechanic
 // reaches them: no stage, confession, intimacy, date, Read Them or Claw.
+// #3150: a friend under 18 is a child friend. Nothing sexual or romantic ever involves them, whatever the story's settings
+// (S/prompts.ts childContract and childWorld), and their age never crosses 18 (friendAgeFits).
 import type { LiId } from "./api-types";
+import { MIN_AGE } from "./bible";
 import { LEVEL_COSTS } from "./economy";
 import type { Arcana } from "./tarot";
 
@@ -103,9 +106,22 @@ export function friendLevelFloor(level: number): number {
   return floors[Math.min(FRIEND_MAX_LEVEL, Math.max(1, Math.trunc(level))) - 1]!;
 }
 
+/** #3150: the highest age Add a friend takes: some of a fantasy world's people are very old. */
+export const FRIEND_AGE_MAX = 1_000_000;
+/** A friend of this age is a child friend. */
+export const isChildAge = (age: number): boolean => age < MIN_AGE;
+
+/**
+ * #3150: whether a friend's age may be edited from `from` to `to`: a whole number, and never across 18. A child made an
+ * adult would bring the story's adult settings to their messages and pictures, and an adult made a child would leave
+ * what was written and painted under those settings with a child.
+ */
+export const friendAgeFits = (from: number, to: number): boolean =>
+  Number.isInteger(to) && to >= 1 && isChildAge(from) === isChildAge(to);
+
 /** A friend's bible (`unit.friend`): who they are, their growth over five ranks and their part in her love life. */
 export interface FriendBible {
-  /** 18 or older, always. */
+  /** A whole number. Under 18 they are a child friend (#3150). */
   age: number;
   role: string;
   /** How they and the protagonist know each other. */

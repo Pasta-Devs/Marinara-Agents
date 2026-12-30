@@ -170,6 +170,7 @@ async function buildCard(deps: ItemArtDeps, runId: string, key: string, edited: 
       figure: entry.figure,
       people: subjects.map((subject) => subject.person),
       references: labels,
+      friends: run.friends,
       world: run.world,
       style,
     },
