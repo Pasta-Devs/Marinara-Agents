@@ -57,7 +57,7 @@ function eventDetail(event: SlurpContinuityEvent): string {
   const text = [payload.summary, payload.text, payload.label].find(
     (value): value is string => typeof value === "string" && value.trim().length > 0,
   );
-  if (text) return `: ${line(text).slice(0, 200)}`;
+  if (text) return `: ${line(text)}`;
   const words = [payload.access, payload.intent, payload.delivery]
     .filter((value): value is string => typeof value === "string" && value.length > 0)
     .map((value) => value.replace(/_/gu, " "));

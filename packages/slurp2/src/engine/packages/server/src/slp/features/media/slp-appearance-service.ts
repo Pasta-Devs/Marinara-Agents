@@ -77,7 +77,7 @@ async function resolveImageAppearanceOnce(input: Parameters<typeof resolveImageA
   const sourceText = slpResolveCardMacros(
     [source.description, source.scenario, source.backstory].filter(Boolean).join("\n"),
     source.name,
-  ).slice(0, 12_000);
+  );
   const characters = createCharactersStorage(input.db);
   const sourceRow =
     sourceAccount.kind === "character"

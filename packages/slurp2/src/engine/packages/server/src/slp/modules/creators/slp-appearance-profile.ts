@@ -170,7 +170,8 @@ export function parseSlpAppearanceCandidate(content: string, sourceText: string,
   }
 }
 
-const FALLBACK_LOOK_MAX = 600;
+/** What a Creator's appearance field holds. */
+const LOOK_FIELD_MAX = 2000;
 
 /**
  * The card's own words about the body, for when the extraction call fails or answers nothing
@@ -186,11 +187,11 @@ export function slpAppearanceFallback(sourceText: string): string | null {
   const picked: string[] = [];
   let length = 0;
   for (const sentence of body.length ? body : sentences.slice(0, 2)) {
-    if (picked.length > 0 && length + sentence.length > FALLBACK_LOOK_MAX) break;
+    if (picked.length > 0 && length + sentence.length > LOOK_FIELD_MAX) break;
     picked.push(sentence);
     length += sentence.length + 1;
   }
-  const text = picked.join(" ").slice(0, 2000).trim();
+  const text = picked.join(" ").slice(0, LOOK_FIELD_MAX).trim();
   return text || null;
 }
 

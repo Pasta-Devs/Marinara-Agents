@@ -1,6 +1,5 @@
 import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { resolveCreatorCharacterCanon } from "../../data/creators/slp-source-resolve.js";
-import { SLP_CANON_READING_SCALE } from "../../base/prompting/slp-prompt-safety.js";
 import { slpCreatorPublicIdentityFor } from "./slp-public-identity.js";
 import { slurpAccountPageAbout } from "./slp-post-beat-service.js";
 import { normalizeSlurpCanonAnchors } from "../../modules/feed/slp-post-brief.js";
@@ -24,7 +23,7 @@ export async function slpCanonAnchorRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     if (!account) return null;
     const source = await noodle.resolveAccountSource(account);
     const mode = account.settings.privacy.identityDisclosure ?? "open";
-    const card = await resolveCreatorCharacterCanon(app.db, source, mode, SLP_CANON_READING_SCALE);
+    const card = await resolveCreatorCharacterCanon(app.db, source, mode);
     if (!card) return card;
     // The same text a post reads and keys the cache by (bio and stage voice beside the card).
     const identity = await slpCreatorPublicIdentityFor(app.db, source);

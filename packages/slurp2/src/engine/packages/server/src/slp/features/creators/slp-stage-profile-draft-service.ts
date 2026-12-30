@@ -38,6 +38,7 @@ import type { SlurpStageProfileInput } from "../../modules/discovery/slp-discove
 import { composeSlurpPromptBlocks, type SlurpPromptBlockOverrides } from "../../base/prompting/slp-prompt-blocks.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { slpRetryProviderCall } from "../../base/model/slp-provider-retry.js";
+import { slpFitCall, slpMarkData } from "../../base/model/slp-prompt-fit.js";
 
 /** Used only when a source card carries no usable prose, so the model still gets a starting point. */
 const CONCEALED_SOURCE_FALLBACK_BRIEF = "General temperament and creative interests from the source profile.";
@@ -102,7 +103,7 @@ export function buildCreatorStageProfileDraftMessages(input: {
           .split("\n")
           .map((line) => protectCreatorGeneratedIdentity(line, input.request.disclosureMode, identity) ?? "")
           .join("\n");
-  return [
+  const messages: ChatMessage[] = [
     {
       role: "system",
       content: composeSlurpPromptBlocks(
@@ -154,6 +155,7 @@ export function buildCreatorStageProfileDraftMessages(input: {
       ].join("\n"),
     },
   ];
+  return slpMarkData(messages, [sourceContext, input.request.guidance]);
 }
 
 /**
@@ -265,7 +267,9 @@ export async function generateCreatorStageProfileDraft(
   // and the batch hears about it so it can go one at a time.
   const provider = {
     chatComplete: (...args: Parameters<typeof fallbackProvider.chatComplete>) =>
-      slpRetryProviderCall(() => fallbackProvider.chatComplete(...args), { onRateLimit: input.onRateLimit }),
+      slpRetryProviderCall(() => fallbackProvider.chatComplete(...slpFitCall(fallbackProvider, args)), {
+        onRateLimit: input.onRateLimit,
+      }),
   };
   const completionOptions = {
     model: input.connection.model,

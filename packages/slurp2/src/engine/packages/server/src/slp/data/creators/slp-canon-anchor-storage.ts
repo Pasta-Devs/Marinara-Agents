@@ -159,7 +159,7 @@ export async function slurpCanonAnchorsFor(
  * The anchors a Creator's editor shows: what is stored, whether the player edited it, and whether
  * it still belongs to the current card. A card edit makes an entry stale; the next post then reads
  * the card again, and the player's edits are carried into the new reading. `text` is the card as
- * the reading sees it (`SLP_CANON_READING_SCALE`).
+ * the reading sees it.
  */
 export async function readSlurpCanonAnchorState(
   db: DB,

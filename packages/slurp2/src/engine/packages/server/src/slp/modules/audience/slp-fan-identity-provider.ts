@@ -21,7 +21,7 @@ export interface SlpCreatorFanIdentity {
   persona?: {
     traits: string[];
     spendTier: string;
-    /** The Fan Type's voice, truncated. How this person writes, in their own words. */
+    /** The Fan Type's voice: how this person writes, in their own words. */
     voice?: string;
     /** The Fan Type's tone override, when it has one. */
     tone?: string;

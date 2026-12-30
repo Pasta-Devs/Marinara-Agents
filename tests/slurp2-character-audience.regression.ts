@@ -23,12 +23,12 @@ assert.deepEqual(resolveSlurpAudienceCharacterIds(settings, groups), ["explicit"
 assert.equal(slurpAudienceCharacterFanTypeId(settings, "explicit"), "whale");
 assert.equal(slurpAudienceCharacterFanTypeId(settings, "automatic"), null);
 
-const voice = slurpAudienceCharacterVoice(
-  { data: { personality: "Blunt, funny, and impatient.", description: "An archivist who hates small talk." } },
-  32,
-);
-assert.equal(voice, "Blunt, funny, and impatient. An");
-assert.equal(slurpAudienceCharacterVoice({ data: { scenario: "private chat only" } }, 32), undefined);
+const archivist = `${"An archivist who hates small talk. ".repeat(20)}He writes in capitals.`;
+const voice = slurpAudienceCharacterVoice({
+  data: { personality: "Blunt, funny, and impatient.", description: archivist },
+});
+assert.equal(voice, `Blunt, funny, and impatient. ${archivist}`, "the whole card voice, its end included");
+assert.equal(slurpAudienceCharacterVoice({ data: { scenario: "private chat only" } }), undefined);
 assert.deepEqual(slurpAudienceCharacterTraits({ data: { tags: '["archivist", "funny", "archivist", "night owl"]' } }), [
   "archivist",
   "funny",

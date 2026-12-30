@@ -94,8 +94,7 @@ export async function openSlurpShoot(
     status: "active",
     campaignId: input.campaignId ?? null,
     capturedAt: input.at.toISOString(),
-    // Bounded: the brief is a prompt, not a document, and it rides into every later brief.
-    brief: (input.brief ?? "").trim().slice(0, 1200),
+    brief: (input.brief ?? "").trim(),
     wardrobeImage: input.wardrobeImage ? JSON.stringify(input.wardrobeImage) : "",
     createdAt: input.at.toISOString(),
   };

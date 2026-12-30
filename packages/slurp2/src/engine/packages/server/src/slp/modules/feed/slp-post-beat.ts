@@ -568,7 +568,7 @@ export function slurpArcBeat(project: {
     anchor: project.title,
     line: current
       ? `${project.title}, now: ${current}.${previous ? ` It follows: ${previous}.` : ""}`
-      : `${project.title} goes on: ${project.direction.trim().slice(0, 160)}`,
+      : `${project.title} goes on: ${project.direction.trim()}`,
     cast: [],
     place: null,
   };

@@ -92,11 +92,8 @@ async function main() {
       normalizeSlurpSettings: (raw: unknown) => Record<string, unknown>;
     }>("slp/modules/settings/slp-settings.ts");
     const { resolveCreatorCharacterCanon } = await load<{
-      resolveCreatorCharacterCanon: (db: any, source: any, mode: string, scale?: number) => Promise<string>;
+      resolveCreatorCharacterCanon: (db: any, source: any, mode: string) => Promise<string>;
     }>("slp/data/creators/slp-source-resolve.ts");
-    const { SLP_CANON_READING_SCALE } = await load<{ SLP_CANON_READING_SCALE: number }>(
-      "slp/base/prompting/slp-prompt-safety.ts",
-    );
     const { resolveSlurpCreatorFlavour } = await load<{
       resolveSlurpCreatorFlavour: (db: any, input: any) => Promise<string>;
     }>("slp/data/creators/slp-flavour-source.ts");
@@ -129,7 +126,7 @@ async function main() {
       ...patch,
     });
 
-    // A card whose one hard fact stands past what a post prompt carries of the description.
+    // A card whose one hard fact stands at the end of a long description.
     const padding = "She walks the pier every morning before the studio opens. ".repeat(40);
     const card = (tail: string) =>
       JSON.stringify({ name: "Odile", description: `${padding}${tail}`, personality: "Dry, patient." });
@@ -138,14 +135,11 @@ async function main() {
       .insert(characters)
       .values({ id: "odile", data: card(LATE_FACT), comment: "", createdAt: timestamp, updatedAt: timestamp });
     const source = { kind: "character", entityId: "odile" };
-    const context = async () => ({
-      canonText: await resolveCreatorCharacterCanon(db, source, "open"),
-      readingText: await resolveCreatorCharacterCanon(db, source, "open", SLP_CANON_READING_SCALE),
-    });
+    const context = () => resolveCreatorCharacterCanon(db, source, "open");
     // What a post does: ask for the anchors of the card as it is now, at the number of entries per list.
     let listMax = 6;
     const post = async (id = "creator") => {
-      const { readingText } = await context();
+      const readingText = await context();
       return service.slurpCanonAnchorsFor(
         db,
         id,
@@ -157,7 +151,7 @@ async function main() {
         listMax,
       );
     };
-    const state = async (id = "creator") => service.readSlurpCanonAnchorState(db, id, (await context()).readingText);
+    const state = async (id = "creator") => service.readSlurpCanonAnchorState(db, id, await context());
     const settle = async (calls: number) => {
       for (let tries = 0; tries < 200 && asked.length < calls; tries += 1) await new Promise((r) => setTimeout(r, 10));
       // The answer is stored after the model returns: one empty change queues behind that write.
@@ -165,9 +159,8 @@ async function main() {
       await service.readSlurpCanonAnchorState(db, "creator", "");
     };
 
-    // --- One reading per card, on the wide text; later posts ask nothing.
-    const first = await context();
-    assert.ok(!first.canonText.includes(LATE_FACT), "the post's own canon cuts the late fact");
+    // --- One reading per card, on the whole text; later posts ask nothing.
+    assert.ok((await context()).includes(LATE_FACT), "a post's own canon holds the late fact");
     answer = reading({});
     assert.equal(await post(), null, "the first post does not wait, and a card never read has no anchors");
     await settle(1);
@@ -205,15 +198,12 @@ async function main() {
       { anchors: undefined, edited: true, current: true, read: true },
     );
 
-    // --- A change in the late part of the card only: the post's canon is the same, the reading is stale.
-    const before = (await context()).canonText;
+    // --- A change in the late part of the card only makes the reading stale.
     await db
       .update(characters)
       .set({ data: card(`${LATE_FACT} She moved her studio to the old boathouse.`) })
       .where(eq(characters.id, "odile"));
-    const changed = await context();
-    assert.equal(changed.canonText, before, "this card change is past the post's cut");
-    assert.equal((await state()).current, false, "a change past the post's cut still makes the reading stale");
+    assert.equal((await state()).current, false, "a change at the end of the card makes the reading stale");
     // The card dropped the studio and the cold swims and gained the boathouse and a new habit.
     answer = reading({
       places: ["the pier", "the boathouse"],

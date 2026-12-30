@@ -1,3 +1,4 @@
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 /**
  * A DM thread as plain text, to paste into a lorebook or a memory agent, and the prompt that
  * sums one up. Pure. The messages arrive already masked for the side that asks, so a locked picture's
@@ -12,10 +13,8 @@ type Line = {
   senderSnapshot: Record<string, unknown>;
 };
 
-/** Enough for a long relationship; a summary of more than this reads the newest part. */
+/** Enough for a long relationship. */
 export const SLURP_EXPORT_MAX_MESSAGES = 2000;
-/** What the summary prompt reads, from the end (about 30k tokens). */
-const SUMMARY_MAX_CHARS = 120_000;
 
 export function slurpThreadTranscript(lines: readonly Line[], names: { viewer: string; creator: string }): string {
   return lines
@@ -31,8 +30,7 @@ export function slurpThreadTranscript(lines: readonly Line[], names: { viewer: s
 }
 
 export function slurpThreadSummaryMessages(transcript: string, names: { viewer: string; creator: string }) {
-  const tail = transcript.length > SUMMARY_MAX_CHARS ? transcript.slice(-SUMMARY_MAX_CHARS) : transcript;
-  return [
+  const messages = [
     {
       role: "system" as const,
       content: [
@@ -42,6 +40,8 @@ export function slurpThreadSummaryMessages(transcript: string, names: { viewer: 
         "Leave out greetings, small talk and anything said only once in passing. No headings, no lists, no commentary. At most 300 words.",
       ].join("\n"),
     },
-    { role: "user" as const, content: tail },
+    { role: "user" as const, content: transcript },
   ];
+  // A thread over the connection's window loses its oldest messages.
+  return slpMarkData(messages, [transcript], true);
 }

@@ -472,8 +472,7 @@ async function generateCreatorPostImageRun(
   const reviewedOverride = input.retryStoredPrompt ? null : compiledOverride;
   // When no rewrite survives the provider gets the rendered template, not the bare draft: it is the
   // only document carrying appearance notes and the character's image habits, so dropping it made
-  // fallback pictures look like someone else. selectSlpImageProviderPrompt caps it on a word
-  // boundary, which is what the uncapped stack of appearance, personality and habits needed.
+  // fallback pictures look like someone else.
   const rawProviderPrompt = redactIdentity(reviewedOverride?.prompt || compiledPrompt.prompt);
   const rawRewriteInput = redactIdentity(reviewedOverride?.prompt || compiledDraft?.prompt || draftPrompt);
   // The rewriter gets the bare draft: context and style arrive labelled below and the style is compiled
@@ -570,14 +569,13 @@ async function generateCreatorPostImageRun(
       rewrittenPrompt: acceptedRewrittenPrompt,
       rawPrompt: rawProviderPrompt,
       fallbackPrefix: redactIdentity(stripAppearanceLabel(characterDescription)),
-      fallbackScene: rawRewriteInput,
       rewriteAttempted,
       rewriteFailure: rewriteViolatesPolicy ? "the rewrite broke the scene's content level" : rewriteFailure,
       onFallback: (reason) => {
         usedRewrite = false;
         if (run.rewrite.status === "accepted") run.rewrite = { ...run.rewrite, status: "rejected", reason };
         else if (run.rewrite.status === "failed") run.rewrite = { ...run.rewrite, reason };
-        logger.warn("[slurp] Image prompt rewrite unusable (%s); sending the capped draft", reason);
+        logger.warn("[slurp] Image prompt rewrite unusable (%s); sending the draft", reason);
       },
       // Art style and the character's image habits are meant to reach the provider, so a rewrite
       // that applies them is doing its job. Personality never belongs in a visual prompt at any

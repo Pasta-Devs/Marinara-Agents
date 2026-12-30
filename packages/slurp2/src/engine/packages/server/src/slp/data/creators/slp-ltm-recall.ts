@@ -14,11 +14,10 @@ import type { SlurpSettings } from "../../modules/settings/slp-settings.js";
 const SERVICE = "long-term-memory:recall";
 const MAX_LINES = 6;
 const MAX_QUERY = 8_000;
-// Whole memories are skipped, never cut, when over the budget: ask for the service ceiling and let the line caps
-// below bound the prompt. Relevant parts are ranked into a small budget.
+// Whole memories are skipped, never cut, when over the budget: ask for the service ceiling. Relevant parts are
+// ranked into a small budget.
 const WHOLE_TOKENS = 4_000;
 const RELEVANT_TOKENS = 800;
-const MAX_LINE = 300;
 const TIMEOUT_MS = 5_000;
 
 /** `missing`: no Long-Term Memory. `off`: it declined (its sharing switch is off). */
@@ -91,9 +90,8 @@ export async function recallSlurpMemories(input: {
         const text = collapse(section.text);
         return title && text ? `${title}: ${text}` : text;
       })
-      // A note about the player is never public: drop a `{{user}}` line, cap the rest.
+      // A note about the player is never public: drop a `{{user}}` line.
       .filter((line) => line && !/\{\{\s*user\s*\}\}/iu.test(line))
-      .map((line) => (line.length > MAX_LINE ? `${line.slice(0, MAX_LINE - 1).trim()}…` : line))
       .slice(0, MAX_LINES);
     return done("ok", lines);
   } catch (error) {

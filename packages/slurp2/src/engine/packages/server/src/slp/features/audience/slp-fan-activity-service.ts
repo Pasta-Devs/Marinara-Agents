@@ -473,7 +473,7 @@ export async function prepareCreatorFanCreatorCandidates(input: {
       list.push({
         id: interaction.id,
         from: interaction.actorSnapshot?.handle ?? interaction.actorAccountId,
-        text: interaction.content.slice(0, 200),
+        text: interaction.content,
       });
     }
     commentsByPost.set(interaction.postId, list);

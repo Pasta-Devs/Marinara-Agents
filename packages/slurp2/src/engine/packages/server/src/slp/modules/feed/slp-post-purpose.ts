@@ -17,6 +17,7 @@
  */
 
 import {
+  SLP_STICKER_COMMENT_MAX,
   SLURP_STORY_JOB_DEFAULTS,
   type SlpPurpose,
   type SlurpStoryJobWeights,
@@ -24,6 +25,7 @@ import {
 import type { SlpCreatorSteering } from "../../../../../shared/src/slp/slp-creator-steering.js";
 import type { SlurpContentIntent } from "../../../../../shared/src/slp/slp-content-axes.js";
 import { slurpAnchorsWithout, slurpNudgeBeat, type SlurpBeat, type SlurpCanonAnchors } from "./slp-post-beat.js";
+import { slurpPostName } from "./slp-post-history.js";
 import { slurpWeightedPick } from "./slp-weighted.js";
 import { createSlpPoll } from "../../../../../shared/src/slp/slp-polls.js";
 
@@ -40,10 +42,7 @@ const SAME_DAY_MS = 10 * HOUR;
 /** A free tease's drop is due this long after the tease goes up. */
 export const SLURP_TEASE_DROP_DELAY_MS = 3 * HOUR;
 
-const quote = (value: string, max = 90) => {
-  const text = value.replace(/\s+/g, " ").trim();
-  return `“${text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text}”`;
-};
+const quote = (value: string) => `“${value.replace(/\s+/g, " ").trim()}”`;
 
 /** "about 3 hours" / "about an hour" / "any minute now", from now to the drop. */
 export function slurpDropIn(dropAt: string, at: Date): string {
@@ -324,8 +323,8 @@ export function slurpStoryPurpose(
   if (key === "comment" && candidates.comment) {
     const { postId, postTitle, handle, text } = candidates.comment;
     return {
-      purpose: { kind: "comment_reaction", postId, comment: { handle, text } },
-      line: `This Story answers a comment ${handle ? `@${handle}` : "a fan"} left on your post ${quote(postTitle)}: ${quote(text, 160)}. React to it in one short line, your way; the comment shows as a sticker.`,
+      purpose: { kind: "comment_reaction", postId, comment: { handle, text: text.slice(0, SLP_STICKER_COMMENT_MAX) } },
+      line: `This Story answers a comment ${handle ? `@${handle}` : "a fan"} left on your post ${quote(postTitle)}: ${quote(text)}. React to it in one short line, your way; the comment shows as a sticker.`,
       linkedPostId: postId,
       poll: null,
     };
@@ -387,20 +386,21 @@ export function slurpStoryCandidates(input: {
   );
   const newest = input.posts.find((post) => !post.story);
   const drop = input.drops.find((entry) => !countedDown.has(entry.campaignId));
-  const comment = input.comments.find((entry) => within(entry.createdAt, COMMENT_MS) && !answered.has(entry.text));
+  const comment = input.comments.find(
+    (entry) => within(entry.createdAt, COMMENT_MS) && !answered.has(entry.text.slice(0, SLP_STICKER_COMMENT_MAX)),
+  );
   const commentPost = comment ? input.posts.find((post) => post.id === comment.postId) : null;
   const pollLately = stories.some((story) => story.purpose?.kind === "poll" && within(story.createdAt, 48 * HOUR));
   const today = stories.filter((story) => within(story.createdAt, SAME_DAY_MS));
-  const title = (post: SlurpPurposePost) => post.title?.trim() || post.content.trim().slice(0, 80);
   return {
     countdown: drop ?? null,
     newPost:
       newest && within(newest.createdAt, NEW_POST_MS) && !pointedAt.has(newest.id)
-        ? { postId: newest.id, title: title(newest) }
+        ? { postId: newest.id, title: slurpPostName(newest) }
         : null,
-    comment: comment && commentPost ? { ...comment, postTitle: title(commentPost) } : null,
+    comment: comment && commentPost ? { ...comment, postTitle: slurpPostName(commentPost) } : null,
     poll: pollLately ? null : input.poll,
-    earlier: today[0] ? { line: today[0].content.trim().slice(0, 140), count: today.length } : null,
+    earlier: today[0] ? { line: today[0].content.trim(), count: today.length } : null,
   };
 }
 

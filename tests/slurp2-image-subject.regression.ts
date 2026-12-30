@@ -162,10 +162,13 @@ assert.equal(
   "Green hair.\n",
 );
 
-// The enhancer's identity context: the name and the start of the card, marked as context.
-const context = slurpImageIdentityContext("Makima", `A devil hunter.  ${"Calm and in control. ".repeat(40)}`);
+// The enhancer's identity context: the name and the card's description, marked as context.
+const context = slurpImageIdentityContext(
+  "Makima",
+  `A devil hunter.  ${"Calm and in control. ".repeat(40)}Ringed yellow eyes.`,
+);
 assert.match(context, /^Who this is: Makima\nFrom their card \(context, do not copy\): A devil hunter\./u);
-assert.ok(context.length < 480, "a short part of the card, not the whole description");
+assert.ok(context.endsWith("Ringed yellow eyes."), "the whole description, its end included");
 assert.equal(slurpImageIdentityContext("", ""), "");
 
 // Wiring: one place for every picture, only for an open identity and the Creator's switch.

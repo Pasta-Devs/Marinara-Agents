@@ -9,14 +9,12 @@ import { slurpIsLegacyImageBrief, slurpWithoutCameraDevice } from "../../base/me
 
 const SLURP_OTHER_SUBJECTS_WINDOW_MS = 24 * 60 * 60 * 1000;
 const SLURP_OTHER_SUBJECTS_MAX = 10;
-// Enough for the clothes and the room, which is what Creators copied from each other.
-const SLURP_OTHER_PICTURE_LENGTH = 90;
 
 /**
  * Titles other Creators posted publicly in the last day, newest first.
  *
  * "Everyone is at the laundry" was a feed-wide repeat that no single Creator's history could see.
- * Title and, for a public picture, the start of what it showed: titles alone let five Creators
+ * Title and, for a public picture, what it showed: titles alone let five Creators
  * wear the same cream knit sweater on one evening. Prepared posts count too. Never another Creator's
  * wording or a locked post.
  * A failed read costs the post this list, never the post.
@@ -79,7 +77,7 @@ async function readOtherCreatorSubjects(db: DB, accountId: string, at: Date): Pr
     .map((post) => {
       const picture =
         post.imagePrompt && !slurpIsLegacyImageBrief(post.imagePrompt)
-          ? slurpWithoutCameraDevice(post.imagePrompt).replace(/\s+/gu, " ").trim().slice(0, SLURP_OTHER_PICTURE_LENGTH)
+          ? slurpWithoutCameraDevice(post.imagePrompt).replace(/\s+/gu, " ").trim()
           : "";
       return picture ? `${post.title!.trim()} (picture: ${picture})` : post.title!.trim();
     });

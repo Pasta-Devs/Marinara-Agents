@@ -50,7 +50,7 @@ export function slurpDeskOfferSummary(action: string, input: Record<string, unkn
       ([key, value]) => !/id$|Id$|Ids$|^preview$/u.test(key) && value !== undefined && value !== null && value !== "",
     )
     .map(([key, value]) => `${key}: ${typeof value === "object" ? JSON.stringify(value) : String(value)}`);
-  return `${what}${terms.length ? ` (${terms.join("; ")})` : ""}`.slice(0, 600);
+  return `${what}${terms.length ? ` (${terms.join("; ")})` : ""}`;
 }
 
 /** The newest Offer in the thread that still waits for an answer, with its message id. */

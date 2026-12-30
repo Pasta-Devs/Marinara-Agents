@@ -46,9 +46,6 @@ export type SlurpChatContextRequest = {
 export type SlurpChatContextEntry = { at: string; line: string };
 
 const SLURP_CHAT_CONTEXT_SECTION = "Recent Slurp Activity";
-// Same chars/4 estimate and 8k-token ceiling as Noodle's carryover block.
-const SLURP_CHAT_CONTEXT_CHARACTER_BUDGET = 8192 * 4;
-const SLURP_CHAT_CONTEXT_LINE_LIMIT = 600;
 // Sorts after every ISO timestamp, so a standing fact counts as the newest entry. Within standing
 // facts the higher rank survives a tight item cap: who they are to each other comes first.
 const SLURP_STANDING = {
@@ -61,7 +58,7 @@ const SLURP_STANDING = {
 // Ledger facts per character: a chat carries what is current, not the whole ledger.
 const SLURP_CHAT_CONTEXT_FACTS = 5;
 
-/** Keep the newest entries that fit, then render them oldest first. */
+/** The newest `maxItems` entries (the player's setting), rendered oldest first. */
 export function buildSlurpChatContextBlock(
   entries: readonly SlurpChatContextEntry[],
   maxItems: number,
@@ -72,19 +69,11 @@ export function buildSlurpChatContextBlock(
     .slice()
     .sort((left, right) => right.at.localeCompare(left.at))
     .slice(0, Math.max(0, Math.floor(maxItems)));
-  const kept: SlurpChatContextEntry[] = [];
-  let length = 0;
-  for (const entry of newestFirst) {
-    const line = `- ${entry.line.trim().slice(0, SLURP_CHAT_CONTEXT_LINE_LIMIT)}`;
-    if (length + line.length + 1 > SLURP_CHAT_CONTEXT_CHARACTER_BUDGET) break;
-    kept.push({ at: entry.at, line });
-    length += line.length + 1;
-  }
-  if (kept.length === 0) return null;
+  if (newestFirst.length === 0) return null;
   return wrapContent(
-    kept
+    newestFirst
       .reverse()
-      .map((entry) => entry.line)
+      .map((entry) => `- ${entry.line.trim()}`)
       .join("\n"),
     SLURP_CHAT_CONTEXT_SECTION,
     wrapFormat,

@@ -1,6 +1,7 @@
 import { assertSlpGenerationHours } from "./slp-generation-hours.js";
 import { assertSlurpWorldEpoch, slurpWorldEpoch } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { assertSlurpNotPaused } from "./slp-pause.js";
+import { slpFitCall } from "./slp-prompt-fit.js";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
@@ -167,8 +168,9 @@ export async function slpSettleAdaptive<T, R>(
 }
 
 /**
- * The same provider, with every `chatComplete` run through `slpRetryProviderCall`. Every Slurp
- * model call is a `chatComplete`, so wrapping the provider where it is built covers them all.
+ * The same provider, with every `chatComplete` fitted to its window (`slp-prompt-fit.ts`) and run
+ * through `slpRetryProviderCall`. Every Slurp model call is a `chatComplete`, so wrapping the
+ * provider where it is built covers them all.
  * Other methods and fields still come from the provider (prototype chain), so a caller that reads
  * one sees the real thing.
  */
@@ -185,9 +187,10 @@ export function slpWithProviderRetry<P extends { chatComplete: (...args: never[]
       assertSlurpNotPaused();
       // A timeline restore during the call makes its answer stale: refuse it so no caller writes it.
       const epoch = slurpWorldEpoch();
+      const fitted = slpFitCall(provider, args);
       const answer = await slpRetryProviderCall(() => {
         assertSlpGenerationHours();
-        return provider.chatComplete(...args);
+        return provider.chatComplete(...fitted);
       }, options);
       assertSlurpWorldEpoch(epoch);
       return answer;

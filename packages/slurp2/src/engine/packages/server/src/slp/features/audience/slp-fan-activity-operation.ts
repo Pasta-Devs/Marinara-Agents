@@ -39,7 +39,6 @@ import {
   type SlpCreatorFanCastMember,
 } from "../../modules/audience/slp-fan-identity-provider.js";
 import {
-  SLURP_FAN_VOICE_PROMPT_MAX,
   slurpFanMemoryForPrompt,
   slurpFanTypeForPinnedOrSeed,
   slurpFanTypeSpendTier,
@@ -182,7 +181,7 @@ async function drawAudienceCharacterCast(
         archetype: type.engineArchetype,
         traits: cardTraits.length > 0 ? cardTraits : slurpFanTypeTraits(type, account.id),
         spendTier: slurpFanTypeSpendTier(weeklyBudget),
-        voice: slurpAudienceCharacterVoice(card, SLURP_FAN_VOICE_PROMPT_MAX) ?? type.voice,
+        voice: slurpAudienceCharacterVoice(card) ?? type.voice,
         tone: type.tone,
         snapshot: snapshotForAccount(account),
       },
