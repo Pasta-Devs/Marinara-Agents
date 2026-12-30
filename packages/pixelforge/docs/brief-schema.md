@@ -394,9 +394,12 @@ line from the theme and the typed name instead ("A cozy pixel village called Pal
 payload gains a `World name:` line ABOVE the setting, read from `experienceConfig.worldName`
 (player-state §9.2), so the model is asked to dress the player's name rather than invent a second
 one; it is omitted entirely for a chat created before 0.16.1, where there is no stored name to keep._
-Package-side call budget: 90 s abort; `userContent` clamps to 7,800 chars (the route 400s
-past 8,000 — a hard contract). On a 409 `chat_busy` (server-documented transient, Retry-After 15)
-→ wait it out **once** inside the budget. On the route's `truncated: true` 422 → **one** plain
+Package-side call budget: 90 s abort. `userContent` goes out whole. On a 400, or a 422 carrying
+`context_limit`, a text over 7,800 chars is sent **once** more, cut to 7,800, inside the same
+budget, and every later send of that call keeps the text that was accepted. _Amended in 0.16.12:
+the clamp used to apply to the first send, because the route refused more than 8,000 chars.
+Marinara-Engine#12158 removes that limit, but older Engines still answer 400._ On a 409 `chat_busy`
+(server-documented transient, Retry-After 15) → wait it out **once** inside the budget. On the route's `truncated: true` 422 → **one** plain
 re-roll retry — _amended: the draft said "retry at maxTokens: 4096", but the route treats
 `maxTokens` as min()-only ("never a raise"), so a numeric override could only shrink the budget;
 the retry's value is length variance_ — then **salvage** from the LONGEST `raw` seen across both
@@ -411,9 +414,9 @@ deterministic/paid failure, on the reasoning that a paid call per visit is worse
 world. That decision predates the loading gate, which now holds play precisely so that nobody
 invests in a world that is going to be discarded — so sealing a default is no longer "the world
 they were already walking in", it is a permanent decision made on their behalf in the one case they
-cannot undo. The `userContent` clamp above also makes a reachable 400 a contract bug rather than a
-long setting. The ladder reports the failure KIND instead (`context_limit` | `request_too_large` |
-`unavailable` | `refused` | `network` | `timeout`), and the retry screen says which. The two SIZE
+cannot undo. The shortened second send above also makes a 400 that reaches the player a contract bug
+rather than a long setting. The ladder reports the failure KIND instead (`context_limit` |
+`request_too_large` | `unavailable` | `refused` | `network` | `timeout`), and the retry screen says which. The two SIZE
 kinds are tested first and each earns its own sentence: a 422 carrying `context_limit` tells the
 player roughly how many input tokens the request needs against what the connection allows, and a 413
 says the picked lorebook entries make the request too large to send. `refused` stays the catch-all
