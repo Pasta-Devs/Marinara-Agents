@@ -262,8 +262,13 @@ async function refreshTimeline(context: OperationContext): Promise<number | null
   if (!story) return null;
   context.setStatus("timeline");
   const settings = story.story.settings;
-  const messages = buildTimelineMessages({ settings, chapters: story.chapters });
-  const result = await complete(context, messages, tokenBudget(TIMELINE_MAX_TOKENS, context.connection.savedMaxTokens));
+  const maxTokens = tokenBudget(TIMELINE_MAX_TOKENS, context.connection.savedMaxTokens);
+  const messages = buildTimelineMessages({
+    settings,
+    chapters: story.chapters,
+    window: { maxContext: context.connection.maxContext, maxTokens },
+  });
+  const result = await complete(context, messages, maxTokens);
   if (result.aborted) return null;
   const events = parseTimelineResponse(result.content, settings.timeline);
   if (events.length === 0) {
@@ -305,6 +310,7 @@ async function writeChapter(
     ghostChapterId,
     quickReply: override,
     savedMaxTokens: connection.savedMaxTokens,
+    maxContext: connection.maxContext,
     sources: promptSources(context.queryClient),
   });
   if (!plan) {
@@ -588,6 +594,7 @@ export function useStoryGeneration(args: {
         selectedChapterId: selected,
         ghostChapterId: ghost,
         savedMaxTokens: connection.savedMaxTokens,
+        maxContext: connection.maxContext,
         sources: promptSources(queryClient),
       });
       if (!plan) throw new Error(translate("generation.errors.noChapter"));

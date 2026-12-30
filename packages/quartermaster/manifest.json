@@ -10,7 +10,7 @@
   },
   "id": "quartermaster",
   "name": "Quartermaster",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "An RPG character sheet and inventory for Roleplay: equip gear around your persona's portrait, save outfits, get AI art for items, and let it keep everything in step with the story. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
   "engine": {
     "min": "2.5.3",
@@ -39,18 +39,18 @@
     },
     {
       "path": "client.js",
-      "sha256": "295122dabdd3a1d106f1c0ef80e56d9664aa205a0bd8494517441c185bfb1d1a",
+      "sha256": "22bfc02a8963152cf61dbbfe32609a64eaa2a1bf24e1907d2b88a1a4b46c3ffe",
       "bytes": 387255
     },
     {
       "path": "server.mjs",
-      "sha256": "c2ca75b096a9fd6d9832138fc63bcbc5e8f6ef7f355c847f293365501922656a",
-      "bytes": 175719
+      "sha256": "58219ca6106465d72557d1e2e760c97dc50b3e5c0713793899eb24278c644cd2",
+      "bytes": 177116
     },
     {
       "path": "phone-server.js",
-      "sha256": "028e42890a60c1c1ce52b3791380f969f03a4a22dbb5188bbbd3328ae112a7df",
-      "bytes": 61602
+      "sha256": "484b88df7066199f3f09e2575b4312feabf98ba523c84e807d78b9cca1536ceb",
+      "bytes": 61919
     },
     {
       "path": "icons/armor_legs.webp",

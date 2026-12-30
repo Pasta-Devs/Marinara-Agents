@@ -14,7 +14,9 @@ import {
   compileNoodleImagePrompts,
   removeCopiedPromptGuidance,
 } from "../packages/noodle/src/engine/packages/server/src/services/noodle/noodle-image-prompt.js";
-import { MAX_INSTRUCTIONS_LENGTH, MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
+import { partsThatFit } from "@helper-kit/fit-prompt";
+import { MAX_REWRITTEN_PROMPT_LENGTH } from "@social-kit/image-prompt";
+import { fitMessagesToContext, type FitMessage } from "./fixtures/vendored-fitter.ts";
 
 // Pasta-Devs/Marinara-Agents#1278 (reported in Pasta-Devs/Marinara-Engine#7318): text written for the
 // model that writes image prompts must not reach the image model word for word. That covers the
@@ -102,19 +104,18 @@ assert.ok(start > 0 && end > start, "generateNoodlePostImage moved; update this 
 const functions = stripTypeScriptTypes(service.slice(start, end).replace(/^export /gmu, ""));
 
 // The illustrator references Noodle bundles: the vendored copy in sources/engine, with picture files stubbed.
-const referencesSource = readFileSync(
-  new URL("../sources/engine/packages/server/src/services/image/illustrator-references.ts", import.meta.url),
-  "utf8",
-);
-const references: Record<string, unknown> = {
-  stripMacroComments,
-  readAvatarBase64: (avatarPath: string | null | undefined) => (avatarPath ? `avatar:${avatarPath}` : undefined),
-  readPreferredFullBodySpriteBase64: () => undefined,
-};
-runInNewContext(
-  stripTypeScriptTypes(referencesSource.replace(/^import .*$/gmu, "").replace(/^export /gmu, "")),
-  references,
-);
+const engineServer = "../sources/engine/packages/server/src";
+function loadReferences(path: string) {
+  const scope: Record<string, unknown> = {
+    stripMacroComments,
+    readAvatarBase64: (avatarPath: string | null | undefined) => (avatarPath ? `avatar:${avatarPath}` : undefined),
+    readPreferredFullBodySpriteBase64: () => undefined,
+  };
+  const source = readFileSync(new URL(`${engineServer}/${path}`, import.meta.url), "utf8");
+  runInNewContext(stripTypeScriptTypes(source.replace(/^import .*$/gmu, "").replace(/^export /gmu, "")), scope);
+  return scope;
+}
+const references = loadReferences("services/image/illustrator-references.ts");
 assert.equal(typeof references.resolveIllustratorCharacterReferences, "function", "update this regression");
 
 // Image Generation Appearance Overrides: Dottore's, a card outside the refresh, and the user's persona's.
@@ -168,6 +169,8 @@ async function postImagePrompt(options: {
   persona?: boolean;
   includeDescriptions?: boolean;
   avatarReferences?: boolean;
+  /** Dottore's appearance field. */
+  appearance?: string;
   /** Generate the image instead of previewing its prompt; the prompt is then the one sent. */
   send?: boolean;
 }) {
@@ -182,7 +185,7 @@ async function postImagePrompt(options: {
       name: "Dottore",
       personality,
       extensions: {
-        appearance: "blue hair and a white mask",
+        appearance: options.appearance ?? "blue hair and a white mask",
         ...(options.override ? { imageAppearanceEnabled: true, imageAppearance: dottoreOverride } : {}),
         applyConversationImageInstructionsToNoodle: true,
         conversationImageInstructions: imageHabits,
@@ -297,9 +300,16 @@ const rewriteStart = rewriteSource.indexOf("function parseReplyRecord");
 assert.ok(rewriteStart > 0, "rewriteNoodleImagePrompt moved; update this regression");
 const rewriteFunctions = stripTypeScriptTypes(rewriteSource.slice(rewriteStart).replace(/^export /gmu, ""));
 
-async function runRewrite(options: { agentsDefault: boolean; answer: string; noodleConnectionId?: string }) {
+async function runRewrite(options: {
+  agentsDefault: boolean;
+  answer: string;
+  noodleConnectionId?: string;
+  input?: Partial<RewriteInput>;
+  maxContext?: number;
+}) {
   const used: string[] = [];
   const sent: string[] = [];
+  const messages: FitMessage[][] = [];
   const connection = (id: string) => ({ id, provider: "openai", model: "m" });
   const context = {
     input: {
@@ -310,7 +320,10 @@ async function runRewrite(options: { agentsDefault: boolean; answer: string; noo
       styleGuidance: "Danbooru-tagged anime generation for SDXL, Illustrious, Pony, NovelAI, and similar checkpoints.",
       noodleConnectionId: options.noodleConnectionId,
       extraGuidance: ["Shares stark lab photography with cold lighting and clinical framing."],
+      ...options.input,
     },
+    fitMessagesToContext,
+    partsThatFit,
     createConnectionsStorage: () => ({
       getDefaultForAgents: async () => (options.agentsDefault ? connection("agents-default") : null),
       getWithKey: async (id: string) => connection(id),
@@ -328,21 +341,22 @@ async function runRewrite(options: { agentsDefault: boolean; answer: string; noo
         enableCaching: false,
         anthropicExtendedCacheTtl: false,
         provider: {
-          chatComplete: async (messages: Array<{ content: string }>) => {
-            sent.push(messages.map((message) => message.content).join("\n"));
+          maxContextValue: options.maxContext ?? null,
+          chatComplete: async (prompt: FitMessage[]) => {
+            messages.push(prompt);
+            sent.push(prompt.map((message) => message.content).join("\n"));
             return { content: JSON.stringify({ prompt: options.answer }) };
           },
         },
       };
     },
     removeCopiedPromptGuidance,
-    MAX_INSTRUCTIONS_LENGTH,
     MAX_REWRITTEN_PROMPT_LENGTH,
     logger: { warn: () => undefined },
     result: undefined as unknown,
   };
   runInNewContext(`${rewriteFunctions}\nresult = rewriteNoodleImagePrompt(input);`, context);
-  return { prompt: (await context.result) as string | null, used, sent };
+  return { prompt: (await context.result) as string | null, used, sent, messages };
 }
 
 async function rewriteChecks() {
@@ -353,6 +367,25 @@ async function rewriteChecks() {
   assert.match(noodleOnly.sent[0]!, /<image_prompting_instructions>/u);
   const agentsFirst = await runRewrite({ agentsDefault: true, noodleConnectionId: "noodle-writer", answer: "1BOY" });
   assert.deepEqual(agentsFirst.used, ["agents-default"], "an Agents default still wins");
+
+  // Every text the rewrite model reads arrives whole. On a small window only the character context gives way.
+  const long = (name: string) => `${name} starts. ${"A detail of it. ".repeat(900)}${name} ends.`;
+  const input = {
+    prompt: long("The picture"),
+    instructions: long("The instructions"),
+    characterContext: long("The appearance"),
+    styleGuidance: long("The style"),
+  };
+  const [whole] = (await runRewrite({ agentsDefault: true, answer: "1BOY", input })).messages;
+  for (const text of Object.values(input)) assert.ok(whole![1]!.content.includes(text), text.slice(0, 20));
+  const maxContext = 16_384;
+  const [small] = (await runRewrite({ agentsDefault: true, answer: "1BOY", input, maxContext })).messages;
+  assert.equal(fitMessagesToContext(small!, { maxContext, maxTokens: 2_048 }).trimmed, false);
+  assert.equal(small![0]!.content, whole![0]!.content);
+  for (const text of [input.prompt, input.instructions, input.styleGuidance])
+    assert.ok(small![1]!.content.includes(text), text.slice(0, 20));
+  assert.match(small![1]!.content, /<character_context>\nThe appearance starts\./u);
+  assert.ok(!small![1]!.content.includes("The appearance ends."));
 
   // A rewrite that copies the guidance word for word has those sentences removed; its tags stay.
   const copied = await runRewrite({
@@ -412,6 +445,30 @@ async function main() {
   // as context, not inside the prompt it edits, where they came back as plain text.
   assert.match(rewriteInput!.characterContext ?? "", /Appearance:\nDottore's Appearance: blue hair/u);
   assert.doesNotMatch(rewriteInput!.prompt, /Dottore's Appearance/u, rewriteInput!.prompt);
+  // However long they are, here and in the copy Calls paints selfies with.
+  const appearance = `${"a long coat with brass buttons and ".repeat(60)}a white mask`;
+  const detailed = await postImagePrompt({ profileId: "danbooru", interpret: true, rewrite: "1boy", appearance });
+  assert.ok(detailed.rewrites[0]!.characterContext!.includes(`Dottore's Appearance: ${appearance}\n`));
+  const calls = loadReferences("routes/generate/illustrator-references.ts") as {
+    resolveIllustratorCharacterReferences(args: object): Promise<{ appearanceBlock: string }>;
+  };
+  const selfie = await calls.resolveIllustratorCharacterReferences({
+    charactersStore: { list: async () => [{ id: "dottore", data: { name: "Dottore", extensions: { appearance } } }] },
+    chatCharacters: [],
+    requestedNames: ["Dottore"],
+    promptText: "",
+  });
+  assert.ok(selfie.appearanceBlock.endsWith(`Dottore's Appearance: ${appearance}`));
+  // A picture's description reaches the writer whole too.
+  const captioning = readFileSync(
+    new URL(`${engineServer}/services/generation/image-captioning-runtime.ts`, import.meta.url),
+    "utf8",
+  );
+  const caption = captioning.slice(captioning.indexOf("function normalizeImageCaptionText"));
+  const { normalizeImageCaptionText } = runInNewContext(
+    `${stripTypeScriptTypes(caption.slice(0, caption.indexOf("\n}\n") + 3))}\n({ normalizeImageCaptionText });`,
+  ) as { normalizeImageCaptionText(value: string): string };
+  assert.equal(normalizeImageCaptionText(` ${appearance.repeat(3)} `), appearance.repeat(3));
   // Without an Agents default, Noodle's own text connection does the rewrite, and the card's image
   // habits count as guidance it must not copy.
   assert.equal(rewriteInput!.noodleConnectionId, "noodle-writer");

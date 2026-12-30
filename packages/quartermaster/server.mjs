@@ -1223,7 +1223,8 @@ const MAX_WARDROBE_EXISTING_ITEMS_LISTED = 100;
 // reuse something the persona already owns instead of inventing a
 // near-duplicate; outfits are allowed to reference them by exact name (see
 // applyGeneratedWardrobe's own comment for why that's safe to allow).
-function buildWardrobePrompt(direction, personaContext, existingItems, includePersonaContext) {
+// `personaText` and `inventoryText` come from the two functions below.
+function buildWardrobePrompt(direction, personaText, inventoryText) {
   const systemMessage = [
     "You are designing a wardrobe of clothing/gear items and outfits for a persona in a roleplay, based on the user's style direction below.",
     "",
@@ -1255,26 +1256,56 @@ function buildWardrobePrompt(direction, personaContext, existingItems, includePe
 
   const userLines = ["## Style direction (what the user is asking for)", direction];
 
-  if (includePersonaContext && personaContext) {
-    const personaLines = ["", "## Persona (who you're designing this wardrobe for)"];
-    if (personaContext.description) personaLines.push(`Description: ${personaContext.description}`);
-    if (personaContext.personality) personaLines.push(`Personality: ${personaContext.personality}`);
-    if (personaContext.scenario) personaLines.push(`Scenario: ${personaContext.scenario}`);
-    if (personaContext.appearance) personaLines.push(`Appearance: ${personaContext.appearance}`);
-    if (personaContext.backstory) personaLines.push(`Backstory: ${personaContext.backstory}`);
-    if (personaLines.length > 2) userLines.push(...personaLines);
+  if (personaText) userLines.push("", "## Persona (who you're designing this wardrobe for)", personaText);
+  if (inventoryText) {
+    userLines.push("", '## Existing wearable inventory (reuse these by exact name in "itemNames" when they fit)', inventoryText);
   }
 
-  if (existingItems.length > 0) {
-    const listed = existingItems.slice(0, MAX_WARDROBE_EXISTING_ITEMS_LISTED);
-    userLines.push("", '## Existing wearable inventory (reuse these by exact name in "itemNames" when they fit)');
-    for (const item of listed) {
-      const description = item.description ? `: ${item.description}` : "";
-      userLines.push(`- "${item.name}" (${item.defaultSlot})${description}`);
+  return [
+    { role: "system", content: systemMessage },
+    { role: "user", content: userLines.join("\n") },
+  ];
+}
+
+function wardrobePersonaText(personaContext) {
+  if (!personaContext) return "";
+  const lines = [];
+  if (personaContext.description) lines.push(`Description: ${personaContext.description}`);
+  if (personaContext.personality) lines.push(`Personality: ${personaContext.personality}`);
+  if (personaContext.scenario) lines.push(`Scenario: ${personaContext.scenario}`);
+  if (personaContext.appearance) lines.push(`Appearance: ${personaContext.appearance}`);
+  if (personaContext.backstory) lines.push(`Backstory: ${personaContext.backstory}`);
+  return lines.join("\n");
+}
+
+function wardrobeInventoryText(existingItems) {
+  return existingItems
+    .slice(0, MAX_WARDROBE_EXISTING_ITEMS_LISTED)
+    .map((item) => `- "${item.name}" (${item.defaultSlot})${item.description ? `: ${item.description}` : ""}`)
+    .join("\n");
+}
+
+// `texts` as long as `fits` takes them: whole when there is room, else
+// shortened as little as possible, the first one first. The Engine would cut
+// the rules instead. Packages with a bundled server use the same thing from
+// sources/helper-kit/fit-prompt.ts; this file ships as it is written.
+function shortenToFit(texts, fits) {
+  const fitted = [...texts];
+  for (const [index, whole] of texts.entries()) {
+    const fitsAt = (length) => {
+      fitted[index] = whole.slice(0, length);
+      return fits(fitted);
+    };
+    if (fitsAt(whole.length)) break;
+    let [shorter, tooLong] = [0, whole.length];
+    while (tooLong - shorter > 1) {
+      const middle = Math.floor((shorter + tooLong) / 2);
+      if (fitsAt(middle)) shorter = middle;
+      else tooLong = middle;
     }
+    if (fitsAt(shorter)) break;
   }
-
-  return { systemMessage, userMessage: userLines.join("\n") };
+  return fitted;
 }
 
 // Reconciles one tracker-agent turn's raw JSON output into the owner's
@@ -1356,13 +1387,9 @@ async function generateWardrobeProposal({
   direction,
   personaContext,
   existingItems,
-  includePersonaContext,
 }) {
-  const { systemMessage, userMessage } = buildWardrobePrompt(direction, personaContext, existingItems, includePersonaContext);
-  let messages = [
-    { role: "system", content: systemMessage },
-    { role: "user", content: userMessage },
-  ];
+  const texts = [wardrobePersonaText(personaContext), wardrobeInventoryText(existingItems)];
+  const correction = [];
 
   for (let attempt = 1; attempt <= WARDROBE_MAX_ATTEMPTS; attempt += 1) {
     let resolved;
@@ -1378,6 +1405,18 @@ async function generateWardrobeProposal({
       logger?.warn("[quartermaster] wardrobe generation could not resolve a language model: %s", error instanceof Error ? error.message : String(error));
       return { ok: false, error: "no-connection" };
     }
+
+    const write = ([persona, inventory]) => [...buildWardrobePrompt(direction, persona, inventory), ...correction];
+    const replyWith = (tried) => {
+      const { trimmed, maxTokens = WARDROBE_LLM_MAX_TOKENS } = resolved.fitContext(write(tried), { maxTokens: WARDROBE_LLM_MAX_TOKENS });
+      return trimmed ? 0 : maxTokens;
+    };
+    // The reply gives way before the persona and the inventory do, down to half of the model's context. Where the rules
+    // and the request leave less than that, the reply and the two texts share what is left.
+    const half = Math.min(WARDROBE_LLM_MAX_TOKENS, (resolved.maxContext || Infinity) / 2);
+    const without = replyWith(["", ""]);
+    const least = without >= half ? half : Math.max(1, without / 2);
+    const messages = write(shortenToFit(texts, (tried) => replyWith(tried) >= least));
 
     // Passing debugMode to chatComplete does NOT itself produce any logging --
     // it's just forwarded to the provider call. The Engine's own
@@ -1412,11 +1451,10 @@ async function generateWardrobeProposal({
 
     if (attempt < WARDROBE_MAX_ATTEMPTS) {
       logger?.warn("[quartermaster] wardrobe generation produced unusable JSON, retrying (attempt %d)", attempt);
-      messages = [
-        ...messages,
+      correction.push(
         { role: "assistant", content: rawContent },
         { role: "user", content: "That was not valid JSON matching the requested schema. Respond again with ONLY the corrected JSON object -- no prose, no markdown." },
-      ];
+      );
     }
   }
   return { ok: false, error: "generation-failed" };
@@ -2133,10 +2171,8 @@ async function resolvePersonaName(persistence, resources, chatId) {
 // another package's own character-context reader) — description/personality/scenario/
 // appearance/backstory are all real, if usually sparser than a full character. Used by the
 // wardrobe builder to give the model a sense of who it's dressing; every other Quartermaster
-// feature only ever needed avatarPath/name. Each field capped defensively (a persona record
-// isn't otherwise size-bounded here) and omitted entirely when blank, so a persona with nothing
-// filled in still returns a valid (empty) context rather than failing.
-const MAX_WARDROBE_CONTEXT_FIELD_LENGTH = 2000;
+// feature only ever needed avatarPath/name. Each field is whole, and omitted entirely when blank,
+// so a persona with nothing filled in still returns a valid (empty) context rather than failing.
 async function resolvePersonaWardrobeContext(persistence, resources, chatId) {
   const data = await resolveChatPersonaData(persistence, resources, chatId);
   if (!data || typeof data !== "object") return null;
@@ -2151,7 +2187,7 @@ async function resolvePersonaWardrobeContext(persistence, resources, chatId) {
   };
   for (const [key, value] of Object.entries(fields)) {
     if (typeof value === "string" && value.trim()) {
-      context[key] = value.trim().slice(0, MAX_WARDROBE_CONTEXT_FIELD_LENGTH);
+      context[key] = value.trim();
     }
   }
   return Object.keys(context).length > 0 ? context : null;
@@ -2940,7 +2976,7 @@ export async function activate({ api }) {
       route("POST", "/inventory/:chatId/:ownerId/wardrobe/generate", async (request, { params }) => {
         const { chatId, ownerId } = params;
         const body = await readBody(request);
-        const direction = normalizeText(body.direction, 4000);
+        const direction = normalizeText(body.direction, Infinity);
         if (!direction) return json({ error: "A style direction is required" }, 400);
         const includePersonaContext = body.includePersonaContext !== false;
         // The host's Debug Mode toggle only rides along on the normal
@@ -2972,7 +3008,6 @@ export async function activate({ api }) {
           chatConnectionId: chat?.connectionId ?? null,
           direction,
           personaContext,
-          includePersonaContext,
           // Wearable only (a real defaultSlot) -- a phone/wallet/book with no
           // equip slot must never be offered as outfit material in the first
           // place, not just discouraged by the prompt's own rules. Hidden

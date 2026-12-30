@@ -1,5 +1,9 @@
 # Saucelings release notes
 
+## 0.23.6 — 2026-12-30
+
+- Saucelings read the whole character card. Before, a long description, personality or backstory was cut after 1,200 characters and other fields sooner, so a caretaker could miss what stood near the end. Their voices, looks and lines now use all of it. With a long card, each line sends more text to your model. (#3145)
+
 ## 0.23.5 — 2026-12-29
 
 - Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Confirm reset". Nothing else changes.

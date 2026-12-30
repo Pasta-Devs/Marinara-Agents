@@ -1106,9 +1106,7 @@ export function createNoodleStorage(db: DB) {
       const row = {
         id: newId(),
         accountIds: JSON.stringify(ids),
-        content: String(input.content ?? "")
-          .trim()
-          .slice(0, 1200),
+        content: String(input.content ?? "").trim(),
         sourceRunId: input.sourceRunId ?? null,
         sourcePostId: input.sourcePostId ?? null,
         sourceInteractionId: input.sourceInteractionId ?? null,
@@ -1128,9 +1126,7 @@ export function createNoodleStorage(db: DB) {
         .update(noodleActivityDigests)
         .set({
           accountIds: JSON.stringify(ids),
-          content: String(input.content ?? "")
-            .trim()
-            .slice(0, 1200),
+          content: String(input.content ?? "").trim(),
         })
         .where(eq(noodleActivityDigests.id, id));
       return mapDigest((await db.select().from(noodleActivityDigests).where(eq(noodleActivityDigests.id, id)))[0]);

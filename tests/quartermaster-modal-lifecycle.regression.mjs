@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
+import { fittingModel } from "./fixtures/fitting-model.ts";
 import { createPackageFiles, packageFilesRoot } from "./fixtures/package-files.mjs";
 
 // The first part of the client bundle (scripts/build-quartermaster-package.mjs). Without the Engine's namespace,
@@ -1104,7 +1105,7 @@ await test("every slot has bundled icon art that exists", async () => {
 // activate() against a stand-in Engine: in-memory documents, chats and one
 // persona, api.files in a temporary folder, with the routes, agent service and
 // narrator feed it registers captured so tests drive exactly what the Engine would.
-async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
+async function startServer({ proposal = { items: [], outfits: [] }, persona = {}, maxContext = 128_000 } = {}) {
   const { activate } = await import(new URL("../packages/quartermaster/server.mjs", import.meta.url));
   const docs = new Map();
   const chats = new Map();
@@ -1113,7 +1114,7 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
     return chats.get(id);
   };
   const handlers = new Map();
-  const llmCalls = [];
+  const model = fittingModel(maxContext, () => JSON.stringify(proposal));
   let agent;
   let narrator;
   const persistence = {
@@ -1144,7 +1145,7 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
       persistence,
       resources: {
         async listPersonas() {
-          return [{ data: { name: "Aria", appearance: "", avatarPath: null } }];
+          return [{ data: { name: "Aria", appearance: "", avatarPath: null, ...persona } }];
         },
         async updatePersona() {},
       },
@@ -1153,12 +1154,7 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
       getAgentConfig: async () => null,
       json: { parseJsonish: (text) => JSON.parse(text) },
       languageModels: {
-        resolveForRequest: async () => ({
-          chatComplete: async (messages) => {
-            llmCalls.push(messages);
-            return { content: JSON.stringify(proposal), finishReason: "stop" };
-          },
-        }),
+        resolveForRequest: async () => model,
       },
     },
     registerService(_key, service) {
@@ -1200,7 +1196,8 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
   const inv = (chatId) => ({ chatId, ownerId: "persona" });
   const image = (chatId, itemId) => ({ ...inv(chatId), itemId });
   const server = {
-    llmCalls,
+    llmCalls: model.asked,
+    trimmedCalls: model.trimmed,
     // What the client's own fetch would get for this address.
     fetch: (url, init = {}) => {
       const parts = url.replace("/api/quartermaster", "").split("/").map(decodeURIComponent);
@@ -1258,11 +1255,8 @@ async function startServer({ proposal = { items: [], outfits: [] } } = {}) {
       call("POST", "/inventory/:chatId/:ownerId/pending/seen", { params: inv(chatId), body: { ids } }),
     revert: (chatId, itemId) =>
       call("POST", "/inventory/:chatId/:ownerId/revert-item", { params: inv(chatId), body: { itemId } }),
-    generateWardrobe: (chatId) =>
-      call("POST", "/inventory/:chatId/:ownerId/wardrobe/generate", {
-        params: inv(chatId),
-        body: { direction: "office wear", includePersonaContext: false },
-      }),
+    generateWardrobe: (chatId, body = { direction: "office wear", includePersonaContext: false }) =>
+      call("POST", "/inventory/:chatId/:ownerId/wardrobe/generate", { params: inv(chatId), body }),
     confirmWardrobe: (chatId, body) =>
       call("POST", "/inventory/:chatId/:ownerId/wardrobe/confirm", { params: inv(chatId), body }),
     exportSheet: async (chatId) =>
@@ -1651,6 +1645,23 @@ await test("Build Wardrobe asks before using hidden items, and layers what it us
     ["Boots", "Sandals"],
   );
   assert.deepEqual([look.slots, look.skipped], [{ feet: "Boots" }, ["Sandals"]], "other slots still collide");
+});
+
+await test("Build wardrobe reads the whole persona and request; a small model gets less persona, never fewer rules", async () => {
+  const long = (name) => `${"word ".repeat(1_000)}[end of ${name}]`;
+  const fields = ["description", "personality", "scenario", "appearance", "backstory"];
+  const persona = Object.fromEntries(fields.map((name) => [name, long(name)]));
+  for (const maxContext of [128_000, 6_000]) {
+    const server = await startServer({ persona, maxContext });
+    await server.seed("chat-1", [{ name: "Tights", description: "my old tights", defaultSlot: "clothing_legs" }]);
+    await server.generateWardrobe("chat-1", { direction: long("direction") });
+    const [system, user] = server.llmCalls[0].map(({ content }) => content);
+    assert.equal(server.trimmedCalls.length, 0);
+    assert.match(system, /11\. feet is footwear/);
+    assert.match(user, /\[end of direction\]/);
+    if (maxContext === 128_000) for (const name of fields) assert.ok(user.includes(`[end of ${name}]`), name);
+    else assert.match(user, /my old tights/, "the persona gives way before the inventory");
+  }
 });
 
 await test("feed appearance writes outfit and item names and descriptions", async () => {

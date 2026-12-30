@@ -46,7 +46,7 @@ export const LIMITS = {
   illustrationsPerChapter: 100,
   picturePrompt: 4_000,
   picturePrefix: 1_000,
-  /** How much of the passage Illustrate's text call reads, and the server reads for names (IllustrationCreate). */
+  /** How much of the passage the server reads for the names of the cast (IllustrationCreate). */
   illustrationPassage: 6_000,
   illustrationAnchor: 120,
 } as const;
