@@ -119,12 +119,14 @@ tour, Run setup again) that Esc or a click outside closes.
 
 `LtmWorkspace` uses container width, not viewport width:
 
-| Container width                       | Workspace                                                                     |
-| ------------------------------------- | ----------------------------------------------------------------------------- |
-| `<48rem`                              | One pane at a time with a pane tab rail.                                      |
-| `48rem` to `<72rem` with an inspector | Navigator stays visible; workbench and inspector switch in the second column. |
-| `>=72rem` with an inspector           | Navigator, workbench, and inspector are visible as three columns.             |
-| `>=48rem` without an inspector        | Navigator and workbench are visible; pane tabs are hidden.                    |
+| Container width | Workspace                                                                              |
+| --------------- | -------------------------------------------------------------------------------------- |
+| `<48rem`        | One pane at a time with a pane tab rail.                                               |
+| `>=48rem`       | Navigator and workbench are visible; pane tabs are hidden.                             |
+| `>=72rem`       | The same two panes; the workbench has room for a detail column beside the open record. |
+
+The Vault's Memory info is that detail column. Below `72rem` it opens above the memory's text, under its name. It is
+never a pane or a tab of its own, so opening it never takes the memory away.
 
 Pane state belongs to each destination. Pane tabs are the Engine's `Tabs`, which
 use `ArrowLeft`, `ArrowRight`, `Home`, and `End` and move focus to the selected
@@ -133,15 +135,12 @@ the mobile bottom navigation; reduced-motion behavior is defined in `DESIGN.md`.
 
 Layout inside a destination also follows container width, so a narrow panel on
 a wide window gets the phone layout. Below `48rem` of workspace, Vault and Sources
-row actions collapse into a menu and the Review batch bar and an open lorebook's Import bar stick
+row actions collapse into a menu and the Review bulk bar and an open lorebook's Import bar stick
 while rows scroll; from `48rem` they sit in the flow. Sources measures its own
-column for this and has no pane switcher at any width. Review rows never use a menu: their
-commit control is the text button "Add to memory" with a visible Edit beside
-it at every width. Review also widens its fields and padding from `40rem`. Review draws one summary strip ("N sources · N pending · N ready", plus "· N blocked" only
-when something is blocked; that count is a pressed filter that lists only the sources holding a blocked suggestion, and
-those source rows carry a "Blocked" chip), in the navigator below `48rem` and in the workbench from it, and puts the run summary at the top of the
-workbench while rows are listed (above the pane tabs once the queue is empty), as a warning while a
-change is ready to apply. The Sources scope row stacks until
+column for this and has no pane switcher at any width. Review has no pane switcher either: below `48rem` it shows the
+list or what was opened from it, and "All suggestions" goes back. Review also widens its fields and padding from
+`40rem`, and from `72rem` Details sits in a column beside the suggestion (below that it is a block under the title).
+The Sources scope row stacks until
 its destination container reaches `40rem`. Vault note title and status share a
 row from a `28rem` workbench, and the Vault list scrolls on its own from `48rem`. The Sources list pane takes the Vault list's width and height cap from the same constants (`ltmListColumn`, `ltmBoundedListCss` in `LtmWorkspace.tsx`), so a long list scrolls inside the pane in both.
 Memory settings puts its four section tabs, its recall field pairs, its three
@@ -179,21 +178,26 @@ scrolls the list instead of the page.
 
 ## Workflow Contracts
 
-### Memory Vault
+### Memories (the Memory Vault)
+
+The header holds the page's name ("Memories") and count, then on the right List / Graph / Timeline (`JoinedSwitch`), New
+memory and the "⋯" menu. The line under it
+(`data-ltm-browser-controls`) holds the search, which all three views use, and, for the List, Filters and Source notes. The list
+and the open memory share one frame below that.
 
 The navigator resolves scope targets before loading notes. Search, status,
 source-only, and sort filters apply to the visible note list; clearing filters
 does not change the selected scope. Each type group renders at most 100 rows;
 Show more adds the next 100 and moves focus to the first row it added. Group
-counts, the shown total, search, and Select visible still cover every memory,
-and a new search, filter, sort, or place starts again at 100 rows. The
-navigator leads with the place and search; the Show and Sort selects, a second
+counts, the shown total, and search still cover every memory, Select visible
+covers every one that is not archived, and a new search, filter, sort, or place starts again at 100 rows. The
+navigator leads with the place and Select. The Show and Sort selects, a second
 place and the available-modes filter sit under a "Filters" disclosure (a button with
 `aria-expanded` and `aria-controls="ltm-vault-filters"`, panel `data-ltm-refine-panel`,
-`ListFilter` icon) that is closed by default, opens by itself while a second place or
-the modes filter is set, and names what is active when closed (a non-default status
-or sort, such as "Archived · Sort: Title", is named but does not open it). The Select
-and Source notes chips share the Filters line. With memories checked, the bulk rail is Edit selected…, then Archive and
+`ListFilter` icon) that is closed until it is pressed. It is the same `FiltersButton` as on Sources. The button counts what is set ("Filters · 2 on"), its tooltip
+names it (such as "Archived · Sort: Title"), and Clear filters in the panel removes it.
+Archived memories leave their type and sit in one closed Archived group at the end of the list, which Select visible
+leaves alone (they can be ticked by hand); choosing one status under Show puts every match back under its type. With memories checked, the bulk rail is Edit selected…, then Archive and
 Delete set apart; Edit selected… opens one sheet for status, modes and
 availability that previews the outcome per memory and applies as one request.
 Under "What Apply will do" a polite summary counts ready, unchanged and blocked
@@ -205,11 +209,22 @@ tone, stays focusable while off or running, and a polite status beside it says
 Saving or Saved until the next edit. A save whose recall index rebuild is
 deferred is a warning ("Saved. Recall will catch up…"), not a danger error,
 because the memory is saved.
+Every save and availability change of an open memory names the copy its edits started from
+(`expectedVersion` and `expectedUpdatedAt`, since a restore can bring back another copy with the same version). The server refuses it with 409 `ltm_note_version_conflict` when the memory changed since. The
+editor then loads the newer copy and puts the unsaved edits on top of it (`vault/rebase-edits.ts`): parts only one side
+changed merge, a newer status wins, and text both sides rewrote keeps the user's version. The alert says the edits are
+still there, names any newer text the next Save would replace, and gives the status when it is not the one the user had
+picked. A choice of places is sent whole, so it is not merged: if the places changed meanwhile, the panel starts again
+from the newest ones and says so. Any other change to the
+open memory (Tidy, a batch, a story date, a rename) goes through the same merge, and a request that ends after another
+memory was opened leaves that one's edits alone.
 Back up and Restore (`vault/useVaultBackup.tsx`) sit behind a "⋯" button beside New memory in the Vault header
-(`data-ltm-vault-more`, `aria-expanded`); it opens a menu (`data-ltm-vault-more-menu`) under the header that stays
-open until toggled. Back up downloads
-`long-term-memory-backup.json`. Restore opens a panel under the header: Choose backup validates the file and shows the
-current and incoming counts, then Replace with this backup asks the host "Replace Long-Term Memory data?". A restore
+(`data-ltm-vault-more`, `aria-expanded`); it opens a menu (`ActionMenu`, `data-ltm-vault-more-menu`, on the Engine's `Popover`) over the page, on the side that has room, moves the focus to its first action, and closes when an action is chosen, on
+Escape or on a click elsewhere. Each item says in one line what it does. Back up downloads
+`long-term-memory-backup.json`; a damaged memory file is left out, and the toast says how many were, or that this could not be checked. Restore opens a panel under the header: Choose backup validates the file and shows the
+current and incoming counts (memories, not source notes), then Replace with this backup asks the host "Replace
+Long-Term Memory data?". That question names everything replaced (memories, Review suggestions, history and Memory
+Settings), the backup's date and memory count, that it cannot be undone, and any unsaved edits that go with it. A restore
 replaces the whole vault and the settings, so it drops the open draft and the selection and refetches everything
 (Memory settings refills its forms when it opens). Their results are toasts; the Restore preview stays in the panel.
 The same menu holds Tidy with AI, Link memories, People and Find story dates (`onboarding/FindStoryDates.tsx`,
@@ -225,7 +240,9 @@ Find story dates opens a dialog like Tidy with AI's. It shows the connection it 
 and how many chat pieces are not checked yet (a chat summary counts and is listed as a piece). Start reads one batch. Each row names its piece, then
 `date · where from · "quote"`, and each time jump reads `"quote" → +3 weeks → Day 23 · Friday`, with "(implied)" for a
 new morning the text implies. Leave out drops a row from the save, and a folded list shows what the checks dropped, with
-the reason. Save writes the kept rows, a toast gives the counts, and Check the next batch reads the next batch.
+the reason. Save writes the kept rows, a toast gives the counts, and Check the next batch reads the next batch. Here
+and in Tidy with AI that button waits until no suggestion is still ticked or kept, because a new batch replaces the list.
+Leave out all (Clear selection in Tidy with AI) stands beside it, so a batch can be skipped in one press.
 When the integrity check finds a problem, a warning bar above the memory list reads "N memories need fixing · Fix"
 (`vault/useVaultFix.tsx`; N counts the memories the issues name, and a problem with no memory, such as a stale index,
 reads "Recall data needs fixing"). A bar raised only because the background reindex had not finished goes away by
@@ -239,35 +256,50 @@ The first type group opens once per place (a group that later sorts above it doe
 them all). A row shows no type chip (the group heading it sits under names the type). Its chip line, shown only when it has
 content, holds a status other than Active, the origin chip and where the memory is available as place pills (two,
 then a "+N" chip; "Available everywhere", with a globe, when it has no place; the place being viewed gets no chip).
-A quiet short age ("2 hr. ago", the Debug list's relative formatter, `data-ltm-row-updated`) ends the title line, and
+A quiet short age ("2 hr. ago", the Debug list's relative formatter, `data-ltm-row-updated`) ends the preview line under the title, and
 its tooltip reads "Updated <date and time>". A Character or Relationship memory gets an "About …" subject line,
 dropped when the title already names every subject. The preview is plain text with list markers stripped, and carries
-a label ("Keyword", "Subject", "Linked to") only when it shows a search match. The row's Archive and Delete are icon
-buttons from the container's compact width up and sit behind the "…" menu below it. With a mouse
-(`(hover: hover) and (pointer: fine)`) the icons show only while the row is pointed at, holds focus or is open; they
-fade rather than leave, so they keep their place, tab stop and click. On touch they always show.
+a label ("Keyword", "Subject", "Linked to") only when it shows a search match. The row's Archive (Restore on
+an archived memory) and Delete are icon buttons (`data-ltm-note-actions`). With only a mouse they
+show while the row is pointed at, holds focus or is open (`ltmRowRevealCss`); with a touch screen they always show. They leave
+while memories are being ticked, when the bulk rail does the same work.
 The header carries New memory beside the List / Graph / Timeline switch (it opens the list view first; the empty Vault offers Set up memory
-in its place until setup is done). The Filters line's Select is a chip and "N selected" shows only in
+in its place until setup is done). "N selected" shows only in
 select mode; the Source notes chip names its count ("Source notes · N") and hides when there are none and the filter is off; each
-group heading shows its count as a chip. An empty list is one line with, when source notes exist, a
+group heading shows its count at its right end. An empty list is one line with, when source notes exist, a
 "Show source notes (N)" chip. When the place filter hides memories that exist elsewhere, the line says so ("Nothing
 is available in …, but you have N saved elsewhere.") and Show all returns to every memory;
 "No memories found" is never shown while memories exist. New memory starts on the current
 character (the chosen place's, else the chat's when no place or All is chosen; a chosen persona or
 group place keeps its own scope) as a Character memory about them, with an empty
 Facts text under a placeholder; adding a detail adds a section and keeps the Facts text.
-The open memory's row carries the primary wash, a left-edge bar and
+The open memory's row carries a light tint, a thin outline and a bold title (`openRowStyle`, the same in every list), and
 `aria-current="true"` on its button, so it is marked beyond colour.
-The memory's side panel is called Memory info wherever it opens: the toggle in the
-memory header (`aria-pressed`, no `aria-label`, so its accessible name is its visible
-label) and the narrow-layout pane tab. Its first section is named for what it holds,
-Keywords and links.
-Record info has a Story date row (`vault/StoryDateLine.tsx`, `data-ltm-record-story-date`): the date, then where it
+The open memory leads with its name and, under it, its type, its age and any chips (origin, conflicts, "Edited
+manually"). Beside them are Memory info, Save and the "⋯" menu (`data-ltm-note-more`): Archive or Restore, Tidy sections,
+View activity, Close and Delete. A new memory has Cancel in place of the menu. Below come the title, status and place
+fields, then one box per section, with Rename and Remove in the section's own title bar.
+Memory info is off until its button is pressed (`data-ltm-details-toggle`, `aria-expanded`, no `aria-label`, so its
+accessible name is its visible label). It holds four boxes (`vault/InfoBox.tsx`, `data-ltm-info-box`): Importance and
+date, Keywords and links, Where it came from, and History. From `72rem` all but History start open; below that they
+start closed, and a closed box shows its value in its heading. Importance is read-only and comes from the sections.
+Where it came from names the source once, closed or open, so Linked memories in the editor leaves "extracted from" out
+(the Graph and Timeline cards still show it).
+Keywords (`vault/KeywordBox.tsx`) is one box with the chips and the field in it. The ones the person added come first
+with a pencil, the generated ones follow with a plain outline, and the heading counts both. Ten show, then "N more".
+Enter, a comma or leaving the field adds what is typed; there is no Add button. A repeated keyword is named under the box.
+Linked memories (`LinkedMemoryList` in `vault/LinkedMemories.tsx`) is a list of two-line rows: the title, then the link
+type and the kind of memory. The memory's own links come first and have a remove button. A link stored on the other memory
+has none and reads from this side ("Caused by" there is "Led to" here). Five show, then "Show all N".
+"Link a memory" opens `vault/LinkMemoryDialog.tsx`: a search over title, keywords, text and type; one switch for the kind;
+a sort (Suggested, Newest, A to Z); and "Other places too (N)" when the Vault shows one place. Suggested puts memories that
+share rare words with this one first, names the shared words, and puts sources last (`vault/memory-links.ts`). Ticked
+memories are listed under the results, each with the usual link type for its kind. Linking fills the draft; Save stores it.
+Importance and date has a Story date row (`vault/StoryDateLine.tsx`, `data-ltm-record-story-date`): the date, then where it
 came from (World State, Game clock, message date, found in the text with its quote, counted, typed by you, or not worked
 out yet). Edit takes free text and saves it at once as the user's own date, apart from the editor's Save; Clear shows
 only when the user typed the date.
-A character memory's sections heading has Tidy sections (`vault/TidySections.tsx`, `data-ltm-tidy-sections`) beside
-Create new memory detail; with unsaved edits it asks to save or discard first. Its dialog takes Tidy with AI's steps:
+A character memory's "⋯" menu has Tidy sections (`vault/TidySections.tsx`, `data-ltm-tidy-sections`); with unsaved edits it asks to save or discard first. Its dialog takes Tidy with AI's steps:
 Start sends the memory's text to the extraction model, Cancel drops the request, and the results show each section
 before and after (a new section reads "New section", a dropped one asks you to check the others) under the contradictions
 the model found. A contradiction is listed, not settled: both statements stay in the text. Nothing is written before
@@ -283,11 +315,14 @@ and the section follows its own piece. A cleanup that has no room left to record
 The workbench distinguishes read-only
 source notes from editable memories and keeps validation, evidence, freshness,
 confidence, subjects, links, keywords, and availability visible as applicable.
-Archive supports undo through a toast action. Destructive actions and navigation away from edits use
+Archive supports undo through a toast action, whichever memory is open when it ends. A bulk Archive goes out in groups
+of 100, leaves out memories that are already archived and counts them in the toast, and its Undo restores only the ones it
+archived. When the memory list cannot load, the List, Graph and Timeline each say "Memories could not load." with Retry.
+A damaged memory file is left out of the list, and the Fix bar reports it. Destructive actions and navigation away from edits use
 explicit confirmation.
 
-**Graph view.** One Vault header sits above all three views: the "Memory Vault" title, the memory count, the List / Graph / Timeline
-switch (three chip buttons with icons) and the search box, which filters the List and the Graph and only dims what the Timeline misses. It wraps at phone width. The
+**Graph view.** One Vault header sits above all three views: the "Memories" title, the memory count, the List / Graph / Timeline
+switch (one joined row, each name with its icon) and the search box, which filters the List and the Graph and only dims what the Timeline misses. It wraps at phone width. The
 Graph and the Timeline each replace the List and its editor pane (the List stays mounted and hidden, so an open draft survives), so a phone
 has no second pane switcher. The chosen view is not remembered: the Vault opens on the List.
 `vault/MemoryGraph.tsx` draws `vault/graph-layout.ts` on an SVG canvas with pan, zoom and Fit. It opens on Focus: the
@@ -319,8 +354,8 @@ and returns to the node. The card is the mock-up's overlay: it floats over the c
 inside, under the banner's height; a bottom sheet inside the canvas at phone width) and takes focus on its title. It
 shows the memory's name with a small close chip, chips for its kind (icon and family colour), its status when not active,
 its importance and "Used in the last reply" when recalled, the first line of its text, "Link to {subjects}" when it
-applies, and "Linked memories N" as read-only rows of relation, kind icon and title (the `rows` presentation of
-`vault/LinkedMemories.tsx`, which the editor shares in its editable chips form): what it links to, where it was
+applies, and "Linked memories N" as read-only rows of relation, kind icon and title (`LinkedMemories` in
+`vault/LinkedMemories.tsx`): what it links to, where it was
 extracted from and what links to it, at most six and then "N more", which opens the editor's Linked memories. A linked
 memory the canvas shows becomes the card; one the two-hop window or a filter hides opens in the editor. Focus here (or
 Show everything when it is the focus) and Open in editor are plain chips. Focus here, or a double-click on a node,
@@ -356,7 +391,7 @@ the search jumps. Two icon buttons (zoom in above zoom out) sit at the canvas's 
   scrolls the page. The canvas and every memory are Tab stops: Tab to an off-screen memory centres it, and on a memory
   Left and Right step to the neighbour. Zoom is the two buttons, the + and - keys, Ctrl or Cmd with the wheel, or a
   pinch; it never zooms out past the point where the band fills the canvas height, and panning stops at the first and
-  last band. Icons and text follow the zoom. Oldest and Newest (Start and Latest in story order) jump to the ends.
+  last band. Icons and text follow the zoom, which opens large enough to read the titles. Oldest and Newest (Start and Latest in story order) jump to the ends.
 - **Overview strip.** A strip under the canvas shows the whole timeline and the visible window; dragging it, or its arrow
   keys, Home and End, moves the view.
 - **Search.** With a search typed, the matches are offered as "N matches" with Previous match and Next match, which centre
@@ -364,7 +399,7 @@ the search jumps. Two icon buttons (zoom in above zoom out) sit at the canvas's 
 - **Links.** Lines between memories are drawn only for the selected memory, as plain lines (the dock's rows name them). Clicking empty canvas
   deselects.
 - **Details.** The selected memory's details are docked under the timeline, not floating over it, and the timeline and the
-  dock are sized to fit one page. The dock shows the title (focus moves to it when Previous, Next or a linked row picks the memory), the kind, status, importance and "Used in the
+  dock are sized to fit one page; with nothing selected the canvas is taller. The dock shows the title (focus moves to it when Previous, Next or a linked row picks the memory), the kind, status, importance and "Used in the
   last reply" chips, the first section's text, "Added {date and time}", the Story date line (editable as in the editor), Previous
   and Next (the neighbour in time), Open in editor, and the memory's links as the Graph's read-only rows. Escape closes it.
 
@@ -382,30 +417,57 @@ Every string, including the three phone ones, has a Korean translation in `local
 
 Review is evidence-first. A draft can be unavailable, stale, missing its source,
 invalid, superseded, or blocked by dependencies; these states remain visible
-before acceptance. A card reads top to bottom: the title, a quiet meta line
-("{subject} · Available everywhere / in this chat / in chosen places · from {source}", each part only when the card
-has the data), an action chip naming what adding does ("Create memory", "Add to section", "Update section",
-"Add link"), the evidence as one quoted line in the primary tint (or "From {source}" when the proposal carries no
-quote), and an "Evidence and preview (1 evidence, 1 change)" button that opens the full evidence and the
-before/after preview. Each row has one primary "Add to memory" press, with an Edit
-button and a labelled Discard (icon and word) beside it; the line under them says what adding will do
-("Adding creates / adds to / replaces …") before the press, and a blocked row
-swaps it for the reason ("Can't add yet: an edited section is empty", "Can't add
-this change: its suggestion is blocked or out of date"). A press runs the
-preflight and, when every selected change is ready, adds them in the same press;
-if any is blocked, nothing is added and the preflight lines stay on screen above
-a batch button reading "Add selected (N)" for the ready ones. The identity-lock
-reason is one visible line at the top of the queue, and the Review tab badge
-counts the memories still waiting (`mutations` from the pending-count route),
-including those a read could not save (placeholder drops excluded), not the
-suggestion sources. Accept and skip use preflight and report applied, skipped,
-blocked, failed, and index-rebuild results separately. Re-extraction and
-rejected-suggestion cleanup preserve access to relevant diagnostics. A source row's rejected
-suggestions sit behind one small "N rejected" chip (at least 2.75rem tall, no box of its own) that opens a plain list with
-"Clear rejected suggestions". A source row's count is the suggestions waiting in it (read as "N suggestions"); the
-workbench shows no "N suggestions" or "Modes:" line. A proposed link
-shows the linked memory's title ("Another memory" when it is not in the queue's context) and the relation's label
-("Caused by"), never a raw relation key or note id.
+before acceptance.
+
+The heading row carries one summary ("N sources · N pending · N ready", plus "· N blocked" only when something is
+blocked; that count is a pressed filter that lists only the sources holding a blocked suggestion, which carry a
+"Blocked" chip) and, when there is more than one, the views Waiting, Same person? and Rejected as one joined
+row on the right, each with its count.
+A run's outcome sits under the heading, as a warning while a change is ready to apply.
+
+**The list** (`review/SuggestionList.tsx`) has All and Conflicts as a joined row, one row that holds Select all and, once
+something is ticked, the bulk buttons (Add selected, Discard selected, Clear), and every waiting suggestion under its
+source. With nothing waiting it shows neither the filters nor that row. A source heading selects and folds its
+suggestions and carries a **Results** button; a source with nothing waiting has no checkbox. The bulk bar says when
+ticked suggestions are out of sight (filtered out or under a folded source). A row is its title, one line naming what adding does and where, and only
+the marks that need attention: Conflict, Low confidence (below 85%), a choice made, edited, or a draft that is no
+longer fresh. Rows are set in under their source, and a stronger line closes each source.
+
+**The suggestion** reads top to bottom: title, chips (type, what adding does, any known reason for care), a line of
+facts (Saves to, with Open memory; Where; Importance), then any warning or conflict, the text, the evidence with
+"From {source}" and Open source, and the decision: one "Add to memory", Edit and Discard. The line under them says what
+adding will do, or why it cannot yet ("Can't add yet: an edited section is empty"). The new text, Changes, each conflict,
+Evidence, the editor and Details are each a box with its name on a title band (`ReviewBox`), and so are the parts of
+Results, each source in Rejected, and Same person. **Details** holds only what is
+rarely needed (confidence, risk, keywords, links, a conflict's rule), starts closed and stays as left while the page is open. A conflict
+is shown as existing and proposed text side by side with a button under each, and Add stays off until one is chosen. A
+press on Add runs the preflight and, when every change is ready, adds in the same press; if any is blocked, nothing is
+added, the first one needing attention opens and the batch button reads "Add selected (N)" for the ready ones. Add
+selected leaves out suggestions that still need a text choice, and says so. Discard and Discard selected ask in place
+of the buttons that raised the question. A bulk question goes away if the selection or the filter changes, or one of
+the suggestions it named leaves the queue; the question about clearing a source's rejected suggestions goes when that
+source's list changes.
+
+A run over several suggestions sends one request per draft, each marked `bulk`, so the server applies its rules for a
+bulk Add however the suggestions are spread over drafts. A suggestion it turns down only because it must be added on
+its own says so, and its own "Add to memory" stays on. After a run that partly failed, "Review failed drafts" opens
+the suggestion that failed, and "Retry failed actions" for a discard asks again on the waiting list, from any view.
+
+The suggestion first shown stays open when the queue refreshes. After Add or Discard the next one in the list opens
+(else the one before), unless the user has already opened another; on a phone with none left, the list comes back. A
+link to a source opens its suggestion or Results there. A saved choice on a conflict never moves the user off a
+suggestion they opened meanwhile.
+
+**Results** (`review/SourceResults.tsx`) replaces the suggestion with what became of one source: how many memories the
+AI offered, what is still waiting, what was not (with Recover manually and a way to the Rejected view), duplicates already
+saved, run notes under Technical details, Discard report or Discard invalidated draft, and Re-extract. Run information
+never appears on a single suggestion.
+
+The identity-lock reason is one visible line at the top, and the Review tab badge counts the memories still waiting
+(`mutations` from the pending-count route), including those a read could not save (placeholder drops excluded), not the
+suggestion sources. Accept and skip use preflight and report applied, skipped, blocked, failed, and index-rebuild
+results separately. A proposed link shows the linked memory's title ("Another memory" when it is not in the queue's
+context) and the relation's label ("Caused by"), never a raw relation key or note id.
 
 ### Sources
 
@@ -724,11 +786,10 @@ A control that starts work stays focusable while the work runs: spread
 themselves) and make its handler return early, because Enter and Space still fire
 `onClick` and a submit button still submits (see the activation chip's Turn on and Turn off, Reindex, Chat
 Settings, Troubleshooting and the activity log toolbar). The same holds in the Vault and Review:
-availability Save and Cancel, the rename dialog, and the Review source, re-extract,
+availability Save and Cancel, the rename dialog, and the Review re-extract,
 clear-rejected, Retry and delete controls stay focusable while they run. While identity
-edits are unsaved, the source select, rejected count, re-extract and clear-rejected share
-one linked reason ("Review buttons wait until you save or discard your identity choices."), and a stale or blocked change
-names why Add to memory is unavailable on its row, even when the row is collapsed. In Sources a running task of
+edits are unsaved, re-extract and clear-rejected share one linked reason ("Re-extract and Clear rejected suggestions
+wait until you save or discard your identity choices."), and a stale or blocked change names why Add to memory is unavailable beside it. In Sources a running task of
 any kind holds one lock: Import, Refresh, Re-extract (rows, inspector and Retry), the source
 picker and the Manage operations stay focusable, point at the always-mounted lock line ("Locked while an
 import runs" or "...a re-extract runs"), and send nothing on Enter. Native `disabled` is for permanent
@@ -747,7 +808,8 @@ Start with the narrowest owner:
 - Setup and tour: `Onboarding.tsx` (beats), `onboarding/Tour.tsx` and `onboarding/tour-stops.ts` (tour), `onboarding/progress.ts` (saved beat), `onboarding/Sprite.tsx`
 - Workspace layout or pane behavior: `LtmWorkspace.tsx`, then `DESIGN.md`
 - Vault behavior: `vault/MemoryVault.tsx`
-- Review behavior: `review/ReviewQueue.tsx`, `review/IdentityRepairItem.tsx`, `review/SkippedSuggestions.tsx`, `review/review-state.ts`
+- Review behavior: `review/ReviewQueue.tsx`, `review/SuggestionList.tsx`, `review/SourceResults.tsx`,
+  `review/IdentityRepairItem.tsx`, `review/SkippedSuggestions.tsx`, `review/review-state.ts`
 - Source import and task behavior: `sources/SourcesWorkspace.tsx`, `source-task.ts`
 - Settings, troubleshooting or activity: `settings/MemorySettings.tsx`, `settings/TroubleshootingPanel.tsx`, `settings/ActivityPage.tsx`, `settings/ActivityView.tsx`, `ChatSettings.tsx`
 - Shared controls or feedback: `shared-controls.tsx`
@@ -759,15 +821,16 @@ part of the claim.
 
 ## Review: same person and Rejected
 
-Above the source list, Review shows two blocks that hide when empty. "Same person? (N)" lists duplicate trusted
+Two views beside Waiting appear only when they have something. "Same person?" lists duplicate trusted
 identities, each with Merge and Keep both. Merge opens the real identity-repair preview for that pair (canonical
 memory, duplicates to include, content to add, section conflicts) and applies it behind the host confirmation;
 "Preview identity repairs" opens the same preview for every pair still offered. A merged repair says a backup was
 saved first, with no folder path. The server has no "dismiss" for a pair, so Keep both is stored on this device
 only (`localStorage` key `ltm-identity-keep-both`, newest 200 candidate ids) and a one-line hint says so; a pair that
-changes gets a new id and is offered again. "Rejected (N)" is a chip at the top right of the Review heading row (above the list when the queue is hidden) that opens and
-closes a list of every suggestion the extraction rejected. The list and a source's "N rejected" panel draw each one
-with the same card (`RejectedSuggestionCard`): the proposed content, why it was rejected, the suggested destination,
-the recommended fix, then Recover manually, Discard and Open source (the panel is already in the source, so it has no
-source line). A rejection with nothing to recover (its content is only the error text, or the over-limit
-`candidate_overflow` reason) offers Discard and Open source, with no Recover manually.
+changes gets a new id and is offered again. "Rejected" lists every suggestion the extraction rejected, under its
+source, with "Clear rejected suggestions" (which asks in place). Each source is one box with its
+name and the clear button on the title band, and each suggestion in it is one row (`RejectedSuggestionCard`): the
+proposed content, why it was rejected, the suggested destination, the recommended fix, then Recover manually, Discard
+and Open source. A rejection with nothing to recover (its content is only the error text, or the over-limit
+`candidate_overflow` reason) offers Discard and Open source, with no Recover manually. Saved identity choices sit under
+their source there too.

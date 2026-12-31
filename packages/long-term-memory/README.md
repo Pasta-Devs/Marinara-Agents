@@ -36,6 +36,12 @@ on its row (the crossed-out eye on a wide panel, or in More actions on a narrow 
 "Already imported", their counts and background import. They wait in the "Hidden" group at the foot of the list, where
 you can press "Show in list" to put them back, or import one from its row. Lorebook entries cannot be hidden.
 
+## Review
+
+Suggestions wait in Review until you add or discard them. They are listed by source, and the one you pick opens beside
+the list, or in place of it on a phone. "Results" on a source shows what the AI kept, left out and found already saved.
+"Details" holds a suggestion's confidence, risk, keywords and links.
+
 ## Setup and Tour
 
 Mari, the archivist, walks you through setup in four short beats (Hello, How, Head start, Done). Setup never opens on
@@ -47,7 +53,7 @@ motion. See [`docs/UI.md`](docs/UI.md) for the details.
 
 ## Memory Vault
 
-The Memory Vault lists every stored memory and has a List / Graph / Timeline switch in its header. The Graph opens on one memory
+The Memories page (the Memory Vault) lists every stored memory and has a List / Graph / Timeline switch in its header. The Graph opens on one memory
 and the memories linked with it, two steps out, with "Whole Vault" for everything, filters for the kind of memory
 (People, Story, Threads, World), importance, sources and archived memories, and a "Used in the last reply" filter that rings what
 the last reply in the open chat used. The Timeline lays the memories out by when they were added or by their story date (an upright list on a phone), with a details
@@ -59,7 +65,7 @@ type your own. Find story dates, in the Vault's ⋯ menu, dates the chat pieces 
 yet: it reads what the Engine saved (World State, the game clock, message times) and asks the AI for dates and time
 jumps in the text, and you choose which rows to save. Timeline memories reach the AI with their dates.
 
-A character memory has a Tidy sections button above its sections. Your extraction model rewrites the sections so each
+A character memory has Tidy sections in its ⋯ menu. Your extraction model rewrites the sections so each
 detail appears once, in the section it belongs to, and lists the contradictions it finds. It does not pick a side:
 both statements stay in the text until you edit one out. You see each section before and after, and nothing changes
 until you choose Apply. A section whose text the rewrite changed counts as edited by hand, so deleting the chat

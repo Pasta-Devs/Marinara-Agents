@@ -32,5 +32,7 @@ export const ltmSourcePaths = {
   types: at(`${client}types.ts`),
   vault: at(`${client}vault/MemoryVault.tsx`),
   vaultRow: at(`${client}vault/VaultRow.tsx`),
+  vaultKeywordBox: at(`${client}vault/KeywordBox.tsx`),
+  vaultLinkDialog: at(`${client}vault/LinkMemoryDialog.tsx`),
   workspaceLayout: at(`${client}LtmWorkspace.tsx`),
 };

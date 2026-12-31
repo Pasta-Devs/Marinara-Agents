@@ -382,7 +382,19 @@ export function TidyWithAi({
         <p className="text-xs text-[var(--muted-foreground)]">
           {localizeUi(check.checkedKey, { checked: preview.checked, total: preview.total })}
         </p>
-        {nextButton}
+        {/* The next batch replaces these suggestions, so it is offered once none of them is ticked. */}
+        {phase === "results" && nextButton ? (
+          <Button
+            data-ltm-tidy-clear
+            onClick={() => {
+              if (!saving) setTicked(new Set());
+            }}
+            {...lockedActionProps(saving || !ticked.size)}
+          >
+            {localizeUi("ui.longTermMemory.sourcesworkspace.clearSelection")}
+          </Button>
+        ) : null}
+        {phase === "results" && ticked.size ? null : nextButton}
       </div>
     ) : null;
   const back = (

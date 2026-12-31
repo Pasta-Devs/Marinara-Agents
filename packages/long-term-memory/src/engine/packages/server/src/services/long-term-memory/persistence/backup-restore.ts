@@ -56,7 +56,8 @@ export async function exportLongTermMemoryData(root = getLongTermMemoryRoot()): 
     await storage.initializeLtmStore();
     const dirs = getLongTermMemoryDirectories(root);
     const [notes, drafts, rejectedSuggestions, global, extraction, retention, agent] = await Promise.all([
-      storage.listNotes(),
+      // One damaged file does not block a backup. The page says how many were left out.
+      storage.listNotes({ skipInvalid: true }),
       new LongTermMemoryDraftStore(root).listDrafts(),
       readAllRejectedSuggestions(root),
       getLtmGlobalSettings(root).then((value) => ltmGlobalSettingsSchema.parse(value)),
@@ -120,17 +121,19 @@ export function parseLongTermMemoryBackup(value: unknown): LtmBackup {
 
 export function previewLongTermMemoryBackup(value: unknown, root = getLongTermMemoryRoot()) {
   const backup = parseLongTermMemoryBackup(value);
+  // Imported source text is not counted: the Vault calls the rest "memories".
+  const memories = (notes: LtmBackup["notes"]) => notes.filter((note) => note.type !== "source").length;
   return exportLongTermMemoryData(root).then((current) => ({
     format: backup.format,
     version: backup.version,
     exportedAt: backup.exportedAt,
     incoming: {
-      notes: backup.notes.length,
+      notes: memories(backup.notes),
       drafts: backup.drafts.length,
       rejectedSuggestions: backup.rejectedSuggestions.length,
     },
     current: {
-      notes: current.notes.length,
+      notes: memories(current.notes),
       drafts: current.drafts.length,
       rejectedSuggestions: current.rejectedSuggestions.length,
     },

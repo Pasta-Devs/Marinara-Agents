@@ -63,11 +63,31 @@ import { extractionFingerprintForLtmSourceNote, sourceHashForLtmSourceNote } fro
 
 export type UpdateLtmNotePatch = Partial<Omit<LtmNote, "id" | "createdAt" | "updatedAt" | "version">> & {
   removedSectionKeys?: string[];
+  /** The version the caller's copy came from. The update is refused when the stored note has moved on. */
+  expectedVersion?: number;
+  /** The same copy's `updatedAt`: after a backup restore, another copy can have the same version. */
+  expectedUpdatedAt?: string;
 };
+/** Whether an update was made from another copy than the stored one. */
+export const isOutdatedNoteUpdate = (
+  { expectedVersion, expectedUpdatedAt }: Pick<UpdateLtmNotePatch, "expectedVersion" | "expectedUpdatedAt">,
+  current: LtmNote,
+) =>
+  (expectedVersion !== undefined && expectedVersion !== current.version) ||
+  (expectedUpdatedAt !== undefined && expectedUpdatedAt !== current.updatedAt);
+/** The refusal of such an update. */
+export const noteVersionConflict = () =>
+  new LtmServiceError(
+    "This memory changed since it was opened. Reload it and try again.",
+    409,
+    "ltm_note_version_conflict",
+  );
 export type ListLtmNotesOptions = {
   type?: LtmNoteType;
   status?: LtmNote["status"];
   tag?: string;
+  /** Only notes with a link to this one. */
+  linksTo?: string;
   scope?: LtmScope;
   characterIds?: string[];
   includeGlobal?: boolean;
@@ -267,6 +287,7 @@ export class LongTermMemoryStorage {
         if (filter.type && note.type !== filter.type) continue;
         if (filter.status && note.status !== filter.status) continue;
         if (filter.tag && !note.tags.includes(filter.tag)) continue;
+        if (filter.linksTo && !note.links.some((link) => link.target === filter.linksTo)) continue;
         if (
           (filter.scope || filter.characterIds?.length || filter.includeGlobal === false) &&
           !matchesLtmScope(note, {
@@ -465,7 +486,8 @@ export class LongTermMemoryStorage {
     return withLtmVaultLock(this.root, async () => {
       const current = await this.getNote(id);
       if (!current) throw new LtmServiceError(`Long-term memory note not found: ${id}`, 404, "ltm_note_not_found");
-      const { removedSectionKeys = [], ...notePatch } = patch;
+      const { removedSectionKeys = [], expectedVersion, expectedUpdatedAt, ...notePatch } = patch;
+      if (isOutdatedNoteUpdate({ expectedVersion, expectedUpdatedAt }, current)) throw noteVersionConflict();
       assertWritableScope(notePatch.scope);
       assertWritableScope(notePatch.destinationScope);
       if (notePatch.type && notePatch.type !== current.type)

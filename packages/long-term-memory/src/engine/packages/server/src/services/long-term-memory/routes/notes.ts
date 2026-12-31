@@ -62,7 +62,7 @@ import {
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { loadTrustedLtmSubjectCatalog } from "../identity/subject-catalog.js";
 import { LtmServiceError } from "../service-error.js";
-import type { UpdateLtmNotePatch } from "../persistence/storage.js";
+import { isOutdatedNoteUpdate, noteVersionConflict, type UpdateLtmNotePatch } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import { describeStoryTime, storyTimelineEntry, type LtmStoryDayCounts } from "../persistence/story-time.js";
 import type { LtmRouter } from "./router.js";
@@ -114,6 +114,7 @@ const listNotesQuery = z
   .object({
     ...listNotesFilterShape,
     ids: noteIds,
+    linksTo: ltmNoteIdSchema.optional(),
     offset: z.coerce.number().int().min(0).optional(),
     limit: z.coerce.number().int().min(1).max(500).optional(),
   })
@@ -124,6 +125,7 @@ const listNotesQuery = z
       "type",
       "status",
       "tag",
+      "linksTo",
       "scopeChatIds",
       "scopeGroupId",
       "scopeGroupIds",
@@ -289,9 +291,15 @@ const updateNoteBody = z
       .object({ index: z.number().int().min(0).max(99), quote: z.string().min(1).max(240) })
       .strict()
       .optional(),
+    // The copy the editor started from, so a save cannot overwrite another one.
+    expectedVersion: z.number().int().min(1).optional(),
+    expectedUpdatedAt: z.string().min(1).max(64).optional(),
   })
   .strict()
-  .refine((value) => Object.keys(value).length > 0, "Patch body must include at least one updatable field.");
+  .refine(
+    (value) => Object.keys(value).some((key) => key !== "expectedVersion" && key !== "expectedUpdatedAt"),
+    "Patch body must include at least one updatable field.",
+  );
 const removeScopeBody = z
   .object({
     chatIds: z.array(z.string().min(1).max(120)).max(100).optional(),
@@ -363,6 +371,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
       const limit = query.limit ?? 100;
       const notes = await storage.listNotes({
         ...listNotesFilter(query),
+        linksTo: query.linksTo,
         offset,
         limit: limit + 1,
         skipInvalid: true,
@@ -900,6 +909,11 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     const existing = await storage.getNote(id);
     if (!existing) return reply.status(404).send({ error: "Long-term memory note not found" });
     const { storyTime, removeStoryTimeJump, ...fields } = parsedBody.data;
+    // First, because the checks below would judge an old copy, and only this answer makes the editor load the new one.
+    if (isOutdatedNoteUpdate(fields, existing)) {
+      const result = routeError(noteVersionConflict(), "Could not update note.");
+      return reply.status(result.statusCode).send(result.body);
+    }
     const patch: UpdateLtmNotePatch =
       storyTime === undefined ? fields : { ...fields, storyTime: storyTime ?? undefined };
     const validationError = vaultNoteValidationError({ ...existing, ...patch });

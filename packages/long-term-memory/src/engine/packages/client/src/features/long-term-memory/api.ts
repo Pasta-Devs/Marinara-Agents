@@ -2,6 +2,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { api } from "../../lib/api-client";
 import type {
   LtmGlobalSettings,
+  LtmIntegrityResponse,
   LtmInteropPreviewResponse,
   LtmLastInjectionResponse,
   LtmLorebookPreviewResponse,
@@ -114,7 +115,8 @@ export const queryKeys = {
   review: ["long-term-memory", "draft-review"] as const,
   pendingDrafts: ["long-term-memory", "pending-drafts"] as const,
   rejectedSuggestions: ["long-term-memory", "rejected-suggestions"] as const,
-  savedIdentityChoices: ["long-term-memory", "saved-identity-choices"] as const,
+  /** The same list with the settled ones: under the key above, so that refreshing that one refreshes both. */
+  savedIdentityChoices: ["long-term-memory", "rejected-suggestions", "resolved"] as const,
   integrity: ["long-term-memory", "integrity"] as const,
   identityRepair: ["long-term-memory", "identity-repair"] as const,
   preview: ["long-term-memory", "import-preview"] as const,
@@ -289,8 +291,11 @@ export function request<TResponse, TBody = unknown>(
   return requestHost<TResponse, TBody>(`${API_ROOT}${path}`, method, body, signal);
 }
 
-/** Saves the whole memory vault and settings as long-term-memory-backup.json. Throws when the export fails. */
-export async function downloadBackup(): Promise<void> {
+/**
+ * Saves the whole memory vault and settings as long-term-memory-backup.json, and returns how many damaged memories the
+ * file leaves out, or null when that could not be checked. Throws when the export fails.
+ */
+export async function downloadBackup(): Promise<number | null> {
   const response = await requestRaw("/backup/export");
   if (!response.ok) throw await failedResponseError(response);
   const blob = await response.blob();
@@ -300,6 +305,12 @@ export async function downloadBackup(): Promise<void> {
   link.download = "long-term-memory-backup.json";
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  // The backup is saved by now, so a failed count must not report it as failed.
+  const integrity = await request<LtmIntegrityResponse>("/integrity").catch(() => null);
+  return integrity
+    ? integrity.issues.filter((issue) => issue.code === "malformed_note" || issue.code === "folder_type_mismatch")
+        .length
+    : null;
 }
 
 export async function requestAllNotes<T>(path: string): Promise<T[]> {
