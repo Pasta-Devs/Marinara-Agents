@@ -700,6 +700,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.10",
+          "date": "2026-12-31",
+          "notes": "- Fixed: keywords the AI had generated were labelled as added by you. They are relabelled once, after a backup that is kept for 90 days. The words you chose to skip when matching now apply to them too.",
+          "highlight": false
+        },
+        {
           "version": "1.8.9",
           "date": "2026-12-31",
           "notes": "- Fixed: a chat's own recall settings, such as a smaller memory budget, were ignored when a reply was made. If you once set some in Chat settings, they apply now.\n- Fixed: when a restore or \"Delete all data\" failed near the end, your memories were not put back.\n- Fixed: a memory you had deleted could come back, or a later edit could be lost, after a save that was cut short, such as on a full disk.\n- Fixed: one damaged memory file no longer empties the memory list.\n- Fixed: a backup from a newer version is no longer refused because of a setting this version does not have.\n- Fixed: extracting a source could fail when it found a relationship between two people.\n- Fixed: the search index is updated in the background again after you change a memory. This had failed since 1.8.0.\n- Deleting a memory for good also removes its text from the change history.",
@@ -811,12 +817,6 @@
           "version": "1.6.27",
           "date": "2026-12-15",
           "notes": "- Tidy sections no longer loses a statement the model kept for you to settle. It matches whole statements, wrapped ones too, so \"Wren is a pilot\" is not counted as kept by \"Wren is a pilot's assistant\".\n- Tidy sections refuses to remove a section that still holds a pending conflict, or one a pending new-memory draft for the same memory adds to. It also reports an unusable model reply as such, instead of failing after it logs success.\n- After a failed reload following Tidy sections, saving Availability, a story date or a rename on an untouched memory no longer leaves the \"reload failed\" block, and keeps other errors.\n- Tidy sections no longer lets a removed section return when the kept one's records are full; it refuses. Items and progression keep their own value.\n- Tidy no longer changes memories that are already archived when it archives a duplicate's linked memories, and a damaged memory file now skips the archives instead of failing the whole request.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.26",
-          "date": "2026-12-15",
-          "notes": "- After you review an import's drafts, Sources no longer brings back the finished import panel or its Open Review button.\n- Tidy with AI now checks only the chat the Vault is filtered to, and each suggestion shows where its memories are available.\n- A chat's Long-Term Memory panel has a new \"Save new memories to\" choice, so several chats can share the memories they make.\n- Importing a long chat repeats fewer details in a character's memory, because each part of the import now sees what is already saved.\n- Character memories now file details under a standard set of section names instead of near-duplicates such as \"trait\" and \"traits\".\n- A character memory has a new \"Tidy sections\" action that rewrites repeated details into one place and lists contradictions for you to settle.",
           "highlight": false
         }
       ]

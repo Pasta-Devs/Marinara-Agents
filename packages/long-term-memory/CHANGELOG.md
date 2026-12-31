@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.10 — 2026-12-31
 
 - Fixed: keywords the AI had generated were labelled as added by you. They are relabelled once, after a backup that is kept for 90 days. The words you chose to skip when matching now apply to them too.
 
