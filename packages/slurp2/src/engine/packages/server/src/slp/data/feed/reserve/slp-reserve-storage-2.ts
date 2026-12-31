@@ -18,7 +18,9 @@ import { readSlurpCreatorPaceFactor } from "../../creators/slp-steering-storage.
 import {
   ROLLING_DAY_MS,
   elapsedPreparedSlotMs,
-  TERMINAL_PREPARED_POST_RETENTION_MS,
+  removeSlpPrunedPreparedMedia,
+  slpDiscardedPayload,
+  slpPreparedRowExpired,
 } from "../../host/slp-storage-constants.js";
 import { slpReservePolicyStale } from "../../../modules/records/slp-storage-model.js";
 import { parseRecord } from "@helper-kit/readers";
@@ -79,7 +81,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             ) {
               await tx
                 .update(slpCreatorPreparedPosts)
-                .set({ state: "discarded", updatedAt: at.toISOString() })
+                .set({ state: "discarded", payload: slpDiscardedPayload(current.payload), updatedAt: at.toISOString() })
                 .where(eq(slpCreatorPreparedPosts.id, current.id));
               // Unlinked only after the discard commits, so a crash here leaks a file rather than
               // leaving a publishable row whose image is already gone.
@@ -91,7 +93,12 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             if (existingPost) {
               await tx
                 .update(slpCreatorPreparedPosts)
-                .set({ state: "published", publishedPostId: existingPost.id, updatedAt: at.toISOString() })
+                .set({
+                  state: "published",
+                  publishedPostId: existingPost.id,
+                  payload: "{}",
+                  updatedAt: at.toISOString(),
+                })
                 .where(eq(slpCreatorPreparedPosts.id, current.id));
               return false;
             }
@@ -101,7 +108,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             if (!accountRow || accountRow.platform !== "slurp") {
               await tx
                 .update(slpCreatorPreparedPosts)
-                .set({ state: "discarded", updatedAt: at.toISOString() })
+                .set({ state: "discarded", payload: slpDiscardedPayload(current.payload), updatedAt: at.toISOString() })
                 .where(eq(slpCreatorPreparedPosts.id, current.id));
               return false;
             }
@@ -111,7 +118,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             if (!account.settings.scheduler.autoPosting?.enabled || !source || !sourceSnapshot) {
               await tx
                 .update(slpCreatorPreparedPosts)
-                .set({ state: "discarded", updatedAt: at.toISOString() })
+                .set({ state: "discarded", payload: slpDiscardedPayload(current.payload), updatedAt: at.toISOString() })
                 .where(eq(slpCreatorPreparedPosts.id, current.id));
               return false;
             }
@@ -172,14 +179,14 @@ export function createReserveStorage2(context: SlurpStorageContext) {
               );
               await tx
                 .update(slpCreatorPreparedPosts)
-                .set({ state: "discarded", updatedAt: at.toISOString() })
+                .set({ state: "discarded", payload: slpDiscardedPayload(current.payload), updatedAt: at.toISOString() })
                 .where(eq(slpCreatorPreparedPosts.id, current.id));
               return false;
             }
             if (typeof payload.content !== "string" || !payload.content.trim()) {
               await tx
                 .update(slpCreatorPreparedPosts)
-                .set({ state: "discarded", updatedAt: at.toISOString() })
+                .set({ state: "discarded", payload: slpDiscardedPayload(current.payload), updatedAt: at.toISOString() })
                 .where(eq(slpCreatorPreparedPosts.id, current.id));
               return false;
             }
@@ -218,6 +225,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
               .update(slpCreatorPreparedPosts)
               .set({
                 state: "published",
+                payload: "{}",
                 publishedPostId: postId,
                 imageState,
                 imageClaimToken: null,
@@ -282,7 +290,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             if (item.state !== "published" || item.publishedPostId !== linkedPost.id) {
               await tx
                 .update(slpCreatorPreparedPosts)
-                .set({ state: "published", publishedPostId: linkedPost.id, updatedAt: at.toISOString() })
+                .set({ state: "published", publishedPostId: linkedPost.id, payload: "{}", updatedAt: at.toISOString() })
                 .where(eq(slpCreatorPreparedPosts.id, item.id));
               count += 1;
             }
@@ -296,7 +304,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
               .set(
                 slotStillAhead
                   ? { state: "prepared", publishedPostId: null, updatedAt: at.toISOString() }
-                  : { state: "discarded", updatedAt: at.toISOString() },
+                  : { state: "discarded", payload: "{}", updatedAt: at.toISOString() },
               )
               .where(eq(slpCreatorPreparedPosts.id, item.id));
             count += 1;
@@ -369,12 +377,14 @@ export function createReserveStorage2(context: SlurpStorageContext) {
       const discardedSet = new Set([...invalidIds, ...excessIds, ...missedIds]);
       const discarded = [...discardedSet];
       if (discarded.length > 0) {
-        await db.transaction(async (tx) =>
-          tx
-            .update(slpCreatorPreparedPosts)
-            .set({ state: "discarded", updatedAt: at.toISOString() })
-            .where(inArray(slpCreatorPreparedPosts.id, discarded)),
-        );
+        await db.transaction(async (tx) => {
+          for (const item of active.filter((candidate) => discardedSet.has(candidate.id))) {
+            await tx
+              .update(slpCreatorPreparedPosts)
+              .set({ state: "discarded", payload: slpDiscardedPayload(item.payload), updatedAt: at.toISOString() })
+              .where(eq(slpCreatorPreparedPosts.id, item.id));
+          }
+        });
         for (const item of active.filter(
           (candidate) => candidate.state === "prepared" && discardedSet.has(candidate.id),
         )) {
@@ -386,7 +396,7 @@ export function createReserveStorage2(context: SlurpStorageContext) {
       // reference instead, so the post publishes as text.
       for (const item of items) {
         if (item.state !== "prepared" || discardedSet.has(item.id)) continue;
-        const mediaPath = item.payload.metadata.noodlerMediaPath;
+        const mediaPath = item.payload.metadata?.noodlerMediaPath;
         if (typeof mediaPath !== "string" || !mediaPath) continue;
         if (await creatorMediaExists(resolveCreatorMediaStorePath(mediaPath))) continue;
         const { noodlerMediaPath: _missing, ...metadata } = item.payload.metadata;
@@ -403,16 +413,12 @@ export function createReserveStorage2(context: SlurpStorageContext) {
       }
       // Published and discarded rows only exist for crash recovery, and this table is read whole
       // on every poll, so aged terminal rows are dropped instead of accumulating forever.
-      const pruneBefore = at.getTime() - TERMINAL_PREPARED_POST_RETENTION_MS;
-      const prunable = items
-        .filter(
-          (item) =>
-            item.state !== "scheduled" &&
-            item.state !== "prepared" &&
-            !discardedSet.has(item.id) &&
-            !(Date.parse(item.updatedAt) > pruneBefore),
-        )
-        .map((item) => item.id);
+      const prunable = await removeSlpPrunedPreparedMedia(
+        db,
+        items
+          .filter((item) => !discardedSet.has(item.id) && slpPreparedRowExpired(item, at.getTime()))
+          .map((item) => item.id),
+      );
       if (prunable.length > 0) {
         await db.delete(slpCreatorPreparedPosts).where(inArray(slpCreatorPreparedPosts.id, prunable));
       }

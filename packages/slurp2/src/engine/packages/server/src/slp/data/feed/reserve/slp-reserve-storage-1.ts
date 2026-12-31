@@ -1,5 +1,5 @@
 import { slpAutomaticGenerationAllowed } from "../../../base/model/slp-generation-hours.js";
-import { eq, inArray, lt } from "../../../../db/file-query.js";
+import { eq, lt } from "../../../../db/file-query.js";
 import { unlinkCreatorMedia } from "../../../base/media/slp-media.js";
 import {
   slpAccounts,
@@ -8,14 +8,19 @@ import {
   slpCreatorPreparedPosts,
   slpCreatorReserveState,
 } from "../../../../db/schema/slurp.js";
-import { newId, now } from "../../../../utils/id-generator.js";
+import { newId } from "../../../../utils/id-generator.js";
 import {
   hasSlurpCreatorPostingIntervalConflict,
   slurpCreatorPostingIntervalMs,
   slurpPacedPostsPerDay,
 } from "../../../modules/feed/slp-posting-interval.js";
 import { readSlurpCreatorPaceFactor } from "../../creators/slp-steering-storage.js";
-import { SLP_CREATOR_RESERVE_STATE_ID, ROLLING_DAY_MS } from "../../host/slp-storage-constants.js";
+import {
+  SLP_CREATOR_RESERVE_STATE_ID,
+  ROLLING_DAY_MS,
+  slpDiscardedPayload,
+  BUDGET_TIME_WRITE_STEP_MS,
+} from "../../host/slp-storage-constants.js";
 import { parseRecord } from "@helper-kit/readers";
 import { slpCreatorReserveFingerprintFor } from "../../creators/slp-source-resolve.js";
 import type {
@@ -54,7 +59,12 @@ export function createReserveStorage1(context: SlurpStorageContext) {
             Number.isNaN(storedPreparationMs) || storedPreparationMs > observedMs
               ? observed
               : existing.preparationNotBefore;
-          if (observed !== existing.lastObservedBudgetTime || preparationNotBefore !== existing.preparationNotBefore) {
+          // The stored time only guards against a clock set back, so it may trail; callers get the live one.
+          if (
+            Number.isNaN(parsed) ||
+            observedMs - parsed >= BUDGET_TIME_WRITE_STEP_MS ||
+            preparationNotBefore !== existing.preparationNotBefore
+          ) {
             await tx
               .update(slpCreatorReserveState)
               .set({ lastObservedBudgetTime: observed, preparationNotBefore, updatedAt: at.toISOString() })
@@ -101,7 +111,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
         const observed = Date.parse(state.lastObservedBudgetTime);
         const effectiveMs = Math.max(at.getTime(), Number.isNaN(observed) ? 0 : observed);
         const effectiveIso = new Date(effectiveMs).toISOString();
-        if (effectiveIso !== state.lastObservedBudgetTime) {
+        if (Number.isNaN(observed) || effectiveMs - observed >= BUDGET_TIME_WRITE_STEP_MS) {
           await tx
             .update(slpCreatorReserveState)
             .set({ lastObservedBudgetTime: effectiveIso, updatedAt: at.toISOString() })
@@ -370,7 +380,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
       await db.transaction(async (tx) =>
         tx
           .update(slpCreatorPreparedPosts)
-          .set({ state: "discarded", updatedAt: at.toISOString() })
+          .set({ state: "discarded", payload: slpDiscardedPayload(current?.payload), updatedAt: at.toISOString() })
           .where(eq(slpCreatorPreparedPosts.id, id)),
       );
       if (current)
@@ -393,12 +403,18 @@ export function createReserveStorage1(context: SlurpStorageContext) {
         )
         .map((row) => row.id);
       if (ids.length > 0) {
-        await db.transaction(async (tx) =>
-          tx
-            .update(slpCreatorPreparedPosts)
-            .set({ state: "discarded", updatedAt: now() })
-            .where(inArray(slpCreatorPreparedPosts.id, ids)),
-        );
+        await db.transaction(async (tx) => {
+          for (const row of rows.filter((candidate) => ids.includes(candidate.id))) {
+            await tx
+              .update(slpCreatorPreparedPosts)
+              .set({
+                state: "discarded",
+                payload: slpDiscardedPayload(row.payload),
+                updatedAt: slurpWorldNow().toISOString(),
+              })
+              .where(eq(slpCreatorPreparedPosts.id, row.id));
+          }
+        });
         for (const row of rows.filter((candidate) => ids.includes(candidate.id))) {
           await unlinkCreatorMedia(
             String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null,

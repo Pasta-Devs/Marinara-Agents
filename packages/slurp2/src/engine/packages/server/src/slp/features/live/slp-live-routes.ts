@@ -52,7 +52,6 @@ export async function slpLiveRoutes(app: SlpRouter, { noodle, resolveViewerPerso
     const at = slurpWorldNow();
     // Watching moves the show to now, so the screen never waits for the next world tick.
     const show = stored.endedAt ? stored : await simulateSlurpLiveShow(app.db, stored, settings, at);
-    if (!show.endedAt) await storage.save(show.id, { watchedAt: at.toISOString() });
     return slpLiveView(show, at.getTime(), personaId ? `persona:${personaId}` : null, settings.live);
   });
 
