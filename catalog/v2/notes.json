@@ -1290,6 +1290,12 @@
     "quartermaster": {
       "versions": [
         {
+          "version": "0.5.0",
+          "date": "2026-12-31",
+          "notes": "- Kits: saved sets of items and outfits to import into any chat. Kits… at the top right of the dock\n  lists them. New kit from this chat…, and Add to kit… in an item's or outfit's ⋯ menu, save into one.\n  Kits are kept in Quartermaster's own data, never on a card, and export and import as files.\n- A kit can be offered to personas and characters: the dock offers it in an empty chat, or after you\n  switch who you play, when it also asks whether to keep or reset the inventory.\n- Importing: pick what to bring in, then Merge or review the conflicts, shown in colour, then a list of\n  exactly what is added, equipped, unequipped, deleted or overwritten. Quantities are never added\n  together. Items and one outfit can be equipped on import.\n- Undo kit import and Undo reset are in Kits…. Reset inventory is in Settings → Data. (#3159)",
+          "highlight": true
+        },
+        {
           "version": "0.4.1",
           "date": "2026-12-30",
           "notes": "- Build wardrobe reads your whole persona and your whole style direction. Before, each persona field was cut after 2,000 characters and the style direction after 4,000. (#3145)",
@@ -1401,12 +1407,6 @@
           "version": "0.1.34",
           "date": "2026-11-17",
           "notes": "- Item and outfit pictures paint when Marinara was installed with its Android app. The Engine\n  there refused Quartermaster's requests with \"401: Android local authentication required\"; they\n  now carry the app's local secret, as the `mari` command's do.",
-          "highlight": false
-        },
-        {
-          "version": "0.1.33",
-          "date": "2026-11-01",
-          "notes": "- The item editor's Delete file / Unlink choice closes if the item's image changes while it's\n  open, so Delete never removes a different file than the one it names.\n- A failed Unlink in the item editor can be tried again.\n- The [i] details on bag cards stay inside the dock after they load.",
           "highlight": false
         }
       ]

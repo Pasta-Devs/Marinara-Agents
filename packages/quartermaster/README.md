@@ -107,6 +107,48 @@ Other conveniences:
 - **Export/Import** your whole setup (items, outfits, settings) as a JSON file — carry your setup
   between chats, or back it up before reinstalling Marinara Engine.
 
+## Kits
+
+A kit is a saved set of items and outfits you can import into any chat: a character's usual gear,
+a camping pack, a disguise. Kits are kept in Quartermaster's own data, never on a card, and an
+import only changes the chat you're in.
+
+- **Kits…** (top right of the dock) lists the kits for who you're playing first (**For this
+  character**), then the others. Each shows how many items and outfits it has; open that line to see
+  them. **Import**, **Edit**, **Export** and **Delete** are under it.
+- **New kit from this chat…** lists this chat's equipped items, Bag and outfits. Nothing is ticked
+  until you tick it, and **Select all** ticks everything. An outfit can be saved with its items or
+  on its own. The kit opens in Edit once it's saved.
+- **Add to kit…** in an item's or outfit's ⋯ menu adds it to a kit. If the kit already has one with
+  that name and other details, you choose: use this chat's, keep the kit's, or keep both.
+- **Edit** a kit to rename it, change its items and outfits, and tick who it's for (**Offer this kit to**). Each item is either put in the Bag or **Equip on import** in a slot, and one outfit can be
+  set to **Equip on import**: it goes on as Equip does, then the items set to equip.
+- When you play a persona or character a kit is for, the dock offers it in an empty chat, or after you
+  switch who you play, one card per kit with **Import** and **Not now** (closing it counts as Not
+  now). An ongoing chat isn't asked again. If you switched who you play in a chat that has items, it says
+  so first, with **Keep inventory**, **Reset inventory** and **Import a kit…**.
+- **Import** starts with **Select the items you want to import**: everything is ticked; untick what
+  you don't want. Then:
+  - **Merge** keeps this chat's version of any conflict and goes straight to the list of changes,
+    where **Review conflicts** takes you to the choices. In an empty chat this button is **Import**.
+  - **Review** shows what clashes, in colour, with one tick per choice: **New items being imported**
+    in green; **Conflicts with items already here** and **Conflicts with currently equipped gear** in
+    yellow (this chat's is ticked to start); and **Select items you want deleted from the current
+    inventory**, closed until you open it. Items already here exactly the same are skipped.
+  - The list of changes comes last: deleted or overwritten in red, conflicts kept, unequipped and
+    equipped in yellow, added in green, and what's skipped because it's already here exactly the same. Nothing changes until you press **Import** (or **Replace
+    inventory**, which deletes everything in the chat first). A kit outfit that goes on takes off
+    what's worn first, as Equip does, and the list says what goes to the Bag.
+- Quantities are never added together, and importing the same kit again adds nothing twice. A kit
+  outfit set to equip is put on again, as Equip would.
+- **Undo kit import…** (or **Undo reset…**) in Kits… puts the chat back as it was before the last kit
+  import or reset, until the next one. It lists what would be deleted and what comes back before
+  you confirm. Importing an inventory file clears it.
+- **Export** saves a kit as a file, pictures included, and **Import kit file…** adds one. Who a kit
+  is for isn't in the file.
+- **Reset inventory** (Settings → Data) deletes every item and outfit, and clears pending changes and
+  Recent item updates, as in a new chat. **Undo reset…** in Kits… brings them back.
+
 ## Hidden items & locked descriptions
 
 **Hide** an item or outfit from its ⋯ menu when the agent shouldn't know about it (a surprise
@@ -310,6 +352,17 @@ and every bundled icon, and writes `artifacts/quartermaster-<version>.zip` — r
 overwrite an already-released version's artifact file if you forget to bump `VERSION` first.
 
 ## Changelog
+
+### 0.5.0
+- Kits: saved sets of items and outfits to import into any chat. Kits… at the top right of the dock
+  lists them. New kit from this chat…, and Add to kit… in an item's or outfit's ⋯ menu, save into one.
+  Kits are kept in Quartermaster's own data, never on a card, and export and import as files.
+- A kit can be offered to personas and characters: the dock offers it in an empty chat, or after you
+  switch who you play, when it also asks whether to keep or reset the inventory.
+- Importing: pick what to bring in, then Merge or review the conflicts, shown in colour, then a list of
+  exactly what is added, equipped, unequipped, deleted or overwritten. Quantities are never added
+  together. Items and one outfit can be equipped on import.
+- Undo kit import and Undo reset are in Kits…. Reset inventory is in Settings → Data. (#3159)
 
 ### 0.4.0
 - Generate missing images: one window lists items and saved outfits without an image. Tick the ones

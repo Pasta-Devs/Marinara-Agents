@@ -1,5 +1,17 @@
 # Quartermaster changelog
 
+## 0.5.0 — 2026-12-31
+
+- Kits: saved sets of items and outfits to import into any chat. Kits… at the top right of the dock
+  lists them. New kit from this chat…, and Add to kit… in an item's or outfit's ⋯ menu, save into one.
+  Kits are kept in Quartermaster's own data, never on a card, and export and import as files.
+- A kit can be offered to personas and characters: the dock offers it in an empty chat, or after you
+  switch who you play, when it also asks whether to keep or reset the inventory.
+- Importing: pick what to bring in, then Merge or review the conflicts, shown in colour, then a list of
+  exactly what is added, equipped, unequipped, deleted or overwritten. Quantities are never added
+  together. Items and one outfit can be equipped on import.
+- Undo kit import and Undo reset are in Kits…. Reset inventory is in Settings → Data. (#3159)
+
 ## 0.4.1 — 2026-12-30
 
 - Build wardrobe reads your whole persona and your whole style direction. Before, each persona field was cut after 2,000 characters and the style direction after 4,000. (#3145)
