@@ -700,6 +700,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.15",
+          "date": "2027-01-01",
+          "notes": "- Activity is now a short list by day with the open event beside it. Only events that need attention have an icon, and one line sums up the problems.\n- Activity: a reply shows which memories it used, and which were left out and why.\n- Activity: see and copy the memory text the AI was sent with a reply. \"Record recall explanations\" now keeps a copy of that text in the activity log.\n- Activity: retry a failed background import, and hide a problem you have dealt with. A failure is marked fixed once later imports have read everything it failed on.\n- Deleting a memory for good also removes its text from the activity log.",
+          "highlight": false
+        },
+        {
           "version": "1.8.14",
           "date": "2027-01-01",
           "notes": "- \"Review queue\" is now called Review, as in its tab, and has a new layout. Your suggestions are listed by source, and the one you pick opens beside the list, or in place of it on a phone.\n- Review: each source has a Results button that shows what the AI kept, left out and found already saved.\n- Review: confidence, risk, keywords and links are under a Details button. Shaky suggestions are labelled \"Low confidence\".\n- Review: \"Add selected\" adds the suggestions that are ready and leaves out those that still need you to choose a text.\n- Review: discarding waiting suggestions and clearing rejected ones ask you right where you pressed.",
@@ -811,12 +817,6 @@
           "version": "1.6.32",
           "date": "2026-12-16",
           "notes": "- Most dropdowns in Long-Term Memory are now Marinara Engine's own: in Memory Settings, in the Vault's Filters, memory editor and Edit selected, in Review's link target choice, and in Manage source in Sources. They open the Engine's list, or a sheet on a phone, with a search box for long lists. What each one sets is unchanged.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.31",
-          "date": "2026-12-16",
-          "notes": "- Nothing changes for users. Long-Term Memory drops code nothing used and two dates from its comments, and reads stored settings with the shared helper kit instead of its own copy.",
           "highlight": false
         }
       ]

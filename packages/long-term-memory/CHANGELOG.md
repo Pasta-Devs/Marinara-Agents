@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.15 — 2027-01-01
 
 - Activity is now a short list by day with the open event beside it. Only events that need attention have an icon, and one line sums up the problems.
 - Activity: a reply shows which memories it used, and which were left out and why.
