@@ -310,6 +310,8 @@ async function main() {
     await prepared("bad-updated", { state: "discarded", updatedAt: "once" });
     await prepared("waiting", { state: "scheduled", updatedAt: old, publishAt: iso(DAY) });
     await prepared("ready", { updatedAt: old, publishAt: iso(DAY) });
+    await prepared("overdue-slot", { state: "scheduled", updatedAt: old });
+    await prepared("overdue-post", { updatedAt: old });
     const lonely = await picture("lonely.png");
     const onPost = await picture("on-post.png");
     const onMessage = await picture("on-message.png");
@@ -327,7 +329,7 @@ async function main() {
       metadata: JSON.stringify({ noodlerMediaPath: onMessage }),
       createdAt: iso(0),
     });
-    const stays = ["ahead", "bad-publish", "bad-updated", "ready", "waiting", "young"];
+    const stays = ["ahead", "bad-publish", "bad-updated", "overdue-post", "overdue-slot", "ready", "waiting", "young"];
     const preview = await storage.previewUnusedSlurpData();
     assert.equal(preview.preparedPosts, 5, "Delete unused data counts the same rows");
     await storage.reconcileNoodlerPreparedPosts(now);
