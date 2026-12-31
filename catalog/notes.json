@@ -700,6 +700,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.13",
+          "date": "2027-01-01",
+          "notes": "- Memories: a memory's keywords are in one compact box you type in. The ones you added come first and have a pencil. After ten, \"more\" shows the rest.\n- Memories: linked memories are short rows with the link type and the kind of memory. After five, \"Show all\" shows the rest.\n- \"Link a memory\" opens a picker that lists memories with words in common first. You can search, choose a type, sort, include other places, and link several at once.",
+          "highlight": false
+        },
+        {
           "version": "1.8.12",
           "date": "2026-12-31",
           "notes": "- \"Memory vault\" is now called Memories, as in its tab, and has a new layout that uses the full width of the screen. Search, Filters and Source notes share one row, and each section of a memory is its own box.\n- Memories: \"Memory info\" holds importance, story date, keywords, links, origin and history.\n- Memories: archived memories are in one closed group at the end of the list, each with a Restore button.\n- Memories: saving no longer silently overwrites a change made to the same memory elsewhere. Your edits stay, and you are told which newer text the next save would replace.\n- Memories: archiving more than 100 at once works.\n- Memories: people who exist only in the story show by name in the list.\n- A backup leaves out a damaged memory and says so. Before a restore you see the backup's date and everything it replaces.\n- Timeline opens large enough to read.\n- Tidy with AI and Find story dates: \"Check the next batch\" appears once no suggestion is ticked or kept. One button clears all.",
@@ -811,12 +817,6 @@
           "version": "1.6.30",
           "date": "2026-12-16",
           "notes": "- Nothing changes for users. Long-Term Memory's server now makes its ids with the web's standard crypto function instead of Node's own, a step toward running without Node.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.29",
-          "date": "2026-12-15",
-          "notes": "- On a remote browser signed in with admin access, Long-Term Memory no longer fails to load its pages with a 403 error.",
           "highlight": false
         }
       ]

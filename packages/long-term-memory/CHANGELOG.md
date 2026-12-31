@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.13 — 2027-01-01
 
 - Memories: a memory's keywords are in one compact box you type in. The ones you added come first and have a pencil. After ten, "more" shows the rest.
 - Memories: linked memories are short rows with the link type and the kind of memory. After five, "Show all" shows the rest.
