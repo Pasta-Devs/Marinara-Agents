@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.9 — 2026-12-31
 
 - Fixed: a chat's own recall settings, such as a smaller memory budget, were ignored when a reply was made. If you once set some in Chat settings, they apply now.
 - Fixed: when a restore or "Delete all data" failed near the end, your memories were not put back.

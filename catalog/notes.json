@@ -700,6 +700,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.9",
+          "date": "2026-12-31",
+          "notes": "- Fixed: a chat's own recall settings, such as a smaller memory budget, were ignored when a reply was made. If you once set some in Chat settings, they apply now.\n- Fixed: when a restore or \"Delete all data\" failed near the end, your memories were not put back.\n- Fixed: a memory you had deleted could come back, or a later edit could be lost, after a save that was cut short, such as on a full disk.\n- Fixed: one damaged memory file no longer empties the memory list.\n- Fixed: a backup from a newer version is no longer refused because of a setting this version does not have.\n- Fixed: extracting a source could fail when it found a relationship between two people.\n- Fixed: the search index is updated in the background again after you change a memory. This had failed since 1.8.0.\n- Deleting a memory for good also removes its text from the change history.",
+          "highlight": false
+        },
+        {
           "version": "1.8.8",
           "date": "2026-12-30",
           "notes": "- Tidy with AI, Link memories and People read each memory to its end. Before, they read its first 600 characters, or 200 for a person, so they could miss what a long memory says. These checks send more text to your model now. (#3145)\n- When a chat import names people you already have memories of, the model sees everything saved about them instead of 6,000 characters in all, so it repeats fewer details. (#3145)\n- If something does not fit your model, the longest memories get shorter first. The instructions and the text being imported stay whole. (#3145)",
@@ -811,12 +817,6 @@
           "version": "1.6.26",
           "date": "2026-12-15",
           "notes": "- After you review an import's drafts, Sources no longer brings back the finished import panel or its Open Review button.\n- Tidy with AI now checks only the chat the Vault is filtered to, and each suggestion shows where its memories are available.\n- A chat's Long-Term Memory panel has a new \"Save new memories to\" choice, so several chats can share the memories they make.\n- Importing a long chat repeats fewer details in a character's memory, because each part of the import now sees what is already saved.\n- Character memories now file details under a standard set of section names instead of near-duplicates such as \"trait\" and \"traits\".\n- A character memory has a new \"Tidy sections\" action that rewrites repeated details into one place and lists contradictions for you to settle.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.25",
-          "date": "2026-12-12",
-          "notes": "- List, Graph, Timeline, Select and the filter buttons now use the same text size as the buttons beside them, not the larger page text.\n- The bars pinned over the Sources lists no longer let the rows show through them.\n- Keyword, place and subject chips are shorter, and the \"Reset to defaults\" line in Memory Settings no longer has extra space above and below it. Both keep their full-size tap areas.\n- On a phone, the memory count in the bottom bar now sits on the Memories icon's top-right corner instead of over the icon, and shows 999+ above 999.",
           "highlight": false
         }
       ]
