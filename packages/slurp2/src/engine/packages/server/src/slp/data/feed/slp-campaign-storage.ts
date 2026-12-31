@@ -1,5 +1,7 @@
 import type { DB } from "../../../db/connection.js";
-import { and, eq } from "../../../db/file-query.js";
+import { and, eq, inArray } from "../../../db/file-query.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
+import { trySlurpDataDeletion } from "../../base/locking/slp-operation-lock.js";
 import { slurpContentCampaigns, slurpContentCampaignStages } from "../../../db/schema/slurp.js";
 import { newId } from "../../../utils/id-generator.js";
 import {
@@ -167,21 +169,41 @@ export async function completeSlurpCampaignStageFor(
   }
 }
 
+/** Nothing reads a closed campaign, so closing one removes it and its stages. */
 async function closeSlurpCampaign(
   db: DB,
   campaignId: string,
-  cancelStages: "cancelled" | null,
-  at: Date,
+  _cancelStages: "cancelled" | null,
+  _at: Date,
 ): Promise<void> {
-  if (cancelStages) {
-    const rows = await db
-      .select()
-      .from(slurpContentCampaignStages)
-      .where(eq(slurpContentCampaignStages.campaignId, campaignId));
-    for (const row of rows) {
-      const stage = mapStage(row as Record<string, unknown>);
-      await moveSlurpCampaignStage(db, stage, cancelStages, { at });
-    }
-  }
-  await db.update(slurpContentCampaigns).set({ status: "closed" }).where(eq(slurpContentCampaigns.id, campaignId));
+  await deleteSlurpCampaigns(db, [campaignId]);
+}
+
+async function deleteSlurpCampaigns(db: DB, campaignIds: string[]): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.delete(slurpContentCampaignStages).where(inArray(slurpContentCampaignStages.campaignId, campaignIds));
+    await tx.delete(slurpContentCampaigns).where(inArray(slurpContentCampaigns.id, campaignIds));
+  });
+}
+
+/** Rows left from before closing deleted them, and campaigns that expired with nothing planning their Creator. */
+export async function sweepSlurpCampaigns(db: DB, limit = 200): Promise<number> {
+  // An expiry that does not parse compares false, so that campaign stays unless it is closed.
+  const findDead = async () =>
+    (await db.select().from(slurpContentCampaigns))
+      .filter(
+        (campaign) =>
+          campaign.status === "closed" || Date.parse(String(campaign.expiresAt)) <= slurpWorldNow().getTime(),
+      )
+      .slice(0, limit)
+      .map((campaign) => String(campaign.id));
+  // Look before locking, so an idle pass never makes other work wait.
+  if ((await findDead()).length === 0) return 0;
+  // Busy during a backup, restore, time skip or reset; the next poll tries again.
+  const locked = await trySlurpDataDeletion(async () => {
+    const ids = await findDead();
+    if (ids.length > 0) await deleteSlurpCampaigns(db, ids);
+    return ids.length;
+  });
+  return locked.acquired ? locked.value : 0;
 }
