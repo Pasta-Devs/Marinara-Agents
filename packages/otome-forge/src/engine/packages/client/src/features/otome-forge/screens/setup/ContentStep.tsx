@@ -1,6 +1,6 @@
 // Otome Hearth setup, step 2: content. Heat, Darkness, Lines & Veils and the image rating. Raising Heat to NSFW,
 // Darkness to Dark romance or the image rating above SFW asks for the 18+ confirmation first; lowering never asks.
-// The same controls serve Settings → Content and Settings → Images. The server enforces every rule again.
+// The same controls serve Settings → Content and Settings → Images & videos. The server enforces every rule again.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CloudMoon, Eclipse, Flame, HeartCrack, Lock, Moon, Plus, Sun, Trash } from "lucide-react";
@@ -279,9 +279,11 @@ interface ImageRatingControlProps {
   rating: ImageRating;
   onChange: (rating: ImageRating) => void;
   gate: AgeGate;
+  /** #3169: the animated scenes' own rating instead of the pictures'. */
+  videos?: boolean;
 }
 
-export function ImageRatingControl({ rating, onChange, gate }: ImageRatingControlProps) {
+export function ImageRatingControl({ rating, onChange, gate, videos = false }: ImageRatingControlProps) {
   const { t } = useTranslation();
   const locked = !gate.confirmed;
   const ratings: Choice<ImageRating>[] = [
@@ -295,14 +297,16 @@ export function ImageRatingControl({ rating, onChange, gate }: ImageRatingContro
     {
       value: "explicit",
       title: t("ui.otomeForge.setup.ratingExplicit"),
-      description: t("ui.otomeForge.setup.ratingExplicitText"),
+      description: t(
+        videos ? "ui.otomeForge.settings.videoRatingExplicitText" : "ui.otomeForge.setup.ratingExplicitText",
+      ),
       gated: locked,
     },
   ];
   return (
     <ChoiceCards
-      legend={t("ui.otomeForge.setup.ratingLegend")}
-      hint={t("ui.otomeForge.setup.ratingHint")}
+      legend={t(videos ? "ui.otomeForge.settings.videoRating" : "ui.otomeForge.setup.ratingLegend")}
+      hint={t(videos ? "ui.otomeForge.settings.videoRatingHint" : "ui.otomeForge.setup.ratingHint")}
       value={rating}
       choices={ratings}
       onChange={(next) => {

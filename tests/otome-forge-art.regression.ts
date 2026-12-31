@@ -1148,7 +1148,7 @@ test("a paint a restart left pending reads as stopped in the run view and the be
   assert.equal((await readStoredBeat(t.store, t.runId, 2))!.cg?.art?.state, "pending", "only the view changes");
 });
 
-test("Settings → Images lists the Engine's image style profiles, and the one picked is the one pictures follow (2026-11-03)", async () => {
+test("Settings → Images & videos lists the Engine's image style profiles, and the one picked is the one pictures follow (2026-11-03)", async () => {
   const profiles = {
     defaultProfileId: "anime",
     profiles: [
@@ -1540,7 +1540,7 @@ test("#2923: a key image painted explicit paints on the Explicit pictures connec
   await repaint();
   assert.deepEqual(cgs(), ["conn-explicit", "conn-scene", "conn-scene", "conn-scene", "conn-explicit", "conn-scene"]);
 
-  // Settings → Images sets it, and "" goes back to Scene art's, keeping the others.
+  // Settings → Images & videos sets it, and "" goes back to Scene art's, keeping the others.
   const settings = routesOf(registerRunRoutes, t.deps, runKey);
   for (const [sent, kept] of [
     ["conn-other", "conn-other"],

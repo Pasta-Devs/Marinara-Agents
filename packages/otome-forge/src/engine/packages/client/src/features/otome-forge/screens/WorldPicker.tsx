@@ -79,7 +79,7 @@ function DeleteDialog({ run, onClose, onDeleted }: DeleteDialogProps) {
         </>
       }
     >
-      <p className="of-body">{t("ui.otomeForge.setup.deleteText")}</p>
+      <p className="of-body">{t("ui.otomeForge.setup.deleteStoryText")}</p>
       {title ? (
         <div className="of-field">
           <label className="of-label" htmlFor={`${run.runKey}-confirm`}>

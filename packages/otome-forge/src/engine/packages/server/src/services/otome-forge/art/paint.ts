@@ -38,6 +38,7 @@ import {
   worldStyle,
   type PaintedImage,
 } from "./image-client.js";
+import type { FilmFiles } from "./film.js";
 import { type ChildTag, childTag, type ImagePrompt, LOOK_SIZE, lookPrompt } from "../prompts.js";
 
 /** Whose look: the protagonist, or `li:<li id>`. */
@@ -51,6 +52,8 @@ export interface ArtDeps {
   store: OtomeStore;
   /** The loopback client by default; tests pass a fake. */
   images?: ImageClient;
+  /** #3169: the package's own folder (Capability API 1.866), which holds the films of animated scenes. */
+  files?: FilmFiles;
 }
 
 const ERROR_MAX = 300;
@@ -72,13 +75,15 @@ export function parseLookOwner(value: unknown): LookOwner | null {
  * (#2151, S/art/tarot-deck.ts) a card of the Tarot deck (`tarot:<deckKey>`), (S/art/side-sprites.ts) a
  * recurring side character's sprite (`side:<record key>`), (S/art/kittens.ts) a Kitty Cards kitten
  * (`kitten:<player or li id>`), (S/art/expressions.ts) the faces Repaint expressions paints (`faces:<li id>`),
- * (#2542, S/hearth) her painted room (`hearth:room`) or a letter's drawing (`hearth:<letter id>`), or
- * (S/minigames/pinball-table.ts) Pinball's painted table (`pinball:table`).
+ * (#2542, S/hearth) her painted room (`hearth:room`) or a letter's drawing (`hearth:<letter id>`),
+ * (S/minigames/pinball-table.ts) Pinball's painted table (`pinball:table`), or (#3169, S/art/film.ts) an animated
+ * scene's film (`film:<key>/<i>@<written at>`).
  */
 export type PaintOwner =
   | LookOwner
   | `place:${string}`
   | `cg:${string}`
+  | `film:${string}`
   | `item:${string}`
   | `sticker:${string}`
   | `photo:${string}`
@@ -192,7 +197,11 @@ export function claimPaint(runId: string, owner: PaintOwner): () => void {
 }
 
 /** The record as the client should see it: `pending` with no live owner here is `stopped`. */
-export function paintView(runId: string, owner: PaintOwner, paint: Paint | undefined): Paint | undefined {
+export function paintView<T extends Pick<Paint, "state">>(
+  runId: string,
+  owner: PaintOwner,
+  paint: T | undefined,
+): T | undefined {
   return paint?.state === "pending" && !paintIsLive(runId, owner) ? { ...paint, state: "stopped" } : paint;
 }
 
@@ -222,9 +231,16 @@ function nextPaint(connectionId: string, queue: Lanes) {
 
 /**
  * Runs `task` once every earlier paint on the connection has finished: one paid image at a time, `high` before `low`.
- * A task must not wait on another paintSlot of the same connection, or both wait forever.
+ * A task must not wait on another paintSlot of the same connection, or both wait forever. One whose `signal` is aborted
+ * before its turn leaves the queue and runs at once: it pays for nothing any more, it only settles its record.
  */
-export function paintSlot<T>(connectionId: string, task: () => Promise<T>, lane: PaintLane = "high"): Promise<T> {
+export function paintSlot<T>(
+  connectionId: string,
+  task: () => Promise<T>,
+  lane: PaintLane = "high",
+  signal?: AbortSignal,
+): Promise<T> {
+  if (signal?.aborted) return task();
   let queue = lanes.get(connectionId);
   if (!queue) {
     queue = { busy: false, high: [], low: [] };
@@ -232,7 +248,7 @@ export function paintSlot<T>(connectionId: string, task: () => Promise<T>, lane:
   }
   const lanesOf = queue;
   return new Promise<T>((resolve, reject) => {
-    lanesOf[lane].push(() => {
+    const start = () => {
       void Promise.resolve()
         .then(task)
         .then(resolve, reject)
@@ -240,7 +256,18 @@ export function paintSlot<T>(connectionId: string, task: () => Promise<T>, lane:
           lanesOf.busy = false;
           nextPaint(connectionId, lanesOf);
         });
-    });
+    };
+    lanesOf[lane].push(start);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        const waiting = lanesOf[lane].indexOf(start);
+        if (waiting < 0) return;
+        lanesOf[lane].splice(waiting, 1);
+        void task().then(resolve, reject);
+      },
+      { once: true },
+    );
     nextPaint(connectionId, lanesOf);
   });
 }
@@ -344,6 +371,12 @@ export interface PaintRecordJob {
   active?: () => boolean;
   /** The connection's lane: `high` by default; background stickers (S/art/stickers.ts) wait in `low`, as faces do. */
   lane?: PaintLane;
+  /** #3169: stops it: aborted while it waits for its turn, it settles its record at once (`check` says "stopped"). */
+  signal?: AbortSignal;
+  /** What makes it, for the message of a call that never answers, and how long that may take: an image by default. */
+  service?: { name: string; deadlineMs: number };
+  /** Removes a result no record keeps: its gallery image by default. */
+  discard?: (made: PaintedImage) => Promise<unknown>;
 }
 
 const failure = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, ERROR_MAX);
@@ -391,6 +424,9 @@ export function withDeadline<T>(
  */
 export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint | null> {
   const images = imagesOf(deps);
+  const service = job.service ?? { name: "The image service", deadlineMs: PAINT_DEADLINE_MS };
+  const discard =
+    job.discard ?? (async (image: PaintedImage) => (image.id ? await images.deleteGalleryImage(image.id) : undefined));
   const paint = async (): Promise<Paint | null> => {
     const checked = async () => (job.active && !job.active() ? "stopped" : await job.check());
     const leave = async (check: Exclude<PaintCheck, "paint">): Promise<Paint | null> => {
@@ -418,8 +454,8 @@ export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint |
     }
     let image: PaintedImage | "stopped";
     try {
-      image = await withDeadline(job.paint, PAINT_DEADLINE_MS, "The image service", (late) =>
-        late !== "stopped" && late.id ? images.deleteGalleryImage(late.id) : undefined,
+      image = await withDeadline(job.paint, service.deadlineMs, service.name, (late) =>
+        late === "stopped" ? undefined : discard(late),
       );
     } catch (error) {
       return fail(error);
@@ -432,11 +468,11 @@ export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint |
       kept = await job.save(ready);
     } finally {
       // The record was replaced, its beat rewritten or its run deleted while this painted: nothing refers to it.
-      if (!kept && image.id) await images.deleteGalleryImage(image.id);
+      if (!kept) await discard(image);
     }
     return kept ? ready : null;
   };
-  return paintSlot(job.connectionId, paint, job.lane);
+  return paintSlot(job.connectionId, paint, job.lane, job.signal);
 }
 
 // Whose look, and how it reads

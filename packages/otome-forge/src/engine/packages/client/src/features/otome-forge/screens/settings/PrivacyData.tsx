@@ -77,7 +77,7 @@ export function PrivacyData() {
         </p>
         <DeleteCycleData />
       </Section>
-      <p className="of-hint">{t("ui.otomeForge.settings.privacyDelete")}</p>
+      <p className="of-hint">{t("ui.otomeForge.settings.privacyDeleteStory")}</p>
     </div>
   );
 }

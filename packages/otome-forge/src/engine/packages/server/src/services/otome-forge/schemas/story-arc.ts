@@ -74,6 +74,32 @@ function judgmentOf(
   return { question, answers: answers.sort(), chapters: [...new Set(chapters)].sort((a, b) => a - b) };
 }
 
+/** #3169: an arc has at most this many animated scenes. */
+const ANIMATED_MAX = 2;
+
+/**
+ * An arc's animated scenes (#3169), or undefined with none left: a broken entry, one outside [from, endsAt] and a second
+ * one in the same chapter are dropped, and of the rest the first ANIMATED_MAX are kept, in chapter order. `position` is
+ * the key an entry's chapter stands under: `chapter`, 1-based, in a reply, or the stored `n`.
+ */
+function animatedOf(
+  raw: unknown,
+  position: "chapter" | "n",
+  { from, endsAt }: { from: number; endsAt: number },
+): StoryArc["animated"] {
+  const kept = new Map<number, string>();
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    const at = isRecord(entry) ? entry[position] : undefined;
+    const what = isRecord(entry) && typeof entry.what === "string" ? entry.what.trim() : "";
+    const n = typeof at === "number" ? (position === "n" ? at : at + from - 1) : NaN;
+    if (!what || !Number.isInteger(n) || n < from || n > endsAt || kept.has(n)) continue;
+    kept.set(n, what);
+    if (kept.size === ANIMATED_MAX) break;
+  }
+  if (!kept.size) return undefined;
+  return [...kept].map(([n, what]) => ({ n, what })).sort((a, b) => a.n - b.n);
+}
+
 const PlanEntrySchema: ZodType<StoryArc["plan"][number]> = z.object({
   n: z.number().int().min(1),
   purpose: text(PURPOSE),
@@ -123,6 +149,7 @@ export function normalizeArc(data: unknown): StoryArc | null {
           : null,
       // Read below, once the arc's range and its truth's chapter are known.
       judgment: () => undefined,
+      animated: () => undefined,
       plannedAt: z.string(),
       connectionId: z.string(),
     },
@@ -168,6 +195,9 @@ export function normalizeArc(data: unknown): StoryArc | null {
       : undefined;
   if (judgment) arc.judgment = judgment;
   else delete arc.judgment;
+  const animated = animatedOf(data.animated, "n", arc);
+  if (animated) arc.animated = animated;
+  else delete arc.animated;
   if (!arc.label.trim()) arc.label = String(arc.number);
   return arc;
 }
@@ -205,6 +235,8 @@ export const ArcPlanSchema = z.object({
     .optional(),
   // Checked by normalizeArcPlan, never here: a broken judgment is dropped, not a reason to plan the arc again.
   judgment: z.unknown().optional(),
+  // As the judgment is (#3169).
+  animated: z.unknown().optional(),
 });
 
 export interface ArcPlanContext {
@@ -252,6 +284,7 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
     (entry.appearances ??= []).push(id);
   }
 
+  const animated = animatedOf(reply.animated, "chapter", { from, endsAt });
   const directions = (reply.directions ?? "").trim().slice(0, DIRECTIONS_MAX);
   const how = (reply.newcomer?.how ?? "").trim();
   if (context.newcomer && !how) return "say how the newcomer meets the protagonist, in one sentence (newcomer.how)";
@@ -274,6 +307,7 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
       antagonist: null,
       newcomer: null,
       choice: { kind: context.choice ?? "continue" },
+      ...(animated ? { animated } : {}),
       plannedAt: "",
       connectionId: "",
     };
@@ -344,6 +378,7 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
     newcomer: context.newcomer ? { li: context.newcomer.id, how } : null,
     choice: { kind: context.choice ?? "continue" },
     ...(judgment ? { judgment } : {}),
+    ...(animated ? { animated } : {}),
     plannedAt: "",
     connectionId: "",
   };
@@ -352,6 +387,18 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
 /** An arc's own mystery text: its scheduled reveal in chapter `n`, or undefined. */
 export function revealAt(arc: StoryArc, n: number): StoryArc["reveals"][number] | undefined {
   return arc.reveals.find((reveal) => reveal.n === n);
+}
+
+/**
+ * #3169: what main chapter `n` shows as an animated scene, or null when it holds none. An arc that names none (planned
+ * while videos were off, or by a planner that left them out) still has one: its last chapter, with the arc's big event,
+ * or that chapter's purpose. A chapter outside every arc has none.
+ */
+export function animatedScene(arc: StoryArc | null | undefined, n: number): string | null {
+  if (!arc || n < arc.from || n > arc.endsAt) return null;
+  if (arc.animated?.length) return arc.animated.find((scene) => scene.n === n)?.what ?? null;
+  if (n !== arc.endsAt) return null;
+  return arc.endsWith?.what || arc.plan.find((entry) => entry.n === n)?.purpose || null;
 }
 
 /** The arc as a player sees it: never its goal, plan, ending, antagonist, reveals, judgment or any hidden text. */

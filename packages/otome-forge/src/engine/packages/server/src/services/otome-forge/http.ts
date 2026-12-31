@@ -26,6 +26,7 @@ import type { RecallIndex } from "./memory/recall-index.js";
 import { isLiId, isRunKey, runIdOf } from "./ids.js";
 import type { OtomeStore } from "./store.js";
 import type { CutoutClient } from "./art/cutout.js";
+import type { FilmFiles } from "./art/film.js";
 
 export class OtomeForgeError extends Error {
   /**
@@ -161,6 +162,8 @@ export interface RouteDeps {
   images?: ImageClient;
   /** The loopback cut-out client by default (art/cutout.ts); tests pass a fake. */
   cutouts?: CutoutClient;
+  /** #3169: the package's own folder (api.files), which holds the films of animated scenes (art/film.ts). */
+  files?: FilmFiles;
   /** Private story memory (S/memory/memory.ts); without it prompts carry no recall. */
   memory?: OtomeMemory;
   /** Long-term recall's index (S/memory/recall-index.ts); without it nothing is indexed or recalled in detail. */

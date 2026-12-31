@@ -3419,7 +3419,7 @@ test("Otome Hearth a side character's painted sprite on screen can be repainted,
   await expect(repaint).toHaveCount(0);
 });
 
-test("Otome Hearth Settings → Images offers Side character sprites, off, with its cost, and saves it (0.20.0)", async ({
+test("Otome Hearth Settings → Images & videos offers Side character sprites, off, with its cost, and saves it (0.20.0)", async ({
   page,
 }) => {
   const stub = sideCharacterStub(() => ({ key: "arin vale", art: null }), { sideSprites: false });
@@ -3446,7 +3446,7 @@ test("Otome Hearth Settings → Images offers Side character sprites, off, with 
   );
   const root = await openStory(page);
   await root.getByRole("button", { name: "Settings", exact: true }).click();
-  await root.getByRole("tab", { name: "Images" }).click();
+  await root.getByRole("tab", { name: "Images & videos" }).click();
   const toggle = root.getByRole("switch", { name: "Side character sprites" });
   await expect(toggle).not.toBeChecked();
   const row = root

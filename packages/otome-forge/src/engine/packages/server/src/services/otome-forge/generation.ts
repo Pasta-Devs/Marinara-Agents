@@ -156,10 +156,11 @@ export interface GenerateJsonResult<T> {
 
 /**
  * The job whose Settings connection a job uses: its own, else narration's (image prompts: Messages', then
- * narration's); null when the world names none.
+ * narration's; #3169 video prompts: Image prompts', then as they do); null when the world names none.
  */
 export function connectionSlot(world: Pick<World, "connections"> | null, job: GenerationJob): GenerationJob | null {
   if (world?.connections[job]) return job;
+  if (job === "videoPrompts") return connectionSlot(world, "imagePrompts");
   if (job === "imagePrompts" && world?.connections.chat) return "chat";
   return world?.connections.narration ? "narration" : null;
 }

@@ -19,6 +19,9 @@
 // scene is written. #2585: a narration line written with Sound cues on plays its sound as it appears; Auto never waits
 // for it. #2924: Edit (beside Rewrite and Ease off) opens the scene's lines read so far in Edit lines
 // (EditLinesDialog.tsx), and the Backlog's pencil opens a line's own scene there, returning to the Backlog after.
+// #3169: a key image with a film (an animated scene) plays it in the pan's place (components/CgFilm.tsx), the music
+// faded out; one that is not ready, failed, or waits for Play says so over the box (FilmNotice.tsx, lib/reader-state.ts
+// filmStep), and the player may read on.
 import {
   useCallback,
   useEffect,
@@ -38,6 +41,7 @@ import {
   HeartCrack,
   HeartHandshake,
   House,
+  Clapperboard,
   Images,
   KeyRound,
   RotateCcw,
@@ -48,6 +52,7 @@ import {
 } from "lucide-react";
 import { Avatar } from "../../components/Avatar";
 import { BackgroundPicker } from "../../components/BackgroundPicker";
+import { CgFilm } from "../../components/CgFilm";
 import { CgTakeover } from "../../components/CgTakeover";
 import { usePaintsByItself } from "../../components/CostHint";
 import { DeclinedPanel } from "../../components/DeclinedPanel";
@@ -66,6 +71,7 @@ import {
   canonOption,
   cgOnLine,
   cgOpens,
+  filmStep,
   hapticAt,
   lineRef,
   readyUrl,
@@ -76,6 +82,7 @@ import {
 import { useOtomeProps } from "../../props";
 import type { Grant, LiId, RunLiView, RunView } from "../../shared/api-types";
 import { OWN_OPTION, RIDDLE_CHOICE } from "../../shared/arcs";
+import { videosOn } from "../../shared/content";
 import { FRIEND_MAX_LEVEL } from "../../shared/friends";
 import { FACES, MUSIC_MOODS, type MusicMood } from "../../shared/faces";
 import { Backlog } from "./Backlog";
@@ -87,6 +94,7 @@ import { EaseOffDialog } from "./EaseOffDialog";
 import { EditLinesDialog } from "./EditLinesDialog";
 import { OwnAnswerDialog, type OwnAnswer } from "./OwnAnswerDialog";
 import { QuestionsDialog } from "./QuestionsDialog";
+import { FilmNotice } from "./FilmNotice";
 import { FACE_LABEL_KEYS, FacePlate, QuietCg } from "./FacePlate";
 import { ReaderControls, chapterTitle, type CgAskState } from "./ReaderControls";
 import { SpeakerPlate, useSpeakerSprite } from "./SpeakerPlate";
@@ -141,12 +149,17 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     key: "",
     outcome: null,
   });
-  // Auto waits while a story CG's pan plays (set below, once the CG is known; a render behind is soon enough).
-  const [panning, setPanning] = useState(false);
-  const reader = useReader({ runKey, chapterKey, view, startNode, reducedMotion, voice: voiceState, hold: panning });
+  // Auto waits while a story CG's pan or film plays, or the player waits for the film (set below, once the CG is known;
+  // a render behind is soon enough).
+  const [holding, setHolding] = useState(false);
+  const reader = useReader({ runKey, chapterKey, view, startNode, reducedMotion, voice: voiceState, hold: holding });
   const [hidden, setHidden] = useState(false);
   // Story CGs whose pan has played in this visit (`${chapterKey}/${node}r${rewrites}`).
   const [cgShown, setCgShown] = useState<ReadonlySet<string>>(() => new Set());
+  // #3169: the films watched (or skipped) in this visit, by URL; the one Play was tapped for; the line Wait was tapped on.
+  const [watched, setWatched] = useState<ReadonlySet<string>>(() => new Set());
+  const [filmAsked, setFilmAsked] = useState<string | null>(null);
+  const [filmWait, setFilmWait] = useState<string | null>(null);
   // Art that failed to load, by URL (sprites, the place, the key image): its description stands in for it.
   const [failedArt, setFailedArt] = useState<ReadonlySet<string>>(() => new Set());
   const artStatus = useCallback(
@@ -177,6 +190,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const choiceRef = useRef<HTMLButtonElement>(null);
   const showRef = useRef<HTMLButtonElement>(null);
   const cgRef = useRef<HTMLElement>(null);
+  const filmRef = useRef<HTMLDivElement>(null);
   const focusInside = useRef(false);
 
   const chapter = reader.detail?.chapter ?? null;
@@ -209,12 +223,12 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
       active !== document.body &&
       root.contains(active) &&
       !active.closest("[inert]") &&
-      (cgIntro || active !== cgRef.current);
+      (covered || active !== cgRef.current);
     if (stays) return;
     // One candidate at a time, in this order: a single selector list would take the first match in the document,
     // which is always the header's title.
     const target =
-      (cgIntro ? cgRef.current : null) ??
+      (covered ? (filmRef.current ?? cgRef.current) : null) ??
       (!showUi ? showRef.current : null) ??
       (pending ? choiceRef.current : null) ??
       nextRef.current ??
@@ -226,8 +240,10 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
 
   const advance = () => {
     if (!showUi) setHidden(false);
+    else if (film.playing) return;
     else if (cgIntro) endCgIntro();
-    else if (reading) reader.advance();
+    // Waiting for the film, a tap still shows the line whole, but stays on it.
+    else if (reading && !(film.held && reader.typed)) reader.advance();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -235,6 +251,11 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     if (event.key === "Escape" && !showUi) {
       event.preventDefault();
       setHidden(false);
+      return;
+    }
+    if (event.key === "Escape" && film.playing) {
+      event.preventDefault();
+      endFilm();
       return;
     }
     const target = event.target as HTMLElement;
@@ -309,12 +330,56 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const cgId = `${chapterKey}/${reader.node ?? 0}r${beat?.rewrites ?? 0}`;
   // The pan plays once per version of a beat in this visit, the first time its line comes.
   const cgIntro = !!cgUrl && reading && !cgShown.has(cgId);
-  if (panning !== cgIntro) setPanning(cgIntro);
   const endCgIntro = () => {
     if (!cgIntro) return;
     setCgShown((shown) => new Set(shown).add(cgId));
     void reader.markCgSeen();
   };
+  // #3169: its film. One waited for doesn't start under a dialog, but as it closes.
+  const cgFilm = cgUrl && reading ? (cg?.film ?? null) : null;
+  const filmUrl = cgFilm?.url ?? "";
+  const canFilm = videosOn(view.world) && !view.ended;
+  const pictureStopped = cg?.art?.state === "failed" || cg?.art?.state === "stopped";
+  const film = filmStep({
+    film: cgFilm,
+    pictureReady: !pictureStopped,
+    intro: cgIntro,
+    reducedMotion,
+    watched: watched.has(filmUrl),
+    asked: !!filmUrl && filmAsked === filmUrl,
+    waiting: !!reader.lineKey && filmWait === reader.lineKey && !dialog && !reader.review,
+    speaking: !!reader.lineKey && voiceState.key === reader.lineKey && voiceState.outcome === null,
+    canMake: canFilm,
+  });
+  /** The picture's pan or its film has the stage, and the interface is faded. */
+  const covered = cgIntro || film.playing;
+  if (holding !== (covered || film.held)) setHolding(covered || film.held);
+  /** `shown`: it was watched or skipped; one that could not be shown leaves the picture its pan. */
+  const endFilm = (shown = true) => {
+    setWatched((urls) => new Set(urls).add(filmUrl));
+    setFilmAsked(null);
+    setFilmWait(null);
+    if (shown) endCgIntro();
+  };
+  // The music gives way to the film's own sound, and a voice still speaking (Play was tapped) stops.
+  useEffect(() => {
+    if (!audio || !film.playing) return;
+    audio.stopVoice();
+    audio.hushMusic(true);
+    return () => audio.hushMusic(false);
+  }, [audio, film.playing]);
+  // A film that got ready while its picture is off screen, later in the same scene, is a toast (use-reader tells of one
+  // left behind in an earlier scene).
+  const filmState = reader.cg?.film?.state;
+  const filmBefore = useRef({ id: cgId, state: filmState });
+  useEffect(() => {
+    const before = filmBefore.current;
+    filmBefore.current = { id: cgId, state: filmState };
+    if (before.id !== cgId || before.state !== "pending" || filmState !== "ready") return;
+    if (!cgFilm && cgShown.has(cgId)) reader.notify({ kind: "film" });
+    // Once per change of the film.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cgId, filmState]);
   const firstChoice = pending && beat ? canonOption(beat, pending) : null;
   // Whom a Confrontation faces: the opponent the server set (not whoever spoke last), else the chapter's own.
   const facingId = reader.confrontation?.li ?? chapter?.li ?? chapter?.lead;
@@ -373,7 +438,9 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   // Each new line is voiced when the settings voice its speaker; leaving the line stops it. Narration, thoughts and
   // the aftermath line never are.
   const voiceable = !!audio && reading && !aftermath && !!current && audio.wouldSpeak(current.segment);
-  const voicedKey = voiceable ? reader.lineKey : "";
+  // #3169: a film that plays as the picture comes has its own sound first; the line is voiced after it.
+  const filmFirst = film.playing && cgIntro;
+  const voicedKey = voiceable && !filmFirst ? reader.lineKey : "";
   const currentRef = reader.currentRef;
   const segment = current?.segment ?? null;
   useEffect(() => {
@@ -396,7 +463,9 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   // line asks once: Mute and the effects volume are playSound's to ask about, as the line appears and as its clip is
   // ready, so muting and unmuting on a line never starts its sound again (a sound that plays cannot be stopped).
   const soundedKey =
-    !!audio && reading && !aftermath && !!current?.segment.sound && audio.audioSettings.soundCues ? reader.lineKey : "";
+    !!audio && reading && !filmFirst && !aftermath && !!current?.segment.sound && audio.audioSettings.soundCues
+      ? reader.lineKey
+      : "";
   useEffect(() => {
     if (!audio || !soundedKey || !segment) return;
     return audio.playSound(segment);
@@ -470,7 +539,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
 
   /** What the polite live region says for a new line: who, how he looks as he says it, and the line. */
   const announcement = (line: Voice): string => {
-    if (cgIntro) {
+    if (covered) {
       return cg?.cast.length
         ? t("ui.otomeForge.reader.cgLabel", { names: cg.cast.join(", ") })
         : t("ui.otomeForge.reader.cgLabelPlain");
@@ -496,7 +565,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
       // A click on the stage or the dialogue box focuses the reader itself, so the keys go on working after it.
       tabIndex={-1}
       data-hidden={!showUi}
-      data-cg={cgUrl ? (cgIntro ? "intro" : "shown") : undefined}
+      data-cg={cgUrl ? (covered ? "intro" : "shown") : undefined}
       data-picture={!!(cgUrl || placeUrl)}
       onKeyDown={onKeyDown}
       onFocus={() => {
@@ -530,10 +599,22 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           ref={cgRef}
           url={cgUrl}
           names={cg.cast}
-          intro={cgIntro}
+          intro={cgIntro && !film.playing}
           reducedMotion={reducedMotion}
           onIntroEnd={endCgIntro}
           onArtStatus={artStatus}
+        />
+      ) : null}
+      {film.playing && cg ? (
+        <CgFilm
+          key={filmUrl}
+          ref={filmRef}
+          url={filmUrl}
+          names={cg.cast}
+          volume={audio?.audioSettings.sfxVolume ?? 1}
+          muted={audio ? audio.audioSettings.muted || audio.audioSettings.sfxVolume <= 0 : false}
+          onEnd={endFilm}
+          onFail={() => endFilm(false)}
         />
       ) : null}
 
@@ -571,6 +652,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
               ? {
                   retry: cg.art?.state === "failed" || cg.art?.state === "stopped",
                   explicitFailed: cgExplicitFailed,
+                  film: canFilm && !!cg.film,
                   busy: reader.painting || cg.art?.state === "pending",
                   onPaint: () => void reader.paintCg(),
                 }
@@ -595,6 +677,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           canRewrite={reader.canRewrite}
           rewriteBlocked={reader.rewriteBlocked}
           rewritePaints={paintsByItself}
+          rewriteFilms={canFilm && !!beat?.cg?.film}
           onRewrite={() => void reader.rewrite()}
           canEdit={reader.canEdit}
           onEdit={() => {
@@ -605,7 +688,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           canEaseOff={reader.canEaseOff}
           onEaseOff={() => openDialog("ease")}
           onExit={onExit}
-          inert={cgIntro}
+          inert={covered}
         />
       ) : null}
 
@@ -615,6 +698,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
             names={cg.cast}
             state={cg.art?.state}
             explicitFailed={cgExplicitFailed}
+            film={canFilm && !!cg.film}
             busy={reader.painting}
             onPaint={canPaint ? () => void reader.paintCg() : undefined}
           />
@@ -645,6 +729,14 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
                 <Images size={15} strokeWidth={1.8} aria-hidden="true" />
                 <span>
                   {t("ui.otomeForge.reader.cgNew")}
+                  <span className="of-toast-note"> · {t("ui.otomeForge.reader.cgNewNote")}</span>
+                </span>
+              </p>
+            ) : toast.kind === "film" ? (
+              <p key={toast.id} className="of-toast of-toast--cg">
+                <Clapperboard size={15} strokeWidth={1.8} aria-hidden="true" />
+                <span>
+                  {t("ui.otomeForge.reader.filmNew")}
                   <span className="of-toast-note"> · {t("ui.otomeForge.reader.cgNewNote")}</span>
                 </span>
               </p>
@@ -692,7 +784,21 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
         </div>
       </div>
 
-      <div className="of-reader-bottom" inert={cgIntro}>
+      <div className="of-reader-bottom" inert={covered}>
+        {showUi && cgFilm && film.offer ? (
+          <FilmNotice
+            film={cgFilm}
+            offer={film.offer}
+            waiting={film.held}
+            onWait={() => setFilmWait(reader.lineKey)}
+            onContinue={() => {
+              setFilmWait(null);
+              reader.advance();
+            }}
+            onPlay={() => setFilmAsked(filmUrl)}
+            onAgain={() => void reader.makeFilm()}
+          />
+        ) : null}
         {!showUi ? (
           <button
             ref={showRef}
@@ -716,7 +822,8 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
             firstChoice={firstChoice}
             levelsBefore={levelsBefore}
             facing={facing}
-            cgIntro={cgIntro}
+            covered={covered}
+            held={film.held}
             onAdvance={advance}
             onExit={onExit}
             exitLabel={exitLabel}
@@ -767,6 +874,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           scene={editing}
           protagonist={protagonist}
           cast={[...view.lis, ...(view.friends ?? [])]}
+          videos={videosOn(view.world)}
           onSave={(lines) => reader.editLines(editing, lines)}
           onClose={() => {
             setDialog(editing.back ? "log" : null);
@@ -782,7 +890,12 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
         />
       ) : null}
       {dialog === "ease" ? (
-        <EaseOffDialog onEaseOff={reader.easeOff} onVeil={reader.veil} onClose={() => setDialog(null)} />
+        <EaseOffDialog
+          onEaseOff={reader.easeOff}
+          onVeil={reader.veil}
+          videos={videosOn(view.world)}
+          onClose={() => setDialog(null)}
+        />
       ) : null}
       {dialog === "own" && pending?.kind === "big" ? (
         <OwnAnswerDialog
@@ -862,8 +975,10 @@ interface BottomPanelProps {
   levelsBefore: LevelsBefore;
   /** The love interest a Confrontation faces (its opponent, as the server set it). */
   facing: RunView["lis"][number] | null;
-  /** A story CG's pan hides the box: its line waits to type until the pan ends (#2051). */
-  cgIntro: boolean;
+  /** A story CG's pan or film hides the box: its line waits to type until that ends (#2051). */
+  covered: boolean;
+  /** #3169: the player waits for the film on this line, so nothing goes on. */
+  held: boolean;
   /** Goes on (ends a CG's pan first). */
   onAdvance: () => void;
   onExit: () => void;
@@ -1086,10 +1201,10 @@ function BottomPanel(props: BottomPanelProps) {
           lineKey={reader.lineKey}
           instant={reader.instant}
           finishToken={reader.finishToken}
-          paused={props.cgIntro}
+          paused={props.covered}
           onTyped={reader.markTyped}
           aftermath={props.aftermath}
-          canAdvance={!(pending && reader.typed)}
+          canAdvance={!((pending || props.held) && reader.typed)}
           onAdvance={props.onAdvance}
         />
       </div>

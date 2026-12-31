@@ -204,7 +204,7 @@ export interface StyleProfile {
   lead?: string;
 }
 
-/** An Engine image style profile as Settings → Images lists it (GET /image-style-profiles). */
+/** An Engine image style profile as Settings → Images & videos lists it (GET /image-style-profiles). */
 export interface StyleProfileOption {
   id: string;
   name: string;
@@ -261,19 +261,46 @@ const IMAGE_TYPES: Record<string, string> = {
   "image/avif": ".avif",
 };
 
+const splitTags = (text: string) => text.split(",").map(str).filter(Boolean);
+/** #2938: what a Pony model reads at the very front of a prompt; not a style. */
+const isScoreTag = (tag: string) => /^score_\d/u.test(tag);
+
+/** #3169: the words for how a world's pictures look, for a film whose model never sees one. */
+export async function styleWords(
+  images: Parameters<typeof worldStyle>[0],
+  { styleProfileId, style }: { styleProfileId?: string; style?: string },
+): Promise<string> {
+  const { styleText, lead = "", positiveTags } = await worldStyle(images, { styleProfileId, style });
+  return [...splitTags(styleText), ...splitTags(`${lead},${positiveTags}`).filter((tag) => !isScoreTag(tag))].join(
+    ", ",
+  );
+}
+
 /**
  * The style every picture of a world is painted in: the Engine's style profile, with the player's own image style
- * (Settings → Images) before the profile's style words when they have written one.
+ * (Settings → Images & videos) before the profile's style words when they have written one. #3169: `look` (the video style, for
+ * the picture a film starts from) replaces both, so only the profile's form stays: tags or sentences, Pony score tags.
  */
 export async function worldStyle(
   images: Pick<ImageClient, "styleProfile" | "novelAi" | "transparencyTags" | "promptWriter">,
   settings: { styleProfileId?: string; style?: string } & Partial<ImageConnections>,
   kind: ImageKind = "art",
+  look = "",
 ): Promise<StyleProfile> {
   const profile = await images.styleProfile(settings.styleProfileId);
   const own = str(settings.style);
   // The player's own words lead, and the profile's style words follow: they add to it, never replace it.
-  const styled = own ? { ...profile, styleText: [own, profile.styleText].filter(Boolean).join(", ") } : profile;
+  const styled = look
+    ? {
+        ...profile,
+        styleText: look,
+        positiveTags: "",
+        negativeTags: "",
+        ...(profile.lead ? { lead: splitTags(profile.lead).filter(isScoreTag).join(", ") } : {}),
+      }
+    : own
+      ? { ...profile, styleText: [own, profile.styleText].filter(Boolean).join(", ") }
+      : profile;
   // #2465: NovelAI paints this kind of picture, so its prompt is in NovelAI's style whatever the profile says: tags,
   // its quality tags and its negative preset's words (the API adds neither), and for people its people counts.
   const connectionId = imageConnectionFor({ connectionId: null, ...settings }, kind);
@@ -644,7 +671,7 @@ export function createImageClient({
         const tagged = mode === "tagged" || mode === "danbooru";
         const positiveTags = str(profile.positiveTags);
         // #2938: Pony models read their score tags at the very front, so a tag profile that opens with them leads.
-        const lead = tagged && /^score_\d/u.test(positiveTags);
+        const lead = tagged && isScoreTag(positiveTags);
         return {
           // #2467: a tag profile's style text describes the profile ("Danbooru-tagged anime generation for SDXL…"), and
           // its tags carry the style: the Engine leaves it out of tag prompts, and so does Otome. Auto's is an instruction.
@@ -917,7 +944,7 @@ export function drawsAlphaFromTags(row: Record<string, unknown>): boolean {
 }
 
 /**
- * What a picture is, for the connection that paints it (Settings → Images). #2923: `explicit` is scene art painted
+ * What a picture is, for the connection that paints it (Settings → Images & videos). #2923: `explicit` is scene art painted
  * explicit on the Explicit pictures connection (SH/content.ts paintsOnExplicitConnection, sceneKind).
  */
 export type ImageKind = "background" | "scene" | "explicit" | "art";

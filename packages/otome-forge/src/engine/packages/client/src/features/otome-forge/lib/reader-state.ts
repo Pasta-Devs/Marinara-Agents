@@ -8,6 +8,7 @@
 import type {
   BeatState,
   BeatView,
+  CgFilm,
   CgLine,
   ChapterView,
   ChoiceOption,
@@ -481,6 +482,55 @@ export function stageLooks(
 ): SceneArt["looks"] {
   if (!scene) return undefined;
   return scene.id === sceneId || scene.id.startsWith(chapterPrefix) ? scene.art.looks : undefined;
+}
+
+/** #3169: what the reader knows when it asks what to do with a key image's film (filmStep). */
+export interface FilmMoment {
+  /** The film of the key image on screen; none without one, or once another place is on screen. */
+  film: CgFilm | null | undefined;
+  /** The picture under it is painted and its own paint did not fail or stop (its Retry then makes both). */
+  pictureReady: boolean;
+  /** The picture has just come: its pan is due. */
+  intro: boolean;
+  /** Reduced motion: no film starts by itself. */
+  reducedMotion: boolean;
+  /** Its film was watched (or skipped, or could not be shown) in this visit. */
+  watched: boolean;
+  /** The player tapped Play. */
+  asked: boolean;
+  /** The player tapped Wait on this line. */
+  waiting: boolean;
+  /** The line's voice is still to come or speaking: a film waited for starts after it. */
+  speaking: boolean;
+  /** A new film can be made: animated scenes are on, and the story has not ended. */
+  canMake: boolean;
+}
+
+/**
+ * #3169: whether the film plays now, whether the reader stays on the line for it, and what is said about it over the
+ * picture: that it is being made (with Wait), that it can be watched (Play), or that it failed or stopped (Try again).
+ * It plays by itself in the pan's place when it is ready as the picture comes, and once it is ready for a player who
+ * waits, after the line's voice. While the pan plays, nothing is said. One made again, or that failed to be, offers the
+ * film it had until that is watched.
+ */
+export function filmStep(moment: FilmMoment): {
+  playing: boolean;
+  held: boolean;
+  offer: "making" | "play" | "again" | null;
+} {
+  const { film, watched, intro, reducedMotion, waiting } = moment;
+  if (!film) return { playing: false, held: false, offer: null };
+  const unseen = !!film.url && !watched;
+  const awaited = !reducedMotion && unseen && waiting && film.state === "ready";
+  const byItself = (!reducedMotion && unseen && intro) || (awaited && !moment.speaking);
+  if (byItself || (!!film.url && moment.asked)) return { playing: true, held: false, offer: null };
+  if (intro && !reducedMotion) return { playing: false, held: false, offer: null };
+  if (awaited) return { playing: false, held: true, offer: "making" };
+  if (film.state === "pending") return { playing: false, held: waiting, offer: unseen && !waiting ? "play" : "making" };
+  if (film.state === "ready") return { playing: false, held: false, offer: unseen ? "play" : null };
+  const failed = film.state === "failed" || film.state === "stopped";
+  if (failed && unseen) return { playing: false, held: false, offer: "play" };
+  return { playing: false, held: false, offer: failed && moment.pictureReady && moment.canMake ? "again" : null };
 }
 
 /** Formats backlog lines as plain text for the reader's Copy log button. */

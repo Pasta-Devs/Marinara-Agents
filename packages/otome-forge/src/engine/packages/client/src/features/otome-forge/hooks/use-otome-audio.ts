@@ -228,6 +228,9 @@ export class OtomeAudioController {
   private currentTag: string | null = null;
   /** #2636: the tracks played in this visit, the newest first (stockMusic goes through the ones played longest ago). */
   private played: string[] = [];
+  /** #3169: 1 at the music's set volume, 0 while an animated scene plays with its own sound. */
+  private musicLevel = 1;
+  private musicFade: number | null = null;
   private revision = 0;
   private readiness: { at: number; connection: string; promise: Promise<AudioReadiness | null> } | null = null;
   private probedConnection = "";
@@ -362,7 +365,7 @@ export class OtomeAudioController {
       this.soundProbe = null;
     }
     if (!soundsOn(saved)) this.abortSounds();
-    this.player?.setVolumes({ music: next.musicVolume, sfx: next.sfxVolume });
+    this.applyVolumes();
     this.player?.setMuted(next.muted);
     if (next.muted || !next.tts || next.dialogueVolume <= 0) this.stopVoice();
     else if (ttsService.getActiveId()?.startsWith(this.voicePrefix)) {
@@ -383,6 +386,25 @@ export class OtomeAudioController {
     const sounded = soundSource || sounds(before) !== sounds(saved);
     if (sounded) this.soundPrep.reset();
     if (voiced || sounded || sounds(previous) !== sounds(next)) this.update({ settings: this.snapshot.settings + 1 });
+  }
+
+  private applyVolumes() {
+    const { musicVolume, sfxVolume } = this.settings;
+    this.player?.setVolumes({ music: musicVolume * this.musicLevel, sfx: sfxVolume });
+  }
+
+  /** #3169: the music fades out for an animated scene's own sound, and back in on the track it was on. */
+  hushMusic(hushed: boolean) {
+    if (this.musicFade !== null) window.clearInterval(this.musicFade);
+    const target = hushed ? 0 : 1;
+    this.musicFade = window.setInterval(() => {
+      const left = target - this.musicLevel;
+      this.musicLevel = Math.abs(left) <= 0.1 ? target : this.musicLevel + Math.sign(left) * 0.1;
+      this.applyVolumes();
+      if (this.musicLevel !== target || this.musicFade === null) return;
+      window.clearInterval(this.musicFade);
+      this.musicFade = null;
+    }, 50);
   }
 
   /** The story's recorded tracks (a refetched view); tracks made in this visit stay until the record lists them. */
@@ -1037,6 +1059,7 @@ export class OtomeAudioController {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.musicFade !== null) window.clearInterval(this.musicFade);
     this.voicePrep?.reset();
     this.soundPrep.reset();
     this.abortGeneration();

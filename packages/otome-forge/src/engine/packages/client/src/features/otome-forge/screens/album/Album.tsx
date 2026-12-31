@@ -4,6 +4,7 @@
 // Shoot photos (#2087: newest first, square, each one viewed, saved or deleted), Tarot night's cards (#2151: each one
 // drawn, on its own card face, Cards.tsx), Memories (each one's Character Story or Moment to read, and Snapshots), the
 // Love Timeline, favourite lines, the soundtrack (the moods, then each begun chapter's theme), and the Tells journal.
+// #3169: a story CG with a film (an animated scene) has a play mark, and its viewer plays it.
 // Only what is unlocked is listed; every image saves to the device through the Engine. Everything reads without images
 // or audio: a Memory without art shows a quiet card in their colour, and a Tarot card without its picture our own
 // emblem.
@@ -32,6 +33,7 @@ import {
   Wine,
   type LucideIcon,
   PartyPopper,
+  Play,
 } from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { Dialog } from "../../components/Dialog";
@@ -454,10 +456,15 @@ function CgGrid({ view, images, emptyKey, noImagesKey, square = false, onView }:
             <button
               type="button"
               className="of-album-cg"
-              aria-label={t("ui.otomeForge.album.viewCg", { title })}
+              aria-label={t(image.film ? "ui.otomeForge.album.watchFilm" : "ui.otomeForge.album.viewCg", { title })}
               onClick={() => onView(index)}
             >
               <img src={image.url} alt="" loading="lazy" decoding="async" />
+              {image.film ? (
+                <span className="of-album-cg-film" aria-hidden="true">
+                  <Play size={16} strokeWidth={2} fill="currentColor" />
+                </span>
+              ) : null}
               <span className="of-album-cg-caption" aria-hidden="true">
                 <span className="of-album-cg-title">{title}</span>
                 <span className="of-album-cg-date">{formatAt(image.at)}</span>

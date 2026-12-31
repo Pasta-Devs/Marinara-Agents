@@ -1,5 +1,5 @@
 // Otome Hearth: Settings. Tabs for the look, Stories (the way to the story's cast and to Your stories), the current
-// story's memories, content, connections, images and audio, the period tracker, Privacy & data, and Debug. Story settings edit
+// story's memories, content, connections, images and videos, and audio, the period tracker, Privacy & data, and Debug. Story settings edit
 // the active run; the look, the tracker and the 18+ confirmation are the player's own. Each way in (`ask`) names its
 // tab; one that comes while Settings shows (the memory banner's) switches to that tab without opening Settings afresh,
 // so a pick not yet saved there stays.
@@ -61,7 +61,7 @@ const TAB_META: Record<Tab, { labelKey: string; Icon: LucideIcon }> = {
   memories: { labelKey: "ui.otomeForge.settings.tabMemories", Icon: NotebookPen },
   content: { labelKey: "ui.otomeForge.settings.tabContent", Icon: SlidersHorizontal },
   connections: { labelKey: "ui.otomeForge.settings.tabConnections", Icon: PlugZap },
-  images: { labelKey: "ui.otomeForge.settings.tabImages", Icon: Images },
+  images: { labelKey: "ui.otomeForge.settings.tabImagesVideos", Icon: Images },
   audio: { labelKey: "ui.otomeForge.audio.tab", Icon: AudioLines },
   tracker: { labelKey: "ui.otomeForge.settings.tabTracker", Icon: Flower2 },
   privacy: { labelKey: "ui.otomeForge.settings.tabPrivacy", Icon: ShieldCheck },

@@ -6,7 +6,7 @@
 // within the day's activity cap). A love interest may be any gender: the client names them or uses their pronouns.
 // #2677: a base look's card offers Repaint where Your cast offers it (standardRepaint),
 // and sends it to Your cast's art route (standardLookTarget).
-import type { Favorite, LiId, Noticed, Outfit, Paint, SoundtrackTrack, TimelineEntry } from "./api-types";
+import type { AlbumCg, Favorite, LiId, Noticed, Outfit, Paint, SoundtrackTrack, TimelineEntry } from "./api-types";
 import type { CostumeId } from "./costumes";
 import type { Face, MusicMood } from "./faces";
 import type { KittenView } from "./kitty";
@@ -239,6 +239,8 @@ export interface AlbumImage {
   title?: string;
   /** A sticker's prompt name (mari_laugh), which its saved file is named after. */
   name?: string;
+  /** #3169: a story CG's film, the animated scene made from it. */
+  film?: AlbumCg["film"];
 }
 
 /**

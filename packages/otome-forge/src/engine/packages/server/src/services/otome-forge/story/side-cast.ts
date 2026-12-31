@@ -3,7 +3,7 @@
 // A side character is a named speaker who is neither a love interest nor the protagonist: the reader shows their line as
 // "other" (C/lib/reader-state.ts voiceOf), and here a name that names a love interest or the protagonist in any way
 // S/names.ts knows (a title, an honorific, a first name) is left out too, as is a speaker that is several people or no
-// name at all. Settings → Images "Side character sprites" (world.images.sideSprites, off by default) gives each
+// name at all. Settings → Images & videos "Side character sprites" (world.images.sideSprites, off by default) gives each
 // recurring one a full-body sprite (S/art/side-sprites.ts) that the reader shows while they speak.
 // - Recording (no model call): when a beat is read to its end (S/story/beats.ts finishBeat), its named side speakers
 //   are added to `${R}:sides` (S/schemas/side-cast.ts) with the chapter, in one revision-checked write that writes

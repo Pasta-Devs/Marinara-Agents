@@ -12,7 +12,7 @@
 // ponytail: the painting a background replaces is kept on the place (`painted`) and leaves the gallery only with the
 // story, so a stray tap in the picker never loses a paid image; nothing shows it again yet. The upgrade path is a
 // "Your painting" tile in the picker that sets it back.
-// #2712: with Settings → Images "Use my backgrounds" on, a place with no picture yet takes the library's closest
+// #2712: with Settings → Images & videos "Use my backgrounds" on, a place with no picture yet takes the library's closest
 // background instead (art/library.ts), as a choice would, with or without an image connection.
 import type { Paint, PlaceArt, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { placeKey, samePlace } from "../../../../../client/src/features/otome-forge/shared/places.js";

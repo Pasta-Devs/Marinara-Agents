@@ -5,6 +5,7 @@
 import { z, type ZodType } from "zod";
 import { isRecord } from "@helper-kit/readers";
 import type {
+  CgFilm,
   Cutout,
   OtomeProviderFailure,
   Outfit,
@@ -63,11 +64,11 @@ export const PronounsSchema: ZodType<Pronouns> = z.object({
 export const defaultPronouns = (): Pronouns => ({ subject: "they", object: "them", possessive: "their" });
 
 /**
- * #2594: a provider failure's connection and reason, as S/generation.ts providerFailure (a text job's) and S/art/paint.ts
- * paintClaimed (`image`, a look's) write them.
+ * #2594: a provider failure's connection and reason, as S/generation.ts providerFailure (a text job's), S/art/paint.ts
+ * paintClaimed (`image`, a look's) and S/art/cg.ts makeFilm (`video`, #3169) write them.
  */
 export const ProviderFailureSchema: ZodType<OtomeProviderFailure> = z.object({
-  job: z.enum(["narration", "structured", "chat", "compress", "imagePrompts", "image"]),
+  job: z.enum(["narration", "structured", "chat", "compress", "imagePrompts", "videoPrompts", "image", "video"]),
   connectionId: z.string(),
   reason: z.string(),
 });
@@ -80,6 +81,17 @@ export const PaintSchema: ZodType<Paint> = z.object({
   error: z.string().optional(),
   provider: ProviderFailureSchema.optional(),
   connection: z.enum(["scene", "explicit"]).optional(),
+});
+
+/** #3169: a key image's film record (S/art/cg.ts). */
+export const FilmSchema: ZodType<CgFilm> = z.object({
+  state: z.enum(["waiting-consent", "pending", "ready", "failed", "stopped"]),
+  at: z.string(),
+  url: z.string().optional(),
+  seconds: z.number().positive().optional(),
+  error: z.string().optional(),
+  provider: ProviderFailureSchema.optional(),
+  connection: z.enum(["video", "explicit"]).optional(),
 });
 
 const CutoutSchema = PaintSchema.and(

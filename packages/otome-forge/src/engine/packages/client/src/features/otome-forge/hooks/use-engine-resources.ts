@@ -42,6 +42,7 @@ export const MAX_CHARACTERS = 2_000;
 const DETAIL_CHARS = 140;
 const NON_TEXT_PROVIDERS = new Set(["image_generation", "video_generation", "audio_generation", "audio", "decision"]);
 const IMAGE_PROVIDER = "image_generation";
+const VIDEO_PROVIDER = "video_generation";
 const AUDIO_PROVIDER = "audio_generation";
 
 export const engineResourceKeys = {
@@ -219,6 +220,8 @@ export function useEngineBackgrounds() {
 export interface ConnectionLists {
   text: ConnectionOption[];
   image: ConnectionOption[];
+  /** #3169: the connections that make the animated scenes. */
+  video: ConnectionOption[];
   /** Audio connections that make music (`provider === "audio_generation"`, music on). */
   music: ConnectionOption[];
   /**
@@ -228,12 +231,12 @@ export interface ConnectionLists {
   embeddings: ConnectionOption[];
 }
 
-const NO_CONNECTIONS: ConnectionLists = { text: [], image: [], music: [], embeddings: [] };
+const NO_CONNECTIONS: ConnectionLists = { text: [], image: [], video: [], music: [], embeddings: [] };
 /** The Engine's Local Model sidecar as an Embedding Connection (shared LOCAL_SIDECAR_CONNECTION_ID). */
 const LOCAL_SIDECAR_ID = "__local_sidecar__";
 
 function toConnectionLists(rows: Row[]): ConnectionLists {
-  const lists: ConnectionLists = { text: [], image: [], music: [], embeddings: [] };
+  const lists: ConnectionLists = { text: [], image: [], video: [], music: [], embeddings: [] };
   const withModel = new Set(rows.filter((row) => text(row.embeddingModel).trim()).map((row) => text(row.id)));
   withModel.add(LOCAL_SIDECAR_ID);
   for (const row of rows) {
@@ -249,6 +252,7 @@ function toConnectionLists(rows: Row[]): ConnectionLists {
       maxContext: Number(row.maxContext) > 0 ? Number(row.maxContext) : null,
     };
     if (provider === IMAGE_PROVIDER) lists.image.push(option);
+    else if (provider === VIDEO_PROVIDER) lists.video.push(option);
     else if (provider === AUDIO_PROVIDER) {
       if (row.audioMusic === "true" || row.audioMusic === true) lists.music.push(option);
     } else if (!NON_TEXT_PROVIDERS.has(provider)) {
@@ -259,13 +263,14 @@ function toConnectionLists(rows: Row[]): ConnectionLists {
   lists.text.sort(byName);
   lists.embeddings.sort(byName);
   lists.image.sort(byName);
+  lists.video.sort(byName);
   lists.music.sort(byName);
   return lists;
 }
 
 const fetchConnections = async () => rowsOf(await api.get<unknown>("/connections"));
 
-/** Text connections (for the story's jobs), image connections and music connections. */
+/** Text connections (for the story's jobs), image, video and music connections. */
 export function useConnections() {
   const query = useQuery({
     queryKey: engineResourceKeys.connections,
@@ -279,14 +284,14 @@ export function useConnections() {
   };
 }
 
-/** Each text and image connection's name by its id. */
+/** Each text, image and video connection's name by its id. */
 function connectionNames(rows: Row[]): Record<string, string> {
-  const { text: textConnections, image } = toConnectionLists(rows);
-  return Object.fromEntries([...textConnections, ...image].map(({ id, name }) => [id, name]));
+  const { text: textConnections, image, video } = toConnectionLists(rows);
+  return Object.fromEntries([...textConnections, ...image, ...video].map(({ id, name }) => [id, name]));
 }
 
 /**
- * #2594: the text and image connections' names by id, from the list useConnections loads (this asks for nothing), or
+ * #2594: the text, image and video connections' names by id, from the list useConnections loads (this asks for nothing), or
  * undefined until it is here. The caller renders again when it arrives, so a provider failure shown before then names
  * its connection.
  */

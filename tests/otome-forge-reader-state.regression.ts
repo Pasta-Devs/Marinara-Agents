@@ -4,7 +4,8 @@
 // server's canon does), and who is on stage with which face.
 // A Confrontation played as a beat of stances (its mainline indexes what the server counts), each line's ref (the
 // favourite and the voice cache key, new for every rewrite), a place's picture found by its name, and a route chapter
-// held by a rupture. A key image is on screen from its line until the scene moves to another place.
+// held by a rupture. A key image is on screen from its line until the scene moves to another place, and its film (#3169)
+// plays, waits or is offered as the player meets it.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { voiceCacheKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/audio.ts";
@@ -13,6 +14,7 @@ import {
   cgLineAt,
   cgOnLine,
   confrontationBeat,
+  filmStep,
   formatBacklogText,
   initialPicks,
   lineAddress,
@@ -35,6 +37,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/reader-state.ts";
 import type {
   BeatView,
+  CgFilm,
   ConfrontationView,
   RunLiView,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
@@ -681,4 +684,65 @@ test("#3154: a picture asked for in a picked option shows from that line on, and
   assert.deepEqual(shown(buildTimeline(scene, {}, "Mira")), [false, false, false], "nor before the choice is made");
   const eased = buildTimeline({ ...scene, easedOff: { at: 0 } }, {}, "Mira");
   assert.equal(cgLineAt(eased, eased.lines.length - 1), null, "the aftermath has no moment to paint");
+});
+
+test("#3169: a film plays in the pan's place once, waits for a player who asked, and is offered otherwise", () => {
+  const at = "2026-12-31T12:00:00.000Z";
+  const url = "/api/otome-forge/films/a/b.mp4";
+  const film = (state: CgFilm["state"], old?: string): CgFilm => ({ state, at, ...(old ? { url: old } : {}) });
+  const step = (shown: CgFilm | null, now: Partial<Parameters<typeof filmStep>[0]> = {}) =>
+    filmStep({
+      film: shown,
+      pictureReady: true,
+      intro: false,
+      reducedMotion: false,
+      watched: false,
+      asked: false,
+      waiting: false,
+      speaking: false,
+      canMake: true,
+      ...now,
+    });
+  const quiet = { playing: false, held: false, offer: null };
+  const playing = { ...quiet, playing: true };
+  const offered = (offer: "making" | "play" | "again", held = false) => ({ ...quiet, offer, held });
+
+  assert.deepEqual(step(null, { intro: true, waiting: true }), quiet, "a picture without a film");
+  assert.deepEqual(step(film("waiting-consent"), { waiting: true }), quiet, "the picture asks, not the film");
+
+  // Ready as the picture comes: it plays; watched, skipped or unplayable, the pan or the scene goes on.
+  assert.deepEqual(step(film("ready", url), { intro: true }), playing);
+  assert.deepEqual(step(film("ready", url), { intro: true, watched: true }), quiet);
+  assert.deepEqual(step(film("ready", url), { watched: true }), quiet);
+  // Under reduced motion only Play starts it.
+  assert.deepEqual(step(film("ready", url), { intro: true, reducedMotion: true }), offered("play"));
+  assert.deepEqual(step(film("ready", url), { waiting: true, reducedMotion: true }), offered("play"));
+  assert.deepEqual(step(film("ready", url), { asked: true, reducedMotion: true }), playing);
+
+  // Not ready: nothing over the pan, then Wait, which alone holds the line, and plays it once it is ready.
+  assert.deepEqual(step(film("pending"), { intro: true }), quiet);
+  assert.deepEqual(step(film("pending")), offered("making"));
+  assert.deepEqual(step(film("pending"), { waiting: true }), offered("making", true));
+  assert.deepEqual(step(film("ready", url), { waiting: true }), playing);
+  assert.deepEqual(
+    step(film("ready", url), { waiting: true, speaking: true }),
+    offered("making", true),
+    "his line first",
+  );
+  assert.deepEqual(step(film("ready", url)), offered("play"), "ready while the picture still shows");
+
+  // Failed or stopped: Try again, and nobody waits; not while the picture's own Retry makes both, or none can be made.
+  assert.deepEqual(step(film("failed"), { waiting: true }), offered("again"));
+  assert.deepEqual(step(film("stopped")), offered("again"));
+  assert.deepEqual(step(film("failed"), { pictureReady: false }), quiet);
+  assert.deepEqual(step(film("failed"), { canMake: false }), quiet);
+
+  // After a Repaint the old film still plays as the picture comes, while the new one is made or has failed.
+  assert.deepEqual(step(film("pending", url), { intro: true }), playing);
+  assert.deepEqual(step(film("failed", url), { intro: true }), playing);
+  assert.deepEqual(step(film("pending", url), { waiting: true }), offered("making", true));
+  assert.deepEqual(step(film("pending", url), { intro: true, reducedMotion: true }), offered("play"), "until watched");
+  assert.deepEqual(step(film("pending", url), { watched: true }), offered("making"));
+  assert.deepEqual(step(film("failed", url), { reducedMotion: true }), offered("play"), "the old one is still there");
+  assert.deepEqual(step(film("failed", url), { watched: true }), offered("again"));
 });

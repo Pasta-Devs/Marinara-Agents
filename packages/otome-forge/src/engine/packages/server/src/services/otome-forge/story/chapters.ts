@@ -17,6 +17,9 @@
 // each, resolved within two chapters). A failed check is the generation core's one repair turn. A side-with mark
 // (#2046) is kept on the first beat node with two to four love interests while one may come (sideWithOpen), and every
 // other mark is dropped without a repair turn.
+// #3169: while the animated scenes are on, the chapter its arc gives one (S/schemas/story-arc.ts animatedScene) has one
+// node that carries it, with a key image on top of the two (animatedNode). A plan that marks none or several is never
+// repaired for it.
 // Your thoughts… (#2127): the thoughts the player left on Home are read as the plan is written, given to it after its
 // cached part, and copied onto the chapter for its scenes (S/story/beats.ts); the write that registers the chapter lets
 // them go, unless newer ones were sent meanwhile. A plan that fails, is cancelled or refused saves nothing and keeps
@@ -77,6 +80,7 @@ import {
   LIMIT_IDS,
   effectiveContent,
   sexHandoff,
+  videosOn,
   type LimitId,
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import type { ArcSurvey } from "../../../../../client/src/features/otome-forge/shared/survey.js";
@@ -108,7 +112,7 @@ import {
   stateId,
 } from "../ids.js";
 import { readItems } from "../items/open.js";
-import { revealAt, toArcView, type StoryArc } from "../schemas/story-arc.js";
+import { animatedScene, revealAt, toArcView, type StoryArc } from "../schemas/story-arc.js";
 import { arcCovering, arcRead, listArcs, planArc, revealedSoFar } from "./arc.js";
 import { defaultLiState, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter, toChapterView } from "../schemas/story.js";
@@ -216,6 +220,8 @@ export interface PlanContext {
   judgment?: ArcJudgment;
   /** This chapter's last node ends on the arc's riddle (riddleChapter), in place of the judgment. */
   riddle?: boolean;
+  /** #3169: this chapter holds an animated scene, so one node carries it (animatedNode). */
+  animated?: boolean;
   /** #2728: whether the player selected a separate writer for these scenes at plan time (sexHandoff). */
   sex?: boolean;
   /** #3150: her child friends, by name (S/prompts.ts childNames): never in a node that reaches sex. */
@@ -318,6 +324,27 @@ export function planNodes(
       ...(storyOnly && raw.sex === true ? { intimate: true as const } : {}),
     };
   });
+}
+
+/**
+ * #3169: the node that carries the chapter's animated scene: the one the planner marked. With none or several marked, one
+ * with a love interest in it (of those marked, if any), an ordinary scene before a climax and one with a key image
+ * before one without, and the last of these. One that names a child friend only when every node does: its picture gets
+ * no film (S/art/cg.ts cgPlan).
+ */
+function animatedNode(
+  all: readonly ChapterNode[],
+  reply: Pick<ChapterPlanReply, "nodes">,
+  children: readonly string[] = [],
+): ChapterNode {
+  const prefer = (from: readonly ChapterNode[], test: (node: ChapterNode) => unknown) =>
+    from.some(test) ? from.filter(test) : from;
+  const nodes = prefer(all, (node) => !children.some((name) => mentionsPerson(node.guide, name)));
+  const marked = nodes.filter((node) => reply.nodes[node.i]?.animated === true);
+  if (marked.length === 1) return marked[0]!;
+  const cast = prefer(marked.length ? marked : nodes, (node) => node.cast.length);
+  const ordinary = prefer(cast, (node) => node.kind === "beat" || node.kind === "moment");
+  return prefer(ordinary, (node) => node.cg).at(-1)!;
 }
 
 /** #3150: the first node that reaches sex and names a child friend in its guide, as the repair turn is told; "" for none. */
@@ -474,7 +501,9 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   // A node may be the protagonist's alone (#1955), but a moment and the climax are played with a love interest.
   const empty = nodes.find((node) => node.kind !== "beat" && !node.cast.length);
   if (empty) return `the ${empty.kind} node ${empty.i + 1} needs a love interest in its cast`;
-  if (nodes.filter((node) => node.cg).length > 2) return "at most 2 nodes may have cg";
+  // #3169: the animated scene's key image comes on top of the two.
+  if (context.animated) Object.assign(animatedNode(nodes, reply, context.children), { animated: true, cg: true });
+  if (nodes.filter((node) => node.cg && !node.animated).length > 2) return "at most 2 nodes may have cg";
   if (!solo && !nodes.some((node) => node.cast.includes(lead))) return "the Lead must appear in the chapter";
   if (foil && !nodes.some((node) => node.cast.includes(foil))) return "the Foil must appear in at least one node";
   const present = new Set(nodes.flatMap((node) => node.cast));
@@ -741,6 +770,8 @@ export async function planNextChapter(
             },
             { debugMode, ...(signal ? { signal } : {}), memory: arcMemory! },
           ));
+    // #3169: a chapter outside every arc has none (animatedScene).
+    const animated = videosOn(run.world) ? animatedScene(arc, number) : null;
     const riddle = finale || !arc ? false : riddleChapter(arc, number);
     const judgment = riddle || finale || !arc ? null : await judgmentFor(deps.store, runId, arc, mains, number);
     // #2459: the finale tells the mystery's truth if no arc has yet, nor schedules it for this very chapter.
@@ -804,6 +835,7 @@ export async function planNextChapter(
       ...(climax ? { climax } : {}),
       ...(judgment ? { judgment } : {}),
       ...(riddle ? { riddle } : {}),
+      ...(animated ? { animated: true } : {}),
     };
     const { value, connectionId } = await generateJson(deps, {
       runId,
@@ -834,6 +866,7 @@ export async function planNextChapter(
         sharesCache: resolveConnectionId(run.world, "structured") === resolveConnectionId(run.world, "narration"),
         friends: friendCards(run, "main"),
         ...(finale ? { finale: { truth: truthTold ? "" : run.world.mystery.truth } } : {}),
+        animated,
       }),
       memory,
       schema: ChapterPlanSchema,

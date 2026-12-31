@@ -1,4 +1,4 @@
-// Otome Hearth: places from the player's own backgrounds (#2712). With Settings → Images "Use my backgrounds"
+// Otome Hearth: places from the player's own backgrounds (#2712). With Settings → Images & videos "Use my backgrounds"
 // (world.images.library) on, a place a beat names for the first time takes the background in the Engine's library (the
 // player's and Game Assets', as chooseBackground offers them) closest to it in meaning, and nothing is painted. The
 // story's embedding model (the recall index's: the built-in one unless the story chose a connection) compares the

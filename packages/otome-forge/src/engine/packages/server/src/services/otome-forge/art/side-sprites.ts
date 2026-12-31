@@ -1,5 +1,5 @@
 // Otome Hearth: a recurring side character's sprite
-// One paid image per side character who qualifies (S/story/side-cast.ts), only while Settings → Images "Side character
+// One paid image per side character who qualifies (S/story/side-cast.ts), only while Settings → Images & videos "Side character
 // sprites" is on and the world has an image connection: their look painted full body on its chroma matte with
 // lookPrompt, as a love interest's look is (S/art/paint.ts), then cut out of it by the free cut-out queue
 // (S/art/cutout.ts, the record kept on that person). One neutral picture: no face is ever painted for it.
@@ -326,7 +326,7 @@ export async function paintSideNow(
       const person = sides?.people[key];
       if (!person || !qualifies(person)) throw notFound("side character");
       if (!world.images.sideSprites) {
-        throw locked("Side character sprites are off in Settings → Images.");
+        throw locked("Side character sprites are off in Settings → Images & videos.");
       }
       if (person.art?.state === "ready" && !repaint) {
         await queueSideCutouts(deps, runId, [person]);
