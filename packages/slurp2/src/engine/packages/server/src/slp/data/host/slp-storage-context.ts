@@ -50,7 +50,7 @@ import {
   slpRefreshRuns,
   slpCreatorCreatorReplyClaims,
 } from "../../../db/schema/slurp.js";
-import { newId, now } from "../../../utils/id-generator.js";
+import { newId } from "../../../utils/id-generator.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import { slurpDramaStageFactor } from "../world/slp-drama-storage.js";
 import {
@@ -393,7 +393,7 @@ export function createSlurpStorageContext(db: DB) {
         content: input.content?.trim() || null,
         imageUrl: input.imageUrl?.trim() || null,
         actorSnapshot: JSON.stringify(snapshotForAccount(input.actor)),
-        createdAt: now(),
+        createdAt: slurpWorldNow().toISOString(),
       });
     } catch (error) {
       const toggleKeys = ["postId", "actorAccountId", "type", "parentInteractionId"];
@@ -575,7 +575,7 @@ export function createSlurpStorageContext(db: DB) {
           content: optionId,
           imageUrl,
           actorSnapshot: JSON.stringify(snapshotForAccount(currentActor)),
-          createdAt: now(),
+          createdAt: slurpWorldNow().toISOString(),
         });
       }
       const updated = await tx.select().from(slpInteractions).where(eq(slpInteractions.id, voteId));

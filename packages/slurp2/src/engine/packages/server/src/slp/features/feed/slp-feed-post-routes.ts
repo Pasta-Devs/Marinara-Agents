@@ -27,6 +27,7 @@ import { extname, basename } from "path";
 import { slpInteractions, slpReports } from "../../../db/schema/slurp.js";
 import { and, eq } from "../../../db/file-query.js";
 import { newId, now } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
 import { generateAndApplyCreatorReply } from "../messages/slp-messages-contract.js";
 import { logger } from "../../../lib/logger.js";
@@ -385,7 +386,7 @@ export async function slpFeedPostRoutes(app: SlpRouter, deps: SlpRouteDeps) {
         imageUrl: null,
         // The whole identity, as for a comment: it is how a fan account that comes back finds its views.
         actorSnapshot: JSON.stringify(snapshotForAccount(identity.actor)),
-        createdAt: now(),
+        createdAt: slurpWorldNow().toISOString(),
       });
     } catch (error) {
       if (

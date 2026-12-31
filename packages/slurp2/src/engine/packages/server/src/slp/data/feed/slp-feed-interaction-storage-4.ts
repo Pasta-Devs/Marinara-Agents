@@ -10,7 +10,8 @@ import {
   slpPostUnlocks,
   slurpPopulation,
 } from "../../../db/schema/slurp.js";
-import { newId, now } from "../../../utils/id-generator.js";
+import { newId } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import type {
   SlpCreatorRemoveInteractionCommand,
   SlpCreatorWorldInteractionInput,
@@ -104,7 +105,7 @@ export function createFeedInteractionStorage4(context: SlurpStorageContext) {
             content,
             imageUrl: null,
             actorSnapshot: JSON.stringify(actorSnapshot),
-            createdAt: now(),
+            createdAt: slurpWorldNow().toISOString(),
           });
         } catch (error) {
           if (

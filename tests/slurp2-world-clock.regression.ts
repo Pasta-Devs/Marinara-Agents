@@ -136,9 +136,37 @@ for (const [file, needle] of [
   ["data/continuity/slp-continuity-storage.ts", /pruneSlurpContinuity\(db, input\.creatorAccountId\)/u],
   ["data/discovery/slp-trends-storage.ts", /pruneSlurpTrends\(next\.trends, new Date\(Math\.min\(Date\.now\(\)/u],
   ["features/audience/slp-fan-activity-operation.ts", /const realNow = new Date\(Math\.min\(Date\.now\(\)/u],
+  ["features/maintenance/slp-autopurge.ts", /new Date\(Math\.min\(Date\.now\(\), slurpWorldNow\(\)/u],
 ] as const) {
   assert.match(read(file), needle, `${file} must keep purging on the real clock`);
 }
+// Posts and interactions are written on the world clock.
+for (const file of [
+  "data/feed/slp-feed-post-storage-1.ts",
+  "data/feed/slp-feed-post-storage-2.ts",
+  "data/feed/slp-post-media-storage.ts",
+  "data/feed/slp-feed-interaction-storage-2.ts",
+  "data/feed/slp-feed-interaction-storage-3.ts",
+  "data/feed/slp-feed-interaction-storage-4.ts",
+  "data/host/slp-storage-context.ts",
+]) {
+  assert.doesNotMatch(
+    read(file),
+    /(?:createdAt|updatedAt): (?:now\(\)|at,)|const (?:timestamp|createdAt) = now\(\)/u,
+    file,
+  );
+}
+assert.match(
+  read("features/feed/slp-feed-post-routes.ts"),
+  /type: "story_view",[\s\S]{0,300}createdAt: slurpWorldNow\(\)/u,
+);
+
+// The wait for a busy Creator is a real wait, so a skip does not end it.
+assert.match(
+  read("features/onboarding/slp-first-post-queue-service.ts"),
+  /Date\.now\(\) - busyFrom < FIRST_POST_BUSY_WAIT_MS/u,
+);
+
 // Infrastructure keeps the real clock: the scheduler's poll spacing and claim leases.
 assert.match(read("features/world/slp-world-scheduler-service.ts"), /lastRunMs = Date\.now\(\)/u);
 assert.doesNotMatch(read("features/world/slp-world-scheduler-service.ts"), /lastRunMs = slurpWorldNowMs/u);
@@ -310,6 +338,16 @@ const client = (path: string) =>
 assert.match(client("features/maintenance/slp-timeline.ts"), /invalidateQueries\(\{ queryKey: slpKeys\.all \}\)/u);
 assert.match(client("features/maintenance/slp-timeline.ts"), /readJobWithRetry\(current\.id\)/u);
 assert.match(client("features/messages/SlpSextingBar.tsx"), /const now = slurpWorldNowMs\(\);/u);
+assert.doesNotMatch(
+  client("features/creators/SlpCreatorPageEditor.tsx"),
+  /new Date\(\)/u,
+  "a Now line is dated like the page reads it",
+);
+// The app compares post dates with the same clock.
+assert.match(client("app/SlpHomeHost.tsx"), /slurpLiveStories\(creators \?\? \[\], slurpWorldNowMs\(\)/u);
+for (const file of ["app/SlpHomeHost.tsx", "app/screens/SlpScreenMoments.tsx", "app/screens/SlpProfilePage.tsx"]) {
+  assert.doesNotMatch(client(file), /Date\.now\(\)/u, file);
+}
 
 // Second review round: more due marks move, restore keeps the keep count, the keep count only stores.
 for (const column of ['"publishAt"', '"moodUpdatedAt"', '"watchedAt"'])
