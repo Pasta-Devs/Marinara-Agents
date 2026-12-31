@@ -1636,6 +1636,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.7.6",
+          "date": "2026-12-31",
+          "notes": "- Changed: Slurp stores fewer records, so there are fewer files to read at startup. It now removes finished content plans and old entries of the posting queue on its own, along with pictures that only a dropped post still used. It keeps finished queue entries for 2 days, before it was 30.\n- Changed: Slurp no longer rewrites records that did not change.",
+          "highlight": false
+        },
+        {
           "version": "0.7.5",
           "date": "2026-12-30",
           "notes": "- Fixed: a persona with its own creator page got a second account with a number, such as @ryusho_2, after viewing a story or commenting. The two now share one handle, and an existing number from _2 to _9 goes away, also in mentions. Two different people with the same name still get a number. (#3160)\n- Fixed: under a comment, creators treated the persona behind a creator page as a stranger. They now know its subscription, ties and messages, and see the name of its page.\n- Fixed: activity of an account that was lost and made again belongs to the persona again, so its comments can be edited and deleted.\n- Fixed: a persona that had liked, commented or viewed a story can be picked as a new creator again.\n- Changed: Stir, creator ties and the cast of a post list a persona and its page once. A running couple or drama keeps its people.\n- A page that hides who runs it stays separate from the persona. When its persona comments, the public answer no longer uses their messages.",
@@ -1747,12 +1753,6 @@
           "version": "0.4.37",
           "date": "2026-12-16",
           "notes": "- Changed: Slurp's stylesheet drops 34 classes that only unused copies of Engine files named. No behaviour changes.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.36",
-          "date": "2026-12-16",
-          "notes": "- Changed: Slurp's client code no longer carries unused imports, locals and parameters, screens, components and hooks that nothing mounted or called (among them the old Stir drama view, the post composer shell and two popover hooks), helpers and types that nothing used, or plan codes in comments. No behaviour changes.\n- Changed: the client's two copies of the record check are gone. The package store and the prompt presets use the shared helper kit's `isRecord`, which returns the same for every input.",
           "highlight": false
         }
       ]
