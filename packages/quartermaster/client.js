@@ -1276,7 +1276,10 @@ QM.state = {
     QM.dock?._dropMissingImages?.();
     // So do the Kits windows (17-kits.js).
     QM.dock?._closeKits?.();
-    if (QM.dock) QM.dock._kitOfferChecked = null;
+    if (QM.dock) {
+      QM.dock._kitOfferChecked = null;
+      QM.dock._kitOfferFailed = null;
+    }
     this._notify();
     this.ensureLoaded();
   },
@@ -2764,6 +2767,7 @@ QM.dock = {
   close() {
     this.isOpenFlag = false;
     this._kitOfferChecked = null;
+    this._kitOfferFailed = null;
     this.selectedSlot = null;
     this._clothingFront = {};
     this._clothingFrontMove = null;
@@ -9463,7 +9467,9 @@ Object.assign(QM.dock, {
       const same =
         existing.description === (item.description ?? "") &&
         existing.quantity === item.quantity &&
-        Boolean(existing.imageFile) === Boolean(item.imageFile) &&
+        // A saved picture here that the kit lacks needs a choice; a picture shown by
+        // name match has no imageFile, so its absence here proves nothing.
+        !(item.imageFile && !existing.imageFile) &&
         (existing.defaultSlot ?? null) === (item.defaultSlot ?? null) &&
         existing.location === item.location;
       choices[id] = same ? "kit" : "chat";
@@ -10184,14 +10190,16 @@ Object.assign(QM.dock, {
     const chatId = QM.state.chatId;
     if (!chatId || this._kitOfferChecked === chatId) return;
     // After a failed load, wait a little before the next paint tries again.
-    if (this._kitOfferFailedAt && Date.now() - this._kitOfferFailedAt < 30000) return;
+    const failed = this._kitOfferFailed;
+    if (failed && failed.chatId === chatId && Date.now() - failed.at < 30000) return;
     this._kitOfferChecked = chatId;
     let offer;
     try {
       offer = await QM.kits.offer(chatId);
     } catch {
       if (this._kitOfferChecked === chatId) this._kitOfferChecked = null;
-      this._kitOfferFailedAt = Date.now();
+      // The pause belongs to this chat, and only while it's still the one shown.
+      if (QM.state.chatId === chatId) this._kitOfferFailed = { chatId, at: Date.now() };
       return;
     }
     if (QM.state.chatId !== chatId || !this.isOpenFlag) return;
@@ -10205,7 +10213,8 @@ Object.assign(QM.dock, {
     } catch {
       // A failed load can try again on the next paint.
       if (this._kitOfferChecked === chatId) this._kitOfferChecked = null;
-      this._kitOfferFailedAt = Date.now();
+      // The pause belongs to this chat, and only while it's still the one shown.
+      if (QM.state.chatId === chatId) this._kitOfferFailed = { chatId, at: Date.now() };
       return;
     }
     if (QM.state.chatId !== chatId || !this.isOpenFlag) return;

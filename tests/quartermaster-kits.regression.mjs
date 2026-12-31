@@ -898,3 +898,36 @@ test("Reset clears Recent item updates in an empty chat too, and refuses a list 
     },
   );
 });
+
+test("a failed kit offer in one chat doesn't hold back the next chat's offer", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const vm = await import("node:vm");
+  const read = (file) => readFile(new URL(`../packages/quartermaster/src/${file}`, import.meta.url), "utf8");
+  const calls = [];
+  const QM = { dock: { isOpenFlag: true } };
+  const window = { localStorage: { getItem: () => null, setItem() {} }, addEventListener() {} };
+  const context = vm.createContext({
+    QM,
+    window,
+    structuredClone,
+    Date,
+    setTimeout,
+    clearTimeout,
+    qmRequest: async () => ({}),
+  });
+  // The real chat state (setChat) and the real Kits code.
+  vm.runInContext(await read("05-state.js"), context);
+  vm.runInContext(await read("17-kits.js"), context);
+  QM.state.ensureLoaded = () => {};
+  QM.kits.offer = async (chatId) => {
+    calls.push(chatId);
+    throw new Error("offline");
+  };
+  QM.state.setChat("a");
+  await QM.dock._maybeOfferKits();
+  await QM.dock._maybeOfferKits();
+  assert.deepEqual(calls, ["a"], "chat a waits before asking again");
+  QM.state.setChat("b");
+  await QM.dock._maybeOfferKits();
+  assert.deepEqual(calls, ["a", "b"], "chat b's offer is asked for straight away");
+});
