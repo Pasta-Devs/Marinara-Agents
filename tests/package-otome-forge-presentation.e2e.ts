@@ -3904,7 +3904,6 @@ test("Otome Hearth card link: a generated LI keeps their story and art while an 
   await expect(form.getByRole("option", { name, exact: true })).toHaveCount(1);
   await root.getByRole("button", { name: "Show spoilers" }).click();
   await expect(root.getByText(bible.publicFace, { exact: true })).toBeVisible();
-  await expect(root.getByText("Card canon wins.", { exact: true })).toHaveCount(0);
   const reloadedLinkedConfigAt = await playNote("Maukie card voice", cardId, true);
   form = await openLink();
   await form.getByRole("combobox", { name: "Character card" }).selectOption("");
@@ -3919,7 +3918,6 @@ test("Otome Hearth card link: a generated LI keeps their story and art while an 
   await expect(form.getByRole("combobox", { name: "Character card" })).toHaveValue("");
   await root.getByRole("button", { name: "Show spoilers" }).click();
   await expect(root.getByText(bible.publicFace, { exact: true })).toBeVisible();
-  await expect(root.getByText("Card canon wins.", { exact: true })).toHaveCount(0);
   expect(posts(calls, "/card").map((call) => call.body!.cardId)).toEqual([cardId, null]);
   for (const call of posts(calls, "/card")) {
     expect(Object.keys(call.body!).sort()).toEqual(["cardId", "debugMode", "timeZone"]);

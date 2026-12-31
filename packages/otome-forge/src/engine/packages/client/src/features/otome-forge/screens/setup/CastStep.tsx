@@ -1,6 +1,6 @@
-// Otome Hearth setup, step 4: the cast. Two to five love interests of any gender, from the player's Engine cards (the
-// card stays canon) or from six original archetypes, each with the pronouns the player chooses. #2925: with a Bibles
-// file imported, its love interests come first, with their bibles and portraits, and any taken out can be put back.
+// Otome Hearth setup, step 4: the cast. Two to five love interests of any gender, from the player's Engine cards or from
+// six original archetypes, each with the pronouns the player chooses. #2925: with a Bibles file imported, its love
+// interests come first, with their bibles and portraits, and any taken out can be put back.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -376,7 +376,7 @@ export function CastStep({ draft, update }: CastStepProps) {
           <p className="of-hint">{t("ui.otomeForge.setup.biblesProgressHint")}</p>
         </Section>
       ) : null}
-      <Section title={t("ui.otomeForge.setup.cardsLegend")} hint={t("ui.otomeForge.setup.cardsHint")}>
+      <Section title={t("ui.otomeForge.setup.cardsLegend")}>
         <CardPicker chosen={chosenCards} full={full} onToggle={toggleCard} />
       </Section>
       <Section title={t("ui.otomeForge.setup.archetypesLegend")} hint={t("ui.otomeForge.setup.archetypesHint")}>
