@@ -38,7 +38,6 @@ import {
   slpReports,
 } from "../../../db/schema/slurp.js";
 import { SLURP_CREATOR_MESSAGING_KEY } from "../../modules/messages/slp-messaging.js";
-import { now } from "../../../utils/id-generator.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import {
   parsePersistedSlpRefreshSchedule,
@@ -221,11 +220,9 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
         setSlurpPaused(next.paused);
         setSlpGenerationHours(next.generationHours);
         if (!current.autoPostingScheduleEnabled && next.autoPostingScheduleEnabled) {
-          const timestamp = now();
+          const at = slurpWorldNow();
           const rows = await db.select().from(slpCreatorPreparedPosts);
-          const expired = rows.filter(
-            (row) => row.state === "prepared" && Date.parse(row.publishAt) <= Date.parse(timestamp),
-          );
+          const expired = rows.filter((row) => row.state === "prepared" && Date.parse(row.publishAt) <= at.getTime());
           if (expired.length > 0) {
             await db.transaction(async (tx) => {
               for (const row of expired) {
@@ -234,7 +231,7 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
                   .set({
                     state: "discarded",
                     payload: slpDiscardedPayload(row.payload),
-                    updatedAt: slurpWorldNow().toISOString(),
+                    updatedAt: at.toISOString(),
                   })
                   .where(eq(slpCreatorPreparedPosts.id, row.id));
               }

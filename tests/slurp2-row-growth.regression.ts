@@ -473,6 +473,20 @@ async function main() {
     await prepared("switched", {});
     await storage.updateSettings({ autoPostingScheduleEnabled: true });
     assert.ok((await stamped("switched")) >= 5 * DAY, "schedule switch");
+    // The switch drops only posts due in world time, which a restored checkpoint can set behind real time.
+    for (const offset of [-5 * DAY, 5 * DAY]) {
+      setSlurpWorldOffsetMs(offset);
+      const [due, ahead] = [`due-${offset}`, `ahead-${offset}`];
+      await storage.updateSettings({ autoPostingScheduleEnabled: false });
+      await prepared(due, { publishAt: iso(offset - MINUTE) });
+      const path = await picture(`${ahead}.png`);
+      await prepared(ahead, { publishAt: iso(offset + DAY), payload: withPicture(path) });
+      await storage.updateSettings({ autoPostingScheduleEnabled: true });
+      assert.equal((await preparedRow(due)).state, "discarded", due);
+      assert.equal((await preparedRow(ahead)).state, "prepared", ahead);
+      assert.ok(exists(path), `${ahead}: picture kept`);
+    }
+    setSlurpWorldOffsetMs(5 * DAY);
     await addPost("purged", {});
     await db
       .update(schema.slpPosts)

@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.7.8 — 2026-12-31
+
+- Fixed: switching the posting schedule on after restoring a checkpoint no longer drops prepared posts that are not due yet. Slurp now compares them with its own world date instead of the real date. After a skip, posts that are already overdue are dropped as intended. (#3196)
+
 ## 0.7.7 — 2026-12-31
 
 - Fixed: the server start and a backup restore no longer read all Slurp messages once for every chat while looking for old Support lines. With many messages and chats this blocked the server for seconds. (#3192)
