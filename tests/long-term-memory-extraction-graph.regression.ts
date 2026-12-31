@@ -5116,6 +5116,15 @@ async function main() {
     assert.ok(keywordKeys(createdNote.keywords).includes("observatory script"));
     assert.ok(keywordKeys(createdNote.keywords).includes("brass gate"));
     assert.deepEqual(createdNote.manualKeywords, [], "a projected new note must keep extracted keywords generated");
+    const { manualKeywords: _noList, ...oldSuggestion } = created.note;
+    const acceptedOld = projectLtmDraftMutationGroup({
+      existing: null,
+      mutations: [{ ...created, note: oldSuggestion }],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(acceptedOld.keywords, createdNote.keywords);
+    assert.deepEqual(acceptedOld.manualKeywords, [], "a suggestion without a manual list holds generated keywords");
 
     const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-generated-keywords-"));
     const releaseHost = configurePackageRuntime({

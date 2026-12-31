@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## 1.8.10 — 2026-12-31
+
+- Fixed: keywords the AI had generated were labelled as added by you. Those the change history proves are relabelled once, after a backup that is kept for 90 days. The words you chose to skip when matching now apply to them. Other keywords keep their label, and skipped words still do not apply to them.
+
 ## 1.8.9 — 2026-12-31
 
 - Fixed: a chat's own recall settings, such as a smaller memory budget, were ignored when a reply was made. If you once set some in Chat settings, they apply now.

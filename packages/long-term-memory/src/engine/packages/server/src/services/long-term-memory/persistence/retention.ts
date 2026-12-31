@@ -48,7 +48,7 @@ async function pruneEventLog(path: string, cutoff: number) {
 export const longTermMemoryRetentionConfigPath = (root = getLongTermMemoryRoot()) =>
   safeJoin(getLongTermMemoryDirectories(root).config, "retention.json");
 
-const LTM_REPAIR_BACKUP_KINDS = ["identity-repairs", "forks"] as const;
+const LTM_REPAIR_BACKUP_KINDS = ["identity-repairs", "forks", "keyword-labels"] as const;
 
 export function getLtmRepairBackupsRoot(
   kind: (typeof LTM_REPAIR_BACKUP_KINDS)[number],
@@ -83,6 +83,11 @@ export async function removeLtmRepairBackups(root = getLongTermMemoryRoot()) {
   for (const kind of LTM_REPAIR_BACKUP_KINDS) await removePath(getLtmRepairBackupsRoot(kind, root));
 }
 
+// Roots whose change history a one-time repair still has to read, so old events stay until it has.
+const heldEventLogs = new Set<string>();
+export const holdLtmEventLog = (root: string) => void heldEventLogs.add(resolve(root));
+export const releaseLtmEventLog = (root: string) => void heldEventLogs.delete(resolve(root));
+
 async function runLongTermMemoryRetentionUnsafe({
   root = getLongTermMemoryRoot(),
   now = new Date(),
@@ -107,6 +112,12 @@ async function runLongTermMemoryRetentionUnsafe({
       logger.warn(error, "[ltm] Could not remove deleted memories from the change history"),
     );
   }
+
+  // The copy from before the keyword labels were corrected also holds the text of memories deleted since, so no
+  // setting keeps it longer than the 90 days users were told, or makes it wait.
+  const labelBackup = getLtmRepairBackupsRoot("keyword-labels", root);
+  if (((await statPath(labelBackup))?.lastModified ?? Infinity) < now.getTime() - 90 * 86400000)
+    await removePath(labelBackup);
 
   const { settings: config, newer } = await readLtmSettingsFile(
     longTermMemoryRetentionConfigPath(root),
@@ -187,7 +198,7 @@ async function runLongTermMemoryRetentionUnsafe({
   }
 
   // 4. Event log cleanup
-  for (const eventLogPath of [dirs.eventLog, dirs.debugLog]) {
+  for (const eventLogPath of heldEventLogs.has(key) ? [dirs.debugLog] : [dirs.eventLog, dirs.debugLog]) {
     eventsRemoved += await pruneEventLog(eventLogPath, eventCutoff);
   }
   try {

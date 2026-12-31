@@ -230,7 +230,8 @@ function projectMutation(
     );
     const incoming = ltmNoteSchema.parse({
       ...mutation.note,
-      ...normalizeLtmKeywordIntent(mutation.note),
+      // A suggestion from before 1.6.16 has no manual list: extraction chose its keywords (#2604).
+      ...normalizeLtmKeywordIntent({ ...mutation.note, manualKeywords: mutation.note.manualKeywords ?? [] }),
       sections,
       createdAt: mutation.note.createdAt ?? timestamp,
       updatedAt: mutation.note.updatedAt ?? timestamp,
@@ -381,7 +382,7 @@ function projectMutation(
 // A memory holds at most 30 keywords in all, as the note schema allows per list. Stacked drafts trim instead of
 // failing the piece: manual keywords and the note's own generated ones stay, and new ones fill the room left, in
 // arrival order. Removed keywords stay listed but leave room, as recall skips them.
-const LTM_NOTE_KEYWORD_LIMIT = 30;
+export const LTM_NOTE_KEYWORD_LIMIT = 30;
 function withinLtmKeywordLimit(
   intent: { keywords: string[]; manualKeywords: string[]; suppressedKeywords: string[] },
   existingKeywords: string[],

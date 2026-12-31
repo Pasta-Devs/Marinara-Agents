@@ -3947,6 +3947,24 @@ async function main() {
         await legacyStorage.createNote(note("world_kept", "chat-a", "The old folder's lantern burns green."));
         await legacyStorage.cleanup();
         releaseSeedHost();
+        // A keyword extraction stored as typed, in an event older than the history is kept for.
+        const extractedPath = join("vault", "world", "world_extracted.json");
+        const extracted = note("world_extracted", "chat-a", "The ledger names a tide.", {
+          keywords: [],
+          manualKeywords: ["tide"],
+          links: [{ target: "source_tide", relation: "extracted_from" }],
+        });
+        await writeFile(join(legacyRoot, extractedPath), JSON.stringify(extracted));
+        await appendFile(
+          join(legacyRoot, "events", "log.jsonl"),
+          `${JSON.stringify({
+            id: "2f1b7a52-4c57-4a1e-9d2e-0c9a5f6b7c11",
+            ts: "2020-01-01T00:00:00.000Z",
+            type: "world.created",
+            target: extracted.id,
+            payload: { note: extracted },
+          })}\n`,
+        );
         await writeFile(join(legacyRoot, "config", "agent-settings.json"), JSON.stringify({ model: "kept-model" }));
         const legacyFiles = await filesIn(legacyRoot);
         assert.ok(legacyFiles.has(join("vault", "world", "world_kept.json")), "the old folder must hold the memory");
@@ -3970,9 +3988,16 @@ async function main() {
         const adoptedFiles = await filesIn(adoptedRoot);
         // Activation then moves sharing into config/settings.json, as it did in the old folder.
         for (const [path, bytes] of legacyFiles)
-          if (path !== join("config", "settings.json"))
+          // The corrected memory is written again, and the indexes with it.
+          if (path !== join("config", "settings.json") && path !== extractedPath && !path.startsWith("indexes"))
             assert.equal(adoptedFiles.get(path), bytes, `the package's folder must hold the old folder's ${path}`);
         assert.ok(adoptedFiles.has(join("config", "settings.json")));
+        const corrected = JSON.parse(await readFile(join(adoptedRoot, extractedPath), "utf8"));
+        assert.deepEqual(
+          [corrected.keywords, corrected.manualKeywords],
+          [["tide"], []],
+          "the first start must read an expired event before cleanup drops it",
+        );
         assert.deepEqual(await filesIn(legacyRoot), legacyFiles, "the copy must leave the old folder as it was");
         assert.equal(
           (await new LongTermMemoryStorage("long-term-memory").getNote("world_kept"))?.title,
