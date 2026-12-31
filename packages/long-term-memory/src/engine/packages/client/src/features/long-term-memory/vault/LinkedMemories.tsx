@@ -12,8 +12,8 @@ import { Chip, RemovableChip } from "../shared-controls";
 export type LinkedMemoriesProps = {
   /** Links from this memory, `extracted_from` excluded. */
   outgoing: readonly LtmLink[];
-  /** The `extracted_from` links: where the memory came from, not a relation. */
-  extractedFrom: readonly LtmLink[];
+  /** The `extracted_from` links. The editor names them under "Where it came from" instead, so it leaves them out. */
+  extractedFrom?: readonly LtmLink[];
   /** Memories that link to this one. */
   incoming: readonly LtmNote[];
   notesById: ReadonlyMap<string, LtmNote>;
@@ -31,7 +31,7 @@ const openButtonClass = "inline-flex min-h-11 items-center underline underline-o
 
 export function LinkedMemories({
   outgoing,
-  extractedFrom,
+  extractedFrom = [],
   incoming,
   notesById,
   deletedIds,

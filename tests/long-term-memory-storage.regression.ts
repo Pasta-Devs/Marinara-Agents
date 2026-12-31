@@ -244,7 +244,28 @@ async function main() {
         assert.deepEqual(datedMemory.storyTime, manualTime);
         assert.equal(datedMemory.sections.facts?.text, "This note survives runtime restart.");
         assert.deepEqual((await first.storage.getNote(noteInput.id))?.storyTime, manualTime, "a typed date is stored");
-        const undated = await first.storage.updateNote(noteInput.id, { storyTime: undefined });
+        await assert.rejects(
+          first.storage.updateNote(noteInput.id, { title: "Stale", expectedVersion: datedMemory.version - 1 }),
+          (error: any) => error.statusCode === 409 && error.code === "ltm_note_version_conflict",
+          "an update based on an older copy is refused",
+        );
+        await assert.rejects(
+          first.storage.updateNote(noteInput.id, {
+            title: "Stale",
+            expectedVersion: datedMemory.version,
+            expectedUpdatedAt: "2020-01-01T00:00:00.000Z",
+          }),
+          (error: any) => error.statusCode === 409 && error.code === "ltm_note_version_conflict",
+          "another copy with the same version, as after a restore, is refused",
+        );
+        assert.equal((await first.storage.getNote(noteInput.id))?.title, datedMemory.title, "the newer copy stays");
+        const undated = await first.storage.updateNote(noteInput.id, {
+          storyTime: undefined,
+          expectedVersion: datedMemory.version,
+          expectedUpdatedAt: datedMemory.updatedAt,
+        });
+        assert.equal(Object.hasOwn(undated, "expectedVersion"), false, "the expected version is not stored");
+        assert.equal(Object.hasOwn(undated, "expectedUpdatedAt"), false, "nor is the expected time");
         assert.equal(undated.storyTime, undefined);
         assert.equal(
           Object.hasOwn((await first.storage.getNote(noteInput.id)) ?? {}, "storyTime"),
@@ -5615,7 +5636,6 @@ async function main() {
       await writeFixture(labelPath("many_1"), JSON.stringify(typedLater));
       await correctLtmKeywordLabels(labelRoot);
       assert.deepEqual(await readLabelled("many_1"), typedLater);
-      await rm(labelPath("broken"));
       await deleteAllLongTermMemoryData(labelRoot);
       await assert.rejects(stat(labelBackups), { code: "ENOENT" }, "Delete all data must remove the label backup");
 

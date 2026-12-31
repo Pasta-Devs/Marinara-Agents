@@ -1,5 +1,17 @@
 # Long-Term Memory changelog
 
+## 1.8.12 — 2026-12-31
+
+- "Memory vault" is now called Memories, as in its tab, and has a new layout that uses the full width of the screen. Search, Filters and Source notes share one row, and each section of a memory is its own box.
+- Memories: "Memory info" holds importance, story date, keywords, links, origin and history.
+- Memories: archived memories are in one closed group at the end of the list, each with a Restore button.
+- Memories: saving no longer silently overwrites a change made to the same memory elsewhere. Your edits stay, and you are told which newer text the next save would replace.
+- Memories: archiving more than 100 at once works.
+- Memories: people who exist only in the story show by name in the list.
+- A backup leaves out a damaged memory and says so. Before a restore you see the backup's date and everything it replaces.
+- Timeline opens large enough to read.
+- Tidy with AI and Find story dates: "Check the next batch" appears once no suggestion is ticked or kept. One button clears all.
+
 ## 1.8.11 — 2026-12-31
 
 - Sources: search and Filters sit in one row above the list, and the row you open has a light tint with a thin outline.

@@ -8,7 +8,7 @@ import {
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { uniqueStrings } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
 import { Select } from "../../../components/ui/Select";
-import { Button, inputClass, ModeCheckboxes, RemovableChip, StatusSurface } from "../shared-controls";
+import { Button, controlHeight, inputClass, ModeCheckboxes, RemovableChip, StatusSurface } from "../shared-controls";
 import { selectLtmPluralForm, type LtmTranslationFunction } from "../localization";
 import { AvailabilityTabRail, type AvailabilityPlaceKind } from "../AvailabilityTabRail";
 import { availabilityEntries, modes, splitBulkAvailabilityTarget, withWholeChatBranches } from "./vault-shared";
@@ -225,7 +225,7 @@ export function BulkAvailabilityWorkbench({
   const pressedClass = "border-[var(--marinara-editor-border-strong)] bg-[var(--accent)] font-semibold";
   const pressedMark = <Check aria-hidden="true" size="0.875rem" className="mr-1.5 inline-block shrink-0" />;
   return (
-    <section className="mari-editor-panel min-w-0 space-y-4 p-4" data-ltm-bulk-availability-workbench>
+    <section className="min-w-0 space-y-4 p-3" data-ltm-bulk-availability-workbench>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
         <div>
           <h2 className="text-base font-semibold">{localizeUi("ui.longTermMemory.memoryvault.editSelectedTitle")}</h2>
@@ -324,7 +324,8 @@ export function BulkAvailabilityWorkbench({
         <details data-ltm-availability-picker className="group">
           <summary
             data-ltm-tab-focus
-            className="mari-editor-action inline-flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-[var(--marinara-editor-text)] [&::-webkit-details-marker]:hidden"
+            style={{ minHeight: controlHeight }}
+            className="mari-editor-action inline-flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-[var(--marinara-editor-text)] [&::-webkit-details-marker]:hidden"
           >
             <span className="min-w-0 flex-1">
               {localizeUi(
