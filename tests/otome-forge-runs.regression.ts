@@ -265,7 +265,7 @@ test("POST /runs checks the setup and the 18+ gate, then writes the run and star
       ["Vale", THEY, "card"],
       ["Kai", SHE, "archetype"],
     ],
-    "the view says which LIs come from a card (only those show Card canon wins)",
+    "the view says which LIs come from a card",
   );
   const ids: string[] = view.lis.map((li: { id: string }) => li.id);
   assert.equal(new Set(ids).size, 3, "two LIs named Kai still get different ids");

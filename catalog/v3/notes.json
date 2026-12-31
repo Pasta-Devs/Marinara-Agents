@@ -1100,6 +1100,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.97.1",
+          "date": "2026-12-31",
+          "notes": "- Removed the note \"Card canon wins\" from the bibles of people made from a character card, and the hint \"A card stays canon\" from setup. Both were wrong. A card is used to write the bible, and the story then follows the bible, your edits included.",
+          "highlight": false
+        },
+        {
           "version": "0.97.0",
           "date": "2026-12-30",
           "notes": "- In a main chapter, all the other love interests in its scenes now share 100 affection evenly when you finish it. Before, only one of them earned any, and it was 50. The chapter's lead still earns 150, 100 or 50, depending on how the chapter ends.\n- When many people earn something, the list at a chapter's end now scrolls, so its title and buttons stay in view.",
@@ -1211,12 +1217,6 @@
           "version": "0.89.3",
           "date": "2026-12-23",
           "notes": "- Otome Hearth also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Otome Hearth they have.",
-          "highlight": false
-        },
-        {
-          "version": "0.89.2",
-          "date": "2026-12-23",
-          "notes": "- You can leave the app while a scene is being written. When you come back, Hearth asks for the scene again, so it no longer stays on “Writing the next scene…” after your phone cut the connection. Hearth does the same for a scene you chose to Rewrite, and one tap never rewrites it twice. Only Cancel stops the writing.",
           "highlight": false
         }
       ]
@@ -1759,6 +1759,12 @@
     },
     "story-writer": {
       "versions": [
+        {
+          "version": "0.10.4",
+          "date": "2026-12-31",
+          "notes": "- The prompt that plans the timeline no longer calls your chapters excerpts. Nothing else changes. (#3170)",
+          "highlight": false
+        },
         {
           "version": "0.10.3",
           "date": "2026-12-30",
