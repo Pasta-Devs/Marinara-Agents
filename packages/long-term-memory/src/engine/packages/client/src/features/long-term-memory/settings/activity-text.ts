@@ -1,7 +1,7 @@
-import { AlertTriangle, CheckCircle2, HelpCircle, Loader2, MinusCircle, XCircle, type LucideIcon } from "lucide-react";
 import type { LtmDebugEvent } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { humanizeLabel, localizedLabel, recallReasonLabelKeys } from "../display-labels";
-import { selectLtmPluralForm, type LtmTranslationFunction } from "../localization";
+import type { LtmTranslationFunction } from "../localization";
+import { selectLtmPluralForm } from "../plural-form";
 import {
   daysAgo,
   eventNeedsAttention,
@@ -118,17 +118,6 @@ export const countLabelKeys: Record<string, string> = {
   removed: "ui.longTermMemory.activityview.countRemoved",
 };
 
-const debugStatusIcons: Record<DebugOperationStatus, LucideIcon> = {
-  started: Loader2,
-  ok: CheckCircle2,
-  skipped: MinusCircle,
-  warning: AlertTriangle,
-  completed_with_warnings: AlertTriangle,
-  error: XCircle,
-  incomplete: HelpCircle,
-  fixed: CheckCircle2,
-};
-
 export function formatTimestamp(timestamp: string, locale: string) {
   const date = new Date(timestamp);
   return Number.isNaN(date.getTime()) ? timestamp : date.toLocaleString(locale);
@@ -228,7 +217,7 @@ export function actionLabel(action: string, localizeUi: LtmTranslationFunction) 
 }
 
 export function operationStatus({ status }: DebugOperation, localizeUi: LtmTranslationFunction) {
-  return { status, label: localizeUi(debugStatusLabelKeys[status]), Icon: debugStatusIcons[status] };
+  return { status, label: localizeUi(debugStatusLabelKeys[status]) };
 }
 
 /** How many candidates failed checks, the unreadable ones included. Older logs counted only the others. */

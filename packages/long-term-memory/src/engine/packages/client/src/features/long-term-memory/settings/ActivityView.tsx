@@ -1,7 +1,22 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, ChevronUp, Download, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  HelpCircle,
+  Loader2,
+  MinusCircle,
+  RefreshCw,
+  Trash2,
+  TriangleAlert,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
 import type {
   LtmDebugEvent,
   LtmDraftReviewResponse,
@@ -57,6 +72,7 @@ import {
   operationHasProblem,
   operationType,
   type DebugOperation,
+  type DebugOperationStatus,
   type DebugRunType,
 } from "./debug-activity";
 import { SearchInput } from "../../../components/ui/SearchInput";
@@ -73,6 +89,17 @@ const runTypeLabelKeys: Record<DebugRunType, string> = {
   extraction: "ui.longTermMemory.activityview.chipExtraction",
   import: "ui.longTermMemory.activityview.phaseImport",
   apply: "ui.longTermMemory.activityview.typeSavedChanges",
+};
+
+const debugStatusIcons: Record<DebugOperationStatus, LucideIcon> = {
+  started: Loader2,
+  ok: CheckCircle2,
+  skipped: MinusCircle,
+  warning: AlertTriangle,
+  completed_with_warnings: AlertTriangle,
+  error: XCircle,
+  incomplete: HelpCircle,
+  fixed: CheckCircle2,
 };
 
 const HIDDEN_PROBLEMS_KEY = "ltm-activity-hidden-problems";
@@ -746,6 +773,7 @@ export default function ActivityView({
     const { operationId, events } = operation;
     const lastEvent = events.at(-1)!;
     const status = operationStatus(operation, localizeUi);
+    const StatusIcon = debugStatusIcons[status.status];
     const needsAttention = attentionIds.has(operationId);
     const isSelected = operation === selectedOperation;
     const part = memoryFilterId ? memoryPartInOperation(operation, memoryFilterId) : null;
@@ -776,7 +804,7 @@ export default function ActivityView({
           className="w-full text-left text-xs hover:bg-[var(--accent)]"
         >
           <span className={status.status === "error" ? "text-[var(--destructive)]" : ""} data-ltm-activity-attention>
-            {needsAttention ? <status.Icon aria-hidden="true" size="0.875rem" /> : null}
+            {needsAttention ? <StatusIcon aria-hidden="true" size="0.875rem" /> : null}
           </span>
           <span className="min-w-0 [overflow-wrap:anywhere]">
             <span data-ltm-row-title className={`block text-sm ${isSelected ? "font-bold" : "font-medium"}`}>
