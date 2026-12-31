@@ -3326,6 +3326,22 @@ async function main() {
           error instanceof Error &&
           error.message === "Rewrite and other destructive changes must be reviewed and applied one at a time.",
       );
+      // The rest of a bulk Add can be in other drafts, which only the caller knows.
+      const archiveAlone = async (bulk: boolean) =>
+        (await preflightLongTermMemoryDraft(archiveDraft.id, { root, mutationIds: [archiveId], bulk }))
+          .blockedMutationIds;
+      assert.deepEqual(await archiveAlone(true), [archiveId], "one of several across drafts is still one of several");
+      assert.deepEqual(await archiveAlone(false), []);
+      await assert.rejects(
+        applyLongTermMemoryDraft(archiveDraft.id, {
+          root,
+          mutationIds: [archiveId],
+          bulk: true,
+          rebuildIndexes: false,
+        }),
+        { code: "destructive_disposition_requires_explicit_review" },
+      );
+      assert.equal((await storage.getNote(destructiveTarget.id))?.status, "resolved");
       await draftStore.deleteDraft(archiveDraft.id);
 
       // A section the compiler replaces on purpose (a thread's status) applies beside other rows; an anchor's does not.

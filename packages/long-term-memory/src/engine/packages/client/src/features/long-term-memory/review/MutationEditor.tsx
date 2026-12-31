@@ -41,7 +41,7 @@ function ImportanceField({
   const { t: localizeUi } = useLtmTranslation();
   return (
     <div className="space-y-1 text-xs font-medium text-[var(--muted-foreground)]">
-      <span className="flex items-center gap-1">
+      <span className="flex items-center gap-1 font-semibold text-[var(--foreground)]">
         {localizeUi("ui.longTermMemory.memoryvault.importance")}
         <InfoPopover
           label={localizeUi("ui.longTermMemory.memoryvault.importance")}
@@ -141,7 +141,7 @@ export function MutationEditor({
     return (
       <div className="space-y-1 text-xs font-medium text-[var(--muted-foreground)]">
         <label className="block space-y-1">
-          <span>{label}</span>
+          <span className="font-semibold text-[var(--foreground)]">{label}</span>
           <textarea
             className={`${inputClass} min-h-24 py-2`}
             maxLength={limit}
@@ -165,11 +165,15 @@ export function MutationEditor({
     );
   };
   if (mutation.kind === "create_note") {
+    // A suggestion from before 1.6.16 has no manual list: extraction chose its keywords (#2604).
+    const keywordNote = { ...mutation.note, manualKeywords: mutation.note.manualKeywords ?? [] };
     return (
       <div data-ltm-mutation-editor className="space-y-3 pt-3">
         {canEditTitle ? (
-          <label className="space-y-1 text-xs font-medium text-[var(--muted-foreground)]">
-            <span>{localizeUi("ui.longTermMemory.mutationeditor.memoryTitle")}</span>
+          <label className="block space-y-1 text-xs font-medium text-[var(--muted-foreground)]">
+            <span className="font-semibold text-[var(--foreground)]">
+              {localizeUi("ui.longTermMemory.mutationeditor.memoryTitle")}
+            </span>
             <input
               className={inputClass}
               maxLength={240}
@@ -225,18 +229,18 @@ export function MutationEditor({
           </div>
         ))}
         <KeywordListEditor
-          keywords={getLtmActiveKeywords(mutation.note)}
+          keywords={getLtmActiveKeywords(keywordNote)}
           onAdd={(values) =>
             onChange({
               ...mutation,
               note: {
                 ...mutation.note,
-                ...setLtmManualKeywords(mutation.note, [...getLtmKeywordIntent(mutation.note).manual, ...values]),
+                ...setLtmManualKeywords(keywordNote, [...getLtmKeywordIntent(keywordNote).manual, ...values]),
               },
             })
           }
           onRemove={(keyword) =>
-            onChange({ ...mutation, note: { ...mutation.note, ...removeLtmKeyword(mutation.note, keyword) } })
+            onChange({ ...mutation, note: { ...mutation.note, ...removeLtmKeyword(keywordNote, keyword) } })
           }
           onBlur={onBlur}
         />

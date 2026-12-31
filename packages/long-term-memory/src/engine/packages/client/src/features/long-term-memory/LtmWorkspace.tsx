@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Tabs } from "../../components/ui/Tabs";
 
-export type LtmWorkspacePane = "navigator" | "workbench" | "inspector";
+export type LtmWorkspacePane = "navigator" | "workbench";
 
 const compactBreakpointRem = 48;
 /** From this width a destination has room for a third column beside its workbench. */
@@ -116,16 +116,16 @@ type WorkspaceSlot = {
   disabled?: boolean;
 };
 
-type LtmWorkspaceBaseProps = {
+type LtmWorkspaceProps = {
   activeMobilePane: LtmWorkspacePane;
   onMobilePaneChange: (pane: LtmWorkspacePane) => void;
   switcherLabel: string;
+  navigator?: WorkspaceSlot;
   workbench: WorkspaceSlot;
   className?: string;
+  /** False when the destination moves between panes itself, so no pane tabs are drawn. */
+  switcher?: boolean;
 };
-
-type LtmWorkspaceProps = LtmWorkspaceBaseProps &
-  ({ navigator?: WorkspaceSlot; inspector?: never } | { navigator: WorkspaceSlot; inspector?: WorkspaceSlot });
 
 /** An element's own width in rem, kept current as it resizes or the user changes the text size: 0 until it is drawn. */
 export function useWidthRem(ref: RefObject<HTMLElement | null>) {
@@ -160,24 +160,15 @@ export function LtmWorkspace({
   switcherLabel,
   navigator,
   workbench,
-  inspector,
   className = "",
+  switcher = true,
 }: LtmWorkspaceProps) {
   const id = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const widthRem = useWidthRem(containerRef);
-  const panes = [
-    ...(navigator ? (["navigator"] as const) : []),
-    "workbench" as const,
-    ...(inspector ? (["inspector"] as const) : []),
-  ];
-  const slots = { navigator, workbench, inspector };
-  const tabPanes =
-    widthRem < compactBreakpointRem
-      ? panes
-      : inspector && widthRem < ltmWideBreakpointRem
-        ? panes.filter((pane) => pane !== "navigator")
-        : [];
+  const panes = [...(navigator ? (["navigator"] as const) : []), "workbench" as const];
+  const slots = { navigator, workbench };
+  const tabPanes = switcher && widthRem < compactBreakpointRem ? panes : [];
   const availablePanes = tabPanes.filter((pane) => !slots[pane]?.disabled);
   const nextAvailablePane = availablePanes.includes(activeMobilePane) ? undefined : availablePanes[0];
   const effectiveActivePane = nextAvailablePane ?? activeMobilePane;
@@ -206,12 +197,6 @@ export function LtmWorkspace({
         [data-ltm-workspace] [data-ltm-workspace-pane][data-active="true"] {
           display: block;
         }
-        [data-ltm-workspace] [data-ltm-control="icon-button"].mari-editor-action--primary {
-          height: 2.75rem;
-          min-height: 2.75rem;
-          width: 2.75rem;
-          min-width: 2.75rem;
-        }
         [data-ltm-workspace] [data-ltm-row-actions="inline"] {
           display: none;
         }
@@ -226,44 +211,13 @@ export function LtmWorkspace({
           [data-ltm-workspace] [data-ltm-row-actions="menu"] {
             display: none;
           }
-          [data-ltm-workspace][data-ltm-workspace-inspector="false"][data-ltm-workspace-navigator="true"] {
+          [data-ltm-workspace][data-ltm-workspace-navigator="true"] {
             grid-template-columns: ${ltmListColumn} minmax(0, 1fr);
           }
-          [data-ltm-workspace][data-ltm-workspace-inspector="false"] [data-ltm-workspace-pane] {
+          [data-ltm-workspace] [data-ltm-workspace-pane] {
             display: block !important;
           }
-          [data-ltm-workspace][data-ltm-workspace-inspector="false"] [data-ltm-workspace-switcher] {
-            display: none;
-          }
-        }
-        @container ltm-workspace (min-width: ${compactBreakpointRem}rem) and (max-width: ${ltmWideBreakpointRem - 0.01}rem) {
-          [data-ltm-workspace][data-ltm-workspace-inspector="true"] {
-            grid-template-columns: ${ltmListColumn} minmax(0, 1fr);
-            grid-template-rows: auto minmax(0, 1fr);
-          }
-          [data-ltm-workspace][data-ltm-workspace-inspector="true"] [data-ltm-workspace-switcher] {
-            grid-column: 2;
-            grid-row: 1;
-          }
-          [data-ltm-workspace][data-ltm-workspace-inspector="true"] [data-ltm-workspace-pane="navigator"] {
-            display: block !important;
-            grid-column: 1;
-            grid-row: 1 / 3;
-          }
-          [data-ltm-workspace][data-ltm-workspace-inspector="true"] [data-ltm-workspace-pane]:not([data-ltm-workspace-pane="navigator"])[data-active="true"] {
-            display: block !important;
-            grid-column: 2;
-            grid-row: 2;
-          }
-        }
-        @container ltm-workspace (min-width: ${ltmWideBreakpointRem}rem) {
-          [data-ltm-workspace][data-ltm-workspace-inspector="true"] {
-            grid-template-columns: ${ltmListColumn} minmax(0, 1fr) minmax(16rem, 22rem);
-          }
-          [data-ltm-workspace][data-ltm-workspace-inspector="true"] [data-ltm-workspace-pane] {
-            display: block !important;
-          }
-          [data-ltm-workspace][data-ltm-workspace-inspector="true"] [data-ltm-workspace-switcher] {
+          [data-ltm-workspace] [data-ltm-workspace-switcher] {
             display: none;
           }
         }
@@ -278,11 +232,7 @@ export function LtmWorkspace({
           }
         }
       `}</style>
-      <div
-        data-ltm-workspace
-        data-ltm-workspace-inspector={inspector ? "true" : "false"}
-        data-ltm-workspace-navigator={navigator ? "true" : "false"}
-      >
+      <div data-ltm-workspace data-ltm-workspace-navigator={navigator ? "true" : "false"}>
         {availablePanes.length ? (
           <div data-ltm-workspace-switcher>
             <Tabs<LtmWorkspacePane>

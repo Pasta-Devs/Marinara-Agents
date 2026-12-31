@@ -63,7 +63,6 @@ export default function SubjectIdentityReview({
       );
       await invalidateLtmQueries(queryClient, [
         queryKeys.rejectedSuggestions,
-        queryKeys.savedIdentityChoices,
         queryKeys.review,
         queryKeys.pendingDrafts,
         queryKeys.status,

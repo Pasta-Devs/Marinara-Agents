@@ -1,5 +1,13 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- "Review queue" is now called Review, as in its tab, and has a new layout. Your suggestions are listed by source, and the one you pick opens beside the list, or in place of it on a phone.
+- Review: each source has a Results button that shows what the AI kept, left out and found already saved.
+- Review: confidence, risk, keywords and links are under a Details button. Shaky suggestions are labelled "Low confidence".
+- Review: "Add selected" adds the suggestions that are ready and leaves out those that still need you to choose a text.
+- Review: discarding and clearing rejected suggestions ask you right where you pressed.
+
 ## 1.8.13 — 2027-01-01
 
 - Memories: a memory's keywords are in one compact box you type in. The ones you added come first and have a pencil. After ten, "more" shows the rest.

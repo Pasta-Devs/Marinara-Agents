@@ -35,6 +35,8 @@ export interface ApplyLtmDraftOptions {
   mutationIds?: string[];
   editedMutations?: Array<{ id: string } & Record<string, unknown>>;
   linkChoices?: LtmDraftLinkChoice[];
+  /** One of several changes added together; the others can be in other drafts. */
+  bulk?: boolean;
   operationId?: string;
 }
 export interface ApplyLtmDraftResult {
@@ -579,7 +581,7 @@ export async function preflightLongTermMemoryDraft(
     .filter((mutation) => !selectedIds.has(mutation.id))
     .map((mutation) => mutation.id);
   const targetIds = new Set(preflightMutations.map(mutationTargetId));
-  const bulkApply = selected.length > 1;
+  const bulkApply = options.bulk || selected.length > 1;
   const projectionRows = new Map<string, { disposition: "new" | "merge" | "rewrite" }>();
   try {
     const projection = await preflight(storage, draft, preflightMutations, { namedIds: selectedIds });
@@ -981,7 +983,7 @@ async function applyInner(
       : selected.length;
     const selectedById = new Map(selected.map((mutation) => [mutation.id, mutation]));
     if (
-      userSelectedCount > 1 &&
+      (options.bulk || userSelectedCount > 1) &&
       projection.projections.some((group) =>
         group.mutations.some((row) =>
           blocksBulkAccept(group.before, selectedById.get(row.mutationId)!, row.disposition),

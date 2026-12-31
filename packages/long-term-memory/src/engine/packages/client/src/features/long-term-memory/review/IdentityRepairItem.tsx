@@ -5,8 +5,10 @@ import type { LtmIdentityRepairPreviewResponse } from "../../../../../shared/src
 import { errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
 import { labelKeys, localizedLabel } from "../display-labels";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
-import { Button, InfoPopover, StatusSurface, confirm, lockedActionProps } from "../shared-controls";
+import { Checkbox } from "../../../components/ui/Checkbox";
+import { Button, InfoPopover, RetryButton, StatusSurface, confirm, lockedActionProps } from "../shared-controls";
 import type { LongTermMemoryDestinationProps } from "../types";
+import { ReviewBox } from "./ReviewControls";
 
 type Candidate = LtmIdentityRepairPreviewResponse["candidates"][number];
 
@@ -37,7 +39,14 @@ function writeKeptBoth(ids: string[]) {
  * "Preview identity repairs" open the real repair preview (canonical memory, duplicates to include, content to
  * add, section conflicts) and ask for confirmation before anything is archived.
  */
-export default function IdentityRepairItem({ props }: { props: LongTermMemoryDestinationProps["props"] }) {
+export default function IdentityRepairItem({
+  props,
+  onStateChange,
+}: {
+  props: LongTermMemoryDestinationProps["props"];
+  /** Pairs on offer, and whether this item draws anything, so Review can label its "Same person?" view. */
+  onStateChange?: (pairs: number, shown: boolean) => void;
+}) {
   const { t: localizeUi, locale } = useLtmTranslation();
   const queryClient = useQueryClient();
   const check = useQuery({
@@ -319,28 +328,34 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
       ? localizeUi("ui.longTermMemory.memorysettings.relationship")
       : localizeUi("ui.longTermMemory.memorysettings.character");
 
-  if (!detailOpen && !candidates.length && !check.isError) return null;
+  const shown = detailOpen || candidates.length > 0 || check.isError;
+  const pairs = rows.length;
+  useEffect(() => onStateChange?.(pairs, shown), [onStateChange, pairs, shown]);
+
+  if (!shown) return null;
 
   return (
-    <section ref={sectionRef} data-ltm-identity-item className="mari-editor-panel space-y-3 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <h3 className="text-sm font-semibold">
-            {(detailOpen ? shownIds.length : rows.length) > 0
-              ? localizeUi("ui.longTermMemory.reviewqueue.samePersonTitle", {
-                  count: detailOpen ? shownIds.length : rows.length,
-                })
-              : localizeUi("ui.longTermMemory.reviewqueue.samePersonTitleBare")}
-          </h3>
-          <InfoPopover
-            label={localizeUi("ui.longTermMemory.memorysettings.identityRepair")}
-            content={localizeUi(
-              "ui.longTermMemory.memorysettings.previewDuplicateTrustedIdentitiesBeforeMergingAndArchivingDuplicates",
-            )}
-          />
-        </div>
-        {detailOpen ? (
-          <div className="flex flex-wrap gap-2">
+    <ReviewBox
+      ref={sectionRef}
+      data-ltm-identity-item
+      title={
+        (detailOpen ? shownIds.length : rows.length) > 0
+          ? localizeUi("ui.longTermMemory.reviewqueue.samePersonTitle", {
+              count: detailOpen ? shownIds.length : rows.length,
+            })
+          : localizeUi("ui.longTermMemory.reviewqueue.samePersonTitleBare")
+      }
+      info={
+        <InfoPopover
+          label={localizeUi("ui.longTermMemory.memorysettings.identityRepair")}
+          content={localizeUi(
+            "ui.longTermMemory.memorysettings.previewDuplicateTrustedIdentitiesBeforeMergingAndArchivingDuplicates",
+          )}
+        />
+      }
+      actions={
+        detailOpen ? (
+          <>
             <Button
               destructive
               disabled={selectedIds.length === 0 || unresolved}
@@ -352,35 +367,34 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
             <Button {...lock} onClick={() => !busy && closeDetail()}>
               {localizeUi("ui.longTermMemory.memoryvault.cancel")}
             </Button>
-          </div>
+          </>
         ) : candidates.length ? (
           <Button ref={previewButton} {...lock} onClick={() => void openDetail()}>
             {localizeUi("ui.longTermMemory.memorysettings.previewIdentityRepairs")}
           </Button>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
       {check.isError && !detailOpen ? (
-        <StatusSurface tone="danger">
-          {localizeUi("ui.longTermMemory.reviewqueue.identityCheckFailed")}{" "}
-          <Button
-            className="shrink-0"
-            {...lockedActionProps(check.isFetching)}
-            onClick={() => {
-              if (!check.isFetching) void check.refetch();
-            }}
-          >
-            {localizeUi("ui.longTermMemory.activityview.retry")}
-          </Button>
-        </StatusSurface>
+        <div className="p-3">
+          <StatusSurface tone="danger">
+            {localizeUi("ui.longTermMemory.reviewqueue.identityCheckFailed")}{" "}
+            <RetryButton className="shrink-0" busy={check.isFetching} onClick={() => void check.refetch()} />
+          </StatusSurface>
+        </div>
       ) : null}
-      {validation ? <StatusSurface tone="danger">{validation}</StatusSurface> : null}
+      {validation ? (
+        <div className="p-3">
+          <StatusSurface tone="danger">{validation}</StatusSurface>
+        </div>
+      ) : null}
       {!detailOpen && rows.length ? (
-        <ul className="space-y-2">
-          {rows.map((candidate) => (
+        <ul>
+          {rows.map((candidate, index) => (
             <li
               key={candidate.id}
               data-ltm-identity-row={candidate.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] p-3 text-xs"
+              className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs ${index ? "border-t border-[var(--border)]" : ""}`}
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{joinList(candidate.subjectNames)}</span>
@@ -404,7 +418,7 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
         </ul>
       ) : null}
       {!detailOpen && rows.length ? (
-        <p className="text-xs text-[var(--muted-foreground)]">
+        <p className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
           {localizeUi("ui.longTermMemory.reviewqueue.identityKeepBothHint")}
         </p>
       ) : null}
@@ -415,14 +429,14 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
           role="group"
           data-ltm-identity-preview
           aria-label={localizeUi("ui.longTermMemory.memorysettings.previewIdentityRepairs")}
-          className="space-y-2 text-xs focus-visible:outline-none"
+          className="text-xs focus-visible:outline-none"
         >
           {/* Always mounted while open, so a refreshed preview is read out. */}
           {/* The counts cover every candidate, so they are shown only when the preview lists them all. */}
           <p
             role="status"
             data-ltm-identity-preview-summary
-            className={shownIds.length === preview.candidates.length ? undefined : "sr-only"}
+            className={shownIds.length === preview.candidates.length ? "px-3 py-2" : "sr-only"}
           >
             {shownIds.length === preview.candidates.length ? (
               <>
@@ -434,12 +448,14 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
           </p>
           {preview.candidates
             .filter((candidate) => shownIds.includes(candidate.id))
-            .map((candidate) => (
-              <div key={candidate.id} className="space-y-2 rounded border border-[var(--border)] p-3">
+            .map((candidate, index) => (
+              <div
+                key={candidate.id}
+                className={`space-y-3 p-3 ${!index && shownIds.length === preview.candidates.length ? "border-t border-[var(--border)]" : ""}`}
+              >
                 <label className="flex min-h-11 items-start gap-2">
-                  <input
-                    className={`mt-0.5 ${busy ? "opacity-50" : ""}`}
-                    type="checkbox"
+                  <Checkbox
+                    className={`mt-0.5 shrink-0 ${busy ? "opacity-50" : ""}`}
                     checked={selectedIds.includes(candidate.id)}
                     disabled={candidate.blockingReasons.length > 0}
                     {...lock}
@@ -451,7 +467,7 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
                     }}
                   />
                   <span>
-                    <span className="block font-semibold">{joinList(candidate.subjectNames)}</span>
+                    <span className="block text-sm font-semibold">{joinList(candidate.subjectNames)}</span>
                     <span className="block text-[var(--muted-foreground)]">
                       {kindLabel(candidate)} {localizeUi("ui.longTermMemory.memorysettings.matchVia")}{" "}
                       {joinList(
@@ -467,13 +483,13 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
                 {candidate.blockingReasons.length ? (
                   <StatusSurface tone="danger">{candidate.blockingReasons.join(" ")}</StatusSurface>
                 ) : null}
-                <div className="space-y-1 text-[var(--muted-foreground)]">
+                <div className="text-[var(--muted-foreground)]">
                   {candidate.notes.map((note) => {
                     const canonical = note.noteId === candidate.canonicalNoteId;
                     return (
                       <div
                         key={note.noteId}
-                        className="flex min-h-11 items-start gap-3 rounded border border-[var(--border)] p-2"
+                        className="flex min-h-11 items-start gap-3 border-t border-[var(--border)] py-2"
                       >
                         <label className="flex items-start gap-2">
                           <input
@@ -490,9 +506,8 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
                           </span>
                         </label>
                         <label className="flex min-w-0 flex-1 items-start gap-2">
-                          <input
-                            className={`mt-0.5 ${busy ? "opacity-50" : ""}`}
-                            type="checkbox"
+                          <Checkbox
+                            className={`mt-0.5 shrink-0 ${busy ? "opacity-50" : ""}`}
                             checked={canonical || (includedNoteIds[candidate.id] ?? []).includes(note.noteId)}
                             disabled={canonical || !selectedIds.includes(candidate.id)}
                             {...lock}
@@ -529,7 +544,7 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
                 </div>
                 {candidate.additiveContent.length ? (
                   <div className="space-y-1">
-                    <p className="font-medium">{localizeUi("ui.longTermMemory.memorysettings.contentToAdd")}</p>
+                    <p className="font-semibold">{localizeUi("ui.longTermMemory.memorysettings.contentToAdd")}</p>
                     {candidate.additiveContent.map((content) => (
                       <p key={content.sectionKey} className="text-[var(--muted-foreground)]">
                         {content.sectionKey}: {content.addedLines.join(" | ")}
@@ -540,10 +555,10 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
                 {candidate.supersedingConflicts.map((conflict) => (
                   <fieldset
                     key={conflict.sectionKey}
-                    className="space-y-1 border-t border-[var(--border)] pt-2"
+                    className="min-w-0"
                     disabled={!selectedIds.includes(candidate.id)}
                   >
-                    <legend className="font-medium">
+                    <legend className="pb-1 font-semibold">
                       {localizeUi("ui.longTermMemory.memorysettings.chooseSectionContent", {
                         sectionKey: conflict.sectionKey,
                       })}
@@ -557,7 +572,7 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
                       return (
                         <label
                           key={`${conflict.sectionKey}-${option.noteIds.join(":")}`}
-                          className="flex min-h-11 items-start gap-2 rounded border border-[var(--border)] p-2"
+                          className="flex min-h-11 items-start gap-2 border-t border-[var(--border)] py-2"
                         >
                           <input
                             className={`mt-0.5 ${busy ? "opacity-50" : ""}`}
@@ -592,6 +607,6 @@ export default function IdentityRepairItem({ props }: { props: LongTermMemoryDes
             ))}
         </div>
       ) : null}
-    </section>
+    </ReviewBox>
   );
 }
