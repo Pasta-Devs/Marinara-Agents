@@ -1,5 +1,9 @@
 # Story Writer release notes
 
+## 0.10.4 — 2026-12-31
+
+- The prompt that plans the timeline no longer calls your chapters excerpts. Nothing else changes. (#3170)
+
 ## 0.10.3 — 2026-12-30
 
 - The timeline reads every chapter that has no summary yet from start to end. Before, those chapters shared 60,000 characters, so long ones were read only in part. (#3145)

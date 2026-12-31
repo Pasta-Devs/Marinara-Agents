@@ -766,7 +766,7 @@ test("summary and timeline prompts carry the chapter and the JSON contract", () 
   assert.match(timeline[1]!.content, /<chapter_summaries>\nChapter 1 — untitled: They meet\.\n<\/chapter_summaries>/);
   assert.match(
     timeline[1]!.content,
-    /<chapter_excerpts>\n<chapter number="2">\nThe vault opens\.\n<\/chapter>\n<\/chapter_excerpts>/,
+    /<chapter_texts>\n<chapter number="2">\nThe vault opens\.\n<\/chapter>\n<\/chapter_texts>/,
   );
 });
 
