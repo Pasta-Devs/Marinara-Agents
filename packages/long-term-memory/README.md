@@ -47,7 +47,7 @@ motion. See [`docs/UI.md`](docs/UI.md) for the details.
 
 ## Memory Vault
 
-The Memory Vault lists every stored memory and has a List / Graph / Timeline switch in its header. The Graph opens on one memory
+The Memories page (the Memory Vault) lists every stored memory and has a List / Graph / Timeline switch in its header. The Graph opens on one memory
 and the memories linked with it, two steps out, with "Whole Vault" for everything, filters for the kind of memory
 (People, Story, Threads, World), importance, sources and archived memories, and a "Used in the last reply" filter that rings what
 the last reply in the open chat used. The Timeline lays the memories out by when they were added or by their story date (an upright list on a phone), with a details
@@ -59,7 +59,7 @@ type your own. Find story dates, in the Vault's ⋯ menu, dates the chat pieces 
 yet: it reads what the Engine saved (World State, the game clock, message times) and asks the AI for dates and time
 jumps in the text, and you choose which rows to save. Timeline memories reach the AI with their dates.
 
-A character memory has a Tidy sections button above its sections. Your extraction model rewrites the sections so each
+A character memory has Tidy sections in its ⋯ menu. Your extraction model rewrites the sections so each
 detail appears once, in the section it belongs to, and lists the contradictions it finds. It does not pick a side:
 both statements stay in the text until you edit one out. You see each section before and after, and nothing changes
 until you choose Apply. A section whose text the rewrite changed counts as edited by hand, so deleting the chat

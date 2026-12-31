@@ -1,7 +1,8 @@
 import { memo, type RefObject } from "react";
-import { Archive, ChevronRight, Ellipsis, Globe, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Globe, Trash2 } from "lucide-react";
 import type { LtmNote } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { Button, Chip, ClickSurface, IconButton } from "../shared-controls";
+import { Checkbox } from "../../../components/ui/Checkbox";
+import { Button, Chip, ClickSurface, IconButton, openRowStyle } from "../shared-controls";
 import { labelKeys, localizedLabel } from "../display-labels";
 import { useLtmTranslation } from "../localization";
 import { hasExplicitScope, rowPlaceText, type RowPlace } from "./vault-shared";
@@ -12,8 +13,7 @@ type NoteActionEvent = { preventDefault: () => void; stopPropagation: () => void
 export type VaultRowActions = {
   openNote: (note: LtmNote) => void;
   toggleChecked: (noteId: string) => void;
-  runNoteAction: (event: NoteActionEvent, note: LtmNote, action: "archive" | "delete") => void;
-  toggleNoteActions: (event: NoteActionEvent, noteId: string) => void;
+  runNoteAction: (event: NoteActionEvent, note: LtmNote, action: "archive" | "restore" | "delete") => void;
   /** Narrow this chat's list to the memories one of its other branches added. */
   filterByBranch: (chatId: string) => void;
 };
@@ -40,8 +40,9 @@ type VaultRowProps = {
   updatedTitle?: string;
   /** Who the memory is about, already worded ("About Rika"). */
   subjectText?: string;
+  /** False where every row of the list or group has the same status, so a chip on each says nothing. */
+  showStatus: boolean;
   selected: boolean;
-  actionsOpen: boolean;
   selectMode: boolean;
   checked: boolean;
   busy: boolean;
@@ -65,8 +66,8 @@ export const VaultRow = memo(function VaultRow({
   updatedText,
   updatedTitle,
   subjectText,
+  showStatus,
   selected,
-  actionsOpen,
   selectMode,
   checked,
   busy,
@@ -75,30 +76,23 @@ export const VaultRow = memo(function VaultRow({
   const { t: localizeUi } = useLtmTranslation();
   // No explicit place: the one place chip says "Available everywhere" and carries a globe.
   const everywhere = note.type !== "source" && !hasExplicitScope(note.scope);
-  const hasChips = note.status !== "active" || Boolean(originLabel) || Boolean(places?.length);
+  const statusShown = showStatus && note.status !== "active";
+  const hasChips = statusShown || Boolean(originLabel) || Boolean(places?.length);
   return (
     <ClickSurface
       data-ltm-note-id={note.id}
       data-ltm-note-type={note.type}
       data-ltm-note-source={note.type === "source" || undefined}
-      data-ltm-note-actions-open={actionsOpen || undefined}
-      data-ltm-row-reveal
       data-ltm-row-selected={selected || undefined}
-      className={`group relative border-b border-[var(--border)]/70 p-2 ${selected ? "bg-[var(--primary)]/10" : ""}`}
+      data-ltm-row-reveal
+      className="group relative border-b border-[var(--border)]/70 p-2"
+      style={openRowStyle(selected)}
     >
-      {selected ? (
-        <span
-          aria-hidden="true"
-          data-ltm-note-open-bar
-          className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-[var(--primary)]"
-        />
-      ) : null}
       <div className="flex min-w-0 gap-2">
         {selectMode && note.type !== "source" ? (
           <label className="flex min-h-11 min-w-11 items-center justify-center">
-            <input
-              type="checkbox"
-              className="h-4 w-4"
+            <Checkbox
+              className="shrink-0"
               checked={checked}
               onChange={() => actions.current?.toggleChecked(note.id)}
               aria-label={localizeUi("ui.longTermMemory.memoryvault.selectValue1", {
@@ -112,26 +106,40 @@ export const VaultRow = memo(function VaultRow({
             type="button"
             aria-current={selected ? "true" : undefined}
             onClick={() => actions.current?.openNote(note)}
-            className="min-h-14 w-full min-w-0 overflow-hidden rounded-md px-2 text-left hover:bg-[var(--accent)]"
+            className="min-h-11 w-full min-w-0 overflow-hidden rounded-md px-2 py-1 text-left hover:bg-[var(--accent)]"
           >
-            <span className="flex items-center gap-2">
-              <strong className="truncate text-sm">{label}</strong>
-              {updatedText ? (
-                <span
-                  data-ltm-row-updated
-                  title={updatedTitle}
-                  className="ml-auto shrink-0 text-xs text-[var(--muted-foreground)]"
-                >
-                  {updatedText}
-                </span>
-              ) : null}
-              <ChevronRight aria-hidden="true" size="0.875rem" className="shrink-0" />
+            <span
+              data-ltm-row-title
+              title={label}
+              className={`line-clamp-2 break-words text-sm ${selected ? "font-bold" : "font-medium"}`}
+            >
+              {label}
             </span>
+            {previewText !== undefined || updatedText ? (
+              // One line under the name: what it says, cut short, and how old it is.
+              <span className="flex min-w-0 gap-2 text-xs leading-5 text-[var(--muted-foreground)]">
+                {previewText !== undefined ? (
+                  <span data-ltm-row-preview className="min-w-0 flex-1 truncate">
+                    {previewLabel ? (
+                      <>
+                        <span className="font-medium text-[var(--foreground)]">{previewLabel}:</span>{" "}
+                      </>
+                    ) : null}
+                    {previewText}
+                  </span>
+                ) : null}
+                {updatedText ? (
+                  <span data-ltm-row-updated title={updatedTitle} className="ml-auto shrink-0">
+                    {updatedText}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
             {hasChips ? (
               // One line: place pills shrink and cut with "…", the full name stays in the title and the text.
               <span data-ltm-row-chips className="mt-1 flex min-w-0 gap-1 overflow-hidden text-xs">
                 {/* The type is the heading the row sits under. An active memory is the normal case, so only the other states earn a chip. */}
-                {note.status !== "active" ? (
+                {statusShown ? (
                   <Chip className="shrink-0">{localizedLabel(note.status, localizeUi, labelKeys.status)}</Chip>
                 ) : null}
                 {originLabel ? <Chip className="shrink-0">{originLabel}</Chip> : null}
@@ -184,16 +192,6 @@ export const VaultRow = memo(function VaultRow({
                 {subjectText}
               </span>
             ) : null}
-            {previewText !== undefined ? (
-              <span className="mt-1 line-clamp-2 break-words text-xs leading-5 text-[var(--muted-foreground)]">
-                {previewLabel ? (
-                  <>
-                    <span className="font-medium text-[var(--foreground)]">{previewLabel}:</span>{" "}
-                  </>
-                ) : null}
-                {previewText}
-              </span>
-            ) : null}
           </button>
           {/* A button of its own: it cannot sit inside the open button above, and it must not open the memory. */}
           {fromBranchChatId && fromBranchText ? (
@@ -208,69 +206,37 @@ export const VaultRow = memo(function VaultRow({
             </Button>
           ) : null}
         </div>
-        {note.type !== "source" ? (
+        {note.type !== "source" && !selectMode ? (
           <div
-            data-ltm-note-actions-desktop
-            data-ltm-row-actions="inline"
+            data-ltm-note-actions
             data-ltm-row-hover-actions
-            className="shrink-0 flex-col items-start gap-1 pt-1 text-[var(--muted-foreground)]"
+            className="flex shrink-0 items-start gap-1 text-[var(--muted-foreground)]"
           >
-            <IconButton
-              icon={Archive}
-              label={localizeUi("ui.longTermMemory.memoryvault.archiveValue1", {
-                value1: label,
-              })}
-              className={busy ? "opacity-50" : ""}
-              aria-disabled={busy || undefined}
-              onClick={(event) => actions.current?.runNoteAction(event, note, "archive")}
-            />
+            {note.status === "archived" ? (
+              <IconButton
+                icon={ArchiveRestore}
+                label={localizeUi("ui.longTermMemory.memoryvault.restoreValue1", { value1: label })}
+                aria-disabled={busy || undefined}
+                onClick={(event) => actions.current?.runNoteAction(event, note, "restore")}
+              />
+            ) : (
+              <IconButton
+                icon={Archive}
+                label={localizeUi("ui.longTermMemory.memoryvault.archiveValue1", { value1: label })}
+                aria-disabled={busy || undefined}
+                onClick={(event) => actions.current?.runNoteAction(event, note, "archive")}
+              />
+            )}
             <IconButton
               icon={Trash2}
-              label={localizeUi("ui.longTermMemory.memoryvault.deleteValue1", {
-                value1: label,
-              })}
+              label={localizeUi("ui.longTermMemory.memoryvault.deleteValue1", { value1: label })}
               destructive
-              className={busy ? "opacity-50" : ""}
               aria-disabled={busy || undefined}
               onClick={(event) => actions.current?.runNoteAction(event, note, "delete")}
             />
           </div>
         ) : null}
-        {note.type !== "source" ? (
-          <div data-ltm-row-actions="menu">
-            <IconButton
-              icon={Ellipsis}
-              label={localizeUi("ui.longTermMemory.memoryvault.moreActionsForValue1", {
-                value1: label,
-              })}
-              aria-expanded={actionsOpen}
-              aria-controls={actionsOpen ? `ltm-note-actions-${note.id}` : undefined}
-              onClick={(event) => actions.current?.toggleNoteActions(event, note.id)}
-            />
-          </div>
-        ) : null}
       </div>
-      {note.type !== "source" && actionsOpen ? (
-        <div id={`ltm-note-actions-${note.id}`} data-ltm-row-actions="menu" className="ml-10 flex gap-2 pt-2">
-          <Button
-            className={`flex-1 ${busy ? "opacity-50" : ""}`}
-            aria-disabled={busy || undefined}
-            onClick={(event) => actions.current?.runNoteAction(event, note, "archive")}
-          >
-            <Archive aria-hidden="true" size="1rem" className="shrink-0" />
-            {localizeUi("ui.longTermMemory.memoryvault.archive")}
-          </Button>
-          <Button
-            className={`flex-1 ${busy ? "opacity-50" : ""}`}
-            destructive
-            aria-disabled={busy || undefined}
-            onClick={(event) => actions.current?.runNoteAction(event, note, "delete")}
-          >
-            <Trash2 aria-hidden="true" size="1rem" className="shrink-0" />
-            {localizeUi("ui.longTermMemory.extractionprompttemplates.delete")}
-          </Button>
-        </div>
-      ) : null}
     </ClickSurface>
   );
 }, sameRow);

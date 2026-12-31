@@ -2,41 +2,63 @@ import { useRef, useState, type Dispatch, type ReactNode, type SetStateAction } 
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, Upload } from "lucide-react";
+import { ActionMenuItem } from "../ActionMenu";
 import { downloadBackup, errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
 import { Button, confirm, lockedActionProps } from "../shared-controls";
-import { useLtmTranslation } from "../localization";
+import { selectLtmPluralForm, useLtmTranslation, type LtmTranslationFunction } from "../localization";
 import type { LongTermMemoryDestinationProps } from "../types";
 
 type BackupCounts = { notes: number; drafts: number; rejectedSuggestions: number };
-type BackupPreview = { backup: unknown; incoming: BackupCounts; current: BackupCounts };
+type BackupPreview = { backup: unknown; exportedAt: string; incoming: BackupCounts; current: BackupCounts };
+
+/** Downloads a backup and says so in a toast, with how many damaged memories it had to leave out. */
+export async function saveBackup(localizeUi: LtmTranslationFunction, locale: string) {
+  try {
+    const leftOut = await downloadBackup();
+    if (!leftOut) toast.success(localizeUi("ui.longTermMemory.memorysettings.memoryBackupExported"));
+    else
+      toast.warning(
+        localizeUi(
+          selectLtmPluralForm(locale, leftOut) === "one"
+            ? "ui.longTermMemory.memorysettings.memoryBackupLeftOutOne"
+            : "ui.longTermMemory.memorysettings.memoryBackupLeftOutOther",
+          { count: leftOut },
+        ),
+        { duration: 12_000 },
+      );
+  } catch (error) {
+    toast.error(errorMessage(error, localizeUi("ui.longTermMemory.memorysettings.couldNotExportMemoryData")));
+  }
+}
 
 /**
- * Back up and Restore for the Memory Vault header. `buttons` goes in the header; `panel` goes under it and holds
+ * Back up and Restore for the Memory Vault header. `items` goes in its "⋯" menu; `panel` goes under it and holds
  * the restore steps (Choose backup, the incoming counts, Replace); each result is a toast. `busy` and `setBusy` are
  * the Vault's own lock, which a running restore holds so no memory is saved or archived into a half-replaced vault;
- * `onReplaced` runs after a restore replaced the vault, so the Vault can drop what it has open.
+ * `unsavedTitle` names the open memory when it has unsaved edits, which a restore drops; `onReplaced` runs after a restore replaced the vault, so the Vault can drop what it has open.
  */
 export function useVaultBackup({
   props,
   busy: vaultBusy,
   setBusy: setVaultBusy,
+  unsavedTitle,
   onReplaced,
 }: {
   props: LongTermMemoryDestinationProps["props"];
   busy: boolean;
   setBusy: Dispatch<SetStateAction<string>>;
+  unsavedTitle: string | null;
   onReplaced: () => void;
-}): { buttons: ReactNode; panel: ReactNode } {
-  const { t: localizeUi } = useLtmTranslation();
+}): { items: ReactNode; panel: ReactNode } {
+  const { t: localizeUi, locale } = useLtmTranslation();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState("");
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [preview, setPreview] = useState<BackupPreview | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const restoreButton = useRef<HTMLButtonElement>(null);
-  // Restore lives in the header's "⋯" menu; if the menu was closed under the panel, focus its toggle instead.
-  const focusRestore = () =>
-    (restoreButton.current ?? document.querySelector<HTMLElement>("[data-ltm-vault-more]"))?.focus();
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Restore is an item of the header's "⋯" menu, which closes when it is chosen, so focus goes back to the menu's button.
+  const focusRestore = () => document.querySelector<HTMLElement>("[data-ltm-vault-more]")?.focus();
   const replaceButton = useRef<HTMLButtonElement>(null);
   const busy = vaultBusy || pending !== "";
   const lock = lockedActionProps(busy);
@@ -45,10 +67,7 @@ export function useVaultBackup({
     if (busy) return;
     setPending("export");
     try {
-      await downloadBackup();
-      toast.success(localizeUi("ui.longTermMemory.memorysettings.memoryBackupExported"));
-    } catch (error) {
-      toast.error(errorMessage(error, localizeUi("ui.longTermMemory.memorysettings.couldNotExportMemoryData")));
+      await saveBackup(localizeUi, locale);
     } finally {
       setPending("");
     }
@@ -58,12 +77,8 @@ export function useVaultBackup({
     setPending("preview");
     try {
       const backup = JSON.parse(await file.text());
-      const counts = await request<{ incoming: BackupCounts; current: BackupCounts }>(
-        "/backup/preview",
-        "POST",
-        backup,
-      );
-      setPreview({ ...counts, backup });
+      const checked = await request<Omit<BackupPreview, "backup">>("/backup/preview", "POST", backup);
+      setPreview({ ...checked, backup });
       // The Choose backup button is replaced by the counts step, so focus moves to the next action.
       window.requestAnimationFrame(() => replaceButton.current?.focus());
       toast.success(localizeUi("ui.longTermMemory.memoryvault.backupValidatedReviewCounts"));
@@ -82,12 +97,17 @@ export function useVaultBackup({
       !(await confirm(
         props,
         localizeUi("ui.longTermMemory.memoryvault.replaceLongTermMemoryData"),
-        localizeUi("ui.longTermMemory.memoryvault.replaceLongTermMemoryDataDescription", {
-          currentNotes: preview.current.notes,
-          currentDrafts: preview.current.drafts,
-          incomingNotes: preview.incoming.notes,
-          incomingDrafts: preview.incoming.drafts,
-        }),
+        [
+          localizeUi(
+            selectLtmPluralForm(locale, preview.incoming.notes) === "one"
+              ? "ui.longTermMemory.memoryvault.replaceLongTermMemoryDataDescriptionOne"
+              : "ui.longTermMemory.memoryvault.replaceLongTermMemoryDataDescriptionOther",
+            { count: preview.incoming.notes, date: new Date(preview.exportedAt).toLocaleString(locale) },
+          ),
+          ...(unsavedTitle === null
+            ? []
+            : [localizeUi("ui.longTermMemory.memoryvault.replaceDropsUnsavedEdits", { title: unsavedTitle })]),
+        ].join("\n\n"),
         localizeUi("ui.longTermMemory.memoryvault.replaceData"),
         true,
       ))
@@ -122,24 +142,28 @@ export function useVaultBackup({
     focusRestore();
   };
 
-  const buttons = (
+  const items = (
     <>
-      <Button {...lock} onClick={() => void exportBackup()} data-ltm-vault-backup>
-        <Download aria-hidden="true" size="0.875rem" /> {localizeUi("ui.longTermMemory.memoryvault.backUp")}
-      </Button>
-      <Button
-        ref={restoreButton}
-        {...lock}
-        aria-expanded={restoreOpen}
-        onClick={() => {
-          if (busy) return;
-          if (restoreOpen) closeRestore();
-          else setRestoreOpen(true);
+      <ActionMenuItem
+        icon={Download}
+        label={localizeUi("ui.longTermMemory.memoryvault.backUp")}
+        description={localizeUi("ui.longTermMemory.memoryvault.backUpHint")}
+        locked={busy}
+        onSelect={() => void exportBackup()}
+        data-ltm-vault-backup
+      />
+      <ActionMenuItem
+        icon={Upload}
+        label={localizeUi("ui.longTermMemory.memoryvault.restoreABackup")}
+        description={localizeUi("ui.longTermMemory.memoryvault.restoreABackupHint")}
+        locked={busy}
+        onSelect={() => {
+          setRestoreOpen(true);
+          // The panel opens away from the menu, so the keyboard goes to its first step.
+          window.requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("button")?.focus());
         }}
         data-ltm-vault-restore
-      >
-        <Upload aria-hidden="true" size="0.875rem" /> {localizeUi("ui.longTermMemory.memoryvault.restore")}
-      </Button>
+      />
     </>
   );
 
@@ -147,6 +171,7 @@ export function useVaultBackup({
     <>
       {restoreOpen ? (
         <div
+          ref={panelRef}
           role="group"
           aria-label={localizeUi("ui.longTermMemory.memoryvault.restoreABackup")}
           data-ltm-vault-restore-panel
@@ -218,5 +243,5 @@ export function useVaultBackup({
     </>
   );
 
-  return { buttons, panel };
+  return { items, panel };
 }

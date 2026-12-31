@@ -225,7 +225,8 @@ export function FindStoryDatesDialog({ onClose }: { onClose: () => void }) {
         <p className="text-xs text-[var(--muted-foreground)]">
           {localizeUi("ui.longTermMemory.storyDates.checked", { checked: preview.checked, total: preview.total })}
         </p>
-        {phase === "results" ? nextButton : null}
+        {/* The next batch replaces these suggestions, so it is offered once none of them is ticked. */}
+        {phase === "results" && !kept.length ? nextButton : null}
       </div>
     ) : null;
   const titleOf = (noteId: string | null) => preview?.pieces.find((row) => row.noteId === noteId)?.title ?? "";

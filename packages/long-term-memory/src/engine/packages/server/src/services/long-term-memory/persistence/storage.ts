@@ -63,7 +63,16 @@ import { extractionFingerprintForLtmSourceNote, sourceHashForLtmSourceNote } fro
 
 export type UpdateLtmNotePatch = Partial<Omit<LtmNote, "id" | "createdAt" | "updatedAt" | "version">> & {
   removedSectionKeys?: string[];
+  /** The version the caller's copy came from. The update is refused when the stored note has moved on. */
+  expectedVersion?: number;
 };
+/** The refusal of an update whose `expectedVersion` is not the stored one. */
+export const noteVersionConflict = () =>
+  new LtmServiceError(
+    "This memory changed since it was opened. Reload it and try again.",
+    409,
+    "ltm_note_version_conflict",
+  );
 export type ListLtmNotesOptions = {
   type?: LtmNoteType;
   status?: LtmNote["status"];
@@ -465,7 +474,8 @@ export class LongTermMemoryStorage {
     return withLtmVaultLock(this.root, async () => {
       const current = await this.getNote(id);
       if (!current) throw new LtmServiceError(`Long-term memory note not found: ${id}`, 404, "ltm_note_not_found");
-      const { removedSectionKeys = [], ...notePatch } = patch;
+      const { removedSectionKeys = [], expectedVersion, ...notePatch } = patch;
+      if (expectedVersion !== undefined && expectedVersion !== current.version) throw noteVersionConflict();
       assertWritableScope(notePatch.scope);
       assertWritableScope(notePatch.destinationScope);
       if (notePatch.type && notePatch.type !== current.type)

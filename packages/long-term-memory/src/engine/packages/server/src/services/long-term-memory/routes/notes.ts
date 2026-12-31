@@ -62,7 +62,7 @@ import {
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { loadTrustedLtmSubjectCatalog } from "../identity/subject-catalog.js";
 import { LtmServiceError } from "../service-error.js";
-import type { UpdateLtmNotePatch } from "../persistence/storage.js";
+import { noteVersionConflict, type UpdateLtmNotePatch } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import { describeStoryTime, storyTimelineEntry, type LtmStoryDayCounts } from "../persistence/story-time.js";
 import type { LtmRouter } from "./router.js";
@@ -289,9 +289,14 @@ const updateNoteBody = z
       .object({ index: z.number().int().min(0).max(99), quote: z.string().min(1).max(240) })
       .strict()
       .optional(),
+    // The version the editor's copy came from, so a save cannot overwrite a newer one.
+    expectedVersion: z.number().int().min(1).optional(),
   })
   .strict()
-  .refine((value) => Object.keys(value).length > 0, "Patch body must include at least one updatable field.");
+  .refine(
+    (value) => Object.keys(value).some((key) => key !== "expectedVersion"),
+    "Patch body must include at least one updatable field.",
+  );
 const removeScopeBody = z
   .object({
     chatIds: z.array(z.string().min(1).max(120)).max(100).optional(),
@@ -900,6 +905,11 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     const existing = await storage.getNote(id);
     if (!existing) return reply.status(404).send({ error: "Long-term memory note not found" });
     const { storyTime, removeStoryTimeJump, ...fields } = parsedBody.data;
+    // First, because the checks below would judge an old copy, and only this answer makes the editor load the new one.
+    if (fields.expectedVersion !== undefined && fields.expectedVersion !== existing.version) {
+      const result = routeError(noteVersionConflict(), "Could not update note.");
+      return reply.status(result.statusCode).send(result.body);
+    }
     const patch: UpdateLtmNotePatch =
       storyTime === undefined ? fields : { ...fields, storyTime: storyTime ?? undefined };
     const validationError = vaultNoteValidationError({ ...existing, ...patch });

@@ -22,19 +22,37 @@ const STORY_DATE_MAX_LENGTH = 120;
 // The server refuses a date that starts or ends with spaces or spans lines.
 const normalizeStoryDate = (value: string) => value.replace(/\s+/g, " ").trim();
 
+const useStoryDate = (noteId: string) =>
+  useQuery({
+    queryKey: queryKeys.storyDate(noteId),
+    queryFn: () => request<StoryDateResponse>(`/notes/${encodeURIComponent(noteId)}/story-date`),
+    retry: false,
+  });
+const storyDateText = (data: StoryDateResponse, localizeUi: ReturnType<typeof useLtmTranslation>["t"]) =>
+  data.text && data.end
+    ? localizeUi("ui.longTermMemory.storyDates.range", { start: data.text, end: data.end })
+    : (data.text ?? "");
+
+/** The date alone, after `before`, for a line that has no room for where the date came from. */
+export function StoryDateSummary({ noteId, before }: { noteId: string; before?: string }) {
+  const { t: localizeUi } = useLtmTranslation();
+  const { data } = useStoryDate(noteId);
+  return <>{[before, data ? storyDateText(data, localizeUi) : ""].filter(Boolean).join(" · ")}</>;
+}
+
 /**
  * The story date a memory shows in the Vault, with where it came from, and the way to type one of your own. A typed
- * date is saved at once, separately from the rest of the editor; `startSave` runs when a save begins and returns the
- * function that gets the saved memory, so the editor can keep its unsaved edits.
+ * date is saved at once, separately from the rest of the editor; `onSaved` gets the saved memory, so the editor can
+ * keep its unsaved edits.
  */
 export function StoryDateLine({
   noteId,
   vaultBusy,
-  startSave,
+  onSaved,
 }: {
   noteId: string;
   vaultBusy: boolean;
-  startSave: () => (note: LtmNote) => Promise<void> | void;
+  onSaved: (note: LtmNote) => Promise<void> | void;
 }) {
   const { t: localizeUi } = useLtmTranslation();
   const [editing, setEditing] = useState(false);
@@ -43,11 +61,7 @@ export function StoryDateLine({
   const inputRef = useRef<HTMLInputElement>(null);
   const editRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
-  const story = useQuery({
-    queryKey: queryKeys.storyDate(noteId),
-    queryFn: () => request<StoryDateResponse>(`/notes/${encodeURIComponent(noteId)}/story-date`),
-    retry: false,
-  });
+  const story = useStoryDate(noteId);
   const data = story.data;
   const locked = vaultBusy || pending !== null;
   const lock = lockedActionProps(locked);
@@ -68,7 +82,6 @@ export function StoryDateLine({
   const change = async (storyTime: LtmStoryTime | null) => {
     if (locked) return;
     setPending(storyTime ? "save" : "clear");
-    const onSaved = startSave();
     try {
       const response = await request<StoryDateChange, { storyTime: typeof storyTime }>(
         `/notes/${encodeURIComponent(noteId)}`,
@@ -120,11 +133,7 @@ export function StoryDateLine({
     );
   if (!data) return null;
 
-  const dateText = data.text
-    ? data.end
-      ? localizeUi("ui.longTermMemory.storyDates.range", { start: data.text, end: data.end })
-      : data.text
-    : "";
+  const dateText = storyDateText(data, localizeUi);
   const sourceText =
     data.source === "stated" && data.evidence
       ? localizeUi("ui.longTermMemory.memoryvault.storyDateFound", { quote: data.evidence })

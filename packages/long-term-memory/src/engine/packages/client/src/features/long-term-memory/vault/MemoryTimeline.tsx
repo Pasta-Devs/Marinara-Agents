@@ -43,6 +43,7 @@ import {
   layoutRiver,
   neighbourId,
   overviewWindow,
+  resizeView,
   panView,
   PHONE,
   pinchTimelineView,
@@ -119,12 +120,16 @@ const TIMELINE_STYLE = `
 }
 [data-ltm-timeline-canvas] {
   position: relative;
-  /* The overview strip and the details dock below take the rest of the page, so they fit one screen together. */
-  height: clamp(13rem, calc(100vh - 40rem), 40rem);
+  /* The overview strip below takes the rest of the page, so they fit one screen together. */
+  height: clamp(20rem, calc(100vh - 26rem), 40rem);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   background-color: var(--ltm-graph-canvas);
+}
+/* With a memory picked, its details dock needs room under the canvas too. */
+[data-ltm-timeline-canvas][data-picked] {
+  height: clamp(13rem, calc(100vh - 40rem), 40rem);
 }
 [data-ltm-timeline-canvas] svg:focus-visible {
   outline: 2px solid var(--primary);
@@ -475,8 +480,8 @@ const TIMELINE_STYLE = `
   text-align: left;
 }
 [data-ltm-timeline-phone-row][aria-pressed="true"] {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  box-shadow: inset 3px 0 0 var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 [data-ltm-timeline-phone-row]:focus-visible {
   outline: none;
@@ -612,7 +617,7 @@ export type MemoryTimelineProps = {
   /** Opens the Find story dates dialog. */
   onFindStoryDates: () => void;
   /** A story date was typed or cleared here: the Vault stores the saved memory and refreshes. */
-  onStartStoryDateSave: () => (note: LtmNote) => Promise<void> | void;
+  onStoryDateSaved: (note: LtmNote) => Promise<void> | void;
   /** Opens a memory in the List's editor. */
   onOpenInEditor: (noteId: string) => void;
   /** Opens a memory in the editor at its links. */
@@ -736,7 +741,7 @@ export function MemoryTimeline({
   memoryLabel,
   busy,
   onFindStoryDates,
-  onStartStoryDateSave,
+  onStoryDateSaved,
   onOpenInEditor,
   onOpenLinks,
 }: MemoryTimelineProps) {
@@ -837,8 +842,8 @@ export function MemoryTimeline({
     return () => observer.disconnect();
   }, [wrap]);
 
-  // Start zoomed out on the first band whenever the memories shown, their order or the canvas change, not on every
-  // refetch (that would undo a pan).
+  // Start on the first band whenever the memories shown or their order change, not on every refetch (that would undo a
+  // pan).
   const shownKey = `${effectiveOrder}:${bands.map((band) => `${band.id}=${band.nodeIds.join(",")}`).join("|")}`;
   const riverRef = useRef(river);
   riverRef.current = river;
@@ -846,13 +851,32 @@ export function MemoryTimeline({
   pickRef.current = pickId;
   // The zoom to keep when following a link turns a filter on, so that jump zooms no differently from any other.
   const revealZoom = useRef<number | null>(null);
-  // A selected memory stays in sight when the bands change around it (a typed story date moves it to another band).
+  // The memories and the canvas the view was last fitted to.
+  const fitted = useRef<{ shownKey: string; canvas: typeof canvas } | null>(null);
   useEffect(() => {
-    const start = initialView(riverRef.current, canvas);
-    const keep = pickRef.current;
+    const layout = riverRef.current;
+    const start = initialView(layout, canvas);
+    const keep = pickRef.current && layout.nodes.has(pickRef.current) ? pickRef.current : null;
+    const previous = fitted.current?.shownKey === shownKey ? fitted.current.canvas : null;
+    fitted.current = { shownKey, canvas };
+    if (previous && previous !== canvas) {
+      // Only the canvas changed, as when picking a memory opens its details: the place and the zoom stay, unless the
+      // view was never moved. The picked memory stays in sight.
+      setView((current) => {
+        const untouched = initialView(layout, previous);
+        if (!keep && current.k === untouched.k && current.x === untouched.x && current.y === untouched.y) return start;
+        const resized = resizeView(current, layout, previous, canvas);
+        if (!keep) return resized;
+        const centred = centreOnNode(layout, keep, resized, canvas);
+        const inSight = canvas.width === previous.width && resized.k <= current.k;
+        return inSight ? clampView({ ...centred, x: resized.x }, layout, canvas) : centred;
+      });
+      return;
+    }
+    // A selected memory stays in sight when the bands change around it (a typed story date moves it to another band).
     const from = { ...start, k: revealZoom.current ?? start.k };
     revealZoom.current = null;
-    setView(keep && riverRef.current.nodes.has(keep) ? centreOnNode(riverRef.current, keep, from, canvas) : start);
+    setView(keep ? centreOnNode(layout, keep, from, canvas) : start);
   }, [shownKey, canvas]);
   useEffect(() => {
     if (pickId && !nodesById.has(pickId)) setPickId(null);
@@ -1174,12 +1198,7 @@ export function MemoryTimeline({
             })}
           </p>
           <div className="text-sm" data-ltm-timeline-story-date>
-            <StoryDateLine
-              key={pickedNote.id}
-              noteId={pickedNote.id}
-              vaultBusy={busy}
-              startSave={onStartStoryDateSave}
-            />
+            <StoryDateLine key={pickedNote.id} noteId={pickedNote.id} vaultBusy={busy} onSaved={onStoryDateSaved} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -1513,7 +1532,7 @@ export function MemoryTimeline({
         </div>
       ) : (
         <>
-          <div ref={setWrap} data-ltm-timeline-canvas>
+          <div ref={setWrap} data-ltm-timeline-canvas data-picked={pickedNote ? "" : undefined}>
             <svg
               ref={svgRef}
               width={size.w}

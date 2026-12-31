@@ -21,6 +21,8 @@ import {
   timelineNodes,
   timelineOrder,
   TIMELINE_MAX_ZOOM,
+  TIMELINE_OPENING_ZOOM,
+  resizeView,
   viewForOverviewFraction,
   visibleBands,
   zoomRange,
@@ -347,7 +349,19 @@ const canvas = { width: 800, height: 400 };
   assert.equal(zoomRange(river, { width: 800, height: 100 }).max, TIMELINE_MAX_ZOOM, "a short canvas keeps 2.5");
 
   const start = initialView(river, canvas);
-  assert.equal(start.k, min);
+  // Opening the details shortens the canvas, which can lower the highest zoom. What was mid-canvas stays there.
+  const tall = { width: canvas.width, height: 1200 };
+  const short = { width: canvas.width, height: 260 };
+  const ceiling = zoomRange(river, tall).max;
+  assert.ok(ceiling > zoomRange(river, short).max, "the shorter canvas has a lower ceiling");
+  const midpoint = river.width / 2;
+  const zoomedIn = clampView({ k: ceiling, x: tall.width / 2 - midpoint * ceiling, y: 600 }, river, tall);
+  const shortened = resizeView(zoomedIn, river, tall, short);
+  assert.equal(shortened.k, zoomRange(river, short).max);
+  assert.ok(Math.abs((short.width / 2 - shortened.x) / shortened.k - midpoint) < 0.001, "the middle stays in place");
+  assert.deepEqual(resizeView(start, river, canvas, canvas), start, "the same size changes nothing");
+  assert.equal(start.k, Math.max(min, TIMELINE_OPENING_ZOOM), "opens large enough to read the titles");
+  assert.ok(min < TIMELINE_OPENING_ZOOM, "the crowded fixture would open too small to read");
   assert.equal(start.x, 0, "opens on the first band");
   assert.equal(start.y, canvas.height / 2, "the centre line sits mid-canvas at the floor");
 

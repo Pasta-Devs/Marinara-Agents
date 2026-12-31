@@ -1586,6 +1586,29 @@ async function main(routeScenario: RouteScenario) {
         payload: { subjects: [] },
       });
       assert.equal(invalidCharacterPatch.statusCode, 400, invalidCharacterPatch.body);
+      // An update made from an old copy is refused as that before anything else is checked, so the editor reloads.
+      const patchFromVersion = (payload: object) =>
+        app.inject({
+          method: "PATCH",
+          url: "/api/long-term-memory/notes/char_route_subject",
+          headers,
+          payload,
+        });
+      const subjectVersion = beforeSectionTidy!.version;
+      for (const payload of [{ title: "From an old copy" }, { scope: {} }]) {
+        const fromOldCopy = await patchFromVersion({ ...payload, expectedVersion: subjectVersion + 1 });
+        assert.equal(fromOldCopy.statusCode, 409, fromOldCopy.body);
+        assert.equal(fromOldCopy.json().code, "ltm_note_version_conflict");
+      }
+      assert.deepEqual(await storageService.storage.getNote("char_route_subject"), beforeSectionTidy);
+      const versionOnly = await patchFromVersion({ expectedVersion: subjectVersion });
+      assert.equal(versionOnly.statusCode, 400, "a version alone changes nothing");
+      const fromCurrentCopy = await patchFromVersion({
+        title: beforeSectionTidy!.title,
+        expectedVersion: subjectVersion,
+      });
+      assert.equal(fromCurrentCopy.statusCode, 200, fromCurrentCopy.body);
+      assert.equal(fromCurrentCopy.json().note.expectedVersion, undefined);
       await storageService.storage.createNote({
         ...created.json().note,
         id: "char_legacy_route_correction",
@@ -4908,7 +4931,7 @@ async function main(routeScenario: RouteScenario) {
       const besideDamaged: Record<string, any> = {};
       try {
         unreadableIntegrity = await app.inject({ method: "GET", url: "/api/long-term-memory/integrity", headers });
-        // Readable but damaged notes do not take the rest of the vault down with them.
+        // Readable but damaged notes do not take the rest of the vault, or a backup of it, down with them.
         await chmod(unreadableNote, 0o600);
         await chmod(unreadableEventLog, 0o600);
         for (const path of [
@@ -4917,8 +4940,15 @@ async function main(routeScenario: RouteScenario) {
           "local-characters",
           "notes/story-timeline",
           "last-injection/no-recorded-recall",
+          "backup/export",
         ])
           besideDamaged[path] = await app.inject({ method: "GET", url: `/api/long-term-memory/${path}`, headers });
+        besideDamaged["backup/preview"] = await app.inject({
+          method: "POST",
+          url: "/api/long-term-memory/backup/preview",
+          headers,
+          payload: besideDamaged["backup/export"].json(),
+        });
       } finally {
         await chmod(unreadableNote, 0o600);
         await chmod(unreadableEventLog, 0o600);
@@ -4930,6 +4960,12 @@ async function main(routeScenario: RouteScenario) {
       const servedIds = besideDamaged["notes?limit=500"].json().map((note: any) => note.id);
       assert.ok(servedIds.includes("char_nyra_persona_a"), "the healthy notes are listed");
       assert.equal(servedIds.includes("world_schema_invalid"), false, "a damaged note is left out");
+      const previewed = besideDamaged["backup/preview"].json();
+      const exportedMemories = besideDamaged["backup/export"]
+        .json()
+        .notes.filter((note: any) => note.type !== "source");
+      assert.equal(previewed.incoming.notes, exportedMemories.length, "the preview counts memories, not imported text");
+      assert.equal(previewed.current.notes, exportedMemories.length);
       assert.equal(unreadableIntegrity.statusCode, 200, unreadableIntegrity.body);
       const issueAt = (path: string) => unreadableIntegrity.json().issues.find((issue: any) => issue.path === path);
       assert.deepEqual(issueAt("vault/characters/char_nyra_persona_a.json"), {

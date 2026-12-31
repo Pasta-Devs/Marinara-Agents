@@ -382,7 +382,8 @@ export function TidyWithAi({
         <p className="text-xs text-[var(--muted-foreground)]">
           {localizeUi(check.checkedKey, { checked: preview.checked, total: preview.total })}
         </p>
-        {nextButton}
+        {/* The next batch replaces these suggestions, so it is offered once none of them is ticked. */}
+        {phase === "results" && ticked.size ? null : nextButton}
       </div>
     ) : null;
   const back = (
