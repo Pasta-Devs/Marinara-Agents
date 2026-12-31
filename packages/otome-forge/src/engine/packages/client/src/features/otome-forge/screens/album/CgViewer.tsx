@@ -100,6 +100,8 @@ function ViewerFilm({ url, picture, title }: { url: string; picture: string; tit
       src={url}
       poster={picture}
       controls
+      // The dialog's Tab cycle takes only what says it can be reached.
+      tabIndex={0}
       playsInline
       preload="metadata"
       aria-label={title}

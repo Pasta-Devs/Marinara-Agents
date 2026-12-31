@@ -510,8 +510,8 @@ export interface FilmMoment {
  * #3169: whether the film plays now, whether the reader stays on the line for it, and what is said about it over the
  * picture: that it is being made (with Wait), that it can be watched (Play), or that it failed or stopped (Try again).
  * It plays by itself in the pan's place when it is ready as the picture comes, and once it is ready for a player who
- * waits, after the line's voice. While the pan plays, nothing is said. One made again offers the film it had until that
- * is watched.
+ * waits, after the line's voice. While the pan plays, nothing is said. One made again, or that failed to be, offers the
+ * film it had until that is watched.
  */
 export function filmStep(moment: FilmMoment): {
   playing: boolean;
@@ -529,6 +529,7 @@ export function filmStep(moment: FilmMoment): {
   if (film.state === "pending") return { playing: false, held: waiting, offer: unseen && !waiting ? "play" : "making" };
   if (film.state === "ready") return { playing: false, held: false, offer: unseen ? "play" : null };
   const failed = film.state === "failed" || film.state === "stopped";
+  if (failed && unseen) return { playing: false, held: false, offer: "play" };
   return { playing: false, held: false, offer: failed && moment.pictureReady && moment.canMake ? "again" : null };
 }
 

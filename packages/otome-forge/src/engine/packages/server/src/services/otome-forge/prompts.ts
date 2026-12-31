@@ -9335,6 +9335,8 @@ export interface FilmWriterInput {
   promptMaxLength?: number | null;
   /** False for a video model that takes no first frame: it is sent the prompt alone. */
   startsFromPicture?: boolean;
+  /** For such a model: the pictures' style in words, used when the videos have none of their own. */
+  pictureStyle?: string;
   /** The connection's Video prompting instructions, whole. */
   instructions?: string;
 }
@@ -9345,7 +9347,7 @@ export interface FilmWriterInput {
  */
 export function filmWriterMessages(input: FilmWriterInput): OtomeMessage[] {
   const { world, min, max, promptMaxLength } = input;
-  const style = oneLine(world.videos?.style ?? "");
+  const style = oneLine(world.videos?.style || input.pictureStyle || "");
   const rating = cgWriterRatingRule(filmWorld(world), input.explicit, true);
   const system = [
     "You write the prompt a video model makes one animated scene of an otome visual novel from.",

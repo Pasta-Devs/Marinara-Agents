@@ -261,10 +261,25 @@ const IMAGE_TYPES: Record<string, string> = {
   "image/avif": ".avif",
 };
 
+const splitTags = (text: string) => text.split(",").map(str).filter(Boolean);
+/** #2938: what a Pony model reads at the very front of a prompt; not a style. */
+const isScoreTag = (tag: string) => /^score_\d/u.test(tag);
+
+/** #3169: the words for how a world's pictures look, for a film whose model never sees one. */
+export async function styleWords(
+  images: Parameters<typeof worldStyle>[0],
+  { styleProfileId, style }: { styleProfileId?: string; style?: string },
+): Promise<string> {
+  const { styleText, lead = "", positiveTags } = await worldStyle(images, { styleProfileId, style });
+  return [...splitTags(styleText), ...splitTags(`${lead},${positiveTags}`).filter((tag) => !isScoreTag(tag))].join(
+    ", ",
+  );
+}
+
 /**
  * The style every picture of a world is painted in: the Engine's style profile, with the player's own image style
  * (Settings → Images & videos) before the profile's style words when they have written one. #3169: `look` (the video style, for
- * the picture a film starts from) replaces both, so only the profile's form stays: tags or sentences, a Pony lead.
+ * the picture a film starts from) replaces both, so only the profile's form stays: tags or sentences, Pony score tags.
  */
 export async function worldStyle(
   images: Pick<ImageClient, "styleProfile" | "novelAi" | "transparencyTags" | "promptWriter">,
@@ -276,7 +291,13 @@ export async function worldStyle(
   const own = str(settings.style);
   // The player's own words lead, and the profile's style words follow: they add to it, never replace it.
   const styled = look
-    ? { ...profile, styleText: look, positiveTags: "", negativeTags: "" }
+    ? {
+        ...profile,
+        styleText: look,
+        positiveTags: "",
+        negativeTags: "",
+        ...(profile.lead ? { lead: splitTags(profile.lead).filter(isScoreTag).join(", ") } : {}),
+      }
     : own
       ? { ...profile, styleText: [own, profile.styleText].filter(Boolean).join(", ") }
       : profile;
@@ -650,7 +671,7 @@ export function createImageClient({
         const tagged = mode === "tagged" || mode === "danbooru";
         const positiveTags = str(profile.positiveTags);
         // #2938: Pony models read their score tags at the very front, so a tag profile that opens with them leads.
-        const lead = tagged && /^score_\d/u.test(positiveTags);
+        const lead = tagged && isScoreTag(positiveTags);
         return {
           // #2467: a tag profile's style text describes the profile ("Danbooru-tagged anime generation for SDXL…"), and
           // its tags carry the style: the Engine leaves it out of tag prompts, and so does Otome. Auto's is an instruction.

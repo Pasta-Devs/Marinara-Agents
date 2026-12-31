@@ -574,10 +574,31 @@ test("a video model that takes no first frame is told so, since it sees the prom
   const limits = { minSeconds: 4, maxSeconds: 12, promptMaxLength: 9000, instructions: "" };
   for (const startsFromPicture of [false, true]) {
     const t = await filmWorld(context, `r-filmframe-${startsFromPicture ? "bbbbbb" : "aaaaaa"}`, {
+      images: { style: "oil paint" },
       describe: async () => ({ ...limits, startsFromPicture }),
     });
+    t.images.styleProfile = async () => ({
+      styleText: "",
+      positiveTags: "",
+      negativeTags: "",
+      tagged: true,
+      lead: "score_9, score_8_up, soft watercolour",
+    });
     await t.write();
-    assert.equal(t.writers()[0]!.system.split("\n").includes(line), !startsFromPicture);
+    const { system } = t.writers()[0]!;
+    assert.equal(system.split("\n").includes(line), !startsFromPicture);
+    // Without a video style it is told how the pictures look, since it has none to keep the style of.
+    assert.equal(
+      system.includes("- The style: oil paint, soft watercolour. Keep everyone's looks and clothes."),
+      !startsFromPicture,
+    );
+    // The videos' own style takes the place of the style words among a Pony profile's leading tags too.
+    await t.change({ style: "1990s anime" });
+    await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+    await t.filmState("ready");
+    assert.match(t.painted()[1]!.prompt, /^score_9, score_8_up, 1990s anime/u);
+    assert.doesNotMatch(t.painted()[1]!.prompt, /watercolour|oil paint/u);
+    assert.match(t.writers()[1]!.system, /^- The style: 1990s anime\. Keep/mu);
   }
 });
 
@@ -649,6 +670,30 @@ test("an animated scene's picture is explicit only while its film may be; the ex
   await t.filmState("ready");
   assert.doesNotMatch(t.painted()[2]!.prompt, explicit);
   assert.equal(t.clips[2]!.connectionId, "conn-video-x");
+});
+
+test("no film starts from a picture painted explicit once the videos' rating no longer allows that", async (context) => {
+  let refuse = true;
+  const t = await filmWorld(context, "r-filmlowered-aaaaaa", {
+    images: { rating: "explicit" },
+    videos: { rating: "explicit" },
+    content: { heat: "explicit" },
+    animate: () => {
+      if (refuse) throw new Error("busy");
+    },
+  });
+  await t.write({ cg: { ...CG, explicit: true } });
+  assert.equal((await t.cg()).film!.state, "failed");
+  refuse = false;
+  await t.change({ rating: "sfw" });
+  const again = await t.call("POST", "/runs/:run/art/film", { key: KEY, i: 1 });
+  assert.equal(again.status, 409);
+  assert.match(json(again.body), /Repaint it to make a new video/u);
+  assert.equal(t.clips.length, 1, "nothing is paid for");
+  // Repainted, the picture follows the rating, and so may its film.
+  await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+  await t.filmState("ready");
+  assert.equal(t.clips.length, 2);
 });
 
 test("a refused film names its connection and the reason; Try again pays the prompt writer only when something changed", async (context) => {

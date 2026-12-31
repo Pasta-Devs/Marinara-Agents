@@ -24,8 +24,8 @@ import {
 import { generateJson, resolveConnectionId } from "../generation.js";
 import { noJobConnection } from "../http.js";
 import { filmWriterMessages, type FilmWriterInput } from "../prompts.js";
-import { GALLERY_REF_PREFIX } from "./image-client.js";
-import { paintSettled, startPaint, type ArtDeps, type PaintOwner } from "./paint.js";
+import { GALLERY_REF_PREFIX, styleWords } from "./image-client.js";
+import { imagesOf, paintSettled, startPaint, type ArtDeps, type PaintOwner } from "./paint.js";
 
 /** The slice of the package's own folder (api.files) that films use. */
 export interface FilmFiles {
@@ -184,7 +184,7 @@ const FilmReplySchema = z.object({ seconds: z.number(), prompt: z.string().trim(
 export async function writeFilmPrompt(
   deps: ArtDeps,
   runId: string,
-  frame: Omit<FilmWriterInput, "world" | keyof FilmLimits> & { world: World },
+  frame: Omit<FilmWriterInput, "world" | "pictureStyle" | keyof FilmLimits> & { world: World },
   /** The picture it starts from, and the connection that makes it. */
   { ref, connectionId }: { ref: string; connectionId: string },
   kept: FilmWrittenPrompt | undefined,
@@ -194,7 +194,12 @@ export async function writeFilmPrompt(
   const writer = resolveConnectionId(world, "videoPrompts");
   if (!writer) throw noJobConnection("videoPrompts");
   const limits = await filmLimits(deps, connectionId, (world.videos ?? defaultVideos()).maxSeconds);
-  const messages = filmWriterMessages({ ...frame, ...limits });
+  const messages = filmWriterMessages({
+    ...frame,
+    ...limits,
+    // It is sent no picture whose style it could keep.
+    ...(limits.startsFromPicture === false ? { pictureStyle: await styleWords(imagesOf(deps), world.images) } : {}),
+  });
   // The messages hold all it is written from: the scene, the looks, the rating, the style, the lengths, the instructions.
   const basis = (await digest(JSON.stringify([writer, connectionId, ref, messages]))).slice(0, 16);
   if (kept?.basis === basis) return kept;

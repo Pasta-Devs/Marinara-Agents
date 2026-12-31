@@ -309,9 +309,9 @@ How it works:
 - **Making them:** once the scene is written, its picture is painted first. Then the model writes the video's prompt (1 call) and your video connection makes the video in the background, which can take several minutes. You can keep reading and playing. Most video services charge by the second.
 - **Watching:** when you reach the moment, the video plays over its picture with its own sound, and the music fades out until it ends. The story then goes on. **Skip** ends the video early. It is as loud as **Sound effects** in **Settings → Audio → Levels**, and silent while the story is muted. On an iPhone, use the phone's own volume.
 - **When it isn't ready yet:** you see the picture, and can read on or press **Wait** to stay on that line until the video is ready and plays. If it gets ready while the picture is still on screen, **Play** appears. If you've read on, a notice tells you when it's in your Album.
-- **When it fails:** you see the picture, the reason, and **Try again** (1 video). Nothing is made again without your tap.
+- **When it fails:** you see the picture, the reason, and **Try again** (1 video). If you changed the scene or a setting its prompt depends on, the prompt is written again too (1 call). Nothing is made again without your tap.
 - **Ask before painting** and prompt review hold the picture for your tap, and that one tap makes both the picture and the video.
-- **Repaint** on the picture also makes a new video from it (1 image, 1 video). The old video stays until the new one is ready.
+- **Repaint** on the picture also makes a new video from it (1 image, 1 call for the video's prompt, 1 video). The old video stays until the new one is ready.
 - **In the Album,** a picture with a play mark opens as a video, with controls and sound. Switch between **Video** and **Picture** below it, and save either one.
 - With reduced motion on, a video never starts by itself: press **Play**.
 - Side stories, dates, hangouts and **Paint this scene** make no videos. A picture with a child friend in it stays a picture.

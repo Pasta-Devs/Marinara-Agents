@@ -1304,6 +1304,10 @@ const filming = (film: CgFilm | undefined, at: string, state: CgFilm["state"] = 
 /** What a CG keeps when no film comes from its picture: the film it had, or none. */
 const keptFilm = (film: CgFilm | undefined) => (film?.url ? { film: filming(film, film.at, "ready") } : {});
 
+/** #3169: painted explicit while the videos' rating or Heat no longer allows that: no film starts from this picture. */
+const tooExplicit = (cg: BeatCg | undefined, plan: { explicit: boolean }) =>
+  cg?.prompt?.rating === "explicit" && !plan.explicit;
+
 /** Whether the picture a film starts from is there. A repaint in flight replaces it, so there is none then. */
 const filmable = (runId: string, beat: Beat) => {
   const art = cgView(runId, beat)?.art;
@@ -1374,8 +1378,10 @@ async function makeFilm(
       ]);
       if (!run || !mine(current)) return "gone";
       if (signal.aborted || cutBefore(current) || !filmable(runId, current)) return "stopped";
-      const { animated } = await cgPlan(deps, runId, run, current);
-      return animated && filmConnection(run.world, current.cg.explicit).connectionId === connectionId
+      const plan = await cgPlan(deps, runId, run, current);
+      return plan.animated &&
+        !tooExplicit(current.cg, plan) &&
+        filmConnection(run.world, current.cg.explicit).connectionId === connectionId
         ? "paint"
         : "stopped";
     },
@@ -1445,8 +1451,14 @@ export async function filmNow(
   const film = cgView(runId, beat)?.film;
   if (film?.state === "pending" || film?.state === "ready") return film;
   if (film && !videosOn(run.world)) throw noConnection();
-  if (!beat.cg || !filmsWith(run, beat, await cgPlan(deps, runId, run, beat))) throw notFound("animated scene");
+  const plan = beat.cg && (await cgPlan(deps, runId, run, beat));
+  if (!plan || !filmsWith(run, beat, plan)) throw notFound("animated scene");
   if (!filmable(runId, beat)) throw conflict("This key image is not painted yet.");
+  if (tooExplicit(beat.cg, plan)) {
+    throw conflict(
+      "This picture is explicit, and the video rating no longer allows that. Repaint it to make a new video.",
+    );
+  }
   const claim = startFilm(runId, filmOwner(beat));
   if (!claim) throw busy("This film is already being made.");
   const at = new Date().toISOString();

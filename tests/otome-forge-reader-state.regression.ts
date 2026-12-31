@@ -743,4 +743,6 @@ test("#3169: a film plays in the pan's place once, waits for a player who asked,
   assert.deepEqual(step(film("pending", url), { waiting: true }), offered("making", true));
   assert.deepEqual(step(film("pending", url), { intro: true, reducedMotion: true }), offered("play"), "until watched");
   assert.deepEqual(step(film("pending", url), { watched: true }), offered("making"));
+  assert.deepEqual(step(film("failed", url), { reducedMotion: true }), offered("play"), "the old one is still there");
+  assert.deepEqual(step(film("failed", url), { watched: true }), offered("again"));
 });
