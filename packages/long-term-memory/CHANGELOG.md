@@ -1,5 +1,11 @@
 # Long-Term Memory changelog
 
+## 1.8.13 — 2027-01-01
+
+- Memories: a memory's keywords are in one compact box you type in. The ones you added come first and have a pencil. After ten, "more" shows the rest.
+- Memories: linked memories are short rows with the link type and the kind of memory. After five, "Show all" shows the rest.
+- "Link a memory" opens a picker that lists memories with words in common first. You can search, choose a type, sort, include other places, and link several at once.
+
 ## 1.8.12 — 2026-12-31
 
 - "Memory vault" is now called Memories, as in its tab, and has a new layout that uses the full width of the screen. Search, Filters and Source notes share one row, and each section of a memory is its own box.

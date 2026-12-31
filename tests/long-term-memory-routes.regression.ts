@@ -1421,6 +1421,7 @@ async function main(routeScenario: RouteScenario) {
           id: "world_route_second",
           title: "Second route fixture",
           scope: { chatId: "chat-z", chatIds: ["chat-z"] },
+          links: [{ target: "world_route_fixture", relation: "involves" }],
         },
       });
       assert.equal(secondCreated.statusCode, 201, secondCreated.body);
@@ -1446,10 +1447,19 @@ async function main(routeScenario: RouteScenario) {
       );
       assert.equal(byIds.headers["x-ltm-has-more"], undefined);
       assert.equal(byIds.headers["x-ltm-next-offset"], undefined);
+      // The memories that link to one, from any place: the editor asks for these instead of loading every memory.
+      const linksTo = async (id: string) => {
+        const response = await app.inject({ method: "GET", url: `/api/long-term-memory/notes?linksTo=${id}`, headers });
+        assert.equal(response.statusCode, 200, response.body);
+        return response.json().map((note: any) => note.id);
+      };
+      assert.deepEqual(await linksTo("world_route_fixture"), ["world_route_second"]);
+      assert.deepEqual(await linksTo("world_route_second"), []);
       for (const [key, value] of [
         ["type", "world"],
         ["status", "active"],
         ["tag", "route_fixture"],
+        ["linksTo", "world_route_second"],
         ["scopeChatIds", "chat-a"],
         ["scopeGroupId", "group-a"],
         ["scopeGroupIds", "group-a"],

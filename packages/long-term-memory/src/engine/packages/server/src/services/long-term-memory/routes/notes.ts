@@ -114,6 +114,7 @@ const listNotesQuery = z
   .object({
     ...listNotesFilterShape,
     ids: noteIds,
+    linksTo: ltmNoteIdSchema.optional(),
     offset: z.coerce.number().int().min(0).optional(),
     limit: z.coerce.number().int().min(1).max(500).optional(),
   })
@@ -124,6 +125,7 @@ const listNotesQuery = z
       "type",
       "status",
       "tag",
+      "linksTo",
       "scopeChatIds",
       "scopeGroupId",
       "scopeGroupIds",
@@ -369,6 +371,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
       const limit = query.limit ?? 100;
       const notes = await storage.listNotes({
         ...listNotesFilter(query),
+        linksTo: query.linksTo,
         offset,
         limit: limit + 1,
         skipInvalid: true,

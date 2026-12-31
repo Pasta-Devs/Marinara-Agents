@@ -208,6 +208,21 @@ export const labelKeys = {
     paid_off_in: "ui.longTermMemory.memoryvault.relationPaidOffIn",
     extracted_from: "ui.longTermMemory.memoryvault.relationExtractedFrom",
   },
+  /** The same relations read from the memory the link points to. */
+  relationBack: {
+    occurred_in: "ui.longTermMemory.memoryvault.relationBackOccurredIn",
+    triggered_by: "ui.longTermMemory.memoryvault.relationBackTriggeredBy",
+    resolved_in: "ui.longTermMemory.memoryvault.relationBackResolvedIn",
+    evidenced_by: "ui.longTermMemory.memoryvault.relationBackEvidencedBy",
+    affects_relationship: "ui.longTermMemory.memoryvault.relationBackAffects",
+    affects_character: "ui.longTermMemory.memoryvault.relationBackAffects",
+    caused_by: "ui.longTermMemory.memoryvault.relationBackCausedBy",
+    involves: "ui.longTermMemory.memoryvault.relationBackInvolves",
+    blocks: "ui.longTermMemory.memoryvault.relationBackBlocks",
+    planted_in: "ui.longTermMemory.memoryvault.relationBackPlantedIn",
+    paid_off_in: "ui.longTermMemory.memoryvault.relationBackPaidOffIn",
+    extracted_from: "ui.longTermMemory.memoryvault.relationBackExtractedFrom",
+  },
   debugPhase: {
     import: "ui.longTermMemory.activityview.phaseImport",
     source_note: "ui.longTermMemory.activityview.phaseSourceNote",

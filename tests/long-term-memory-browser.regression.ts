@@ -2624,35 +2624,6 @@ async function main() {
         "Kept text",
         "adding a detail keeps the text already written",
       );
-      // "Clear linked memory" focuses the link search box that takes the chip's place. The removal's next frame leaves
-      // focus there instead of moving it on to the next box (#2904).
-      await page.locator("[data-ltm-details-toggle]").click();
-      // Each arrow follows its own section: with "Keywords and links" open and "More link types" closed inside it, the
-      // inner arrow stays unturned until that section opens.
-      await openMemoryInfo(page, "keywords");
-      await page.locator('[data-ltm-picker="link"] [data-ltm-picker-option]').first().click();
-      const linkTypesChevron = page.locator("[data-ltm-linked-memories] details > summary [data-ltm-chevron]");
-      const chevronTurn = () =>
-        // Tailwind 4's `rotate-90` sets the separate `rotate` property, so read both.
-        linkTypesChevron.evaluate((chevron) => {
-          const style = getComputedStyle(chevron);
-          return `${style.transform} ${style.rotate}`;
-        });
-      assert.equal(await chevronTurn(), "none none", "a closed section keeps its arrow unturned inside an open one");
-      await page.locator("[data-ltm-linked-memories] details > summary").click();
-      await page.waitForFunction(() => {
-        const chevron = document.querySelector("[data-ltm-linked-memories] details > summary [data-ltm-chevron]");
-        return chevron !== null && getComputedStyle(chevron).transform !== "none";
-      });
-      await page.getByRole("button", { name: "Clear linked memory", exact: true }).focus();
-      await page.keyboard.press("Enter");
-      await page.evaluate(() => new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled))));
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.getAttribute("data-ltm-picker-search") ?? null),
-        "link",
-        "clearing the linked memory leaves focus in the link search box",
-      );
-      await page.locator("[data-ltm-details-toggle]").click();
       await discardNewMemory();
       await openWorldGroup();
       await page.getByText("Memory outside current chat").waitFor();
@@ -6173,6 +6144,286 @@ async function main() {
         assert.equal(linkPatches.length, 0);
         await graphPage.close();
       }
+      // Keywords and links: one box for keywords, two-line rows for links, and the picker that links to several memories.
+      {
+        const stamp = "2026-07-30T00:00:00.000Z";
+        const words = (count: number) => Array.from({ length: count }, (_, index) => `word ${index + 1}`);
+        const keysNote = (
+          id: string,
+          title: string,
+          type: string,
+          text: string,
+          extra: Record<string, unknown> = {},
+        ) => ({
+          id,
+          title,
+          type,
+          status: "active",
+          modes: ["roleplay"],
+          scope: {},
+          tags: [],
+          keywords: [],
+          links: [],
+          sections: { facts: { text, importance: "major", updatedAt: stamp } },
+          createdAt: stamp,
+          updatedAt: stamp,
+          version: 1,
+          ...extra,
+        });
+        const hereNotes = [
+          keysNote("keys_storm", "Harbor storm", "timeline_event", "Mira tied the ferry to the old pier.", {
+            keywords: words(10),
+            manualKeywords: ["pier"],
+            links: [
+              { target: "keys_mira", relation: "involves" },
+              { target: "keys_chat", relation: "extracted_from" },
+            ],
+          }),
+          keysNote("keys_mira", "Mira Vale", "character", "A ferry pilot."),
+          keysNote("keys_repair", "Pier repair", "thread", "The pier needs new planks.", {
+            links: [{ target: "keys_storm", relation: "caused_by" }],
+          }),
+          keysNote("keys_ferry", "Ferry timetable", "timeline_event", "The ferry sails at noon."),
+          keysNote("keys_light", "Lighthouse", "world", "A white tower."),
+          keysNote("keys_bread", "Bread day", "timeline_event", "Plums and bread.", {
+            createdAt: "2026-08-02T00:00:00.000Z",
+          }),
+          keysNote("keys_chat", "Chat", "source", "ferry pier Mira"),
+          keysNote("keys_old_chat", "Older chat", "source", "ferry pier Mira"),
+        ];
+        const everyNotes = [
+          ...hereNotes,
+          keysNote("keys_far", "Ferry far away", "timeline_event", "Another ferry.", {
+            links: [{ target: "keys_storm", relation: "blocks" }],
+          }),
+        ];
+        const saved: Array<Record<string, any>> = [];
+        let everyNoteLoads = 0;
+        const openStorm = async (context: typeof browserContext, size: { width: number; height: number }) => {
+          const keysPage = await context.newPage();
+          await keysPage.setViewportSize(size);
+          await keysPage.route(
+            (url) => /\/api\/long-term-memory\/notes\/[^/]+$/u.test(url.pathname),
+            (route) => {
+              if (route.request().method() !== "PATCH") return route.continue();
+              const body = route.request().postDataJSON() as Record<string, any>;
+              saved.push(body);
+              return route.fulfill({ json: { note: { ...hereNotes[0], ...body, id: "keys_storm", version: 2 } } });
+            },
+          );
+          await keysPage.route(
+            (url) => url.pathname.endsWith("/api/long-term-memory/notes"),
+            (route) => {
+              const { searchParams } = new URL(route.request().url());
+              if (route.request().method() !== "GET" || searchParams.has("ids")) return route.continue();
+              const linksTo = searchParams.get("linksTo");
+              if (linksTo)
+                return route.fulfill({
+                  json: everyNotes.filter((note) => note.links.some((link: any) => link.target === linksTo)),
+                });
+              if (!searchParams.has("includeGlobal")) everyNoteLoads += 1;
+              return route.fulfill({ json: searchParams.has("includeGlobal") ? hereNotes : everyNotes });
+            },
+          );
+          await keysPage.goto(`http://127.0.0.1:${address.port}/`);
+          await keysPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await keysPage.evaluate(`(() => {
+            const element = document.createElement("marinara-capability-long-term-memory");
+            element.setAttribute("view", "detail");
+            element.capabilityProps = { chatId: "desktop-chat", confirmAction: () => true };
+            document.querySelector("#app").append(element);
+          })()`);
+          await keysPage.locator('[data-ltm-destination="vault"]:visible').first().click();
+          // The place reads "All" until the scope targets load.
+          await keysPage.locator("[data-ltm-scope-picker-trigger]").getByText("Current", { exact: true }).waitFor();
+          await keysPage.locator('[data-ltm-note-id="keys_storm"] button').first().click();
+          await openMemoryInfo(keysPage, "keywords");
+          await keysPage.locator("[data-ltm-keyword-box]").waitFor();
+          return keysPage;
+        };
+        const mouseContext = await browserContext.browser()!.newContext();
+        const keysPage = await openStorm(mouseContext, { width: 1440, height: 900 });
+        const chips = keysPage.locator("[data-ltm-keyword-chip]");
+        const field = keysPage.locator("[data-ltm-keyword-input]");
+        const origins = () =>
+          chips.evaluateAll((items) => items.map((item) => item.getAttribute("data-ltm-keyword-chip")));
+        const settle = () =>
+          keysPage.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const focusedMatches = (selector: string) =>
+          keysPage.evaluate((wanted) => document.activeElement?.matches(wanted) ?? false, selector);
+
+        // The person's keywords come first and say so in words too; ten show until "N more" is pressed.
+        assert.deepEqual(await origins(), ["manual", ...Array<string>(9).fill("generated")]);
+        assert.match(await keysPage.locator("[data-ltm-keyword-key]").innerText(), /Added by you 1\s+Generated 10/u);
+        assert.equal(await chips.first().getAttribute("title"), "pier · Added by you");
+        assert.equal(await chips.nth(1).getAttribute("title"), "word 1 · Generated");
+        const more = keysPage.locator("[data-ltm-keyword-more]");
+        assert.equal(await more.innerText(), "1 more");
+        await more.click();
+        assert.equal(await chips.count(), 11);
+        assert.equal(await more.innerText(), "Show fewer");
+
+        // A comma adds what is before it, leaving the field adds the rest, and a repeat is named instead of added.
+        await field.fill("anchor, rope");
+        assert.equal(await field.inputValue(), "rope");
+        assert.equal(await chips.count(), 12);
+        await field.blur();
+        assert.equal(await field.inputValue(), "");
+        assert.deepEqual((await origins()).slice(0, 4), ["manual", "manual", "manual", "generated"]);
+        await field.fill("Word 3");
+        await field.press("Enter");
+        assert.equal(await keysPage.locator("[data-ltm-keyword-repeated]").innerText(), "Already here: Word 3");
+        assert.equal(await chips.count(), 13);
+        await field.fill("x".repeat(81));
+        await field.press("Enter");
+        assert.equal(await keysPage.locator("[data-ltm-keyword-error]").getAttribute("role"), "alert");
+        assert.equal(await field.getAttribute("aria-invalid"), "true");
+        await field.fill("");
+        assert.equal(await keysPage.locator("[data-ltm-keyword-error]").count(), 0);
+
+        // A chip removed by mouse while typing leaves the field, and what is typed in it, alone.
+        await field.fill("half");
+        await chips.filter({ hasText: "anchor" }).getByRole("button", { name: "Remove anchor", exact: true }).click();
+        await settle();
+        assert.equal(await focusedMatches("[data-ltm-keyword-input]"), true);
+        assert.equal(await field.inputValue(), "half");
+        assert.equal(await chips.count(), 12);
+        await field.fill("");
+
+        // Removed by keyboard, focus moves to the chip now in its place, and a repeat notice goes with its keyword.
+        await field.fill("rope");
+        await field.press("Enter");
+        const removeRope = chips.filter({ hasText: "rope" }).getByRole("button", { name: "Remove rope", exact: true });
+        await removeRope.focus();
+        await removeRope.press("Enter");
+        await settle();
+        assert.equal(await focusedMatches("[data-ltm-keyword-remove]"), true);
+        assert.equal(await keysPage.locator("[data-ltm-keyword-repeated]").innerText(), "");
+        await field.fill("rope");
+        await field.press("Enter");
+
+        // Own links first, with a remove button; one that lives on the other memory has none and reads from this side.
+        const links = keysPage.locator("[data-ltm-link-list] > li");
+        assert.deepEqual(
+          await links.evaluateAll((items) => items.map((item) => (item as HTMLElement).innerText.split(/\n+/u))),
+          [
+            ["Mira Vale", "Involves · Character"],
+            ["Pier repair", "Led to · Thread"],
+            ["Ferry far away", "Blocked by · Timeline event"],
+          ],
+        );
+        assert.equal(everyNoteLoads, 0, "opening a memory does not load the memories of every place");
+        assert.equal(await keysPage.locator("[data-ltm-link-remove]").count(), 1);
+
+        // The picker opens in its search field, with the memories that share rare words first and sources last.
+        await keysPage.locator("[data-ltm-link-add]").click();
+        const dialog = keysPage.locator("[data-ltm-link-dialog]");
+        const options = dialog.locator("[data-ltm-link-option]");
+        const optionTitles = () =>
+          options.evaluateAll((items) =>
+            items.map((item) => item.querySelector("span.font-medium")!.textContent!.trim()),
+          );
+        await dialog.waitFor();
+        await keysPage.waitForFunction(() => document.activeElement?.closest("[data-ltm-link-dialog]"));
+        assert.equal(await keysPage.evaluate(() => document.activeElement?.tagName), "INPUT");
+        assert.equal((await optionTitles())[0], "Pier repair");
+        assert.equal((await optionTitles()).at(-1), "Older chat");
+        assert.equal((await optionTitles()).includes("Mira Vale"), false, "a linked memory is not offered again");
+        assert.match(await options.first().innerText(), /Thread · .* · already links here · shares pier/u);
+        assert.match(await options.filter({ hasText: "Ferry timetable" }).innerText(), /shares ferry/u);
+
+        // Memories of other places are one tick away, and marked.
+        const everywhere = dialog.locator("[data-ltm-link-everywhere]");
+        await everywhere.waitFor();
+        assert.equal((await everywhere.innerText()).trim(), "Other places too (1)");
+        await everywhere.locator("input").check({ force: true });
+        assert.match(await options.filter({ hasText: "Ferry far away" }).innerText(), /other place/u);
+
+        // Type, order and search work on one list; an empty result can be cleared in place.
+        await dialog
+          .locator("[data-ltm-link-types]")
+          .getByRole("button", { name: /^World/u })
+          .click();
+        assert.deepEqual(await optionTitles(), ["Lighthouse"]);
+        const search = dialog.locator("input").first();
+        await search.fill("plums");
+        assert.equal(await options.count(), 0);
+        await dialog.getByRole("button", { name: "Clear search and type", exact: true }).click();
+        assert.equal(await options.count(), 6);
+        await search.fill("FERRY noon");
+        assert.deepEqual(await optionTitles(), ["Ferry timetable"]);
+
+        // Keyboard: down into the list, Space ticks; each pick starts with the usual link type for its kind.
+        await search.press("ArrowDown");
+        assert.equal(await focusedMatches("[data-ltm-link-option]"), true);
+        await keysPage.keyboard.press("Space");
+        assert.equal(await options.first().getAttribute("aria-selected"), "true");
+        await keysPage.keyboard.press("ArrowUp");
+        await search.fill("");
+        await options.filter({ hasText: "Lighthouse" }).click();
+        const picks = dialog.locator("[data-ltm-link-pick]");
+        assert.match(await picks.nth(0).innerText(), /Ferry timetable/u);
+        assert.match(await picks.nth(1).innerText(), /Lighthouse/u);
+        assert.equal(await picks.nth(0).getByRole("combobox").inputValue(), "caused_by");
+        assert.equal(await picks.nth(1).getByRole("combobox").inputValue(), "occurred_in");
+        const submit = dialog.locator("[data-ltm-link-submit]");
+        assert.equal((await submit.innerText()).trim(), "Link 2 memories");
+        await submit.click();
+        await dialog.waitFor({ state: "detached" });
+        assert.deepEqual(
+          (await links.locator("[data-ltm-link-row]").allInnerTexts()).map((text) =>
+            text.split(/\n+/u).join(" | ").replace(/ · .*/u, ""),
+          ),
+          [
+            "Ferry timetable | Caused by",
+            "Lighthouse | Occurred in",
+            "Mira Vale | Involves",
+            "Pier repair | Led to",
+            "Ferry far away | Blocked by",
+          ],
+        );
+        await settle();
+        assert.equal(await focusedMatches("[data-ltm-link-add]"), true, "closing the picker returns to its button");
+
+        // Removing the links one by one ends on "Link a memory"; the other memory's link stays.
+        for (let left = 3; left > 0; left -= 1) {
+          await keysPage.locator("[data-ltm-link-remove]").first().click();
+          await settle();
+        }
+        assert.equal(await links.count(), 2);
+        assert.equal(await focusedMatches("[data-ltm-link-add]"), true);
+
+        // A keyword typed just before Save is saved, and the app's own link to the source is kept.
+        await field.fill("lantern");
+        const loadsBeforeSave = everyNoteLoads;
+        const incomingReloaded = keysPage.waitForResponse((response) => response.url().includes("/notes?linksTo="));
+        await keysPage.locator("[data-ltm-save]").click();
+        for (let tries = 0; !saved.length && tries < 100; tries += 1) await keysPage.waitForTimeout(50);
+        await incomingReloaded;
+        await settle();
+        assert.equal(everyNoteLoads, loadsBeforeSave, "nor does saving it");
+        assert.deepEqual(saved[0]!.manualKeywords, ["pier", "rope", "lantern"]);
+        assert.deepEqual(saved[0]!.links, [{ target: "keys_chat", relation: "extracted_from" }]);
+        await mouseContext.close();
+
+        // On a phone the picker keeps the keyboard closed, fits the width, and its rows are big enough to tap.
+        const phonePage = await openStorm(browserContext, { width: 390, height: 844 });
+        await phonePage.locator("[data-ltm-link-add]").click();
+        await phonePage.locator("[data-ltm-link-option]").first().waitFor();
+        await phonePage.waitForFunction(() => document.activeElement?.matches("[data-ltm-link-option]"));
+        await phonePage.locator("[data-ltm-link-option]").first().click();
+        const phoneFit = await phonePage.locator("[data-ltm-link-dialog]").evaluate((element) => ({
+          overflow: element.scrollWidth - element.clientWidth,
+          types: [...element.querySelectorAll("[data-ltm-link-types] button")].filter(
+            (button) => button.scrollWidth > button.clientWidth,
+          ).length,
+          option: element.querySelector("[data-ltm-link-option]")!.getBoundingClientRect().height,
+        }));
+        assert.ok(phoneFit.overflow <= 0, `the picker fits a phone, ${phoneFit.overflow}px over`);
+        assert.equal(phoneFit.types, 0, "every type's name shows whole");
+        assert.ok(phoneFit.option >= 44, `rows are ${phoneFit.option}px tall`);
+        await phonePage.close();
+      }
       // soup/vault-graph-recalled: the Recalled chip rings the memories the last reply in this chat used, from the
       // same data as the "last injection" panel, and rings nothing when the last attempt failed.
       {
@@ -9422,7 +9673,7 @@ async function main() {
         await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] button`).first().click();
         await openMemoryInfo(branchPage, "keywords");
         const linkedSection = branchPage.locator("[data-ltm-linked-memories]");
-        await linkedSection.getByRole("button", { name: outsideChatNote.title, exact: true }).waitFor({
+        await linkedSection.locator("[data-ltm-link-row]").filter({ hasText: outsideChatNote.title }).waitFor({
           timeout: 5_000,
         });
         assert.doesNotMatch(
