@@ -3789,6 +3789,12 @@ async function main() {
       });
       assert.equal(noChanges.status, "no_changes");
       assert.deepEqual(noChanges.skippedNoteIds, [bulkSource.id]);
+      const bulkDamaged = notePathForId("world_bulk_damaged", "world", root);
+      await writeFixture(bulkDamaged, '{"id":"world_bulk_damaged","type":"world","status":"bogus"}');
+      invalidateLtmVaultSnapshot(root);
+      await assert.rejects(storage.bulkMutateNotes({ noteIds: [bulkSource.id], archive: "with_derived" }));
+      await rm(bulkDamaged);
+      invalidateLtmVaultSnapshot(root);
 
       const availabilityNote = await storage.createNote({
         ...noteInput,
@@ -4967,6 +4973,22 @@ async function main() {
       await refuseOrderHistory(() => orderStorage.deleteNotesPermanently(["world_order_newer"]));
       await recoverLtmMutations(orderRoot);
       await runLongTermMemoryRetention({ root: orderRoot, force: true });
+      // The same when the log refused the delete and it is written later, and an older version's failed delete beside
+      // the saved retry of it does not bring the memory back.
+      await orderStorage.createNote(historyNote("world_order_clock_late", "Gone words from a late fast clock"));
+      const lateLog = (await historyLines(orderDirs.eventLog)).slice(0, -1);
+      const lateLast = JSON.parse(lateLog.pop()!);
+      lateLog.push(JSON.stringify({ ...lateLast, ts: new Date(Date.now() + 3_600_000).toISOString() }), "");
+      await writeFixture(orderDirs.eventLog, lateLog.join("\n"));
+      await refuseOrderHistory(() => orderStorage.deleteNotesPermanently(["world_order_clock_late"]));
+      const orderRetried = { ...orderEdited!, id: "world_order_retried" };
+      await orderJournal(orderMinute(4), "committing", orderRetried, null, []);
+      await orderJournal(orderMinute(5), "committed", orderRetried, null, []);
+      await recoverLtmMutations(orderRoot);
+      assert.equal(await orderStorage.getNote("world_order_retried"), null);
+      await runLongTermMemoryRetention({ root: orderRoot, force: true });
+      assert.deepEqual(await orderHistory("world_order_clock_late"), ["world.created", "world.deleted"]);
+      assert.equal((await readFile(orderDirs.eventLog, "utf8")).includes("Gone words from a late fast clock"), false);
       for (const words of ["Gone words from a fast clock", "Gone words of a newer version"])
         assert.equal((await readFile(orderDirs.eventLog, "utf8")).includes(words), false, words);
 

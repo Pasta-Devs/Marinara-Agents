@@ -601,7 +601,8 @@ export class LongTermMemoryStorage {
     assertWritableScope(request.addScope);
     assertWritableScope(request.removeScope);
     return withLtmVaultLock(this.root, async () => {
-      const notes = await this.listNotes({ skipInvalid: true });
+      // Archiving derived memories follows links, so it does not skip a damaged one.
+      const notes = await this.listNotes({ skipInvalid: request.archive !== "with_derived" });
       const notesById = new Map(notes.map((note) => [note.id, note]));
       const failedNoteIds = request.noteIds.filter((id) => !notesById.has(id));
       const derivedIds =

@@ -61,11 +61,13 @@ async function remove(root: string, tx: LtmMutationTransaction) {
 }
 /**
  * Undoes a change that was not saved, and answers whether that changed a file. Only a file that still holds what the
- * change wrote, or that cannot be read, goes back: one it never reached needs nothing, and a later change stays.
+ * change wrote, or that cannot be read, goes back: one it never reached needs nothing, and a later change stays. So do
+ * the files in `saved`.
  */
-async function rollBack(root: string, tx: LtmMutationTransaction) {
+async function rollBack(root: string, tx: LtmMutationTransaction, saved = new Set<string>()) {
   let restored = false;
   for (const file of tx.files) {
+    if (saved.has(file.path)) continue;
     const path = safeJoin(root, file.path);
     const stored = await readJsonFile<unknown>(path, null).catch((error) => {
       if (error instanceof SyntaxError) return file.after;
@@ -100,20 +102,25 @@ async function publishDeferred(root: string, committed: LtmMutationTransaction[]
   // A line without a date that can be read stays behind the one before it.
   let ts = "";
   const history = lines.flatMap((line, index) => {
+    let target: string | undefined;
     try {
       const event = ltmEventSchema.safeParse(JSON.parse(line)).data;
       if (event) missing.delete(event.id);
       ts = event?.ts ?? ts;
+      target = event?.target;
     } catch {
       // Historical JSONL may contain a malformed line; it stays. The last one is empty, or the part of an event.
       if (index === lines.length - 1) return [];
     }
-    return [{ line, ts }];
+    return [{ line, ts, target }];
   });
   for (const event of missing.values()) {
     let at = history.length;
     while (at > 0 && history[at - 1]!.ts > event.ts) at -= 1;
-    history.splice(at, 0, { line: JSON.stringify(event), ts: event.ts });
+    // The clock can have gone back: a delete never goes before everything the log has about its memory.
+    if (event.type.endsWith(".deleted") && !history.slice(0, at).some((item) => item.target === event.target))
+      at = history.map((item) => item.target).lastIndexOf(event.target) + 1 || at;
+    history.splice(at, 0, { line: JSON.stringify(event), ts: event.ts, target: event.target });
   }
   await writeText(eventLog, history.map(({ line }) => `${line}\n`).join(""));
   await rebuildLtmActivityIndex(root);
@@ -145,9 +152,15 @@ async function settleInterrupted(root: string) {
   }
   transactions.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
   let restored = false;
-  for (const tx of transactions.filter((item) => item.status !== "committed").reverse()) {
+  // An older version could leave a failed delete beside the saved retry of it, which undoing the failed one must keep.
+  const saved = new Set<string>();
+  for (const tx of [...transactions].reverse()) {
+    if (tx.status === "committed") {
+      for (const file of tx.files) saved.add(file.path);
+      continue;
+    }
     invalidateLtmVaultSnapshot(root);
-    if (await rollBack(root, tx)) restored = true;
+    if (await rollBack(root, tx, saved)) restored = true;
   }
   return { deferred: transactions.filter((tx) => tx.status === "committed"), restored };
 }

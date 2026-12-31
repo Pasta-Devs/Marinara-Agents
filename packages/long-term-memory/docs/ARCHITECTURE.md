@@ -242,9 +242,9 @@ A restore reads the settings in a backup the way the settings files are read
 the memories back. The skipped values are written to the settings files, where a
 version that knows them finds them again. Retention waits while its file holds a
 limit this version cannot use, after a restore too. A damaged setting, a
-different `version`, or an unknown field in a note, a draft or the backup itself
-still refuses the whole backup. 1.8.6 and older refuse one for an unknown setting
-as well.
+different `version`, or an unknown field in a note or the backup itself still
+refuses the whole backup. An unknown field in a draft is dropped and the rest of
+the backup restores. 1.8.6 and older refuse one for an unknown setting as well.
 
 ## Recall Flow
 
