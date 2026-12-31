@@ -4,6 +4,7 @@ import { createForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import { createOtomeArt } from "./art/expressions.js";
+import { FILM_ROUTES_PREFIX, filmRoutes, type FilmFiles } from "./art/film.js";
 import { createBackgroundQueue } from "./background-queue.js";
 import { createOtomeHaptics } from "./haptics.js";
 import { createHandle, type OtomeRouter, type RouteDeps } from "./http.js";
@@ -49,13 +50,19 @@ type ActivationContext = {
       routes: (router: OtomeRouter) => Promise<void>,
       options: { prefix: string },
     ): Promise<() => void | Promise<void>>;
+    /** #3169: the package's own folder and its web routes (Capability API 1.866 and 1.869): the films' alone. */
+    files: FilmFiles;
+    registerRoutes(
+      routes: ReturnType<typeof filmRoutes>,
+      options: { prefix: string },
+    ): Promise<() => void | Promise<void>>;
   };
 };
 
 let activeStore: OtomeStore | null = null;
 
 export async function activate({ api }: ActivationContext) {
-  const { runtime } = api;
+  const { runtime, files } = api;
   const store = createOtomeStore(runtime.persistence.documents);
   const handle = createHandle(runtime.logger);
   // One background lane (memory summaries and line packs), one story memory with its long-term recall index, one Cancel
@@ -73,9 +80,9 @@ export async function activate({ api }: ActivationContext) {
       );
   const memory = createOtomeMemory({ runtime, store, background, afterUpkeep, recall, readSources });
   const cancellation = createForgeStoryCancellation();
-  const art = createOtomeArt({ runtime, store });
+  const art = createOtomeArt({ runtime, store, files });
   const haptics = createOtomeHaptics(runtime);
-  const deps: RouteDeps = { runtime, store, handle, memory, recall, cancellation, art, background, haptics };
+  const deps: RouteDeps = { runtime, store, files, handle, memory, recall, cancellation, art, background, haptics };
   // Wish's banner art paints in the background; after teardown nothing more is paid for.
   let disposed = false;
   const active = () => !disposed;
@@ -116,6 +123,7 @@ export async function activate({ api }: ActivationContext) {
     },
     { prefix: "/api/otome-forge" },
   );
+  const releaseFilms = await api.registerRoutes(filmRoutes(files), { prefix: FILM_ROUTES_PREFIX });
   activeStore = store;
   return async () => {
     if (activeStore === store) activeStore = null;
@@ -127,6 +135,7 @@ export async function activate({ api }: ActivationContext) {
     memory.dispose();
     recall.dispose();
     background.dispose();
+    await releaseFilms();
     await releaseRoutes();
   };
 }

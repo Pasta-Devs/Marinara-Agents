@@ -263,17 +263,23 @@ const IMAGE_TYPES: Record<string, string> = {
 
 /**
  * The style every picture of a world is painted in: the Engine's style profile, with the player's own image style
- * (Settings → Images) before the profile's style words when they have written one.
+ * (Settings → Images) before the profile's style words when they have written one. #3169: `look` (the video style, for
+ * the picture a film starts from) replaces both, so only the profile's form stays: tags or sentences, a Pony lead.
  */
 export async function worldStyle(
   images: Pick<ImageClient, "styleProfile" | "novelAi" | "transparencyTags" | "promptWriter">,
   settings: { styleProfileId?: string; style?: string } & Partial<ImageConnections>,
   kind: ImageKind = "art",
+  look = "",
 ): Promise<StyleProfile> {
   const profile = await images.styleProfile(settings.styleProfileId);
   const own = str(settings.style);
   // The player's own words lead, and the profile's style words follow: they add to it, never replace it.
-  const styled = own ? { ...profile, styleText: [own, profile.styleText].filter(Boolean).join(", ") } : profile;
+  const styled = look
+    ? { ...profile, styleText: look, positiveTags: "", negativeTags: "" }
+    : own
+      ? { ...profile, styleText: [own, profile.styleText].filter(Boolean).join(", ") }
+      : profile;
   // #2465: NovelAI paints this kind of picture, so its prompt is in NovelAI's style whatever the profile says: tags,
   // its quality tags and its negative preset's words (the API adds neither), and for people its people counts.
   const connectionId = imageConnectionFor({ connectionId: null, ...settings }, kind);

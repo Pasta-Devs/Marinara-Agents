@@ -67,15 +67,17 @@ const ERROR_MESSAGE_KEYS: Record<OtomeErrorCode, string> = {
   provider: "ui.otomeForge.errors.provider",
 };
 
-/** #2594: each job's connection by its label in Settings → Connections, and the image connection by Images'. */
+/** #2594: each job's connection by its label in Settings → Connections, and the image and video ones by Images'. */
 const CONNECTION_LABEL_KEYS: Record<OtomeProviderFailure["job"], string> = {
   narration: "ui.otomeForge.setup.connectionNarration",
   structured: "ui.otomeForge.setup.connectionStructured",
   chat: "ui.otomeForge.setup.connectionChat",
   compress: "ui.otomeForge.setup.connectionCompress",
   imagePrompts: "ui.otomeForge.setup.connectionImagePrompts",
+  videoPrompts: "ui.otomeForge.setup.connectionVideoPrompts",
   sex: "ui.otomeForge.setup.connectionSex",
   image: "ui.otomeForge.errors.providerImageConnection",
+  video: "ui.otomeForge.errors.providerVideoConnection",
 };
 
 type Translate = (key: string, values?: Record<string, string>) => string;
@@ -88,7 +90,8 @@ export function otomeErrorJob(error: unknown): GenerationJob | null {
   if (!(error instanceof ApiError)) return null;
   const payload = (error.payload ?? {}) as { job?: unknown; provider?: { job?: unknown } };
   const job = payload.job ?? payload.provider?.job;
-  return typeof job === "string" && job !== "image" && Object.prototype.hasOwnProperty.call(CONNECTION_LABEL_KEYS, job)
+  if (job === "image" || job === "video") return null;
+  return typeof job === "string" && Object.prototype.hasOwnProperty.call(CONNECTION_LABEL_KEYS, job)
     ? (job as GenerationJob)
     : null;
 }

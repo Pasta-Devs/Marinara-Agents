@@ -1956,7 +1956,7 @@ function queueFaces(deps: BeatDeps, runId: string, beat: Beat, debugMode: boolea
   });
 }
 
-/** A beat that is replaced or removed lets its CG's gallery image go (unless the album keeps it). */
+/** A beat that is replaced or removed lets its CG's gallery image and film go (unless the album keeps them). */
 function releaseArt(deps: BeatDeps, runId: string, beat: Beat): void {
   const art = deps.art;
   if (art && beat.cg?.art) inBackground(deps, beat, "release", () => art.releaseBeatArt(runId, beat));
@@ -2718,6 +2718,8 @@ export async function easeOff(
     return { ...stored, easedOff: { at: cut }, readThrough: Math.max(stored.readThrough, cut) };
   });
   if (!beat) throw notFound("beat");
+  const { art } = deps;
+  if (beat.cg?.film && art?.dropFilm) inBackground(deps, beat, "release", () => art.dropFilm!(runId, beat));
   // By where the reading stands, not by whether the beat was cut before: a retry of an Ease off that stopped after
   // saving its cut still removes the lookahead written from the uncut scene. Until the beat counts as read, no beat
   // after it can hold a pick (chooseOption needs it read), so nothing canon is lost. A Confrontation past its ending

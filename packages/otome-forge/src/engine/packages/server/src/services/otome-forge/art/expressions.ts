@@ -27,7 +27,7 @@ import { wornLookUrl } from "../schemas/common.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeState, readCastUnits, readFriendUnits } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
-import { queueScenePaints, releaseBeatArt, startBeatCg } from "./cg.js";
+import { dropFilm, queueScenePaints, releaseBeatArt, startBeatCg } from "./cg.js";
 import { engineArtPath } from "./engine-art.js";
 import { galleryRef, worldStyle, type GeneratedImage } from "./image-client.js";
 import {
@@ -114,8 +114,10 @@ export interface OtomeArt {
    * it on each read of the run; it never rejects, and resolves once the chain ends.
    */
   queueStickers?(runId: string, options: Omit<StickerQueueOptions, "active">): Promise<void>;
-  /** A beat replaced by a rewrite or removed: deletes its CG's gallery image unless the album keeps it. */
-  releaseBeatArt(runId: string, beat: Pick<Beat, "cg">): Promise<void>;
+  /** A beat replaced by a rewrite or removed: deletes its CG's gallery image and film unless the album keeps them. */
+  releaseBeatArt(runId: string, beat: Pick<Beat, "key" | "i" | "written" | "cg">): Promise<void>;
+  /** #3169: a beat eased off: its film goes when nobody will reach the line it plays at. */
+  dropFilm?(runId: string, beat: Beat): Promise<void>;
   /** False once torn down: an item's paint (S/art/outfits.ts) still waiting in its lane stops before its paid call. */
   active(): boolean;
   /** Package teardown: queued faces and scene paints stop before their paid call. */
@@ -364,6 +366,7 @@ export function createOtomeArt(deps: ArtDeps): OtomeArt {
     prepareSceneCg: async (runId, beat, options) =>
       disposed ? beat : (await startBeatCg(deps, runId, beat, { ...options, active })).beat,
     releaseBeatArt: (runId, beat) => releaseBeatArt(deps, runId, beat),
+    dropFilm: (runId, beat) => dropFilm(deps, runId, beat),
     queueStickers: (runId, options) =>
       disposed ? Promise.resolve() : queueStickers(deps, runId, { ...options, active }),
     active,

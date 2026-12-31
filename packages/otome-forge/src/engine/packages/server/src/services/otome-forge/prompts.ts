@@ -58,7 +58,8 @@
 //     story plan); the other story prompts read the setting alone (P2, P14 and P20 send the premise their own way)
 //   arcPlanMessages: the arc planner, #1980 (S/story/arc.ts); with the player's survey of the arc before it
 //     when one came (SH/survey.ts: a rule and a block before the task; none adds nothing), and its `directions` for
-//     the arc's writers, which storyContext sends with every chapter call of that arc
+//     the arc's writers, which storyContext sends with every chapter call of that arc; #3169: while animated scenes
+//     are on, it also names the arc's one or two, P5 is told of the chapter's own and P6 of its node's key image
 //   chapterPlanMessages: P5 chapter plan (S/story/chapters.ts); #2932: with the questions earlier main chapters asked
 //     and their answers (earlierQuestionsLines), so it asks something new
 //   thoughtsLines: Your thoughts… from Home (#2127), in P5 and in its main chapter's P6, P12 and P12c, with the task
@@ -123,6 +124,9 @@
 //   lookPrompt: a look: portrait, outfit, look items (S/art/paint.ts, S/art/outfits.ts, S/wish/banners.ts)
 //   placePrompt: a place, scenery only (S/art/places.ts)
 //   cgPrompt: a story CG, and Memory, Moment, Snapshot and pair art (S/art/cg.ts, S/art/outfits.ts, S/wish/banners.ts)
+//   cgWriterMessages: a model call: the prompt a story key image, a keepsake, a memento or a photo is painted from
+//     (S/art/cg.ts)
+//   filmWriterMessages: a model call: the video prompt and the length of an animated scene's film, #3169 (S/art/film.ts)
 //   keepsakePrompt: a date's keepsake (S/minigames/date-night.ts)
 //   selfiePrompt: his selfie in his Messages thread, #2504 (S/phone/selfie.ts)
 //   expressionPrompt: a face edit, the kit's instruction (S/art/expressions.ts)
@@ -237,6 +241,7 @@ import {
   type ContentSettings,
   type Darkness,
   type Heat,
+  DEFAULT_IMAGE_RATING,
   type ImageRating,
   LIMIT_IDS,
   LIMIT_PROMPT_TEXT,
@@ -9174,15 +9179,60 @@ export interface CgWriterInput {
   captions?: boolean;
 }
 
-/** The key image's rating line for the writer: imageBriefRule's, for this picture's own rating. */
-function cgWriterRatingRule(world: Pick<World, "content" | "images">, explicit: boolean): string {
+/**
+ * The key image's rating line for the writer: imageBriefRule's, for this picture's own rating. #3169: or a film's, `world`
+ * then being its filmWorld.
+ */
+function cgWriterRatingRule(world: Pick<World, "content" | "images">, explicit: boolean, film = false): string {
   if (!contentNeedsAgeGate(world.content) && world.images.rating === "sfw") return "";
   const rating: ImageRating =
     explicit && explicitCgAllowed(world) ? "explicit" : world.images.rating === "sfw" ? "sfw" : "suggestive";
   // This call writes no "explicit" field: the scene writer set it.
   const shows = BRIEF_RATING[rating].replace(/; set "explicit": true$/, "");
-  return `The key image at this rating: ${shows}. Never draw a Line; a Veil only as its before or after. Everyone in the frame is an adult.`;
+  return film
+    ? `The film at this rating: ${shows}. Never show a Line; a Veil only as its before or after. Everyone in it is an adult.`
+    : `The key image at this rating: ${shows}. Never draw a Line; a Veil only as its before or after. Everyone in the frame is an adult.`;
 }
+
+/** The world's own Lines and Veils, in the CONTENT CONTRACT's words, so the rating line's "Line" and "Veil" name them. */
+function pictureLimits(world: Pick<World, "content">): string[] {
+  const { lines, veils } = limitLines(effectiveContent(world.content));
+  return [
+    ...(lines.length ? [`- Lines (never written, not even implied): ${lines.join("; ")}.`] : []),
+    ...(veils.length
+      ? [`- Veils (may happen only off the page; cut away and show at most the aftermath): ${veils.join("; ")}.`]
+      : []),
+  ];
+}
+
+/** The connection's own prompting instructions, whole, in the Engine's own wrapper (its appendPromptingInstructions). */
+function backendInstructions(kind: "image" | "video", instructions: string | undefined): string[] {
+  const text = instructions?.trim();
+  if (!text) return [];
+  return [
+    "",
+    `<${kind}_prompting_instructions>`,
+    `Apply these ${kind}-backend instructions when writing the provider-ready prompt. They are instructions, not text to copy into the prompt:`,
+    text,
+    `</${kind}_prompting_instructions>`,
+  ];
+}
+
+/** Each person in the frame with their look, without their clothes when `bare`. */
+function framePeople(people: readonly CgPerson[], bare: boolean): string[] {
+  const names = imageNames(people.map((person) => person.name));
+  return people.map((person, index) => {
+    const look = [person.identityLine, bare ? "" : person.outfitLine].map((line) => line.trim()).filter(Boolean);
+    const name = person.child ? `${names[index]} (a ${person.child})` : names[index]!;
+    return look.length ? `${name}: ${look.join("; ")}` : name;
+  });
+}
+
+/** The scene's lines, the one the moment is at marked. */
+const markedLines = (lines: readonly string[], at: number): string[] => {
+  const marked = Math.max(0, Math.min(lines.length - 1, at));
+  return lines.map((line, index) => (index === marked ? `>>> ${line}` : line));
+};
 
 /**
  * The call that writes a story key image's prompt (S/art/cg.ts writeCgPrompt): only its instructions, the people in
@@ -9229,24 +9279,6 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
         "Follow its visual instructions: format, framing, style and what to leave out. Ignore its rules on whether to draw, its background choice and its JSON shape; reply in the JSON above.",
       ]
     : [];
-  // The Engine's own wrapper (S/image-prompt-instructions.ts appendImagePromptInstructions), word for word.
-  const instructions = input.instructions?.trim()
-    ? [
-        "",
-        "<image_prompting_instructions>",
-        "Apply these image-backend instructions when writing the provider-ready prompt. They are instructions, not text to copy into the prompt:",
-        input.instructions.trim(),
-        "</image_prompting_instructions>",
-      ]
-    : [];
-  // The world's own Lines and Veils, in the CONTENT CONTRACT's words, so the rating line's "Line" and "Veil" name them.
-  const { lines: limitsLine, veils: limitsVeil } = limitLines(effectiveContent(world.content));
-  const limits = [
-    ...(limitsLine.length ? [`- Lines (never written, not even implied): ${limitsLine.join("; ")}.`] : []),
-    ...(limitsVeil.length
-      ? [`- Veils (may happen only off the page; cut away and show at most the aftermath): ${limitsVeil.join("; ")}.`]
-      : []),
-  ];
   const system = [
     "You write the prompt an image model paints one key image of an otome visual novel scene from.",
     `Reply with ONLY a JSON object: ${shape}`,
@@ -9255,21 +9287,86 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
     `- ${BRIEF_STAGING}`,
     ...form,
     ...(rating ? [`- ${rating}`] : []),
-    ...limits,
+    ...pictureLimits(world),
     ...illustration,
-    ...instructions,
+    ...backendInstructions("image", input.instructions),
   ].join("\n");
-  const at = Math.max(0, Math.min(input.lines.length - 1, input.at));
   const user = [
     "THE PEOPLE IN THE FRAME",
-    ...people.map((person, index) => {
-      const look = [person.identityLine, bare ? "" : person.outfitLine].map((line) => line.trim()).filter(Boolean);
-      const name = person.child ? `${names[index]} (a ${person.child})` : names[index]!;
-      return look.length ? `${name}: ${look.join("; ")}` : name;
-    }),
+    ...framePeople(people, bare),
     "",
     "THE SCENE (the moment is marked >>>)",
-    ...input.lines.map((line, index) => (index === at ? `>>> ${line}` : line)),
+    ...markedLines(input.lines, input.at),
+    "",
+    "Write the prompt for the marked moment now.",
+  ].join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+// #3169: an animated scene's film
+
+/** `world` as a film sees it: its images at the videos' rating, so every rating rule of a picture holds for the film. */
+export const filmWorld = <T extends Pick<World, "content" | "images" | "videos">>(world: T): T => ({
+  ...world,
+  images: { ...world.images, rating: world.videos?.rating ?? DEFAULT_IMAGE_RATING },
+});
+
+export interface FilmWriterInput {
+  world: Pick<World, "content" | "images" | "videos">;
+  /** The people in the key image, as its own writer gets them. */
+  people: readonly CgPerson[];
+  /** The key image was painted explicit, so their clothes are not named. */
+  bare: boolean;
+  /** The scene writer marked the moment explicit (beat.cg.explicit); the videos' rating decides what the film shows. */
+  explicit: boolean;
+  /** What the arc planned for the scene. */
+  what: string;
+  /** The key image's prompt, or "" when none is kept. */
+  picture: string;
+  lines: readonly string[];
+  at: number;
+  /** How long the film may be, in seconds. */
+  min: number;
+  max: number;
+  /** The longest prompt the connection takes, in characters. */
+  promptMaxLength?: number | null;
+  /** The connection's Video prompting instructions, whole. */
+  instructions?: string;
+}
+
+/**
+ * The call that writes an animated scene's video prompt and its length (S/art/film.ts writeFilmPrompt), from the key
+ * image the film starts at, what the arc planned and the scene with the moment marked.
+ */
+export function filmWriterMessages(input: FilmWriterInput): OtomeMessage[] {
+  const { world, min, max, promptMaxLength } = input;
+  const style = oneLine(world.videos?.style ?? "");
+  const rating = cgWriterRatingRule(filmWorld(world), input.explicit, true);
+  const system = [
+    "You write the prompt a video model makes one animated scene of an otome visual novel from.",
+    'Reply with ONLY a JSON object: {"seconds": 0, "prompt": "..."}',
+    "- The film starts from the key image and plays the moment at the marked line, up to where the next line picks up.",
+    `- seconds: how long the moment needs, from ${min} to ${max}.`,
+    "- Write plain English in the order things happen: what each person does, how their face and body change, what the camera does, the light and the sounds. One continuous place and time, with only as much action as fits the length.",
+    `- ${style ? `The style: ${style}. Keep everyone's looks and clothes.` : "Keep the picture's art style and everyone's looks and clothes."} Nobody else appears. Nobody speaks, and there is no written text.`,
+    ...(promptMaxLength ? [`- The prompt has at most ${promptMaxLength} characters.`] : []),
+    ...(rating ? [`- ${rating}`] : []),
+    ...pictureLimits(world),
+    ...backendInstructions("video", input.instructions),
+  ].join("\n");
+  const user = [
+    "THE PEOPLE IN THE FRAME",
+    ...framePeople(input.people.slice(0, CG_PEOPLE_MAX), input.bare),
+    "",
+    "WHAT THE FILM SHOWS",
+    input.what,
+    ...(input.picture ? ["", "THE KEY IMAGE'S PROMPT", input.picture] : []),
+    "",
+    "THE SCENE (the moment is marked >>>)",
+    ...markedLines(input.lines, input.at),
     "",
     "Write the prompt for the marked moment now.",
   ].join("\n");

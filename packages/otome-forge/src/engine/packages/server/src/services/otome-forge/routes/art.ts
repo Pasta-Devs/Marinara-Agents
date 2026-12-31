@@ -13,6 +13,11 @@
 // POST /runs/:run/art/cg {key, i, prompt?, negativePrompt?}  → {art}; paints that beat's CG now (the tap)
 // POST /runs/:run/art/cg/prompt {key, i}                   → {prompt, negativePrompt}
 // POST /runs/:run/art/cg/seen {key, i}                     → {unlocked, album}; 409 until it is ready and shown
+// POST /runs/:run/art/film {key, i}                        → {film}; #3169: makes that animated scene's film now, from
+//                                                            the picture it has (Try again), and answers once it has
+//                                                            started; the reader's scene poll brings the rest. 409
+//                                                            while the picture is not painted: its own tap (art/cg)
+//                                                            makes both. The film itself is served by S/art/film.ts
 // POST /runs/:run/stickers                                 → {started}; the phone opened: with images on, the
 //                                                            protagonist's five stickers start (#2044, once)
 // POST /runs/:run/art/sticker {sticker, prompt?, negativePrompt?} → {art}; paints that sticker now (the tap)
@@ -48,7 +53,7 @@ import type {
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { cutoutsPending, queueCutouts } from "../art/cutout.js";
-import { cgPromptFor, cgView, markCgSeen, paintCgNow } from "../art/cg.js";
+import { cgPromptFor, cgView, filmNow, markCgSeen, paintCgNow } from "../art/cg.js";
 import { itemArtView, outfitOf } from "../art/outfits.js";
 import { paintStickerNow, startPlayerStickers, stickerPromptFor } from "../art/stickers.js";
 import { kittenPromptFor, paintKittenNow } from "../art/kittens.js";
@@ -287,6 +292,18 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
         line: body.line,
       });
       return { art: art ?? null };
+    }),
+  );
+
+  router.post(
+    "/runs/:run/art/film",
+    handle(async (request) => {
+      const body = parseBody(CgRefBody, request.body);
+      const { runId } = runParam(request);
+      const { key, i } = beatRef(body.key, body.i);
+      return {
+        film: await filmNow(deps, runId, key, i, { debugMode: debugModeOf(request), active: deps.art?.active }),
+      };
     }),
   );
 

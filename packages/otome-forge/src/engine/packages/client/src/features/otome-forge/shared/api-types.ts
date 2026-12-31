@@ -174,7 +174,7 @@ export interface CgWrittenPrompt {
 
 /**
  * #3169: a film's prompt as the video prompt writer wrote it, and the length it asked for. `basis` is a fingerprint of
- * all it was written from (S/art/film.ts filmBasis); a change of any writes it again.
+ * all it was written from (S/art/film.ts writeFilmPrompt); a change of any writes it again.
  */
 export interface FilmWrittenPrompt {
   text: string;

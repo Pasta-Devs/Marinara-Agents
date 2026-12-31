@@ -83,7 +83,7 @@ export const PaintSchema: ZodType<Paint> = z.object({
   connection: z.enum(["scene", "explicit"]).optional(),
 });
 
-/** #3169: a key image's film record (S/art/film.ts). */
+/** #3169: a key image's film record (S/art/cg.ts). */
 export const FilmSchema: ZodType<CgFilm> = z.object({
   state: z.enum(["waiting-consent", "pending", "ready", "failed", "stopped"]),
   at: z.string(),
