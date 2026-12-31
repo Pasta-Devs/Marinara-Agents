@@ -1,5 +1,5 @@
 import { slpAutomaticGenerationAllowed } from "../../../base/model/slp-generation-hours.js";
-import { eq, inArray, lt } from "../../../../db/file-query.js";
+import { eq, lt } from "../../../../db/file-query.js";
 import { unlinkCreatorMedia } from "../../../base/media/slp-media.js";
 import {
   slpAccounts,
@@ -8,14 +8,18 @@ import {
   slpCreatorPreparedPosts,
   slpCreatorReserveState,
 } from "../../../../db/schema/slurp.js";
-import { newId, now } from "../../../../utils/id-generator.js";
+import { newId } from "../../../../utils/id-generator.js";
 import {
   hasSlurpCreatorPostingIntervalConflict,
   slurpCreatorPostingIntervalMs,
   slurpPacedPostsPerDay,
 } from "../../../modules/feed/slp-posting-interval.js";
 import { readSlurpCreatorPaceFactor } from "../../creators/slp-steering-storage.js";
-import { SLP_CREATOR_RESERVE_STATE_ID, ROLLING_DAY_MS } from "../../host/slp-storage-constants.js";
+import {
+  SLP_CREATOR_RESERVE_STATE_ID,
+  ROLLING_DAY_MS,
+  slpDiscardedPayload,
+} from "../../host/slp-storage-constants.js";
 import { parseRecord } from "@helper-kit/readers";
 import { slpCreatorReserveFingerprintFor } from "../../creators/slp-source-resolve.js";
 import type {
@@ -370,7 +374,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
       await db.transaction(async (tx) =>
         tx
           .update(slpCreatorPreparedPosts)
-          .set({ state: "discarded", updatedAt: at.toISOString() })
+          .set({ state: "discarded", payload: slpDiscardedPayload(current?.payload), updatedAt: at.toISOString() })
           .where(eq(slpCreatorPreparedPosts.id, id)),
       );
       if (current)
@@ -393,12 +397,18 @@ export function createReserveStorage1(context: SlurpStorageContext) {
         )
         .map((row) => row.id);
       if (ids.length > 0) {
-        await db.transaction(async (tx) =>
-          tx
-            .update(slpCreatorPreparedPosts)
-            .set({ state: "discarded", updatedAt: now() })
-            .where(inArray(slpCreatorPreparedPosts.id, ids)),
-        );
+        await db.transaction(async (tx) => {
+          for (const row of rows.filter((candidate) => ids.includes(candidate.id))) {
+            await tx
+              .update(slpCreatorPreparedPosts)
+              .set({
+                state: "discarded",
+                payload: slpDiscardedPayload(row.payload),
+                updatedAt: slurpWorldNow().toISOString(),
+              })
+              .where(eq(slpCreatorPreparedPosts.id, row.id));
+          }
+        });
         for (const row of rows.filter((candidate) => ids.includes(candidate.id))) {
           await unlinkCreatorMedia(
             String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null,
