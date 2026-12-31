@@ -48,7 +48,7 @@ async function pruneEventLog(path: string, cutoff: number) {
 export const longTermMemoryRetentionConfigPath = (root = getLongTermMemoryRoot()) =>
   safeJoin(getLongTermMemoryDirectories(root).config, "retention.json");
 
-const LTM_REPAIR_BACKUP_KINDS = ["identity-repairs", "forks"] as const;
+const LTM_REPAIR_BACKUP_KINDS = ["identity-repairs", "forks", "keyword-labels"] as const;
 
 export function getLtmRepairBackupsRoot(
   kind: (typeof LTM_REPAIR_BACKUP_KINDS)[number],
@@ -144,6 +144,10 @@ async function runLongTermMemoryRetentionUnsafe({
       quarantineArtifacts++;
     }
   }
+
+  // The copy from before the keyword labels were corrected also holds the text of memories deleted since.
+  const labelBackup = getLtmRepairBackupsRoot("keyword-labels", root);
+  if (((await statPath(labelBackup))?.lastModified ?? Infinity) < quarantineCutoff) await removePath(labelBackup);
 
   // 2. Usage pruning. Nothing writes per-memory counters any more, so clear any that an older version left.
   try {

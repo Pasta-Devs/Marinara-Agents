@@ -262,7 +262,7 @@ export async function deleteAllLongTermMemoryData(root = getLongTermMemoryRoot()
       root,
       { global, extraction, retention, agent },
     );
-    // Identity- and fork-repair backups are whole copies of the vault; deleting the data must not keep them.
+    // Repair backups are copies of the vault; deleting the data must not keep them.
     await removeLtmRepairBackups(root);
     return replaced;
   });

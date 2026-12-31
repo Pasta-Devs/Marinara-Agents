@@ -70,6 +70,8 @@ async function main() {
   const { longTermMemoryRetentionConfigPath, pruneLtmRepairBackups, runLongTermMemoryRetention } = await import(
     `${source}/persistence/retention.ts`
   );
+  const { correctLtmKeywordLabels, extractedLtmKeywords, ltmKeywordLabelsPath, withCorrectedLtmKeywordLabels } =
+    await import(`${source}/maintenance/keyword-labels.ts`);
   const { previewLtmNoteForkRepair, applyLtmNoteForkRepair } = await import(`${source}/identity/note-fork-repair.ts`);
   const { createLtmIdentityRepairBackup } = await import(`${source}/identity/identity-repair.ts`);
   const { readLongTermMemoryUsage } = await import(`${source}/recall/usage.ts`);
@@ -5336,6 +5338,248 @@ async function main() {
       await deleteAllLongTermMemoryData(pruneRoot);
       for (const directory of [forkBackupsRoot, identityBackupsRoot])
         await assert.rejects(stat(directory), { code: "ENOENT" }, "Delete all data must remove repair backups");
+
+      // Extraction stored its keywords as typed by the user before 1.6.16. The change history says which those are.
+      const labelDataDir = join(dataDir, "keyword-labels");
+      const labelRoot = join(labelDataDir, "long-term-memory");
+      const labelBackups = join(labelDataDir, "backups", "long-term-memory-keyword-labels");
+      const sourceLink = (id: string) => ({ target: `source_${id}`, relation: "extracted_from" });
+      const labelNote = (id: string, manualKeywords: string[] | undefined, over: Record<string, unknown> = {}) => ({
+        id: `world_${id}`,
+        title: id,
+        type: "world",
+        status: "active",
+        modes: ["roleplay"],
+        scope: { chatId: "chat-a", chatIds: ["chat-a"] },
+        tags: [],
+        keywords: [],
+        ...(manualKeywords ? { manualKeywords } : {}),
+        links: [sourceLink("one")],
+        sections: { facts: { text: `Facts about ${id}.`, updatedAt: timestamp } },
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        version: 3,
+        ...over,
+      });
+      const labelEvent = (kind: string, note: any, payload: Record<string, unknown> = {}, ts = timestamp) =>
+        JSON.stringify({
+          id: randomUUID(),
+          ts,
+          type: `world.${kind}`,
+          target: note.id,
+          payload: payload.textRemoved ? payload : { note, ...payload },
+        });
+      const secondLater = "2026-07-17T00:00:01.000Z";
+      const two = [sourceLink("one"), sourceLink("two")];
+      const extractedFrom = (...lines: string[]) =>
+        Object.fromEntries([...extractedLtmKeywords(lines)].map(([id, keys]: any) => [id, [...keys]]));
+      for (const [message, lines, expected] of [
+        ["a memory extraction created", [labelEvent("created", labelNote("a", ["Oak Gate"]))], ["oak gate"]],
+        [
+          "an update that added a source",
+          [
+            labelEvent("created", labelNote("a", ["oak"])),
+            labelEvent("updated", labelNote("a", ["oak", "elm"], { links: two })),
+          ],
+          ["oak", "elm"],
+        ],
+        ["a memory made by hand", [labelEvent("created", labelNote("a", ["oak"], { links: [] }))], []],
+        [
+          "a keyword typed into an extracted memory",
+          [
+            labelEvent("created", labelNote("a", ["oak"])),
+            labelEvent("updated", labelNote("a", ["oak", "elm"]), { patch: { manualKeywords: ["oak", "elm"] } }),
+          ],
+          ["oak"],
+        ],
+        [
+          "an extracted keyword that was removed and typed again",
+          [
+            labelEvent("created", labelNote("a", ["oak"])),
+            labelEvent("updated", labelNote("a", []), { patch: { manualKeywords: [] } }),
+            labelEvent("updated", labelNote("a", ["oak"]), { patch: { manualKeywords: ["oak"] } }),
+          ],
+          [],
+        ],
+        [
+          "a typed keyword that an update with a new source kept",
+          [
+            labelEvent("created", labelNote("a", [])),
+            labelEvent("updated", labelNote("a", ["elm"]), { patch: { manualKeywords: ["elm"] } }),
+            labelEvent("updated", labelNote("a", ["elm"], { links: two })),
+          ],
+          [],
+        ],
+        [
+          "a typed keyword that merging two copies brought along",
+          [
+            labelEvent("created", labelNote("b", ["elm"], { links: [] })),
+            labelEvent("created", labelNote("a", ["oak"])),
+            labelEvent("updated", labelNote("a", ["oak", "elm"], { links: two })),
+            labelEvent("updated", labelNote("b", ["elm"]), { patch: { status: "archived" } }, secondLater),
+          ],
+          ["oak"],
+        ],
+        [
+          "a typed keyword from a merged copy that was deleted since",
+          [
+            labelEvent("created", labelNote("b", []), { textRemoved: true }),
+            labelEvent("created", labelNote("a", ["oak"])),
+            labelEvent("updated", labelNote("a", ["oak", "elm"], { links: two })),
+            labelEvent("updated", labelNote("b", []), { textRemoved: true }, secondLater),
+            labelEvent("deleted", labelNote("b", []), { textRemoved: true }, "2026-07-18T00:00:00.000Z"),
+          ],
+          ["oak"],
+        ],
+        [
+          "an update that added a source, long before another memory was archived",
+          [
+            labelEvent("created", labelNote("a", ["oak"])),
+            labelEvent("updated", labelNote("a", ["oak", "elm"], { links: two })),
+            labelEvent("updated", labelNote("b", []), { patch: { status: "archived" } }, "2026-07-18T00:00:00.000Z"),
+          ],
+          ["oak", "elm"],
+        ],
+        [
+          "an update without a new source",
+          [labelEvent("created", labelNote("a", [])), labelEvent("updated", labelNote("a", ["oak"]))],
+          [],
+        ],
+        ["a memory whose start is missing", [labelEvent("updated", labelNote("a", ["oak"]))], []],
+        [
+          "a memory after an event whose text was removed",
+          [
+            labelEvent("created", labelNote("a", []), { textRemoved: true }),
+            labelEvent("updated", labelNote("a", ["oak"], { links: two })),
+          ],
+          [],
+        ],
+        [
+          "a suggestion accepted once its keywords could be edited",
+          [labelEvent("created", labelNote("a", ["oak"]), {}, "2026-12-16T09:00:00.000Z")],
+          [],
+        ],
+        ["a history line that cannot be read", ["{", "", labelEvent("created", labelNote("a", ["oak"]))], ["oak"]],
+      ] as Array<[string, string[], string[]]>)
+        assert.deepEqual(extractedFrom(...lines).world_a ?? [], expected, message);
+      assert.deepEqual(
+        extractedFrom(
+          labelEvent("created", labelNote("old", ["oak"])),
+          labelEvent("renamed", labelNote("a", ["oak"]), { previousNoteId: "world_old" }),
+        ),
+        { world_a: ["oak"] },
+        "a renamed memory keeps what its history says",
+      );
+      assert.deepEqual(
+        extractedFrom(labelEvent("created", labelNote("a", ["oak"])), labelEvent("deleted", labelNote("a", ["oak"]))),
+        {},
+      );
+
+      const mixed = ltmNoteSchema.parse(
+        labelNote("mixed", ["Oak Gate", "Typed"], { keywords: ["Harbor"], suppressedKeywords: ["fog"] }),
+      );
+      const corrected = withCorrectedLtmKeywordLabels(mixed, new Set(["oak gate"]));
+      assert.deepEqual(
+        [corrected.keywords, corrected.manualKeywords, corrected.suppressedKeywords],
+        [["Oak Gate", "Harbor"], ["Typed"], ["fog"]],
+      );
+      assert.equal(corrected.updatedAt, mixed.updatedAt, "a new label is not a change to the memory");
+      assert.equal(withCorrectedLtmKeywordLabels(mixed, new Set(["elm"])), null);
+      assert.equal(withCorrectedLtmKeywordLabels(mixed, undefined), null);
+      const keywordRun = (prefix: string, count: number) =>
+        Array.from({ length: count }, (_, index) => `${prefix}${index}`);
+      const full = ltmNoteSchema.parse(
+        labelNote("full", keywordRun("typed", 20), { keywords: keywordRun("made", 11) }),
+      );
+      assert.equal(
+        withCorrectedLtmKeywordLabels(full, new Set(["typed0"])),
+        null,
+        "a memory with more keywords than recall reads must keep its labels",
+      );
+
+      const labelPath = (id: string) => notePathForId(`world_${id}`, "world", labelRoot);
+      const readLabelled = async (id: string) => JSON.parse(await readFile(labelPath(id), "utf8"));
+      const labelLines: string[] = [];
+      for (let index = 0; index < 120; index += 1) {
+        // Without a manual list, as the first versions stored them, every keyword counts as typed.
+        const note =
+          index % 2
+            ? labelNote(`many_${index}`, [`Word ${index}`, "Shared"])
+            : labelNote(`many_${index}`, undefined, { keywords: [`Word ${index}`, "Shared"] });
+        await writeFixture(labelPath(`many_${index}`), JSON.stringify(note));
+        labelLines.push(labelEvent("created", note));
+      }
+      const byHand = labelNote("by_hand", ["Typed"], { links: [] });
+      await writeFixture(labelPath("by_hand"), JSON.stringify(byHand));
+      await writeFixture(labelPath("broken"), "{");
+      labelLines.push(labelEvent("created", byHand));
+      const labelLog = getLongTermMemoryDirectories(labelRoot).eventLog;
+      await writeFixture(labelLog, `${labelLines.join("\n")}\n`);
+      const recallWords = extractNoteKeywords(ltmNoteSchema.parse(await readLabelled("many_1")));
+
+      // A failure leaves the labels, and start-up goes on.
+      await writeFixture(join(labelDataDir, "backups"), "in the way");
+      await correctLtmKeywordLabels(labelRoot);
+      assert.match(String(warnings.at(-1)?.[0]), /Could not correct the labels/u);
+      assert.deepEqual((await readLabelled("many_1")).manualKeywords, ["Word 1", "Shared"]);
+      await assert.rejects(stat(ltmKeywordLabelsPath(labelRoot)), { code: "ENOENT" }, "a failed run must run again");
+      await rm(join(labelDataDir, "backups"));
+
+      // Failing after the copy, start after start, must not leave a copy of the memories each time.
+      const labelFolder = dirname(labelPath("many_1"));
+      await chmod(labelFolder, 0o555);
+      try {
+        for (let start = 0; start < 2; start += 1) {
+          const warned = warnings.length;
+          await correctLtmKeywordLabels(labelRoot);
+          assert.ok(warnings.length > warned, "a run that cannot save must say so");
+          assert.deepEqual(await readdir(labelBackups), ["vault"]);
+        }
+      } finally {
+        await chmod(labelFolder, 0o755);
+      }
+
+      await correctLtmKeywordLabels(labelRoot);
+      for (const index of [0, 1, 118, 119]) {
+        const note = await readLabelled(`many_${index}`);
+        assert.deepEqual([note.keywords, note.manualKeywords], [[`Word ${index}`, "Shared"], []]);
+        assert.deepEqual([note.version, note.updatedAt], [4, timestamp]);
+      }
+      assert.deepEqual(extractNoteKeywords(ltmNoteSchema.parse(await readLabelled("many_1"))), recallWords);
+      assert.deepEqual(await readLabelled("by_hand"), byHand);
+      assert.equal(await readFile(labelPath("broken"), "utf8"), "{");
+      assert.equal((await readFile(labelLog, "utf8")).trim().split("\n").length, labelLines.length);
+      assert.equal(JSON.parse(await readFile(ltmKeywordLabelsPath(labelRoot), "utf8")).memories, 120);
+      assert.deepEqual(await readdir(labelBackups), ["vault"]);
+      assert.deepEqual(
+        JSON.parse(await readFile(join(labelBackups, "vault", basename(labelFolder), "world_many_1.json"), "utf8"))
+          .manualKeywords,
+        ["Word 1", "Shared"],
+        "the backup must hold the labels from before",
+      );
+
+      // It runs once: a keyword typed later stays the user's own, whatever the history says.
+      const typedLater = labelNote("many_1", ["Word 1"]);
+      await writeFixture(labelPath("many_1"), JSON.stringify(typedLater));
+      await correctLtmKeywordLabels(labelRoot);
+      assert.deepEqual(await readLabelled("many_1"), typedLater);
+      await rm(labelPath("broken"));
+      await deleteAllLongTermMemoryData(labelRoot);
+      await assert.rejects(stat(labelBackups), { code: "ENOENT" }, "Delete all data must remove the label backup");
+
+      // The copy goes with the other set-aside files, 90 days after it was made.
+      await writeFixture(join(labelBackups, "vault", "world", "world_old.json"), "{}");
+      for (const [days, kept] of [
+        [89, 1],
+        [91, 0],
+      ] as const) {
+        await runLongTermMemoryRetention({
+          root: labelRoot,
+          now: new Date(Date.now() + days * 86_400_000),
+          force: true,
+        });
+        assert.equal((await readdir(labelBackups).catch(() => [])).length, kept, `after ${days} days`);
+      }
 
       process.stdout.write(
         "Long-Term Memory storage regression: restart, recovery, self-check, cleanup, stable root ok\n",

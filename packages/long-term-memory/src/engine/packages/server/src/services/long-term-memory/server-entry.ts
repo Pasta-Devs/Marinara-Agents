@@ -16,6 +16,7 @@ import {
   adoptLegacyLongTermMemoryFolder,
   type LtmLegacyFolderFiles,
 } from "./maintenance/legacy-adoption.js";
+import { correctLtmKeywordLabels } from "./maintenance/keyword-labels.js";
 import { migrateLtmPackageAccess } from "./settings.js";
 import { LTM_DIR_NAME } from "./persistence/paths.js";
 import type { LtmWebRoute } from "./routes/router.js";
@@ -44,6 +45,8 @@ export async function activate({ api }: { api: Api }) {
     await adoptLegacyLongTermMemoryFolder(files);
     active = await activateLongTermMemoryStorage(LTM_DIR_NAME);
     const activationRoot = active.root;
+    // Before the index rebuild is resumed, which then covers the memories this changes.
+    await correctLtmKeywordLabels(activationRoot);
     resumeLtmIndexRebuild(activationRoot);
     resumeLtmAutoImport(activationRoot);
     await adoptLegacyLongTermMemoryAgentConfig(active.root);
