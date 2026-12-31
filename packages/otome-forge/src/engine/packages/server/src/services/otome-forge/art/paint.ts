@@ -231,9 +231,16 @@ function nextPaint(connectionId: string, queue: Lanes) {
 
 /**
  * Runs `task` once every earlier paint on the connection has finished: one paid image at a time, `high` before `low`.
- * A task must not wait on another paintSlot of the same connection, or both wait forever.
+ * A task must not wait on another paintSlot of the same connection, or both wait forever. One whose `signal` is aborted
+ * before its turn leaves the queue and runs at once: it pays for nothing any more, it only settles its record.
  */
-export function paintSlot<T>(connectionId: string, task: () => Promise<T>, lane: PaintLane = "high"): Promise<T> {
+export function paintSlot<T>(
+  connectionId: string,
+  task: () => Promise<T>,
+  lane: PaintLane = "high",
+  signal?: AbortSignal,
+): Promise<T> {
+  if (signal?.aborted) return task();
   let queue = lanes.get(connectionId);
   if (!queue) {
     queue = { busy: false, high: [], low: [] };
@@ -241,7 +248,7 @@ export function paintSlot<T>(connectionId: string, task: () => Promise<T>, lane:
   }
   const lanesOf = queue;
   return new Promise<T>((resolve, reject) => {
-    lanesOf[lane].push(() => {
+    const start = () => {
       void Promise.resolve()
         .then(task)
         .then(resolve, reject)
@@ -249,7 +256,18 @@ export function paintSlot<T>(connectionId: string, task: () => Promise<T>, lane:
           lanesOf.busy = false;
           nextPaint(connectionId, lanesOf);
         });
-    });
+    };
+    lanesOf[lane].push(start);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        const waiting = lanesOf[lane].indexOf(start);
+        if (waiting < 0) return;
+        lanesOf[lane].splice(waiting, 1);
+        void task().then(resolve, reject);
+      },
+      { once: true },
+    );
     nextPaint(connectionId, lanesOf);
   });
 }
@@ -353,6 +371,8 @@ export interface PaintRecordJob {
   active?: () => boolean;
   /** The connection's lane: `high` by default; background stickers (S/art/stickers.ts) wait in `low`, as faces do. */
   lane?: PaintLane;
+  /** #3169: stops it: aborted while it waits for its turn, it settles its record at once (`check` says "stopped"). */
+  signal?: AbortSignal;
   /** What makes it, for the message of a call that never answers, and how long that may take: an image by default. */
   service?: { name: string; deadlineMs: number };
   /** Removes a result no record keeps: its gallery image by default. */
@@ -452,7 +472,7 @@ export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint |
     }
     return kept ? ready : null;
   };
-  return paintSlot(job.connectionId, paint, job.lane);
+  return paintSlot(job.connectionId, paint, job.lane, job.signal);
 }
 
 // Whose look, and how it reads

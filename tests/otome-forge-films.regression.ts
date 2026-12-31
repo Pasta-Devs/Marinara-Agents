@@ -23,6 +23,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
 import { filmRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/film.ts";
+import { paintSlot } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import {
   INDEX_TARGET,
   arcId,
@@ -350,7 +351,7 @@ test("the arc and chapter planners are told of animated scenes only while they a
 });
 
 test("one node carries the chapter's animated scene, with a key image on top of the usual two", () => {
-  const nodesOf = (marks: Record<number, object>, animated = true) => {
+  const nodesOf = (marks: Record<number, object>, animated = true, children: string[] = []) => {
     const reply = planReply();
     reply.nodes = reply.nodes.map((node: object, i: number) => ({ ...node, ...marks[i] }));
     const plan = normalizeChapterPlan(ChapterPlanSchema.parse(reply), {
@@ -360,6 +361,7 @@ test("one node carries the chapter's animated scene, with a key image on top of 
       number: 1,
       lead: KAI,
       ...(animated ? { animated } : {}),
+      children,
     });
     assert.ok(typeof plan !== "string", String(plan));
     return plan.nodes;
@@ -377,6 +379,9 @@ test("one node carries the chapter's animated scene, with a key image on top of 
   assert.deepEqual(carriers(nodesOf({})), [6]);
   // Several marked: one of those.
   assert.deepEqual(carriers(nodesOf({ 1: { animated: true }, 5: { animated: true } })), [1]);
+  // A marked one with a child friend gets no film, so another one carries it.
+  const withKaveh = { 1: { animated: true, guide: "Kaveh shows Kai the ledger." } };
+  assert.deepEqual(carriers(nodesOf(withKaveh, true, ["Kaveh"])), [6]);
   // A chapter that holds none drops a mark of its own accord.
   assert.deepEqual(carriers(nodesOf({ 1: { animated: true } }, false)), []);
   // The mark is stored with the chapter.
@@ -457,6 +462,30 @@ test("an animated scene written without its key image gets one in its last third
   assert.equal((await readStoredBeat(t.store, t.runId, 2))!.cg, undefined);
 });
 
+test("an animated scene that a limit changed from its plan gets no film of that plan", async (context) => {
+  const runKey = "r-filmlimited-aaaaaa";
+  const t = await filmWorld(context, runKey, {
+    content: { heat: "explicit" },
+    replies: Array.from(
+      { length: 8 },
+      (): FakeReply => (messages) =>
+        isFilmWriter(messages) ? filmReply() : json(beatReply({ limited: "pregnancy", cg: { at: 1, cast: ["Kai"] } })),
+    ),
+  });
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, KEY)), normalizeChapter, (chapter) => ({
+    ...chapter,
+    nodes: chapter.nodes.map((node) => (node.i === 1 ? { ...node, sex: true } : node)),
+  }));
+  await saveBeat(t.store, t.runId, beat(0));
+  await t.progress(1);
+  const story = storyRoutes({ ...t.deps, art: t.art }, runKey);
+  const served = await story("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: KEY, i: "1" });
+  assert.equal(served.status, 200, json(served.body));
+  await t.settle();
+  assert.equal(served.body.beat.cg, undefined);
+  assert.equal(t.clips.length + t.writers().length, 0);
+});
+
 // The film
 
 test("an animated scene's film is made once from its painted key image, saved as a file and kept in the Album", async (context) => {
@@ -508,7 +537,8 @@ test("an animated scene's film is made once from its painted key image, saved as
       "- Write plain English in the order things happen: what each person does, how their face and body change, what the camera does, the light and the sounds. One continuous place and time, with only as much action as fits the length.",
       "- Keep the picture's art style and everyone's looks and clothes. Nobody else appears. Nobody speaks, and there is no written text.",
       "- The prompt has at most 9000 characters.",
-      ...writer!.system.split("\n").filter((line) => /^- (?:Lines|Veils) \(/u.test(line)),
+      "- Lines (never written, not even implied): a love interest's violence toward the protagonist; dubious consent; non-consent; pregnancy.",
+      "- Veils (may happen only off the page; cut away and show at most the aftermath): gore; captivity; stalking; torture; self-harm.",
       "",
       "<video_prompting_instructions>",
       "Apply these video-backend instructions when writing the provider-ready prompt. They are instructions, not text to copy into the prompt:",
@@ -756,6 +786,22 @@ test("a Repaint makes a new film; the old one plays until then, after a refusal 
   assert.deepEqual(await t.stored(), [second.url!.replace("/api/otome-forge/", "")]);
 });
 
+test("a film that waits behind another clip stops at once, so its repaint never waits for that clip", async (context) => {
+  const t = await filmWorld(context, "r-filmqueue-aaaaaa");
+  let free!: () => void;
+  const other = paintSlot("conn-video", () => new Promise<void>((resolve) => (free = resolve)));
+  const written = t.write();
+  const painted = async () => (await readStoredBeat(t.store, t.runId, 1))?.cg?.art?.state === "ready";
+  await until(painted, "the picture painted");
+  const repainted = await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+  assert.equal(repainted.body.art.state, "ready", "painted while the other clip is still being made");
+  assert.equal(t.clips.length, 0);
+  free();
+  await Promise.all([other, written]);
+  await t.filmState("ready");
+  assert.equal(t.clips.length, 1, "only the repaint's film is made");
+});
+
 test("a rewrite, an ease-off before its line and a deleted story stop a film being made and remove its file", async (context) => {
   const runKey = "r-filmgone-aaaaaa";
   const t = await filmWorld(context, runKey, {
@@ -796,9 +842,15 @@ test("a rewrite, an ease-off before its line and a deleted story stop a film bei
   const last = t.write({ written: at(4) });
   await until(() => t.clips.length === 4, "one more film being made");
   const title = (await t.store.readDoc(INDEX_TARGET.id, normalizeIndex))!.runs[0]!.title;
-  const removed = await routesOf(registerRunRoutes, { ...t.deps, art: t.art }, runKey)("POST", "/runs/:run/delete", {
-    confirmTitle: title,
-  });
+  const remove = (files = t.deps.files) =>
+    routesOf(registerRunRoutes, { ...t.deps, files, art: t.art }, runKey)("POST", "/runs/:run/delete", {
+      confirmTitle: title,
+    });
+  // Films that cannot be removed leave the story listed, and the next delete finishes it.
+  const locked = { ...t.deps.files, remove: () => Promise.reject(new Error("the file is in use")) };
+  assert.equal((await remove(locked)).status, 500);
+  assert.equal((await t.store.readDoc(INDEX_TARGET.id, normalizeIndex))!.runs.length, 1);
+  const removed = await remove();
   assert.equal(removed.status, 200, json(removed.body));
   await last;
   assert.equal(t.clips[3]!.signal.aborted, true);

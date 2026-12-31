@@ -1716,6 +1716,9 @@ async function generateBeat(
   };
   let body: Omit<Beat, "key" | "i" | "kind" | "choiceCanon" | "applied" | "readThrough" | "written" | "rewrites">;
   let written: { connectionId: string; model: string };
+  // #3169: a limit or a choice of the player's changed the scene from what its arc planned, or still decides it: a film
+  // of the plan would show what they declined.
+  let displaced = false;
   // #2728: while the hand-off is on, a node its plan marked as reaching sex is written by the sex scene connection
   // (Settings → Connections); every other node, and every node while it is off, by the Story connection.
   const job = node.sex && sexHandoff(run.world) ? "sex" : "narration";
@@ -1790,6 +1793,7 @@ async function generateBeat(
     });
     signal?.throwIfAborted();
     const scene = normalizeBeatReply(value, context) as NormalizedBeat;
+    displaced = !!context.explicitSources && (hasEvidence(value.limited) || !!scene.sexAt?.some((mark) => mark.branch));
     body = {
       places: scene.places,
       segments: scene.segments,
@@ -1828,7 +1832,8 @@ async function generateBeat(
     rewrites: replacing ? replacing.rewrites + 1 : 0,
   };
   // #3169: an animated scene written without its key image still gets one, or its film would be lost.
-  if (node.animated && videosOn(sceneWorld)) beat.cg ??= lateKeyImage({ ...run, world: sceneWorld }, chapter, beat);
+  if (node.animated && !displaced && videosOn(sceneWorld))
+    beat.cg ??= lateKeyImage({ ...run, world: sceneWorld }, chapter, beat);
   const basisChanged = () => conflict("The scene before this one changed while it was being written.");
   if (!sameBasis(await readBeat(deps.store, runId, key, i - 1))) throw basisChanged();
   if (replacing) {

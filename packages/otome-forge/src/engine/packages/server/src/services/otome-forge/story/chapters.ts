@@ -329,13 +329,19 @@ export function planNodes(
 /**
  * #3169: the node that carries the chapter's animated scene: the one the planner marked. With none or several marked, one
  * with a love interest in it (of those marked, if any), an ordinary scene before a climax and one with a key image
- * before one without, and the last of these.
+ * before one without, and the last of these. One that names a child friend only when every node does: its picture gets
+ * no film (S/art/cg.ts cgPlan).
  */
-function animatedNode(nodes: readonly ChapterNode[], reply: Pick<ChapterPlanReply, "nodes">): ChapterNode {
-  const marked = nodes.filter((node) => reply.nodes[node.i]?.animated === true);
-  if (marked.length === 1) return marked[0]!;
+function animatedNode(
+  all: readonly ChapterNode[],
+  reply: Pick<ChapterPlanReply, "nodes">,
+  children: readonly string[] = [],
+): ChapterNode {
   const prefer = (from: readonly ChapterNode[], test: (node: ChapterNode) => unknown) =>
     from.some(test) ? from.filter(test) : from;
+  const nodes = prefer(all, (node) => !children.some((name) => mentionsPerson(node.guide, name)));
+  const marked = nodes.filter((node) => reply.nodes[node.i]?.animated === true);
+  if (marked.length === 1) return marked[0]!;
   const cast = prefer(marked.length ? marked : nodes, (node) => node.cast.length);
   const ordinary = prefer(cast, (node) => node.kind === "beat" || node.kind === "moment");
   return prefer(ordinary, (node) => node.cg).at(-1)!;
@@ -496,7 +502,7 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   const empty = nodes.find((node) => node.kind !== "beat" && !node.cast.length);
   if (empty) return `the ${empty.kind} node ${empty.i + 1} needs a love interest in its cast`;
   // #3169: the animated scene's key image comes on top of the two.
-  if (context.animated) Object.assign(animatedNode(nodes, reply), { animated: true, cg: true });
+  if (context.animated) Object.assign(animatedNode(nodes, reply, context.children), { animated: true, cg: true });
   if (nodes.filter((node) => node.cg && !node.animated).length > 2) return "at most 2 nodes may have cg";
   if (!solo && !nodes.some((node) => node.cast.includes(lead))) return "the Lead must appear in the chapter";
   if (foil && !nodes.some((node) => node.cast.includes(foil))) return "the Foil must appear in at least one node";

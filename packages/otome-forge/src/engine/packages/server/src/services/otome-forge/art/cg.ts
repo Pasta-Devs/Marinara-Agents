@@ -1258,12 +1258,13 @@ function albumPicture({ art, film }: BeatCg): Pick<AlbumCg, "url" | "ref" | "fil
 /**
  * Points the Album's CG entry for `key` at the picture its record now shows (a repaint of an unlocked CG) and (#3169) at
  * its film, so the keepsake follows the beat instead of holding what the repaint replaced. A film the entry lets go of
- * is removed. Never throws: the CG is painted.
+ * is removed. Never throws: the CG is painted. False when the Album could not be saved and may still name the old film.
  */
-async function updateAlbumPicture(deps: ArtDeps, runId: string, key: string, cg: BeatCg): Promise<void> {
+async function updateAlbumPicture(deps: ArtDeps, runId: string, key: string, cg: BeatCg): Promise<boolean> {
   const picture = albumPicture(cg);
-  if (!picture) return;
+  if (!picture) return true;
   let old: AlbumCg["film"];
+  let saved = true;
   await updateIfChanged(deps.store, runDocTarget("state", stateId(runId)), normalizeState, (current) => {
     const at = current.album.cgs.findIndex((entry) => entry.key === key);
     if (at < 0) return undefined;
@@ -1273,14 +1274,16 @@ async function updateAlbumPicture(deps: ArtDeps, runId: string, key: string, cg:
     const cgs = [...current.album.cgs];
     cgs[at] = { ...entry, ...picture };
     return { ...current, album: { ...current.album, cgs } };
-  }).catch((error: unknown) =>
+  }).catch((error: unknown) => {
+    saved = false;
     deps.runtime.logger.warn(
       "[otome-forge] moving the album's key image %s to its new picture failed: %s",
       key,
       error instanceof Error ? error.message : String(error),
-    ),
-  );
-  if (old && old.url !== picture.film?.url) await removeFilm(deps, old.url);
+    );
+  });
+  if (saved && old && old.url !== picture.film?.url) await removeFilm(deps, old.url);
+  return saved;
 }
 
 // #3169: the film of an animated scene
@@ -1362,6 +1365,7 @@ async function makeFilm(
     connectionId,
     label: `film ${albumKey(beat.key, beat.i)}`,
     service: FILM_SERVICE,
+    signal,
     active,
     async check(): Promise<PaintCheck> {
       const [current, run] = await Promise.all([
@@ -1415,8 +1419,8 @@ async function makeFilm(
       if (!saved?.changed) return false;
       if (state === "ready") {
         // The Album first, so it never names a file that is gone.
-        await updateAlbumPicture(deps, runId, albumKey(beat.key, beat.i), saved.beat.cg!);
-        if (replaced !== url) await removeFilm(deps, replaced);
+        const moved = await updateAlbumPicture(deps, runId, albumKey(beat.key, beat.i), saved.beat.cg!);
+        if (moved && replaced !== url) await removeFilm(deps, replaced);
       }
       return true;
     },

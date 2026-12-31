@@ -57,16 +57,12 @@ function filmPath(url: string | undefined): string | null {
 }
 
 /** Removes a film nothing shows any more. Never throws. */
-export async function removeFilm(deps: Pick<ArtDeps, "files" | "runtime">, url: string | undefined): Promise<void> {
+export async function removeFilm(
+  { files, runtime }: Pick<ArtDeps, "files" | "runtime">,
+  url: string | undefined,
+): Promise<void> {
   const path = filmPath(url);
-  if (path) await removeFiles(deps, path);
-}
-
-/** Removes every film of a deleted story. Never throws. */
-export const removeRunFilms = async (deps: Pick<ArtDeps, "files" | "runtime">, runId: string) =>
-  removeFiles(deps, `films/${await digest(runId)}`);
-
-async function removeFiles({ files, runtime }: Pick<ArtDeps, "files" | "runtime">, path: string): Promise<void> {
+  if (!path) return;
   try {
     await files?.remove(path);
   } catch (error) {
@@ -75,6 +71,11 @@ async function removeFiles({ files, runtime }: Pick<ArtDeps, "files" | "runtime"
       error instanceof Error ? error.message : String(error),
     );
   }
+}
+
+/** Removes every film of a deleted story. Throws when a file cannot be removed, so the delete can be tried again. */
+export async function removeRunFilms({ files }: Pick<ArtDeps, "files">, runId: string): Promise<void> {
+  await files?.remove(`films/${await digest(runId)}`);
 }
 
 /** The route that sends a film, for api.registerRoutes; api.files.serve answers byte ranges, HEAD and 304. */

@@ -887,9 +887,9 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           runKey,
           kept.size,
         );
+      // The index lets go of it last, so a delete that stopped part-way (or a restart in the middle, or a film
+      // that could not be removed) leaves it listed, and the picker's next delete finishes it.
       await removeRunFilms(deps, runId);
-      // The index lets go of it last, so a delete that stopped part-way (or a restart in the middle) leaves it listed,
-      // and the picker's next delete finishes it.
       const next = await store.mutateDoc(INDEX_TARGET, normalizeIndex, (current) => ({
         ...current,
         runs: current.runs.filter((run) => run.runKey !== runKey),
