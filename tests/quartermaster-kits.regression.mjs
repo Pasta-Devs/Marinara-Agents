@@ -931,3 +931,118 @@ test("a failed kit offer in one chat doesn't hold back the next chat's offer", a
   await QM.dock._maybeOfferKits();
   assert.deepEqual(calls, ["a", "b"], "chat b's offer is asked for straight away");
 });
+
+// The real chat state and Kits code on a small fake page, for the reset buttons
+// and the offer's late answers.
+async function kitsDock() {
+  const { readFile } = await import("node:fs/promises");
+  const vm = await import("node:vm");
+  const read = (file) => readFile(new URL(`../packages/quartermaster/src/${file}`, import.meta.url), "utf8");
+  const node = (text = "") => {
+    const n = {
+      textContent: text,
+      style: {},
+      children: [],
+      listeners: {},
+      append: (...c) => n.children.push(...c),
+      appendChild: (c) => n.children.push(c),
+      replaceChildren: (...c) => (n.children = c),
+      addEventListener: (type, fn) => (n.listeners[type] = fn),
+      setAttribute() {},
+      remove() {},
+    };
+    return n;
+  };
+  const confirms = [];
+  const dialogs = [];
+  const QM = { dock: { isOpenFlag: true, _openDialog: (options) => (dialogs.push(options), node()) } };
+  QM.button = (text) => node(text);
+  const window = { localStorage: { getItem: () => null, setItem() {} }, addEventListener() {} };
+  const context = vm.createContext({
+    QM,
+    window,
+    document: { createElement: () => node(), addEventListener() {}, removeEventListener() {} },
+    structuredClone,
+    Date,
+    setTimeout,
+    clearTimeout,
+    qmRequest: async () => ({}),
+    qmShowToast() {},
+    hostConfirm: () => new Promise((resolve) => confirms.push(resolve)),
+    QM_SLOT_LABELS: {},
+    QM_COLOR_DANGER: "red",
+    QM_COLOR_DANGER_FG: "white",
+    QM_COLOR_SUCCESS: "green",
+    QM_COLOR_WARNING: "yellow",
+    QM_OWNER_ID: "persona",
+  });
+  vm.runInContext(await read("05-state.js"), context);
+  vm.runInContext(await read("17-kits.js"), context);
+  QM.state.ensureLoaded = () => {};
+  const find = (root, text) => {
+    if (root?.textContent === text) return root;
+    for (const child of root?.children ?? []) {
+      const hit = find(child, text);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const resets = [];
+  QM.kits.reset = async (chatId, itemIds) => (resets.push({ chatId, itemIds }), { items: [], outfits: [] });
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+  return { QM, confirms, dialogs, find, resets, tick };
+}
+
+test("Settings' Reset inventory doesn't reset a chat switched to while it asks", async () => {
+  const { QM, confirms, find, resets, tick } = await kitsDock();
+  QM.state.setChat("a");
+  QM.state.items = [];
+  QM.state.outfits = [];
+  const row = QM.dock._buildResetInventoryRow();
+  const pressed = find(row, "Reset inventory").listeners.click();
+  QM.state.setChat("b");
+  QM.state.items = [];
+  QM.state.outfits = [{ id: "outfit-b" }];
+  confirms[0](true);
+  await pressed;
+  await tick();
+  assert.deepEqual(resets, [], "chat b is left alone");
+});
+
+test("the switch notice's Reset inventory sends only the items it asked about", async () => {
+  const { QM, confirms, dialogs, find, resets, tick } = await kitsDock();
+  QM.state.setChat("a");
+  QM.state.items = [{ id: "item-1" }];
+  QM.state.outfits = [];
+  QM.kits.offer = async () => ({ kits: [], playerChanged: true, playerKey: "persona:p2" });
+  QM.kits.list = async () => ({ kits: [] });
+  await QM.dock._maybeOfferKits();
+  const body = { children: dialogs.at(-1).children };
+  const pressed = find(body, "Reset inventory").listeners.click();
+  QM.state.items = [{ id: "item-1" }, { id: "item-late" }];
+  confirms[0](true);
+  await pressed;
+  await tick();
+  assert.deepEqual(
+    resets,
+    [{ chatId: "a", itemIds: ["item-1"] }],
+    "the late item isn't in the list, so the server refuses it",
+  );
+});
+
+test("an offer still out from an earlier visit to the chat changes nothing when it fails", async () => {
+  const { QM } = await kitsDock();
+  const pending = [];
+  QM.kits.offer = () => new Promise((resolve, reject) => pending.push({ resolve, reject }));
+  QM.state.setChat("a");
+  const first = QM.dock._maybeOfferKits();
+  QM.state.setChat(null);
+  QM.state.setChat("a");
+  const second = QM.dock._maybeOfferKits();
+  pending[1].resolve({ kits: [], playerChanged: false });
+  await second;
+  pending[0].reject(new Error("offline"));
+  await first;
+  assert.equal(QM.dock._kitOfferChecked, "a", "the newer check still counts");
+  assert.equal(QM.dock._kitOfferFailed ?? null, null, "no pause from the old request");
+});

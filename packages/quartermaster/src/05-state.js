@@ -587,6 +587,7 @@ QM.state = {
     if (QM.dock) {
       QM.dock._kitOfferChecked = null;
       QM.dock._kitOfferFailed = null;
+      QM.dock._kitOfferToken = (QM.dock._kitOfferToken ?? 0) + 1;
     }
     this._notify();
     this.ensureLoaded();

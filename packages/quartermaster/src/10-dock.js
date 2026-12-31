@@ -800,6 +800,7 @@ QM.dock = {
     this.isOpenFlag = false;
     this._kitOfferChecked = null;
     this._kitOfferFailed = null;
+    this._kitOfferToken = (this._kitOfferToken ?? 0) + 1;
     this.selectedSlot = null;
     this._clothingFront = {};
     this._clothingFrontMove = null;

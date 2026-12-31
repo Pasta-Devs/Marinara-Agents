@@ -1314,16 +1314,20 @@ Object.assign(QM.dock, {
     const failed = this._kitOfferFailed;
     if (failed && failed.chatId === chatId && Date.now() - failed.at < 30000) return;
     this._kitOfferChecked = chatId;
+    // A chat switch or close starts a new check; an older one's answer is ignored.
+    const token = (this._kitOfferToken = (this._kitOfferToken ?? 0) + 1);
+    const stale = () => this._kitOfferToken !== token;
     let offer;
     try {
       offer = await QM.kits.offer(chatId);
     } catch {
+      if (stale()) return;
       if (this._kitOfferChecked === chatId) this._kitOfferChecked = null;
       // The pause belongs to this chat, and only while it's still the one shown.
       if (QM.state.chatId === chatId) this._kitOfferFailed = { chatId, at: Date.now() };
       return;
     }
-    if (QM.state.chatId !== chatId || !this.isOpenFlag) return;
+    if (stale() || QM.state.chatId !== chatId || !this.isOpenFlag) return;
     if (offer.kits.length === 0 && !offer.playerChanged) {
       if (offer.unrecorded) QM.kits.dismiss(chatId, []).catch(() => {});
       return;
@@ -1333,12 +1337,13 @@ Object.assign(QM.dock, {
       all = (await QM.kits.list()).kits;
     } catch {
       // A failed load can try again on the next paint.
+      if (stale()) return;
       if (this._kitOfferChecked === chatId) this._kitOfferChecked = null;
       // The pause belongs to this chat, and only while it's still the one shown.
       if (QM.state.chatId === chatId) this._kitOfferFailed = { chatId, at: Date.now() };
       return;
     }
-    if (QM.state.chatId !== chatId || !this.isOpenFlag) return;
+    if (stale() || QM.state.chatId !== chatId || !this.isOpenFlag) return;
     const kits = all.filter((kit) => offer.kits.some((entry) => entry.id === kit.id));
     const body = document.createElement("div");
     Object.assign(body.style, { display: "flex", flexDirection: "column", gap: "8px" });
@@ -1367,8 +1372,8 @@ Object.assign(QM.dock, {
         const reset = qmKitDanger("Reset inventory");
         reset.addEventListener("click", async () => {
           const message = "Delete every item and outfit in this chat? Undo reset in Kits… can bring them back.";
-          if (!(await hostConfirm({ message, tone: "destructive" }))) return;
           const listed = (QM.state.items ?? []).map((item) => item.id);
+          if (!(await hostConfirm({ message, tone: "destructive" }))) return;
           const owner = this.kitWindowBackdrop;
           const outcome = await QM.state._mutate(QM.kits.reset(chatId, listed));
           if (!outcome?.ok || QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
@@ -1442,10 +1447,13 @@ Object.assign(QM.dock, {
       const items = QM.state.items ?? [];
       const outfits = QM.state.outfits ?? [];
       const message = `Delete ${qmKitCount(items.length, "item")} and ${qmKitCount(outfits.length, "outfit")} from this chat? Undo reset in Kits… can bring them back.`;
+      const chatId = QM.state.chatId;
+      const chatToken = QM.state._chatToken;
       if (!(await hostConfirm({ message, tone: "destructive" }))) return;
+      if (QM.state.chatId !== chatId || QM.state._chatToken !== chatToken) return;
       await QM.state._mutate(
         QM.kits.reset(
-          QM.state.chatId,
+          chatId,
           items.map((item) => item.id),
         ),
       );
