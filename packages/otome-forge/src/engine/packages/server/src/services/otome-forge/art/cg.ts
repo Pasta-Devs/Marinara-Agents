@@ -1302,7 +1302,10 @@ const filming = (film: CgFilm | undefined, at: string, state: CgFilm["state"] = 
 const keptFilm = (film: CgFilm | undefined) => (film?.url ? { film: filming(film, film.at, "ready") } : {});
 
 /** Whether the picture a film starts from is there. A repaint in flight replaces it, so there is none then. */
-const filmable = (cg: BeatCg) => cg.art?.state !== "pending" && !!cg.art?.ref?.startsWith(GALLERY_REF_PREFIX);
+const filmable = (runId: string, beat: Beat) => {
+  const art = cgView(runId, beat)?.art;
+  return art?.state !== "pending" && !!art?.ref?.startsWith(GALLERY_REF_PREFIX);
+};
 
 /** Makes the film of `beat` (stored, as written at beat.written.at), whose record the caller has marked pending at `at`. */
 async function makeFilm(
@@ -1325,15 +1328,10 @@ async function makeFilm(
     await update(({ film, ...cg }) => ({ ...cg, ...keptFilm(film) }));
     return;
   }
-  const label = `film ${albumKey(beat.key, beat.i)}`;
   let written: FilmWrittenPrompt | undefined;
+  /** Whose failure a failed record tells of: the video connection's once it was asked, else the prompt writer's. */
   let paying = false;
   let refused: unknown;
-  const failing = async <T>(task: Promise<T>): Promise<T> =>
-    task.catch((error: unknown) => {
-      refused = error;
-      throw error;
-    });
   /** The prompt for the scene, the settings and the picture as they are now; the kept one while nothing changed. */
   const write = async (): Promise<FilmWrittenPrompt | undefined> => {
     const now = await readBeat(deps.store, runId, beat.key, beat.i);
@@ -1362,7 +1360,7 @@ async function makeFilm(
   };
   await paintRecord(deps, {
     connectionId,
-    label,
+    label: `film ${albumKey(beat.key, beat.i)}`,
     service: FILM_SERVICE,
     active,
     async check(): Promise<PaintCheck> {
@@ -1371,7 +1369,7 @@ async function makeFilm(
         readRun(deps.store, runId),
       ]);
       if (!run || !mine(current)) return "gone";
-      if (signal.aborted || cutBefore(current) || !filmable(current.cg)) return "stopped";
+      if (signal.aborted || cutBefore(current) || !filmable(runId, current)) return "stopped";
       const { animated } = await cgPlan(deps, runId, run, current);
       return animated && filmConnection(run.world, current.cg.explicit).connectionId === connectionId
         ? "paint"
@@ -1380,14 +1378,19 @@ async function makeFilm(
     // A setting that changed while the prompt was written (the rating, the style, the length) writes it again, so what
     // is paid for follows the ones in force. Each lap needs the player to change one, so it ends.
     async prepare() {
-      for (let next = await failing(write()); next && next !== written; next = await failing(write())) written = next;
+      try {
+        for (let next = await write(); next && next !== written; next = await write()) written = next;
+      } catch (error) {
+        refused = error;
+        throw error;
+      }
       if (written) await update((cg) => ({ ...cg, filmPrompt: written! }));
     },
     async paint() {
       const ref = (await readBeat(deps.store, runId, beat.key, beat.i))?.cg?.art?.ref;
       if (!written || !ref) return "stopped";
       paying = true;
-      return failing(makeClip(deps, runId, { ref, connectionId, written }, { debugMode, signal }));
+      return makeClip(deps, runId, { ref, connectionId, written }, { debugMode, signal });
     },
     discard: (film) => removeFilm(deps, film.url),
     async save({ state, at: ended, url, error }) {
@@ -1439,12 +1442,12 @@ export async function filmNow(
   if (film?.state === "pending" || film?.state === "ready") return film;
   if (film && !videosOn(run.world)) throw noConnection();
   if (!beat.cg || !filmsWith(run, beat, await cgPlan(deps, runId, run, beat))) throw notFound("animated scene");
-  if (!filmable(cgView(runId, beat)!)) throw conflict("This key image is not painted yet.");
+  if (!filmable(runId, beat)) throw conflict("This key image is not painted yet.");
   const claim = startFilm(runId, filmOwner(beat));
   if (!claim) throw busy("This film is already being made.");
   const at = new Date().toISOString();
   const saved = await updateCg(deps, runId, beat, beat.written.at, (cg) =>
-    filmable(cg) ? { ...cg, film: filming(cg.film, at) } : null,
+    filmable(runId, { ...beat, cg }) ? { ...cg, film: filming(cg.film, at) } : null,
   ).catch((error: unknown) => {
     claim.release();
     throw error;

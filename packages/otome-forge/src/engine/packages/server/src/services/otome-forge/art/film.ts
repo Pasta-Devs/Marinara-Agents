@@ -8,7 +8,6 @@
 // The clip is a file of the package's own (api.files, Capability API 1.866), films/<digest of the run>/<digest of the
 // clip>.mp4, and never changes: a new film is a new file. GET /api/otome-forge/films/<run>/<clip>.mp4 serves it as a
 // `media` route (Capability API 1.869), beside the package's admin routes, because a <video> sends no admin secret.
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import type {
   CgFilm,
@@ -44,8 +43,12 @@ export interface FilmFiles {
 
 const FILMS_URL = "/api/otome-forge/films";
 const CLIP_MAX_BYTES = 128 * 1024 * 1024;
-const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
-const runFolder = (runId: string) => `films/${digest(runId)}`;
+/** SHA-256 in hex, from the web's own crypto: the phone apps run this file without Node. */
+async function digest(value: string | Uint8Array<ArrayBuffer>): Promise<string> {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  const hash = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 /** The file a film's address names, or null for an address that is not one. */
 function filmPath(url: string | undefined): string | null {
@@ -60,8 +63,8 @@ export async function removeFilm(deps: Pick<ArtDeps, "files" | "runtime">, url: 
 }
 
 /** Removes every film of a deleted story. Never throws. */
-export const removeRunFilms = (deps: Pick<ArtDeps, "files" | "runtime">, runId: string) =>
-  removeFiles(deps, runFolder(runId));
+export const removeRunFilms = async (deps: Pick<ArtDeps, "files" | "runtime">, runId: string) =>
+  removeFiles(deps, `films/${await digest(runId)}`);
 
 async function removeFiles({ files, runtime }: Pick<ArtDeps, "files" | "runtime">, path: string): Promise<void> {
   try {
@@ -188,7 +191,7 @@ export async function writeFilmPrompt(
   const limits = await filmLimits(deps, connectionId, (world.videos ?? defaultVideos()).maxSeconds);
   const messages = filmWriterMessages({ ...frame, ...limits });
   // The messages hold all it is written from: the scene, the looks, the rating, the style, the lengths, the instructions.
-  const basis = digest(JSON.stringify([writer, connectionId, ref, messages])).slice(0, 16);
+  const basis = (await digest(JSON.stringify([writer, connectionId, ref, messages]))).slice(0, 16);
   if (kept?.basis === basis) return kept;
   const { value } = await generateJson(deps, {
     runId,
@@ -247,7 +250,7 @@ export async function makeClip(
   ) {
     throw new Error("The video service did not return an MP4 video.");
   }
-  const name = `${digest(runId)}/${digest(bytes)}.mp4`;
+  const name = `${await digest(runId)}/${await digest(bytes)}.mp4`;
   await deps.files.write(`films/${name}`, bytes);
   return { url: `${FILMS_URL}/${name}` };
 }
