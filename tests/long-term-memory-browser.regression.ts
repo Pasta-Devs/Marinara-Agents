@@ -45,7 +45,7 @@ async function openMemoryInfo(target: ReviewPage, box?: string) {
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
   if (!box) return;
   const details = target.locator(`[data-ltm-info-box="${box}"]`);
-  if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
+  if ((await details.getAttribute("open")) === null) await details.locator("> summary").click();
 }
 // A finished action is an Engine toast (sonner), not a banner in the package. Older toasts with the same text can
 // still be on screen for a few seconds, so the newest match is the one a step just raised. Sonner lists the newest
