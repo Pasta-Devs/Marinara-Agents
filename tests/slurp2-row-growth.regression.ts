@@ -109,11 +109,13 @@ async function main() {
 
     // Counts every write, inside transactions too.
     let writes = 0;
+    const written: unknown[] = [];
     const counted = (target: any) => {
       for (const name of ["insert", "update", "delete"]) {
         const original = target[name].bind(target);
         target[name] = (...args: unknown[]) => {
           writes += 1;
+          written.push(args[0]);
           return original(...args);
         };
       }
@@ -431,6 +433,24 @@ async function main() {
     const poll = () => handler({ params: { id: "show" }, query: {} }, { code: () => ({ send: () => undefined }) });
     await poll();
     assert.equal(await writesDuring(poll), 0, "an idle poll writes nothing");
+
+    for (let i = 0; i < 10; i += 1)
+      await db.insert(schema.slurpPopulation).values({
+        id: `fan-${i}`,
+        seed: `seed-${i}`,
+        handle: `fan${i}`,
+        displayName: `Fan ${i}`,
+        archetype: "regular",
+        joinedAt: iso(0),
+        lastActiveAt: iso(0),
+      });
+    const tipped = { ...show, id: "tipped", endsAt: iso(120 * MINUTE) };
+    await liveStorage.create(tipped);
+    written.length = 0;
+    const after = await live.simulateSlurpLiveShow(db, tipped, settings, at(100 * MINUTE));
+    assert.ok(after.state.raised > 0, "the room tipped");
+    const saves = written.filter((table) => table === schema.slurpLiveShows).length;
+    assert.ok(saves > 1, "each minute with a tip saves at once, before the final save");
 
     const closed = await simulate(31 * MINUTE);
     assert.equal(closed.endedAt, iso(30 * MINUTE));
