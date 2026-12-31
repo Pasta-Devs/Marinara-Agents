@@ -2,7 +2,7 @@
 
 ## 0.10.4 — 2026-12-31
 
-- When it plans the timeline, the model is now told that it gets whole chapters. Before, they were still called excerpts. (#3170)
+- The prompt that plans the timeline no longer calls your chapters excerpts. Nothing else changes. (#3170)
 
 ## 0.10.3 — 2026-12-30
 
