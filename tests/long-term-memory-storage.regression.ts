@@ -4986,6 +4986,18 @@ async function main() {
       await orderJournal(orderMinute(5), "committed", orderRetried, null, []);
       await recoverLtmMutations(orderRoot);
       assert.equal(await orderStorage.getNote("world_order_retried"), null);
+      // The retry can have the earlier date, because the clock went back between the two.
+      await orderJournal(orderMinute(7), "committing", orderRetried, null, []);
+      await orderJournal(orderMinute(6), "committed", orderRetried, null, []);
+      await recoverLtmMutations(orderRoot);
+      assert.equal(await orderStorage.getNote("world_order_retried"), null);
+      // A failed change made after a saved one is still undone.
+      const orderSecond = { ...orderRetried, title: "Saved second" };
+      await orderJournal(orderMinute(8), "committed", orderRetried, orderSecond, []);
+      await orderJournal(orderMinute(9), "committing", orderSecond, null, []);
+      await recoverLtmMutations(orderRoot);
+      assert.equal((await orderStorage.getNote("world_order_retried"))?.title, "Saved second");
+      await orderStorage.deleteNotesPermanently(["world_order_retried"]);
       await runLongTermMemoryRetention({ root: orderRoot, force: true });
       assert.deepEqual(await orderHistory("world_order_clock_late"), ["world.created", "world.deleted"]);
       assert.equal((await readFile(orderDirs.eventLog, "utf8")).includes("Gone words from a late fast clock"), false);

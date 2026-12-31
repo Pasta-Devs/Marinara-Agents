@@ -403,8 +403,18 @@ export type LtmStoryDateSource = LtmStoryTimeOrigin | "counted" | "unknown";
  * ponytail: the counted words ("Day", "about … after", weekdays) are English, as the recall prompt's. Upgrade path:
  * return the position and format it with locale keys on the client.
  */
-export function describeStoryTime(note: LtmNote, sourceNotesById: ReadonlyMap<string, LtmNote>) {
-  return describeResolved(note, resolveStoryTime(note, sourceNotesById), sourceNotesById);
+export function describeStoryTime(note: LtmNote, sourceNotesById: ReadonlyMap<string, LtmNote>, allPieces = true) {
+  const resolved = resolveStoryTime(note, sourceNotesById);
+  return describeResolved(note, allPieces ? resolved : storedDatesOnly(resolved), sourceNotesById);
+}
+
+// While a source file is damaged, a chat may miss a piece and the days counted in it, and which chat is not known. So
+// `allPieces` is false then, and only a date stored on a memory or on a piece is shown.
+function storedDatesOnly({ start, end, ...rest }: LtmResolvedStoryTime): LtmResolvedStoryTime {
+  const stored = (shown: LtmStoryPosition | undefined) =>
+    shown?.kind === "date" || (shown?.kind === "counted" && shown.origin !== undefined && shown.anchor !== null);
+  if (!stored(start)) return { ...rest, start: UNKNOWN };
+  return { ...rest, start, ...(end && stored(end) ? { end } : {}) };
 }
 
 function describeResolved(
@@ -445,8 +455,10 @@ export function storyTimelineEntry(
   note: LtmNote,
   sourceNotesById: ReadonlyMap<string, LtmNote>,
   counts: LtmStoryDayCounts,
+  allPieces = true,
 ) {
-  const resolved = resolveStoryTime(note, sourceNotesById, counts),
+  const read = resolveStoryTime(note, sourceNotesById, counts),
+    resolved = allPieces ? read : storedDatesOnly(read),
     { evidence: _evidence, ...shown } = describeResolved(note, resolved, sourceNotesById),
     piece = positionPiece(resolved, sourceNotesById);
   return {

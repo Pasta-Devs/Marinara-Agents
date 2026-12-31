@@ -34,6 +34,7 @@ export const ltmMutationTransactionSchema = z
   })
   .strict();
 export type LtmMutationTransaction = z.infer<typeof ltmMutationTransactionSchema>;
+type LtmJournalFile = LtmMutationTransaction["files"][number];
 export type LtmMutationFileChange = { path: string; before: unknown | null; after: unknown | null };
 const journalPath = (root: string, id: string) =>
   safeJoin(getLongTermMemoryDirectories(root).transactions, `${id}.json`);
@@ -62,12 +63,12 @@ async function remove(root: string, tx: LtmMutationTransaction) {
 /**
  * Undoes a change that was not saved, and answers whether that changed a file. Only a file that still holds what the
  * change wrote, or that cannot be read, goes back: one it never reached needs nothing, and a later change stays. So do
- * the files in `saved`.
+ * the files that `keep` names.
  */
-async function rollBack(root: string, tx: LtmMutationTransaction, saved = new Set<string>()) {
+async function rollBack(root: string, tx: LtmMutationTransaction, keep: (file: LtmJournalFile) => boolean) {
   let restored = false;
   for (const file of tx.files) {
-    if (saved.has(file.path)) continue;
+    if (keep(file)) continue;
     const path = safeJoin(root, file.path);
     const stored = await readJsonFile<unknown>(path, null).catch((error) => {
       if (error instanceof SyntaxError) return file.after;
@@ -153,14 +154,19 @@ async function settleInterrupted(root: string) {
   transactions.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
   let restored = false;
   // An older version could leave a failed delete beside the saved retry of it, which undoing the failed one must keep.
+  // The retry is the later of the two, or, when the clock went back, it is still the same change of the same file.
   const saved = new Set<string>();
+  const sameChange = new Set(
+    transactions.flatMap((tx) => (tx.status === "committed" ? tx.files.map((file) => JSON.stringify(file)) : [])),
+  );
+  const keep = (file: LtmJournalFile) => saved.has(file.path) || sameChange.has(JSON.stringify(file));
   for (const tx of [...transactions].reverse()) {
     if (tx.status === "committed") {
       for (const file of tx.files) saved.add(file.path);
       continue;
     }
     invalidateLtmVaultSnapshot(root);
-    if (await rollBack(root, tx, saved)) restored = true;
+    if (await rollBack(root, tx, keep)) restored = true;
   }
   return { deferred: transactions.filter((tx) => tx.status === "committed"), restored };
 }
@@ -208,7 +214,7 @@ export async function commitLtmMutation(root: string, input: { files: LtmMutatio
       logger.warn(error, "[ltm] Vault mutation committed; deferred recovery will finish its journal");
       return;
     }
-    await rollBack(root, prepared);
+    await rollBack(root, prepared, () => false);
     throw error;
   }
 }

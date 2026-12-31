@@ -604,6 +604,12 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
     );
   });
+  // A read that does not skip a damaged file fails on one, so this tells whether every source file could be read.
+  const allSourcesRead = () =>
+    storage.listNotes({ type: "source", limit: 1 }).then(
+      () => true,
+      () => false,
+    );
   // Every memory's place in the story, in one request. Registered before the `/notes/:id` routes.
   app.get("/notes/story-timeline", async (request, reply) => {
     try {
@@ -617,8 +623,9 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
       const wanted = filtered ? await storage.listNotes({ ...filter, skipInvalid: true }) : all;
       const notesById = new Map(all.map((note) => [note.id, note]));
       const counts: LtmStoryDayCounts = new Map();
+      const allPieces = await allSourcesRead();
       return ltmStoryTimelineResponseSchema.parse(
-        wanted.map((note) => storyTimelineEntry(notesById.get(note.id) ?? note, notesById, counts)),
+        wanted.map((note) => storyTimelineEntry(notesById.get(note.id) ?? note, notesById, counts, allPieces)),
       );
     } catch (error) {
       const result = routeError(error, "Could not read the story timeline.");
@@ -630,7 +637,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     const notesById = new Map((await storage.listNotes({ skipInvalid: true })).map((note) => [note.id, note]));
     const note = notesById.get(noteId);
     if (!note) return reply.status(404).send({ error: "Long-term memory note not found" });
-    return describeStoryTime(note, notesById);
+    return describeStoryTime(note, notesById, await allSourcesRead());
   });
   app.get("/notes/:id/derived", async (request, reply) => {
     const sourceNoteId = ltmNoteIdSchema.parse(request.params.id);

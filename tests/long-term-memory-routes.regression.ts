@@ -1011,6 +1011,35 @@ async function main(routeScenario: RouteScenario) {
           id: "world_route_timeline_undated",
           source: "unknown",
         });
+        // A damaged source file can be a piece of any chat, so only stored dates are shown until it is gone.
+        const damagedPiece = join(storageService.root, "vault", "sources", "source_route_story_damaged.json");
+        const { invalidateLtmVaultSnapshot } =
+          await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/vault-snapshot.ts");
+        await writeFile(damagedPiece, "{");
+        invalidateLtmVaultSnapshot(storageService.root);
+        try {
+          const beside = await app.inject({ method: "GET", url: timelineUrl, headers });
+          assert.equal(beside.statusCode, 200, beside.body);
+          const besideById = new Map<string, any>(beside.json().map((entry: any) => [entry.id, entry]));
+          for (const id of ["source_route_story", "world_route_timeline_b", "world_route_fixture"])
+            assert.deepEqual(besideById.get(id), timelineById.get(id), id);
+          assert.deepEqual(besideById.get("source_route_story_edit"), {
+            id: "source_route_story_edit",
+            source: "unknown",
+            chatId: "chat-a",
+          });
+          assert.deepEqual(besideById.get("world_route_timeline_a"), {
+            id: "world_route_timeline_a",
+            source: "unknown",
+            asOf: true,
+            chatId: "chat-a",
+          });
+          assert.deepEqual((await storyDate("source_route_story_edit")).json(), { source: "unknown" });
+          assert.equal((await storyDate("source_route_story")).json().text, "Spring 3, dawn");
+        } finally {
+          await rm(damagedPiece);
+        }
+        assert.equal((await storyDate("source_route_story_edit")).json().text, "Spring 3");
         // The notes list's filters pick the same memories, and a page is not a timeline filter.
         const chatBNotes = await app.inject({
           method: "GET",

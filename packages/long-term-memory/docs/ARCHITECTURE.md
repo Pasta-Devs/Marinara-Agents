@@ -123,9 +123,11 @@ piece is read again. When dates disagree, the stronger origin wins: a date the
 user typed (`manual`), then a date the Engine holds for the piece's messages
 (`world_state`, `game_clock`, `message_time`), then one found in the chat text
 (`stated`). A counted date is never stored: `persistence/story-time.ts` works
-it out when read, from the chat's pieces in order. The source hash ignores both
-fields, so dating a piece never makes it look changed to extraction. The schema
-is strict, so an older LTM cannot read a vault that holds these fields.
+it out when read, from the chat's pieces in order. While a source file is
+damaged, a piece may be missing from the count, so Memories shows only stored
+dates. The source hash ignores both fields, so dating a piece never makes it
+look changed to extraction. The schema is strict, so an older LTM cannot read a
+vault that holds these fields.
 
 Importing a chat piece dates it from what the Engine saved for the piece's own
 messages, with no model call (`stampPieceStoryTime` in `sources/interop.ts`). A
@@ -195,7 +197,8 @@ A journal that stays behind never undoes a later change:
   example on a full disk. The next change or the next start undoes it, the newest
   first. A file goes back only when it still holds what the failed change wrote,
   or cannot be read. A file that the change never reached, or that something else
-  has written since, stays as it is.
+  has written since, stays as it is. So does one that a later saved change also
+  wrote, or that a saved change with any date changed in the same way.
 - When undoing changed a file, `commitLtmMutation` refuses the new change once
   (`ltm_earlier_change_undone`), because the caller made it from what the failed
   one left. While undoing fails, every change fails. The identity and fork repairs
