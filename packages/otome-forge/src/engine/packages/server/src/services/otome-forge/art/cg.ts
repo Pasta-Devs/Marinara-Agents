@@ -1456,7 +1456,7 @@ export async function filmNow(
   if (!filmable(runId, beat)) throw conflict("This key image is not painted yet.");
   if (tooExplicit(beat.cg, plan)) {
     throw conflict(
-      "This picture is explicit, and the video rating no longer allows that. Repaint it to make a new video.",
+      "This picture is explicit, and the video rating or Heat no longer allows that. Set them back to Explicit, or repaint the picture at the new rating.",
     );
   }
   const claim = startFilm(runId, filmOwner(beat));

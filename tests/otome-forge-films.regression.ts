@@ -688,7 +688,7 @@ test("no film starts from a picture painted explicit once the videos' rating no 
   await t.change({ rating: "sfw" });
   const again = await t.call("POST", "/runs/:run/art/film", { key: KEY, i: 1 });
   assert.equal(again.status, 409);
-  assert.match(json(again.body), /Repaint it to make a new video/u);
+  assert.match(json(again.body), /Set them back to Explicit, or repaint the picture/u);
   assert.equal(t.clips.length, 1, "nothing is paid for");
   // Repainted, the picture follows the rating, and so may its film.
   await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
