@@ -1046,3 +1046,26 @@ test("an offer still out from an earlier visit to the chat changes nothing when 
   assert.equal(QM.dock._kitOfferChecked, "a", "the newer check still counts");
   assert.equal(QM.dock._kitOfferFailed ?? null, null, "no pause from the old request");
 });
+
+test("the switch notice's Reset inventory doesn't reset a chat switched to while it asks", async () => {
+  const { QM, confirms, dialogs, find, resets, tick } = await kitsDock();
+  QM.state.setChat("a");
+  QM.state.items = [{ id: "item-a" }];
+  QM.state.outfits = [];
+  QM.kits.offer = async () => ({ kits: [], playerChanged: true, playerKey: "persona:p2" });
+  QM.kits.list = async () => ({ kits: [] });
+  await QM.dock._maybeOfferKits();
+  const pressed = find({ children: dialogs.at(-1).children }, "Reset inventory").listeners.click();
+  QM.state.setChat("b");
+  QM.state.items = [{ id: "item-b" }];
+  QM.state.outfits = [{ id: "outfit-b" }];
+  confirms[0](true);
+  await pressed;
+  await tick();
+  assert.deepEqual(resets, [], "neither chat is reset");
+  assert.deepEqual(
+    QM.state.items.map((item) => item.id),
+    ["item-b"],
+    "chat b keeps what it shows",
+  );
+});

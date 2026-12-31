@@ -10254,8 +10254,12 @@ Object.assign(QM.dock, {
         reset.addEventListener("click", async () => {
           const message = "Delete every item and outfit in this chat? Undo reset in Kits… can bring them back.";
           const listed = (QM.state.items ?? []).map((item) => item.id);
-          if (!(await hostConfirm({ message, tone: "destructive" }))) return;
+          const chatToken = QM.state._chatToken;
           const owner = this.kitWindowBackdrop;
+          if (!(await hostConfirm({ message, tone: "destructive" }))) return;
+          // As in Settings: nothing is sent once the chat or its window changed.
+          if (QM.state.chatId !== chatId || QM.state._chatToken !== chatToken || this.kitWindowBackdrop !== owner)
+            return;
           const outcome = await QM.state._mutate(QM.kits.reset(chatId, listed));
           if (!outcome?.ok || QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
           QM.kits.dismiss(chatId, []).catch(() => {});
