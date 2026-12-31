@@ -91,14 +91,14 @@ export const CgFilm = forwardRef<HTMLDivElement, CgFilmProps>(function CgFilm(
       />
       <div className="of-film-actions">
         {refused && !over ? (
-          <button type="button" className="of-button of-button--quiet of-glass" onClick={start}>
+          <button type="button" className="of-button of-button--quiet of-glass of-glass--strong" onClick={start}>
             <Play size={16} strokeWidth={2} aria-hidden="true" />
             {t("ui.otomeForge.reader.filmPlay")}
           </button>
         ) : null}
         <button
           type="button"
-          className="of-button of-button--quiet of-glass"
+          className="of-button of-button--quiet of-glass of-glass--strong"
           aria-disabled={over}
           onClick={() => setOver(true)}
         >

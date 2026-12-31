@@ -41,7 +41,7 @@ export function FilmNotice({ film, offer, waiting, onWait, onContinue, onPlay, o
       .join(" ");
   };
   return (
-    <div className="of-film-notice of-glass of-glass--strong">
+    <div className="of-film-notice of-glass of-glass--strong" data-offer={offer}>
       <Clapperboard className="of-film-notice-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
       <p className="of-film-notice-text" role="status">
         {offer === "again"

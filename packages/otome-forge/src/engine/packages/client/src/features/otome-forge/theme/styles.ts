@@ -1515,7 +1515,8 @@ ${R} .of-viewer-figure { display: flex; flex-direction: column; gap: 6px; margin
 ${R} .of-viewer-img {
   width: 100%; max-height: min(58vh, 560px); object-fit: contain; border-radius: 14px; background: #07050f;
 }
-/* #3169: Video or Picture. */
+/* #3169: Video or Picture. Its row comes off the height above it. */
+${R} .of-viewer:has(.of-viewer-pick) .of-viewer-img { max-height: calc(min(58vh, 560px) - 50px); }
 ${R} .of-viewer-pick { align-self: center; width: min(100%, 260px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 ${R} .of-viewer-pick .of-segment { flex-direction: row; gap: 7px; min-height: 40px; }
 ${R} .of-viewer-caption { font-size: 0.78rem; color: var(--of-text-soft); text-align: center; }
@@ -3211,7 +3212,8 @@ ${R} .of-film-actions {
   justify-content: flex-end; gap: 10px;
 }
 ${R} .of-film-actions .of-button { min-width: 104px; min-height: 44px; }
-/* What is said about a film over its picture (FilmNotice.tsx): the text, its one button, and a retry's cost under them. */
+/* What is said about a film over its picture (FilmNotice.tsx): the text, its one button beside it and a retry's cost
+   under it. On a narrow screen a failure's longer text has the whole width, with the button under it. */
 ${R} .of-film-notice {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
   margin-bottom: 10px; padding: 8px 8px 8px 14px; border-radius: 18px;
@@ -3220,7 +3222,18 @@ ${R}[dir="rtl"] .of-film-notice { padding: 8px 14px 8px 8px; }
 ${R} .of-film-notice-icon { color: var(--of-champagne-text); }
 ${R} .of-film-notice-text { margin: 0; font-size: 0.86rem; line-height: 1.35; overflow-wrap: anywhere; }
 ${R} .of-film-notice .of-button { min-width: 104px; min-height: 40px; }
-${R} .of-film-notice .of-cost { grid-column: 2 / -1; }
+${R} .of-film-notice[data-offer="again"] .of-button { grid-area: 1 / 3 / span 2; }
+${R} .of-film-notice .of-cost { grid-area: 2 / 2; }
+@container of-stage (max-width: 480px) {
+  ${R} .of-film-notice[data-offer="again"] .of-film-notice-text { grid-column: 2 / -1; padding-inline-end: 6px; }
+  ${R} .of-film-notice[data-offer="again"] .of-button { grid-area: 2 / 3; }
+}
+/* A phone turned sideways has room for two lines, over the end of the header's scrim. */
+@container of-frame (max-height: 420px) {
+  ${R} .of-reader-bottom:has(> .of-film-notice) { z-index: 3; }
+  ${R} .of-film-notice { padding-block: 4px; }
+  ${R} .of-film-notice-text { max-height: 2.7em; overflow-y: auto; }
+}
 /* Toasts for an unlocked CG and for audio that could not play. */
 ${R} .of-toast--cg { font-weight: 800; font-size: 0.88rem; color: var(--of-champagne-text); }
 ${R} .of-toast--cg svg { filter: drop-shadow(0 0 6px var(--of-wish-glow)); }
