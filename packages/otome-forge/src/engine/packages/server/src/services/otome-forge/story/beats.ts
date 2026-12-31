@@ -86,6 +86,8 @@
 // - #2982: a node marked `sex` may carry a key image even when its plan gave it none, while the world has an image
 //   connection (S/prompts.ts nodeCgOpen), and that key image is explicit wherever explicitCgAllowed, whatever the
 //   writer set, so the Explicit pictures connection paints it when one is chosen.
+// - #3169: the node that carries a chapter's animated scene always has a key image, the first frame of its film
+//   (S/art/film.ts): its writer places it, and one the writer left out goes on a line in the scene's last third.
 import { forgeChoiceLabel } from "@forge-kit/player-choice-text.mjs";
 import { forgeNormalizeChoiceBeat, forgePendingChoice } from "@forge-kit/player-choices-server.mjs";
 import type { ForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
@@ -127,8 +129,9 @@ import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-fo
 import {
   LIMIT_IDS,
   effectiveContent,
-  explicitCgAllowed,
+  explicitMarkAllowed,
   sexHandoff,
+  videosOn,
   type LimitId,
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
@@ -145,6 +148,7 @@ import {
 import { hapticsOn, normalizeHapticCues } from "../../../../../client/src/features/otome-forge/shared/haptics.js";
 import { MEMORY_TOKENS_DEFAULT } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { generateJson, readOrGenerate, runForeground, writerDeclined } from "../generation.js";
+import { lateKeyImage } from "../art/cg.js";
 import type { OtomeArt } from "../art/expressions.js";
 import type { OtomeHaptics } from "../haptics.js";
 import { friendCards, friendsHeard } from "./friends.js";
@@ -293,7 +297,7 @@ export interface BeatContext {
    * with an image connection. Absent, only while its plan gave it one.
    */
   cgOpen?: boolean;
-  /** The world allowed an explicit key image as the beat was written (SH/content.ts explicitCgAllowed). */
+  /** The world allowed an explicit key image as the beat was written (SH/content.ts explicitMarkAllowed). */
   cgExplicit?: boolean;
   /** Every love interest, so a speaker's name can be matched to his stage. */
   units: ReadonlyArray<Pick<Unit, "id" | "name">>;
@@ -1650,7 +1654,7 @@ async function generateBeat(
   // #3150: a child friend's own story has no Heat (S/prompts.ts beatMessages), so no explicit key image or haptics.
   const sceneWorld = childrenOfStory(chapter, run.friends).length ? childWorld(run.world) : run.world;
   const cgOpen = nodeCgOpen(sceneWorld, node);
-  const cgExplicit = explicitCgAllowed(sceneWorld);
+  const cgExplicit = explicitMarkAllowed(sceneWorld, node.animated);
   const side = sideWithCast(chapter, node, units);
   const context: BeatContext = {
     node,
@@ -1823,6 +1827,8 @@ async function generateBeat(
     written: { at: new Date().toISOString(), ...written },
     rewrites: replacing ? replacing.rewrites + 1 : 0,
   };
+  // #3169: an animated scene written without its key image still gets one, or its film would be lost.
+  if (node.animated && videosOn(sceneWorld)) beat.cg ??= lateKeyImage({ ...run, world: sceneWorld }, chapter, beat);
   const basisChanged = () => conflict("The scene before this one changed while it was being written.");
   if (!sameBasis(await readBeat(deps.store, runId, key, i - 1))) throw basisChanged();
   if (replacing) {

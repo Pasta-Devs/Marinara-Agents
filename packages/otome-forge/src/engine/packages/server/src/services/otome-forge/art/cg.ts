@@ -624,7 +624,12 @@ function sceneOf(beat: Beat, protagonist: string): { lines: Segment[]; at: numbe
  * leave (Segment.exits), anyone else until the scene moves to another place, and whoever of the scene's cast the last
  * line names. The protagonist is there too, except in his side of a moment before she speaks.
  */
-function castAt(lines: readonly ReaderLine[], run: RunDocuments, chapter: Chapter, i: number): string[] {
+function castAt(
+  lines: ReadonlyArray<Pick<ReaderLine, "segment">>,
+  run: RunDocuments,
+  chapter: Chapter,
+  i: number,
+): string[] {
   const known = drawable(run);
   const unitOf = (name: string) => known.find((unit) => sameName(name, unit.name));
   let here: string[] = [];
@@ -687,6 +692,23 @@ function askedCg(run: RunDocuments, chapter: Chapter, beat: Beat, line: CgLine):
     cast: castAt(lines, run, chapter, beat.i),
     ...(reached && explicitCgAllowed(run.world) ? { explicit: true as const } : {}),
     asked: true,
+  };
+}
+
+/**
+ * #3169: the key image of an animated scene whose writer left it out: on the line two thirds into the scene, with whoever
+ * is there by then, as askedCg has one. Explicit only once the planned sex is on the shared path in that place.
+ */
+export function lateKeyImage(run: RunDocuments, chapter: Chapter, beat: Beat): BeatCg {
+  const { segments, sexAt = [] } = beat;
+  const at = Math.floor((segments.length * 2) / 3);
+  const here = (index: number) => samePlace(segments[index]?.place ?? "", segments[at]?.place ?? "");
+  const reached = sexAt.some((mark) => !mark.branch && mark.at <= at && here(mark.at));
+  const lines = segments.slice(0, at + 1).map((segment) => ({ segment }));
+  return {
+    at,
+    cast: castAt(lines, run, chapter, beat.i),
+    ...(reached && explicitMarkAllowed(run.world, true) ? { explicit: true as const } : {}),
   };
 }
 

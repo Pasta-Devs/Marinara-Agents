@@ -241,6 +241,7 @@ const AlbumCgSchema: ZodType<AlbumCg> = z.object({
   ref: short(200),
   at: z.string(),
   li: z.string().optional(),
+  film: z.object({ url: z.string().max(2000), seconds: z.number().positive() }).optional(),
 });
 
 const ClawPlayerSchema = z.enum(["me", "partner"]);

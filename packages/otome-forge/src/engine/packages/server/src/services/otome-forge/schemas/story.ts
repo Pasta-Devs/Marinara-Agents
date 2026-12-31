@@ -65,7 +65,7 @@ import { THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/sha
 import { SCENE_OFFERED_MAX } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { isChapterKey, isLiId } from "../ids.js";
 import { RECALLED_MAX } from "../memory/recall-index.js";
-import { PaintSchema, readFields, validItems } from "./common.js";
+import { FilmSchema, PaintSchema, readFields, validItems } from "./common.js";
 import { ARCS_MAX, JUDGMENT_ANSWER, JUDGMENT_QUESTION } from "./story-arc.js";
 import { TrackSchema } from "./world.js";
 
@@ -168,6 +168,7 @@ const NodeSchema: ZodType<ChapterNode> = z.object({
     .union([z.object({ kind: z.literal("piece"), li: z.string() }), z.object({ kind: z.literal("truth") })])
     .optional(),
   arcEvent: z.literal(true).optional(),
+  animated: z.literal(true).optional(),
   sideWith: z.literal(true).optional(),
   // The arc's caps (S/schemas/story-arc.ts judgmentOf), so a node carrying one is never dropped for it.
   judgment: z
@@ -490,6 +491,10 @@ export function normalizeBeat(data: unknown): Beat | null {
               rating: z.enum(IMAGE_RATINGS).optional(),
               basis: short(64).optional(),
             })
+            .optional(),
+          film: FilmSchema.optional(),
+          filmPrompt: z
+            .object({ text: z.string().min(1), seconds: z.number().positive(), basis: short(64) })
             .optional(),
         })
         .optional(),

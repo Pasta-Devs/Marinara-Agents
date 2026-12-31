@@ -248,8 +248,10 @@ import {
   consentOpen,
   effectiveContent,
   explicitCgAllowed,
+  explicitMarkAllowed,
   intimacyOpen,
   sexHandoff,
+  videosOn,
 } from "../../../../client/src/features/otome-forge/shared/content.js";
 import { COSTUME_PROMPT_NAMES, type CostumeId } from "../../../../client/src/features/otome-forge/shared/costumes.js";
 import { MUSIC_MEDIUM, MUSIC_SCENES } from "../../../../client/src/features/otome-forge/shared/cues.js";
@@ -2384,6 +2386,13 @@ const briefRule = (world: Pick<World, "content" | "images">) => {
   return rule ? [`- ${rule}`] : [];
 };
 
+/**
+ * #3169: the world a node's cg mark is rated in (cgShape, briefRule): on the node that carries an animated scene the
+ * videos' Explicit rating allows an explicit mark as the pictures' does (SH/content.ts explicitMarkAllowed).
+ */
+const cgMarkWorld = (world: World, node: Pick<ChapterNode, "animated">): World =>
+  explicitMarkAllowed(world, node.animated) ? { ...world, images: { ...world.images, rating: "explicit" } } : world;
+
 /** The cg field of P6's and P12's shape: "explicit" only when the world allows an explicit key image. */
 const cgShape = (world: Pick<World, "content" | "images">) =>
   `, "cg": {"at": 0, "cast": ["..."]${explicitCgAllowed(world) ? ', "explicit": false' : ""}}`;
@@ -3124,6 +3133,7 @@ export function arcPlanMessages(
   revealed: { pieces: ReadonlySet<LiId>; truth: boolean } = { pieces: new Set(), truth: false },
 ) {
   const breathing = choice === "breathe";
+  const animated = videosOn(world);
   // The client is never trusted: what the story does not ask (the sex scenes', the dark side's) is dropped here.
   const asked = surveyOf(survey, world.content);
   const surveyed = previous.at(-1);
@@ -3150,11 +3160,15 @@ export function arcPlanMessages(
     "Reply with ONLY a JSON object of this shape:",
     `{"kind": "${breathing ? "breathing" : "story"}", "label": "<2–5 words, spoiler-free; the player sees this>", "theme": "<one short sentence>", "goal": "<one short sentence: what the protagonist is after in this arc>", "directions": "<one or two short sentences>", "chapters": ["<one short sentence per chapter, in play order>"], "appearances": [{"chapter": 1, "li": "<love interest id>"}], "endsWith": ${breathing ? "null" : '{"what": "<one short sentence: the big event the last chapter carries, and the answer when the goal is a mystery>", "chapter": 0}'}, "reveals": [{"chapter": 0, "kind": "piece|truth", "li": "<love interest id, piece only>", "what": "<one sentence: what the protagonist learns>"}], "antagonist": {"name": "<name>", "want": "<one short sentence>", "whyNow": "<one short sentence>"}` +
       (newcomer ? ', "newcomer": {"how": "<one short sentence: the scene they are met in>"}' : "") +
-      ', "judgment": {"question": "<one short question>", "answers": ["<plausible answer>", "<plausible answer>"], "chapters": [0]}}',
+      ', "judgment": {"question": "<one short question>", "answers": ["<plausible answer>", "<plausible answer>"], "chapters": [0]}' +
+      (animated ? ', "animated": [{"chapter": 0, "what": "..."}]' : "") +
+      "}",
     "FIELDS",
     `- chapters: ${count} short purposes, in play order. Each is one sentence of about 12 words and must not exceed ${ARC_PURPOSE_WORDS}. Say what happens in that chapter, not how it is written.`,
     "- appearances: optional. For each love interest whose presence on the page a chapter's purpose requires, give their id and that chapter's position. Keep this sparse. Omit offscreen mentions and leave the rest of the cast open.",
-    "- chapter positions are 1-based within this arc (1 is its first chapter): appearances[].chapter, endsWith.chapter, each reveals[].chapter and judgment.chapters. Never write a chapter number of your own.",
+    "- chapter positions are 1-based within this arc (1 is its first chapter): appearances[].chapter, endsWith.chapter, each reveals[].chapter" +
+      (animated ? ", each animated[].chapter" : "") +
+      " and judgment.chapters. Never write a chapter number of your own.",
     !centralMystery
       ? "- reveals: leave it empty. This story has no central mystery."
       : nothingLeft
@@ -3166,6 +3180,12 @@ export function arcPlanMessages(
     // #2047: only this writer knows which answer is true, so only it can promise the true one is among the options;
     // the narrator sees the question and the answers alone.
     '- judgment: OPTIONAL. Only when this arc holds a mystery, suspects, a traitor or a disputed account the protagonist could judge (who did it, who betrayed them, whom to believe). question: that question, short ("Who betrayed the guild?"). answers: 2 to 4 plausible answers, worded the same way; the true one (what the hidden truth, your reveals and your ending make true) is always among them, and you never mark which. Name the true answer in endsWith.what or in the reveal that answers it, since later writers see only those; when neither your hidden truth nor your ending answers the question, omit judgment. chapters: the 1-based positions of the chapters whose end may close on it, once the clues allow a real guess and before a reveal or the ending answers it. The scene writer sees only the question and the answers, the player may guess wrong, and whatever they pick is canon: write the later purposes so they hold either way. Never in a breathing arc, and never invented to fill the field: when the arc has no such question, omit judgment.',
+    // #3169: only while the story's animated scenes are on (S/schemas/story-arc.ts animatedScene).
+    ...(animated
+      ? [
+          "- animated: 1 or 2 moments of this arc that the player sees as a short film, each in a different chapter. Pick the strongest turns between the protagonist and a love interest, or the arc's big event. what: who is there, where, and what happens, all of it visible. It happens whatever the player chooses. Everyone in it is an adult.",
+        ]
+      : []),
     "- directions: OPTIONAL. General direction for the writers of this arc's chapters and scenes, sent with every one of them: how the arc is to be written (its wording, pacing, tone, how much romance), never what happens. From the player's survey when there is one; omit it when there is nothing to say.",
     "RULES",
     "- One arc, one goal: every chapter moves toward it and none resolves it before the arc's last.",
@@ -3461,6 +3481,8 @@ export interface ChapterPlanInput {
   sharesCache?: boolean;
   /** The last Character Story's title when this chapter picks up from it (recallText `handOff`, storyHandOff), or "". */
   handOff?: string;
+  /** #3169: what the chapter's animated scene shows, while it holds one (S/schemas/story-arc.ts animatedScene). */
+  animated?: string | null;
 }
 
 /** P5's rule, while a side-with scene may come; the story's content settings decide how heated the argument gets. */
@@ -3499,6 +3521,7 @@ export function chapterPlanMessages({
   handOff = "",
   friends,
   finale,
+  animated = null,
 }: ChapterPlanInput): OtomeMessage[] {
   const leadUnit = units.find((unit) => unit.id === lead);
   const others = units.filter((unit) => unit.id !== lead);
@@ -3617,6 +3640,9 @@ export function chapterPlanMessages({
             : "",
           newcomer
             ? `Introduce ${newcomer.li} on the page with the protagonist and at least one other love interest in the same node. ${newcomer.how}`
+            : "",
+          animated
+            ? `THIS CHAPTER HOLDS AN ANIMATED SCENE: ${animated} Set "animated": true on the one node that carries it, and write its guide toward that moment.`
             : "",
           // #2459: the finale is the last chapter of all, so nothing is left for later.
           finale
@@ -4211,8 +4237,11 @@ export function beatMessages({
         : []),
     ...(nodeCgOpen(world, node)
       ? [
-          `- cg: this node MAY carry one key image, only when it holds a story-defining moment: add ${cgShape(world).slice(2)} to the JSON object. at: the index of the segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" when the node has no such moment.`,
-          ...briefRule(world),
+          node.animated && videosOn(world)
+            ? // #3169
+              `- cg: this node carries the key image its animated scene starts from: add ${cgShape(cgMarkWorld(world, node)).slice(2)} to the JSON object. at: the index of the segment the film plays at. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. The lines before it lead up to the moment; the lines after it pick up from what the film showed.`
+            : `- cg: this node MAY carry one key image, only when it holds a story-defining moment: add ${cgShape(world).slice(2)} to the JSON object. at: the index of the segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" when the node has no such moment.`,
+          ...briefRule(cgMarkWorld(world, node)),
         ]
       : []),
     date && partner ? dateChoiceInstruction(partner, date.goesWrong, company).trim() : "",
@@ -4956,7 +4985,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
   const system = [
     `You are the narrator of an otome visual novel's confrontation: the stance game at a chapter's climax, an argument between the protagonist and ${name} that comes to a head. Write the whole confrontation in ONE reply: an opening, ${CONFRONTATION_ROUNDS} rounds, and three endings.`,
     "Respond with ONLY a JSON object, no markdown, in this exact shape:",
-    `{"musicMood": "tense|angst", "places": [{"name": "...", "tags": "..."}], "opening": [${SEGMENT_SHAPE}], "rounds": [{"lines": [${SEGMENT_SHAPE}], "options": {"press": ${option}, "hold": ${option}, "yield": ${option}, "reveal": ${option}}}], "endings": {"truth": [${SEGMENT_SHAPE}], "walkout": [${SEGMENT_SHAPE}], "standoff": [${SEGMENT_SHAPE}]}, "grievance": {"text": "...", "severity": "major"}, "disclosure": "..."${nodeCgOpen(world, node) ? cgShape(world) : ""}}`,
+    `{"musicMood": "tense|angst", "places": [{"name": "...", "tags": "..."}], "opening": [${SEGMENT_SHAPE}], "rounds": [{"lines": [${SEGMENT_SHAPE}], "options": {"press": ${option}, "hold": ${option}, "yield": ${option}, "reveal": ${option}}}], "endings": {"truth": [${SEGMENT_SHAPE}], "walkout": [${SEGMENT_SHAPE}], "standoff": [${SEGMENT_SHAPE}]}, "grievance": {"text": "...", "severity": "major"}, "disclosure": "..."${nodeCgOpen(world, node) ? cgShape(cgMarkWorld(world, node)) : ""}}`,
     `- opening: up to ${CONFRONTATION_OPENING_MAX} segments that bring the argument to a head.`,
     `- rounds: exactly ${CONFRONTATION_ROUNDS}. lines: 1 to ${CONFRONTATION_HIS_MAX} segments of ${name} pressing the argument on. Round k's lines must follow naturally from ANY of the four stances the protagonist could have taken in round k-1.`,
     `- options: the four stances the protagonist may take, every round: press (push ${name}, accuse, demand), hold (stand firm without attacking), yield (give ground, soften), reveal (tell ${name} something true about the protagonist themselves). ${optionVoice(protagonist)} segments: 1 to ${CONFRONTATION_ANSWER_MAX} segments of ${name}'s answer to that stance.`,
@@ -4975,7 +5004,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     ...(nodeCgOpen(world, node)
       ? [
           `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
-          ...briefRule(world),
+          ...briefRule(cgMarkWorld(world, node)),
         ]
       : []),
     `- ${name}'s red lines hold whatever the protagonist does; every cruelty has a reason ${name} believes. Nobody apologizes on the spot.`,
@@ -5054,7 +5083,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
   const system = [
     `You are the narrator of an otome visual novel's closer: the warm climax of a chapter, a quiet moment in which ${name} lets the protagonist come close, or almost does. Write the whole closer in ONE reply: an opening, ${CONFRONTATION_ROUNDS} rounds, and three endings.`,
     "Respond with ONLY a JSON object, no markdown, in this exact shape:",
-    `{"musicMood": "tender|confession", "places": [{"name": "...", "tags": "..."}], "opening": [${SEGMENT_SHAPE}], "rounds": [{"lines": [${SEGMENT_SHAPE}], "options": {"reassure": ${option}, "tease": ${option}, "mirror": ${option}, "ask": ${option}}}], "endings": {"opened": [${SEGMENT_SHAPE}], "almost": [${SEGMENT_SHAPE}], "shut": [${SEGMENT_SHAPE}]}, "grievance": {"text": "...", "severity": "minor"}, "disclosure": "..."${nodeCgOpen(world, node) ? cgShape(world) : ""}}`,
+    `{"musicMood": "tender|confession", "places": [{"name": "...", "tags": "..."}], "opening": [${SEGMENT_SHAPE}], "rounds": [{"lines": [${SEGMENT_SHAPE}], "options": {"reassure": ${option}, "tease": ${option}, "mirror": ${option}, "ask": ${option}}}], "endings": {"opened": [${SEGMENT_SHAPE}], "almost": [${SEGMENT_SHAPE}], "shut": [${SEGMENT_SHAPE}]}, "grievance": {"text": "...", "severity": "minor"}, "disclosure": "..."${nodeCgOpen(world, node) ? cgShape(cgMarkWorld(world, node)) : ""}}`,
     `- opening: up to ${CONFRONTATION_OPENING_MAX} segments that bring the two of them somewhere they could let their guard down.`,
     `- rounds: exactly ${CONFRONTATION_ROUNDS}. lines: 1 to ${CONFRONTATION_HIS_MAX} segments in which ${name} offers something of themselves: a memory, a fear, a wish, a touch. Round k's lines must follow naturally from ANY of the four answers the protagonist could have given in round k-1.`,
     `- options: the four answers the protagonist may give, every round: reassure (steady warmth), tease (playful; it may lighten the moment or slip past it), mirror (the protagonist opens up in return and tells ${name} something true about themselves), ask (a gentle question that may push). ${optionVoice(protagonist)} segments: 1 to ${CONFRONTATION_ANSWER_MAX} segments of ${name}'s answer to it.`,
@@ -5076,7 +5105,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     ...(nodeCgOpen(world, node)
       ? [
           `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
-          ...briefRule(world),
+          ...briefRule(cgMarkWorld(world, node)),
         ]
       : []),
     `- ${name} keeps their own voice, red lines and mask; letting someone in costs ${name} something, and nothing is fixed in one night.`,
