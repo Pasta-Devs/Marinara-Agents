@@ -253,6 +253,22 @@ function removeExtractionText(event: LooseRecord) {
   if (JSON.stringify(event) !== before) event.details = { ...details, textRemoved: true };
 }
 
+/** Keeps a renamed source's earlier events findable, so that deleting it later still cleans them. */
+export async function renameLtmSourceInDebugLog(from: string, to: string, root: string) {
+  const path = getLongTermMemoryDirectories(root).debugLog;
+  try {
+    await queueWrite(path, async () => {
+      const bytes = await readBytes(path);
+      if (!bytes?.length) return;
+      const text = Buffer.from(bytes).toString("utf8");
+      const next = text.replaceAll(`"sourceNoteId":${JSON.stringify(from)}`, `"sourceNoteId":${JSON.stringify(to)}`);
+      if (next !== text) await writeText(path, Buffer.from(next));
+    });
+  } catch (error) {
+    logger.warn(error, "[ltm] Could not rename a source in the activity log");
+  }
+}
+
 /**
  * Takes the text of permanently deleted notes out of the log. A reply that used one loses all the text it was sent,
  * because that text can be cut and so cannot be split per memory. An extraction loses the model's words when it wrote
@@ -380,6 +396,9 @@ export async function recordLtmDebugEvent(input: LtmDebugEventInput): Promise<Lt
       // A note can be deleted while the reply or extraction that used it still runs, after the log was cleaned.
       if (event.sourceNoteId && !(await noteExists(root, event.sourceNoteId, ["sources"]))) removeExtractionText(event);
       let recorded = event;
+      const rows = [...records(event.details?.selected), ...records(event.details?.rejected)];
+      for (const row of rows.filter((row) => row.reasons))
+        if (!(await noteExists(root, String(row.noteId)))) delete row.reasons;
       if (sentText) {
         const kept = await Promise.all([...new Set(used)].map((id) => noteExists(root, id)));
         if (kept.every(Boolean))

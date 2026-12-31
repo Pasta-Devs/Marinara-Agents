@@ -146,10 +146,14 @@ async function main() {
       action: "recall_explanation",
       status: "ok",
       sentText: "Two memories.",
-      details: { selected: [{ noteId: "world_1", score: 2 }, { noteId: "world_deleted" }] },
+      details: {
+        selected: [{ noteId: "world_1", score: 2 }, { noteId: "world_deleted" }],
+        rejected: [{ noteId: "world_deleted", reasons: ["keyword:harbour"] }],
+      },
     });
     assert.deepEqual(lateRecall?.details, {
       selected: [{ noteId: "world_1", score: 2 }, { noteId: "world_deleted" }],
+      rejected: [{ noteId: "world_deleted" }],
       sentTextRemoved: true,
     });
 
@@ -275,6 +279,20 @@ async function main() {
       ],
       ["a longer message is not its own ending", [user("I said: go, ok")], store([user("ok")]), undefined],
     ];
+    // A row one character cannot see may be missing from the prompt, so an earlier match is not certain.
+    cases.push([
+      "a row hidden from one character leaves a repeated message unnamed",
+      [user("Start"), reply("Welcome"), user("ok"), reply("Welcome"), user("ok")],
+      store([
+        user("Start"),
+        reply("Welcome"),
+        user("ok"),
+        reply("Welcome"),
+        { ...reply("Only B"), extra: { hiddenFromAICharacterIds: ["a"] } },
+        user("ok"),
+      ]),
+      undefined,
+    ]);
     for (const [name, recalled, stored, expected] of cases)
       assert.equal(recalledMessageId(recalled, stored), expected, name);
 

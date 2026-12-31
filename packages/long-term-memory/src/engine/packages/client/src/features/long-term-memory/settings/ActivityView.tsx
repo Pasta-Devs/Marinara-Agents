@@ -103,7 +103,8 @@ const debugStatusIcons: Record<DebugOperationStatus, LucideIcon> = {
 };
 
 const HIDDEN_PROBLEMS_KEY = "ltm-activity-hidden-problems";
-const HIDDEN_PROBLEMS_LIMIT = 200;
+// As many as the page loads, so hiding one never brings another back.
+const HIDDEN_PROBLEMS_LIMIT = 1_000;
 
 // Hiding a problem is a per-device choice: it changes what this list asks attention for, not the log.
 // Null means there is no stored list to go by: nothing was hidden yet, or storage is blocked.
@@ -623,8 +624,9 @@ export default function ActivityView({
   const retryImport = async (operation: DebugOperation, chatId: string) => {
     if (retryingId) return;
     setRetryingId(operation.operationId);
-    const before = newestImport(activity.data?.events, chatId)?.id;
     try {
+      // The cached log can be old: an import that ended since it was read is not this retry's outcome.
+      const before = newestImport((await activity.refetch()).data?.events, chatId)?.id;
       await request(`/chat-memories/${encodeURIComponent(chatId)}/retry`, "POST");
       toast.success(localizeUi("ui.longTermMemory.activityview.retryStarted"));
       const deadline = Date.now() + RETRY_POLL_LIMIT_MS;

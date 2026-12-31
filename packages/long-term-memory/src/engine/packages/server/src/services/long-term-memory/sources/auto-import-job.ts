@@ -20,7 +20,8 @@ export const LTM_AUTO_IMPORT_MAX_WAIT_MS = 10_000;
 /** A message piece whose import failed is tried again on the first reply after this, so a passing provider error heals. */
 export const LTM_AUTO_IMPORT_RETRY_MS = 10 * 60_000;
 /** The import request's own limit. */
-const BATCH = 100;
+// As many as the log keeps of a list, so a later run can show that every failed source was read.
+const BATCH = LTM_DEBUG_MAX_ARRAY_ITEMS;
 /**
  * One source per chat, never both: a summary describes the same beats as the message pieces it summarises, so reading
  * both saved each event twice. The chat's "Read from" choice picks closed message pieces (the default) or finished

@@ -707,6 +707,19 @@ void (async () => {
   assert.notEqual(dayLabel(tomorrow, keys, "en"), "ui.longTermMemory.activityview.groupToday");
   assert.equal(whenLabel(tomorrow, keys, "en").startsWith(dayLabel(tomorrow, keys, "en")), true);
 
+  // The recorded memory total is used when the log cut the section rows.
+  assert.deepEqual(
+    recallMemoryCounts(
+      event({
+        operationId: "op-cut",
+        action: "recall_explanation",
+        status: "ok",
+        counts: { selected: 81, selectedMemories: 40, rejected: 0, rejectedMemories: 0 },
+      }),
+    ),
+    { selected: 40, rejected: 0 },
+  );
+
   // Search finds the not-added label, the change summary, a problem's advice and the sent text.
   const [run] = groupOperations(
     [

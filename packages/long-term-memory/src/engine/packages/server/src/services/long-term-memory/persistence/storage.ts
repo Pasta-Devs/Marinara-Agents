@@ -54,7 +54,7 @@ import { withLtmVaultLock } from "./vault-lock.js";
 import { showLtmHiddenMessages } from "./hidden-messages.js";
 import { invalidateLtmVaultSnapshot, readLtmVaultSnapshot, type LtmVaultScan } from "./vault-snapshot.js";
 import { LtmServiceError } from "../service-error.js";
-import { removeLtmNotesFromDebugLog } from "../maintenance/debug-log.js";
+import { removeLtmNotesFromDebugLog, renameLtmSourceInDebugLog } from "../maintenance/debug-log.js";
 import { quarantineLegacyCapturedTurnSources } from "../maintenance/legacy-source-quarantine.js";
 import { isAdditiveLtmSection } from "../drafts/draft-projector.js";
 import { logger } from "../package-runtime.js";
@@ -983,6 +983,7 @@ export class LongTermMemoryStorage {
           }),
         ],
       });
+      await renameLtmSourceInDebugLog(currentId, targetId, this.root);
       return renamed;
     });
   }

@@ -34,13 +34,13 @@ function isPromptTextOf(prompts: readonly string[], stored: string) {
   });
 }
 
-function hiddenFromAi(extra: unknown) {
-  if (typeof extra === "string" && !extra.includes("hiddenFromAI")) return false;
+function hiddenFlags(extra: unknown) {
+  type Flags = { hiddenFromAI?: unknown; hiddenFromAICharacterIds?: unknown } | null;
+  if (typeof extra === "string" && !extra.includes("hiddenFromAI")) return null;
   try {
-    const value = typeof extra === "string" ? JSON.parse(extra) : extra;
-    return (value as { hiddenFromAI?: unknown } | null)?.hiddenFromAI === true;
+    return (typeof extra === "string" ? JSON.parse(extra) : extra) as Flags;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -58,8 +58,12 @@ export function recalledMessageId(recalled: readonly RecalledMessage[], stored: 
   const rows = stored.flatMap((message) => {
     // `agentContent` is the text agents read when it differs, for example with a private whisper in it.
     const texts = [message.agentContent, message.content].flatMap((text) => text?.trim() || []);
-    if (!texts.length || hiddenFromAi(message.extra)) return [];
-    return [{ id: message.id, role: message.role === "narrator" ? "system" : message.role, texts }];
+    const hidden = hiddenFlags(message.extra);
+    if (!texts.length || hidden?.hiddenFromAI === true) return [];
+    // Engine can leave such a row out of one character's prompt, so nothing is certain across it.
+    const forSome = hidden?.hiddenFromAICharacterIds;
+    const partly = Array.isArray(forSome) && forSome.length > 0;
+    return [{ id: message.id, role: message.role === "narrator" ? "system" : message.role, texts, partly }];
   });
   const matches = (turn: (typeof turns)[number], row: (typeof rows)[number] | undefined) =>
     row !== undefined && row.role === turn.role && row.texts.some((text) => isPromptTextOf(turn.texts, text));
@@ -67,9 +71,12 @@ export function recalledMessageId(recalled: readonly RecalledMessage[], stored: 
   if (!newest) return undefined;
   let candidates = rows.flatMap((row, index) => (matches(newest, row) ? [index] : []));
   if (candidates.length === 1 && candidates[0] === rows.length - 1) return rows.at(-1)!.id;
+  if (rows.some((row) => row.partly)) return undefined;
+  // A long chat of repeated messages makes this quadratic, and no timer can interrupt it.
+  const deadline = Date.now() + LOOKUP_LIMIT_MS / 5;
   for (let back = 1; candidates.length > 0; back += 1) {
     const turn = turns.at(-1 - back);
-    if (!turn) return undefined;
+    if (!turn || Date.now() > deadline) return undefined;
     candidates = candidates.filter((index) => matches(turn, rows[index - back]));
     if (candidates.length === 1) return rows[candidates[0]!]!.id;
   }

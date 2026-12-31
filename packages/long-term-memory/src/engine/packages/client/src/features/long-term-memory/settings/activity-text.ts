@@ -422,6 +422,9 @@ export function recallMemoryCounts(recall: LtmDebugEvent) {
   const used = new Set<unknown>();
   // The log counts sections, and one memory can have several. A row it could not keep in full names no memory.
   const memories = (key: "selected" | "rejected") => {
+    const recorded = recordedCount(recall.counts?.[`${key}Memories`]);
+    if (recorded !== null) return recorded;
+    // Older logs counted only sections.
     const count = recordedCount(recall.counts?.[key]);
     const rows = Array.isArray(recall.details?.[key]) ? recall.details[key] : null;
     if (!rows || (count !== null && rows.length < count)) return count;

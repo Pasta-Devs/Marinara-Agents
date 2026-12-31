@@ -763,7 +763,7 @@ events is in `settings/debug-activity.ts`). It stays quiet: rows are plain sente
 event that needs attention has an icon, and one line above the list sums up the open problems with a Show button. That
 line is about the whole loaded log, so it stays on every filter except Problems; Show clears the search, type and
 memory filter. A problem leaves the count when the user hides it ("Hide from Problems", kept in this browser) or, for a
-failed background import, when later imports of the same chat have read every source it failed on; that event then reads
+failed background import, when later background imports of the same chat have read every source it failed on; that event then reads
 "Failed, fixed by a later run". Either way it stays in the list. An event without the ids of those sources (an older
 log) never counts as fixed.
 

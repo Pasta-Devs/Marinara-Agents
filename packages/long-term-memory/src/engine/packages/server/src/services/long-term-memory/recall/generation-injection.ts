@@ -316,6 +316,13 @@ export async function prepareGenerationLongTermMemory(input: {
       counts: {
         selected: selected.length,
         rejected: rejected.length,
+        // Sections above, memories here: the log cuts long lists, so they cannot be counted from the rows later.
+        selectedMemories: new Set(selected.map((candidate) => candidate.chunk.noteId)).size,
+        rejectedMemories: new Set(
+          rejected
+            .map((candidate) => candidate.noteId)
+            .filter((id) => !selected.some((candidate) => candidate.chunk.noteId === id)),
+        ).size,
         usedTokens: artifact?.estimatedTokens ?? 0,
       },
       // A request's own debug flag is not the user's choice to keep memory text.

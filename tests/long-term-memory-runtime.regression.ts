@@ -2619,7 +2619,13 @@ async function main() {
         assert.equal(budgetAttempt?.outcome, "skipped");
         assert.equal(budgetAttempt?.reason, "prompt_budget");
         const emptyExplanation = (await readLtmDebugLog({ phase: "retrieval" }, storage.root)).at(-1)!;
-        assert.deepEqual(emptyExplanation.counts, { selected: 0, rejected: 2, usedTokens: 0 });
+        assert.deepEqual(emptyExplanation.counts, {
+          selected: 0,
+          rejected: 2,
+          selectedMemories: 0,
+          rejectedMemories: 2,
+          usedTokens: 0,
+        });
         assert.deepEqual(emptyExplanation.details.selected, []);
 
         // Issue #1265: title framing can exceed the retrieval estimate even when

@@ -2448,7 +2448,22 @@ async function main() {
         toSectionKey: "details",
       });
       const canonicalSourceId = "source_chat_summary_1234567890abcdef";
+      await recordLtmDebugEvent({
+        root,
+        phase: "llm",
+        action: "before-rename",
+        status: "ok",
+        sourceNoteId: legacySource.id,
+      });
       await storage.renameNoteId(legacySource.id, canonicalSourceId);
+      // Deleting the renamed source later has to find what was logged under its earlier id.
+      assert.deepEqual(
+        (await readFile(getLongTermMemoryDirectories(root).debugLog, "utf8"))
+          .split("\n")
+          .filter((line) => line.includes('"before-rename"'))
+          .map((line) => JSON.parse(line).sourceNoteId),
+        [canonicalSourceId],
+      );
       const rewrittenDraft = await draftStore.getDraft(pending.id);
       assert.equal(rewrittenDraft?.source.sourceNoteId, canonicalSourceId);
       assert.equal(rewrittenDraft?.source.extractionFingerprint?.sourceHash, rewrittenDraft?.source.sourceHash);
