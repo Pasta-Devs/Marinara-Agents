@@ -319,7 +319,7 @@ async function main() {
     assert.equal((await preparedRow("publish")).payload, "{}");
     assert.ok(exists(published));
 
-    // The three discard paths remove the picture and keep only its path.
+    // These three discards keep only the picture path; pruning removes the picture, unless something else uses it.
     const discards = [
       ["missing", { creator: "nobody" }, "Hello"],
       ["off", { creator: quiet }, "Hello"],
@@ -333,7 +333,7 @@ async function main() {
       await storage.publishDueNoodlerPreparedPosts(now);
       assert.equal((await preparedRow(id)).state, "discarded", id);
       assert.equal((await preparedRow(id)).payload, kept(path), id);
-      assert.ok(!exists(path), `${id}: picture removed`);
+      assert.ok(exists(path), `${id}: picture left to pruning`);
     }
     await prepared("manual", { publishAt: iso(2 * DAY), payload: withPicture(await picture("manual.png")) });
     await storage.discardNoodlerPreparedPost("manual", now);

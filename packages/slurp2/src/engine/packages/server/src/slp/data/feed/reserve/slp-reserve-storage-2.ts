@@ -106,9 +106,6 @@ export function createReserveStorage2(context: SlurpStorageContext) {
               await tx.select().from(slpAccounts).where(eq(slpAccounts.id, current.creatorAccountId))
             )[0];
             if (!accountRow || accountRow.platform !== "slurp") {
-              discardedMediaPaths.push(
-                String(parseRecord(parseRecord(current.payload).metadata).noodlerMediaPath ?? "") || null,
-              );
               await tx
                 .update(slpCreatorPreparedPosts)
                 .set({ state: "discarded", payload: slpDiscardedPayload(current.payload), updatedAt: at.toISOString() })
@@ -119,9 +116,6 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             const source = await this.resolveAccountSource(account);
             const sourceSnapshot = source ? await resolveCreatorSourceSnapshot(db, source) : null;
             if (!account.settings.scheduler.autoPosting?.enabled || !source || !sourceSnapshot) {
-              discardedMediaPaths.push(
-                String(parseRecord(parseRecord(current.payload).metadata).noodlerMediaPath ?? "") || null,
-              );
               await tx
                 .update(slpCreatorPreparedPosts)
                 .set({ state: "discarded", payload: slpDiscardedPayload(current.payload), updatedAt: at.toISOString() })
@@ -190,9 +184,6 @@ export function createReserveStorage2(context: SlurpStorageContext) {
               return false;
             }
             if (typeof payload.content !== "string" || !payload.content.trim()) {
-              discardedMediaPaths.push(
-                String(parseRecord(parseRecord(current.payload).metadata).noodlerMediaPath ?? "") || null,
-              );
               await tx
                 .update(slpCreatorPreparedPosts)
                 .set({ state: "discarded", payload: slpDiscardedPayload(current.payload), updatedAt: at.toISOString() })
