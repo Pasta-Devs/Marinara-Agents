@@ -52,7 +52,7 @@ export function linkedMemoryEntries(
 const COMMON_WORDS = new Set(
   (
     "with from into this that than then them they their there these those which while when what where were will would could " +
-    "should have been being does done didn doesn isn wasn wouldn couldn hasn haven never ever only just also even still " +
+    "should have been being does done never ever only just also even still " +
     "again away before after about over under every everyone someone anyone nobody anybody something anything nothing " +
     "open says said always knows likes known because between through during other another more most some such very"
   ).split(" "),
@@ -68,7 +68,8 @@ export function memoryWords(note: LtmNote): Set<string> {
   for (const match of noteText(note)
     .toLowerCase()
     .matchAll(/[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu)) {
-    const word = match[0].replace(/['’]s$/u, "");
+    // A possessive is its name and a contraction is its first word: "didn't" is "did", "they're" is "they".
+    const word = match[0].replace(/(?:n['’]t|['’](?:s|re|ve|ll|d|m))$/u, "");
     if (word.length >= (DENSE_SCRIPT.test(word) ? 2 : 4) && !COMMON_WORDS.has(word)) words.add(word);
   }
   return words;

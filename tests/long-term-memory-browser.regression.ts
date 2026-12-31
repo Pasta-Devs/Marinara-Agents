@@ -6269,10 +6269,26 @@ async function main() {
         await field.fill("");
         assert.equal(await keysPage.locator("[data-ltm-keyword-error]").count(), 0);
 
-        // Removing keeps focus in the row of chips.
+        // A chip removed by mouse while typing leaves the field, and what is typed in it, alone.
+        await field.fill("half");
         await chips.filter({ hasText: "anchor" }).getByRole("button", { name: "Remove anchor", exact: true }).click();
         await settle();
-        assert.equal(await focusedMatches('[aria-label="Remove rope"]'), true);
+        assert.equal(await focusedMatches("[data-ltm-keyword-input]"), true);
+        assert.equal(await field.inputValue(), "half");
+        assert.equal(await chips.count(), 12);
+        await field.fill("");
+
+        // Removed by keyboard, focus moves to the chip now in its place, and a repeat notice goes with its keyword.
+        await field.fill("rope");
+        await field.press("Enter");
+        const removeRope = chips.filter({ hasText: "rope" }).getByRole("button", { name: "Remove rope", exact: true });
+        await removeRope.focus();
+        await removeRope.press("Enter");
+        await settle();
+        assert.equal(await focusedMatches("[data-ltm-keyword-remove]"), true);
+        assert.equal(await keysPage.locator("[data-ltm-keyword-repeated]").innerText(), "");
+        await field.fill("rope");
+        await field.press("Enter");
 
         // Own links first, with a remove button; one that lives on the other memory has none and reads from this side.
         const links = keysPage.locator("[data-ltm-link-list] > li");

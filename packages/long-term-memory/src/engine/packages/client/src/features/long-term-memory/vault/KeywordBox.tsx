@@ -158,7 +158,10 @@ export function KeywordBox({
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean);
-    if (!values.length) return setInput(rest);
+    if (!values.length) {
+      setRepeated("");
+      return setInput(rest);
+    }
     const typed = rest ? `${text},${rest}` : text;
     const refuse = (message: string) => {
       setInput(typed);
@@ -234,9 +237,10 @@ export function KeywordBox({
                   aria-label={removeLabel}
                   title={removeLabel}
                   onMouseDown={keepFieldFocus}
-                  onClick={(event) =>
-                    removeAndKeepFocus(event, () => onChange((current) => removeLtmKeyword(current, keyword)))
-                  }
+                  onClick={(event) => {
+                    setRepeated("");
+                    removeAndKeepFocus(event, () => onChange((current) => removeLtmKeyword(current, keyword)));
+                  }}
                 >
                   <X aria-hidden="true" size="0.75rem" />
                 </button>

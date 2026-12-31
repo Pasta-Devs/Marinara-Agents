@@ -76,6 +76,16 @@ assert.deepEqual([...memoryWords(memory("w", "Mira’s lantern", "It was with th
   "등대",
 ]);
 
+// A contraction is its common first word, so two memories that only share one have nothing in common.
+assert.deepEqual([...memoryWords(memory("c", "Didn't", "They’re sure it wouldn't isn't lantern"))].sort(), [
+  "lantern",
+  "sure",
+]);
+assert.deepEqual(
+  linkSuggestions(memory("a", "Ann", "She didn't go."), [memory("b", "Bo", "He didn't ask.")]).get("b"),
+  { score: 0, shared: [] },
+);
+
 // Suggested: rare shared words put a memory on top and are the ones shown; a source note comes last.
 const from = memory("from", "The lighthouse key", "Mira hid the lighthouse key under the harbor stairs.");
 const pool = [

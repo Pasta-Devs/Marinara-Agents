@@ -710,6 +710,8 @@ export default function MemoryVault({
   const unsavedResolveRef = useRef<((decision: "save" | "discard" | "stay") => void) | null>(null);
   /** The memory whose link picker is open; opening another memory closes it. */
   const [linkingId, setLinkingId] = useState<string | null>(null);
+  // The picker belongs to the memory it was opened on; opening or closing any memory ends it.
+  useEffect(() => setLinkingId(null), [draft?.id]);
   const [sectionKey, setSectionKey] = useState("");
   const [sectionError, setSectionError] = useState("");
   const sectionInputRef = useRef<HTMLInputElement>(null);
