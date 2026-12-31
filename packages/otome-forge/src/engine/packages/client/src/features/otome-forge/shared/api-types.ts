@@ -1761,7 +1761,8 @@ export interface Beat {
    * `asked` (#3154): the player asked for it on the line they were reading (Paint this scene), `branch` when that line
    * is in a picked option.
    * `film` (#3169): the animated scene made from it, once its picture is on its way; `filmPrompt`: that film's written
-   * prompt, kept so a retry doesn't pay for it again (hidden from the client).
+   * prompt, kept so a retry doesn't pay for it again (hidden from the client). `offPlan`: a limit or a choice of the
+   * player's changed the scene from what its arc planned, so its film is written from the scene alone.
    */
   cg?: CgLine & {
     brief?: string;
@@ -1772,6 +1773,7 @@ export interface Beat {
     prompt?: CgWrittenPrompt;
     film?: CgFilm;
     filmPrompt?: FilmWrittenPrompt;
+    offPlan?: true;
   };
   /** The furthest mainline segment read (skip-read starts here). */
   readThrough: number;

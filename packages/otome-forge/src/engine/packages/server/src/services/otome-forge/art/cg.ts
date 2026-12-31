@@ -1351,7 +1351,7 @@ async function makeFilm(
         people: subjects.map((subject) => subject.person),
         bare: cg.prompt?.rating === "explicit",
         explicit: cg.explicit === true,
-        what: what ?? chapter?.nodes[beat.i]?.guide ?? "",
+        what: cg.offPlan ? "" : (what ?? chapter?.nodes[beat.i]?.guide ?? ""),
         picture: cg.prompt?.text ?? "",
         lines: lines.map(sceneLine),
         at: moment,

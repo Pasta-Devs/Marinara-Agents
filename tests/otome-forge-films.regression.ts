@@ -462,7 +462,7 @@ test("an animated scene written without its key image gets one in its last third
   assert.equal((await readStoredBeat(t.store, t.runId, 2))!.cg, undefined);
 });
 
-test("an animated scene that a limit changed from its plan gets no film of that plan", async (context) => {
+test("an animated scene that a limit changed from its plan gets a film of the scene as written, not of that plan", async (context) => {
   const runKey = "r-filmlimited-aaaaaa";
   const t = await filmWorld(context, runKey, {
     content: { heat: "explicit" },
@@ -481,9 +481,13 @@ test("an animated scene that a limit changed from its plan gets no film of that 
   const story = storyRoutes({ ...t.deps, art: t.art }, runKey);
   const served = await story("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: KEY, i: "1" });
   assert.equal(served.status, 200, json(served.body));
-  await t.settle();
-  assert.equal(served.body.beat.cg, undefined);
-  assert.equal(t.clips.length + t.writers().length, 0);
+  assert.ok(served.body.beat.cg.film, "the scene answers with its film's record");
+  await t.filmState("ready");
+  const [writer] = t.writers();
+  assert.equal(t.clips.length, 1);
+  assert.doesNotMatch(writer!.user, /WHAT THE FILM SHOWS/u);
+  assert.ok(!writer!.user.includes(WHAT));
+  assert.match(writer!.user, /\n>>> /u);
 });
 
 // The film
@@ -562,6 +566,19 @@ test("an animated scene's film is made once from its painted key image, saved as
   await t.read();
   const seen = await t.call("POST", "/runs/:run/art/cg/seen", { key: KEY, i: 1 });
   assert.deepEqual(seen.body.album[0].film, { url: film.url, seconds: 12 });
+});
+
+test("a video model that takes no first frame is told so, since it sees the prompt alone", async (context) => {
+  const line =
+    "- The video model does not see the key image: describe the place, the art style, and everyone's looks and clothes.";
+  const limits = { minSeconds: 4, maxSeconds: 12, promptMaxLength: 9000, instructions: "" };
+  for (const startsFromPicture of [false, true]) {
+    const t = await filmWorld(context, `r-filmframe-${startsFromPicture ? "bbbbbb" : "aaaaaa"}`, {
+      describe: async () => ({ ...limits, startsFromPicture }),
+    });
+    await t.write();
+    assert.equal(t.writers()[0]!.system.split("\n").includes(line), !startsFromPicture);
+  }
 });
 
 test("an ordinary key image, and one of a chapter already read, makes no film", async (context) => {

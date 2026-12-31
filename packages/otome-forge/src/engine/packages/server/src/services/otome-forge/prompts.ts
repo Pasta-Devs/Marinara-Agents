@@ -9322,7 +9322,7 @@ export interface FilmWriterInput {
   bare: boolean;
   /** The scene writer marked the moment explicit (beat.cg.explicit); the videos' rating decides what the film shows. */
   explicit: boolean;
-  /** What the arc planned for the scene. */
+  /** What the arc planned for the scene, or "" when the scene was written away from it (beat.cg.offPlan). */
   what: string;
   /** The key image's prompt, or "" when none is kept. */
   picture: string;
@@ -9333,6 +9333,8 @@ export interface FilmWriterInput {
   max: number;
   /** The longest prompt the connection takes, in characters. */
   promptMaxLength?: number | null;
+  /** False for a video model that takes no first frame: it is sent the prompt alone. */
+  startsFromPicture?: boolean;
   /** The connection's Video prompting instructions, whole. */
   instructions?: string;
 }
@@ -9352,6 +9354,11 @@ export function filmWriterMessages(input: FilmWriterInput): OtomeMessage[] {
     `- seconds: how long the moment needs, from ${min} to ${max}.`,
     "- Write plain English in the order things happen: what each person does, how their face and body change, what the camera does, the light and the sounds. One continuous place and time, with only as much action as fits the length.",
     `- ${style ? `The style: ${style}. Keep everyone's looks and clothes.` : "Keep the picture's art style and everyone's looks and clothes."} Nobody else appears. Nobody speaks, and there is no written text.`,
+    ...(input.startsFromPicture === false
+      ? [
+          "- The video model does not see the key image: describe the place, the art style, and everyone's looks and clothes.",
+        ]
+      : []),
     ...(promptMaxLength ? [`- The prompt has at most ${promptMaxLength} characters.`] : []),
     ...(rating ? [`- ${rating}`] : []),
     ...pictureLimits(world),
@@ -9360,9 +9367,7 @@ export function filmWriterMessages(input: FilmWriterInput): OtomeMessage[] {
   const user = [
     "THE PEOPLE IN THE FRAME",
     ...framePeople(input.people.slice(0, CG_PEOPLE_MAX), input.bare),
-    "",
-    "WHAT THE FILM SHOWS",
-    input.what,
+    ...(input.what ? ["", "WHAT THE FILM SHOWS", input.what] : []),
     ...(input.picture ? ["", "THE KEY IMAGE'S PROMPT", input.picture] : []),
     "",
     "THE SCENE (the moment is marked >>>)",

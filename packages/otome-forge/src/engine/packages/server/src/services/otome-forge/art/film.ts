@@ -148,15 +148,18 @@ interface VideoConnectionInfo {
   minSeconds: number;
   maxSeconds: number;
   promptMaxLength: number | null;
+  startsFromPicture: boolean;
   instructions: string;
 }
 
-/** The lengths a film may have, the prompt limit and the connection's instructions; an older Engine tells none of them. */
-async function filmLimits(
-  deps: Pick<ArtDeps, "runtime">,
-  connectionId: string,
-  longest: number,
-): Promise<Pick<FilmWriterInput, "min" | "max" | "promptMaxLength" | "instructions">> {
+/** What the film's writer is told about the connection. */
+type FilmLimits = Pick<FilmWriterInput, "min" | "max" | "promptMaxLength" | "startsFromPicture" | "instructions">;
+
+/**
+ * The lengths a film may have, the prompt limit, whether it starts from a picture, and the connection's instructions; an
+ * older Engine tells none of them.
+ */
+async function filmLimits(deps: Pick<ArtDeps, "runtime">, connectionId: string, longest: number): Promise<FilmLimits> {
   const videos = deps.runtime.integrations?.videos as
     { describe?: (connectionId: string) => Promise<VideoConnectionInfo> } | undefined;
   const info = typeof videos?.describe === "function" ? await videos.describe(connectionId) : null;
@@ -165,6 +168,7 @@ async function filmLimits(
     min,
     max: Math.max(min, Math.min(longest, info?.maxSeconds ?? FILM_SECONDS_MAX)),
     promptMaxLength: info?.promptMaxLength ?? null,
+    startsFromPicture: info?.startsFromPicture ?? true,
     instructions: info?.instructions ?? "",
   };
 }
@@ -180,7 +184,7 @@ const FilmReplySchema = z.object({ seconds: z.number(), prompt: z.string().trim(
 export async function writeFilmPrompt(
   deps: ArtDeps,
   runId: string,
-  frame: Omit<FilmWriterInput, "world" | "min" | "max" | "promptMaxLength" | "instructions"> & { world: World },
+  frame: Omit<FilmWriterInput, "world" | keyof FilmLimits> & { world: World },
   /** The picture it starts from, and the connection that makes it. */
   { ref, connectionId }: { ref: string; connectionId: string },
   kept: FilmWrittenPrompt | undefined,

@@ -3153,7 +3153,7 @@
   "ui.otomeForge.settings.videoStyleHint": "Words for how animated scenes look. The picture each one starts from is painted this way too. Leave it empty to follow your image style.",
   "ui.otomeForge.settings.videoStylePlaceholder": "2D anime, soft light, film grain",
   "ui.otomeForge.settings.filmSeconds": "Longest scene (seconds)",
-  "ui.otomeForge.settings.filmSecondsHint": "From {{min}} to {{max}}. Each scene takes the time its moment needs, up to this. Your video connection may allow less.",
+  "ui.otomeForge.settings.filmSecondsHint": "From {{min}} to {{max}}. Each scene takes the time its moment needs, up to this. Some video models only make shorter or longer scenes.",
   "ui.otomeForge.settings.filmSecondsInvalid": "Enter a whole number from {{min}} to {{max}}.",
   "ui.otomeForge.settings.videoRating": "Video rating",
   "ui.otomeForge.settings.videoRatingHint": "Separate from Heat and the image rating: it decides what animated scenes may show.",

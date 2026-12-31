@@ -298,7 +298,7 @@ To turn them on:
 You can then set:
 
 - **Video style:** words for how animated scenes look. The picture each one starts from is painted in this style too, in place of your **Image style** and your image style profile's look. Leave it empty to follow your image style.
-- **Longest scene (seconds):** from 5 to 45. Each scene takes the time its moment needs, up to this number. Your video connection may allow less.
+- **Longest scene (seconds):** from 5 to 45. Each scene takes the time its moment needs, up to this number. Some video models only make shorter or longer scenes, and then a scene gets the closest length the model makes.
 - **Video rating:** what animated scenes may show, separate from Heat and the image rating. Above SFW it needs the 18+ confirmation, as pictures do.
 - **Explicit videos** (with **NSFW: Explicit** Heat and the Explicit video rating): the connection that makes the explicit ones. It is set to **Same as the video connection** until you choose another.
 - **Video prompts,** in **Settings → Connections → More connections**: the text connection that writes the prompt of each video. It is set to **Same as Image prompts** until you choose another.

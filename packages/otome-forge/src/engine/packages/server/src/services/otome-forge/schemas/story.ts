@@ -493,6 +493,7 @@ export function normalizeBeat(data: unknown): Beat | null {
             })
             .optional(),
           film: FilmSchema.optional(),
+          offPlan: z.literal(true).optional(),
           filmPrompt: z
             .object({ text: z.string().min(1), seconds: z.number().positive(), basis: short(64) })
             .optional(),
