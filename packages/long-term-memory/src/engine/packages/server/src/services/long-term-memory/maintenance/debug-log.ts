@@ -246,7 +246,9 @@ function removeExtractionText(event: LooseRecord) {
   const error = record(event.error);
   if (error && quotesReply(error)) {
     delete error.stack;
-    error.message = String(error.message).replace(/"[^]*"/u, "…");
+    const message = String(error.message);
+    // The log cuts a long message and ends it with "...", which takes the closing quote with it.
+    error.message = message.replace(message.endsWith("...") ? /"[^]*$/u : /"[^]*"/u, "…");
   }
   if (JSON.stringify(event) !== before) event.details = { ...details, textRemoved: true };
 }

@@ -685,7 +685,8 @@ export function ActivityDetail({
                 flush
                 title={
                   <>
-                    {localizeUi("ui.longTermMemory.activityview.addedToReply")} ({number(selected.length)}){" "}
+                    {localizeUi("ui.longTermMemory.activityview.addedToReply")} (
+                    {number(recallEvent.counts?.selected ?? selected.length)}){" "}
                     <span className="text-xs font-normal text-[var(--muted-foreground)]">
                       {usedOf(
                         "ui.longTermMemory.activityview.tokenCountOne",

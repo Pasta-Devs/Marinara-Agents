@@ -132,7 +132,7 @@ export function formatClock(timestamp: string, locale: string, timeStyle: "short
 export function dayLabel(timestamp: string, localizeUi: LtmTranslationFunction, locale: string) {
   const days = daysAgo(timestamp, Date.now());
   if (days === null) return timestamp;
-  if (days <= 0) return localizeUi("ui.longTermMemory.activityview.groupToday");
+  if (days === 0) return localizeUi("ui.longTermMemory.activityview.groupToday");
   if (days === 1) return localizeUi("ui.longTermMemory.activityview.groupYesterday");
   const date = new Date(timestamp);
   return date.toLocaleDateString(locale, {
@@ -146,7 +146,7 @@ export function dayLabel(timestamp: string, localizeUi: LtmTranslationFunction, 
 export function whenLabel(timestamp: string, localizeUi: LtmTranslationFunction, locale: string) {
   const days = daysAgo(timestamp, Date.now());
   const clock = formatClock(timestamp, locale, "short");
-  return days === null || days <= 0 ? clock : `${dayLabel(timestamp, localizeUi, locale)} ${clock}`;
+  return days === null || days === 0 ? clock : `${dayLabel(timestamp, localizeUi, locale)} ${clock}`;
 }
 
 /** A sentence with a count in it, in the plural form the language needs. */
@@ -779,11 +779,26 @@ export function operationSearchText(
       ...(Array.isArray(details?.targetNoteIds) ? details.targetNoteIds : []),
     ].map((id) => (typeof id === "string" ? (noteTitles.get(id) ?? "") : ""));
   });
+  const recall = operation.events.find((event) => event.action === "recall_explanation");
+  const notAdded = recall ? recallMemoryCounts(recall).rejected : 0;
+  const sentText = recordDetails(recall?.details)?.sentText;
   return [
     operationTitle(operation, noteTitles, localizeUi, locale),
     operationSubject(operation, noteTitles, chatLabel, localizeUi),
     operationStatus(operation, localizeUi).label,
-    ...problemMessages(operation, noteTitles, localizeUi, locale).map((problem) => problem.message),
+    ...problemMessages(operation, noteTitles, localizeUi, locale).flatMap((problem) => [
+      problem.message,
+      localizeUi(problem.guidance),
+    ]),
+    notAdded
+      ? localizeUi("ui.longTermMemory.activityview.notAddedCount", { count: notAdded.toLocaleString(locale) })
+      : "",
+    changeKinds(
+      operation.events.filter((event) => event.action === "evidence_units_compiled"),
+      localizeUi,
+      locale,
+    ),
+    Array.isArray(sentText) ? sentText.join("") : "",
     ...memories,
     ...operation.events.flatMap((event) => [
       event.action,

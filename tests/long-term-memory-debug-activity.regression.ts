@@ -15,9 +15,12 @@ import {
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/settings/debug-activity.js";
 import {
   countRows,
+  dayLabel,
+  operationSearchText,
   operationTitle,
   problemMessages,
   recallMemoryCounts,
+  whenLabel,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/settings/activity-text.js";
 import {
   activitySignalOf,
@@ -695,6 +698,37 @@ void (async () => {
   assert.equal(other(), true, "another chat has its own count");
   assert.equal(panel(), true, "the last mount clears");
   assert.equal(claimActivityOwner("chat-a")(), true, "a later mount starts a new count");
+}
+
+{
+  // An event dated past today shows its date, not "Today".
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+  const keys = (key: string) => key;
+  assert.notEqual(dayLabel(tomorrow, keys, "en"), "ui.longTermMemory.activityview.groupToday");
+  assert.equal(whenLabel(tomorrow, keys, "en").startsWith(dayLabel(tomorrow, keys, "en")), true);
+
+  // Search finds the not-added label, the change summary, a problem's advice and the sent text.
+  const [run] = groupOperations(
+    [
+      event({
+        operationId: "op-search",
+        action: "recall_explanation",
+        status: "ok",
+        details: { selected: [], rejected: [{ noteId: "n1" }], sentText: ["the lantern ", "is lit"] },
+      }),
+      event({
+        operationId: "op-search",
+        action: "evidence_units_compiled",
+        status: "ok",
+        details: { mutationKinds: { create_note: 2 } },
+      }),
+      event({ operationId: "op-search", action: "extract_source_note", status: "error" }),
+    ],
+    Date.parse("2026-10-07T10:30:00.000Z"),
+  );
+  const text = operationSearchText(run!, new Map(), (id) => id, keys, "en");
+  for (const shown of ["notaddedcount", "changesnew", "tryrecordedproblem", "the lantern is lit"])
+    assert.equal(text.includes(shown), true, shown);
 }
 
 console.log("long-term-memory debug-activity helpers: ok");

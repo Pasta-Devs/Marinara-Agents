@@ -4206,6 +4206,18 @@ async function main() {
       await writeFixture(activityLog, "");
       await importEvents(retractSourceB.id, randomUUID(), "Words from source B");
       await importEvents(retractSourceA.id, randomUUID(), "Words from source A");
+      // A reply long enough to be cut loses its closing quote.
+      await recordLtmDebugEvent({
+        root,
+        operationId: randomUUID(),
+        phase: "llm",
+        action: "evidence_unit_json_parse",
+        status: "error",
+        sourceNoteId: retractSourceA.id,
+        error: Object.assign(new Error(`Unexpected token, "{"text":"Words from source A ${"x".repeat(3_000)}"`), {
+          code: "ltm_model_output_unusable",
+        }),
+      });
       const importLines = await activityLines();
       const retracted = await storage.deleteNotesPermanently([retractSourceA.id, "world_retract_empty"], {
         retractExtracted: true,
