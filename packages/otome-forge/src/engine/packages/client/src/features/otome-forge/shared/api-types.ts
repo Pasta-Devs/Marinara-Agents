@@ -2284,7 +2284,7 @@ export interface RunLiView {
   id: LiId;
   name: string;
   pronouns: Pronouns;
-  /** A card's canon wins over the bible ("Card canon wins" shows only then). */
+  /** `card` when they joined the story from a character card. */
   source: Unit["source"];
   /** His Engine card (his explicit Engine voice), when he comes from one. */
   cardId?: string;

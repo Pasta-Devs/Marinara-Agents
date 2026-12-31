@@ -1,5 +1,5 @@
 // Otome Hearth: a love interest's character bible, behind a "Show spoilers" gate, readable and editable as a form.
-// A card's canon wins over the bible; an edit steers the story from then on. The editor checks the bible's rules
+// The story follows the bible, so an edit steers it from then on. The editor checks the bible's rules
 // (SH/bible.ts: adults only, no school roles, a secret at stage 4…) before it saves, and names the one an edit breaks;
 // the server checks every save again. #2475: a friend's bible (FriendBibleView) is shown and edited the same way, with
 // their own fields (their growth over five ranks, their stance on each love interest) and none of his (stages,
@@ -462,19 +462,6 @@ function SpoilerGate({
   return null;
 }
 
-/** A card's canon wins over the bible. */
-function CanonNotice() {
-  const { t } = useTranslation();
-  return (
-    <p className="of-notice">
-      <Info size={15} strokeWidth={2} aria-hidden="true" />
-      <span>
-        <strong>{t("ui.otomeForge.setup.bibleCanonTitle")}</strong> {t("ui.otomeForge.setup.bibleCanonText")}
-      </span>
-    </p>
-  );
-}
-
 /**
  * Edit, or Cancel and Save while editing, with the hint and the save's status. Each replaces the other, so the focus
  * goes to the bar's new first button, not to the page.
@@ -744,7 +731,6 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
         <p className="of-notice">{t("ui.otomeForge.setup.bibleNotYet")}</p>
       ) : (
         <>
-          {li.source === "card" ? <CanonNotice /> : null}
           <EditBar
             editing={editing}
             busy={busy}
@@ -1180,7 +1166,6 @@ export function FriendBibleView({
         />
       ) : (
         <>
-          {friend.source === "card" ? <CanonNotice /> : null}
           <EditBar
             editing={editing}
             busy={busy}

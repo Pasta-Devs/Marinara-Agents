@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.97.1 — 2026-12-31
+
+- Removed the note "Card canon wins" from the bibles of people made from a character card, and the hint "A card stays canon" from setup. Both were wrong. A card is used to write the bible, and the story then follows the bible, your edits included.
+
 ## 0.97.0 — 2026-12-30
 
 - In a main chapter, all the other love interests in its scenes now share 100 affection evenly when you finish it. Before, only one of them earned any, and it was 50. The chapter's lead still earns 150, 100 or 50, depending on how the chapter ends.
