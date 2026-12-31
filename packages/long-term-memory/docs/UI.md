@@ -286,6 +286,16 @@ date, Keywords and links, Where it came from, and History. From `72rem` all but 
 start closed, and a closed box shows its value in its heading. Importance is read-only and comes from the sections.
 Where it came from names the source once, closed or open, so Linked memories in the editor leaves "extracted from" out
 (the Graph and Timeline cards still show it).
+Keywords (`vault/KeywordBox.tsx`) is one box with the chips and the field in it. The ones the person added come first
+with a pencil, the generated ones follow with a plain outline, and the heading counts both. Ten show, then "N more".
+Enter, a comma or leaving the field adds what is typed; there is no Add button. A repeated keyword is named under the box.
+Linked memories (`LinkedMemoryList` in `vault/LinkedMemories.tsx`) is a list of two-line rows: the title, then the link
+type and the kind of memory. The memory's own links come first and have a remove button. A link stored on the other memory
+has none and reads from this side ("Caused by" there is "Led to" here). Five show, then "Show all N".
+"Link a memory" opens `vault/LinkMemoryDialog.tsx`: a search over title, keywords, text and type; one switch for the kind;
+a sort (Suggested, Newest, A to Z); and "Other places too (N)" when the Vault shows one place. Suggested puts memories that
+share rare words with this one first, names the shared words, and puts sources last (`vault/memory-links.ts`). Ticked
+memories are listed under the results, each with the usual link type for its kind. Linking fills the draft; Save stores it.
 Importance and date has a Story date row (`vault/StoryDateLine.tsx`, `data-ltm-record-story-date`): the date, then where it
 came from (World State, Game clock, message date, found in the text with its quote, counted, typed by you, or not worked
 out yet). Edit takes free text and saves it at once as the user's own date, apart from the editor's Save; Clear shows
@@ -345,8 +355,8 @@ and returns to the node. The card is the mock-up's overlay: it floats over the c
 inside, under the banner's height; a bottom sheet inside the canvas at phone width) and takes focus on its title. It
 shows the memory's name with a small close chip, chips for its kind (icon and family colour), its status when not active,
 its importance and "Used in the last reply" when recalled, the first line of its text, "Link to {subjects}" when it
-applies, and "Linked memories N" as read-only rows of relation, kind icon and title (the `rows` presentation of
-`vault/LinkedMemories.tsx`, which the editor shares in its editable chips form): what it links to, where it was
+applies, and "Linked memories N" as read-only rows of relation, kind icon and title (`LinkedMemories` in
+`vault/LinkedMemories.tsx`): what it links to, where it was
 extracted from and what links to it, at most six and then "N more", which opens the editor's Linked memories. A linked
 memory the canvas shows becomes the card; one the two-hop window or a filter hides opens in the editor. Focus here (or
 Show everything when it is the focus) and Open in editor are plain chips. Focus here, or a double-click on a node,

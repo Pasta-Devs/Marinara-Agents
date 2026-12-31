@@ -1,5 +1,4 @@
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -32,12 +31,6 @@ import type {
   LtmSubject,
   LtmRenameNoteSectionPreviewResponse,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import {
-  getLtmKeywordIntent,
-  ltmKeywordKey,
-  removeLtmKeyword,
-  setLtmManualKeywords,
-} from "../../../../../shared/src/features/agents/long-term-memory/keywords.js";
 import {
   chatOnlyLtmScope,
   getLtmScopeChatIds,
@@ -103,7 +96,11 @@ import {
   useWidthRem,
   type LtmWorkspacePane,
 } from "../LtmWorkspace";
-import { LinkedMemories } from "./LinkedMemories";
+import { activeKeywordValues } from "./active-keywords";
+import { KeywordBox, keywordBoxCss } from "./KeywordBox";
+import { LinkedMemoryList, linkedListCss } from "./LinkedMemories";
+import { LinkMemoryDialog } from "./LinkMemoryDialog";
+import { linkedMemoryEntries } from "./memory-links";
 import { MemoryGraph } from "./MemoryGraph";
 import { MemoryTimeline } from "./MemoryTimeline";
 import {
@@ -204,30 +201,6 @@ function detailScrollBehavior(): ScrollBehavior {
 }
 const statuses: readonly LtmStatus[] = ["active", "resolved", "archived"];
 
-const relations: LtmLink["relation"][] = [
-  "occurred_in",
-  "triggered_by",
-  "resolved_in",
-  "evidenced_by",
-  "affects_relationship",
-  "affects_character",
-  "caused_by",
-  "involves",
-  "blocks",
-  "planted_in",
-  "paid_off_in",
-  "extracted_from",
-];
-const recommendedRelations: Record<LtmNoteType, LtmLink["relation"][]> = {
-  source: [],
-  timeline_event: ["involves", "occurred_in", "triggered_by", "caused_by", "evidenced_by"],
-  character: ["involves", "affects_character", "affects_relationship"],
-  relationship: ["involves", "affects_character", "affects_relationship", "caused_by"],
-  scene: ["involves", "occurred_in", "triggered_by"],
-  thread: ["involves", "blocks", "resolved_in", "planted_in", "paid_off_in"],
-  world: ["involves", "caused_by", "evidenced_by"],
-  tone: ["involves", "evidenced_by"],
-};
 const prefixes: Record<LtmNoteType, string> = {
   source: "source",
   timeline_event: "timeline",
@@ -344,6 +317,8 @@ function notesRequestPath(scope: LtmScope | null | undefined) {
   })}`;
 }
 
+const loadEveryNote = () => requestAllNotes<LtmNote>(notesRequestPath(undefined));
+
 const originLabelKeys = {
   package_record: "ui.longTermMemory.memoryvault.originSlurp",
   advanced_memory: "ui.longTermMemory.memoryvault.originAdvancedMemory",
@@ -380,15 +355,6 @@ function searchable(
     .filter(Boolean)
     .join(" ")
     .toLocaleLowerCase();
-}
-function activeKeywordValues(note: LtmNote) {
-  const intent = getLtmKeywordIntent(note);
-  const suppressed = new Set(intent.suppressed.map(ltmKeywordKey));
-  return [...intent.generated, ...intent.manual].filter(
-    (keyword, index, values) =>
-      !suppressed.has(ltmKeywordKey(keyword)) &&
-      values.findIndex((value) => ltmKeywordKey(value) === ltmKeywordKey(keyword)) === index,
-  );
 }
 /** Preview text on one line: list markers ("- ", "* ", "• ", "+ ") at the start of the text or of a line are dropped. */
 function plainPreviewText(text: string) {
@@ -647,7 +613,6 @@ export default function MemoryVault({
     });
   const client = useQueryClient();
   const statusInputId = useId();
-  const linkRelationId = useId();
   const vaultRef = useRef<HTMLElement>(null);
   const focusAfterRender = (selector: string) =>
     requestAnimationFrame(() => vaultRef.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }));
@@ -743,12 +708,8 @@ export default function MemoryVault({
   const [bulkAvailabilityAction, setBulkAvailabilityAction] = useState<"add" | "remove">("add");
   const [unsavedNavigation, setUnsavedNavigation] = useState<string | null>(null);
   const unsavedResolveRef = useRef<((decision: "save" | "discard" | "stay") => void) | null>(null);
-  const [linkTarget, setLinkTarget] = useState("");
-  const [linkRelation, setLinkRelation] = useState<LtmLink["relation"]>("involves");
-  const [keywordInput, setKeywordInput] = useState("");
-  // A keyword error belongs to the text that caused it, so it hides once that text changes.
-  const [keywordError, setKeywordError] = useState<{ input: string; message: string } | null>(null);
-  const visibleKeywordError = keywordError?.input === keywordInput ? keywordError.message : "";
+  /** The memory whose link picker is open; opening another memory closes it. */
+  const [linkingId, setLinkingId] = useState<string | null>(null);
   const [sectionKey, setSectionKey] = useState("");
   const [sectionError, setSectionError] = useState("");
   const sectionInputRef = useRef<HTMLInputElement>(null);
@@ -838,7 +799,7 @@ export default function MemoryVault({
           : focus === "subjects"
             ? "[data-ltm-field='subjects']"
             : focus === "links"
-              ? "[data-ltm-linked-memories] input"
+              ? "[data-ltm-link-add]"
               : "[data-ltm-field='section'][aria-invalid='true'], [data-ltm-details]";
       vaultRef.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
     });
@@ -906,8 +867,6 @@ export default function MemoryVault({
     setNotice("");
     dismissArchiveToast();
     setDetailsOpen(false);
-    setLinkTarget("");
-    setLinkRelation("involves");
     setSectionKey("");
     setAddingSection(false);
     setChecked(new Set());
@@ -1034,22 +993,6 @@ export default function MemoryVault({
         ? new Set(outsideLinkIds.filter((id) => !outsideLinkNotes.data.some((note) => note.id === id)))
         : undefined,
     [outsideLinkIds, outsideLinkNotes.data],
-  );
-  // The link picker lists every memory the host knows except this one and the ones already linked.
-  const linkPickerItems = useMemo<PickerItem[]>(
-    () =>
-      draft
-        ? linkContextNotes
-            .filter((note) => note.id !== draft.id && !draft.links.some((link) => link.target === note.id))
-            .map((note) => ({
-              id: note.id,
-              kind: "memory" as const,
-              label: memoryLabel(note),
-              comment: noteTypeLabel(note.type),
-            }))
-        : [],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- linkContextNotes derives from notes.data
-    [draft?.id, draft?.links, notes.data?.linkContext, memoryLabel, locale],
   );
   // Id -> label lookups, so the search index below costs one `get` per subject, not a scan of the whole library.
   const subjectLabelsByKind = useMemo(
@@ -1840,7 +1783,6 @@ export default function MemoryVault({
     setSaved("");
     setIsNew(true);
     setRecoverySuggestionId(recoveryHandoff.rejectedSuggestionId ?? null);
-    setKeywordInput("");
     setError("");
     setNotice(localizeUi("ui.longTermMemory.memoryvault.reviewRecoveredSuggestion"));
     setMobilePaneAndFocus("workbench");
@@ -1899,9 +1841,6 @@ export default function MemoryVault({
     setSaved("");
     setIsNew(false);
     setRecoverySuggestionId(null);
-    setLinkTarget("");
-    setLinkRelation("involves");
-    setKeywordInput("");
     setSectionKey("");
     setAddingSection(false);
     setMobilePane("navigator");
@@ -1930,9 +1869,6 @@ export default function MemoryVault({
     setSaveState("idle");
     setIsNew(false);
     setRecoverySuggestionId(null);
-    setLinkTarget("");
-    setLinkRelation("involves");
-    setKeywordInput("");
     setSectionKey("");
     setAddingSection(false);
     setError("");
@@ -1969,9 +1905,6 @@ export default function MemoryVault({
     setSaved("");
     setIsNew(true);
     setRecoverySuggestionId(null);
-    setLinkTarget("");
-    setLinkRelation("involves");
-    setKeywordInput("");
     setSectionKey("");
     setAddingSection(false);
     setMobilePaneAndFocus("workbench");
@@ -1999,8 +1932,6 @@ export default function MemoryVault({
     setSaved("");
     setIsNew(false);
     setRecoverySuggestionId(null);
-    setLinkTarget("");
-    setLinkRelation("involves");
     setSectionKey("");
     setAddingSection(false);
     setMobilePaneAndFocus("navigator");
@@ -2800,34 +2731,6 @@ export default function MemoryVault({
     setSaveState("idle");
     setDraft((current) => (current ? { ...current, [key]: value } : current));
   };
-  const addKeywords = () => {
-    if (!draft) return;
-    const values = keywordInput
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
-    if (!values.length) return;
-    if (values.some((value) => value.length > 80)) {
-      setKeywordError({
-        input: keywordInput,
-        message: localizeUi("ui.longTermMemory.memoryvault.manualKeywordTooLong"),
-      });
-      return;
-    }
-    const manualKeywords = [...getLtmKeywordIntent(draft).manual, ...values];
-    const next = setLtmManualKeywords(draft, manualKeywords);
-    if (next.manualKeywords.length > 30) {
-      setKeywordError({ input: keywordInput, message: localizeUi("ui.longTermMemory.memoryvault.manualKeywordLimit") });
-      return;
-    }
-    setKeywordError(null);
-    setSaveState("idle");
-    setDraft((current) => {
-      if (!current) return current;
-      return { ...current, ...setLtmManualKeywords(current, manualKeywords) };
-    });
-    setKeywordInput("");
-  };
   const updateConflict = (index: number, text: string) => {
     if (!draft?.conflicts) return;
     update(
@@ -2978,17 +2881,6 @@ export default function MemoryVault({
           : draft.sections,
     });
   };
-  const addLink = () => {
-    if (
-      !draft ||
-      !linkTarget.trim() ||
-      linkTarget.trim() === draft.id ||
-      draft.links.some((link) => link.target === linkTarget.trim() && link.relation === linkRelation)
-    )
-      return;
-    update("links", [...draft.links, { target: linkTarget.trim(), relation: linkRelation }]);
-    setLinkTarget("");
-  };
   const openLinkedNote = async (noteId: string) => {
     try {
       const note = notesById.get(noteId) ?? (await request<LtmNote>(`/notes/${encodeURIComponent(noteId)}`));
@@ -3018,7 +2910,7 @@ export default function MemoryVault({
         requestAnimationFrame(reveal);
         return;
       }
-      const field = vaultRef.current?.querySelector<HTMLElement>("[data-ltm-linked-memories] input");
+      const field = vaultRef.current?.querySelector<HTMLElement>("[data-ltm-link-add]");
       if (!field?.getClientRects().length) {
         if (frames++ < 30) requestAnimationFrame(reveal);
         return;
@@ -3118,6 +3010,8 @@ export default function MemoryVault({
         }
         ${ltmBoxCss}
         ${ltmRowRevealCss}
+        ${keywordBoxCss}
+        ${linkedListCss}
         /* The open memory is one column. With room, Memory info stands beside the name and the text, over the full height. */
         [data-ltm-note-open] {
           display: grid;
@@ -3443,6 +3337,18 @@ export default function MemoryVault({
             }}
             filter={aiCheck === "tidy" ? tidyFilter : undefined}
             placeLabel={tidyPlaceLabel}
+          />
+        ) : null}
+        {draft && linkingId === draft.id ? (
+          <LinkMemoryDialog
+            note={draft}
+            placeNotes={linkContextNotes}
+            loadEverywhere={notesScope ? loadEveryNote : undefined}
+            memoryLabel={memoryLabel}
+            noteTypeLabel={noteTypeLabel}
+            relationLabel={relationLabel}
+            onLink={(links) => update("links", [...links, ...draft.links])}
+            onClose={() => setLinkingId(null)}
           />
         ) : null}
         {storyDatesOpen ? (
@@ -4080,70 +3986,20 @@ export default function MemoryVault({
                             title={localizeUi("ui.longTermMemory.memoryvault.keywordsAndLinks")}
                             summary={[
                               countText("keywordCount", activeKeywordValues(draft).length),
-                              countText("linkCount", outgoingLinks.length + incomingLinks.length),
+                              countText(
+                                "linkCount",
+                                linkedMemoryEntries(draft.id, outgoingLinks, incomingLinks).length,
+                              ),
                             ].join(" · ")}
                           >
-                            <section data-ltm-keyword-editor className="space-y-2">
-                              <h4 className="text-xs font-medium">
-                                {localizeUi("ui.longTermMemory.memoryvault.keywords")}
-                              </h4>
-                              <div className="flex flex-wrap gap-1.5">
-                                {activeKeywordValues(draft).map((keyword) => {
-                                  const generated = getLtmKeywordIntent(draft).generated.some(
-                                    (value) => ltmKeywordKey(value) === ltmKeywordKey(keyword),
-                                  );
-                                  return (
-                                    <RemovableChip
-                                      key={keyword}
-                                      label={`${generated ? localizeUi("ui.longTermMemory.memoryvault.generated") : localizeUi("ui.longTermMemory.memoryvault.addedManually")}: ${keyword}`}
-                                      onRemove={() =>
-                                        setDraft((current) =>
-                                          current ? { ...current, ...removeLtmKeyword(current, keyword) } : current,
-                                        )
-                                      }
-                                    >
-                                      <span className="font-medium">
-                                        {generated
-                                          ? localizeUi("ui.longTermMemory.memoryvault.generated")
-                                          : localizeUi("ui.longTermMemory.memoryvault.addedManually")}
-                                      </span>
-                                      : {keyword}
-                                    </RemovableChip>
-                                  );
-                                })}
-                              </div>
-                              <div className="flex flex-wrap gap-2">
-                                <input
-                                  className={`${inputClass} min-w-0 flex-1 basis-[min(100%,10rem)]`}
-                                  value={keywordInput}
-                                  onChange={(event) => setKeywordInput(event.target.value)}
-                                  onKeyDown={(event) => {
-                                    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-                                    event.preventDefault();
-                                    addKeywords();
-                                  }}
-                                  placeholder={localizeUi("ui.longTermMemory.memoryvault.addKeyword")}
-                                  aria-label={localizeUi("ui.longTermMemory.memoryvault.addKeyword")}
-                                  aria-invalid={visibleKeywordError ? true : undefined}
-                                  aria-describedby={visibleKeywordError ? "ltm-keyword-error" : undefined}
-                                  data-ltm-keyword-input
-                                />
-                                <Button disabled={!keywordInput.trim()} onClick={addKeywords} data-ltm-keyword-add>
-                                  <Plus aria-hidden="true" size="0.75rem" />
-                                  {localizeUi("ui.longTermMemory.tokeneditor.add")}
-                                </Button>
-                              </div>
-                              {visibleKeywordError ? (
-                                <p
-                                  id="ltm-keyword-error"
-                                  role="alert"
-                                  data-ltm-keyword-error
-                                  className="text-xs text-[var(--destructive)]"
-                                >
-                                  {visibleKeywordError}
-                                </p>
-                              ) : null}
-                            </section>
+                            <KeywordBox
+                              key={draft.id}
+                              note={draft}
+                              onChange={(change) => {
+                                setSaveState("idle");
+                                setDraft((current) => (current ? { ...current, ...change(current) } : current));
+                              }}
+                            />
                             {draft.type === "thread" || draft.type === "world" || draft.type === "tone" ? (
                               <section>
                                 {draft.type === "thread" ? (
@@ -4182,112 +4038,25 @@ export default function MemoryVault({
                                 ) : null}
                               </section>
                             ) : null}
-                            <section
-                              data-ltm-linked-memories
-                              className="space-y-2 border-t border-[var(--border)] pt-3"
-                            >
-                              <div className="flex items-center gap-1">
-                                <h4 className="text-xs font-medium">
-                                  {localizeUi("ui.longTermMemory.memoryvault.linkedMemories")}
-                                </h4>
-                                <InfoPopover
-                                  label={localizeUi("ui.longTermMemory.memoryvault.linkedMemories")}
-                                  content={localizeUi(
-                                    "ui.longTermMemory.memoryvault.explicitRelationshipsUsedToConnectThisMemoryToRelated",
-                                  )}
-                                  compact
-                                />
-                              </div>
-                              <LinkedMemories
-                                outgoing={outgoingLinks}
-                                incoming={incomingLinks}
-                                notesById={linkTitlesById}
-                                deletedIds={deletedLinkIds}
-                                memoryLabel={memoryLabel}
-                                relationLabel={relationLabel}
-                                onOpen={(noteId) => void openLinkedNote(noteId)}
-                                onRemove={(link) =>
-                                  update(
-                                    "links",
-                                    draft.links.filter((candidate) => candidate !== link),
-                                  )
-                                }
-                              />
-                              <div data-ltm-inspector-fields className="space-y-2">
-                                {linkTarget ? (
-                                  <RemovableChip
-                                    removeLabel={localizeUi("ui.longTermMemory.memoryvault.clearLinkTarget")}
-                                    onRemove={() => {
-                                      flushSync(() => setLinkTarget(""));
-                                      document
-                                        .querySelector<HTMLInputElement>('[data-ltm-picker-search="link"]')
-                                        ?.focus();
-                                    }}
-                                    data-ltm-link-target={linkTarget}
-                                  >
-                                    {memoryLabel(linkTitlesById.get(linkTarget))}
-                                  </RemovableChip>
-                                ) : (
-                                  <SearchPicker
-                                    testId="link"
-                                    items={linkPickerItems}
-                                    placeholder={localizeUi("ui.longTermMemory.memoryvault.searchMemoryToLink")}
-                                    emptyLabel={localizeUi("ui.longTermMemory.memoryvault.noMatchingMemories")}
-                                    onSelect={(item) => {
-                                      flushSync(() => setLinkTarget(item.id));
-                                      document.getElementById(linkRelationId)?.focus();
-                                    }}
-                                  />
-                                )}
-                                {/* How to link is a question only once there is a memory to link to. */}
-                                {linkTarget ? (
-                                  <>
-                                    <Select
-                                      id={linkRelationId}
-                                      label={localizeUi("ui.longTermMemory.memorysettings.relationship")}
-                                      className={inputClass}
-                                      value={linkRelation}
-                                      onChange={setLinkRelation}
-                                      options={recommendedRelations[draft.type].map((relation) => ({
-                                        value: relation,
-                                        label: relationLabel(relation),
-                                      }))}
-                                    />
-                                    <details>
-                                      <summary
-                                        data-ltm-tab-focus
-                                        className="flex min-h-11 w-full cursor-pointer list-none items-center gap-1 text-xs underline underline-offset-2 [&::-webkit-details-marker]:hidden"
-                                      >
-                                        <ChevronRight
-                                          aria-hidden="true"
-                                          size="0.875rem"
-                                          data-ltm-chevron
-                                          className="shrink-0 transition-transform"
-                                        />
-                                        {localizeUi("ui.longTermMemory.memoryvault.moreLinkTypes")}
-                                      </summary>
-                                      <Select
-                                        label={localizeUi("ui.longTermMemory.memoryvault.moreLinkTypes")}
-                                        className={`${inputClass} mt-2`}
-                                        value={linkRelation}
-                                        onChange={setLinkRelation}
-                                        options={relations
-                                          .filter(
-                                            (relation) =>
-                                              relation !== "extracted_from" &&
-                                              !recommendedRelations[draft.type].includes(relation),
-                                          )
-                                          .map((relation) => ({ value: relation, label: relationLabel(relation) }))}
-                                      />
-                                    </details>
-                                    <Button onClick={addLink}>
-                                      <Link2 aria-hidden="true" size="1rem" className="shrink-0" />
-                                      {localizeUi("ui.longTermMemory.memoryvault.link")}
-                                    </Button>
-                                  </>
-                                ) : null}
-                              </div>
-                            </section>
+                            <LinkedMemoryList
+                              key={`links-${draft.id}`}
+                              noteId={draft.id}
+                              outgoing={outgoingLinks}
+                              incoming={incomingLinks}
+                              notesById={linkTitlesById}
+                              deletedIds={deletedLinkIds}
+                              memoryLabel={memoryLabel}
+                              noteTypeLabel={noteTypeLabel}
+                              relationLabel={relationLabel}
+                              onOpen={(noteId) => void openLinkedNote(noteId)}
+                              onRemove={(link) =>
+                                update(
+                                  "links",
+                                  draft.links.filter((candidate) => candidate !== link),
+                                )
+                              }
+                              onAdd={() => setLinkingId(draft.id)}
+                            />
                           </InfoBox>
                           {isNew && !draft.provenance ? null : (
                             <InfoBox
