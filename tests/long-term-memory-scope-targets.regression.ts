@@ -63,6 +63,16 @@ assert.deepEqual(
   "a chat stays one part",
 );
 
+assert.deepEqual(
+  sourceTextParts("Description:\nIntro\n\nAppearance:\n\nHair:\nBlack"),
+  [
+    { title: "Description", text: "Intro" },
+    { title: "Appearance", text: "" },
+    { title: "Hair", text: "Black" },
+  ],
+  "a heading with nothing under it is an empty part",
+);
+
 const chatDestination = chatOnlyLtmScope("chat-x");
 assert.deepEqual(chatDestination, { chatId: "chat-x", chatIds: ["chat-x"] });
 assert.equal(

@@ -82,7 +82,8 @@ export function sourceTextParts(content: string): Array<{ title?: string; text: 
   const titled = /^([A-Z][^\n:]{1,39}):\n([\s\S]*)$/u;
   if (!titled.test(content)) return [{ text: content }];
   return content.split(/\n\n(?=[A-Z][^\n:]{1,39}:\n)/u).map((part) => {
-    const [, title, text] = titled.exec(part)!;
+    // A heading with nothing under it loses its line break to the split.
+    const [, title, text] = titled.exec(`${part}\n`)!;
     return { title, text: text!.trim() };
   });
 }

@@ -9340,7 +9340,8 @@ async function main() {
         assert.equal(
           await panel.evaluate((element) => {
             const { backgroundColor, backdropFilter } = getComputedStyle(element);
-            const alpha = /rgba\([^)]*?,\s*([\d.]+)\)$/u.exec(backgroundColor)?.[1] ?? "1";
+            // The alpha is rgba()'s fourth number, or follows the slash of color() and oklab(); without either it is 1.
+            const alpha = /(?:rgba\([^)]*,|\/)\s*([\d.]+)\)$/u.exec(backgroundColor)?.[1] ?? "1";
             return Number(alpha) === 1 || (Number(alpha) >= 0.8 && backdropFilter.includes("blur"));
           }),
           true,
