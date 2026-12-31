@@ -983,11 +983,25 @@ export default function MemoryVault({
     enabled: notes.isSuccess && outsideLinkIds.length > 0,
     queryFn: () => requestNotesByIds<LtmNote>(outsideLinkIds, undefined, true),
   });
+  // "Other places too" links memories across places, so a saved memory looks everywhere for the ones pointing here.
+  const everyPlaceNotes = useQuery({
+    queryKey: [...queryKeys.notes, "every-place"],
+    enabled: Boolean(draft && !isNew && notesScope),
+    queryFn: loadEveryNote,
+  });
+  const outsideIncoming = useMemo(() => {
+    const id = draft?.id;
+    if (!id || !notesScope) return [];
+    const here = new Set(notes.data?.linkContext.map((note) => note.id));
+    return (everyPlaceNotes.data ?? []).filter(
+      (note) => !here.has(note.id) && note.links.some((link) => link.target === id),
+    );
+  }, [draft?.id, everyPlaceNotes.data, notes.data, notesScope]);
   const linkTitlesById = useMemo(() => {
     const titles = new Map(notesById);
-    for (const note of outsideLinkNotes.data ?? []) titles.set(note.id, note);
+    for (const note of [...(outsideLinkNotes.data ?? []), ...outsideIncoming]) titles.set(note.id, note);
     return titles;
-  }, [notesById, outsideLinkNotes.data]);
+  }, [notesById, outsideIncoming, outsideLinkNotes.data]);
   /** Link targets the host answered without: the memory was deleted. */
   const deletedLinkIds = useMemo(
     () =>
@@ -1202,7 +1216,7 @@ export default function MemoryVault({
   });
   const sourceDerived = sourceDerivedQuery.data?.memories ?? [];
   const incomingLinks = draft
-    ? linkContextNotes.filter((note) => note.links.some((link) => link.target === draft.id))
+    ? [...linkContextNotes.filter((note) => note.links.some((link) => link.target === draft.id)), ...outsideIncoming]
     : [];
   const outgoingLinks = draft?.links.filter((link) => link.relation !== "extracted_from") ?? [];
   // Where the memory came from, not a relation: Memory info names these under "Where it came from".

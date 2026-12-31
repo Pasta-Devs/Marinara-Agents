@@ -6191,7 +6191,12 @@ async function main() {
           keysNote("keys_chat", "Chat", "source", "ferry pier Mira"),
           keysNote("keys_old_chat", "Older chat", "source", "ferry pier Mira"),
         ];
-        const everyNotes = [...hereNotes, keysNote("keys_far", "Ferry far away", "timeline_event", "Another ferry.")];
+        const everyNotes = [
+          ...hereNotes,
+          keysNote("keys_far", "Ferry far away", "timeline_event", "Another ferry.", {
+            links: [{ target: "keys_storm", relation: "blocks" }],
+          }),
+        ];
         const saved: Array<Record<string, any>> = [];
         const openStorm = async (context: typeof browserContext, size: { width: number; height: number }) => {
           const keysPage = await context.newPage();
@@ -6297,6 +6302,7 @@ async function main() {
           [
             ["Mira Vale", "Involves · Character"],
             ["Pier repair", "Led to · Thread"],
+            ["Ferry far away", "Blocked by · Timeline event"],
           ],
         );
         assert.equal(await keysPage.locator("[data-ltm-link-remove]").count(), 1);
@@ -6348,15 +6354,25 @@ async function main() {
         await search.fill("");
         await options.filter({ hasText: "Lighthouse" }).click();
         const picks = dialog.locator("[data-ltm-link-pick]");
-        assert.match(await picks.nth(0).innerText(), /Ferry timetable[\s\S]*Caused by/u);
-        assert.match(await picks.nth(1).innerText(), /Lighthouse[\s\S]*Occurred in/u);
+        assert.match(await picks.nth(0).innerText(), /Ferry timetable/u);
+        assert.match(await picks.nth(1).innerText(), /Lighthouse/u);
+        assert.equal(await picks.nth(0).getByRole("combobox").inputValue(), "caused_by");
+        assert.equal(await picks.nth(1).getByRole("combobox").inputValue(), "occurred_in");
         const submit = dialog.locator("[data-ltm-link-submit]");
         assert.equal((await submit.innerText()).trim(), "Link 2 memories");
         await submit.click();
         await dialog.waitFor({ state: "detached" });
         assert.deepEqual(
-          (await links.locator("[data-ltm-link-row]").allInnerTexts()).map((text) => text.split(/\n+/u)[0]),
-          ["Ferry timetable", "Lighthouse", "Mira Vale", "Pier repair"],
+          (await links.locator("[data-ltm-link-row]").allInnerTexts()).map((text) =>
+            text.split(/\n+/u).join(" | ").replace(/ · .*/u, ""),
+          ),
+          [
+            "Ferry timetable | Caused by",
+            "Lighthouse | Occurred in",
+            "Mira Vale | Involves",
+            "Pier repair | Led to",
+            "Ferry far away | Blocked by",
+          ],
         );
         await settle();
         assert.equal(await focusedMatches("[data-ltm-link-add]"), true, "closing the picker returns to its button");
@@ -6366,7 +6382,7 @@ async function main() {
           await keysPage.locator("[data-ltm-link-remove]").first().click();
           await settle();
         }
-        assert.equal(await links.count(), 1);
+        assert.equal(await links.count(), 2);
         assert.equal(await focusedMatches("[data-ltm-link-add]"), true);
 
         // A keyword typed just before Save is saved, and the app's own link to the source is kept.

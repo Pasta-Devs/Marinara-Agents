@@ -401,6 +401,7 @@ export function LinkMemoryDialog({
               <ShowMore
                 onClick={() => {
                   setLimit(limit + placeListLimit);
+                  setActiveId(results[shown.length]!.id);
                   // The next row takes focus, as the button moves down under the new rows.
                   requestAnimationFrame(() =>
                     listRef.current?.querySelectorAll<HTMLElement>("[data-ltm-link-option]")[shown.length]?.focus(),
