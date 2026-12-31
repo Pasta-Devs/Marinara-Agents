@@ -63,10 +63,6 @@ function parseReceipt(value: unknown): LongTermMemoryRecallReceipt | null {
     : null;
 }
 
-function metadataRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 // Issue #1433: the memories a branch shares with the other branches of its conversation, through
 // copied summary entries and through the messages the two chats share from the start. Day, week and
 // game-session ids are date or sequence keys that two branches can each write after the split, so only
@@ -206,7 +202,7 @@ export async function prepareGenerationLongTermMemory(input: {
     const settings = await getLtmGlobalSettings(input.root);
     recall = resolveLongTermMemoryRecallSettings({
       chatMode: input.chatMode,
-      chatMetadata: metadataRecord(chat.metadata),
+      chatMetadata: parseLtmChatMetadata(chat.metadata),
       globalSettings: settings,
       requestDebug: input.debugMode,
     });

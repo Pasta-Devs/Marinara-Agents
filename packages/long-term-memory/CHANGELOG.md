@@ -1,5 +1,16 @@
 # Long-Term Memory changelog
 
+## 1.8.9 — 2026-12-31
+
+- Fixed: a chat's own recall settings, such as a smaller memory budget, were ignored when a reply was made. If you once set some in Chat settings, they apply now.
+- Fixed: when a restore or "Delete all data" failed near the end, your memories were not put back.
+- Fixed: a memory you had deleted could come back, or a later edit could be lost, after a save that was cut short, such as on a full disk.
+- Fixed: one damaged memory file no longer empties the memory list.
+- Fixed: a backup from a newer version is no longer refused because of a setting this version does not have.
+- Fixed: extracting a source could fail when it found a relationship between two people.
+- Fixed: the search index is updated in the background again after you change a memory. This had failed since 1.8.0.
+- Deleting a memory for good also removes its text from the change history.
+
 ## 1.8.8 — 2026-12-30
 
 - Tidy with AI, Link memories and People read each memory to its end. Before, they read its first 600 characters, or 200 for a person, so they could miss what a long memory says. These checks send more text to your model now. (#3145)

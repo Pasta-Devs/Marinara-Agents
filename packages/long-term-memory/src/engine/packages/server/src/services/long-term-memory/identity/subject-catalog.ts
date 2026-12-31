@@ -47,7 +47,6 @@ import {
   matchLegacyCharacter,
   matchRelationship,
   publicIdentityMatchBasis,
-  sortSubjects,
   subjectEntryKey,
   type SubjectMatch,
   subjectRefKey,
@@ -55,6 +54,7 @@ import {
   type TrustedLtmSubjectCatalogEntry,
   uniqueSubjectPairs,
 } from "./subject-matching.js";
+import { sortSubjects } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
 
 type RosterSubjectInput = {
   kind: LtmSubjectReference["kind"];

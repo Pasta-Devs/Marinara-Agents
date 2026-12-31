@@ -9,6 +9,8 @@ export const LTM_REBUILD_MAX_WAIT_MS = 10_000;
 
 type LtmRebuildRun = (root: string, signal: AbortSignal) => Promise<unknown>;
 type Job = {
+  /** As the caller gave it: the package file store takes only relative paths, and the map key is an absolute one. */
+  root: string;
   run: LtmRebuildRun;
   /** A write is waiting for this job, so readers wait for it too. False while it only upgrades the vectors. */
   content: boolean;
@@ -39,7 +41,7 @@ function start(key: string, job: Job) {
   job.firstRequestAt = undefined;
   const controller = new AbortController();
   job.controller = controller;
-  job.running = outsideLtmVaultLock(() => job.run(key, controller.signal))
+  job.running = outsideLtmVaultLock(() => job.run(job.root, controller.signal))
     .then(
       () => undefined,
       (error) => {
@@ -81,7 +83,7 @@ export function scheduleLtmIndexRebuild(root: string, run: LtmRebuildRun, option
   if (stopped.has(key)) return;
   const current = jobs.get(key);
   if (options.upgradeOnly && current) return;
-  const job = current ?? { run, content: false, again: false };
+  const job = current ?? { root, run, content: false, again: false };
   jobs.set(key, job);
   job.run = run;
   if (!options.upgradeOnly) {

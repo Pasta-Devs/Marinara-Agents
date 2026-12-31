@@ -3,6 +3,7 @@ import {
   DEFAULT_LTM_GLOBAL_SETTINGS,
   ltmAgentSettingsSchema,
   ltmBackupSchema,
+  ltmBackupSettingsSchema,
   ltmExtractionDraftSchema,
   ltmExtractionSettingsSchema,
   ltmGlobalSettingsSchema,
@@ -22,7 +23,15 @@ import {
   writeLtmBackupRestoreJournal,
 } from "./restore-recovery.js";
 import { getLongTermMemoryDirectories, getLongTermMemoryRoot, notePathForId, safeJoin } from "./paths.js";
-import { getLtmGlobalSettings, ltmSettingsPath, readLtmSettingsFile } from "../settings.js";
+import {
+  getLtmGlobalSettings,
+  ltmSettingsPath,
+  readLtmSettingsFile,
+  splitUnknownLtmSettings,
+  withNewerLtmSettings,
+  type LtmSettingsRead,
+} from "../settings.js";
+import { logger } from "../package-runtime.js";
 import { showLtmHiddenMessages } from "./hidden-messages.js";
 import { ltmExtractionConfigPath } from "../extraction/extraction-config.js";
 import { longTermMemoryRetentionConfigPath, removeLtmRepairBackups } from "./retention.js";
@@ -67,8 +76,46 @@ export async function exportLongTermMemoryData(root = getLongTermMemoryRoot()): 
   });
 }
 
+type LtmSettingsFiles = Partial<Record<keyof LtmBackup["settings"], unknown>>;
+
+const SETTINGS_FILE_PARTS = ["global", "extraction", "retention", "agent"] as const;
+
+/**
+ * Reads a backup's settings the way the settings files are read: what this version does not know is left out, so one
+ * setting from a newer version does not cost the memories. `files` is what a restore writes. It keeps the values left
+ * out, for a version that knows them, and because retention waits while its file holds a limit this version cannot use.
+ * Notes and drafts are never read in part, and a damaged setting or a different `version` still refuses the backup.
+ */
+function readBackup(value: unknown): { backup: LtmBackup; files: LtmSettingsFiles } {
+  const input = value as { settings?: unknown } | null | undefined;
+  const settings = input?.settings;
+  if (!settings || typeof settings !== "object" || Array.isArray(settings))
+    return { backup: ltmBackupSchema.parse(value), files: {} };
+  const known: Record<string, unknown> = {};
+  for (const [part, stored] of Object.entries(settings)) {
+    if (Object.hasOwn(ltmBackupSettingsSchema.shape, part)) known[part] = stored;
+    else logger.warn("[ltm] Ignoring settings this version does not know in a backup: %s", part);
+  }
+  const reads: Partial<Record<(typeof SETTINGS_FILE_PARTS)[number], LtmSettingsRead>> = {};
+  for (const part of SETTINGS_FILE_PARTS) {
+    const schema = ltmBackupSettingsSchema.shape[part];
+    const { known: readable, ...read } = splitUnknownLtmSettings(schema, known[part], `backup ${part} settings`);
+    // One that stays invalid goes on as it came, so that the error names what the backup holds.
+    if (!schema.safeParse(readable).success) continue;
+    known[part] = readable;
+    reads[part] = read;
+  }
+  const backup = ltmBackupSchema.parse({ ...input, settings: known });
+  const files: LtmSettingsFiles = {};
+  for (const part of SETTINGS_FILE_PARTS) {
+    const read = reads[part];
+    if (read) files[part] = withNewerLtmSettings(backup.settings[part], read);
+  }
+  return { backup, files };
+}
+
 export function parseLongTermMemoryBackup(value: unknown): LtmBackup {
-  return ltmBackupSchema.parse(value);
+  return readBackup(value).backup;
 }
 
 export function previewLongTermMemoryBackup(value: unknown, root = getLongTermMemoryRoot()) {
@@ -97,9 +144,7 @@ async function pathExists(path: string) {
     .catch(() => false);
 }
 
-type LtmSettingsFiles = Partial<Record<keyof LtmBackup["settings"], unknown>>;
-
-async function writeBackupRoot(root: string, backup: LtmBackup, stored: LtmSettingsFiles) {
+async function writeBackupRoot(root: string, backup: LtmBackup, settings: LtmSettingsFiles) {
   const storage = new LongTermMemoryStorage(root);
   await storage.initializeLtmStore();
   const dirs = getLongTermMemoryDirectories(root);
@@ -111,10 +156,10 @@ async function writeBackupRoot(root: string, backup: LtmBackup, stored: LtmSetti
     await writeJsonAtomic(safeJoin(dirs.drafts, `${draft.id}.json`), ltmExtractionDraftSchema.parse(draft));
   await writeRejectedSuggestions(backup.rejectedSuggestions, root);
   await Promise.all([
-    writeJsonAtomic(ltmSettingsPath(root), stored.global ?? backup.settings.global),
-    writeJsonAtomic(ltmExtractionConfigPath(root), stored.extraction ?? backup.settings.extraction),
-    writeJsonAtomic(longTermMemoryRetentionConfigPath(root), stored.retention ?? backup.settings.retention),
-    writeJsonAtomic(safeJoin(dirs.config, "agent-settings.json"), stored.agent ?? backup.settings.agent),
+    writeJsonAtomic(ltmSettingsPath(root), settings.global),
+    writeJsonAtomic(ltmExtractionConfigPath(root), settings.extraction),
+    writeJsonAtomic(longTermMemoryRetentionConfigPath(root), settings.retention),
+    writeJsonAtomic(safeJoin(dirs.config, "agent-settings.json"), settings.agent),
   ]);
   await Promise.all([
     removePath(dirs.indexes),
@@ -131,19 +176,20 @@ export async function replaceLongTermMemoryData(
   root = getLongTermMemoryRoot(),
   stored: LtmSettingsFiles = {},
 ) {
-  const backup = parseLongTermMemoryBackup(value);
+  const { backup, files } = readBackup(value);
+  for (const part of SETTINGS_FILE_PARTS) files[part] = stored[part] ?? files[part];
   return withLtmVaultLock(root, () =>
     withActiveLtmBackupRestore(root, async () => {
-      const id = globalThis.crypto.randomUUID();
-      const staging = ltmBackupRestoreWorkspacePath(root, "restore-staging", id);
-      const previous = ltmBackupRestoreWorkspacePath(root, "restore-previous", id);
-      let journal: ReturnType<typeof createLtmBackupRestoreJournal> | undefined;
+      const journal = createLtmBackupRestoreJournal(await pathExists(root));
+      // Named by the journal's id: that is all a rollback or the next start has to find them by.
+      const staging = ltmBackupRestoreWorkspacePath(root, "restore-staging", journal.id);
+      const previous = ltmBackupRestoreWorkspacePath(root, "restore-previous", journal.id);
       let journalWritten = false;
       try {
-        await removePath(staging);
-        await removePath(previous);
-        journal = createLtmBackupRestoreJournal(await pathExists(root));
-        await writeBackupRoot(staging, backup, stored);
+        // Written before the copy it names, so that a restore the Engine closed on leaves no copy behind.
+        await writeLtmBackupRestoreJournal(root, journal);
+        journalWritten = true;
+        await writeBackupRoot(staging, backup, files);
         const stagedRebuild = await rebuildLongTermMemoryIndexes({ root: staging });
         const stagedIntegrity = await checkLongTermMemoryIntegrity(staging);
         if (!stagedIntegrity.ok)
@@ -154,8 +200,6 @@ export async function replaceLongTermMemoryData(
           );
         // The notes "Hide imported messages from the AI" hid messages for are replaced, so it shows them first.
         await showLtmHiddenMessages(root);
-        await writeLtmBackupRestoreJournal(root, journal);
-        journalWritten = true;
         const activeStorage = new LongTermMemoryStorage(root);
         await activeStorage.cleanup();
         if (journal.hadPreviousRoot) await movePath(root, previous);
@@ -177,7 +221,7 @@ export async function replaceLongTermMemoryData(
           integrity,
         };
       } catch (error) {
-        if (journalWritten && journal) {
+        if (journalWritten) {
           try {
             await recoverInterruptedLtmBackupRestore(root, { rollbackPublished: true });
           } catch (recoveryError) {
@@ -185,7 +229,7 @@ export async function replaceLongTermMemoryData(
           }
           await new LongTermMemoryStorage(root).cleanup();
         } else {
-          await Promise.allSettled([removePath(staging), removePath(previous), removeLtmBackupRestoreJournal(root)]);
+          await removeLtmBackupRestoreJournal(root).catch(() => undefined);
         }
         throw error;
       }

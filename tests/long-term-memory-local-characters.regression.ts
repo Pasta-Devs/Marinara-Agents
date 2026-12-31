@@ -431,6 +431,39 @@ async function main() {
   // The pass reports the new characters its relationships use; the compile adds a minimal note only where no kept
   // character unit covers one, so Rowan gets one and Mara does not.
   assert.deepEqual(resolved.minimalCharacters.map((character) => character.name).sort(), ["Mara", "Rowan"]);
+  // Character ids mix upper and lower case. The people of a relationship are saved in the order the subjects schema
+  // checks; the language-aware order ("dIv" before "NVA") made the schema refuse the whole extraction.
+  const { ltmSubjectsSchema } =
+    await import("../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/schema.ts");
+  const mixedCaseUnits = [
+    unit({
+      bucket: "relationship_state",
+      subjectId: "mara_rowan",
+      subjectNames: ["Mara", "Rowan"],
+      text: "Mara trusts Rowan.",
+    }),
+  ];
+  const mixedCaseResolved = prepareLtmSubjectIdentityContext({
+    units: mixedCaseUnits,
+    catalog: {
+      entries: [
+        { name: "Mara", id: "dIvIUNDJw0aGN9mZLU8_r" },
+        { name: "Rowan", id: "NVAJw23Nyp7ny0I6uVBhY" },
+      ].map(({ name, id }) => ({
+        subject: { key: `character:${id}`, ref: { kind: "character" as const, id } },
+        name,
+        aliases: [],
+        canonicalSlug: name.toLowerCase(),
+      })),
+      notes: [],
+    },
+    scope,
+  }).resolve({ units: mixedCaseUnits, existingNotes: [] });
+  assert.equal(mixedCaseResolved.units.length, 1);
+  assert.deepEqual(
+    ltmSubjectsSchema.parse(mixedCaseResolved.units[0]!.subjects).map((subject: { key: string }) => subject.key),
+    ["character:NVAJw23Nyp7ny0I6uVBhY", "character:dIvIUNDJw0aGN9mZLU8_r"],
+  );
   const shortNameContext = prepareLtmSubjectIdentityContext({
     units: [
       unit({ bucket: "character_fact", subjectId: "mara", subjectNames: ["Mara"], text: "Mara arrives." }),
