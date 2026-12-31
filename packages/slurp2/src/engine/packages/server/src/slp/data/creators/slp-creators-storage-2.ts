@@ -222,9 +222,7 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
         if (!current.autoPostingScheduleEnabled && next.autoPostingScheduleEnabled) {
           const at = slurpWorldNow();
           const rows = await db.select().from(slpCreatorPreparedPosts);
-          const expired = rows.filter(
-            (row) => row.state === "prepared" && Date.parse(row.publishAt) <= at.getTime(),
-          );
+          const expired = rows.filter((row) => row.state === "prepared" && Date.parse(row.publishAt) <= at.getTime());
           if (expired.length > 0) {
             await db.transaction(async (tx) => {
               for (const row of expired) {
