@@ -5462,6 +5462,20 @@ async function main() {
         ["a history line that cannot be read", ["{", "", labelEvent("created", labelNote("a", ["oak"]))], ["oak"]],
       ] as Array<[string, string[], string[]]>)
         assert.deepEqual(extractedFrom(...lines).world_a ?? [], expected, message);
+      // A deleted source also takes the text of an update to a memory that stays. That update archived nothing.
+      const stripped = [
+        labelEvent("created", labelNote("a", ["oak"])),
+        labelEvent("updated", labelNote("a", ["oak", "elm"], { links: two })),
+        labelEvent("updated", labelNote("b", []), { textRemoved: true }, secondLater),
+      ];
+      const activeB = new Set(["world_b"]);
+      assert.deepEqual([...extractedLtmKeywords(stripped, activeB).get("world_a")!], ["oak", "elm"]);
+      stripped.push(labelEvent("deleted", labelNote("b", []), { textRemoved: true }, "2026-07-18T00:00:00.000Z"));
+      assert.deepEqual(
+        [...extractedLtmKeywords(stripped, activeB).get("world_a")!],
+        ["oak"],
+        "a new memory under a freed id says nothing about the one that was archived",
+      );
       assert.deepEqual(
         extractedFrom(
           labelEvent("created", labelNote("old", ["oak"])),
@@ -5567,7 +5581,11 @@ async function main() {
       await deleteAllLongTermMemoryData(labelRoot);
       await assert.rejects(stat(labelBackups), { code: "ENOENT" }, "Delete all data must remove the label backup");
 
-      // The copy goes with the other set-aside files, 90 days after it was made.
+      // The copy goes 90 days after it was made, whatever the other set-aside files are kept for.
+      await writeFixture(
+        longTermMemoryRetentionConfigPath(labelRoot),
+        JSON.stringify({ quarantineRetentionDays: 3650 }),
+      );
       await writeFixture(join(labelBackups, "vault", "world", "world_old.json"), "{}");
       for (const [days, kept] of [
         [89, 1],

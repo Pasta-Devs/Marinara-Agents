@@ -49,15 +49,22 @@ function eventNote(value: unknown) {
  * updates one, together with a link to the source it read; a person's save carries the `patch` they sent. A keyword
  * without such an event stays out, also after a gap in the history.
  */
-export function extractedLtmKeywords(lines: readonly string[]) {
+export function extractedLtmKeywords(lines: readonly string[], activeIds: ReadonlySet<string> = new Set()) {
   const events = lines.flatMap((line) => readEvent(line) ?? []);
   // Merging copies of a memory is also an update that adds a source, and it can bring a typed keyword along. It
-  // archives the copies right after. A copy deleted since has events without text, so any such update counts.
-  const archivedAt = events.flatMap(({ type, ts, payload }) =>
-    type.endsWith(".updated") && (payload.textRemoved === true || record(payload.patch)?.status === "archived")
-      ? [Date.parse(ts)]
-      : [],
-  );
+  // archives the copies right after. An update whose text was removed may be that archive, unless its memory is
+  // still active and its id was not freed since.
+  const freed = new Set<unknown>();
+  const archivedAt: number[] = [];
+  for (const { type, ts, target, payload } of [...events].reverse()) {
+    if (type.endsWith(".deleted")) freed.add(target);
+    if (type.endsWith(".renamed")) freed.add(payload.previousNoteId);
+    const archived =
+      payload.textRemoved === true
+        ? freed.has(target) || !activeIds.has(target)
+        : record(payload.patch)?.status === "archived";
+    if (archived && type.endsWith(".updated")) archivedAt.push(Date.parse(ts));
+  }
   const mayBeMerge = (ts: string) => {
     const at = Date.parse(ts);
     return archivedAt.some((archived) => archived >= at && archived - at < MERGE_MS);
@@ -116,7 +123,8 @@ export async function correctLtmKeywordLabels(root: string) {
       if (await statPath(donePath)) return;
       const notes = await new LongTermMemoryStorage(root).listNotes({ skipInvalid: true });
       const dirs = getLongTermMemoryDirectories(root);
-      const extracted = extractedLtmKeywords((await readLines(dirs.eventLog)) ?? []);
+      const active = new Set(notes.flatMap((note) => (note.status === "archived" ? [] : [note.id])));
+      const extracted = extractedLtmKeywords((await readLines(dirs.eventLog)) ?? [], active);
       const files = notes.flatMap((before) => {
         const after = withCorrectedLtmKeywordLabels(before, extracted.get(before.id));
         return after ? [{ path: notePathForId(before.id, before.type, root), before, after }] : [];

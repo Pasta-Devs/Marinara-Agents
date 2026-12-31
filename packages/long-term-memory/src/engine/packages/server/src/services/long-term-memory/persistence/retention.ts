@@ -145,9 +145,11 @@ async function runLongTermMemoryRetentionUnsafe({
     }
   }
 
-  // The copy from before the keyword labels were corrected also holds the text of memories deleted since.
+  // The copy from before the keyword labels were corrected also holds the text of memories deleted since, so no
+  // setting keeps it longer than the 90 days users were told.
   const labelBackup = getLtmRepairBackupsRoot("keyword-labels", root);
-  if (((await statPath(labelBackup))?.lastModified ?? Infinity) < quarantineCutoff) await removePath(labelBackup);
+  if (((await statPath(labelBackup))?.lastModified ?? Infinity) < now.getTime() - 90 * DAY_MS)
+    await removePath(labelBackup);
 
   // 2. Usage pruning. Nothing writes per-memory counters any more, so clear any that an older version left.
   try {
