@@ -6,7 +6,7 @@
 - Review: each source has a Results button that shows what the AI kept, left out and found already saved.
 - Review: confidence, risk, keywords and links are under a Details button. Shaky suggestions are labelled "Low confidence".
 - Review: "Add selected" adds the suggestions that are ready and leaves out those that still need you to choose a text.
-- Review: discarding and clearing rejected suggestions ask you right where you pressed.
+- Review: discarding waiting suggestions and clearing rejected ones ask you right where you pressed.
 
 ## 1.8.13 — 2027-01-01
 

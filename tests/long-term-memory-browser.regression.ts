@@ -10917,10 +10917,17 @@ async function main() {
           return draft;
         };
         const drafts = [
-          makeDraft("90", "source_mobile_review", { 91: "First memory", 92: "Second memory", 93: "Third memory" }),
-          makeDraft("a0", "source_mobile_recovery", { a1: "Fourth memory", a2: "Fifth memory" }),
+          makeDraft("90", "source_mobile_review", {
+            91: "First memory",
+            92: "Second memory",
+            93: "Third memory",
+            94: "Sixth memory",
+          }),
+          makeDraft("a0", "source_mobile_recovery", { a1: "Fourth memory", a2: "Fifth memory", a3: "Seventh memory" }),
         ];
-        const [first, second, third, fourth, fifth] = drafts.flatMap((draft) => draft.mutations as any[]);
+        const [first, second, third, sixth, fourth, fifth, seventh] = drafts.flatMap(
+          (draft) => draft.mutations as any[],
+        );
         // The third suggestion updates a memory whose own conflict is still open.
         let savedNote = {
           ...third.note,
@@ -11061,6 +11068,19 @@ async function main() {
         const tick = (id: string) => row(id).locator('[data-ltm-control="review-select"]');
         const question = runPage.locator("[data-ltm-review-question]");
         await row(first.id).waitFor();
+        // Add takes the ready suggestions of both drafts as one bulk run and leaves the conflicting one behind.
+        for (const id of [sixth.id, third.id, seventh.id]) await tick(id).check();
+        await runPage.locator("[data-ltm-review-batch-add]").click();
+        await row(sixth.id).waitFor({ state: "detached" });
+        await row(seventh.id).waitFor({ state: "detached" });
+        assert.equal(await row(third.id).count(), 1);
+        assert.deepEqual(sent.splice(0).sort(), [
+          ["accept", true, [sixth.id]],
+          ["accept", true, [seventh.id]],
+          ["preflight", true, [sixth.id]],
+          ["preflight", true, [seventh.id]],
+        ]);
+        await tick(third.id).uncheck();
         // A choice that is still saving leaves a suggestion opened meanwhile where it is.
         await openReviewRow(runPage, third.id);
         await open(third.id).getByRole("button", { name: "Keep existing text", exact: true }).click();
@@ -13433,12 +13453,10 @@ async function main() {
       await page
         .locator(`[data-ltm-review-row="${reviewMutationIds.partial}"] [data-ltm-control="review-select"]`)
         .check();
-      assert.match(
-        await page.locator("[data-ltm-review-batch-accept-reason]").innerText(),
-        /^Fix 1 invalid edited change before adding: /u,
-      );
-      await emptiedPartial.locator("textarea").fill("Edited pending partial memory");
+      // Add leaves a suggestion with an open conflict out, so its emptied edit does not hold up the others.
       assert.equal(await page.locator("[data-ltm-review-batch-accept-reason]").count(), 0);
+      assert.equal(await page.getByRole("button", { name: "Add selected (1)" }).getAttribute("aria-disabled"), null);
+      await emptiedPartial.locator("textarea").fill("Edited pending partial memory");
       assert.equal(await partialAcceptReason.innerText(), "Can't add yet: choose which text to keep first.");
       reviewPreflightBlocked = true;
       failSecondReviewAccept = false;

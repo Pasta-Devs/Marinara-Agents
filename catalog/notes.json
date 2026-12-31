@@ -702,7 +702,7 @@
         {
           "version": "1.8.14",
           "date": "2027-01-01",
-          "notes": "- \"Review queue\" is now called Review, as in its tab, and has a new layout. Your suggestions are listed by source, and the one you pick opens beside the list, or in place of it on a phone.\n- Review: each source has a Results button that shows what the AI kept, left out and found already saved.\n- Review: confidence, risk, keywords and links are under a Details button. Shaky suggestions are labelled \"Low confidence\".\n- Review: \"Add selected\" adds the suggestions that are ready and leaves out those that still need you to choose a text.\n- Review: discarding and clearing rejected suggestions ask you right where you pressed.",
+          "notes": "- \"Review queue\" is now called Review, as in its tab, and has a new layout. Your suggestions are listed by source, and the one you pick opens beside the list, or in place of it on a phone.\n- Review: each source has a Results button that shows what the AI kept, left out and found already saved.\n- Review: confidence, risk, keywords and links are under a Details button. Shaky suggestions are labelled \"Low confidence\".\n- Review: \"Add selected\" adds the suggestions that are ready and leaves out those that still need you to choose a text.\n- Review: discarding waiting suggestions and clearing rejected ones ask you right where you pressed.",
           "highlight": false
         },
         {

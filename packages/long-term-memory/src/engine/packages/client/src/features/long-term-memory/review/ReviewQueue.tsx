@@ -1069,29 +1069,6 @@ export default function ReviewQueue({
   // they stay focusable and point at one reason node instead of dropping keyboard focus with `disabled`.
   const identityLocked = identityDirtyIds.size > 0;
   const identityLockReasonId = "ltm-review-identity-lock-reason";
-  const invalidSelectedEdits = eligibleSelectedRows.filter((row) => {
-    const edited = editedById.get(row.mutation.id);
-    return edited ? !selectedEditIsValid(edited) : false;
-  });
-  // Why the batch Accept is off, when the bar itself does not already say so.
-  const batchAcceptReason = invalidSelectedEdits.length
-    ? localizeUi(
-        selectLtmPluralForm(locale, invalidSelectedEdits.length) === "one"
-          ? "ui.longTermMemory.reviewqueue.invalidEditedMutationOne"
-          : "ui.longTermMemory.reviewqueue.invalidEditedMutationOther",
-        {
-          count: invalidSelectedEdits.length,
-          labels: invalidSelectedEdits
-            .map(
-              (row) =>
-                mutationDisplayLabels.get(row.mutation.id) ?? localizeUi("ui.longTermMemory.reviewqueue.editedChange"),
-            )
-            .join(", "),
-        },
-      )
-    : selectedRows.length && !eligibleSelectedRows.length && reviewContextReady
-      ? localizeUi("ui.longTermMemory.reviewqueue.acceptNoEligibleSelection")
-      : null;
   const reviewMutationIds = useMemo(
     () =>
       new Set(
@@ -1162,6 +1139,29 @@ export default function ReviewQueue({
   // A selected suggestion that still needs a text choice stays out of Add, so it does not hold up the others. The
   // open suggestion's own Add is off for the same reason, even when a check would take the change as it is.
   const addableSelectedRows = eligibleSelectedRows.filter((row) => !conflictIds.has(row.mutation.id));
+  const invalidSelectedEdits = addableSelectedRows.filter((row) => {
+    const edited = editedById.get(row.mutation.id);
+    return edited ? !selectedEditIsValid(edited) : false;
+  });
+  // Why the batch Accept is off, when the bar itself does not already say so.
+  const batchAcceptReason = invalidSelectedEdits.length
+    ? localizeUi(
+        selectLtmPluralForm(locale, invalidSelectedEdits.length) === "one"
+          ? "ui.longTermMemory.reviewqueue.invalidEditedMutationOne"
+          : "ui.longTermMemory.reviewqueue.invalidEditedMutationOther",
+        {
+          count: invalidSelectedEdits.length,
+          labels: invalidSelectedEdits
+            .map(
+              (row) =>
+                mutationDisplayLabels.get(row.mutation.id) ?? localizeUi("ui.longTermMemory.reviewqueue.editedChange"),
+            )
+            .join(", "),
+        },
+      )
+    : selectedRows.length && !eligibleSelectedRows.length && reviewContextReady
+      ? localizeUi("ui.longTermMemory.reviewqueue.acceptNoEligibleSelection")
+      : null;
   // Add on the open suggestion checks that one alone, which says nothing about the ticked ones.
   const checkCoversSelection =
     result?.phase === "preflight" && addableSelectedRows.every((row) => preflightRows.has(row.mutation.id));
