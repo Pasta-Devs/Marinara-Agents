@@ -5060,7 +5060,7 @@
         },
         "id": "story-writer",
         "name": "Story Writer",
-        "version": "0.10.3",
+        "version": "0.10.4",
         "description": "A co-writing book. Pick a connection, your characters, personas and lorebooks, describe the story, and the model writes it chapter by chapter while you guide it with an author's note and edit anything on the page. Install it, restart Marinara Engine when prompted, then open Home → Story Writer.",
         "engine": {
           "min": "2.5.1",
@@ -5113,8 +5113,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "8028a765330ea8b2a22758507c82255b8fdb1f76fc8bc922633a0a41c9369fb2",
-            "bytes": 277921
+            "sha256": "2af60ccfc8961fc3c0abfee830b762afd53f7c3540ddfe3b0928402bc9510df8",
+            "bytes": 277918
           },
           {
             "path": "story-writer-icon.png",
@@ -5152,9 +5152,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/story-writer.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/story-writer-0.10.3.zip",
-        "sha256": "5cc72a6f00ff1d1011b6f727179a1da6a77e293c292869f9532be0879dfc4396",
-        "bytes": 724426
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/story-writer-0.10.4.zip",
+        "sha256": "040c52a61edcc6fea4978fa90079a7bf050ef7acb1495e3242b73dbf69a782ff",
+        "bytes": 724423
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/story-writer/README.md"
     },

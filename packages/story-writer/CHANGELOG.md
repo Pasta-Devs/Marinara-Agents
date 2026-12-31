@@ -1,5 +1,9 @@
 # Story Writer release notes
 
+## 0.10.4 — 2026-12-31
+
+- When it plans the timeline, the model is now told that it gets whole chapters. Before, they were still called excerpts. (#3170)
+
 ## 0.10.3 — 2026-12-30
 
 - The timeline reads every chapter that has no summary yet from start to end. Before, those chapters shared 60,000 characters, so long ones were read only in part. (#3145)

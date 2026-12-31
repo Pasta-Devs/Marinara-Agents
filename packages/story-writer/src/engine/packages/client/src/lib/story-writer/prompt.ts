@@ -678,7 +678,7 @@ export function buildTimelineMessages(input: {
         section("story_notes", settings.notes),
         section("current_timeline", timelineList(settings.timeline)),
         section("chapter_summaries", summaries.join("\n\n")),
-        section("chapter_excerpts", texts.join("\n")),
+        section("chapter_texts", texts.join("\n")),
       ]) || "The author has not set up the story yet: plan the timeline of a complete short story.";
     return [
       { role: "system", content: system },
