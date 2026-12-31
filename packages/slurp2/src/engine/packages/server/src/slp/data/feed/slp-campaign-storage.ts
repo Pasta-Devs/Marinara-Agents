@@ -1,7 +1,7 @@
 import type { DB } from "../../../db/connection.js";
 import { and, eq, inArray } from "../../../db/file-query.js";
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
-import { trySlurpDataDeletion } from "../../base/locking/slp-operation-lock.js";
+import { trySlpOperation } from "../../base/locking/slp-operation-lock.js";
 import { slurpContentCampaigns, slurpContentCampaignStages } from "../../../db/schema/slurp.js";
 import { newId } from "../../../utils/id-generator.js";
 import {
@@ -91,8 +91,8 @@ export async function openSlurpCampaign(
 }
 
 /**
- * Every stage of this Creator's open campaigns. Expired campaigns are closed first and their
- * unfinished stages cancelled, so a stage that never found a slot cannot run a week late.
+ * Every stage of this Creator's open campaigns. Expired campaigns are deleted first, with their
+ * stages, so a stage that never found a slot cannot run a week late.
  */
 export async function listOpenSlurpCampaignStages(
   db: DB,
@@ -105,11 +105,10 @@ export async function listOpenSlurpCampaignStages(
     .where(and(eq(slurpContentCampaigns.creatorAccountId, creatorAccountId), eq(slurpContentCampaigns.status, "open")));
   const open: string[] = [];
   for (const campaign of campaigns) {
-    if (Date.parse(String(campaign.expiresAt)) > at.getTime()) {
-      open.push(String(campaign.id));
-      continue;
-    }
-    await closeSlurpCampaign(db, String(campaign.id), "cancelled", at);
+    // An expiry that does not parse compares false both ways: the campaign is kept, but not offered.
+    const expiresAt = Date.parse(String(campaign.expiresAt));
+    if (expiresAt > at.getTime()) open.push(String(campaign.id));
+    else if (expiresAt <= at.getTime()) await closeSlurpCampaign(db, String(campaign.id), "cancelled", at);
   }
   const stages: SlurpCampaignStage[] = [];
   for (const campaignId of open) {
@@ -200,7 +199,7 @@ export async function sweepSlurpCampaigns(db: DB, limit = 200): Promise<number> 
   // Look before locking, so an idle pass never makes other work wait.
   if ((await findDead()).length === 0) return 0;
   // Busy during a backup, restore, time skip or reset; the next poll tries again.
-  const locked = await trySlurpDataDeletion(async () => {
+  const locked = await trySlpOperation("slurp-campaign-sweep", async () => {
     const ids = await findDead();
     if (ids.length > 0) await deleteSlurpCampaigns(db, ids);
     return ids.length;

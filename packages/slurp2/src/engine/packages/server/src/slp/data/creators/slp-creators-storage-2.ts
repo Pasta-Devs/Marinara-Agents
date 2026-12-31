@@ -231,7 +231,11 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
               for (const row of expired) {
                 await tx
                   .update(slpCreatorPreparedPosts)
-                  .set({ state: "discarded", payload: slpDiscardedPayload(row.payload), updatedAt: timestamp })
+                  .set({
+                    state: "discarded",
+                    payload: slpDiscardedPayload(row.payload),
+                    updatedAt: slurpWorldNow().toISOString(),
+                  })
                   .where(eq(slpCreatorPreparedPosts.id, row.id));
               }
             });

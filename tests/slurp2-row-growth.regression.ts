@@ -82,6 +82,11 @@ async function main() {
       { slpLiveStart },
       { SLP_EXTENSION_KEYS },
       { eq },
+      { claimSlurpBackup },
+      { claimSlurpDataDeletion },
+      { tryCreatorAccountOperation },
+      { runSlurpAutopurge },
+      { setSlurpWorldOffsetMs },
     ] = await Promise.all(
       [
         "server/src/db/file-backed-store.ts",
@@ -98,6 +103,11 @@ async function main() {
         "shared/src/slp/slp-live.ts",
         "shared/src/slp/slp-extensions.ts",
         "server/src/db/file-query.ts",
+        "server/src/slp/base/locking/slp-operation-lock.ts",
+        "server/src/slp/base/locking/slp-data-deletion-state.ts",
+        "server/src/slp/base/locking/slp-account-operation-lock.ts",
+        "server/src/slp/features/maintenance/slp-autopurge.ts",
+        "shared/src/slp/slp-world-clock.ts",
       ].map((path) => load<any>(path)),
     );
 
@@ -178,6 +188,33 @@ async function main() {
     await campaigns.sweepSlurpCampaigns(db);
     assert.deepEqual(await campaignIds(), ["open", "unreadable"]);
     assert.deepEqual(await stageIds(), ["open", "unreadable"]);
+    // The planner's path: an unreadable expiry is neither offered nor deleted.
+    const offered = await campaigns.listOpenSlurpCampaignStages(db, "c", now);
+    assert.deepEqual(
+      offered.map((stage: any) => stage.campaignId),
+      ["open"],
+    );
+    assert.deepEqual(await campaignIds(), ["open", "unreadable"]);
+
+    // The sweep waits for a backup or a data deletion, and does not get in a Creator's way.
+    for (const claim of [claimSlurpBackup, claimSlurpDataDeletion]) {
+      await campaign("held", "closed", iso(DAY));
+      const release = claim();
+      assert.equal(await campaigns.sweepSlurpCampaigns(db), 0);
+      assert.ok((await campaignIds()).includes("held"), "nothing is deleted while the data is held");
+      release();
+      assert.equal(await campaigns.sweepSlurpCampaigns(db), 1);
+    }
+    await campaign("busy", "closed", iso(DAY));
+    let accepted: boolean | null = null;
+    const counting = db.transaction;
+    db.transaction = async (run: (tx: any) => unknown) => {
+      accepted = (await tryCreatorAccountOperation("c", async () => true)).acquired;
+      return counting(run);
+    };
+    await campaigns.sweepSlurpCampaigns(db);
+    db.transaction = counting;
+    assert.equal(accepted, true, "a Creator operation is accepted during a sweep");
 
     const opened = await campaigns.openSlurpCampaign(db, { creatorAccountId: "c", opportunityId: "slot", at: now });
     for (const stage of await rows(schema.slurpContentCampaignStages))
@@ -347,6 +384,110 @@ async function main() {
     await storage.deleteUnusedSlurpData();
     assert.equal(await preparedRow("button"), undefined);
     assert.ok(!exists(button));
+
+    // Old discarded rows whose pictures are already gone cost no folder listing and no unlink.
+    await db.delete(schema.slpCreatorPreparedPosts);
+    const calls: string[] = [];
+    const real = { list: files.list, remove: files.remove, stat: files.stat };
+    const spy = () => {
+      files.list = (...args: any[]) => (calls.push("list"), real.list.apply(files, args));
+      files.remove = (...args: any[]) => (calls.push("remove"), real.remove.apply(files, args));
+    };
+    for (let i = 0; i < 20; i += 1)
+      await prepared(`gone-${i}`, {
+        state: "discarded",
+        updatedAt: old,
+        payload: withPicture(`slurp2-media/gone-${i}.png`),
+      });
+    spy();
+    await storage.reconcileNoodlerPreparedPosts(now);
+    Object.assign(files, real);
+    assert.equal((await rows(schema.slpCreatorPreparedPosts)).length, 0);
+    assert.deepEqual(calls, []);
+
+    // One file written two ways, a file outside the folder, and pictures other rows share.
+    await files.write("slurp2-media/acct/slash.png", "x");
+    await files.write("other/foreign.png", "x");
+    const onMedia = await picture("on-media.png");
+    const onCommission = await picture("on-commission.png");
+    const onPrepared = await picture("on-prepared.png");
+    await addPost("slash-holder", { noodlerMediaPath: "slurp2-media/acct/slash.png" });
+    await db.insert(schema.slpPostMedia).values({
+      id: "attachment",
+      postId: "slash-holder",
+      position: 1,
+      imageUrl: "/u",
+      mediaPath: onMedia,
+      createdAt: iso(0),
+    });
+    await db.insert(schema.slurpCommissions).values({
+      id: "commission",
+      threadId: "t",
+      viewerAccountId: "v",
+      creatorAccountId: writer,
+      brief: "b",
+      price: "1",
+      state: "delivered",
+      mediaPath: onCommission,
+      createdAt: iso(0),
+      updatedAt: iso(0),
+    });
+    await prepared("other-row", { publishAt: iso(DAY), payload: withPicture(onPrepared) });
+    const shared = {
+      backslash: "slurp2-media/acct\\slash.png",
+      foreign: "other/foreign.png",
+      media: onMedia,
+      commissioned: onCommission,
+      queued: onPrepared,
+    };
+    for (const [id, path] of Object.entries(shared))
+      await prepared(id, { state: "discarded", updatedAt: old, payload: withPicture(path) });
+    await storage.reconcileNoodlerPreparedPosts(now);
+    assert.deepEqual(
+      (await rows(schema.slpCreatorPreparedPosts)).map((row) => row.id),
+      ["other-row"],
+    );
+    for (const path of ["slurp2-media/acct/slash.png", "other/foreign.png", onMedia, onCommission, onPrepared])
+      assert.ok(exists(path), `${path} stays`);
+
+    // A failed unlink keeps the row; a failed existence check counts as present.
+    const locked = await picture("locked.png");
+    const unsure = await picture("unsure.png");
+    await prepared("locked", { state: "discarded", updatedAt: old, payload: withPicture(locked) });
+    await prepared("unsure", { state: "discarded", updatedAt: old, payload: withPicture(unsure) });
+    files.remove = (path: string) =>
+      path === locked ? Promise.reject(new Error("locked")) : real.remove.call(files, path);
+    files.stat = (path: string) =>
+      path === unsure ? Promise.reject(new Error("unsure")) : real.stat.call(files, path);
+    await storage.reconcileNoodlerPreparedPosts(now);
+    Object.assign(files, real);
+    assert.ok(await preparedRow("locked"), "a row whose file could not be removed stays");
+    assert.equal(await preparedRow("unsure"), undefined);
+    assert.ok(!exists(unsure));
+
+    // Rows the schedule switch and autopurge touch are stamped in world time.
+    await db.delete(schema.slpCreatorPreparedPosts);
+    setSlurpWorldOffsetMs(5 * DAY);
+    const stamped = async (id: string) => Date.parse((await preparedRow(id)).updatedAt) - now.getTime();
+    await storage.updateSettings({ autoPostingScheduleEnabled: false });
+    await prepared("switched", {});
+    await storage.updateSettings({ autoPostingScheduleEnabled: true });
+    assert.ok((await stamped("switched")) >= 5 * DAY, "schedule switch");
+    await addPost("purged", {});
+    await db
+      .update(schema.slpPosts)
+      .set({ authorAccountId: writer, createdAt: iso(-90 * DAY) })
+      .where(eq(schema.slpPosts.id, "purged"));
+    await prepared("after-purge", { state: "published", postGone: true });
+    await db
+      .update(schema.slpCreatorPreparedPosts)
+      .set({ publishedPostId: "purged" })
+      .where(eq(schema.slpCreatorPreparedPosts.id, "after-purge"));
+    await storage.updateSettings({ autopurgeEnabled: true, autopurgeKeepPosts: false });
+    assert.equal((await runSlurpAutopurge(db)).status, "completed");
+    assert.ok((await stamped("after-purge")) >= 5 * DAY, "autopurge");
+    setSlurpWorldOffsetMs(0);
+    await storage.updateSettings({ autopurgeEnabled: false });
 
     // A published row whose post is gone and whose slot is still ahead is prepared again, then discarded.
     await db.delete(schema.slpCreatorPreparedPosts);

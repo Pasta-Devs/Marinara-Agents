@@ -1,7 +1,7 @@
 import type { DB } from "../../../db/connection.js";
 import { parseRecord } from "@helper-kit/readers";
 import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
-import { unlinkCreatorMedia } from "../../base/media/slp-media.js";
+import { creatorMediaExists, resolveCreatorMediaStorePath, unlinkCreatorMedia } from "../../base/media/slp-media.js";
 import { selectUnusedSlurpImprovementRows } from "../../modules/creators/improvement/slp-improvement.js";
 import {
   slpAccounts,
@@ -216,11 +216,18 @@ export async function removeSlpPrunedPreparedMedia(db: DB, ids: string[]): Promi
     (row) => doomed.has(row.id) && row.state === "discarded" && preparedMediaPath(row.payload),
   );
   if (named.length === 0) return ids;
-  const used = new Set(await listSlpReferencedMediaPaths(db, doomed));
+  // Compared as store paths, because the delete resolves them too: older rows may use "\\".
+  const used = new Set(
+    (await listSlpReferencedMediaPaths(db, doomed)).map((path) => resolveCreatorMediaStorePath(String(path ?? ""))),
+  );
   const stuck = new Set<string>();
   for (const row of named) {
     const path = preparedMediaPath(row.payload);
-    if (!used.has(path) && !(await unlinkCreatorMedia(path))) stuck.add(row.id);
+    const file = resolveCreatorMediaStorePath(path);
+    // Outside Slurp's folder, shared, or already gone: nothing to remove. The existence check comes before the
+    // unlink, which lists the whole folder.
+    if (!file || used.has(file) || !(await creatorMediaExists(file).catch(() => true))) continue;
+    if (!(await unlinkCreatorMedia(file))) stuck.add(row.id);
   }
   return ids.filter((id) => !stuck.has(id));
 }
