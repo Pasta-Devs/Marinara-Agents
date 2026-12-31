@@ -700,6 +700,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.12",
+          "date": "2026-12-31",
+          "notes": "- \"Memory vault\" is now called Memories, as in its tab, and has a new layout that uses the full width of the screen. Search, Filters and Source notes share one row, and each section of a memory is its own box.\n- Memories: \"Memory info\" holds importance, story date, keywords, links, origin and history.\n- Memories: archived memories are in one closed group at the end of the list, each with a Restore button.\n- Memories: saving no longer overwrites a change made to the same memory somewhere else. Your edits stay, and you see the newer version before you save again.\n- Memories: archiving more than 100 at once works.\n- Memories: people who exist only in the story show by name in the list.\n- A backup leaves out a damaged memory and says so. Before a restore you see the backup's date and everything it replaces.\n- Timeline opens large enough to read.\n- Tidy with AI and Find story dates: \"Check the next batch\" waits until no suggestion is left, so it cannot throw your choices away.",
+          "highlight": false
+        },
+        {
           "version": "1.8.11",
           "date": "2026-12-31",
           "notes": "- Sources: search and Filters sit in one row above the list, and the row you open has a light tint with a thin outline.\n- Search boxes, pop-up windows, tick boxes and spinners are Marinara's own, so they look and act as in the rest of the app. Escape clears a search box.\n- With a mouse in a wide window, buttons and fields are smaller, so more fits. Touch screens and narrow windows keep the larger ones.",
@@ -811,12 +817,6 @@
           "version": "1.6.29",
           "date": "2026-12-15",
           "notes": "- On a remote browser signed in with admin access, Long-Term Memory no longer fails to load its pages with a 403 error.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.28",
-          "date": "2026-12-15",
-          "notes": "- After a failed reload following Tidy sections, a story date, Availability or rename save that began before the tidy no longer lifts the \"reload failed\" block, and the \"reload failed\" notice now goes away when the block lifts, even after you change the interface language.",
           "highlight": false
         }
       ]

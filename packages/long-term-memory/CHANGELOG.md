@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.12 — 2026-12-31
 
 - "Memory vault" is now called Memories, as in its tab, and has a new layout that uses the full width of the screen. Search, Filters and Source notes share one row, and each section of a memory is its own box.
 - Memories: "Memory info" holds importance, story date, keywords, links, origin and history.
