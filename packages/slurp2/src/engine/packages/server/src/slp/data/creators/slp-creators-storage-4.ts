@@ -129,6 +129,9 @@ export function createCreatorsStorage4(context: SlurpStorageContext) {
               profile: { ...settings.profile, avatarCrop: input.avatarCrop },
             });
           }
+          // An unchanged profile leaves the row, and its updatedAt, alone.
+          if (Object.entries(updates).every(([key, value]) => key === "updatedAt" || row[key] === value))
+            return existing;
           await tx.update(slpAccounts).set(updates).where(eq(slpAccounts.id, existing.id));
           const updatedRows = await tx.select().from(slpAccounts).where(eq(slpAccounts.id, existing.id));
           return updatedRows[0] ? mapAccount(updatedRows[0]) : existing;

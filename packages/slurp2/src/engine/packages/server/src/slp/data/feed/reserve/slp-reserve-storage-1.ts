@@ -19,6 +19,7 @@ import {
   SLP_CREATOR_RESERVE_STATE_ID,
   ROLLING_DAY_MS,
   slpDiscardedPayload,
+  BUDGET_TIME_WRITE_STEP_MS,
 } from "../../host/slp-storage-constants.js";
 import { parseRecord } from "@helper-kit/readers";
 import { slpCreatorReserveFingerprintFor } from "../../creators/slp-source-resolve.js";
@@ -58,7 +59,12 @@ export function createReserveStorage1(context: SlurpStorageContext) {
             Number.isNaN(storedPreparationMs) || storedPreparationMs > observedMs
               ? observed
               : existing.preparationNotBefore;
-          if (observed !== existing.lastObservedBudgetTime || preparationNotBefore !== existing.preparationNotBefore) {
+          // The stored time only guards against a clock set back, so it may trail; callers get the live one.
+          if (
+            Number.isNaN(parsed) ||
+            observedMs - parsed >= BUDGET_TIME_WRITE_STEP_MS ||
+            preparationNotBefore !== existing.preparationNotBefore
+          ) {
             await tx
               .update(slpCreatorReserveState)
               .set({ lastObservedBudgetTime: observed, preparationNotBefore, updatedAt: at.toISOString() })
@@ -105,7 +111,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
         const observed = Date.parse(state.lastObservedBudgetTime);
         const effectiveMs = Math.max(at.getTime(), Number.isNaN(observed) ? 0 : observed);
         const effectiveIso = new Date(effectiveMs).toISOString();
-        if (effectiveIso !== state.lastObservedBudgetTime) {
+        if (Number.isNaN(observed) || effectiveMs - observed >= BUDGET_TIME_WRITE_STEP_MS) {
           await tx
             .update(slpCreatorReserveState)
             .set({ lastObservedBudgetTime: effectiveIso, updatedAt: at.toISOString() })

@@ -240,6 +240,7 @@ async function writePlan(db: DB, plan: PersistedSlpFanActivityDayPlan) {
   await db.transaction(async (tx) => {
     const rows = await tx.select().from(slpCreatorFanActivityState).where(eq(slpCreatorFanActivityState.id, id));
     if (rows[0]) {
+      if (rows[0].plan === JSON.stringify(plan)) return;
       await tx
         .update(slpCreatorFanActivityState)
         .set({ plan: JSON.stringify(plan), updatedAt: now() })

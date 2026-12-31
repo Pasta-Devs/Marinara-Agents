@@ -127,6 +127,8 @@ export const slurpSettingsUpdateQueue = { current: Promise.resolve() as Promise<
 
 export const ROLLING_DAY_MS = 24 * 60 * 60 * 1000;
 
+export const BUDGET_TIME_WRITE_STEP_MS = 10 * 60 * 1000;
+
 export async function planUnusedSlurpData(db: DB) {
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const worldNow = slurpWorldNowMs();
