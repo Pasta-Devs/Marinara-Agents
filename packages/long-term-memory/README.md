@@ -36,6 +36,12 @@ on its row (the crossed-out eye on a wide panel, or in More actions on a narrow 
 "Already imported", their counts and background import. They wait in the "Hidden" group at the foot of the list, where
 you can press "Show in list" to put them back, or import one from its row. Lorebook entries cannot be hidden.
 
+## Review
+
+Suggestions wait in Review until you add or discard them. They are listed by source, and the one you pick opens beside
+the list, or in place of it on a phone. "Results" on a source shows what the AI kept, left out and found already saved.
+"Details" holds a suggestion's confidence, risk, keywords and links.
+
 ## Setup and Tour
 
 Mari, the archivist, walks you through setup in four short beats (Hello, How, Head start, Done). Setup never opens on

@@ -1040,7 +1040,7 @@ assert.match(reviewQueue, /row\.disposition !== "new"/u);
 assert.match(reviewQueue, /reviewContextReady/u);
 assert.match(reviewQueue, /reviewContextFailed/u);
 assert.match(reviewQueue, /memoryContextUnavailable/u);
-assert.match(reviewQueue, /data-ltm-review-rejected-count/);
+assert.match(reviewQueue, /data-ltm-skipped-toggle/);
 assert.match(reviewQueue, /onSaveRequest/);
 assert.match(reviewQueue, /buildPersistedReviewState/);
 assert.match(reviewQueue, /window\.setTimeout/);
@@ -1076,7 +1076,7 @@ assert.match(reviewQueue, /preflightBlocked/u);
 assert.match(reviewQueue, /preflightSummary/u);
 assert.match(
   reviewQueue,
-  /const acceptDisabled = !eligibleIds\.has\(row\.mutation\.id\) \|\| !valid \|\| preflightBlocked/u,
+  /const acceptDisabled = !eligibleIds\.has\(rowId\) \|\| !valid \|\| preflightBlocked \|\| conflicts\.length > 0/u,
 );
 assert.match(reviewQueue, /aria-disabled=\{acceptDisabled \|\| runBusy \|\| undefined\}/u);
 assert.match(reviewQueue, /if \(!runBusy && !acceptDisabled\) void runBatch\("accept", \[row\]\)/u);
@@ -1090,12 +1090,16 @@ assert.match(reviewQueue, /editChangeForTitle/u);
 assert.match(reviewQueue, /data-ltm-review-edit/u);
 assert.match(reviewQueue, /applyChangeForTitle/u);
 assert.match(reviewQueueScreen, /noteById\.get\(mutation\.link\.target\)\?\.title/u);
-assert.match(reviewQueue, /data-ltm-review-summary/u);
-assert.match(reviewQueue, /data-ltm-review-evidence-summary/u);
+// The text and its evidence are on the page; only the rarely needed facts wait behind Details.
+assert.match(reviewQueue, /data-ltm-review-evidence[\s=>]/u);
+assert.match(reviewQueue, /data-ltm-review-details/u);
 assert.match(reviewQueue, /confirmDiscard/u);
 assert.match(reviewQueue, /discardDependentWarning/u);
 assert.match(reviewQueue, /reviewQueueEmpty/u);
-assert.match(reviewQueue, /className=\{workspaceUnavailable \|\| reviewDataUnavailable \? "hidden" : ""\}/u);
+assert.match(
+  reviewQueue,
+  /className=\{workspaceUnavailable \|\| reviewDataUnavailable \? "hidden" : "mari-editor-panel"\}/u,
+);
 assert.equal(locale["ui.longTermMemory.reviewqueue.retryFailed"], "Retry failed actions");
 assert.equal(locale["ui.longTermMemory.reviewqueue.editChangeForTitle"], "Edit {{title}}");
 assert.equal(locale["ui.longTermMemory.reviewqueue.applyChangeForTitle"], "Add {{title}} to memory");
@@ -1118,7 +1122,7 @@ assert.match(locale["ui.longTermMemory.reviewqueue.codeSourceContextUnbound"], /
 assert.match(displayLabels, /catchAllReviewCodes[\s\S]*preflight_blocked[\s\S]*projection_failed/u);
 // Rows follow the run's own mutation ids, a missing source is only claimed once the notes context is ready, and
 // a failed request stays a danger beside ready rows.
-assert.match(reviewQueue, /runMutationIds\.has\(row\.mutation\.id\)/u);
+assert.match(reviewQueue, /runMutationIds\.has\(rowId\)/u);
 assert.match(reviewQueue, /reviewContextReady\s*\?[^;]*missingSourceTitle/u);
 assert.match(reviewQueue, /result\.failed \|\| result\.indexRebuildFailures\.length[\s\S]{0,80}danger/u);
 assert.match(reviewQueue, /humanizeText\(diagnostic\.message\)/u);
@@ -1369,12 +1373,12 @@ assert.deepEqual(
   [],
 );
 assert.equal(
-  (reviewQueue.match(/lockedActionProps\(identityLocked, identityLockReasonId\)/gu) ?? []).length,
-  2,
-  "the source select and the rejected-count button share the identity lock reason",
+  (reviewQueue.match(/identityLocked \? identityLockReasonId : undefined/gu) ?? []).length,
+  3,
+  "every Re-extract and Clear rejected control shares the identity lock reason",
 );
 assert.match(reviewQueue, /id=\{identityLockReasonId\}/u);
-assert.ok((reviewQueue.match(/if \(identityLocked\) return;/gu) ?? []).length >= 2);
+assert.ok((reviewQueue.match(/\|\| identityLocked\) return;/gu) ?? []).length >= 2);
 assert.match(reviewQueue, /const acceptReason = !valid[\s\S]*?acceptRowNotEligible/u);
 assert.doesNotMatch(availabilityWorkbench, /(?<!aria-)disabled=\{busy\}/u);
 assert.match(availabilityWorkbench, /\{\.\.\.lockedActionProps\(busy\)\}/u);

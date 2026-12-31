@@ -115,7 +115,8 @@ export const queryKeys = {
   review: ["long-term-memory", "draft-review"] as const,
   pendingDrafts: ["long-term-memory", "pending-drafts"] as const,
   rejectedSuggestions: ["long-term-memory", "rejected-suggestions"] as const,
-  savedIdentityChoices: ["long-term-memory", "saved-identity-choices"] as const,
+  /** The same list with the settled ones: under the key above, so that refreshing that one refreshes both. */
+  savedIdentityChoices: ["long-term-memory", "rejected-suggestions", "resolved"] as const,
   integrity: ["long-term-memory", "integrity"] as const,
   identityRepair: ["long-term-memory", "identity-repair"] as const,
   preview: ["long-term-memory", "import-preview"] as const,

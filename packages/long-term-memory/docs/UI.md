@@ -119,12 +119,14 @@ tour, Run setup again) that Esc or a click outside closes.
 
 `LtmWorkspace` uses container width, not viewport width:
 
-| Container width                       | Workspace                                                                     |
-| ------------------------------------- | ----------------------------------------------------------------------------- |
-| `<48rem`                              | One pane at a time with a pane tab rail.                                      |
-| `48rem` to `<72rem` with an inspector | Navigator stays visible; workbench and inspector switch in the second column. |
-| `>=72rem` with an inspector           | Navigator, workbench, and inspector are visible as three columns.             |
-| `>=48rem` without an inspector        | Navigator and workbench are visible; pane tabs are hidden.                    |
+| Container width | Workspace                                                                              |
+| --------------- | -------------------------------------------------------------------------------------- |
+| `<48rem`        | One pane at a time with a pane tab rail.                                               |
+| `>=48rem`       | Navigator and workbench are visible; pane tabs are hidden.                             |
+| `>=72rem`       | The same two panes; the workbench has room for a detail column beside the open record. |
+
+The Vault's Memory info is that detail column. Below `72rem` it opens above the memory's text, under its name. It is
+never a pane or a tab of its own, so opening it never takes the memory away.
 
 Pane state belongs to each destination. Pane tabs are the Engine's `Tabs`, which
 use `ArrowLeft`, `ArrowRight`, `Home`, and `End` and move focus to the selected
@@ -133,15 +135,12 @@ the mobile bottom navigation; reduced-motion behavior is defined in `DESIGN.md`.
 
 Layout inside a destination also follows container width, so a narrow panel on
 a wide window gets the phone layout. Below `48rem` of workspace, Vault and Sources
-row actions collapse into a menu and the Review batch bar and an open lorebook's Import bar stick
+row actions collapse into a menu and the Review bulk bar and an open lorebook's Import bar stick
 while rows scroll; from `48rem` they sit in the flow. Sources measures its own
-column for this and has no pane switcher at any width. Review rows never use a menu: their
-commit control is the text button "Add to memory" with a visible Edit beside
-it at every width. Review also widens its fields and padding from `40rem`. Review draws one summary strip ("N sources · N pending · N ready", plus "· N blocked" only
-when something is blocked; that count is a pressed filter that lists only the sources holding a blocked suggestion, and
-those source rows carry a "Blocked" chip), in the navigator below `48rem` and in the workbench from it, and puts the run summary at the top of the
-workbench while rows are listed (above the pane tabs once the queue is empty), as a warning while a
-change is ready to apply. The Sources scope row stacks until
+column for this and has no pane switcher at any width. Review has no pane switcher either: below `48rem` it shows the
+list or what was opened from it, and "All suggestions" goes back. Review also widens its fields and padding from
+`40rem`, and from `72rem` Details sits in a column beside the suggestion (below that it is a block under the title).
+The Sources scope row stacks until
 its destination container reaches `40rem`. Vault note title and status share a
 row from a `28rem` workbench, and the Vault list scrolls on its own from `48rem`. The Sources list pane takes the Vault list's width and height cap from the same constants (`ltmListColumn`, `ltmBoundedListCss` in `LtmWorkspace.tsx`), so a long list scrolls inside the pane in both.
 Memory settings puts its four section tabs, its recall field pairs, its three
@@ -418,30 +417,57 @@ Every string, including the three phone ones, has a Korean translation in `local
 
 Review is evidence-first. A draft can be unavailable, stale, missing its source,
 invalid, superseded, or blocked by dependencies; these states remain visible
-before acceptance. A card reads top to bottom: the title, a quiet meta line
-("{subject} · Available everywhere / in this chat / in chosen places · from {source}", each part only when the card
-has the data), an action chip naming what adding does ("Create memory", "Add to section", "Update section",
-"Add link"), the evidence as one quoted line in the primary tint (or "From {source}" when the proposal carries no
-quote), and an "Evidence and preview (1 evidence, 1 change)" button that opens the full evidence and the
-before/after preview. Each row has one primary "Add to memory" press, with an Edit
-button and a labelled Discard (icon and word) beside it; the line under them says what adding will do
-("Adding creates / adds to / replaces …") before the press, and a blocked row
-swaps it for the reason ("Can't add yet: an edited section is empty", "Can't add
-this change: its suggestion is blocked or out of date"). A press runs the
-preflight and, when every selected change is ready, adds them in the same press;
-if any is blocked, nothing is added and the preflight lines stay on screen above
-a batch button reading "Add selected (N)" for the ready ones. The identity-lock
-reason is one visible line at the top of the queue, and the Review tab badge
-counts the memories still waiting (`mutations` from the pending-count route),
-including those a read could not save (placeholder drops excluded), not the
-suggestion sources. Accept and skip use preflight and report applied, skipped,
-blocked, failed, and index-rebuild results separately. Re-extraction and
-rejected-suggestion cleanup preserve access to relevant diagnostics. A source row's rejected
-suggestions sit behind one small "N rejected" chip (at least 2.75rem tall, no box of its own) that opens a plain list with
-"Clear rejected suggestions". A source row's count is the suggestions waiting in it (read as "N suggestions"); the
-workbench shows no "N suggestions" or "Modes:" line. A proposed link
-shows the linked memory's title ("Another memory" when it is not in the queue's context) and the relation's label
-("Caused by"), never a raw relation key or note id.
+before acceptance.
+
+The heading row carries one summary ("N sources · N pending · N ready", plus "· N blocked" only when something is
+blocked; that count is a pressed filter that lists only the sources holding a blocked suggestion, which carry a
+"Blocked" chip) and, when there is more than one, the views Waiting, Same person? and Rejected as one joined
+row on the right, each with its count.
+A run's outcome sits under the heading, as a warning while a change is ready to apply.
+
+**The list** (`review/SuggestionList.tsx`) has All and Conflicts as a joined row, one row that holds Select all and, once
+something is ticked, the bulk buttons (Add selected, Discard selected, Clear), and every waiting suggestion under its
+source. With nothing waiting it shows neither the filters nor that row. A source heading selects and folds its
+suggestions and carries a **Results** button; a source with nothing waiting has no checkbox. The bulk bar says when
+ticked suggestions are out of sight (filtered out or under a folded source). A row is its title, one line naming what adding does and where, and only
+the marks that need attention: Conflict, Low confidence (below 85%), a choice made, edited, or a draft that is no
+longer fresh. Rows are set in under their source, and a stronger line closes each source.
+
+**The suggestion** reads top to bottom: title, chips (type, what adding does, any known reason for care), a line of
+facts (Saves to, with Open memory; Where; Importance), then any warning or conflict, the text, the evidence with
+"From {source}" and Open source, and the decision: one "Add to memory", Edit and Discard. The line under them says what
+adding will do, or why it cannot yet ("Can't add yet: an edited section is empty"). The new text, Changes, each conflict,
+Evidence, the editor and Details are each a box with its name on a title band (`ReviewBox`), and so are the parts of
+Results, each source in Rejected, and Same person. **Details** holds only what is
+rarely needed (confidence, risk, keywords, links, a conflict's rule), starts closed and stays as left while the page is open. A conflict
+is shown as existing and proposed text side by side with a button under each, and Add stays off until one is chosen. A
+press on Add runs the preflight and, when every change is ready, adds in the same press; if any is blocked, nothing is
+added, the first one needing attention opens and the batch button reads "Add selected (N)" for the ready ones. Add
+selected leaves out suggestions that still need a text choice, and says so. Discard and Discard selected ask in place
+of the buttons that raised the question. A bulk question goes away if the selection or the filter changes, or one of
+the suggestions it named leaves the queue; the question about clearing a source's rejected suggestions goes when that
+source's list changes.
+
+A run over several suggestions sends one request per draft, each marked `bulk`, so the server applies its rules for a
+bulk Add however the suggestions are spread over drafts. A suggestion it turns down only because it must be added on
+its own says so, and its own "Add to memory" stays on. After a run that partly failed, "Review failed drafts" opens
+the suggestion that failed, and "Retry failed actions" for a discard asks again on the waiting list, from any view.
+
+The suggestion first shown stays open when the queue refreshes. After Add or Discard the next one in the list opens
+(else the one before), unless the user has already opened another; on a phone with none left, the list comes back. A
+link to a source opens its suggestion or Results there. A saved choice on a conflict never moves the user off a
+suggestion they opened meanwhile.
+
+**Results** (`review/SourceResults.tsx`) replaces the suggestion with what became of one source: how many memories the
+AI offered, what is still waiting, what was not (with Recover manually and a way to the Rejected view), duplicates already
+saved, run notes under Technical details, Discard report or Discard invalidated draft, and Re-extract. Run information
+never appears on a single suggestion.
+
+The identity-lock reason is one visible line at the top, and the Review tab badge counts the memories still waiting
+(`mutations` from the pending-count route), including those a read could not save (placeholder drops excluded), not the
+suggestion sources. Accept and skip use preflight and report applied, skipped, blocked, failed, and index-rebuild
+results separately. A proposed link shows the linked memory's title ("Another memory" when it is not in the queue's
+context) and the relation's label ("Caused by"), never a raw relation key or note id.
 
 ### Sources
 
@@ -760,11 +786,10 @@ A control that starts work stays focusable while the work runs: spread
 themselves) and make its handler return early, because Enter and Space still fire
 `onClick` and a submit button still submits (see the activation chip's Turn on and Turn off, Reindex, Chat
 Settings, Troubleshooting and the activity log toolbar). The same holds in the Vault and Review:
-availability Save and Cancel, the rename dialog, and the Review source, re-extract,
+availability Save and Cancel, the rename dialog, and the Review re-extract,
 clear-rejected, Retry and delete controls stay focusable while they run. While identity
-edits are unsaved, the source select, rejected count, re-extract and clear-rejected share
-one linked reason ("Review buttons wait until you save or discard your identity choices."), and a stale or blocked change
-names why Add to memory is unavailable on its row, even when the row is collapsed. In Sources a running task of
+edits are unsaved, re-extract and clear-rejected share one linked reason ("Re-extract and Clear rejected suggestions
+wait until you save or discard your identity choices."), and a stale or blocked change names why Add to memory is unavailable beside it. In Sources a running task of
 any kind holds one lock: Import, Refresh, Re-extract (rows, inspector and Retry), the source
 picker and the Manage operations stay focusable, point at the always-mounted lock line ("Locked while an
 import runs" or "...a re-extract runs"), and send nothing on Enter. Native `disabled` is for permanent
@@ -783,7 +808,8 @@ Start with the narrowest owner:
 - Setup and tour: `Onboarding.tsx` (beats), `onboarding/Tour.tsx` and `onboarding/tour-stops.ts` (tour), `onboarding/progress.ts` (saved beat), `onboarding/Sprite.tsx`
 - Workspace layout or pane behavior: `LtmWorkspace.tsx`, then `DESIGN.md`
 - Vault behavior: `vault/MemoryVault.tsx`
-- Review behavior: `review/ReviewQueue.tsx`, `review/IdentityRepairItem.tsx`, `review/SkippedSuggestions.tsx`, `review/review-state.ts`
+- Review behavior: `review/ReviewQueue.tsx`, `review/SuggestionList.tsx`, `review/SourceResults.tsx`,
+  `review/IdentityRepairItem.tsx`, `review/SkippedSuggestions.tsx`, `review/review-state.ts`
 - Source import and task behavior: `sources/SourcesWorkspace.tsx`, `source-task.ts`
 - Settings, troubleshooting or activity: `settings/MemorySettings.tsx`, `settings/TroubleshootingPanel.tsx`, `settings/ActivityPage.tsx`, `settings/ActivityView.tsx`, `ChatSettings.tsx`
 - Shared controls or feedback: `shared-controls.tsx`
@@ -795,15 +821,16 @@ part of the claim.
 
 ## Review: same person and Rejected
 
-Above the source list, Review shows two blocks that hide when empty. "Same person? (N)" lists duplicate trusted
+Two views beside Waiting appear only when they have something. "Same person?" lists duplicate trusted
 identities, each with Merge and Keep both. Merge opens the real identity-repair preview for that pair (canonical
 memory, duplicates to include, content to add, section conflicts) and applies it behind the host confirmation;
 "Preview identity repairs" opens the same preview for every pair still offered. A merged repair says a backup was
 saved first, with no folder path. The server has no "dismiss" for a pair, so Keep both is stored on this device
 only (`localStorage` key `ltm-identity-keep-both`, newest 200 candidate ids) and a one-line hint says so; a pair that
-changes gets a new id and is offered again. "Rejected (N)" is a chip at the top right of the Review heading row (above the list when the queue is hidden) that opens and
-closes a list of every suggestion the extraction rejected. The list and a source's "N rejected" panel draw each one
-with the same card (`RejectedSuggestionCard`): the proposed content, why it was rejected, the suggested destination,
-the recommended fix, then Recover manually, Discard and Open source (the panel is already in the source, so it has no
-source line). A rejection with nothing to recover (its content is only the error text, or the over-limit
-`candidate_overflow` reason) offers Discard and Open source, with no Recover manually.
+changes gets a new id and is offered again. "Rejected" lists every suggestion the extraction rejected, under its
+source, with "Clear rejected suggestions" (which asks in place). Each source is one box with its
+name and the clear button on the title band, and each suggestion in it is one row (`RejectedSuggestionCard`): the
+proposed content, why it was rejected, the suggested destination, the recommended fix, then Recover manually, Discard
+and Open source. A rejection with nothing to recover (its content is only the error text, or the over-limit
+`candidate_overflow` reason) offers Discard and Open source, with no Recover manually. Saved identity choices sit under
+their source there too.

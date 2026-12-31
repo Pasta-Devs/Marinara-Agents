@@ -58,6 +58,7 @@ const acceptDraftBody = z
     lowRiskOnly: z.boolean().optional(),
     editedMutations: z.array(ltmDraftMutationSchema).optional(),
     linkChoices: z.array(ltmDraftLinkChoiceSchema).max(1_000).optional(),
+    bulk: z.boolean().optional(),
   })
   .strict()
   .default({});
@@ -168,6 +169,7 @@ export function registerDraftRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         mutationIds: body.mutationIds,
         editedMutations: body.editedMutations,
         linkChoices: body.linkChoices,
+        bulk: body.bulk,
         autoApplyLowRiskOnly: body.lowRiskOnly,
         operationId: globalThis.crypto.randomUUID(),
       });
