@@ -11,7 +11,7 @@ import { writeJsonAtomic } from "../persistence/atomic-json.js";
 import { commitLtmMutation, settleLtmMutations } from "../persistence/mutation-transaction.js";
 import { copyFolder, movePath, readLines, removePath, statPath } from "../persistence/package-files.js";
 import { getLongTermMemoryDirectories, LTM_VAULT_DIR, notePathForId, safeJoin } from "../persistence/paths.js";
-import { getLtmRepairBackupsRoot } from "../persistence/retention.js";
+import { getLtmRepairBackupsRoot, releaseLtmEventLog } from "../persistence/retention.js";
 import { LongTermMemoryStorage } from "../persistence/storage.js";
 import { parseStoredLtmNote } from "../persistence/stored-note.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
@@ -78,7 +78,12 @@ export function extractedLtmKeywords(lines: readonly string[], activeIds: Readon
     const note = type.endsWith(".deleted") ? null : eventNote(payload.note);
     if (!note) continue;
     const sources = new Set(note.links.filter((link) => link.relation === "extracted_from").map((link) => link.target));
+    // POST /notes stores what was typed as a manual contribution. Extraction stores source contributions.
+    const typedOnCreate =
+      created &&
+      Object.values(note.sections).some((section) => section.contributions?.some((item) => item.owner === "manual"));
     const byExtraction =
+      !typedOnCreate &&
       (created || (previous !== undefined && type.endsWith(".updated") && !mayBeMerge(ts))) &&
       payload.patch === undefined &&
       ts < SUGGESTED_KEYWORDS_EDITABLE &&
@@ -120,7 +125,7 @@ export async function correctLtmKeywordLabels(root: string) {
   try {
     await withLtmVaultLock(root, async () => {
       const donePath = ltmKeywordLabelsPath(root);
-      if (await statPath(donePath)) return;
+      if (await statPath(donePath)) return releaseLtmEventLog(root);
       const notes = await new LongTermMemoryStorage(root).listNotes({ skipInvalid: true });
       const dirs = getLongTermMemoryDirectories(root);
       const active = new Set(notes.flatMap((note) => (note.status === "archived" ? [] : [note.id])));
@@ -146,6 +151,7 @@ export async function correctLtmKeywordLabels(root: string) {
         logger.info("[ltm] Labelled the extracted keywords of %d memories as generated", files.length);
       }
       await writeJsonAtomic(donePath, { version: 1, checkedAt: nowIso(), memories: files.length });
+      releaseLtmEventLog(root);
     });
   } catch (error) {
     logger.warn(error, "[ltm] Could not correct the labels of extracted keywords; the next start tries again");

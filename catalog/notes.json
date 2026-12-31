@@ -702,7 +702,7 @@
         {
           "version": "1.8.10",
           "date": "2026-12-31",
-          "notes": "- Fixed: keywords the AI had generated were labelled as added by you. They are relabelled once, after a backup that is kept for 90 days. The words you chose to skip when matching now apply to them too.",
+          "notes": "- Fixed: keywords the AI had generated were labelled as added by you. Those the change history proves are relabelled once, after a backup that is kept for 90 days. The words you chose to skip when matching now apply to them. Other keywords keep their label, and skipped words still do not apply to them.",
           "highlight": false
         },
         {

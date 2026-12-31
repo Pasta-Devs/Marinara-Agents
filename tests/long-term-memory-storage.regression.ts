@@ -67,9 +67,8 @@ async function main() {
     `${source}/recall/rebuild.ts`
   );
   const { repairLongTermMemory } = await import(`${source}/maintenance/maintenance.ts`);
-  const { longTermMemoryRetentionConfigPath, pruneLtmRepairBackups, runLongTermMemoryRetention } = await import(
-    `${source}/persistence/retention.ts`
-  );
+  const { holdLtmEventLog, longTermMemoryRetentionConfigPath, pruneLtmRepairBackups, runLongTermMemoryRetention } =
+    await import(`${source}/persistence/retention.ts`);
   const { correctLtmKeywordLabels, extractedLtmKeywords, ltmKeywordLabelsPath, withCorrectedLtmKeywordLabels } =
     await import(`${source}/maintenance/keyword-labels.ts`);
   const { previewLtmNoteForkRepair, applyLtmNoteForkRepair } = await import(`${source}/identity/note-fork-repair.ts`);
@@ -5384,6 +5383,34 @@ async function main() {
           ["oak", "elm"],
         ],
         ["a memory made by hand", [labelEvent("created", labelNote("a", ["oak"], { links: [] }))], []],
+        ...(["manual", "source"] as const).map(
+          (owner) =>
+            [
+              `a memory created with ${owner} text`,
+              [
+                labelEvent(
+                  "created",
+                  labelNote("a", ["oak"], {
+                    sections: {
+                      facts: {
+                        text: "Facts.",
+                        updatedAt: timestamp,
+                        contributions: [
+                          {
+                            owner,
+                            text: "Facts.",
+                            updatedAt: timestamp,
+                            ...(owner === "source" ? { sourceNoteId: "source_one", sourceHash: "a".repeat(64) } : {}),
+                          },
+                        ],
+                      },
+                    },
+                  }),
+                ),
+              ],
+              owner === "manual" ? [] : ["oak"],
+            ] as [string, string[], string[]],
+        ),
         [
           "a keyword typed into an extracted memory",
           [
@@ -5531,6 +5558,14 @@ async function main() {
       await writeFixture(labelLog, `${labelLines.join("\n")}\n`);
       const recallWords = extractNoteKeywords(ltmNoteSchema.parse(await readLabelled("many_1")));
 
+      // Cleanup at the first use of the store must not drop old events before the labels are corrected.
+      const eventCount = async () => (await readFile(labelLog, "utf8")).trim().split("\n").length;
+      const yearsLater = () =>
+        runLongTermMemoryRetention({ root: labelRoot, now: new Date("2030-01-01T00:00:00.000Z"), force: true });
+      holdLtmEventLog(labelRoot);
+      await yearsLater();
+      assert.equal(await eventCount(), labelLines.length);
+
       // A failure leaves the labels, and start-up goes on.
       await writeFixture(join(labelDataDir, "backups"), "in the way");
       await correctLtmKeywordLabels(labelRoot);
@@ -5572,6 +5607,9 @@ async function main() {
         "the backup must hold the labels from before",
       );
 
+      await yearsLater();
+      assert.equal((await readFile(labelLog, "utf8")).trim(), "", "old events go once the labels are correct");
+
       // It runs once: a keyword typed later stays the user's own, whatever the history says.
       const typedLater = labelNote("many_1", ["Word 1"]);
       await writeFixture(labelPath("many_1"), JSON.stringify(typedLater));
@@ -5582,11 +5620,11 @@ async function main() {
       await assert.rejects(stat(labelBackups), { code: "ENOENT" }, "Delete all data must remove the label backup");
 
       // The copy goes 90 days after it was made, whatever the other set-aside files are kept for.
+      await writeFixture(join(labelBackups, "vault", "world", "world_old.json"), "{}");
       await writeFixture(
         longTermMemoryRetentionConfigPath(labelRoot),
-        JSON.stringify({ quarantineRetentionDays: 3650 }),
+        JSON.stringify({ quarantineRetentionDays: 3650, receiptRetentionDays: 100_000 }),
       );
-      await writeFixture(join(labelBackups, "vault", "world", "world_old.json"), "{}");
       for (const [days, kept] of [
         [89, 1],
         [91, 0],
