@@ -65,8 +65,17 @@ export type UpdateLtmNotePatch = Partial<Omit<LtmNote, "id" | "createdAt" | "upd
   removedSectionKeys?: string[];
   /** The version the caller's copy came from. The update is refused when the stored note has moved on. */
   expectedVersion?: number;
+  /** The same copy's `updatedAt`: after a backup restore, another copy can have the same version. */
+  expectedUpdatedAt?: string;
 };
-/** The refusal of an update whose `expectedVersion` is not the stored one. */
+/** Whether an update was made from another copy than the stored one. */
+export const isOutdatedNoteUpdate = (
+  { expectedVersion, expectedUpdatedAt }: Pick<UpdateLtmNotePatch, "expectedVersion" | "expectedUpdatedAt">,
+  current: LtmNote,
+) =>
+  (expectedVersion !== undefined && expectedVersion !== current.version) ||
+  (expectedUpdatedAt !== undefined && expectedUpdatedAt !== current.updatedAt);
+/** The refusal of such an update. */
 export const noteVersionConflict = () =>
   new LtmServiceError(
     "This memory changed since it was opened. Reload it and try again.",
@@ -474,8 +483,8 @@ export class LongTermMemoryStorage {
     return withLtmVaultLock(this.root, async () => {
       const current = await this.getNote(id);
       if (!current) throw new LtmServiceError(`Long-term memory note not found: ${id}`, 404, "ltm_note_not_found");
-      const { removedSectionKeys = [], expectedVersion, ...notePatch } = patch;
-      if (expectedVersion !== undefined && expectedVersion !== current.version) throw noteVersionConflict();
+      const { removedSectionKeys = [], expectedVersion, expectedUpdatedAt, ...notePatch } = patch;
+      if (isOutdatedNoteUpdate({ expectedVersion, expectedUpdatedAt }, current)) throw noteVersionConflict();
       assertWritableScope(notePatch.scope);
       assertWritableScope(notePatch.destinationScope);
       if (notePatch.type && notePatch.type !== current.type)

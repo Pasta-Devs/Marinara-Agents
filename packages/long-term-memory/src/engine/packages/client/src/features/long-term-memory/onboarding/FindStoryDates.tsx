@@ -225,7 +225,18 @@ export function FindStoryDatesDialog({ onClose }: { onClose: () => void }) {
         <p className="text-xs text-[var(--muted-foreground)]">
           {localizeUi("ui.longTermMemory.storyDates.checked", { checked: preview.checked, total: preview.total })}
         </p>
-        {/* The next batch replaces these suggestions, so it is offered once none of them is ticked. */}
+        {/* The next batch replaces these suggestions, so it is offered once none of them is kept. */}
+        {phase === "results" && nextButton ? (
+          <Button
+            data-ltm-story-dates-leave-out-all
+            onClick={() => {
+              if (!saving) setLeftOut(new Set(preview.pieces.map((row) => row.noteId)));
+            }}
+            {...lockedActionProps(saving || !kept.length)}
+          >
+            {localizeUi("ui.longTermMemory.storyDates.leaveOutAll")}
+          </Button>
+        ) : null}
         {phase === "results" && !kept.length ? nextButton : null}
       </div>
     ) : null;

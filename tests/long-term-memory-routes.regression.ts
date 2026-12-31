@@ -1600,12 +1600,24 @@ async function main(routeScenario: RouteScenario) {
         assert.equal(fromOldCopy.statusCode, 409, fromOldCopy.body);
         assert.equal(fromOldCopy.json().code, "ltm_note_version_conflict");
       }
+      // A backup restore can bring back another copy with the same version, which only its time tells apart.
+      const fromReplacedCopy = await patchFromVersion({
+        title: "From a copy that was replaced",
+        expectedVersion: subjectVersion,
+        expectedUpdatedAt: "2020-01-01T00:00:00.000Z",
+      });
+      assert.equal(fromReplacedCopy.statusCode, 409, fromReplacedCopy.body);
+      assert.equal(fromReplacedCopy.json().code, "ltm_note_version_conflict");
       assert.deepEqual(await storageService.storage.getNote("char_route_subject"), beforeSectionTidy);
-      const versionOnly = await patchFromVersion({ expectedVersion: subjectVersion });
+      const versionOnly = await patchFromVersion({
+        expectedVersion: subjectVersion,
+        expectedUpdatedAt: beforeSectionTidy!.updatedAt,
+      });
       assert.equal(versionOnly.statusCode, 400, "a version alone changes nothing");
       const fromCurrentCopy = await patchFromVersion({
         title: beforeSectionTidy!.title,
         expectedVersion: subjectVersion,
+        expectedUpdatedAt: beforeSectionTidy!.updatedAt,
       });
       assert.equal(fromCurrentCopy.statusCode, 200, fromCurrentCopy.body);
       assert.equal(fromCurrentCopy.json().note.expectedVersion, undefined);
@@ -4961,9 +4973,13 @@ async function main(routeScenario: RouteScenario) {
       assert.ok(servedIds.includes("char_nyra_persona_a"), "the healthy notes are listed");
       assert.equal(servedIds.includes("world_schema_invalid"), false, "a damaged note is left out");
       const previewed = besideDamaged["backup/preview"].json();
-      const exportedMemories = besideDamaged["backup/export"]
-        .json()
-        .notes.filter((note: any) => note.type !== "source");
+      const exportedNotes = besideDamaged["backup/export"].json().notes;
+      assert.deepEqual(
+        exportedNotes.map((note: any) => note.id).sort(),
+        [...servedIds].sort(),
+        "the backup holds every healthy note and leaves the damaged ones out",
+      );
+      const exportedMemories = exportedNotes.filter((note: any) => note.type !== "source");
       assert.equal(previewed.incoming.notes, exportedMemories.length, "the preview counts memories, not imported text");
       assert.equal(previewed.current.notes, exportedMemories.length);
       assert.equal(unreadableIntegrity.statusCode, 200, unreadableIntegrity.body);

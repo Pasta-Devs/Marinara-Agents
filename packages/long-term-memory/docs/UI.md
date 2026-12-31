@@ -210,8 +210,8 @@ tone, stays focusable while off or running, and a polite status beside it says
 Saving or Saved until the next edit. A save whose recall index rebuild is
 deferred is a warning ("Saved. Recall will catch up…"), not a danger error,
 because the memory is saved.
-Every save and availability change of an open memory sends the version its edits started from
-(`expectedVersion`). The server refuses it with 409 `ltm_note_version_conflict` when the memory changed since. The
+Every save and availability change of an open memory names the copy its edits started from
+(`expectedVersion` and `expectedUpdatedAt`, since a restore can bring back another copy with the same version). The server refuses it with 409 `ltm_note_version_conflict` when the memory changed since. The
 editor then loads the newer copy and puts the unsaved edits on top of it (`vault/rebase-edits.ts`): parts only one side
 changed merge, a newer status wins, and text both sides rewrote keeps the user's version. The alert says the edits are
 still there, names any newer text the next Save would replace, and gives the status when it is not the one the user had
@@ -222,7 +222,7 @@ memory was opened leaves that one's edits alone.
 Back up and Restore (`vault/useVaultBackup.tsx`) sit behind a "⋯" button beside New memory in the Vault header
 (`data-ltm-vault-more`, `aria-expanded`); it opens a menu (`ActionMenu`, `data-ltm-vault-more-menu`, on the Engine's `Popover`) over the page, on the side that has room, moves the focus to its first action, and closes when an action is chosen, on
 Escape or on a click elsewhere. Each item says in one line what it does. Back up downloads
-`long-term-memory-backup.json`; a damaged memory file is left out, and the toast says how many were. Restore opens a panel under the header: Choose backup validates the file and shows the
+`long-term-memory-backup.json`; a damaged memory file is left out, and the toast says how many were, or that this could not be checked. Restore opens a panel under the header: Choose backup validates the file and shows the
 current and incoming counts (memories, not source notes), then Replace with this backup asks the host "Replace
 Long-Term Memory data?". That question names everything replaced (memories, Review suggestions, history and Memory
 Settings), the backup's date and memory count, that it cannot be undone, and any unsaved edits that go with it. A restore
@@ -243,6 +243,7 @@ and how many chat pieces are not checked yet (a chat summary counts and is liste
 new morning the text implies. Leave out drops a row from the save, and a folded list shows what the checks dropped, with
 the reason. Save writes the kept rows, a toast gives the counts, and Check the next batch reads the next batch. Here
 and in Tidy with AI that button waits until no suggestion is still ticked or kept, because a new batch replaces the list.
+Leave out all (Clear selection in Tidy with AI) stands beside it, so a batch can be skipped in one press.
 When the integrity check finds a problem, a warning bar above the memory list reads "N memories need fixing · Fix"
 (`vault/useVaultFix.tsx`; N counts the memories the issues name, and a problem with no memory, such as a stale index,
 reads "Recall data needs fixing"). A bar raised only because the background reindex had not finished goes away by

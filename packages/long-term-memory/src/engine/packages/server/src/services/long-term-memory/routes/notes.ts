@@ -62,7 +62,7 @@ import {
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { loadTrustedLtmSubjectCatalog } from "../identity/subject-catalog.js";
 import { LtmServiceError } from "../service-error.js";
-import { noteVersionConflict, type UpdateLtmNotePatch } from "../persistence/storage.js";
+import { isOutdatedNoteUpdate, noteVersionConflict, type UpdateLtmNotePatch } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import { describeStoryTime, storyTimelineEntry, type LtmStoryDayCounts } from "../persistence/story-time.js";
 import type { LtmRouter } from "./router.js";
@@ -289,12 +289,13 @@ const updateNoteBody = z
       .object({ index: z.number().int().min(0).max(99), quote: z.string().min(1).max(240) })
       .strict()
       .optional(),
-    // The version the editor's copy came from, so a save cannot overwrite a newer one.
+    // The copy the editor started from, so a save cannot overwrite another one.
     expectedVersion: z.number().int().min(1).optional(),
+    expectedUpdatedAt: z.string().min(1).max(64).optional(),
   })
   .strict()
   .refine(
-    (value) => Object.keys(value).some((key) => key !== "expectedVersion"),
+    (value) => Object.keys(value).some((key) => key !== "expectedVersion" && key !== "expectedUpdatedAt"),
     "Patch body must include at least one updatable field.",
   );
 const removeScopeBody = z
@@ -906,7 +907,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     if (!existing) return reply.status(404).send({ error: "Long-term memory note not found" });
     const { storyTime, removeStoryTimeJump, ...fields } = parsedBody.data;
     // First, because the checks below would judge an old copy, and only this answer makes the editor load the new one.
-    if (fields.expectedVersion !== undefined && fields.expectedVersion !== existing.version) {
+    if (isOutdatedNoteUpdate(fields, existing)) {
       const result = routeError(noteVersionConflict(), "Could not update note.");
       return reply.status(result.statusCode).send(result.body);
     }

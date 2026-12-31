@@ -310,6 +310,12 @@ const vaultGroupRowLimit = 100;
 /** The list's headings: the memory types, then the archived memories of every type in one closed group at the end. */
 type NavigatorGroupKey = LtmNoteType | "archived";
 const noShownRowCounts: Partial<Record<NavigatorGroupKey, number>> = {};
+/** The copy a change was made from. The time is there because two copies can share a version after a restore. */
+type ExpectedCopy = { expectedVersion: number; expectedUpdatedAt: string };
+const expectedCopy = ({ version, updatedAt }: LtmNote): ExpectedCopy => ({
+  expectedVersion: version,
+  expectedUpdatedAt: updatedAt,
+});
 /** Memory info's boxes. History is the one that is rarely needed, so it starts closed beside the text too. */
 type InfoBoxKey = "importance" | "keywords" | "origin" | "history";
 const importanceOrder = ["critical", "major", "moderate", "minor"] as const;
@@ -1176,11 +1182,12 @@ export default function MemoryVault({
       }),
     [archivedApart, deferredSearch, localizeUi, notesById, shownRowCounts, subjectSearchLabel, visible],
   );
-  // The first group opens by itself, once per place: remembering its type keeps it open if a group sorted above
-  // it appears later (a saved Character memory), and leaves the user's own toggles alone.
+  // The first type group opens by itself, once per place: remembering its type keeps it open if a group sorted above
+  // it appears later (a saved Character memory), and leaves the user's own toggles alone. Archived stays closed.
   const autoOpenGroup = useRef({ placeKey: "", type: "" });
-  if (navigatorGroups.length && autoOpenGroup.current.placeKey !== (target?.id ?? "")) {
-    autoOpenGroup.current = { placeKey: target?.id ?? "", type: navigatorGroups[0]!.type };
+  const firstTypeGroup = navigatorGroups.find(({ type }) => type !== "archived");
+  if (firstTypeGroup && autoOpenGroup.current.placeKey !== (target?.id ?? "")) {
+    autoOpenGroup.current = { placeKey: target?.id ?? "", type: firstTypeGroup.type };
   }
   // Show more moves focus to the first row it adds, so keyboard users continue where the list grew.
   const focusRowAfterShowMore = useRef<string | null>(null);
@@ -2021,8 +2028,9 @@ export default function MemoryVault({
     setSaved(savedRef.current);
   }
   // The same for a copy read or written outside Save. Another memory opened meanwhile, or a newer save, is left alone.
-  // It says so when unsaved edits and the new copy both rewrote the same text, or when Save was refused for it. After a
-  // refusal any copy is taken: a backup restored in another window can bring back a lower version.
+  // It says so when unsaved edits and the new copy both rewrote the same text, when the new copy's status replaced the
+  // one picked here, or when Save was refused for it. After a refusal any copy is taken: a backup restored in another
+  // window can bring back a lower version.
   function takeStoredCopy(next: LtmNote, refused?: "save" | "availability") {
     const current = draftRef.current;
     if (current?.id !== next.id || !savedRef.current) return;
@@ -2042,7 +2050,7 @@ export default function MemoryVault({
       ),
       ...overwritten.sections.map(noteTypeLabel),
     ];
-    if (!parts.length && refused !== "save") return;
+    if (!parts.length && !statusReplaced && refused !== "save") return;
     setError(
       [
         parts.length
@@ -2191,15 +2199,15 @@ export default function MemoryVault({
     }
     const session = editorSession.current;
     const path = `/notes/${encodeURIComponent(draft.id)}`;
-    const send = (expectedVersion: number) =>
-      request<NoteResponse, Pick<LtmNote, "scope" | "modes"> & { expectedVersion: number }>(path, "PATCH", {
+    const send = (from: LtmNote) =>
+      request<NoteResponse, Pick<LtmNote, "scope" | "modes"> & ExpectedCopy>(path, "PATCH", {
         scope,
         modes,
-        expectedVersion,
+        ...expectedCopy(from),
       });
     let response: NoteResponse;
     try {
-      response = await send(draft.version);
+      response = await send(draft);
     } catch (cause) {
       if ((cause as { code?: unknown }).code !== "ltm_note_version_conflict") throw cause;
       const newest = await request<LtmNote>(path);
@@ -2210,7 +2218,7 @@ export default function MemoryVault({
         toast.error(localizeUi("ui.longTermMemory.memoryvault.availabilityChangedElsewhere"), { duration: 12_000 });
         return;
       }
-      response = await send(newest.version);
+      response = await send(newest);
     }
     takeStoredCopy(structuredClone(response.note));
     // Another memory opened meanwhile may have its own availability open.
@@ -2290,7 +2298,7 @@ export default function MemoryVault({
             "POST",
             (({ createdAt, updatedAt, version, ...note }) => note)(draft),
           )
-        : await request<EditorMutationResponse, Partial<LtmNote> & { expectedVersion: number }>(
+        : await request<EditorMutationResponse, Partial<LtmNote> & ExpectedCopy>(
             `/notes/${encodeURIComponent(draft.id)}`,
             "PATCH",
             (({
@@ -2308,12 +2316,12 @@ export default function MemoryVault({
               sections,
               ...note
             }) =>
-              // The version the edits are based on: the server refuses the save if the memory changed since.
+              // The copy the edits are based on: the server refuses the save if the memory changed since.
               draft.type === "source"
-                ? { ...note, expectedVersion: version }
+                ? { ...note, ...expectedCopy(draft) }
                 : {
                     ...note,
-                    expectedVersion: version,
+                    ...expectedCopy(draft),
                     sections,
                     removedSectionKeys: Object.keys(savedNote?.sections ?? {}).filter(
                       (key) => !Object.hasOwn(draft.sections, key),

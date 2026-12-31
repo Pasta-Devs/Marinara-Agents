@@ -292,9 +292,9 @@ export function request<TResponse, TBody = unknown>(
 
 /**
  * Saves the whole memory vault and settings as long-term-memory-backup.json, and returns how many damaged memories the
- * file leaves out. Throws when the export fails.
+ * file leaves out, or null when that could not be checked. Throws when the export fails.
  */
-export async function downloadBackup(): Promise<number> {
+export async function downloadBackup(): Promise<number | null> {
   const response = await requestRaw("/backup/export");
   if (!response.ok) throw await failedResponseError(response);
   const blob = await response.blob();
@@ -306,10 +306,10 @@ export async function downloadBackup(): Promise<number> {
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
   // The backup is saved by now, so a failed count must not report it as failed.
   const integrity = await request<LtmIntegrityResponse>("/integrity").catch(() => null);
-  return (
-    integrity?.issues.filter((issue) => issue.code === "malformed_note" || issue.code === "folder_type_mismatch")
-      .length ?? 0
-  );
+  return integrity
+    ? integrity.issues.filter((issue) => issue.code === "malformed_note" || issue.code === "folder_type_mismatch")
+        .length
+    : null;
 }
 
 export async function requestAllNotes<T>(path: string): Promise<T[]> {

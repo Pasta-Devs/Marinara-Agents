@@ -11,11 +11,13 @@ import type { LongTermMemoryDestinationProps } from "../types";
 type BackupCounts = { notes: number; drafts: number; rejectedSuggestions: number };
 type BackupPreview = { backup: unknown; exportedAt: string; incoming: BackupCounts; current: BackupCounts };
 
-/** Downloads a backup and says so in a toast, with how many damaged memories it had to leave out. */
+/** Downloads a backup and says so in a toast, with how many damaged memories it had to leave out, if known. */
 export async function saveBackup(localizeUi: LtmTranslationFunction, locale: string) {
   try {
     const leftOut = await downloadBackup();
-    if (!leftOut) toast.success(localizeUi("ui.longTermMemory.memorysettings.memoryBackupExported"));
+    if (leftOut === null)
+      toast.warning(localizeUi("ui.longTermMemory.memorysettings.memoryBackupNotChecked"), { duration: 12_000 });
+    else if (!leftOut) toast.success(localizeUi("ui.longTermMemory.memorysettings.memoryBackupExported"));
     else
       toast.warning(
         localizeUi(

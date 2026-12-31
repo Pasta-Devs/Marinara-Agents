@@ -439,9 +439,11 @@ assert.match(workspace, /cancelQueries\(\{ queryKey: queryKeys\.pendingDrafts \}
 assert.match(detail, /pendingDraftCount=\{pendingDrafts\.data\?\.drafts \?\? pendingDrafts\.data\?\.count\}/u);
 // An unfiltered Tidy run still names each suggestion's availability.
 assert.match(vault, /placeLabel=\{tidyPlaceLabel\}/u);
-// Every save of a stored memory names the version its edits started from, and a refused one is handled, so an old copy
+// Every save of a stored memory names the copy its edits started from, and a refused one is handled, so an old copy
 // never replaces a newer one.
-assert.equal(vault.match(/expectedVersion: version/gu)?.length, 2);
+assert.match(vault, /expectedVersion: version,\s*expectedUpdatedAt: updatedAt/u);
+assert.equal(vault.match(/\.\.\.expectedCopy\(draft\)/gu)?.length, 2);
+assert.match(vault, /\.\.\.expectedCopy\(from\)/u);
 assert.match(vault, /code === "ltm_note_version_conflict"/u);
 assert.match(availabilityTabRail, /data-ltm-availability-target/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-picker-popup/u);

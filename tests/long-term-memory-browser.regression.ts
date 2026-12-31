@@ -85,7 +85,8 @@ async function dialogAtRest(page: { waitForFunction: (run: () => boolean) => Pro
   await page.waitForFunction(() =>
     [...document.querySelectorAll(".mari-modal-panel")].every((panel) => {
       const { opacity, transform } = getComputedStyle(panel);
-      return opacity === "1" && transform === "none";
+      // An opening animation that has not drawn a frame yet can also read as settled, so none may be left.
+      return opacity === "1" && transform === "none" && !panel.getAnimations().length;
     }),
   );
 }
@@ -2884,6 +2885,7 @@ async function main() {
         scope: {},
         modes: ["roleplay", "conversation"],
         expectedVersion: 1,
+        expectedUpdatedAt: noteTimestamp,
       });
       assert.deepEqual(legacyGlobalNote.scope, {});
       assert.deepEqual(legacyGlobalNote.modes, ["roleplay", "conversation"]);
@@ -5627,10 +5629,11 @@ async function main() {
               });
             }
             if (request.method() === "GET") return route.fulfill({ json: staleNotes.get(id) });
-            const { expectedVersion, removedSectionKeys: _removed, ...patch } = body;
+            const { expectedVersion, expectedUpdatedAt, removedSectionKeys: _removed, ...patch } = body;
             staleSaves.push(body);
             if (held) await held;
-            if (expectedVersion !== undefined && expectedVersion !== staleNotes.get(id)!.version)
+            const storedCopy = staleNotes.get(id)!;
+            if (expectedVersion !== storedCopy.version || expectedUpdatedAt !== storedCopy.updatedAt)
               return route.fulfill({
                 status: 409,
                 json: { error: "This memory changed since it was opened.", code: "ltm_note_version_conflict" },
@@ -5719,6 +5722,25 @@ async function main() {
         );
         assert.equal(staleSaves.at(-1)?.expectedVersion, 0);
         assert.equal(staleNotes.get("stale_beacon")?.title, "Stale beacon, after the restore");
+        // A restore can also bring back another copy with the same version.
+        const restoredStamp = "2026-07-31T00:00:00.000Z";
+        await staleTitle.fill("Stale beacon, second restore");
+        staleNotes.set("stale_beacon", {
+          ...staleNotes.get("stale_beacon")!,
+          updatedAt: restoredStamp,
+          sections: { facts: { text: "The restored beacon.", updatedAt: restoredStamp } },
+        });
+        await saveStale();
+        await staleAlert("Your edits are still here, together with the newer version.").waitFor();
+        assert.equal(staleNotes.get("stale_beacon")?.title, "Stale beacon, after the restore", "nothing was replaced");
+        await saveStale();
+        await stalePage.waitForFunction(
+          () => document.querySelector("[data-ltm-save-status]")?.textContent === "Saved",
+        );
+        assert.deepEqual(
+          [staleNotes.get("stale_beacon")?.title, staleNotes.get("stale_beacon")?.sections.facts.text],
+          ["Stale beacon, second restore", "The restored beacon."],
+        );
 
         // An availability save that ends after another memory was opened leaves what was typed there alone.
         const staleAvailability = stalePage.locator("[data-ltm-availability-workbench]");
@@ -5762,6 +5784,23 @@ async function main() {
         ]);
         const archivedVersion = staleNotes.get("stale_archived")!.version;
 
+        // A status picked here that gives way outside Save is told as well, also when nothing else overlaps.
+        await openStale("lantern");
+        await staleStatus.selectOption("resolved");
+        await stalePage.locator("[data-ltm-edit-availability]").click();
+        await staleAvailability.getByRole("checkbox", { name: "Game" }).check();
+        change("stale_lantern", { status: "archived" });
+        await saveAvailability();
+        await staleAvailability.waitFor({ state: "detached" });
+        await staleAlert("Its status is now Archived, not the one you picked.").waitFor();
+        assert.equal(await staleStatus.inputValue(), "archived");
+        await staleStatus.selectOption("active");
+        await saveStale();
+        await stalePage.waitForFunction(
+          () => document.querySelector("[data-ltm-save-status]")?.textContent === "Saved",
+        );
+        assert.equal(staleNotes.get("stale_lantern")?.status, "active");
+
         // An archive keeps its result and Undo when another memory is opened while it runs. An already archived memory in
         // the selection is not sent, is counted in the result, and is not touched by Undo.
         await stalePage.locator("[data-ltm-select-mode]").click();
@@ -5803,6 +5842,28 @@ async function main() {
         listFails = false;
         await staleAlert("Memories could not load.").getByRole("button", { name: "Retry" }).click();
         await stalePage.locator("[data-ltm-timeline]").waitFor();
+
+        // The Archived group stays closed when it is the only one.
+        for (const id of staleNotes.keys()) change(id, { status: "archived" });
+        await stalePage.reload();
+        await stalePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await stalePage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.querySelector("#app").append(element);
+        })()`);
+        await stalePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        await stalePage.locator("[data-ltm-vault-view-list]").click();
+        await stalePage.locator('[data-ltm-memory-group="archived"]').waitFor();
+        assert.deepEqual(
+          await stalePage
+            .locator("[data-ltm-memory-group]")
+            .evaluateAll((groups) =>
+              groups.map((group) => [group.getAttribute("data-ltm-memory-group"), (group as HTMLDetailsElement).open]),
+            ),
+          [["archived", false]],
+        );
         await stalePage.close();
       }
       // soup/vault-graph: the Vault's List / Graph switch, Focus-first canvas, one filter row and "Link to …".
@@ -10702,6 +10763,7 @@ async function main() {
         const backupFile = JSON.stringify({ version: 1, notes: [] });
         const backupDate = "2026-07-04T12:00:00.000Z";
         let damagedNotes = 0;
+        let integrityFails = false;
         let exportRequests = 0;
         const previewBodies: unknown[] = [];
         const importBodies: unknown[] = [];
@@ -10711,19 +10773,21 @@ async function main() {
           return route.fulfill({ json: { version: 1, notes: [] } });
         });
         await backupPage.route("**/api/long-term-memory/integrity", (route) =>
-          route.fulfill({
-            json: {
-              health: damagedNotes ? "degraded" : "healthy",
-              ok: !damagedNotes,
-              noteCount: 3,
-              issues: Array.from({ length: damagedNotes }, (_, index) => ({
-                severity: "error",
-                code: "malformed_note",
-                path: `vault/world/world_damaged_${index}.json`,
-                message: "Not JSON.",
-              })),
-            },
-          }),
+          integrityFails
+            ? route.fulfill({ status: 500, json: { error: "Integrity check failed" } })
+            : route.fulfill({
+                json: {
+                  health: damagedNotes ? "degraded" : "healthy",
+                  ok: !damagedNotes,
+                  noteCount: 3,
+                  issues: Array.from({ length: damagedNotes }, (_, index) => ({
+                    severity: "error",
+                    code: "malformed_note",
+                    path: `vault/world/world_damaged_${index}.json`,
+                    message: "Not JSON.",
+                  })),
+                },
+              }),
         );
         await backupPage.route("**/api/long-term-memory/backup/preview", (route) => {
           previewBodies.push(route.request().postDataJSON());
@@ -10789,6 +10853,12 @@ async function main() {
           timeout: 5000,
         });
         damagedNotes = 0;
+        // The backup is saved also when that number cannot be read, and the result does not claim it is complete.
+        integrityFails = true;
+        await moreToggle.click();
+        await Promise.all([backupPage.waitForEvent("download"), backUp.click()]);
+        await toastWith(backupPage, "Memory backup exported, but it could not be checked.").waitFor({ timeout: 5000 });
+        integrityFails = false;
         // Restore opens the real flow; nothing is sent until the file is chosen and the host confirms.
         await moreToggle.click();
         await restore.click();
@@ -11248,6 +11318,16 @@ async function main() {
           "“three weeks passed” → +3 weeks → Day 23 · Friday",
           "a jump shows what it counts and where the story stands after it",
         );
+        // A whole batch can be skipped in one press; putting a row back takes the next batch away again.
+        const leaveOutAll = storyDialog.locator("[data-ltm-story-dates-leave-out-all]");
+        const nextStoryBatch = storyDialog.locator("[data-ltm-story-dates-next]");
+        assert.equal(await nextStoryBatch.count(), 0, "the next batch waits while a row is kept");
+        await leaveOutAll.click();
+        await nextStoryBatch.waitFor();
+        assert.equal(await storyDialog.locator("[data-ltm-story-dates-left-out]").count(), 2);
+        assert.equal(await leaveOutAll.evaluate((button) => button === document.activeElement), true, "focus stays");
+        for (const row of [engineRowText, scanRowText]) await row.locator("[data-ltm-story-dates-reject]").click();
+        assert.equal(await nextStoryBatch.count(), 0);
         const droppedEntries = storyDialog.locator("[data-ltm-story-dates-dropped-reason]");
         assert.equal(await droppedEntries.count(), 1);
         assert.match(
@@ -17668,7 +17748,8 @@ async function main() {
       assert.ok(!(tidyPreviewBodies.at(-1) ?? "").includes("after"), "The first batch sends no cursor");
       // The next batch replaces these suggestions, so it is offered only once none of them is ticked.
       assert.equal(await whatsNewPage.locator("[data-ltm-tidy-next]").count(), 0);
-      for (const item of await whatsNewPage.locator("[data-ltm-tidy-item]").all()) await item.uncheck();
+      await whatsNewPage.locator("[data-ltm-tidy-clear]").click();
+      assert.equal(await whatsNewPage.locator("[data-ltm-tidy-item]:checked").count(), 0);
       assert.equal(await whatsNewPage.locator("[data-ltm-tidy-next]").count(), 1);
       const firstBatchReply = tidyPreviewReply;
       tidyPreviewReply = { status: 400, body: { error: "Model unavailable.", code: "ltm_model_configuration" } };
