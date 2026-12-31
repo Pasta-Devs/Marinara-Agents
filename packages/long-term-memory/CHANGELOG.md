@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.11 — 2026-12-31
 
 - Sources: search and Filters sit in one row above the list, and the row you open has a light tint with a thin outline.
 - Search boxes, pop-up windows, tick boxes and spinners are Marinara's own, so they look and act as in the rest of the app. Escape clears a search box.
