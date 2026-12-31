@@ -1244,11 +1244,11 @@ export default function ReviewQueue({
 
   // Nothing waits in the source a link asked for, so show what was done with it.
   useEffect(() => {
-    if (!focusSourceId || !reviewContextReady || !rejectedSuggestions.isSuccess) return;
+    if (!focusSourceId || !reviewContextReady || !rejectedSettled) return;
     if (queue.some((row) => row.sourceNoteId === focusSourceId) || !sourceIds.includes(focusSourceId)) return;
     setResultsSourceId(focusSourceId);
     setFocusSourceId(null);
-  }, [focusSourceId, queue, rejectedSuggestions.isSuccess, reviewContextReady, sourceIds]);
+  }, [focusSourceId, queue, rejectedSettled, reviewContextReady, sourceIds]);
   useEffect(() => {
     if (resultsSourceId && review.isSuccess && rejectedSuggestions.isSuccess && !sourceIds.includes(resultsSourceId))
       setResultsSourceId(null);
@@ -1504,14 +1504,12 @@ export default function ReviewQueue({
           (row) => row.status === "blocked" || row.conflicts.some((conflict) => conflict.resolution === "pending"),
         );
         // Show the first one to read, unless the user has moved to another suggestion or is editing.
-        if (
-          toRead.length &&
-          openIdRef.current === openedAtStart &&
-          !editingIdRef.current &&
-          !toRead.some((row) => row.mutationId === openedAtStart)
-        ) {
-          setOpenId(toRead[0]!.mutationId);
-          setResultsSourceId(null);
+        if (toRead.length && openIdRef.current === openedAtStart && !editingIdRef.current) {
+          if (!toRead.some((row) => row.mutationId === openedAtStart)) {
+            setOpenId(toRead[0]!.mutationId);
+            setResultsSourceId(null);
+          }
+          setMobilePane("workbench");
         }
         setResult({
           action: "accepted",

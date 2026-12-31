@@ -13444,7 +13444,15 @@ async function main() {
       failSecondReviewAccept = false;
       // soup/review-one-press: one press checks and, because one change is blocked, stops before adding anything.
       // The partial change already needs a text choice, so Add leaves it out.
+      // A phone on the list moves to the suggestion the check wants read.
+      await page.setViewportSize({ width: 390, height: 844 });
+      // Opening another suggestion ends the edit, which would otherwise keep the pane where it is.
+      await openReviewRow(page, reviewMutationIds.second);
+      await openReviewRow(page, reviewMutationIds.partial);
+      await showReviewList(page);
       await page.getByRole("button", { name: "Add selected (1)" }).click();
+      await page.locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"]`).waitFor({ timeout: 10_000 });
+      await page.setViewportSize({ width: 1280, height: 900 });
       await openReviewRow(page, reviewMutationIds.second);
       await page.locator("[data-ltm-review-preflight]").first().waitFor();
       assert.equal(await page.locator('[data-ltm-review-preflight][role="alert"]').count(), 1);
