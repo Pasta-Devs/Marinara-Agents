@@ -204,6 +204,7 @@ export function SourceOperationWorkbench({
           deletedIds: string[];
           failedIds: string[];
           detachedNoteIds: string[];
+          activityLogCleaned?: boolean;
         }>("/notes/permanent-delete", "POST", {
           ids: selectedIds,
           retractExtracted: true,
@@ -219,6 +220,8 @@ export function SourceOperationWorkbench({
           excluded: excludedMemories.map((memory) => memory.id),
           failed: applied.failedIds,
         });
+        if (applied.activityLogCleaned === false)
+          toast.warning(localizeUi("ui.longTermMemory.sourceoperation.activityLogKeptText"), { duration: 12_000 });
       }
       // The change is applied and reported; a failed reload must not add a failure toast.
       await onComplete().catch(() => undefined);

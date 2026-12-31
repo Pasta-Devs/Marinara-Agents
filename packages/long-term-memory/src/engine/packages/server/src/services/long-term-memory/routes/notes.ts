@@ -1044,6 +1044,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         deletedIds: result.deletedIds,
         failedIds: result.failedIds,
         detachedNoteIds: result.detachedNoteIds,
+        activityLogCleaned: result.activityLogCleaned,
         rebuild,
       };
     } catch (error) {
@@ -1066,7 +1067,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     }
     const rebuild = result.changed ? await rebuildAfterMutation(root) : null;
     return result.deleted
-      ? { deleted: true, unscoped: false, id, rebuild }
+      ? { deleted: true, unscoped: false, id, activityLogCleaned: result.activityLogCleaned, rebuild }
       : {
           deleted: false,
           unscoped: result.changed,
@@ -1086,7 +1087,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     }
     const rebuild = result.changed ? await rebuildAfterMutation(root) : null;
     return result.deleted
-      ? { deleted: true, unscoped: false, id, rebuild }
+      ? { deleted: true, unscoped: false, id, activityLogCleaned: result.activityLogCleaned, rebuild }
       : {
           deleted: false,
           unscoped: result.changed,

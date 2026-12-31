@@ -1,5 +1,13 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- Activity is now a short list by day with the open event beside it. Only events that need attention have an icon, and one line sums up the problems.
+- Activity: a reply shows which memories it used, and which were left out and why.
+- Activity: see and copy the memory text the AI was sent with a reply. "Record recall explanations" now keeps a copy of that text in the activity log.
+- Activity: retry a failed background import, and hide a problem you have dealt with. A failure is marked fixed once later imports have read everything it failed on.
+- Deleting a memory for good also removes its text from the activity log.
+
 ## 1.8.14 — 2027-01-01
 
 - "Review queue" is now called Review, as in its tab, and has a new layout. Your suggestions are listed by source, and the one you pick opens beside the list, or in place of it on a phone.

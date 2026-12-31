@@ -16,7 +16,7 @@ the separate Chat settings entry:
 | Memories        | `vault/MemoryVault.tsx`        | Browse, search, filter, edit, link, archive, restore, and manage memory availability.                                                                                            |
 | Review          | `review/ReviewQueue.tsx`       | Inspect evidence, edit or preflight suggestions, then add them to memory or discard them.                                                                                        |
 | Sources         | `sources/SourcesWorkspace.tsx` | Select source and destination scopes; import, refresh, re-extract, cancel, and inspect source results.                                                                           |
-| Activity        | `settings/ActivityPage.tsx`    | Read what memory did and why; the "Record recall explanations" switch sits on top and saves on its own.                                                                          |
+| Activity        | `settings/ActivityPage.tsx`    | Read what memory did and why; the "Record recall explanations" switch sits under it and saves on its own.                                                                        |
 | Memory settings | `settings/MemorySettings.tsx`  | Configure recall and extraction; Troubleshooting holds setup and the tour again, reset and delete all data.                                                                      |
 | Chat settings   | `ChatSettings.tsx`             | Set per-chat recall style, token budget and how memories from the chat get in; see what background import did today and what waits for review; inspect what the last reply used. |
 
@@ -25,11 +25,11 @@ with the components cut out of it; modules shared across screens stay at the
 feature root.
 
 `LongTermMemoryNavigation.tsx` owns the five destination buttons (Vault, Review, Sources, Activity, Settings) and their
-memory, review, and source-task status badges. `settings/ActivityPage.tsx` is the Activity destination: the record switch
-(`PUT /settings` `{ longTermMemoryDebug }`, saved at once, locked while pending, a toast on failure) above
-`settings/ActivityView.tsx`. The Vault's "View activity" opens it filtered to that memory, the chat drawer's "Open in
+memory, review, and source-task status badges. `settings/ActivityPage.tsx` is the Activity destination: it owns the record switch
+(`PUT /settings` `{ longTermMemoryDebug }`, saved at once, locked while pending, a toast on failure), which
+`settings/ActivityView.tsx` shows under the log, and as "Turn on" above the list while recording is off. The Vault's "View activity" opens it filtered to that memory, the chat drawer's "Open in
 Activity" (an "activity" open request carrying the recall attempt id, only when Chat settings can open the Agent) opens it
-with that recall selected, and its "Open Recall settings" button opens Settings on the Recall tab.
+with that recall selected. Its "Open Recall settings" button opens Settings on the Recall tab.
 
 ## Navigation Contract
 
@@ -194,7 +194,7 @@ covers every one that is not archived, and a new search, filter, sort, or place 
 navigator leads with the place and Select. The Show and Sort selects, a second
 place and the available-modes filter sit under a "Filters" disclosure (a button with
 `aria-expanded` and `aria-controls="ltm-vault-filters"`, panel `data-ltm-refine-panel`,
-`ListFilter` icon) that is closed until it is pressed. It is the same `FiltersButton` as on Sources. The button counts what is set ("Filters · 2 on"), its tooltip
+`ListFilter` icon) that is closed until it is pressed. It is the same `FiltersButton` on Sources and Activity. The button counts what is set ("Filters · 2 on"), its tooltip
 names it (such as "Archived · Sort: Title"), and Clear filters in the panel removes it.
 Archived memories leave their type and sit in one closed Archived group at the end of the list, which Select visible
 leaves alone (they can be ticked by hand); choosing one status under Show puts every match back under its type. With memories checked, the bulk rail is Edit selected…, then Archive and
@@ -757,13 +757,46 @@ per-memory results of the source workbench. Loading placeholders and spinners ca
 `replaceAll("_", " ")`. Add section refuses an empty key (a name with no letters A-Z or numbers) or a duplicate on
 the name field itself: the reason is linked with `aria-describedby` and focus returns to the field.
 
-Activity log operation details lead with recorded problems and guidance, then extraction,
-recall, or apply outcomes before diagnostic facts and the timeline. Dropped
-candidates are grouped by reason with optional quotes and honest truncation counts.
-Recall shows recorded settings, with relevance and its minimum on the same percentage
-scale. A pending source draft can open the existing Review through the shell's
-navigation guard. Missing outcome data is not reconstructed; raw response snippets
-remain available only through Copy JSON, never on screen.
+The Activity page is a list and an inspector (`settings/ActivityView.tsx`; the open event is
+`settings/ActivityDetail.tsx`, the sentences are in `settings/activity-text.ts`, and grouping log records into
+events is in `settings/debug-activity.ts`). It stays quiet: rows are plain sentences under a heading per day, only an
+event that needs attention has an icon, and one line above the list sums up the open problems with a Show button. That
+line is about the whole loaded log, so it stays on every filter except Problems; Show clears the search, type and
+memory filter. A problem leaves the count when the user hides it ("Hide from Problems", kept in this browser) or, for a
+failed background import, when later imports of the same chat have read every source it failed on; that event then reads
+"Failed, fixed by a later run". Either way it stays in the list. An event without the ids of those sources (an older
+log) never counts as fixed.
+
+A run counts as a problem when a record in it failed, was cut off or warns about something still open. A warning the run
+had already worked around (asking the model again in a simpler way, or finishing an answer that was cut off) does not
+count (`eventNeedsAttention`). A failure that
+the request, the parser and the run each logged shows once. All and Problems are one joined row; the type and memory filters are
+the host's `Select` inside `[data-ltm-activity-type]` and `[data-ltm-debug-memory-filter]`, in a panel behind the Filters
+button (`#ltm-activity-filters`). The panel opens by itself when "View activity" on a memory brings the user here, so the
+memory it is narrowed to is in view. The open row carries `aria-current`.
+
+Opening an event from the keyboard, or on a narrow page, moves focus to its heading; on a narrow page Back to the list
+returns focus to the row.
+
+Retry on a failed import runs one at a time: while one runs, Retry on the other events is unavailable. The page then
+looks for the new event for a minute and says so when none arrived. The event on show stays open when the log is read
+again, and when there is none to show (a link to an event the log no longer holds, or after Clear) a narrow page goes
+back to the list.
+
+The open event leads with its sentence, then the problems with what to try and the one button that helps, then what it
+did. For a reply that is one table: the memories added and the ones left out, with relevance on the same percentage
+scale as the match strictness and the reason in words; a row opens the memory. A line under it says that the memory text is the
+one saved now, not the one at the time. Drafts show what was not kept, grouped by reason with optional quotes and
+honest truncation counts, and can open Review through the shell's navigation guard. "What the AI was sent" is folded
+at the end with Copy text; it says when the text was not kept (older events), was cut, or was removed because a memory
+in it was deleted. Details, closed at first, holds the settings used, timings, token counts, the timeline and Copy
+JSON. Missing data reads "Not recorded" and is never reconstructed; raw response snippets are only in Copy JSON, never
+on screen.
+
+Deleting a memory for good also takes its text out of the log (Archive does not). The event keeps its scores and
+counts, and says that the text was removed instead of offering Copy text; an import says the same under "Not kept". If
+the log cannot be rewritten, the memory is still deleted and a warning from the Vault or Sources says that the log may
+hold its text until it is cleared. The notes beside Export and Copy JSON name the memory text.
 
 ## State Rules
 
@@ -785,7 +818,7 @@ A control that starts work stays focusable while the work runs: spread
 `aria-describedby` for a reason line; `Button` and `IconButton` dim on `aria-disabled`
 themselves) and make its handler return early, because Enter and Space still fire
 `onClick` and a submit button still submits (see the activation chip's Turn on and Turn off, Reindex, Chat
-Settings, Troubleshooting and the activity log toolbar). The same holds in the Vault and Review:
+Settings, Troubleshooting and the activity log options). The same holds in the Vault and Review:
 availability Save and Cancel, the rename dialog, and the Review re-extract,
 clear-rejected, Retry and delete controls stay focusable while they run. While identity
 edits are unsaved, re-extract and clear-rejected share one linked reason ("Re-extract and Clear rejected suggestions

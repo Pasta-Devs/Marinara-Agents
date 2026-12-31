@@ -21,7 +21,7 @@ async function moveFixture(from: string, to: string) {
 async function main() {
   const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
   const { configurePackageRuntime } = await import(`${source}/package-runtime.ts`);
-  const { readLtmDebugLog } = await import(`${source}/maintenance/debug-log.ts`);
+  const { readLtmDebugLog, recordLtmDebugEvent } = await import(`${source}/maintenance/debug-log.ts`);
   const { getLongTermMemoryDirectories, getLongTermMemoryRoot, ltmRejectedSuggestionsPath, notePathForId } =
     await import(`${source}/persistence/paths.ts`);
   const { LongTermMemoryStorage } = await import(`${source}/persistence/storage.ts`);
@@ -3931,6 +3931,62 @@ async function main() {
         /Modes cannot be combined/u,
       );
 
+      // Deleting a memory for good takes its text out of the activity log; anything less leaves the log alone.
+      const activityLog = getLongTermMemoryDirectories(root).debugLog;
+      const activityLines = async () => (await readFile(activityLog, "utf8")).split("\n");
+      const loggedNotes = [];
+      for (const id of ["world_logged_kept", "world_logged_deleted", "world_logged_unclean"])
+        loggedNotes.push(await storage.createNote({ ...noteInput, id }));
+      const [loggedKept, loggedDeleted, loggedUnclean] = loggedNotes;
+      const recordRecall = (noteIds: string[], sentText: string) =>
+        recordLtmDebugEvent({
+          root,
+          phase: "retrieval",
+          action: "recall_explanation",
+          status: "ok",
+          sentText,
+          details: { selected: noteIds.map((noteId, index) => ({ noteId, score: index + 1 })) },
+        });
+      await writeFixture(activityLog, "");
+      await recordRecall([loggedKept.id, loggedDeleted.id], "The kept text and the deleted text.");
+      await recordRecall([loggedKept.id, loggedUnclean.id], "The kept text.");
+      const beforeArchive = await activityLines();
+      await storage.updateNote(loggedDeleted.id, { status: "archived" });
+      const unscoped = await storage.updateNote(loggedKept.id, {
+        scope: { chatId: "chat-a", chatIds: ["chat-a", "b"] },
+      });
+      assert.ok(unscoped);
+      assert.equal((await storage.removeNoteFromScope(loggedKept.id, { chatIds: ["b"] }))?.deleted, false);
+      assert.deepEqual(await activityLines(), beforeArchive, "archiving or leaving one chat keeps the log");
+      assert.equal((await storage.deleteNotesPermanently([loggedDeleted.id])).activityLogCleaned, true);
+      const afterDelete = await activityLines();
+      assert.deepEqual(JSON.parse(afterDelete[0]!).details, {
+        selected: [
+          { noteId: loggedKept.id, score: 1 },
+          { noteId: loggedDeleted.id, score: 2 },
+        ],
+        sentTextRemoved: true,
+      });
+      assert.deepEqual(afterDelete.slice(1), beforeArchive.slice(1), "a reply without the memory keeps its line");
+
+      // The delete stands when the log cannot be rewritten, and says so.
+      const { write } = testRuntime.files;
+      testRuntime.files.write = async (path, data) => {
+        if (path === activityLog) throw new Error("read-only log");
+        return write(path, data);
+      };
+      const warningCount = warnings.length;
+      const unclean = await storage.deleteNotesPermanently([loggedUnclean.id]);
+      testRuntime.files.write = write;
+      assert.deepEqual([unclean.deletedIds, unclean.activityLogCleaned], [[loggedUnclean.id], false]);
+      assert.equal(await storage.getNote(loggedUnclean.id), null);
+      assert.deepEqual(await activityLines(), afterDelete);
+      assert.equal(warnings.length, warningCount + 1);
+      await runLongTermMemoryRetention({ root, force: true });
+      const retried = await activityLines();
+      assert.equal(JSON.parse(retried[1]!).details.sentTextRemoved, true, "the daily clean-up finishes the job");
+      await storage.deleteNotesPermanently([loggedKept.id]);
+
       const retractSourceA = await storage.createNote({
         ...noteInput,
         id: "source_retract_a",
@@ -4111,6 +4167,46 @@ async function main() {
       assert.equal(uncheckedMemory?.sections.facts.text, "Unchecked fact.");
       assert.deepEqual(uncheckedMemory?.links, [{ target: uncheckedSource.id, relation: "extracted_from" }]);
 
+      // The model's words from the source's import go with it; ids, codes and counts stay, and so do other sources.
+      const importEvents = async (sourceNoteId: string, operationId: string, reply: string) => {
+        const base = { root, operationId, status: "error" as const, sourceNoteId };
+        const error = Object.assign(new Error(`Unexpected token, "${reply}" is not valid JSON`), {
+          code: "ltm_model_output_unusable",
+        });
+        await recordLtmDebugEvent({
+          ...base,
+          phase: "llm",
+          action: "evidence_unit_json_parse",
+          error,
+          details: { responseSnippet: reply },
+        });
+        await recordLtmDebugEvent({
+          ...base,
+          phase: "draft",
+          action: "draft_deferred",
+          counts: { droppedUnits: 1 },
+          diagnostics: [{ severity: "warning", code: "dropped_unit", message: reply, candidateIndex: 0 }],
+          details: {
+            reason: "deferred_for_commit",
+            extractionOutcome: {
+              droppedCandidates: [{ index: 0, reason: "malformed", message: reply, snippet: reply }],
+            },
+          },
+        });
+        // The later steps of the import name no source, and the background import's own event names only the error.
+        await recordLtmDebugEvent({
+          ...base,
+          sourceNoteId: undefined,
+          phase: "compiler",
+          action: "evidence_units_compiled",
+          details: { summary: reply, mutationKinds: { create_note: 1 } },
+        });
+        await recordLtmDebugEvent({ root, phase: "import", action: "auto_import", status: "error", error });
+      };
+      await writeFixture(activityLog, "");
+      await importEvents(retractSourceB.id, randomUUID(), "Words from source B");
+      await importEvents(retractSourceA.id, randomUUID(), "Words from source A");
+      const importLines = await activityLines();
       const retracted = await storage.deleteNotesPermanently([retractSourceA.id, "world_retract_empty"], {
         retractExtracted: true,
         excludedNoteIds: ["world_retract_shared", "world_retract_manual", "rel_retract_fallback"],
@@ -4124,6 +4220,25 @@ async function main() {
         ],
       });
       assert.deepEqual(retracted.deletedIds.sort(), [retractSourceA.id, "world_retract_empty"]);
+      assert.equal(retracted.activityLogCleaned, true);
+      // Source B shares a memory with A that lives on, so only A's own import is cleaned.
+      const cleanedImports = await activityLines();
+      assert.deepEqual(cleanedImports.slice(0, 4), importLines.slice(0, 4));
+      assert.equal(cleanedImports.join("\n").includes("Words from source A"), false);
+      const [parseStep, draftStep, compileStep, backgroundStep] = cleanedImports
+        .slice(4, 8)
+        .map((line) => JSON.parse(line));
+      assert.deepEqual(parseStep.details, { textRemoved: true });
+      assert.equal(parseStep.error.message, "Unexpected token, … is not valid JSON");
+      assert.deepEqual(draftStep.diagnostics, [{ severity: "warning", code: "dropped_unit", candidateIndex: 0 }]);
+      assert.deepEqual(draftStep.counts, { droppedUnits: 1 });
+      assert.deepEqual(draftStep.details, {
+        reason: "deferred_for_commit",
+        extractionOutcome: { droppedCandidates: [{ index: 0, reason: "malformed" }] },
+        textRemoved: true,
+      });
+      assert.deepEqual(compileStep.details, { mutationKinds: { create_note: 1 }, textRemoved: true });
+      assert.equal(backgroundStep.error.code, "ltm_model_output_unusable");
       const retainedShared = await storage.getNote("world_retract_shared");
       assert.equal(retainedShared?.sections.facts.text, "Shared durable fact.\n\nB-only durable fact.");
       assert.deepEqual(retainedShared?.sections.facts.evidence, [`source_note:${retractSourceB.id}`]);

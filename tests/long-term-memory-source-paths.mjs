@@ -9,6 +9,8 @@ export const ltmClientRoot = at(client);
 
 export const ltmSourcePaths = {
   activity: at(`${client}settings/ActivityView.tsx`),
+  activityDetail: at(`${client}settings/ActivityDetail.tsx`),
+  activityText: at(`${client}settings/activity-text.ts`),
   api: at(`${client}api.ts`),
   availabilityTabRail: at(`${client}AvailabilityTabRail.tsx`),
   bulkAvailability: at(`${client}vault/BulkAvailabilityWorkbench.tsx`),
