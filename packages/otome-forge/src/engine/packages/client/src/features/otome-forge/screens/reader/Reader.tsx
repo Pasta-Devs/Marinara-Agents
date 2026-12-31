@@ -348,6 +348,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     watched: watched.has(filmUrl),
     asked: !!filmUrl && filmAsked === filmUrl,
     waiting: !!reader.lineKey && filmWait === reader.lineKey && !dialog && !reader.review,
+    speaking: !!reader.lineKey && voiceState.key === reader.lineKey && voiceState.outcome === null,
     canMake: canFilm,
   });
   /** The picture's pan or its film has the stage, and the interface is faded. */

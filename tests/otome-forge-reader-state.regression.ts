@@ -699,6 +699,7 @@ test("#3169: a film plays in the pan's place once, waits for a player who asked,
       watched: false,
       asked: false,
       waiting: false,
+      speaking: false,
       canMake: true,
       ...now,
     });
@@ -723,6 +724,11 @@ test("#3169: a film plays in the pan's place once, waits for a player who asked,
   assert.deepEqual(step(film("pending")), offered("making"));
   assert.deepEqual(step(film("pending"), { waiting: true }), offered("making", true));
   assert.deepEqual(step(film("ready", url), { waiting: true }), playing);
+  assert.deepEqual(
+    step(film("ready", url), { waiting: true, speaking: true }),
+    offered("making", true),
+    "his line first",
+  );
   assert.deepEqual(step(film("ready", url)), offered("play"), "ready while the picture still shows");
 
   // Failed or stopped: Try again, and nobody waits; not while the picture's own Retry makes both, or none can be made.
@@ -735,4 +741,6 @@ test("#3169: a film plays in the pan's place once, waits for a player who asked,
   assert.deepEqual(step(film("pending", url), { intro: true }), playing);
   assert.deepEqual(step(film("failed", url), { intro: true }), playing);
   assert.deepEqual(step(film("pending", url), { waiting: true }), offered("making", true));
+  assert.deepEqual(step(film("pending", url), { intro: true, reducedMotion: true }), offered("play"), "until watched");
+  assert.deepEqual(step(film("pending", url), { watched: true }), offered("making"));
 });

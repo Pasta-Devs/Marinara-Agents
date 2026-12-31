@@ -500,6 +500,8 @@ export interface FilmMoment {
   asked: boolean;
   /** The player tapped Wait on this line. */
   waiting: boolean;
+  /** The line's voice is still to come or speaking: a film waited for starts after it. */
+  speaking: boolean;
   /** A new film can be made: animated scenes are on, and the story has not ended. */
   canMake: boolean;
 }
@@ -508,20 +510,23 @@ export interface FilmMoment {
  * #3169: whether the film plays now, whether the reader stays on the line for it, and what is said about it over the
  * picture: that it is being made (with Wait), that it can be watched (Play), or that it failed or stopped (Try again).
  * It plays by itself in the pan's place when it is ready as the picture comes, and once it is ready for a player who
- * waits. While the pan plays, nothing is said.
+ * waits, after the line's voice. While the pan plays, nothing is said. One made again offers the film it had until that
+ * is watched.
  */
 export function filmStep(moment: FilmMoment): {
   playing: boolean;
   held: boolean;
   offer: "making" | "play" | "again" | null;
 } {
-  const { film, watched, intro, reducedMotion } = moment;
+  const { film, watched, intro, reducedMotion, waiting } = moment;
   if (!film) return { playing: false, held: false, offer: null };
   const unseen = !!film.url && !watched;
-  const byItself = !reducedMotion && unseen && (intro || (moment.waiting && film.state === "ready"));
+  const awaited = !reducedMotion && unseen && waiting && film.state === "ready";
+  const byItself = (!reducedMotion && unseen && intro) || (awaited && !moment.speaking);
   if (byItself || (!!film.url && moment.asked)) return { playing: true, held: false, offer: null };
   if (intro && !reducedMotion) return { playing: false, held: false, offer: null };
-  if (film.state === "pending") return { playing: false, held: moment.waiting, offer: "making" };
+  if (awaited) return { playing: false, held: true, offer: "making" };
+  if (film.state === "pending") return { playing: false, held: waiting, offer: unseen && !waiting ? "play" : "making" };
   if (film.state === "ready") return { playing: false, held: false, offer: unseen ? "play" : null };
   const failed = film.state === "failed" || film.state === "stopped";
   return { playing: false, held: false, offer: failed && moment.pictureReady && moment.canMake ? "again" : null };

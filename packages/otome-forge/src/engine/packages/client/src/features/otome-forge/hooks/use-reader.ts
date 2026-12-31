@@ -674,6 +674,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     let live = true;
     let tries = 0;
     let timer = 0;
+    // #3169: a film takes far longer than a paint, so while one is made the reads go on, a failed one included.
+    let filming = false;
     let lastFaces = JSON.stringify(speakers.map(() => ({})));
     const waitingForFaces = (art: SceneArt) => wantsFaces && speakers.some((li) => art.facesComing?.includes(li));
     const waiting = (art: SceneArt) =>
@@ -701,13 +703,13 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         lastFaces = nextFaces;
         const painting = waiting(art);
         if (painting && tries >= PAINT_POLL_TRIES) setSceneUnavailable(sceneId);
-        const filming = art.cg?.film?.state === "pending";
+        filming = art.cg?.film?.state === "pending";
         if ((painting && tries < PAINT_POLL_TRIES) || (filming && tries < FILM_POLL_TRIES))
           timer = window.setTimeout(look, PAINT_POLL_MS);
       } catch {
         if (!live) return;
         setSceneUnavailable(sceneId);
-        if (tries < PAINT_POLL_TRIES) timer = window.setTimeout(look, PAINT_POLL_MS);
+        if (tries < (filming ? FILM_POLL_TRIES : PAINT_POLL_TRIES)) timer = window.setTimeout(look, PAINT_POLL_MS);
       }
     };
     void look();
