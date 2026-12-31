@@ -54,6 +54,7 @@ async function main() {
     splitUnknownLtmSettings,
     migrateLtmPackageAccess,
     updateLtmGlobalSettings,
+    withNewerLtmSettings,
   } = await import(`${source}/settings.ts`);
   const { DEFAULT_LTM_EXTRACTION_CONFIG, getLtmExtractionConfig, ltmExtractionConfigPath, updateLtmExtractionConfig } =
     await import(`${source}/extraction/extraction-config.ts`);
@@ -84,6 +85,10 @@ async function main() {
     await import("../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/scope.ts");
   const { normalizeDetailName } =
     await import("../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/vault/detail-name.ts");
+  const { applyWeight, extractionForm, globalPayload, movedWeights, presetWeights, settingsForm } =
+    await import("../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/settings/settings-form.ts");
+  const { resetRows, settingEntries } =
+    await import("../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/settings/settings-entries.ts");
   const {
     exportLongTermMemoryData,
     replaceLongTermMemoryData,
@@ -1061,6 +1066,347 @@ async function main() {
         "Reset settings writes the default per-Agent map, so the migration stays done",
       );
       assert.equal(await migrateLtmPackageAccess(root), false);
+      // The user's own prompt templates are their writing, so a reset keeps them word for word, used by no chat type.
+      const ownTemplates = [
+        { id: "mine", name: "Mine", prompt: "Extract carefully.\n  Keep the names." },
+        { id: "terse", name: "Terse", prompt: "One line each." },
+      ];
+      await updateLtmExtractionConfig(
+        { promptTemplates: ownTemplates, activePromptTemplateIdsByMode: { roleplay: "terse" }, temperature: 1 },
+        root,
+      );
+      const storedExtraction = JSON.parse(await readFile(ltmExtractionConfigPath(root), "utf8"));
+      const newerTemplate = { id: "next", name: "Next", prompt: "p", description: "from a newer version" };
+      await writeFixture(
+        ltmExtractionConfigPath(root),
+        `${JSON.stringify({ ...storedExtraction, promptTemplates: [...ownTemplates, newerTemplate] })}\n`,
+      );
+      await resetLongTermMemorySettings(root);
+      const resetExtraction = await getLtmExtractionConfig(root);
+      assert.deepEqual(
+        resetExtraction,
+        { ...DEFAULT_LTM_EXTRACTION_CONFIG, promptTemplates: resetExtraction.promptTemplates },
+        "every extraction setting but the templates is back to its default, and no chat type uses a template",
+      );
+      assert.deepEqual(
+        JSON.parse(await readFile(ltmExtractionConfigPath(root), "utf8")).promptTemplates,
+        [...ownTemplates, newerTemplate],
+        "a reset keeps the prompt templates, one with a newer version's field included",
+      );
+      await writeFixture(
+        ltmExtractionConfigPath(root),
+        `${JSON.stringify({ version: 1, temperature: "warm", promptTemplates: ownTemplates })}\n`,
+      );
+      await resetLongTermMemorySettings(root);
+      assert.deepEqual(
+        await getLtmExtractionConfig(root),
+        { ...DEFAULT_LTM_EXTRACTION_CONFIG, promptTemplates: ownTemplates },
+        "a setting that cannot be read does not cost the templates",
+      );
+      // Each damaged file stays on disk under its own name, and the log says which one it is.
+      const configFolder = dirname(ltmExtractionConfigPath(root));
+      const damagedCopies = async () => {
+        const copies = (await readdir(configFolder)).filter((name) => /^extraction-damaged-\d+\.json$/u.test(name));
+        const texts = await Promise.all(copies.map((name) => readFile(join(configFolder, name), "utf8")));
+        await Promise.all(copies.map((name) => rm(join(configFolder, name))));
+        return texts;
+      };
+      assert.equal((await damagedCopies()).length, 1, "and the file it could not read is kept");
+      // One damaged template costs only itself.
+      const longTemplate = { id: "long", name: "Long", prompt: "x".repeat(20_001) };
+      const damaged = `${JSON.stringify({
+        version: 1,
+        systemPrompt: "y".repeat(20_001),
+        promptTemplates: [
+          ownTemplates[0],
+          longTemplate,
+          null,
+          "text",
+          { id: "bad id", prompt: "No name" },
+          newerTemplate,
+          ownTemplates[1],
+        ],
+      })}\n`;
+      await writeFixture(ltmExtractionConfigPath(root), damaged);
+      const warnedBefore = warnings.length;
+      await resetLongTermMemorySettings(root);
+      assert.deepEqual(
+        JSON.parse(await readFile(ltmExtractionConfigPath(root), "utf8")).promptTemplates,
+        [ownTemplates[0], newerTemplate, ownTemplates[1]],
+        "every template that is valid by itself is kept",
+      );
+      assert.deepEqual(await damagedCopies(), [damaged], "the original file is still on disk, word for word");
+      const [, keptCount, copyName] = warnings
+        .slice(warnedBefore)
+        .find(([message]) => /extraction settings are damaged/u.test(String(message))) as [string, number, string];
+      assert.equal(keptCount, 3);
+      assert.match(copyName, /^extraction-damaged-\d+\.json$/u);
+      // Two templates with one id, and more than this version allows, are still all the user's own.
+      const many = Array.from({ length: 51 }, (_, index) => ({ id: `own-${index}`, name: "Own", prompt: `P${index}` }));
+      await writeFixture(
+        ltmExtractionConfigPath(root),
+        `${JSON.stringify({ version: 1, temperature: "warm", promptTemplates: [...many, many[0]] })}\n`,
+      );
+      await resetLongTermMemorySettings(root);
+      const manyKept = JSON.parse(await readFile(ltmExtractionConfigPath(root), "utf8")).promptTemplates;
+      assert.deepEqual(
+        manyKept.map(({ prompt }: { prompt: string }) => prompt),
+        [...many, many[0]!].map(({ prompt }) => prompt),
+      );
+      assert.equal(new Set(manyKept.map(({ id }: { id: string }) => id)).size, 52);
+      await damagedCopies();
+      // A file that cannot be opened may hold templates nobody can see, so the reset stops before it writes anything.
+      await updateLtmGlobalSettings({ longTermMemoryBudgetTokens: 3_000 }, root);
+      await writeFixture(
+        ltmExtractionConfigPath(root),
+        `${JSON.stringify({ version: 1, temperature: 1, promptTemplates: ownTemplates })}\n`,
+      );
+      const configTexts = async () =>
+        Object.fromEntries(
+          await Promise.all(
+            (await readdir(configFolder))
+              .sort()
+              .map(async (name) => [name, await readFile(join(configFolder, name), "utf8")]),
+          ),
+        );
+      const untouched = await configTexts();
+      const resetApp = Fastify();
+      registerSettingsRoutes(resetApp, { root, storage: undefined as never, draftStore: undefined as never });
+      await chmod(ltmExtractionConfigPath(root), 0o000);
+      try {
+        await assert.rejects(resetLongTermMemorySettings(root), { code: "EACCES" });
+        assert.equal(
+          (await resetApp.inject({ method: "POST", url: "/settings/reset" })).statusCode,
+          500,
+          "the page gets an error, so it does not report a reset",
+        );
+      } finally {
+        await chmod(ltmExtractionConfigPath(root), 0o600);
+      }
+      assert.deepEqual(await configTexts(), untouched, "a reset that cannot read the templates changes no file");
+      // A file that is not JSON is what a reset repairs too; its templates are lost, but not their text.
+      await writeFixture(ltmExtractionConfigPath(root), '{"version":1,"promptTemplates":');
+      await writeFixture(ltmSettingsPath(root), "not json");
+      // After a restart this file stops the vault from opening, as ARCHITECTURE.md says; a damaged extraction.json does not.
+      const damagedRoot = join(dataDir, "restarted-with-damage");
+      await writeFixture(ltmExtractionConfigPath(damagedRoot), "not json");
+      await new LongTermMemoryStorage(damagedRoot).initializeLtmStore();
+      await assert.rejects(getLtmExtractionConfig(damagedRoot));
+      await writeFixture(ltmSettingsPath(`${damagedRoot}-too`), "not json");
+      await assert.rejects(new LongTermMemoryStorage(`${damagedRoot}-too`).initializeLtmStore());
+      const resetReply = await resetApp.inject({ method: "POST", url: "/settings/reset" });
+      assert.equal(resetReply.statusCode, 200, resetReply.body);
+      assert.deepEqual(await getLtmExtractionConfig(root), DEFAULT_LTM_EXTRACTION_CONFIG);
+      assert.deepEqual(await getLtmGlobalSettings(root), await getLtmGlobalSettings(freshRoot));
+      assert.deepEqual(await damagedCopies(), ['{"version":1,"promptTemplates":']);
+
+      // The list in the reset dialog is what the reset really changes: no setting missing, none that stays as it is.
+      const changedGlobal: Record<string, unknown> = {
+        longTermMemoryBudgetTokens: 2_000,
+        longTermMemoryScoreThreshold: 0.5,
+        longTermMemoryRecallContextMessages: 9,
+        longTermMemoryStopWords: ["said"],
+        longTermMemoryStopWordsFilterGenerated: false,
+        longTermMemoryIncludeResolved: true,
+        longTermMemoryRecallPreamble: "Mine.",
+        longTermMemoryDebug: true,
+        longTermMemoryPackageAccess: { slurp2: { read: false, add: true }, noodle: { read: true, add: false } },
+        longTermMemoryHideImportedMessages: true,
+        longTermMemoryHideTailMessages: 3,
+        sourcesAvailabilityModes: ["roleplay", "game"],
+      };
+      const changedExtraction: Record<string, unknown> = {
+        connectionId: "mine",
+        reasoningEffort: "high",
+        verbosity: "high",
+        maxOutputTokens: 5_000,
+        temperature: 1.5,
+        maxSourceTokens: 9_000,
+        activePromptTemplateIdsByMode: { game: "mine" },
+        aiKeywordExtraction: true,
+        finishCutOffAnswers: true,
+        autoAcceptSafeChanges: true,
+        autoImportChatSources: true,
+        autoImportReadFrom: "summaries",
+        autoImportLeaveMessages: 7,
+        chatImportDetail: "detailed",
+        useExtractionAgentOnGameMode: true,
+      };
+      const recallStyleKeys = [
+        "longTermMemoryRecallStyle",
+        "longTermMemorySemanticWeight",
+        "longTermMemoryLexicalWeight",
+        "longTermMemoryGraphWeight",
+        "longTermMemoryKeywordWeight",
+      ];
+      const exempt = new Set([
+        "version",
+        // No page offers these: the first is unused, the next two sum up the Agents for older versions, the rest
+        // follow from the templates or are fixed in code.
+        "enableLongTermMemory",
+        "longTermMemoryShareWithPackages",
+        "longTermMemoryAcceptFromPackages",
+        "systemPrompt",
+        "activePromptTemplateId",
+        "existingNoteMaxChunks",
+        "existingNoteMaxTokens",
+        "promptTemplates",
+      ]);
+      const everySetting = Object.keys({ ...DEFAULT_LTM_GLOBAL_SETTINGS, ...DEFAULT_LTM_EXTRACTION_CONFIG })
+        .concat("sourcesAvailabilityModes")
+        .filter((key) => !exempt.has(key))
+        .sort();
+      assert.deepEqual(
+        [...Object.keys(changedGlobal), ...Object.keys(changedExtraction), ...recallStyleKeys].sort(),
+        everySetting,
+        "a new setting belongs in this check, and in the reset dialog",
+      );
+      /** Which settings the server's reset changes, and the rows the dialog lists for them before it. */
+      const resetWith = async (global: Record<string, unknown>, extraction: Record<string, unknown>) => {
+        await updateLtmGlobalSettings(global, root);
+        await updateLtmExtractionConfig({ promptTemplates: ownTemplates, ...extraction }, root);
+        const read = async () => ({
+          global: await getLtmGlobalSettings(root),
+          extraction: await getLtmExtractionConfig(root),
+        });
+        const before = await read();
+        const saved = { global: settingsForm(before.global), extraction: extractionForm(before.extraction) };
+        const t = (key: string) => key.split(".").at(-1)!;
+        const rows: Array<{ key: string; now: string; next: string }> = resetRows({
+          t: t as never,
+          entries: settingEntries({
+            t: t as never,
+            locale: "en",
+            agentIds: ["noodle", "slurp2"],
+            agentName: (id: string) => id,
+            connectionName: (id: string | null) => id ?? "none",
+          }),
+          saved,
+          global: before.global,
+          extraction: before.extraction,
+        });
+        assert.equal((await resetApp.inject({ method: "POST", url: "/settings/reset" })).statusCode, 200);
+        const after = await read();
+        const flat = ({ global: g, extraction: e }: typeof before) => ({ ...g, ...e }) as Record<string, unknown>;
+        return {
+          rows: rows.map(({ key }) => key),
+          changed: everySetting.filter((key) => JSON.stringify(flat(before)[key]) !== JSON.stringify(flat(after)[key])),
+        };
+      };
+      const rowsOf: Record<string, string[]> = {
+        longTermMemoryBudgetTokens: ["budget"],
+        longTermMemoryScoreThreshold: ["strictness"],
+        longTermMemoryRecallContextMessages: ["recent"],
+        longTermMemoryStopWords: ["stopWords"],
+        longTermMemoryStopWordsFilterGenerated: ["stopKeywords"],
+        longTermMemoryIncludeResolved: ["resolved"],
+        longTermMemoryRecallPreamble: ["intro"],
+        longTermMemoryDebug: ["debug"],
+        longTermMemoryPackageAccess: ["agent-slurp2"],
+        longTermMemoryHideImportedMessages: ["hide"],
+        longTermMemoryHideTailMessages: ["tail"],
+        sourcesAvailabilityModes: ["availability"],
+        connectionId: ["connection"],
+        reasoningEffort: ["effort"],
+        verbosity: ["verbosity"],
+        maxOutputTokens: ["maxOutput"],
+        temperature: ["temperature"],
+        maxSourceTokens: ["maxSource"],
+        activePromptTemplateIdsByMode: ["prompt-game"],
+        aiKeywordExtraction: ["keywords"],
+        finishCutOffAnswers: ["cutOff"],
+        autoAcceptSafeChanges: ["chatMemories"],
+        autoImportChatSources: ["chatMemories"],
+        autoImportReadFrom: ["readFrom"],
+        autoImportLeaveMessages: ["leave"],
+        chatImportDetail: ["importDetail"],
+        useExtractionAgentOnGameMode: ["game"],
+      };
+      assert.deepEqual(await resetWith({}, {}), { rows: [], changed: [] }, "defaults: nothing listed, nothing changed");
+      for (const [key, value] of Object.entries(changedGlobal))
+        assert.deepEqual(await resetWith({ [key]: value }, {}), { rows: rowsOf[key], changed: [key] }, key);
+      for (const [key, value] of Object.entries(changedExtraction))
+        assert.deepEqual(await resetWith({}, { [key]: value }), { rows: rowsOf[key], changed: [key] }, key);
+      const styled = await resetWith({ longTermMemoryRecallStyle: "story" }, {});
+      assert.deepEqual(styled.rows, ["style"]);
+      assert.ok(styled.changed.includes("longTermMemoryRecallStyle"));
+      const slid = await resetWith(
+        {
+          longTermMemoryRecallStyle: "custom",
+          longTermMemoryRecallStyleBase: "balanced",
+          longTermMemoryGraphWeight: 0.7,
+        },
+        {},
+      );
+      assert.deepEqual(slid, {
+        rows: ["longTermMemoryGraphWeight"],
+        changed: ["longTermMemoryGraphWeight", "longTermMemoryRecallStyle"],
+      });
+      const all = await resetWith({ ...changedGlobal, longTermMemoryRecallStyle: "exact" }, changedExtraction);
+      assert.deepEqual(all.rows.slice().sort(), [...new Set([...Object.values(rowsOf).flat(), "style"])].sort());
+      assert.equal(new Set(all.rows).size, all.rows.length);
+
+      // Sliders moved from a style are saved as "custom" with the style they started from.
+      const adjusted = await updateLtmGlobalSettings(
+        { longTermMemoryRecallStyle: "custom", longTermMemoryRecallStyleBase: "story", longTermMemoryGraphWeight: 0.5 },
+        root,
+      );
+      assert.deepEqual(
+        [
+          adjusted.longTermMemoryRecallStyle,
+          adjusted.longTermMemoryRecallStyleBase,
+          adjusted.longTermMemoryGraphWeight,
+        ],
+        ["custom", "story", 0.5],
+      );
+      const styleBase = "longTermMemoryRecallStyleBase";
+      // An older version, whose schema has no such field, still reads the file, and its own save keeps the field.
+      const olderSchema = ltmGlobalSettingsSchema.out.omit({ longTermMemoryRecallStyleBase: true });
+      const readByOlder = await readLtmSettingsFile(ltmSettingsPath(root), olderSchema, {});
+      assert.equal(readByOlder.settings.longTermMemoryRecallStyle, "custom");
+      assert.equal(readByOlder.settings.longTermMemoryGraphWeight, 0.5);
+      assert.equal(styleBase in readByOlder.settings, false);
+      const savedByOlder = { ...readByOlder.settings, longTermMemoryBudgetTokens: 2_048 };
+      await writeFixture(ltmSettingsPath(root), `${JSON.stringify(withNewerLtmSettings(savedByOlder, readByOlder))}\n`);
+      assert.equal((await getLtmGlobalSettings(root)).longTermMemoryRecallStyleBase, "story");
+      // A backup has to restore in that older version too, which refuses the whole file over a field it doesn't know.
+      const backedUp = (await exportLongTermMemoryData(root)).settings.global;
+      assert.equal(olderSchema.safeParse(backedUp).success, true, "an older version accepts the backed-up settings");
+      assert.deepEqual([backedUp.longTermMemoryRecallStyle, backedUp.longTermMemoryGraphWeight], ["custom", 0.5]);
+      await updateLtmGlobalSettings({ longTermMemoryRecallStyle: "exact" }, root);
+      assert.equal(
+        styleBase in JSON.parse(await readFile(ltmSettingsPath(root), "utf8")),
+        false,
+        "picking a style forgets the one the sliders were moved from",
+      );
+      // An older version left other weights beside a named style. Recall ignores them, and so does Memory Settings:
+      // no slider reads as moved, and moving one saves that one on top of the style's own weights.
+      const storyWeights = presetWeights("story");
+      await writeFixture(
+        ltmSettingsPath(root),
+        `${JSON.stringify({
+          version: 1,
+          longTermMemoryRecallStyle: "story",
+          longTermMemorySemanticWeight: 0.9,
+          longTermMemoryLexicalWeight: 0.9,
+          longTermMemoryGraphWeight: 0.9,
+          longTermMemoryKeywordWeight: 0.9,
+        })}\n`,
+      );
+      const namedStyle = settingsForm(await getLtmGlobalSettings(root));
+      assert.deepEqual(movedWeights(namedStyle), []);
+      assert.deepEqual(namedStyle, { ...namedStyle, longTermMemoryRecallStyle: "story", ...storyWeights });
+      const oneMoved = applyWeight(namedStyle, "longTermMemoryGraphWeight", 0.6);
+      assert.deepEqual(movedWeights(oneMoved), ["longTermMemoryGraphWeight"]);
+      await updateLtmGlobalSettings(globalPayload(oneMoved, namedStyle), root);
+      const storedMoved = JSON.parse(await readFile(ltmSettingsPath(root), "utf8"));
+      assert.deepEqual(storedMoved, {
+        ...storedMoved,
+        ...storyWeights,
+        longTermMemoryGraphWeight: 0.6,
+        longTermMemoryRecallStyle: "custom",
+        longTermMemoryRecallStyleBase: "story",
+      });
       // Recall is limited by its token budget alone: a stored legacy memory count only caps the budget it came with.
       const storedLegacySettings = async (stored: Record<string, unknown>) => {
         await writeFixture(ltmSettingsPath(root), `${JSON.stringify({ version: 1, ...stored })}\n`);

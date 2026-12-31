@@ -11,13 +11,13 @@ import {
 } from "../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
 import { chatOnlyLtmScope } from "../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { errorMessage, invalidateLtmQueries, queryKeys, request } from "./api";
+import { ChatMemoriesSample } from "./chat-memories";
 import {
-  ChatMemoriesSample,
   chatMemoriesDescriptionKey,
   chatMemoriesFlags,
   chatMemoriesLabelKey,
   chatMemoriesModes,
-} from "./chat-memories";
+} from "./chat-memories-mode";
 import { Button, ModalDialog, StatusSurface, lockedActionProps } from "./shared-controls";
 import { selectLtmPluralForm, useLtmTranslation } from "./localization";
 import { readSetupProgress, writeSetupProgress, type LtmSetupBeat } from "./onboarding/progress";

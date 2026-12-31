@@ -107,6 +107,9 @@ function resolveWeights(metadata: Record<string, unknown>, fallback: LtmRecallWe
   };
 }
 
+// No stored weight is negative, so what the chat does not set stays recognizable.
+const UNSET_WEIGHTS: LtmRecallWeights = { semanticWeight: -1, lexicalWeight: -1, graphWeight: -1, keywordWeight: -1 };
+
 function resolveGlobalWeights(
   globalSettings: LtmResolvedGlobalSettings | undefined,
   fallback: LtmRecallWeights,
@@ -173,6 +176,36 @@ export function resolveLongTermMemoryRecallSettings(input: {
       globalSettings?.longTermMemoryRecallPreamble ??
       "",
   };
+}
+
+/** The recall settings of the Memory Settings page that decide which memories a reply gets; a style is its four weights. */
+export const LTM_RECALL_SETTING_KEYS = [
+  "budgetTokens",
+  "scoreThreshold",
+  "recallStyle",
+  "contextMessages",
+  "includeResolved",
+  "recallPreamble",
+] as const;
+export type LtmRecallSettingKey = (typeof LTM_RECALL_SETTING_KEYS)[number];
+
+/**
+ * The recall settings a chat sets itself, by the same rules as `resolveLongTermMemoryRecallSettings`. A chat whose
+ * style is "custom" with no weights of its own follows the global weights, so its style is not its own.
+ */
+export function ltmChatOwnRecallSettings(chatMetadata: Record<string, unknown>): LtmRecallSettingKey[] {
+  const style = readRecallStyle(chatMetadata.longTermMemoryRecallStyle);
+  const own: Record<LtmRecallSettingKey, boolean> = {
+    budgetTokens: parseBudgetTokens(chatMetadata.longTermMemoryBudgetTokens) !== undefined,
+    scoreThreshold: parseScoreThreshold(chatMetadata.longTermMemoryScoreThreshold) !== undefined,
+    recallStyle:
+      (style !== undefined && style !== "custom") ||
+      Object.values(resolveWeights(chatMetadata, UNSET_WEIGHTS)).every((weight) => weight >= 0),
+    contextMessages: parseContextMessages(chatMetadata.longTermMemoryRecallContextMessages) !== undefined,
+    includeResolved: readBoolean(chatMetadata.longTermMemoryIncludeResolved) !== undefined,
+    recallPreamble: readRecallPreamble(chatMetadata.longTermMemoryRecallPreamble) !== undefined,
+  };
+  return LTM_RECALL_SETTING_KEYS.filter((key) => own[key]);
 }
 
 /** "Memories from chats": manual = I add them myself, review = collect them for review, save = save them for me. */

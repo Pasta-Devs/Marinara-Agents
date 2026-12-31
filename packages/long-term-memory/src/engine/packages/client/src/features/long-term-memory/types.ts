@@ -72,6 +72,9 @@ export type LtmRecoveryHandoff = {
   modes: LtmMode[];
 };
 
+/** A past reply to search for again in Memory Settings, named by its chat and the message it answered. */
+export type LtmTryRequest = { chatId: string; messageId: string };
+
 export type LongTermMemoryDestinationProps = {
   props: CapabilityProps;
   requestedSource?: { key: number; source: SourceTab; sourceNoteId?: string } | null;
@@ -106,8 +109,11 @@ export type LongTermMemoryDestinationProps = {
   /** Chat Settings asked to choose the extraction connection: open Extraction with that field focused. */
   openForConnection?: boolean;
   onOpenForConnectionHandled?: () => void;
-  /** Activity asks for Memory Settings on its Recall tab. */
-  onOpenRecallSettings?: () => void;
+  /** Activity asks for Memory Settings on its Recall tab; with a request, the Try panel opens on that message. */
+  onOpenRecallSettings?: (tryRequest?: LtmTryRequest) => void;
+  /** The past reply Memory Settings opens its Try panel on. */
+  tryRequest?: LtmTryRequest | null;
+  onTryRequestHandled?: () => void;
   onOpenActivityMemoryIdHandled?: () => void;
   onOpenActivityOperationIdHandled?: () => void;
   onRecoverCandidate?: (
