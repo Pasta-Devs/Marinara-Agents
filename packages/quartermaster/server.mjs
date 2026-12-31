@@ -4055,8 +4055,29 @@ export async function activate({ api }) {
         const { chatId, ownerId } = params;
         const doc = await loadInventoryDoc(documents, chatId, ownerId);
         const state = inventoryStateFromDoc(doc);
+        // The items the confirmation listed: anything added since means it's stale.
+        const body = await readBody(request);
+        if (Array.isArray(body.itemIds)) {
+          const listed = new Set(body.itemIds);
+          if (state.items.length !== listed.size || state.items.some((item) => !listed.has(item.id))) {
+            return json({ error: "This chat changed since you confirmed. Check its items and reset again.", stale: true }, 409);
+          }
+        }
         if (state.items.length === 0 && state.outfits.length === 0) {
-          return json({ items: state.items, outfits: state.outfits, previousSnapshot: state.previousSnapshot });
+          // Nothing to delete, but Recent item updates and pending changes still go;
+          // the undo and Restore stay as they were.
+          if (state.lastTrackerChange || state.pendingHiddenChanges.length > 0) {
+            state.lastTrackerChange = null;
+            state.pendingHiddenChanges = [];
+            if (!(await persistState(chatId, ownerId, state, doc))) return outfitConflict();
+          }
+          return json({
+            items: state.items,
+            outfits: state.outfits,
+            previousSnapshot: state.previousSnapshot,
+            pendingHiddenChanges: state.pendingHiddenChanges,
+            lastTrackerChange: state.lastTrackerChange,
+          });
         }
         const before = { items: state.items, outfits: state.outfits };
         state.previousSnapshot = structuredClone(before);

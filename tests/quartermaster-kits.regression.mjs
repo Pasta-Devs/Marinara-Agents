@@ -868,3 +868,33 @@ test("an equip that only refreshes snapshot details keeps the undo; undo clears 
     },
   );
 });
+
+test("Reset clears Recent item updates in an empty chat too, and refuses a list that went stale", async () => {
+  const local = { c: { id: "c", personaId: "aria", metadata: {} } };
+  const recent = {
+    appliedAt: "x",
+    reasoning: "",
+    addedItems: [],
+    removedItems: [{ id: "rope", name: "Rope" }],
+    updatedItems: [],
+  };
+  await withQuartermaster(
+    { chats: local, inventory: { "c:persona": { items: [], outfits: [], lastTrackerChange: recent } } },
+    async (qm) => {
+      await ok(await call(qm, "POST", "c", "/reset", {}, {}));
+      assert.equal(sheet(qm, "c").lastTrackerChange, null);
+    },
+  );
+  await withQuartermaster(
+    { chats: local, inventory: { "c:persona": { items: [item("rope", "Rope")], outfits: [] } } },
+    async (qm) => {
+      // The confirm listed only Rope; an item added since means the list is stale.
+      await ok(await call(qm, "POST", "c", "/items", {}, { name: "Late" }));
+      assert.equal((await call(qm, "POST", "c", "/reset", {}, { itemIds: ["rope"] })).status, 409);
+      assert.equal(sheet(qm, "c").items.length, 2);
+      const ids = sheet(qm, "c").items.map((entry) => entry.id);
+      await ok(await call(qm, "POST", "c", "/reset", {}, { itemIds: ids }));
+      assert.equal(sheet(qm, "c").items.length, 0);
+    },
+  );
+});

@@ -22,7 +22,8 @@ QM.kits = {
     qmRequest(`${qmChatPath(chatId)}/kits/${encodeURIComponent(kitId)}/apply`, qmJsonBody("POST", choices)),
   undoStatus: (chatId) => qmRequest(`${qmChatPath(chatId)}/kits/undo`, { method: "GET" }),
   undo: (chatId, revision) => qmRequest(`${qmChatPath(chatId)}/kits/undo`, qmJsonBody("POST", { revision })),
-  reset: (chatId) => qmRequest(`${qmChatPath(chatId)}/reset`, qmJsonBody("POST")),
+  // itemIds: the items the confirmation listed; the server refuses if they changed.
+  reset: (chatId, itemIds) => qmRequest(`${qmChatPath(chatId)}/reset`, qmJsonBody("POST", itemIds ? { itemIds } : {})),
   offer: (chatId) => qmRequest(`${qmChatPath(chatId)}/kits/offer`, { method: "GET" }),
   dismiss: (chatId, kitIds) => qmRequest(`${qmChatPath(chatId)}/kits/offer/dismiss`, qmJsonBody("POST", { kitIds })),
 };
@@ -425,7 +426,9 @@ Object.assign(QM.dock, {
     const confirm = qmKitDanger(undo.kind === "reset" ? "Undo reset" : "Undo import");
     confirm.addEventListener("click", async () => {
       confirm.disabled = true;
+      const owner = this.kitWindowBackdrop;
       await QM.state._mutate(QM.kits.undo(chatId, undo.revision));
+      if (QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
       this._closeKitWindow();
       this._openKits();
     });
@@ -585,6 +588,8 @@ Object.assign(QM.dock, {
       const same =
         existing.description === (item.description ?? "") &&
         existing.quantity === item.quantity &&
+        Boolean(existing.imageFile) === Boolean(item.imageFile) &&
+        (existing.defaultSlot ?? null) === (item.defaultSlot ?? null) &&
         existing.location === item.location;
       choices[id] = same ? "kit" : "chat";
       if (same) continue;
@@ -635,8 +640,11 @@ Object.assign(QM.dock, {
   },
 
   async _saveKitItems(body, openEditor) {
+    const chatId = QM.state.chatId;
+    const owner = this.kitWindowBackdrop;
     try {
-      const { kit } = await QM.kits.save(QM.state.chatId, body);
+      const { kit } = await QM.kits.save(chatId, body);
+      if (QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
       this._closeKitWindow();
       if (openEditor) return this._openKitEditor(kit);
       qmShowToast(`Saved to ${kit.name}.`, QM_COLOR_SUCCESS);
@@ -648,12 +656,14 @@ Object.assign(QM.dock, {
 
   // Add to kit… from an item's or outfit's ⋯ menu.
   async _openAddToKit(ids) {
+    const chatId = QM.state.chatId;
     let kits;
     try {
       kits = (await QM.kits.list()).kits;
     } catch (error) {
       return qmKitError(error);
     }
+    if (QM.state.chatId !== chatId || !this.isOpenFlag) return;
     this._openKitPicker({ kits, ...ids, kitId: kits[0]?.id ?? "new" });
   },
 
@@ -820,6 +830,7 @@ Object.assign(QM.dock, {
         save.disabled = true;
         try {
           await QM.kits.update(kit.id, { ...draft, revision: kit.revision });
+          if (this.kitWindowBackdrop !== backdrop) return;
           this._closeKitWindow();
           if (this.kitsBackdrop) this._openKits();
           else qmShowToast(`Kit ${draft.name} saved.`, QM_COLOR_SUCCESS);
@@ -1184,12 +1195,14 @@ Object.assign(QM.dock, {
         remove: [...remove],
         removeOutfits: [...removeOutfits],
       });
+      // The choices as they are now: the import applies exactly this.
+      const frozen = structuredClone(request());
       body.replaceChildren(qmKitText("Working out the changes…", { muted: true }));
       let diff;
       let revision;
       let kitRevision;
       try {
-        ({ diff, revision, kitRevision } = await QM.kits.apply(chatId, kit.id, { ...request(), dryRun: true }));
+        ({ diff, revision, kitRevision } = await QM.kits.apply(chatId, kit.id, { ...frozen, dryRun: true }));
       } catch (error) {
         body.replaceChildren(qmKitText(error?.message || String(error), { muted: true }));
         return;
@@ -1248,7 +1261,7 @@ Object.assign(QM.dock, {
       go.disabled = nothing;
       go.addEventListener("click", async () => {
         go.disabled = true;
-        const outcome = await QM.state._mutate(QM.kits.apply(chatId, kit.id, { ...request(), revision, kitRevision }));
+        const outcome = await QM.state._mutate(QM.kits.apply(chatId, kit.id, { ...frozen, revision, kitRevision }));
         if (!outcome?.ok) {
           // The chat changed since the list was made: make it again.
           if (/changed since/u.test(outcome?.error ?? "") && this.kitWindowBackdrop === dialog)
@@ -1295,19 +1308,31 @@ Object.assign(QM.dock, {
   async _maybeOfferKits() {
     const chatId = QM.state.chatId;
     if (!chatId || this._kitOfferChecked === chatId) return;
+    // After a failed load, wait a little before the next paint tries again.
+    if (this._kitOfferFailedAt && Date.now() - this._kitOfferFailedAt < 30000) return;
     this._kitOfferChecked = chatId;
     let offer;
     try {
       offer = await QM.kits.offer(chatId);
     } catch {
+      if (this._kitOfferChecked === chatId) this._kitOfferChecked = null;
+      this._kitOfferFailedAt = Date.now();
       return;
     }
     if (QM.state.chatId !== chatId || !this.isOpenFlag) return;
     if (offer.kits.length === 0 && !offer.playerChanged) {
-      if (offer.unrecorded && !offer.empty) QM.kits.dismiss(chatId, []).catch(() => {});
+      if (offer.unrecorded) QM.kits.dismiss(chatId, []).catch(() => {});
       return;
     }
-    const all = (await QM.kits.list().catch(() => ({ kits: [] }))).kits;
+    let all;
+    try {
+      all = (await QM.kits.list()).kits;
+    } catch {
+      // A failed load can try again on the next paint.
+      if (this._kitOfferChecked === chatId) this._kitOfferChecked = null;
+      this._kitOfferFailedAt = Date.now();
+      return;
+    }
     if (QM.state.chatId !== chatId || !this.isOpenFlag) return;
     const kits = all.filter((kit) => offer.kits.some((entry) => entry.id === kit.id));
     const body = document.createElement("div");
@@ -1338,15 +1363,19 @@ Object.assign(QM.dock, {
         reset.addEventListener("click", async () => {
           const message = "Delete every item and outfit in this chat? Undo reset in Kits… can bring them back.";
           if (!(await hostConfirm({ message, tone: "destructive" }))) return;
-          const outcome = await QM.state._mutate(QM.kits.reset(chatId));
-          if (!outcome?.ok) return;
+          const listed = (QM.state.items ?? []).map((item) => item.id);
+          const owner = this.kitWindowBackdrop;
+          const outcome = await QM.state._mutate(QM.kits.reset(chatId, listed));
+          if (!outcome?.ok || QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
           QM.kits.dismiss(chatId, []).catch(() => {});
           if (kits.length === 0) this._closeKitWindow();
           else paint(false);
         });
         const choose = qmKitPrimary("Import a kit…");
         choose.addEventListener("click", async () => {
+          const owner = this.kitWindowBackdrop;
           await QM.kits.dismiss(chatId, []).catch(() => {});
+          if (QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
           this._closeKitWindow();
           this._openKits();
         });
@@ -1409,7 +1438,12 @@ Object.assign(QM.dock, {
       const outfits = QM.state.outfits ?? [];
       const message = `Delete ${qmKitCount(items.length, "item")} and ${qmKitCount(outfits.length, "outfit")} from this chat? Undo reset in Kits… can bring them back.`;
       if (!(await hostConfirm({ message, tone: "destructive" }))) return;
-      await QM.state._mutate(QM.kits.reset(QM.state.chatId));
+      await QM.state._mutate(
+        QM.kits.reset(
+          QM.state.chatId,
+          items.map((item) => item.id),
+        ),
+      );
     });
     row.append(description, button);
     return row;

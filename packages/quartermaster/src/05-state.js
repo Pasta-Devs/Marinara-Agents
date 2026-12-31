@@ -584,6 +584,7 @@ QM.state = {
     QM.dock?._dropMissingImages?.();
     // So do the Kits windows (17-kits.js).
     QM.dock?._closeKits?.();
+    if (QM.dock) QM.dock._kitOfferChecked = null;
     this._notify();
     this.ensureLoaded();
   },
