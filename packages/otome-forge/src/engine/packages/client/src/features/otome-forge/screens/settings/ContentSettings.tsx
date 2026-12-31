@@ -114,7 +114,7 @@ function GateStatus() {
             </>
           }
         >
-          <p className="of-body">{t("ui.otomeForge.gate.revokeText")}</p>
+          <p className="of-body">{t("ui.otomeForge.gate.revokeAllText")}</p>
         </Dialog>
       ) : null}
       {gate.dialog}

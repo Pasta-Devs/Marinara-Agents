@@ -67,7 +67,7 @@ const ERROR_MESSAGE_KEYS: Record<OtomeErrorCode, string> = {
   provider: "ui.otomeForge.errors.provider",
 };
 
-/** #2594: each job's connection by its label in Settings → Connections, and the image and video ones by Images'. */
+/** #2594: each job's connection by its label in Settings → Connections, and the image and video ones by Images & videos'. */
 const CONNECTION_LABEL_KEYS: Record<OtomeProviderFailure["job"], string> = {
   narration: "ui.otomeForge.setup.connectionNarration",
   structured: "ui.otomeForge.setup.connectionStructured",

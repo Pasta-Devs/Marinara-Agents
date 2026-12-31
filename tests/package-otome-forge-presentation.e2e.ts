@@ -3969,7 +3969,7 @@ test("Otome Hearth Settings fills its frame and exposes every tab on desktop and
     "Memories",
     "Content",
     "Connections",
-    "Images",
+    "Images & videos",
     "Audio",
     "Tracker",
     "Privacy & data",

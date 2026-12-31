@@ -10,6 +10,7 @@
 // its questions first, and its first beat is asked for once they are answered; a beat refused as `needs-answer` (a
 // chapter planned ahead) reads the chapter again, which brings them. #3083: a scene's request and a Rewrite's are sent
 // again when the app comes back from the background (lib/ask-again.ts); the reader shows the writing state meanwhile.
+// #3169: a key image's film is looked for until it is made, also once the player has read on, who then hears of it.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { otomeErrorCode, useOtomeApi } from "../api";
@@ -45,6 +46,7 @@ import { REDUCED_EFFECTS_ATTRIBUTE, REDUCED_MOTION_QUERY, reducedFrom } from "..
 import type {
   AffectionChange,
   BeatView,
+  CgFilm,
   CgLine,
   ChapterDetail,
   ChapterView,
@@ -186,6 +188,8 @@ type ToastInput =
   | { kind: "affection"; li: LiId; amount: number }
   /** A key image unlocked in the Album. */
   | { kind: "cg" }
+  /** #3169: the animated scene of a picture already read past is ready, and in the Album. */
+  | { kind: "film" }
   /**
    * Music or a voice could not play (the scene goes on without it). With `retry` (music that could not be generated) it
    * offers Try again, and stays until that or Dismiss is tapped (`dismiss` runs on Dismiss).
@@ -215,6 +219,11 @@ const TOAST_MS = 3_200;
  */
 const PAINT_POLL_MS = 5_000;
 const PAINT_POLL_TRIES = 144;
+/** #3169: a film takes far longer than a picture: it is looked for as long as the server may take (60 minutes). */
+const FILM_POLL_TRIES = 720;
+/** #3169: how often a film left behind is looked for, so the player hears of it once it is ready. */
+const FILM_LEFT_POLL_MS = 15_000;
+const FILM_LEFT_POLL_TRIES = 240;
 /** Auto's pause after a voiced line ends. */
 const AFTER_VOICE_MS = 900;
 
@@ -261,7 +270,7 @@ interface ReaderOptions {
    * waits for it, then goes on soon after a spoken line ends.
    */
   voice?: { key: string; outcome: SpeakOutcome | null };
-  /** Auto waits while this holds (a story CG's pan). */
+  /** Auto waits while this holds (a story CG's pan, its film, or a film the player waits for). */
   hold?: boolean;
 }
 
@@ -690,10 +699,11 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
           void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) }, { cancelRefetch: false });
         }
         lastFaces = nextFaces;
-        if (waiting(art)) {
-          if (tries < PAINT_POLL_TRIES) timer = window.setTimeout(look, PAINT_POLL_MS);
-          else setSceneUnavailable(sceneId);
-        }
+        const painting = waiting(art);
+        if (painting && tries >= PAINT_POLL_TRIES) setSceneUnavailable(sceneId);
+        const filming = art.cg?.film?.state === "pending";
+        if ((painting && tries < PAINT_POLL_TRIES) || (filming && tries < FILM_POLL_TRIES))
+          timer = window.setTimeout(look, PAINT_POLL_MS);
       } catch {
         if (!live) return;
         setSceneUnavailable(sceneId);
@@ -862,6 +872,53 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     [node, otome, review, reviewImagePromptsBeforeSend, runKey, sendPaint],
   );
 
+  /** #3169: makes the scene's film again after it failed or stopped; the answer comes as soon as the work started. */
+  const filmBusy = useRef(false);
+  const makeFilm = useCallback(async () => {
+    if (node === null || filmBusy.current) return;
+    filmBusy.current = true;
+    setNotice(null);
+    try {
+      const { film } = await otome.post<{ film: CgFilm }>(`${runPath(runKey)}/art/film`, { key: chapterKey, i: node });
+      setScene((shown) =>
+        shown && shown.id === sceneId && shown.art.cg
+          ? { ...shown, art: { ...shown.art, cg: { ...shown.art.cg, film } } }
+          : shown,
+      );
+    } catch (error) {
+      setNotice({ failure: error });
+    } finally {
+      filmBusy.current = false;
+      setSceneTick((tick) => tick + 1);
+    }
+  }, [chapterKey, node, otome, runKey, sceneId]);
+  /** #3169: the node whose film was still being made when the player read on (a chapter has one at most). */
+  const [filmLeft, setFilmLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (filmLeft === null) return;
+    let live = true;
+    let tries = 0;
+    let timer = 0;
+    const look = async () => {
+      tries += 1;
+      const art = await otome
+        .get<SceneArt>(`${runPath(runKey)}/art/scene`, { key: chapterKey, i: filmLeft })
+        .catch(() => null);
+      if (!live) return;
+      const state = art?.cg?.film?.state;
+      if (state === "ready") {
+        pushToast({ kind: "film" });
+        setFilmLeft(null);
+      } else if ((!art || state === "pending") && tries < FILM_LEFT_POLL_TRIES)
+        timer = window.setTimeout(look, FILM_LEFT_POLL_MS);
+    };
+    timer = window.setTimeout(look, FILM_LEFT_POLL_MS);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [chapterKey, filmLeft, otome, pushToast, runKey]);
+
   const paintCg = useCallback(
     () => (node === null ? undefined : paint({ kind: "cg", key: chapterKey, i: node })),
     [chapterKey, node, paint],
@@ -936,6 +993,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     refreshStory();
     void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
     if (node < nodeCount - 1) {
+      if (cg?.film?.state === "pending" && cg.art?.url && current.main >= cg.at) setFilmLeft(node);
       setNode(node + 1);
     } else {
       setAuto(false);
@@ -1373,6 +1431,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     continueWithoutBackground,
     markCgSeen,
     paintCg,
+    makeFilm,
     askCg,
     canAskCg: !!askLine,
     paintPlace,

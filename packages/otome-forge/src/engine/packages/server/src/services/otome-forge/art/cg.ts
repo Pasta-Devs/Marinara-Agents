@@ -1193,7 +1193,7 @@ async function paintCg(
       // The beat as stored now: the prompt review may have written its prompt since this paint was queued.
       const stored = (await readBeat(deps.store, runId, beat.key, beat.i)) ?? beat;
       const built = await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode, inEdit });
-      // #2923: Settings → Images changed after the check, so the prompt is in another connection's style: nothing paid.
+      // #2923: Settings → Images & videos changed after the check, so the prompt is in another connection's style: nothing paid.
       if (built.connectionId !== connectionId) return "stopped";
       tried = built.kind;
       warnUnmatched(deps.runtime.logger, `cg ${albumKey(beat.key, beat.i)}`, built.subjects);

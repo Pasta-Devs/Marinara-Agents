@@ -11,7 +11,7 @@
 //   paints a ready one again, keeping the old sprite on screen while it paints and if that fails.
 // - Toggle off: nothing is called, matched or painted, and the scene carries no sprite.
 // - A known character's look carries `canon` (her name with its work); her sprite's prompt names her by it, as
-//   written for a sentence model and as a lowercase tag for a tag model, unless Settings → Images turns that off. A
+//   written for a sentence model and as a lowercase tag for a tag model, unless Settings → Images & videos turns that off. A
 //   look written before 0.50.0 (no `canon`) is written again once, on the Messages connection, on the next paint tap or
 //   prompt review; two taps pay for one rewrite, and a rewrite that fails leaves the old look for the paint.
 import assert from "node:assert/strict";

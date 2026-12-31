@@ -21,7 +21,7 @@ type ReviewedPrompt = ImagePrompt & { design?: string };
 interface PaintOnTapOptions {
   path: string;
   art: Paint | undefined;
-  /** Ask before painting (Settings → Images). */
+  /** Ask before painting (Settings → Images & videos). */
   ask: boolean;
   onSettled: () => void;
   /** The confirmation's title and text, and whose picture the prompt review names. */

@@ -1,7 +1,7 @@
 // Otome Hearth setup, step 5: connections. One text connection for the story, optional ones for planning, the phone
 // and memory, an optional image connection (the game is fully playable without one), and (#2448) Settings → Audio's
 // voices and music, so the prologue is written and played with them. "Edit" opens the Engine's
-// own connection editor. The same controls serve Settings → Connections and Settings → Images. A text connection set
+// own connection editor. The same controls serve Settings → Connections and Settings → Images & videos. A text connection set
 // to a context window under STORY_CONTEXT_MIN gets a warning (#2066): a story prompt carries the story's timeline and
 // the previous chapter in full, so a smaller one soon runs out of room. It is never refused. The memory banner's way
 // to Settings → Connections (components/MemoryBanner.tsx) opens More connections at the Memory connection, focused.
@@ -37,6 +37,8 @@ interface ConnectionControlsProps {
   /** Brings the player to the Memory connection: opens More connections and focuses it, then says so (once). */
   revealMemory?: boolean;
   onMemoryRevealed?: () => void;
+  /** #3169: the story's animated scenes are on, so Video prompts is asked for too. */
+  videos?: boolean;
 }
 
 export function ConnectionControls({
@@ -46,6 +48,7 @@ export function ConnectionControls({
   onCheckAgain,
   revealMemory = false,
   onMemoryRevealed,
+  videos = false,
 }: ConnectionControlsProps) {
   const { t } = useTranslation();
   const same = t("ui.otomeForge.setup.sameAsStory");
@@ -128,6 +131,16 @@ export function ConnectionControls({
             emptyLabel={t("ui.otomeForge.setup.sameAsMessages")}
             onChange={(imagePrompts) => onChange({ ...value, imagePrompts })}
           />
+          {videos ? (
+            <ConnectionSelect
+              label={t("ui.otomeForge.setup.connectionVideoPrompts")}
+              hint={t("ui.otomeForge.setup.connectionVideoPromptsHint")}
+              value={value.videoPrompts ?? ""}
+              connections={connections}
+              emptyLabel={t("ui.otomeForge.setup.sameAsImagePrompts")}
+              onChange={(videoPrompts) => onChange({ ...value, videoPrompts })}
+            />
+          ) : null}
         </div>
       </details>
     </>

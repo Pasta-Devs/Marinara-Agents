@@ -1,5 +1,12 @@
 # Otome Hearth release notes
 
+## 0.98.0 — 2026-12-31
+
+- Big moments in your story can now play as animated scenes: one or two in each story arc, each up to 45 seconds long, like a short anime of your first kiss. The video plays when you reach the moment, the story goes on after it, and you can watch it again in your Album, or save it.
+- They're off until you turn them on. You need an image connection and a connection that makes videos, both set in Settings → Images & videos, which was called Images before. There you also choose how the videos look, how long they may be, and their own rating.
+- Each one costs 1 image for the picture it starts from, 1 model call for its prompt, and 1 video. Most video services charge by the second, so a lower Longest scene costs less.
+- A video can take several minutes to make. You can keep reading: if one isn't ready when you get there, press Wait, or read on and find it in your Album later. One that fails shows the reason and Try again, and nothing is made twice without your tap.
+
 ## 0.97.1 — 2026-12-31
 
 - Removed the note "Card canon wins" from the bibles of people made from a character card, and the hint "A card stays canon" from setup. Both were wrong. A card is used to write the bible, and the story then follows the bible, your edits included.

@@ -58,7 +58,7 @@ export type OtomeErrorCode =
 /**
  * #2594: what a 502 `provider` adds to `{error, code}`: the job whose Settings connection failed (the one it fell back to
  * when its own is unset), that connection, and the provider's own reason, its first line cut short. A look's paint the
- * image connection refused keeps the same on its record and forge step, its `job` `image` (Settings → Images), and
+ * image connection refused keeps the same on its record and forge step, its `job` `image` (Settings → Images & videos), and
  * #3169 an animated scene its video connection refused (CgFilm), its `job` `video`.
  */
 export interface OtomeProviderFailure {
@@ -207,7 +207,7 @@ export interface ImageSettings {
   /** The image-generation connection, or null for a world played without images. */
   connectionId: string | null;
   /**
-   * Settings → Images: the connection that paints the backgrounds (places), and the one that paints scene art (story
+   * Settings → Images & videos: the connection that paints the backgrounds (places), and the one that paints scene art (story
    * CGs, date keepsakes, hangout mementos and photos); absent, the image connection paints them, as it does the rest.
    */
   backgroundConnectionId?: string;
@@ -222,7 +222,7 @@ export interface ImageSettings {
   ask: boolean;
   expressions: boolean;
   expressionsSince?: string;
-  /** The Engine image style profile the pictures follow (Settings → Images); absent or "" is the Engine's default. */
+  /** The Engine image style profile the pictures follow (Settings → Images & videos); absent or "" is the Engine's default. */
   styleProfileId?: string;
   /** The player's own words for how every picture looks (art style, medium); they lead each image prompt. */
   style?: string;

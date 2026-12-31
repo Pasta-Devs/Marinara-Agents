@@ -1,12 +1,25 @@
 // Otome Hearth: one Album image, large. Previous and Next (and the arrow keys) step through the gallery; Save sends the
 // file to the device through the Engine's own image saving (lib/image-download.ts, the iPhone share sheet included).
+// #3169: a story CG with a film opens on it, playing, with the browser's own controls; Video and Picture switch between
+// the two, and Save saves the one shown.
 // A Photo Shoot photo (#2087) can also be deleted: the dialog asks first in place of its own text, so no second
 // dialog opens over it.
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ChevronLeft, ChevronRight, Download, Trash2, X } from "lucide-react";
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  Download,
+  Image as ImageIcon,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Dialog } from "../../components/Dialog";
-import { imageFilename, useImageDownload } from "../../lib/image-download";
+import { useOtomeAudio } from "../../hooks/use-otome-audio";
+import { useReducedMotion } from "../../hooks/use-reader";
+import { filmFilename, imageFilename, useImageDownload } from "../../lib/image-download";
 import { useOtomeProps } from "../../props";
 import type { RunView } from "../../shared/api-types";
 import type { AlbumImage } from "../../shared/wardrobe";
@@ -48,6 +61,54 @@ export function useFormatAt() {
   };
 }
 
+/**
+ * #3169: the film, at the effects volume and mute as it opens; it starts by itself (not under reduced motion, nor where
+ * the browser refuses: its controls are there). The story's music gives way while it plays, and it pauses with the page.
+ */
+function ViewerFilm({ url, picture, title }: { url: string; picture: string; title: string }) {
+  const audio = useOtomeAudio();
+  const reducedMotion = useReducedMotion();
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    const { muted, sfxVolume } = audio?.audioSettings ?? { muted: false, sfxVolume: 1 };
+    element.muted = muted || sfxVolume <= 0;
+    element.volume = sfxVolume || 1;
+    if (!reducedMotion) void element.play().catch(() => undefined);
+    const onVisibility = () => {
+      if (document.hidden) element.pause();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      element.pause();
+    };
+    // As it opens: from then on its own controls decide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!audio || !playing) return;
+    audio.hushMusic(true);
+    return () => audio.hushMusic(false);
+  }, [audio, playing]);
+  return (
+    <video
+      ref={video}
+      className="of-viewer-img"
+      src={url}
+      poster={picture}
+      controls
+      playsInline
+      preload="metadata"
+      aria-label={title}
+      onPlay={() => setPlaying(true)}
+      onPause={() => setPlaying(false)}
+    />
+  );
+}
+
 export function CgViewer({ view, images, index, onIndex, onClose, onDelete, onReread }: CgViewerProps) {
   const { t } = useTranslation();
   const formatAt = useFormatAt();
@@ -63,12 +124,19 @@ export function CgViewer({ view, images, index, onIndex, onClose, onDelete, onRe
   const [deleteFailed, setDeleteFailed] = useState(false);
   const asked = useRef(false);
   const image = images[index] ?? null;
+  // #3169: the key of the image whose still is shown in place of its film.
+  const [stillOf, setStillOf] = useState<string | null>(null);
+  const film = image?.film && stillOf !== image.key ? image.film : null;
   const li = image?.li ? view.lis.find((item) => item.id === image.li) : null;
   const title = image?.title || (li ? t("ui.otomeForge.album.cgWith", { name: li.name }) : t("ui.otomeForge.album.cg"));
   // A sticker saves under its own name (mari_laugh.png).
   const extension = /\.(png|jpe?g|webp|gif|avif)$/iu.exec(image?.url ?? "")?.[1]?.toLowerCase() ?? "png";
-  const filename = image?.name ? `${image.name}.${extension}` : imageFilename(image?.url ?? "", `otome-forge-${title}`);
-  const download = useImageDownload(image?.url ?? null, filename);
+  const filename = film
+    ? filmFilename(`otome-forge-${title}`)
+    : image?.name
+      ? `${image.name}.${extension}`
+      : imageFilename(image?.url ?? "", `otome-forge-${title}`);
+  const download = useImageDownload(film?.url ?? image?.url ?? null, filename);
 
   // Not while a save is in flight (its result would settle under the next image), nor while Delete asks.
   const step = (delta: number) => {
@@ -78,7 +146,7 @@ export function CgViewer({ view, images, index, onIndex, onClose, onDelete, onRe
   const stepRef = useRef(step);
   stepRef.current = step;
 
-  useEffect(() => setSaved(null), [index]);
+  useEffect(() => setSaved(null), [index, film?.url]);
   // The button that was pressed is gone once the dialog swaps its actions: focus moves to what stands in for it (and
   // the question is each answer's description, since the dialog that asks it opened before it was asked).
   useEffect(() => {
@@ -92,6 +160,8 @@ export function CgViewer({ view, images, index, onIndex, onClose, onDelete, onRe
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       const dialog = viewerRef.current?.closest('[role="dialog"]');
       if (!dialog || !(event.target instanceof Node) || !dialog.contains(event.target)) return;
+      // A film's own controls and the choice between film and picture use them too.
+      if (event.target instanceof HTMLVideoElement || event.target instanceof HTMLInputElement) return;
       const rtl = dialog.closest("[dir]")?.getAttribute("dir") === "rtl";
       event.preventDefault();
       stepRef.current((event.key === "ArrowRight") !== rtl ? 1 : -1);
@@ -208,7 +278,9 @@ export function CgViewer({ view, images, index, onIndex, onClose, onDelete, onRe
               }}
             >
               <Download size={16} strokeWidth={2} aria-hidden="true" />
-              {download.state === "preparing" ? t("ui.otomeForge.album.preparing") : t("ui.otomeForge.album.save")}
+              {download.state === "preparing"
+                ? t("ui.otomeForge.album.preparing")
+                : t(film ? "ui.otomeForge.album.saveFilm" : "ui.otomeForge.album.save")}
             </button>
           ) : null}
           <button ref={closeRef} type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
@@ -220,12 +292,41 @@ export function CgViewer({ view, images, index, onIndex, onClose, onDelete, onRe
     >
       <div ref={viewerRef} className="of-viewer">
         <figure className="of-viewer-figure">
-          <img className="of-viewer-img" src={image.url} alt={title} decoding="async" />
+          {film ? (
+            <ViewerFilm key={film.url} url={film.url} picture={image.url} title={title} />
+          ) : (
+            <img className="of-viewer-img" src={image.url} alt={title} decoding="async" />
+          )}
           <figcaption className="of-viewer-caption">
             <span>{t(SOURCE_KEYS[image.source])}</span>
             {formatAt(image.at) ? <span> · {formatAt(image.at)}</span> : null}
           </figcaption>
         </figure>
+        {image.film ? (
+          <div
+            className="of-segmented of-glass of-viewer-pick"
+            role="radiogroup"
+            aria-label={t("ui.otomeForge.album.filmOrPicture")}
+          >
+            {[
+              { still: false, label: t("ui.otomeForge.album.film"), Icon: Clapperboard },
+              { still: true, label: t("ui.otomeForge.album.picture"), Icon: ImageIcon },
+            ].map(({ still, label, Icon }) => (
+              <label key={label} className="of-segment" data-checked={still === !film}>
+                <input
+                  className="of-visually-hidden"
+                  type="radio"
+                  name={`${questionId}-show`}
+                  checked={still === !film}
+                  // Not while a save is in flight: its result would settle under the other one.
+                  onChange={() => download.state !== "saving" && setStillOf(still ? image.key : null)}
+                />
+                <Icon size={15} strokeWidth={2} aria-hidden="true" />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        ) : null}
         {images.length > 1 ? (
           <div className="of-viewer-steps">
             <button
@@ -252,7 +353,9 @@ export function CgViewer({ view, images, index, onIndex, onClose, onDelete, onRe
           </div>
         ) : null}
         <p className="of-live of-hint" role="status">
-          {download.state === "failed" ? t("ui.otomeForge.album.saveFailed") : (saved ?? "")}
+          {download.state === "failed"
+            ? t(film ? "ui.otomeForge.album.saveFilmFailed" : "ui.otomeForge.album.saveFailed")
+            : (saved ?? "")}
         </p>
       </div>
     </Dialog>

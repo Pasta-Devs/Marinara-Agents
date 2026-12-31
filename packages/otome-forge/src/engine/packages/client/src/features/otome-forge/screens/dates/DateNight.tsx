@@ -154,7 +154,7 @@ export interface DateNightProps {
    * open there again after a trip to Settings instead of at its first step.
    */
   onResume?: (open: DateOpen) => void;
-  /** #2302: opens Settings → Images, from a keepsake that could not be painted. */
+  /** #2302: opens Settings → Images & videos, from a keepsake that could not be painted. */
   onImageSettings?: () => void;
 }
 
@@ -1244,14 +1244,14 @@ interface KeepsakeProps {
   who: string;
   entry: DateEntry;
   onPainted: () => void;
-  /** #2302: Settings → Images, offered beside Try again once a paint fails, to pick another image connection. */
+  /** #2302: Settings → Images & videos, offered beside Try again once a paint fails, to pick another image connection. */
   onImageSettings?: () => void;
 }
 
 /**
  * The keepsake: offered with its cost, painted only on a tap (after a confirmation when Ask before painting is on,
  * through the prompt review when the Engine asks for it), then kept in a polaroid frame. A failure says so and
- * waits for Try again; it is never repainted by itself. #2302: beside Try again it offers Settings → Images, and the
+ * waits for Try again; it is never repainted by itself. #2302: beside Try again it offers Settings → Images & videos, and the
  * date opens at its ending again when the player comes back.
  */
 function Keepsake({ runKey, view, who, entry, onPainted, onImageSettings }: KeepsakeProps) {

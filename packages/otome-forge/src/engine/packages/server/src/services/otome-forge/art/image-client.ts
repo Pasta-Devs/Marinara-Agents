@@ -204,7 +204,7 @@ export interface StyleProfile {
   lead?: string;
 }
 
-/** An Engine image style profile as Settings → Images lists it (GET /image-style-profiles). */
+/** An Engine image style profile as Settings → Images & videos lists it (GET /image-style-profiles). */
 export interface StyleProfileOption {
   id: string;
   name: string;
@@ -263,7 +263,7 @@ const IMAGE_TYPES: Record<string, string> = {
 
 /**
  * The style every picture of a world is painted in: the Engine's style profile, with the player's own image style
- * (Settings → Images) before the profile's style words when they have written one. #3169: `look` (the video style, for
+ * (Settings → Images & videos) before the profile's style words when they have written one. #3169: `look` (the video style, for
  * the picture a film starts from) replaces both, so only the profile's form stays: tags or sentences, a Pony lead.
  */
 export async function worldStyle(
@@ -923,7 +923,7 @@ export function drawsAlphaFromTags(row: Record<string, unknown>): boolean {
 }
 
 /**
- * What a picture is, for the connection that paints it (Settings → Images). #2923: `explicit` is scene art painted
+ * What a picture is, for the connection that paints it (Settings → Images & videos). #2923: `explicit` is scene art painted
  * explicit on the Explicit pictures connection (SH/content.ts paintsOnExplicitConnection, sceneKind).
  */
 export type ImageKind = "background" | "scene" | "explicit" | "art";

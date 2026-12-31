@@ -164,7 +164,7 @@ export function limitsForDarkness(
 
 /** Defaults: Heat SFW, Darkness Angst, image rating SFW. */
 export const DEFAULT_IMAGE_RATING: ImageRating = "sfw";
-/** The player's image style (Settings → Images): a short line of art-style words. */
+/** The player's image style (Settings → Images & videos): a short line of art-style words. */
 export const IMAGE_STYLE_MAX = 300;
 /** #3169: the longest animated scene the player may ask for (Settings → Images & videos), in seconds. */
 export const FILM_SECONDS_MIN = 5;
@@ -239,7 +239,7 @@ export const explicitMarkAllowed = (world: Parameters<typeof explicitCgAllowed>[
 
 /**
  * #2923: a picture its writer marked explicit (a key image's brief, his [explicit selfie: …]) is painted explicit only
- * where explicitCgAllowed, and then the Explicit pictures connection (Settings → Images) paints it, when one is chosen.
+ * where explicitCgAllowed, and then the Explicit pictures connection (Settings → Images & videos) paints it, when one is chosen.
  * Every other picture, and every one while none is chosen, paints where it did.
  */
 export const paintsOnExplicitConnection = (

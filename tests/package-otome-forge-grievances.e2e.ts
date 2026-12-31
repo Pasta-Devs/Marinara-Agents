@@ -820,7 +820,7 @@ test("Otome Hearth grievances: one picked for a date before his grievance shows 
   expect(pageErrors).toEqual([]);
 });
 
-test("Otome Hearth #2302: an earlier evening opened at its ending comes back there after Settings → Images", async ({
+test("Otome Hearth #2302: an earlier evening opened at its ending comes back there after Settings → Images & videos", async ({
   page,
 }, testInfo) => {
   test.setTimeout(150_000);
@@ -841,11 +841,14 @@ test("Otome Hearth #2302: an earlier evening opened at its ending comes back the
   await expect(keepsake.getByRole("button", { name: "Paint the keepsake" })).toBeVisible();
   const heading = await root.getByRole("heading", { level: 1 }).textContent();
 
-  // Its keepsake can't paint here: the way to Settings → Images, and back to the same ending, not the scenes.
+  // Its keepsake can't paint here: the way to Settings → Images & videos, and back to the same ending, not the scenes.
   await press(keepsake.getByRole("button", { name: "Paint the keepsake" }));
   await expect(keepsake.getByRole("alert")).toBeVisible();
   await press(keepsake.getByRole("button", { name: "Change the image connection" }));
-  await expect(root.getByRole("tab", { name: "Images", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(root.getByRole("tab", { name: "Images & videos", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await noWider(page);
   await press(root.getByRole("button", { name: "Back", exact: true }));
   await expect(root.getByRole("heading", { level: 1 })).toHaveText(heading!);

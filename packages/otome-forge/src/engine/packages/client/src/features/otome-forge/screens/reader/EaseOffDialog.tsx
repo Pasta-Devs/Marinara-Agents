@@ -12,10 +12,12 @@ interface EaseOffDialogProps {
   /** Ends the scene; resolves the limits the server suggests veiling. */
   onEaseOff: () => Promise<LimitId[]>;
   onVeil: (limits: LimitId[]) => Promise<void>;
+  /** #3169: animated scenes are on, so its cost names one. */
+  videos: boolean;
   onClose: () => void;
 }
 
-export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps) {
+export function EaseOffDialog({ onEaseOff, onVeil, videos, onClose }: EaseOffDialogProps) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
   const keepRef = useRef<HTMLButtonElement>(null);
@@ -146,7 +148,9 @@ export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps
       }
     >
       <p className="of-body">{t("ui.otomeForge.reader.easeOffText")}</p>
-      <p className="of-hint">{t("ui.otomeForge.reader.easeOffFree")}</p>
+      <p className="of-hint">
+        {t(videos ? "ui.otomeForge.reader.easeOffFreeFilm" : "ui.otomeForge.reader.easeOffFree")}
+      </p>
       {errorNote}
     </Dialog>
   );
