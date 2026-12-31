@@ -1,88 +1,76 @@
-import { useId, useRef, useState, type ReactNode, type Ref } from "react";
-import { ChevronDown, RefreshCw, Search } from "lucide-react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { RefreshCw } from "lucide-react";
 import type { LtmMode } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { Select } from "../../../components/ui/Select";
-import { Button, IconButton, ShowMore, inputClass } from "../shared-controls";
+import { Button, FiltersButton, IconButton, ShowMore, inputClass } from "../shared-controls";
 import type { LtmTranslationFunction } from "../localization";
 
 /**
- * The one navigator header every source list uses: one filter line with search, one filter button that
- * opens Mode plus whatever else the caller puts in `filterContent` (Branch, Find sources in), and an icon-only Reload.
- * The caller says what the button reads (`filterSummary`); lorebooks pass `onToggleSelection` for their Select/Done
- * button, flat sources tick rows in place and pass none. "Load more" is `SourceLoadMore`, under the list.
+ * The one row of search and filters every source list uses, above its card as in Memories: search, one Filters button
+ * that opens Mode plus whatever else the caller puts in `filterContent` (Branch, Find sources in), and an icon-only
+ * Reload. `activeFilters` names the choices that narrow the list: the button counts them and its tooltip names them.
+ * Lorebooks pass `onToggleSelection` for their Select/Done button, flat sources tick rows in place and pass none.
+ * "Load more" is `SourceLoadMore`, under the list.
  */
 export function SourceNavigatorBar({
   localizeUi,
   onToggleSelection,
   selectionMode = false,
-  top,
+  hidden = false,
   query,
   onQueryChange,
   searchRef,
-  filterSummary,
+  activeFilters,
   filterContent,
   modeFilter,
   modeLocked,
   onModeChange,
   reloading,
   onReload,
-  afterFilters,
 }: {
   localizeUi: LtmTranslationFunction;
   selectionMode?: boolean;
   onToggleSelection?: () => void;
-  top?: ReactNode;
+  /** Out of sight while the card shows an operation or a task's result; the open panel and its choices are kept. */
+  hidden?: boolean;
   query: string;
   onQueryChange: (value: string) => void;
-  searchRef?: Ref<HTMLInputElement>;
-  filterSummary: string;
+  searchRef?: RefObject<HTMLInputElement | null>;
+  activeFilters: readonly string[];
   filterContent?: ReactNode;
   modeFilter: LtmMode | "all";
   modeLocked: boolean;
   onModeChange: (mode: LtmMode | "all") => void;
   reloading: boolean;
   onReload: () => void;
-  afterFilters?: ReactNode;
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const panelId = useId();
   const filterToggleRef = useRef<HTMLButtonElement>(null);
   return (
-    <header className="space-y-2 border-b border-[var(--border)] bg-[var(--secondary)]/25 p-2">
-      {top}
+    <div hidden={hidden} data-ltm-source-filter-row>
       {/* One wrapping row: search, one filter button, Reload. The button opens the panel under the row. */}
       <div className="flex flex-wrap items-center gap-2" data-ltm-source-filters>
-        <label className="relative block" style={{ flex: "1 1 9rem" }}>
-          <Search
-            aria-hidden="true"
-            size="0.875rem"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-          />
-          <input
-            ref={searchRef}
-            className={`${inputClass} pl-9`}
+        <div className="min-w-0" style={{ flex: "1 1 8rem" }}>
+          <SearchInput
+            inputRef={searchRef}
+            className="ltm-search"
             value={query}
+            onChange={onQueryChange}
             placeholder={localizeUi("ui.longTermMemory.sourcesworkspace.searchSources")}
-            aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.searchSources")}
+            label={localizeUi("ui.longTermMemory.sourcesworkspace.searchSources")}
             data-ltm-source-search
-            onChange={(event) => onQueryChange(event.target.value)}
           />
-        </label>
-        <Button
-          className="max-w-full"
-          aria-expanded={filtersOpen}
+        </div>
+        <FiltersButton
+          open={filtersOpen}
+          active={activeFilters}
           aria-controls={panelId}
           ref={filterToggleRef}
           data-ltm-source-filter-toggle
           onClick={() => setFiltersOpen((open) => !open)}
-        >
-          <span className="min-w-0 truncate">{filterSummary}</span>
-          <ChevronDown
-            aria-hidden="true"
-            size="0.875rem"
-            className={`shrink-0 transition-transform${filtersOpen ? " rotate-180" : ""}`}
-          />
-        </Button>
+        />
         <IconButton
           icon={RefreshCw}
           iconClassName={reloading ? "animate-spin motion-reduce:animate-none" : undefined}
@@ -92,7 +80,7 @@ export function SourceNavigatorBar({
           data-ltm-source-action="refresh-preview"
         />
         {onToggleSelection ? (
-          <Button className="mari-editor-action--compact" onClick={onToggleSelection}>
+          <Button className="shrink-0" onClick={onToggleSelection}>
             {localizeUi(
               selectionMode
                 ? "ui.longTermMemory.sourcesworkspace.doneSelecting"
@@ -122,13 +110,18 @@ export function SourceNavigatorBar({
             filterToggleRef.current?.focus();
           }}
         >
-          <div className="flex w-full flex-wrap items-start gap-2 rounded-md border border-[var(--border)] p-2">
-            <label className="flex min-h-11 items-center gap-2 text-xs font-medium">
-              {localizeUi("ui.longTermMemory.transferworkbench.mode")}
+          <div
+            className="mari-editor-panel mari-editor-panel--soft grid items-start gap-3 p-3"
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}
+          >
+            <label className="min-w-0 space-y-1 text-xs font-medium">
+              <span className="block text-[var(--marinara-editor-muted)]">
+                {localizeUi("ui.longTermMemory.transferworkbench.mode")}
+              </span>
               {/* While a task runs the field stays focusable and dimmed and ignores a pick, as a locked button does. */}
               <Select<LtmMode | "all">
                 label={localizeUi("ui.longTermMemory.sourcesworkspace.filterSourcesByMode")}
-                className={`${inputClass} w-36${modeLocked ? " opacity-50" : ""}`}
+                className={`${inputClass}${modeLocked ? " opacity-50" : ""}`}
                 value={modeFilter}
                 onChange={(mode) => {
                   if (!modeLocked) onModeChange(mode);
@@ -145,8 +138,7 @@ export function SourceNavigatorBar({
           </div>
         </div>
       </div>
-      {afterFilters}
-    </header>
+    </div>
   );
 }
 

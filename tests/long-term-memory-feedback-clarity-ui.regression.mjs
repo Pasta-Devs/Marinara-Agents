@@ -826,7 +826,7 @@ assert.match(picker, /<button[\s\S]*type="button"/u);
 assert.match(sourceScopeCombobox, /aria-controls=\{listId\}/u);
 // One picker row and one set of keys serve every picker (#soup shared picker).
 assert.match(picker, /role="combobox"[\s\S]*aria-activedescendant/u);
-assert.match(picker, /ArrowDown[\s\S]*ArrowUp[\s\S]*Enter[\s\S]*Escape/u);
+assert.match(picker, /ArrowDown[\s\S]*ArrowUp[\s\S]*Enter/u);
 assert.match(sourceScopeCombobox, /pickerRowClass/u);
 assert.match(availabilityTabRail, /pickerRowClass/u);
 assert.match(vault, /<SearchPicker[\s\S]*testId="subject"/u);
@@ -848,8 +848,8 @@ assert.match(sharedControls, /lockedActionProps\(busy\)/u);
 assert.match(detail, /<Button \{\.\.\.lockedActionProps\(repairPending\)\}/u);
 assert.doesNotMatch(detail, /"aria-disabled": true/u);
 assert.match(detail, /finishNavigationPrompt\(decision\)/u);
-assert.match(sharedControls, /aria-modal="true"/u);
-assert.match(sharedControls, /event\.key !== "Tab"/u);
+// Every dialog is the Engine's own, which is modal and keeps Tab inside it.
+assert.match(sharedControls, /<Modal\s+open\s+title=\{title\}\s+onClose=\{onCancel\}/u);
 
 // Pending controls keep keyboard focus: aria-disabled plus a ref guard, with native `disabled`
 // kept only for permanent unavailability.
@@ -995,7 +995,7 @@ assert.match(
 assert.match(workspaceScreen, /\{result \? \(\s*<div data-ltm-source-operation-result=\{operation\}/u);
 assert.doesNotMatch(workspaceScreen, /<LiveResult/u);
 assert.match(workspaceScreen, /<Select<LtmMode \| "all">/u);
-assert.match(workspaceScreen, /const sourceCheckboxClass = "h-4 w-4 shrink-0 accent-/u);
+assert.match(workspaceScreen, /const sourceCheckboxClass = "h-4 w-4 shrink-0 cursor-pointer accent-/u);
 assert.match(workspaceScreen, /linked\.isError[\s\S]*linkedMemoriesCouldNotLoad/u);
 assert.match(workspaceScreen, /!linked\.data \|\| linked\.isError \|\| !previewed/u);
 assert.match(workspace, /tone === "danger"[\s\S]*var\(--destructive\)/u);
@@ -1757,8 +1757,7 @@ assert.equal(locale["ui.longTermMemory.memoryvault.originAdvancedMemory"], "Adva
 const settingsShared = readFileSync(join(dirname(ltmSourcePaths.settings), "settings-shared.tsx"), "utf8");
 assert.match(sharedControls, /export async function confirm\(/u);
 assert.match(sharedControls, /export function UnsavedChangesDialog\(/u);
-assert.match(sharedControls, /onCancel=\{\(event\) => \{\s*event\.preventDefault\(\);\s*onCancel\(\);/u);
-assert.match(sharedControls, /opener\.focus\(/u);
+assert.match(sharedControls, /restoreFocusRef=\{openerRef\}/u);
 assert.doesNotMatch(settingsShared, /confirm/u);
 const clientRoot = join(dirname(ltmSourcePaths.reviewQueue), "..");
 const clientSources = (folder) =>

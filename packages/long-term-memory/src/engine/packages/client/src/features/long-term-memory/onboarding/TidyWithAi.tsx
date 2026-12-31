@@ -11,11 +11,11 @@ import type {
   LtmScope,
   LtmTidyFilter,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import { Checkbox } from "../../../components/ui/Checkbox";
 import { errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
 import { connectionLabel, languageConnectionsQueryOptions } from "../language-connections";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { Button, Chip, ModalDialog, Spinner, StatusSurface, lockedActionProps } from "../shared-controls";
-import { sourceCheckboxClass } from "../sources/source-shared";
 
 type Phase = "confirm" | "checking" | "results" | "empty" | "error" | "done";
 
@@ -439,9 +439,8 @@ export function TidyWithAi({
                 ) : null}
                 {row.items.map((item) => (
                   <label key={item.id} className="flex min-h-11 items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      className={sourceCheckboxClass}
+                    <Checkbox
+                      className="shrink-0"
                       data-ltm-tidy-item={item.id}
                       {...(index === 0 && item === row.items[0] ? { "data-ltm-tidy-focus": true } : {})}
                       checked={ticked.has(item.id)}
@@ -521,21 +520,17 @@ export function TidyDialog({
 }) {
   const check = CHECKS[kind];
   const { t: localizeUi } = useLtmTranslation();
-  const titleId = useId();
   const descriptionId = useId();
   return (
     <ModalDialog
-      titleId={titleId}
+      title={localizeUi(check.titleKey)}
       descriptionId={descriptionId}
       initialFocus="[data-ltm-tidy-focus]"
       onCancel={onClose}
-      panelClassName="max-w-lg max-h-full overflow-y-auto"
+      panelClassName="max-w-lg"
       data-ltm-tidy-dialog
       data-ltm-ai-check-dialog={kind}
     >
-      <h2 id={titleId} className="text-base font-semibold text-[var(--foreground)]">
-        {localizeUi(check.titleKey)}
-      </h2>
       <p id={descriptionId} className="text-sm text-[var(--muted-foreground)]">
         {localizeUi(check.textKey)}
       </p>

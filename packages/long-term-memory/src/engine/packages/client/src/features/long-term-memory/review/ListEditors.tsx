@@ -141,7 +141,6 @@ function memoryPicker(
       items={targets as PickerItem[]}
       placeholder={localizeUi("ui.longTermMemory.memoryvault.searchMemoryToLink")}
       emptyLabel={localizeUi("ui.longTermMemory.memoryvault.noMatchingMemories")}
-      clearLabel={localizeUi("ui.longTermMemory.memoryvault.clearTargetSearch")}
       onSelect={(item) => onSelect(item.id)}
     />
   );

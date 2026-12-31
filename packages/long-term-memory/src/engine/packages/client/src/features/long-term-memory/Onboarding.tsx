@@ -165,7 +165,6 @@ export function Onboarding({
 }: OnboardingProps) {
   const { t: localizeUi, locale } = useLtmTranslation();
   const queryClient = useQueryClient();
-  const titleId = useId();
   const talkId = useId();
   // Once setup reaches Done (now or before), going Back or closing never stores an earlier beat over it.
   const doneRef = useRef(readSetupProgress() === "done");
@@ -584,7 +583,7 @@ export function Onboarding({
   );
   return (
     <ModalDialog
-      titleId={titleId}
+      title={localizeUi("ui.longTermMemory.onboarding.title")}
       descriptionId={talkId}
       initialFocus="[data-ltm-setup-talk]"
       onCancel={onClose}
@@ -592,14 +591,9 @@ export function Onboarding({
       data-ltm-setup-beat={String(beat)}
     >
       <header className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="text-sm font-semibold">
-            {localizeUi("ui.longTermMemory.onboarding.title")}
-          </h2>
-          <p className="text-xs text-[var(--muted-foreground)]">
-            {localizeUi("ui.longTermMemory.onboarding.withMari", { value1: localizeUi(beatNameKeys[beat]) })}
-          </p>
-        </div>
+        <p className="min-w-0 flex-1 text-xs text-[var(--muted-foreground)]">
+          {localizeUi("ui.longTermMemory.onboarding.withMari", { value1: localizeUi(beatNameKeys[beat]) })}
+        </p>
         <Button data-ltm-setup-close onClick={onClose}>
           {localizeUi(beat === 4 ? "ui.longTermMemory.onboarding.close" : "ui.longTermMemory.onboarding.later")}
         </Button>

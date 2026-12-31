@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -24,16 +24,20 @@ import {
   peekLtmOpenRequest,
 } from "./auto-import-status";
 import { useReadingNow } from "./auto-import-hooks";
+import { MenuPanel } from "./ActionMenu";
 import { labelKeys, localizedLabel } from "./display-labels";
 import { LongTermMemoryNavigation } from "./LongTermMemoryNavigation";
+import { ltmControlCss } from "./LtmWorkspace";
 import {
   Button,
   IconButton,
   InfoPopover,
+  RetryButton,
   Spinner,
   StatusSurface,
   UnsavedChangesDialog,
   confirm,
+  controlHeight,
   lockedActionProps,
 } from "./shared-controls";
 import type {
@@ -75,71 +79,6 @@ const destinationLabelKeys: Record<LongTermMemoryDestination, string> = {
 const focusHelpButton = () =>
   document.querySelector<HTMLElement>("[data-ltm-onboarding-help]")?.focus({ preventScroll: true });
 
-/** Closes a header menu on Escape or on a press outside it. */
-function useMenuDismiss(open: boolean, menuRef: RefObject<HTMLElement | null>, dismiss: () => void) {
-  const dismissRef = useRef(dismiss);
-  dismissRef.current = dismiss;
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      // An open menu's panel is drawn on the page body, outside its trigger's box.
-      if ((event.target as Element).closest?.("[data-ltm-header-menu]")) return;
-      if (!menuRef.current?.contains(event.target as Node)) dismissRef.current();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") dismissRef.current();
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [menuRef, open]);
-}
-
-/**
- * A header button's drop-down. The Engine draws the header as its own layer below the page, so a panel left inside it
- * is painted under the page's fields; this one is drawn on the page body, pinned under its trigger's right edge.
- */
-function HeaderMenu({
-  anchorRef,
-  ...rest
-}: { anchorRef: RefObject<HTMLElement | null> } & HTMLAttributes<HTMLDivElement>) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<{ top: number; right: number } | null>(null);
-  useLayoutEffect(() => {
-    const measure = () => {
-      const rect = anchorRef.current?.getBoundingClientRect();
-      if (rect) setPlace({ top: rect.bottom + 8, right: Math.max(8, window.innerWidth - rect.right) });
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [anchorRef]);
-  // The panel no longer follows its trigger in the page, so the keyboard is moved into it.
-  const placed = place !== null;
-  useEffect(() => {
-    if (placed) panelRef.current?.querySelector<HTMLElement>("button, a[href]")?.focus({ preventScroll: true });
-  }, [placed]);
-  return createPortal(
-    <div
-      ref={panelRef}
-      data-ltm-header-menu
-      {...rest}
-      style={{
-        top: place?.top ?? 0,
-        right: place?.right ?? 0,
-        visibility: place ? undefined : "hidden",
-        maxWidth: "calc(100vw - 1rem)",
-        maxHeight: `calc(100vh - ${(place?.top ?? 0) + 8}px)`,
-      }}
-      className="mari-editor-panel fixed z-[100] w-72 overflow-auto p-2 text-[var(--marinara-editor-text)] shadow-lg"
-    />,
-    document.body,
-  );
-}
-
 export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
   const { t: localizeUi } = useLtmTranslation();
   const backToAgentsLabel = localizeUi("ui.longTermMemory.longtermmemorydetail.backToAgents");
@@ -168,7 +107,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
   const [tourDone, setTourDone] = useState(() => readTourProgress() === "done");
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const helpMenuRef = useRef<HTMLDivElement>(null);
+  const helpTriggerRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     clearLtmOpenRequest();
     // Someone who has not finished setup gets setup, never the 1.6 news.
@@ -188,7 +127,6 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
     null,
   );
   const [addOpen, setAddOpen] = useState(false);
-  const addMenuRef = useRef<HTMLDivElement>(null);
   const addTriggerRef = useRef<HTMLButtonElement>(null);
   const [createMemoryRequest, setCreateMemoryRequest] = useState<number | null>(null);
   const [destinationDirty, setDestinationDirty] = useState(false);
@@ -214,20 +152,18 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
   const Destination = destinations[destination];
   const destinationLabel = (value: LongTermMemoryDestination) => localizeUi(destinationLabelKeys[value]);
 
-  useMenuDismiss(addOpen, addMenuRef, () => {
-    setAddOpen(false);
-    addTriggerRef.current?.focus();
-  });
-  useMenuDismiss(helpOpen, helpMenuRef, () => {
-    setHelpOpen(false);
-    focusHelpButton();
-  });
   useEffect(() => {
     props.onDirtyChange?.(destinationDirty);
     return () => props.onDirtyChange?.(false);
   }, [destinationDirty, props.onDirtyChange]);
   // A Reindex result belongs to the screen it ran on; every way of leaving that screen clears it.
   useEffect(() => setRepairResult(null), [destination]);
+  // The tabs share one scroll area, so each would otherwise open as far down as the last one was read.
+  const contentRef = useRef<HTMLDivElement>(null);
+  // Braces matter: Chrome returns a promise from scrollTo, which React would take for a cleanup and crash on.
+  useLayoutEffect(() => {
+    contentRef.current?.scrollTo({ top: 0 });
+  }, [destination]);
 
   const confirmDestinationChange = async (next: string) => {
     if (!destinationDirty) return true;
@@ -430,7 +366,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
   };
   const repairButton = () => (
     <Button {...lockedActionProps(repairPending)} onClick={() => void repairRecall()}>
-      {repairPending ? <Spinner size="0.75rem" /> : <RefreshCw aria-hidden="true" size="0.75rem" />}
+      {repairPending ? <Spinner /> : <RefreshCw aria-hidden="true" size="0.75rem" />}
       {localizeUi("ui.longTermMemory.longtermmemorydetail.reindexRecall")}
     </Button>
   );
@@ -526,7 +462,8 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
     <div
       data-ltm-reading-chip
       data-ltm-reading={reading ? "live" : "preview"}
-      className="mari-editor-panel mari-editor-panel--soft flex min-h-11 min-w-0 max-w-full shrink-0 items-center gap-2 pr-3 text-xs text-[var(--marinara-editor-muted)]"
+      className="mari-editor-panel mari-editor-panel--soft flex min-w-0 max-w-full shrink-0 items-center gap-2 pr-3 text-xs text-[var(--marinara-editor-muted)]"
+      style={{ minHeight: controlHeight }}
     >
       <SetupSprite
         sprite="archive-working-mini"
@@ -540,11 +477,11 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
   const headerExtras = (
     <>
       {noChatChip}
-      <div ref={addMenuRef} className="relative">
+      <div>
         <Button
           ref={addTriggerRef}
           primary
-          className="min-h-11 min-w-11"
+          style={{ minWidth: controlHeight }}
           onClick={() => setAddOpen((value) => !value)}
           aria-expanded={addOpen}
           aria-controls={addOpen ? "ltm-add-menu" : undefined}
@@ -558,10 +495,11 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
           </span>
         </Button>
         {addOpen ? (
-          <HeaderMenu
-            anchorRef={addMenuRef}
+          <MenuPanel
+            anchorRef={addTriggerRef}
+            onClose={() => setAddOpen(false)}
+            width="18rem"
             id="ltm-add-menu"
-            role="group"
             aria-labelledby="ltm-add-menu-title"
             aria-describedby="ltm-add-menu-description"
           >
@@ -613,24 +551,25 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                 </span>
               </span>
             </button>
-          </HeaderMenu>
+          </MenuPanel>
         ) : null}
       </div>
-      <div ref={helpMenuRef} className="relative">
+      <div>
         <IconButton
+          ref={helpTriggerRef}
           icon={CircleHelp}
           label={localizeUi("ui.longTermMemory.tour.help")}
           onClick={() => setHelpOpen((value) => !value)}
           aria-expanded={helpOpen}
           aria-controls={helpOpen ? "ltm-help-menu" : undefined}
-          className="h-11 min-h-11 w-11 min-w-11"
           data-ltm-onboarding-help
         />
         {helpOpen ? (
-          <HeaderMenu
-            anchorRef={helpMenuRef}
+          <MenuPanel
+            anchorRef={helpTriggerRef}
+            onClose={() => setHelpOpen(false)}
+            width="18rem"
             id="ltm-help-menu"
-            role="group"
             aria-label={localizeUi("ui.longTermMemory.tour.help")}
             data-ltm-help-menu
           >
@@ -679,7 +618,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                 </span>
               </span>
             </button>
-          </HeaderMenu>
+          </MenuPanel>
         ) : null}
       </div>
     </>
@@ -692,7 +631,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
       className="mari-editor-shell mari-editor-legacy-bridge flex min-h-0 flex-1 flex-col overflow-hidden"
       style={{ containerName: "ltm-detail", containerType: "inline-size" }}
     >
-      <style>{`
+      <style>{`${ltmControlCss}
         [data-ltm-surface="detail"] [data-ltm-navigation="desktop"] {
           display: flex;
         }
@@ -704,7 +643,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
         }
         [data-ltm-surface="detail"] [data-ltm-navigation="desktop"] .mari-editor-tab {
           height: auto;
-          min-height: 2.75rem;
+          min-height: ${controlHeight};
         }
         [data-ltm-surface="detail"] [data-ltm-detail-content] {
           padding: 1.5rem;
@@ -865,13 +804,12 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                 label={localizeUi("ui.longTermMemory.longtermmemorydetail.managePackage")}
                 data-ltm-control="manage-package"
                 onClick={props.onManagePackage}
-                className="h-11 min-h-11 w-11 min-w-11"
               />
             ) : null}
           </div>
         </header>
       )}
-      <div className="mari-editor-content" data-ltm-detail-content>
+      <div ref={contentRef} className="mari-editor-content" data-ltm-detail-content>
         <div
           className="mari-editor-content-inner mari-editor-content-inner--wide space-y-5"
           style={{ maxWidth: "none" }}
@@ -892,7 +830,8 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                   <div
                     aria-busy={status.isFetching}
                     data-ltm-surface="vault-health-pill"
-                    className="mari-editor-panel mari-editor-panel--soft hidden min-h-11 shrink-0 items-center gap-2 px-3 text-xs text-[var(--marinara-editor-muted)]"
+                    className="mari-editor-panel mari-editor-panel--soft hidden shrink-0 items-center gap-2 px-3 text-xs text-[var(--marinara-editor-muted)]"
+                    style={{ minHeight: controlHeight }}
                   >
                     <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${healthTone}`} />
                     <span aria-live="polite" aria-atomic="true">
@@ -954,10 +893,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                 {status.isError ? (
                   <StatusSurface tone="danger" data-ltm-status-error className="justify-between">
                     {localizeUi("ui.longTermMemory.longtermmemorydetail.longTermMemoryStatusCouldNotLoad")}
-                    <Button onClick={() => void status.refetch()}>
-                      {status.isFetching ? <Spinner size="0.75rem" /> : <RefreshCw aria-hidden="true" size="0.75rem" />}
-                      {localizeUi("ui.longTermMemory.activityview.retry")}
-                    </Button>
+                    <RetryButton busy={status.isFetching} onClick={() => void status.refetch()} />
                   </StatusSurface>
                 ) : null}
                 {setupOpen ? (

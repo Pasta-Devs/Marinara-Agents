@@ -320,7 +320,6 @@ export function WhatModelButton() {
   const { t: localizeUi } = useLtmTranslation();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("hosted");
-  const titleId = useId();
   const descriptionId = useId();
   const tablistId = useId();
   return (
@@ -330,16 +329,13 @@ export function WhatModelButton() {
       </Button>
       {open ? (
         <ModalDialog
-          titleId={titleId}
+          title={localizeUi("ui.longTermMemory.memorysettings.whatModelButton")}
           descriptionId={descriptionId}
           initialFocus="[data-ltm-what-model-close]"
           onCancel={() => setOpen(false)}
-          panelClassName="max-w-3xl max-h-full overflow-y-auto"
+          panelClassName="max-w-3xl"
           data-ltm-what-model-dialog
         >
-          <h3 id={titleId} className="text-sm font-semibold">
-            {localizeUi("ui.longTermMemory.memorysettings.whatModelButton")}
-          </h3>
           <p id={descriptionId} className="text-xs text-[var(--muted-foreground)]">
             {localizeUi("ui.longTermMemory.memorysettings.whatModelIntro")}
           </p>

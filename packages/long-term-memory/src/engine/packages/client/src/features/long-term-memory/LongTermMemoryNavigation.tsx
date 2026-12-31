@@ -153,11 +153,11 @@ export function LongTermMemoryNavigation({
         className={`mari-editor-tab relative flex items-center gap-2 rounded-lg text-xs font-semibold transition-colors ${
           mobile
             ? "min-h-14 min-w-0 flex-1 flex-col justify-center gap-1 px-2 text-[0.625rem]"
-            : "min-h-11 shrink-0 justify-start whitespace-nowrap px-3 text-left"
+            : "shrink-0 justify-start whitespace-nowrap px-3 text-left"
         }`}
       >
         {item.id === "sources" && activeSourceTask ? (
-          <Spinner size={mobile ? "1.125rem" : "0.875rem"} />
+          <Spinner size={mobile ? "md" : "sm"} />
         ) : (
           <Icon aria-hidden="true" size={mobile ? "1.125rem" : "0.875rem"} />
         )}

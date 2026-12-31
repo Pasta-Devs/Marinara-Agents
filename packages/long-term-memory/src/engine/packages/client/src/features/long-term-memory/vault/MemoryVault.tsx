@@ -4001,7 +4001,6 @@ export default function MemoryVault({
                                 items={subjectPickerItems}
                                 placeholder={localizeUi("ui.longTermMemory.memoryvault.chooseSubject")}
                                 emptyLabel={localizeUi("ui.longTermMemory.memoryvault.noSubjectTargets")}
-                                clearLabel={localizeUi("ui.longTermMemory.memoryvault.clearTargetSearch")}
                                 onSelect={(item) => {
                                   const target = pickerTargets.find(
                                     (candidate) => `${candidate.kind}:${candidate.id}` === item.id,
@@ -4383,7 +4382,6 @@ export default function MemoryVault({
                                         items={linkPickerItems}
                                         placeholder={localizeUi("ui.longTermMemory.memoryvault.searchMemoryToLink")}
                                         emptyLabel={localizeUi("ui.longTermMemory.memoryvault.noMatchingMemories")}
-                                        clearLabel={localizeUi("ui.longTermMemory.memoryvault.clearTargetSearch")}
                                         onSelect={(item) => {
                                           flushSync(() => setLinkTarget(item.id));
                                           document.getElementById(linkRelationId)?.focus();

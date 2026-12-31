@@ -71,7 +71,6 @@ function applyRow(row: LtmStoryDatesPreviewRow): LtmStoryDatesApplyRow {
 export function FindStoryDatesDialog({ onClose }: { onClose: () => void }) {
   const { t: localizeUi, locale } = useLtmTranslation();
   const queryClient = useQueryClient();
-  const titleId = useId();
   const descriptionId = useId();
   const [phase, setPhase] = useState<Phase>("confirm");
   const [preview, setPreview] = useState<LtmStoryDatesPreviewResponse | null>(null);
@@ -263,16 +262,13 @@ export function FindStoryDatesDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <ModalDialog
-      titleId={titleId}
+      title={localizeUi("ui.longTermMemory.storyDates.title")}
       descriptionId={descriptionId}
       initialFocus="[data-ltm-story-dates-focus]"
       onCancel={onClose}
-      panelClassName="max-w-lg max-h-full overflow-y-auto"
+      panelClassName="max-w-lg"
       data-ltm-story-dates-dialog
     >
-      <h2 id={titleId} className="text-base font-semibold text-[var(--foreground)]">
-        {localizeUi("ui.longTermMemory.storyDates.title")}
-      </h2>
       <p id={descriptionId} className="text-sm text-[var(--muted-foreground)]">
         {localizeUi("ui.longTermMemory.storyDates.text")}
       </p>
