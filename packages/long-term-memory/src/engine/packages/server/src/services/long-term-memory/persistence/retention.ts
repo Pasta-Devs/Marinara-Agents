@@ -12,9 +12,10 @@ import { getLongTermMemoryDirectories, getLongTermMemoryRoot, safeJoin } from ".
 import { readLtmSettingsFile } from "../settings.js";
 import { readLongTermMemoryUsage, longTermMemoryUsagePath } from "../recall/usage.js";
 import { withLtmVaultLock } from "./vault-lock.js";
-import { pruneLtmActivityIndex } from "./activity-index.js";
+import { pruneLtmActivityIndex, removeDeletedLtmNotesFromHistory } from "./activity-index.js";
 
 const lastRetentionRun = new Map<string, number>();
+const lastHistoryCleanup = new Map<string, number>();
 const RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
 // An accepted id only stops a repeat of the same dispatch from being recorded twice, which
 // arrives within moments. Retention runs at most daily, so an id lives one to two days.
@@ -96,6 +97,15 @@ async function runLongTermMemoryRetentionUnsafe({
   const tx = await readFolder(dirs.transactions);
   if (tx.some((x) => x.name.endsWith(".json"))) {
     return { ran: false, skippedPendingRecovery: true, quarantineArtifacts: 0 };
+  }
+
+  // Follows no limit from the settings, so it runs even while the rest waits for them. It reads the whole log, so it
+  // keeps to the interval too when a later step fails and every use of the store tries again.
+  if (force || now.getTime() - (lastHistoryCleanup.get(key) ?? 0) >= RETENTION_INTERVAL_MS) {
+    lastHistoryCleanup.set(key, now.getTime());
+    await removeDeletedLtmNotesFromHistory(root).catch((error) =>
+      logger.warn(error, "[ltm] Could not remove deleted memories from the change history"),
+    );
   }
 
   const { settings: config, newer } = await readLtmSettingsFile(

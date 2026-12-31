@@ -361,7 +361,12 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
       }
       const offset = query.offset ?? 0;
       const limit = query.limit ?? 100;
-      const notes = await storage.listNotes({ ...listNotesFilter(query), offset, limit: limit + 1 });
+      const notes = await storage.listNotes({
+        ...listNotesFilter(query),
+        offset,
+        limit: limit + 1,
+        skipInvalid: true,
+      });
       const hasMore = notes.length > limit;
       reply.header("x-ltm-has-more", String(hasMore));
       if (hasMore) reply.header("x-ltm-next-offset", String(offset + limit));
@@ -374,7 +379,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
   app.get("/scope-targets", async (request) => {
     const { chatId, includeAllChats } = scopeTargetsQuery.parse(request.query);
     const [notes, chats, resources, personas] = await Promise.all([
-      storage.listNotes(),
+      storage.listNotes({ skipInvalid: true }),
       getPackagePersistence().listChats(),
       getPackageResources().listCharacters(),
       getPackageResources().listPersonas(),
@@ -563,7 +568,10 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
   });
   app.get("/local-characters", async (request) => {
     const { chatId, includeAllChats } = scopeTargetsQuery.parse(request.query);
-    const [notes, chats] = await Promise.all([storage.listNotes(), getPackagePersistence().listChats()]);
+    const [notes, chats] = await Promise.all([
+      storage.listNotes({ skipInvalid: true }),
+      getPackagePersistence().listChats(),
+    ]);
     const eligibleChats = chats.filter(
       (chat) => !normalizeLtmChatCharacterIds(chat.characterIds).includes(PROFESSOR_MARI_CHARACTER_ID),
     );
@@ -605,8 +613,8 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         Array.isArray(value) ? value.length > 0 : value !== undefined,
       );
       // Counting a chat reads all of its pieces, so the whole vault is read even when the filter keeps a part of it.
-      const all = await storage.listNotes();
-      const wanted = filtered ? await storage.listNotes(filter) : all;
+      const all = await storage.listNotes({ skipInvalid: true });
+      const wanted = filtered ? await storage.listNotes({ ...filter, skipInvalid: true }) : all;
       const notesById = new Map(all.map((note) => [note.id, note]));
       const counts: LtmStoryDayCounts = new Map();
       return ltmStoryTimelineResponseSchema.parse(
@@ -619,7 +627,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
   });
   app.get("/notes/:id/story-date", async (request, reply) => {
     const noteId = ltmNoteIdSchema.parse(request.params.id);
-    const notesById = new Map((await storage.listNotes()).map((note) => [note.id, note]));
+    const notesById = new Map((await storage.listNotes({ skipInvalid: true })).map((note) => [note.id, note]));
     const note = notesById.get(noteId);
     if (!note) return reply.status(404).send({ error: "Long-term memory note not found" });
     return describeStoryTime(note, notesById);

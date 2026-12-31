@@ -23,8 +23,9 @@ import {
   getLtmScopePersonaIds,
   withMergedLtmScopeLinks,
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
-import { uniqueLinks } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
+import { sortSubjects, uniqueLinks } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
 import { writeJsonAtomic } from "../persistence/atomic-json.js";
+import { settleLtmMutations } from "../persistence/mutation-transaction.js";
 import { stableJsonHash } from "../recall/chunking.js";
 import { isAdditiveLtmSection } from "../drafts/draft-projector.js";
 import { nowIso, uniqueStrings } from "../ltm-utils.js";
@@ -236,6 +237,7 @@ export function getLtmIdentityRepairBackupsRoot(root = getLongTermMemoryRoot()) 
 }
 export async function createLtmIdentityRepairBackup(root = getLongTermMemoryRoot()): Promise<LtmIdentityRepairBackup> {
   return withLtmVaultLock(root, async () => {
+    await settleLtmMutations(root);
     const id = globalThis.crypto.randomUUID(),
       createdAt = nowIso(),
       directory = join(getLtmIdentityRepairBackupsRoot(root), id),
@@ -293,7 +295,7 @@ function analyze(catalog: TrustedLtmSubjectCatalog) {
     if (matches.length === 1 && matches[0]!.note.subjects) continue;
     const ordered = [...matches].sort(compare),
       canonical = ordered[0]!,
-      subjects = [...canonical.subjects].sort((a, b) => a.key.localeCompare(b.key)),
+      subjects = sortSubjects(canonical.subjects),
       noteType = canonical.note.type as "character" | "relationship";
     groups.push({
       id: stableJsonHash({

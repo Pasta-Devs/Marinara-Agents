@@ -12,6 +12,7 @@ import {
   type LtmNoteForkPreviewResponse,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { nowIso } from "../ltm-utils.js";
+import { settleLtmMutations } from "../persistence/mutation-transaction.js";
 import { getLongTermMemoryRoot } from "../persistence/paths.js";
 import { getLtmRepairBackupsRoot, pruneLtmRepairBackups } from "../persistence/retention.js";
 import { LongTermMemoryStorage } from "../persistence/storage.js";
@@ -204,6 +205,7 @@ export async function applyLtmNoteForkRepair(
       );
     const reasons = blockingReasons(notes);
     if (reasons.length) throw new LtmServiceError(reasons.join(" "), 409, "ltm_fork_conflict");
+    await settleLtmMutations(root);
     const backupId = globalThis.crypto.randomUUID();
     const backupsRoot = getLtmRepairBackupsRoot("forks", root);
     const backupDirectory = join(backupsRoot, backupId);

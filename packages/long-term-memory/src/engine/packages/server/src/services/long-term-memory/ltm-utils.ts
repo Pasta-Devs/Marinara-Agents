@@ -35,3 +35,13 @@ export function countBy<T extends string>(values: T[]): Record<string, number> {
 export function isEnoent(err: unknown): boolean {
   return (err as NodeJS.ErrnoException).code === "ENOENT";
 }
+
+export type LooseRecord = Record<string, unknown>;
+
+export function record(value: unknown) {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as LooseRecord) : undefined;
+}
+
+export function records(value: unknown): LooseRecord[] {
+  return Array.isArray(value) ? (value.map(record).filter(Boolean) as LooseRecord[]) : [];
+}

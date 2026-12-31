@@ -50,12 +50,12 @@ import {
   partialNameReview,
   segmentSubjectIdentifier,
   sortSubjectEntries,
-  sortSubjects,
   subjectEntryKey,
   type SubjectMatch,
   type TrustedLtmSubjectCatalog,
   type TrustedLtmSubjectCatalogEntry,
 } from "./subject-matching.js";
+import { sortSubjects } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
 import { analyzeTrustedLtmNoteSubjects, inferLegacyBindings, isExactIdentityNote } from "./subject-catalog.js";
 
 export type LtmSubjectIdentityResolution = {
@@ -183,7 +183,7 @@ export function prepareLtmSubjectIdentityContext({
         ? (issue.candidateSubjectPairs ?? [])
         : issue.candidateSubjectKeys.map((key) => [key]);
     for (const pair of keys) {
-      const key = pair.sort((left, right) => left.localeCompare(right)).join("\u0000");
+      const key = pair.sort().join("\u0000");
       const compositeKey = `${issue.note.type}\0${key}`;
       const ids = unresolvedBySubject.get(compositeKey) ?? [];
       ids.push(issue.note.id);

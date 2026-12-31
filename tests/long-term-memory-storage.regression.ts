@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash, randomUUID } from "node:crypto";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
@@ -57,7 +57,7 @@ async function main() {
   } = await import(`${source}/settings.ts`);
   const { DEFAULT_LTM_EXTRACTION_CONFIG, getLtmExtractionConfig, ltmExtractionConfigPath, updateLtmExtractionConfig } =
     await import(`${source}/extraction/extraction-config.ts`);
-  const { ltmMutationTransactionSchema, recoverLtmMutations } = await import(
+  const { commitLtmMutation, ltmMutationTransactionSchema, recoverLtmMutations } = await import(
     `${source}/persistence/mutation-transaction.ts`
   );
   const { readLtmNoteSummary, writeLtmNoteSummary, rebuildLtmNoteSummary } = await import(
@@ -71,6 +71,7 @@ async function main() {
     `${source}/persistence/retention.ts`
   );
   const { previewLtmNoteForkRepair, applyLtmNoteForkRepair } = await import(`${source}/identity/note-fork-repair.ts`);
+  const { createLtmIdentityRepairBackup } = await import(`${source}/identity/identity-repair.ts`);
   const { readLongTermMemoryUsage } = await import(`${source}/recall/usage.ts`);
   const { rebuildLtmActivityIndex, readLtmActivityEvents } = await import(`${source}/persistence/activity-index.ts`);
   const { renderSectionContributions } = await import(`${source}/persistence/section-contributions.ts`);
@@ -88,6 +89,7 @@ async function main() {
     deleteAllLongTermMemoryData,
     resetLongTermMemorySettings,
     parseLongTermMemoryBackup,
+    previewLongTermMemoryBackup,
   } = await import(`${source}/persistence/backup-restore.ts`);
   const {
     addRejectedSuggestions,
@@ -796,14 +798,107 @@ async function main() {
       }
       assert.deepEqual(newerExport.settings.global.sourcesAvailabilityModes, ["roleplay", "conversation", "game"]);
       await replaceLongTermMemoryData(newerExport, (await rollbackRoot({})).root);
-      await assert.rejects(
-        replaceLongTermMemoryData(
-          { ...newerExport, settings: { ...newerExport.settings, extraction: newerFiles.extraction } },
-          (await rollbackRoot({})).root,
-        ),
-        zodIssue(enumMiss, "settings.extraction.reasoningEffort"),
-        "restoring a backup made by a newer version must still fail",
+      // A newer version's settings do not cost the memories: a restore skips the ones this version does not know.
+      const newerVault = await rollbackRoot({});
+      const newerNote = await new LongTermMemoryStorage(newerVault.root).createNote(noteInput);
+      const newerBackup = {
+        ...newerExport,
+        notes: [newerNote],
+        settings: {
+          global: { ...newerFiles.settings, someNewSetting: "newer-value" },
+          extraction: newerFiles.extraction,
+          retention: newerFiles.retention,
+          agent: newerFiles.agent,
+          someNewPart: { version: 1 },
+        },
+      };
+      const restored = await rollbackRoot({});
+      assert.equal((await previewLongTermMemoryBackup(newerBackup, restored.root)).incoming.notes, 1);
+      await replaceLongTermMemoryData(newerBackup, restored.root);
+      assert.deepEqual(await new LongTermMemoryStorage(restored.root).listNotes(), [newerNote]);
+      const restoredSettings = await getLtmGlobalSettings(restored.root);
+      assert.equal("someNewSetting" in restoredSettings, false);
+      assert.equal(restoredSettings.longTermMemoryRecallContextMessages, 5, "a setting both versions know is restored");
+      assert.equal((await getLtmExtractionConfig(restored.root)).verbosity, "low");
+      for (const [name, part] of [
+        ["settings", "global"],
+        ["extraction", "extraction"],
+        ["retention", "retention"],
+        ["agent", "agent"],
+      ] as const) {
+        const file = await readConfigFile(restored.paths[name]);
+        for (const [key, value] of Object.entries(newerBackup.settings[part]))
+          assert.deepEqual(file[key], value, `the restored ${name} file keeps ${key} for a version that knows it`);
+      }
+      assert.equal(
+        (await runLongTermMemoryRetention({ root: restored.root, force: true })).skippedNewerSettings,
+        true,
+        "retention must wait after a restore too, not delete by a limit nobody chose",
       );
+      for (const [damaged, refused] of [
+        [{ notes: [{ ...newerNote, someNewField: true }] }, zodIssue("unrecognized_keys", "notes.0")],
+        [{ version: 2 }, zodIssue(["invalid_literal", "invalid_value"], "version")],
+        [{ someNewList: [] }, zodIssue("unrecognized_keys", "")],
+        [{ settings: null }, zodIssue("invalid_type", "settings")],
+        [
+          { settings: { ...newerBackup.settings, extraction: { version: 2 } } },
+          zodIssue(["invalid_literal", "invalid_value"], "settings.extraction.version"),
+        ],
+        [
+          { settings: { ...newerBackup.settings, global: { version: 1, longTermMemoryBudgetTokens: "many" } } },
+          zodIssue("invalid_type", "settings.global.longTermMemoryBudgetTokens"),
+        ],
+      ] as const)
+        await assert.rejects(
+          replaceLongTermMemoryData({ ...newerBackup, ...damaged }, (await rollbackRoot({})).root),
+          refused,
+          `a backup with ${JSON.stringify(Object.keys(damaged))} it cannot read whole must still be refused`,
+        );
+      // A restore that stops halfway keeps the memories, whichever file step it stops at: one step fails and the
+      // restore rolls back, or the Engine closes there and the next start finishes the job.
+      const { recoverInterruptedLtmBackupRestore } = await import(`${source}/persistence/restore-recovery.ts`);
+      const hostFiles = testRuntime.files as Record<string, any>;
+      const steps = ["write", "append", "move", "remove"].map((name) => [name, hostFiles[name]] as const);
+      const stopRestoreAt = async (stop: number, closes: boolean) => {
+        const vault = await rollbackRoot({});
+        const oldNote = await new LongTermMemoryStorage(vault.root).createNote({ ...noteInput, title: "Old memory" });
+        const hiddenFiles = async () =>
+          (await readdir(dirname(vault.root))).filter((name) => name.startsWith(`.${basename(vault.root)}-`));
+        let step = 0;
+        for (const [name, run] of steps)
+          hostFiles[name] = async (...args: unknown[]) => {
+            // Counted from the first journal write: until then nothing of the vault has been touched.
+            if (step || (name === "write" && String(args[0]).endsWith("-restore.json"))) step += 1;
+            if (step === stop || (closes && step > stop)) throw new Error("The restore stopped here");
+            return run(...args);
+          };
+        let finished = false;
+        try {
+          await replaceLongTermMemoryData(newerBackup, vault.root);
+          finished = true;
+        } catch {
+          // Which memories are there is what counts.
+        } finally {
+          for (const [name, run] of steps) hostFiles[name] = run;
+        }
+        const label = `${closes ? "closed" : "failed"} at step ${stop}`;
+        if (closes) await recoverInterruptedLtmBackupRestore(vault.root);
+        const notes = await new LongTermMemoryStorage(vault.root).listNotes();
+        assert.equal(notes.length, 1, `${label}: the vault holds the old memories or the restored ones`);
+        assert.deepEqual(await hiddenFiles(), [], `${label}: no hidden copy stays behind`);
+        const kept = notes[0].title === oldNote.title ? "old" : "restored";
+        return { kept, done: finished && step < stop };
+      };
+      for (const closes of [false, true]) {
+        const kept: string[] = [];
+        for (let stop = 1; ; stop += 1) {
+          const outcome = await stopRestoreAt(stop, closes);
+          if (outcome.done) break;
+          kept.push(outcome.kept);
+        }
+        assert.ok(kept.includes("old"), "stopping early keeps the old memories");
+        assert.deepEqual(kept, [...kept].sort(), "once the restored memories are in place, they stay");
+      }
       // Delete all restores an export, which holds this version's fallbacks; the settings files stay as stored.
       const deleted = await rollbackRoot(newerFiles);
       await deleteAllLongTermMemoryData(deleted.root);
@@ -4054,8 +4149,14 @@ async function main() {
         .filter((event) => event.target === excludedChild.note!.id);
       assert.deepEqual(deletionEvents.at(-1)?.payload.detachedFrom, [excludedSource.id]);
       assert.equal(
-        deletionEvents.at(-1)?.payload.previousNote.sections.facts.text,
+        deletionEvents.at(-1)?.payload.note.sections.facts.text,
         "Excluded content survives source deletion.",
+        "the memory as it is after the delete stays in its history",
+      );
+      assert.deepEqual(
+        deletionEvents.slice(0, -1).map((event) => event.payload),
+        [{ textRemoved: true }],
+        "what the memory had from the deleted source does not",
       );
 
       const deletionTarget = await storage.createNote({
@@ -4347,6 +4448,15 @@ async function main() {
         "a typed read must not fail on malformed notes in unrelated vault folders",
       );
       await assert.rejects(isolationStorage.listNotes(), /JSON/u, "a full read must still surface malformed notes");
+      const besideMalformed = await isolationStorage.bulkMutateNotes({
+        noteIds: ["world_isolation_ok"],
+        status: "resolved",
+      });
+      assert.deepEqual(
+        [besideMalformed.status, besideMalformed.updatedNoteIds],
+        ["complete", ["world_isolation_ok"]],
+        "a damaged note does not block a change to the others",
+      );
       await rm(join(isolationDirs.vault, "world", "world_isolation_malformed.json"));
       assert.deepEqual(
         (await isolationStorage.listNotes()).map((note) => note.id),
@@ -4521,6 +4631,422 @@ async function main() {
         (await readLtmActivityEvents(activityRoot, "world_activity_target", 1))[0]?.payload.index,
         149,
         "activity reads must not depend on rescanning the full event log",
+      );
+
+      // Deleting a memory for good takes its text out of its history, and nothing else.
+      const historyRoot = join(dataDir, "deleted-history");
+      const historyStorage = new LongTermMemoryStorage(historyRoot);
+      const historyLog = getLongTermMemoryDirectories(historyRoot).eventLog;
+      const historyNote = (id: string, text: string) => ({
+        ...noteInput,
+        id,
+        title: text,
+        sections: { facts: { text, updatedAt: timestamp } },
+      });
+      const historyLines = async (path = historyLog) => (await readFile(path, "utf8")).split("\n");
+      await historyStorage.createNote(historyNote("world_history_kept", "Kept words"));
+      // Two memories that go: one was renamed and its old id used again, one took the old id of a memory that stays.
+      await historyStorage.createNote(historyNote("world_history_first", "Gone words before the rename"));
+      await historyStorage.updateNote("world_history_first", { title: "Gone words in an edit" });
+      await historyStorage.renameNoteId("world_history_first", "world_history_gone");
+      await historyStorage.createNote(historyNote("world_history_first", "Kept words under a used id"));
+      await historyStorage.createNote(historyNote("world_history_moved", "Kept words before a move"));
+      await historyStorage.renameNoteId("world_history_moved", "world_history_moved_on");
+      await historyStorage.createNote(historyNote("world_history_moved", "Gone words under a used id"));
+      // One took the id of a memory that stays, which had moved to another id before.
+      await historyStorage.createNote(historyNote("world_history_taken", "Kept words before the id was taken"));
+      await historyStorage.renameNoteId("world_history_taken", "world_history_taken_on");
+      await historyStorage.createNote(historyNote("world_history_taker", "Gone words of the taker"));
+      await historyStorage.renameNoteId("world_history_taker", "world_history_taken");
+      const historyBefore = await historyLines();
+      const historyGone = ["world_history_gone", "world_history_moved", "world_history_taken"];
+      const { write: writeHistory, append: appendHistory } = testRuntime.files;
+      const refuseHistoryWrites = (refused: string) => {
+        testRuntime.files.write = async (path, data) => {
+          if (path.startsWith(refused)) throw new Error("read-only file");
+          return writeHistory(path, data);
+        };
+        return () => (testRuntime.files.write = writeHistory);
+      };
+      // The delete stands when the history cannot be rewritten, and the next clean-up finishes it.
+      const allowHistoryWrites = refuseHistoryWrites(historyLog);
+      const historyWarnings = warnings.length;
+      assert.deepEqual((await historyStorage.deleteNotesPermanently(historyGone)).deletedIds.sort(), historyGone);
+      allowHistoryWrites();
+      assert.equal(warnings.length, historyWarnings + 1);
+      assert.deepEqual((await historyLines()).slice(0, historyBefore.length - 1), historyBefore.slice(0, -1));
+      await runLongTermMemoryRetention({ root: historyRoot, force: true });
+      const historyAfter = await historyLines();
+      const changedHistory = historyBefore.flatMap((line, index) =>
+        line && line !== historyAfter[index]
+          ? [[JSON.parse(line), JSON.parse(historyAfter[index]!)].map(({ payload, ...event }) => ({ event, payload }))]
+          : [],
+      );
+      assert.deepEqual(
+        changedHistory.map(([, after]) => [after!.event.type, after!.event.target, after!.payload]),
+        [
+          ["world.created", "world_history_first", { textRemoved: true }],
+          ["world.updated", "world_history_first", { textRemoved: true }],
+          ["world.renamed", "world_history_gone", { previousNoteId: "world_history_first", textRemoved: true }],
+          ["world.created", "world_history_moved", { textRemoved: true }],
+          ["world.created", "world_history_taker", { textRemoved: true }],
+          ["world.renamed", "world_history_taken", { previousNoteId: "world_history_taker", textRemoved: true }],
+        ],
+      );
+      for (const [before, after] of changedHistory) assert.deepEqual(after!.event, before!.event);
+      assert.deepEqual(
+        historyAfter.slice(historyBefore.length - 1, -1).map((line) => JSON.parse(line).payload),
+        historyGone.map(() => ({ detachedNoteIds: [] })),
+        "the delete itself records no text",
+      );
+      const historyIndex = getLongTermMemoryDirectories(historyRoot).activityIndex;
+      for (const [id, types] of [
+        ["world_history_gone", ["world.deleted", "world.renamed"]],
+        ["world_history_first", ["world.created", "world.updated", "world.created"]],
+        ["world_history_moved", ["world.deleted", "world.created", "world.created"]],
+      ] as const) {
+        assert.deepEqual(
+          (await readLtmActivityEvents(historyRoot, id, 100)).map((event) => event.type),
+          types,
+          "Memories still lists what happened and when",
+        );
+        assert.equal((await readFile(join(historyIndex, `${id}.json`), "utf8")).includes("Gone words"), false);
+      }
+
+      // A run that stops between the log and the index leaves no text in the index either.
+      await historyStorage.createNote(historyNote("world_history_index", "Gone words in the index"));
+      const historyIndexFile = join(historyIndex, "world_history_index.json");
+      testRuntime.files.write = async (path, data) => {
+        await writeHistory(path, data);
+        if (path === historyLog) refuseHistoryWrites(historyIndexFile);
+      };
+      await historyStorage.deleteNotesPermanently(["world_history_index"]);
+      testRuntime.files.write = writeHistory;
+      assert.equal((await readFile(historyLog, "utf8")).includes("Gone words"), false);
+      assert.equal((await readFile(historyIndexFile, "utf8")).includes("Gone words"), true);
+      await runLongTermMemoryRetention({ root: historyRoot, force: true });
+      assert.equal((await readFile(historyIndexFile, "utf8")).includes("Gone words"), false);
+
+      // An append that stops halfway does not hide a delete from the clean-up, in this run or after a restart.
+      const tearHistoryAppend = async (run: () => Promise<unknown>) => {
+        testRuntime.files.append = async (path, data) => {
+          if (path !== historyLog) return appendHistory(path, data);
+          await appendHistory(path, String(data).slice(0, -20));
+          throw new Error("disk full");
+        };
+        await run();
+        testRuntime.files.append = appendHistory;
+      };
+      await tearHistoryAppend(() =>
+        historyStorage.createNote(historyNote("world_history_torn", "Gone words in a torn line")),
+      );
+      await historyStorage.updateNote("world_history_torn", { title: "Gone words after a torn line" });
+      // The next change writes the whole event again, before its own.
+      assert.deepEqual(
+        (await historyLines())
+          .slice(0, -1)
+          .map((line) => JSON.parse(line))
+          .filter((event) => event.target === "world_history_torn")
+          .map((event) => [event.type, event.payload.note.title]),
+        [
+          ["world.created", "Gone words in a torn line"],
+          ["world.updated", "Gone words after a torn line"],
+        ],
+      );
+      await tearHistoryAppend(() => historyStorage.deleteNotesPermanently(["world_history_torn"]));
+      await recoverLtmMutations(historyRoot);
+      await runLongTermMemoryRetention({ root: historyRoot, force: true });
+      for (const line of (await historyLines()).slice(0, -1)) JSON.parse(line);
+      assert.equal((await readFile(historyLog, "utf8")).includes("Gone words"), false);
+      assert.equal(await historyStorage.getNote("world_history_torn"), null);
+
+      // Finishing a change that stopped halfway never undoes the changes after it, and the history keeps their order.
+      const orderRoot = join(dataDir, "unfinished-changes");
+      const orderStorage = new LongTermMemoryStorage(orderRoot);
+      const orderDirs = getLongTermMemoryDirectories(orderRoot);
+      const refuseOrderHistory = async (run: () => Promise<unknown>) => {
+        const allow = refuseHistoryWrites(orderDirs.eventLog);
+        testRuntime.files.append = async (path, data) => {
+          if (path === orderDirs.eventLog) throw new Error("disk full");
+          return appendHistory(path, data);
+        };
+        await run();
+        testRuntime.files.append = appendHistory;
+        allow();
+      };
+      const orderHistory = async (id: string) =>
+        (await historyLines(orderDirs.eventLog)).flatMap((line) => {
+          const event = line ? JSON.parse(line) : null;
+          return event?.target === id ? [event.payload.note?.title ?? event.type] : [];
+        });
+      // The history of these saves could not be written. Later one is deleted, one edited, and one edited while the
+      // history still refuses.
+      const orderIds = ["world_order_deleted", "world_order_edited", "world_order_refused"];
+      await refuseOrderHistory(async () => {
+        for (const id of orderIds) await orderStorage.createNote(historyNote(id, `Gone words of ${id}`));
+        await orderStorage.updateNote("world_order_refused", { title: "Second title" });
+      });
+      assert.equal((await readdir(orderDirs.transactions)).length, 4);
+      await orderStorage.deleteNotesPermanently(["world_order_deleted"]);
+      await orderStorage.updateNote("world_order_edited", { title: "Second title" });
+      await refuseOrderHistory(() => orderStorage.updateNote("world_order_refused", { title: "Third title" }));
+      // A suggestion in Review is saved with a memory, and dismissed on its own.
+      const orderDraftPath = join(orderDirs.drafts, "order-draft.json");
+      await refuseOrderHistory(() =>
+        commitLtmMutation(orderRoot, {
+          files: [{ path: orderDraftPath, before: null, after: { kept: true } }],
+          events: [
+            { id: randomUUID(), ts: timestamp, type: "world.updated", target: "world_order_edited", payload: {} },
+          ],
+        }),
+      );
+      await rm(orderDraftPath);
+      await orderStorage.cleanup();
+      assert.equal(await orderStorage.getNote("world_order_deleted"), null, "a deleted memory stays deleted");
+      assert.equal((await orderStorage.getNote("world_order_edited"))?.title, "Second title");
+      assert.equal((await orderStorage.getNote("world_order_refused"))?.title, "Third title");
+      await assert.rejects(stat(orderDraftPath), { code: "ENOENT" });
+      assert.equal((await readLtmNoteSummary(orderRoot)).total, 2);
+      assert.deepEqual(await readdir(orderDirs.transactions).catch(() => []), []);
+      assert.deepEqual(await orderHistory("world_order_deleted"), ["world.created", "world.deleted"]);
+      assert.deepEqual(await orderHistory("world_order_refused"), [
+        "Gone words of world_order_refused",
+        "Second title",
+        "Third title",
+      ]);
+      const orderRecent = await readLtmActivityEvents(orderRoot, "world_order_refused", 100);
+      assert.deepEqual(
+        orderRecent.map((event) => (event.payload.note as { title: string }).title),
+        ["Third title", "Second title", "Gone words of world_order_refused"],
+      );
+      assert.equal((await readFile(orderDirs.eventLog, "utf8")).includes("Gone words of world_order_deleted"), false);
+
+      // A change that never reached its file has nothing to undo, so one locked file does not stop other changes.
+      const orderPath = (id: string) => notePathForId(id, "world", orderRoot);
+      const allowOrderWrites = refuseHistoryWrites(orderPath("world_order_edited"));
+      await assert.rejects(orderStorage.updateNote("world_order_edited", { title: "Failed title" }), /read-only file/);
+      await orderStorage.createNote(historyNote("world_order_next", "Gone words of the next memory"));
+      allowOrderWrites();
+      assert.deepEqual(await readdir(orderDirs.transactions).catch(() => []), []);
+
+      // The disk fills up right after `path` is written, so the change fails and cannot be undone yet.
+      const fillDiskAfter = async (path: string, run: () => Promise<unknown>) => {
+        let full = false;
+        testRuntime.files.write = async (target, data) => {
+          if (full) throw new Error("disk full");
+          await writeHistory(target, data);
+          // The background index rebuild may be halfway through a write: when that ends, the disk stays full.
+          if (target === path) full = true;
+        };
+        await assert.rejects(run(), /disk full/);
+        await assert.rejects(orderStorage.createNote(historyNote("world_order_full", "Full")), /disk full/);
+        testRuntime.files.write = writeHistory;
+      };
+      // It is undone before the next change, which says so, because that one was made from what the failed one left.
+      await fillDiskAfter(orderPath("world_order_renamed"), () =>
+        orderStorage.renameNoteId("world_order_next", "world_order_renamed"),
+      );
+      assert.equal(await orderStorage.getNote("world_order_next"), null);
+      await assert.rejects(orderStorage.deleteNotesPermanently(["world_order_renamed"]), /has just been undone/);
+      assert.equal(await orderStorage.getNote("world_order_renamed"), null);
+      await orderStorage.deleteNotesPermanently(["world_order_next"]);
+      await fillDiskAfter(orderPath("world_order_edited"), () =>
+        orderStorage.updateNote("world_order_edited", { title: "Failed title" }),
+      );
+      await assert.rejects(orderStorage.updateNote("world_order_edited", { tags: ["later"] }), /has just been undone/);
+      await orderStorage.updateNote("world_order_edited", { tags: ["later"] });
+      // What was saved on its own since then stays.
+      await fillDiskAfter(orderDraftPath, () =>
+        commitLtmMutation(orderRoot, { files: [{ path: orderDraftPath, before: { step: 1 }, after: { step: 2 } }] }),
+      );
+      await writeFixture(orderDraftPath, JSON.stringify({ step: 3 }));
+      await orderStorage.updateNote("world_order_edited", { title: "Later title" });
+      assert.deepEqual(JSON.parse(await readFile(orderDraftPath, "utf8")), { step: 3 });
+      await rm(orderDraftPath);
+      await orderStorage.cleanup();
+      assert.equal(await orderStorage.getNote("world_order_next"), null, "a deleted memory stays deleted");
+      const orderEdited = await orderStorage.getNote("world_order_edited");
+      assert.deepEqual([orderEdited?.title, orderEdited?.tags], ["Later title", ["later"]]);
+      assert.equal((await readFile(orderDirs.eventLog, "utf8")).includes("Gone words of the next memory"), false);
+
+      // Versions before this one left journals behind while later changes went on: a failed edit and a saved one under
+      // the text that is there now, and the first save of a memory whose delete is already in the history.
+      const orderJournal = (createdAt: string, status: string, before: unknown, after: unknown, events: unknown[]) => {
+        const id = randomUUID();
+        return writeFixture(
+          join(orderDirs.transactions, `${id}.json`),
+          JSON.stringify({
+            version: 1,
+            id,
+            createdAt,
+            status,
+            files: [{ path: `vault/world/${((after ?? before) as { id: string }).id}.json`, before, after }],
+            events,
+          }),
+        );
+      };
+      const orderMinute = (minute: number) => new Date(Date.parse(timestamp) + minute * 60_000).toISOString();
+      const orderFailed = { ...orderEdited!, title: "Failed title" };
+      const orderLogged = orderRecent.slice(0, 1);
+      await orderJournal(timestamp, "committing", { ...orderEdited!, title: "Oldest title" }, orderFailed, []);
+      await orderJournal(orderMinute(1), "committed", orderFailed, orderEdited, orderLogged);
+      const orderGone = { ...orderEdited!, id: "world_order_next", title: "Gone words of an older version" };
+      const orderCreated = (await historyLines(orderDirs.eventLog))
+        .flatMap((line) => (line ? [JSON.parse(line)] : []))
+        .find((event) => event.type === "world.created" && event.target === "world_order_next");
+      await orderJournal(orderCreated.ts, "committed", null, orderGone, [
+        { ...orderCreated, id: randomUUID(), payload: { note: orderGone } },
+      ]);
+      await orderStorage.cleanup();
+      assert.equal((await orderStorage.getNote("world_order_edited"))?.title, "Later title");
+      assert.equal(await orderStorage.getNote("world_order_next"), null);
+      await runLongTermMemoryRetention({ root: orderRoot, force: true });
+      const orderNextTypes = ["world.created", "world.created", "world.deleted"];
+      assert.deepEqual(await orderHistory("world_order_next"), orderNextTypes);
+      assert.deepEqual(
+        (await readLtmActivityEvents(orderRoot, "world_order_next", 100)).map((event) => event.type).reverse(),
+        orderNextTypes,
+      );
+      assert.equal((await readFile(orderDirs.eventLog, "utf8")).includes("Gone words of an older version"), false);
+      assert.equal((await orderHistory("world_order_refused")).length, 3, "an event is in the history once");
+
+      // Two failed changes on top of each other, and one that left a file nobody can read.
+      const orderTwice = { ...orderFailed, title: "Failed twice" };
+      await orderJournal(orderMinute(1), "committing", orderEdited, orderFailed, []);
+      await orderJournal(orderMinute(2), "committing", orderFailed, orderTwice, []);
+      await writeFixture(orderPath("world_order_edited"), JSON.stringify(orderTwice));
+      await orderStorage.cleanup();
+      assert.equal((await orderStorage.getNote("world_order_edited"))?.title, "Later title");
+      await orderJournal(orderMinute(3), "committing", orderEdited, orderFailed, []);
+      await writeFixture(orderPath("world_order_edited"), JSON.stringify(orderFailed).slice(0, -20));
+      await orderStorage.cleanup();
+      assert.equal((await orderStorage.getNote("world_order_edited"))?.title, "Later title");
+
+      // A repair copies the vault first and puts the copy back when it fails, so the failed change is undone before that.
+      const orderFork = ["world_order_fork_one", "world_order_fork_two"];
+      for (const id of orderFork) await orderStorage.createNote(historyNote(id, "Shared durable words"));
+      const failOrderArchive = () =>
+        fillDiskAfter(orderPath("world_order_edited"), () =>
+          orderStorage.updateNote("world_order_edited", { status: "archived" }),
+        );
+      const repairOrderFork = async () => {
+        const { candidates } = await previewLtmNoteForkRepair({ noteIds: orderFork }, { root: orderRoot });
+        const { noteIds, canonicalNoteId, contentHash } = candidates[0];
+        return applyLtmNoteForkRepair({ noteIds, canonicalNoteId, contentHash }, { root: orderRoot });
+      };
+      for (const repair of [repairOrderFork, () => createLtmIdentityRepairBackup(orderRoot)]) {
+        await failOrderArchive();
+        await assert.rejects(repair(), /has just been undone/);
+        assert.equal((await orderStorage.getNote("world_order_edited"))?.status, "active");
+        await repair();
+      }
+
+      // The memories are counted again when they were counted before the failed change was undone.
+      const { total: orderTotal, byStatus: orderStatuses } = await readLtmNoteSummary(orderRoot);
+      await failOrderArchive();
+      assert.notDeepEqual((await rebuildLtmNoteSummary(orderRoot)).byStatus, orderStatuses);
+      await recoverLtmMutations(orderRoot);
+      assert.deepEqual((await readLtmNoteSummary(orderRoot)).byStatus, orderStatuses);
+
+      // The text of a deleted memory goes although its first event has a later date than the delete, because the clock
+      // was put back, or although the last event about it is one that this version cannot read.
+      const orderClock = historyNote("world_order_clock", "Gone words from a fast clock");
+      await orderStorage.createNote(orderClock);
+      const orderLog = (await historyLines(orderDirs.eventLog)).slice(0, -1);
+      const orderLast = JSON.parse(orderLog.pop()!);
+      orderLog.push(JSON.stringify({ ...orderLast, ts: new Date(Date.now() + 3_600_000).toISOString() }), "");
+      await writeFixture(orderDirs.eventLog, orderLog.join("\n"));
+      await refuseOrderHistory(() => orderStorage.updateNote("world_order_edited", { title: "Last title" }));
+      await orderStorage.deleteNotesPermanently(["world_order_clock"]);
+      await orderStorage.createNote(historyNote("world_order_newer", "Gone words of a newer version"));
+      const orderNewer = JSON.parse((await historyLines(orderDirs.eventLog)).at(-2)!);
+      await appendHistory(
+        orderDirs.eventLog,
+        `${JSON.stringify({ ...orderNewer, id: randomUUID(), type: "world.updated", newer: true })}\n`,
+      );
+      await refuseOrderHistory(() => orderStorage.deleteNotesPermanently(["world_order_newer"]));
+      await recoverLtmMutations(orderRoot);
+      await runLongTermMemoryRetention({ root: orderRoot, force: true });
+      for (const words of ["Gone words from a fast clock", "Gone words of a newer version"])
+        assert.equal((await readFile(orderDirs.eventLog, "utf8")).includes(words), false, words);
+
+      // The number of memories is counted again when a save could not write it.
+      const allowOrderSummary = refuseHistoryWrites(join(orderDirs.indexes, "note-summary.json"));
+      await orderStorage.createNote(historyNote("world_order_uncounted", "Uncounted"));
+      allowOrderSummary();
+      assert.equal((await readLtmNoteSummary(orderRoot)).total, orderTotal);
+      await orderStorage.updateNote("world_order_uncounted", { title: "Counted" });
+      assert.equal((await readLtmNoteSummary(orderRoot)).total, orderTotal + 1);
+
+      // Text that versions before this one left goes too, with what other memories had from a deleted source.
+      const olderRoot = join(dataDir, "older-deleted-history");
+      const olderLog = getLongTermMemoryDirectories(olderRoot).eventLog;
+      const olderEvent = (type: string, target: string, payload: Record<string, unknown>) =>
+        JSON.stringify({ id: randomUUID(), ts: new Date().toISOString(), type, target, payload });
+      const words = (text: string, extra = {}) => ({ sections: { facts: { text, ...extra } } });
+      const fromSource = { links: [{ target: "source_older", relation: "extracted_from" }] };
+      const olderLines = [
+        "not an event",
+        olderEvent("world.updated", "world_older", { note: { ...words("Gone"), ...fromSource }, patch: words("Gone") }),
+        olderEvent("world.bulk_updated", "world_older", {
+          before: words("Gone", { contributions: [{ owner: "source", sourceNoteId: "source_older", text: "Gone" }] }),
+          note: words("Gone"),
+          request: { addTags: ["Gone"] },
+        }),
+        olderEvent("world.updated", "world_other", {
+          note: {
+            ...words("Kept", { contributions: [{ owner: "manual", text: "Kept" }] }),
+            links: [{ target: "source_older", relation: "related_to" }],
+          },
+        }),
+        olderEvent("source.created", "source_older", { note: words("Gone") }),
+        olderEvent("source.deleted", "source_older", { note: words("Gone"), detachedNoteIds: ["world_older"] }),
+        olderEvent("world.detached", "world_older", {
+          note: words("Kept"),
+          previousNote: words("Gone"),
+          detachedFrom: ["source_older"],
+        }),
+        olderEvent("source.created", "source_older", { note: words("Kept") }),
+        "",
+      ];
+      await mkdir(getLongTermMemoryDirectories(olderRoot).events, { recursive: true });
+      await writeFixture(olderLog, olderLines.join("\n"));
+      await rebuildLtmActivityIndex(olderRoot);
+      // It follows no limit, so it does not wait with the rest while a newer version's limit is in the settings.
+      await writeFixture(
+        longTermMemoryRetentionConfigPath(olderRoot),
+        JSON.stringify({ version: 1, eventRetentionDays: 99_999 }),
+      );
+      const allowOlderWrites = refuseHistoryWrites(olderLog);
+      await runLongTermMemoryRetention({ root: olderRoot, force: true });
+      allowOlderWrites();
+      assert.deepEqual(await historyLines(olderLog), olderLines, "a failed run changes nothing");
+      assert.equal((await runLongTermMemoryRetention({ root: olderRoot, force: true })).skippedNewerSettings, true);
+      const olderAfter = await historyLines(olderLog);
+      assert.deepEqual(
+        [1, 2, 4, 5, 6].map((index) => JSON.parse(olderAfter[index]!).payload),
+        [
+          { textRemoved: true },
+          { textRemoved: true },
+          { textRemoved: true },
+          { detachedNoteIds: ["world_older"], textRemoved: true },
+          { note: words("Kept"), detachedFrom: ["source_older"], textRemoved: true },
+        ],
+      );
+      for (const index of [0, 3, 7, 8])
+        assert.equal(olderAfter[index], olderLines[index], "a line without such text stays byte for byte");
+      assert.deepEqual(
+        (await readLtmActivityEvents(olderRoot, "world_older", 100)).reverse(),
+        [1, 2, 6].map((index) => JSON.parse(olderAfter[index]!)),
+      );
+      const cleanHistory = refuseHistoryWrites(olderLog);
+      const cleanWarnings = warnings.length;
+      await runLongTermMemoryRetention({ root: olderRoot, force: true });
+      cleanHistory();
+      assert.equal(
+        warnings.slice(cleanWarnings).some((args) => String(args).includes("change history")),
+        false,
+        "a clean log is not written again",
       );
 
       const quarantineRoot = join(dataDir, "maintenance-quarantine-invalidation");

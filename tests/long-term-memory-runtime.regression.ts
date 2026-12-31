@@ -222,6 +222,8 @@ async function main() {
       updatedAt: "2026-07-17T00:00:00.000Z",
     },
   ];
+  // The Engine hands packages a chat's metadata as the text it stores.
+  const asEngineChat = (chat: (typeof chats)[number]) => ({ ...chat, metadata: JSON.stringify(chat.metadata) });
   let metadataUpdates = 0;
   let agentConfigReads = 0;
   let legacyAgentConfig: { connectionId: string | null; settings: Record<string, unknown> } | null = {
@@ -246,10 +248,11 @@ async function main() {
       },
       persistence: {
         async getChat(chatId: string) {
-          return chats.find((chat) => chat.id === chatId) ?? null;
+          const chat = chats.find(({ id }) => id === chatId);
+          return chat ? asEngineChat(chat) : null;
         },
         async listChats() {
-          return chats;
+          return chats.map(asEngineChat);
         },
         async updateChatMetadata(input: { chatId: string; metadata: Record<string, unknown> }) {
           metadataUpdates += 1;

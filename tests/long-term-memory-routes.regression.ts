@@ -4876,14 +4876,31 @@ async function main(routeScenario: RouteScenario) {
         JSON.stringify({ id: "world_schema_invalid", type: "world", status: "bogus" }),
       );
       let unreadableIntegrity: any;
+      const besideDamaged: Record<string, any> = {};
       try {
         unreadableIntegrity = await app.inject({ method: "GET", url: "/api/long-term-memory/integrity", headers });
+        // Readable but damaged notes do not take the rest of the vault down with them.
+        await chmod(unreadableNote, 0o600);
+        await chmod(unreadableEventLog, 0o600);
+        for (const path of [
+          "notes?limit=500",
+          "scope-targets",
+          "local-characters",
+          "notes/story-timeline",
+          "last-injection/no-recorded-recall",
+        ])
+          besideDamaged[path] = await app.inject({ method: "GET", url: `/api/long-term-memory/${path}`, headers });
       } finally {
         await chmod(unreadableNote, 0o600);
         await chmod(unreadableEventLog, 0o600);
         await rm(unparsableNote);
         await rm(schemaInvalidNote);
       }
+      for (const [path, response] of Object.entries(besideDamaged))
+        assert.equal(response.statusCode, 200, `${path} beside damaged notes: ${response.body}`);
+      const servedIds = besideDamaged["notes?limit=500"].json().map((note: any) => note.id);
+      assert.ok(servedIds.includes("char_nyra_persona_a"), "the healthy notes are listed");
+      assert.equal(servedIds.includes("world_schema_invalid"), false, "a damaged note is left out");
       assert.equal(unreadableIntegrity.statusCode, 200, unreadableIntegrity.body);
       const issueAt = (path: string) => unreadableIntegrity.json().issues.find((issue: any) => issue.path === path);
       assert.deepEqual(issueAt("vault/characters/char_nyra_persona_a.json"), {
@@ -6910,6 +6927,7 @@ async function main(routeScenario: RouteScenario) {
       replacement.notes = replacement.notes.filter(
         (note: any) => note.id === "world_route_fixture" || storyNoteIds.includes(note.id),
       );
+      replacement.settings.global.someNewSetting = "newer-value";
       const imported = await app.inject({
         method: "POST",
         url: "/api/long-term-memory/backup/import",
@@ -6917,6 +6935,11 @@ async function main(routeScenario: RouteScenario) {
         payload: replacement,
       });
       assert.equal(imported.statusCode, 200, imported.body);
+      assert.equal(
+        JSON.parse(await readFile(join(storageService.root, "config", "settings.json"), "utf8")).someNewSetting,
+        "newer-value",
+        "an imported setting this version does not know is skipped, and kept in the file for one that does",
+      );
       for (const exported of exportedStoryNotes) {
         const restored = await storageService.storage.getNote(exported.id);
         assert.deepEqual(
@@ -7170,6 +7193,15 @@ async function main(routeScenario: RouteScenario) {
         1,
         "only this chat's saved memories count; other chats, archived, resolved (by default), other-mode and sources do not",
       );
+      // The Engine hands packages a chat's metadata as the text it stores.
+      const availableChat = chats.find((chat) => chat.id === "chat-b")! as { metadata: unknown };
+      const availableMetadata = availableChat.metadata;
+      availableChat.metadata = JSON.stringify({
+        ...(availableMetadata as object),
+        longTermMemoryIncludeResolved: true,
+      });
+      assert.equal(await availableFor("chat-b"), 2, "a chat's own choice to recall resolved memories counts them");
+      availableChat.metadata = availableMetadata;
       assert.equal(await availableFor("no-such-chat"), undefined, "an unknown chat reports no count");
       await storageService.storage.deleteNotesPermanently(availableIds);
       assert.equal(await availableFor("chat-b"), 0);

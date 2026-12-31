@@ -101,7 +101,7 @@ staging and repair backups sit beside the root, inside the package's folder.
 
 ```text
 vault/{sources,timeline,characters,relationships,scenes,world,threads,tone}/
-events/log.jsonl             append-only mutation history
+events/log.jsonl             mutation history, without the text of deleted memories
 events/receipts/             idempotency receipts
 debug/log.jsonl              diagnostic events
 indexes/                     rebuildable retrieval indexes
@@ -184,6 +184,24 @@ apply JSON changes atomically, publish events, and leave recovery information
 for interrupted work. Review remains mandatory: generation recall never writes
 durable memory directly.
 
+A journal that stays behind never undoes a later change:
+
+- A `committed` journal has all its files written, so only its history is still
+  to come. Nothing writes the files again, because a later change, or a draft
+  saved without a journal, may have replaced them. The next change or the next
+  start writes the history, each event where its date puts it in the log. The new
+  change's own events always go at the end.
+- Any other journal belongs to a failed change that could not be undone, for
+  example on a full disk. The next change or the next start undoes it, the newest
+  first. A file goes back only when it still holds what the failed change wrote,
+  or cannot be read. A file that the change never reached, or that something else
+  has written since, stays as it is.
+- When undoing changed a file, `commitLtmMutation` refuses the new change once
+  (`ltm_earlier_change_undone`), because the caller made it from what the failed
+  one left. While undoing fails, every change fails. The identity and fork repairs
+  do the same (`settleLtmMutations`) before they copy the vault, because putting
+  that copy back would also put the failed change back.
+
 Before compiling, source extraction recalls existing memories that match the
 source, bounded by a fixed window (12 chunks, 4,096 tokens; the stored
 `existingNoteMaxChunks` and `existingNoteMaxTokens` values are ignored). The server uses them to drop duplicate details and to pick
@@ -213,8 +231,20 @@ override only when every row comes from that chat.
 `backup-restore.ts` exports notes, drafts, rejected suggestions, and package
 settings, and validates imports before publishing restored data. Restore stages
 the replacement data and journals root swaps; `restore-recovery.ts` recovers
-interrupted restores during storage initialization. Keep backup/restore changes
+interrupted restores during storage initialization. The journal is written before
+either hidden copy (`restore-staging`, `restore-previous`) exists, and both are
+named by the journal's id, because a rollback finds them by nothing else. Delete
+all data goes through the same path. Keep backup/restore changes
 aligned with storage initialization and the storage and backup regression tests.
+
+A restore reads the settings in a backup the way the settings files are read
+(`splitUnknownLtmSettings`): it skips what this version does not know and brings
+the memories back. The skipped values are written to the settings files, where a
+version that knows them finds them again. Retention waits while its file holds a
+limit this version cannot use, after a restore too. A damaged setting, a
+different `version`, or an unknown field in a note, a draft or the backup itself
+still refuses the whole backup. 1.8.6 and older refuse one for an unknown setting
+as well.
 
 ## Recall Flow
 
@@ -257,6 +287,35 @@ under the lock, because their responses carry the rebuild's result.
 The retrieval entrypoint is `retrieval.ts`; ranking and budget behavior are in
 `ranking.ts` and `budget.ts`; the linked-recall lookup is in `graph.ts`; host
 injection and receipts are in `generation-injection.ts`.
+
+Deleting notes for good takes their text out of the mutation history,
+`events/log.jsonl`, and the activity index made from it
+(`removeDeletedLtmNotesFromHistory`):
+
+- Every event of a deleted memory loses its payload, except the ids that say what
+  it was called before and which memories were detached. The type and the date
+  stay, so the History in Memories still lists what happened. A `.deleted` event
+  is written without the memory's text.
+- When a source is deleted, the older events of memories written from it lose
+  theirs too, also for a memory the person chose to keep. What that memory says
+  now is in its latest event.
+- The log is read newest first, because an id can be used again and a rename
+  moves a memory to another id. Only events from before a delete are about the
+  memory that went.
+- The log itself names what was deleted, so each run covers every delete in it.
+  `retention.ts` runs it at every start and daily. That finishes a run that
+  failed, and removes the text left by versions before this one. A failure is
+  logged and shown nowhere, because a later run repairs it. When the event of the
+  delete could not be written, that is the first run after the next change or
+  start has written it.
+- An append that stops halfway leaves part of an event and its journal. The next
+  change or start removes that part when it writes the missing events, because the
+  next event would join it and a delete recorded there would go unseen.
+
+Copies outside the history keep their text: the debug log, exported backups,
+repair backups, quarantined files, and suggestions in Review about the memory,
+which expire after `auditWindowDays`. So does a line in the log that is not a
+readable event.
 
 ## Embedding Source
 

@@ -110,6 +110,8 @@ async function main() {
     "chat-ember": messagesAt("chat-ember", range(301, 320)),
     "chat-ember-fork": messagesAt("chat-ember-fork", range(401, 410)),
   };
+  // The Engine hands packages a chat's metadata as the text it stores.
+  const asEngineChat = (item: (typeof chats)[number]) => ({ ...item, metadata: JSON.stringify(item.metadata) });
   const listMessagesCalls: string[] = [];
   let failListMessages = false;
   let listChatsCalls = 0;
@@ -126,11 +128,11 @@ async function main() {
       listLorebooks: async () => [],
     },
     persistence: {
-      getChat: async (chatId: string) => chats.find((item) => item.id === chatId) ?? null,
+      getChat: async (chatId: string) => chats.filter(({ id }) => id === chatId).map(asEngineChat)[0] ?? null,
       listChats: async () => {
         listChatsCalls += 1;
         if (failListChats) throw new Error("listChats unavailable");
-        return chats;
+        return chats.map(asEngineChat);
       },
       listMessages: async (chatId: string) => {
         listMessagesCalls.push(chatId);

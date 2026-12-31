@@ -1,4 +1,4 @@
-import type { LtmLink } from "./schema.js";
+import type { LtmLink, LtmSubject } from "./schema.js";
 
 export function uniqueStrings(values: Array<string | null | undefined>): string[] {
   return Array.from(new Set(values.map((value) => value?.trim()).filter((value): value is string => Boolean(value))));
@@ -12,6 +12,14 @@ export function uniqueLinks<T extends Pick<LtmLink, "target" | "relation"> & { a
     seen.add(key);
     return true;
   });
+}
+
+/**
+ * Subjects in the order the subjects schema checks: by character code. Character ids mix upper and lower case, and a
+ * language-aware sort puts "d" before "N", so the schema would refuse the relationship and all that is saved with it.
+ */
+export function sortSubjects(subjects: readonly LtmSubject[]): LtmSubject[] {
+  return [...subjects].sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
 }
 
 export function tokenize(text: string, minLength = 4): Set<string> {

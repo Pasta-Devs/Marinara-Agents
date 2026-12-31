@@ -314,6 +314,13 @@ async function main() {
         assert.equal(stoppedSignal?.aborted, true, "deactivation must abort a running rebuild");
         assert.equal(warnings.length, 0, "an aborted rebuild is not a failure");
         resumeLtmIndexRebuild(runnerRoot);
+
+        // The Engine's package file store refuses an absolute path, so the run gets the root as the caller gave it.
+        const rootsGiven: string[] = [];
+        scheduleLtmIndexRebuild("runner-relative", async (given: string) => void rootsGiven.push(given));
+        mock.timers.tick(LTM_REBUILD_QUIET_MS);
+        await flushLtmIndexRebuild("runner-relative");
+        assert.deepEqual(rootsGiven, ["runner-relative"], "a run must get the relative root it was scheduled with");
       } finally {
         mock.timers.reset();
       }

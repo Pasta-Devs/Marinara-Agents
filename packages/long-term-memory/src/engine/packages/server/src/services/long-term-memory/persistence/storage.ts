@@ -57,7 +57,7 @@ import { LtmServiceError } from "../service-error.js";
 import { quarantineLegacyCapturedTurnSources } from "../maintenance/legacy-source-quarantine.js";
 import { isAdditiveLtmSection } from "../drafts/draft-projector.js";
 import { logger } from "../package-runtime.js";
-import { ensureLtmActivityIndex } from "./activity-index.js";
+import { ensureLtmActivityIndex, removeDeletedLtmNotesFromHistory } from "./activity-index.js";
 import { manualContribution, renderSectionContributions } from "./section-contributions.js";
 import { extractionFingerprintForLtmSourceNote, sourceHashForLtmSourceNote } from "../extraction/source-hash.js";
 
@@ -75,7 +75,8 @@ export type ListLtmNotesOptions = {
   limit?: number;
   /**
    * Skip notes that were read but fail validation instead of throwing; unreadable folders and files
-   * still throw. Only the read-only recall index reads set it.
+   * still throw. Reads that serve the rest of the vault set it. An action that follows a note's links to
+   * decide what to delete or rewrite does not, since it would miss the links of the skipped note.
    */
   skipInvalid?: boolean;
 };
@@ -257,8 +258,8 @@ export class LongTermMemoryStorage {
       // file is not a content problem and still fails the read.
       const blocking = failures.find((item) => !filter.skipInvalid || !item.invalidNote);
       if (blocking) throw blocking.error;
-      // Vault health and maintenance report and quarantine the invalid files; recall serves the rest.
-      if (failures.length) logger.debug("[ltm] Recall skipped %d invalid vault file(s)", failures.length);
+      // Vault health and maintenance report and quarantine the invalid files; the read serves the rest.
+      if (failures.length) logger.debug("[ltm] Skipped %d invalid vault file(s)", failures.length);
       const offset = filter.offset ?? 0;
       let matched = 0;
       const notes: LtmNote[] = [];
@@ -600,7 +601,7 @@ export class LongTermMemoryStorage {
     assertWritableScope(request.addScope);
     assertWritableScope(request.removeScope);
     return withLtmVaultLock(this.root, async () => {
-      const notes = await this.listNotes();
+      const notes = await this.listNotes({ skipInvalid: true });
       const notesById = new Map(notes.map((note) => [note.id, note]));
       const failedNoteIds = request.noteIds.filter((id) => !notesById.has(id));
       const derivedIds =
@@ -1270,7 +1271,6 @@ export class LongTermMemoryStorage {
               type: `${note.type}.deleted`,
               target: note.id,
               payload: {
-                note,
                 detachedNoteIds: repairs
                   .filter((repair) => detachedSourceIds.get(repair.id)?.includes(note.id))
                   .map((repair) => repair.id),
@@ -1285,13 +1285,16 @@ export class LongTermMemoryStorage {
               target: note.id,
               payload: {
                 note,
-                previousNote: lookup.get(note.id),
                 ...(detachedSourceIds.has(note.id) ? { detachedFrom: detachedSourceIds.get(note.id) } : {}),
               },
             }),
           ),
         ],
       });
+      // The delete stands if this fails: the next delete, start or daily retention run does it again.
+      await removeDeletedLtmNotesFromHistory(this.root).catch((error) =>
+        logger.warn(error, "[ltm] Could not remove deleted memories from the change history"),
+      );
       const deletedSources = deletedNotes.filter((note) => note.type === "source").map((note) => note.id);
       // The delete stands if showing fails: the next pass of "Hide imported messages from the AI" over that chat shows
       // them.
