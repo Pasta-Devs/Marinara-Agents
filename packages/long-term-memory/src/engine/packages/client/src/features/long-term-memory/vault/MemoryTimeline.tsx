@@ -853,7 +853,8 @@ export function MemoryTimeline({
   const revealZoom = useRef<number | null>(null);
   // The memories and the canvas the view was last fitted to.
   const fitted = useRef<{ shownKey: string; canvas: typeof canvas } | null>(null);
-  useEffect(() => {
+  // Before the frame is drawn: a new canvas can change the zoom, and the new zoom with the old place is a visible jump.
+  useLayoutEffect(() => {
     const layout = riverRef.current;
     const start = initialView(layout, canvas);
     const keep = pickRef.current && layout.nodes.has(pickRef.current) ? pickRef.current : null;

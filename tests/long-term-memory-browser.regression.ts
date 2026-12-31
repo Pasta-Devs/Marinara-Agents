@@ -6805,14 +6805,35 @@ async function main() {
           1,
           "soup/vault-timeline: the first search keeps the live region mounted",
         );
+        // Opening the details shortens the canvas, which lowers the zoom's ceiling. The timeline must take the new zoom and
+        // the new place together: a frame with only one of them shows the match far from the middle.
+        const offCentreSeen = await jumpPage.evaluateHandle(() => {
+          const svg = document.querySelector('[data-ltm-timeline] svg[role="group"]')!;
+          const seen: number[] = [];
+          new MutationObserver(() => {
+            const node = svg.querySelector('[data-ltm-timeline-node="day_09"]')!.getBoundingClientRect();
+            const canvas = svg.getBoundingClientRect();
+            seen.push(Math.abs(node.x + node.width / 2 - (canvas.x + canvas.width / 2)));
+          }).observe(svg.querySelector(":scope > g")!, { attributes: true, attributeFilter: ["transform"] });
+          return seen;
+        });
         await jumpPage.locator("[data-ltm-timeline-match-next]").click();
         await jumpPage.locator('[data-ltm-timeline-node="day_09"][aria-pressed="true"]').waitFor();
+        await jumpPage.waitForFunction(() => {
+          const canvas = document.querySelector("[data-ltm-timeline-canvas][data-picked]");
+          return canvas?.querySelector("svg")?.getAttribute("height") === String(canvas?.clientHeight);
+        });
+        const seenOffsets = await offCentreSeen.evaluate((seen) => seen);
         const matchBox = (await jumpPage.locator('[data-ltm-timeline-node="day_09"]').boundingBox())!;
         const canvasBox = (await jumpCanvas.boundingBox())!;
         const offCentre = Math.abs(matchBox.x + matchBox.width / 2 - (canvasBox.x + canvasBox.width / 2));
         assert.ok(
           offCentre < canvasBox.width * 0.15,
           `soup/vault-timeline: a search match jump centres the match (${offCentre}px off)`,
+        );
+        assert.ok(
+          seenOffsets.length > 1 && Math.max(...seenOffsets) < canvasBox.width * 0.15,
+          `soup/vault-timeline: the match stays centred while its details open (${seenOffsets.join(", ")}px off)`,
         );
         // From a memory that is not a match (day_09, still selected), Previous takes the match before its place in the
         // order. The matches are day_01 and day_10 to day_13. From a match, both wrap at the ends.
