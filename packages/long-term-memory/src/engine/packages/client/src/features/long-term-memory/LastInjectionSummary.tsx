@@ -166,7 +166,7 @@ function CardRow({
       className={`ltm-ac-row${tone === "neutral" ? "" : ` ltm-ac-row--${tone === "warning" ? "warn" : "danger"}`}`}
       {...props}
     >
-      {busy ? <Spinner size="0.625rem" /> : null}
+      {busy ? <Spinner /> : null}
       {tone === "warning" ? (
         <TriangleAlert aria-hidden="true" size="0.625rem" className="shrink-0" data-ltm-status-icon />
       ) : null}

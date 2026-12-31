@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { inputClass, useTabColumns } from "./shared-controls";
 import { PickerRowBody, pickerRowClass } from "./picker";
 import { scopeKindCategories } from "./display-labels";
 import { selectLtmPluralForm, useLtmTranslation } from "./localization";
 import { placeListLimit } from "./scope-targets";
+import { SearchInput } from "../../components/ui/SearchInput";
 import { Tabs } from "../../components/ui/Tabs";
 import { targetDisplayLabel } from "./sources/source-shared";
 import type { ScopeTarget, ScopeTargetKind } from "./sources/source-shared";
@@ -300,24 +301,19 @@ export function SourceScopeCombobox({
             backgroundImage: "linear-gradient(var(--card), var(--card))",
           }}
         >
-          <label className="relative block border-b border-[var(--marinara-editor-divider)] p-2">
-            <Search
-              aria-hidden="true"
-              size="0.875rem"
-              className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-            />
-            <input
-              ref={searchRef}
-              className={`${inputClass} pl-9`}
+          <div className="border-b border-[var(--marinara-editor-divider)] p-2">
+            <SearchInput
+              inputRef={searchRef}
+              className="ltm-search"
               value={query}
               placeholder={localizeUi("ui.longTermMemory.sourcesworkspace.searchScopes")}
-              aria-label={localizeUi("ui.longTermMemory.sourcesworkspace.searchScopes")}
+              label={localizeUi("ui.longTermMemory.sourcesworkspace.searchScopes")}
               aria-controls={listId}
               aria-activedescendant={
                 highlightedId && optionIds.includes(highlightedId) ? `${listId}-option-${highlightedId}` : undefined
               }
-              onChange={(event) => {
-                setQuery(event.target.value);
+              onChange={(value) => {
+                setQuery(value);
                 setHighlightedId("");
               }}
               onKeyDown={(event) => {
@@ -330,7 +326,7 @@ export function SourceScopeCombobox({
                 }
               }}
             />
-          </label>
+          </div>
           <div ref={setTabRow} className="border-b border-[var(--marinara-editor-divider)] p-1">
             <Tabs<ScopeTargetKind>
               label={ariaLabel}
@@ -338,7 +334,7 @@ export function SourceScopeCombobox({
               value={activeKind}
               onChange={selectKind}
               columns={tabColumns}
-              tabClassName="!min-h-11"
+              className="ltm-joined"
               items={categories.map(([kind, label]) => ({
                 id: kind,
                 label,

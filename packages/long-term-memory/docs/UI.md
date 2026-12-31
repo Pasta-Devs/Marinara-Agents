@@ -167,9 +167,10 @@ Reindex now button and no (i). At phone width the tabs become a five-column bott
 above it. Setup's pictures are 128x192 frames of the archivist strips, drawn at
 1x so the pixel art stays sharp. The detail header's
 icon shrinks and the content padding drops to `1rem` below `48rem` of the detail
-container, not of the window. The destination tabs, the Engine tab rows and the
-availability rows keep `2.75rem` against the Engine's `2.25rem` and `2.5rem` tab
-heights. Chat settings keeps the host drawer's own control sizes as named
+container, not of the window. Buttons, fields and
+tab rows share one height, `--ltm-control` (`ltmControlCss` in `LtmWorkspace.tsx`): `2.75rem` wherever there is a touch
+screen or the window is under `48rem`, `2.25rem` in a wide window with only a mouse. The Engine's joined tab rows never go
+under their own `2.5rem`, and the destination tabs keep `2.75rem`. Chat settings keeps the host drawer's own control sizes as named
 exceptions: its three dropdowns and the number fields (`compactInputClass`,
 `min-h-9`) match the drawer's neighbouring fields, and the compact Retry
 (`min-h-7`) matches its action floor. The Vault and activity log lists cap at the window height minus `12rem`
@@ -417,15 +418,15 @@ in typing and keeps the current rows, marked busy, until its results arrive.
 Long-running source tasks expose running, completed, cancelled, partial-failure,
 and failed states through the Sources navigation and workspace feedback. A
 running task can be cancelled and its latest result can be revisited.
-The source tabs sit in the Sources header, between the title and the Last import link (the Vault's header layout, wrapping when narrow), in the order Chat messages,
+The source tabs sit on the right of the Sources header, and the Last import link sits under its title on the left (when narrow the tabs take a full row of their own, four equal tabs with the icon above the name), in the order Chat messages,
 Chat summaries, Characters, Lorebooks, each with its kind icon. Sources opens on Chat messages;
 a caller that opens it for one kind (a memory's source) keeps that kind.
-Sources is one column inside its card below `48rem` of workspace: the filters, then the list. Choosing a row opens its
+The search, Filters and Reload row sits above the card, at full width. Sources is one column inside its card below `48rem` of workspace. Choosing a row opens its
 preview inline, right under it, as a region the row's button owns (`aria-expanded`,
 `aria-controls`); choosing the row again or pressing Esc closes it and focus returns to the row. Each row there has its
 own Import (or Retry) button and More actions menu. From `48rem` (Sources measures its own column, as the row actions
-do) the card splits in two: the filters and the list on the left (the shell's `minmax(17rem, clamp(20rem, 23%, 28rem))` column), and the
-chosen source's preview on the right. Choosing a row there marks it (`aria-current`, a tint and an accent bar) and fills
+do) the card splits in two: the list on the left (the shell's `minmax(17rem, clamp(20rem, 23%, 28rem))` column), and the
+chosen source's preview on the right. Choosing a row there marks it (`aria-current` and `openRowStyle`) and fills
 the right pane without expanding the row; with nothing chosen the pane says "Choose a source to preview it", centred in the pane. The row
 then trades its Import and More buttons for icon buttons side by side on its right: Import (or Retry, or
 Re-extract once imported), then Hide from list (Show in list on a hidden row). The pane holds the same preview region an
@@ -436,8 +437,9 @@ one import bar sits under both panes at full width. Sources does this with its o
 `LtmWorkspace`, and shows no tab switcher at either width. The list pane scrolls on its own (capped like the Vault list) and holds no type name or count above the list. An
 imported row's region also holds what the old Details pane held (Open source memory, Review related
 drafts, Re-extract, Manage source). A chat piece's region also lists the time jumps Find story dates stored for it
-(`sources/StoryJumps.tsx`), each with Remove. A lorebook opens the same way below `48rem`, with its entries under it. From `48rem` the lorebooks follow the same split: the books are listed on the left, choosing one marks it (`aria-current`, no expand chevron; choosing it again keeps it chosen) and its entries, ticks and import flow fill the right pane, which says "Choose a lorebook to see its entries", centred, until one is chosen. A lorebook still shows one muted line of counts above its list, because it has no group counts. One filter line sits above the list: search, one filter button that reads its current value ("This chat · This branch";
-it also names a mode other than the default) and an icon-only Reload list. The button opens a panel (always mounted, hidden while closed; Esc closes it and returns focus to the button) with Mode, Branch and
+(`sources/StoryJumps.tsx`), each with Remove. A lorebook opens the same way below `48rem`, with its entries under it. From `48rem` the lorebooks follow the same split: the books are listed on the left, choosing one marks it (`aria-current`, no expand chevron; choosing it again keeps it chosen) and its entries, ticks and import flow fill the right pane, which says "Choose a lorebook to see its entries", centred, until one is chosen. A lorebook still shows one muted line of counts above its list, because it has no group counts. One line sits above the list: search, the Filters button, which counts the choices that narrow the list ("Filters · 1 on"
+from the start, because Sources opens on this chat's own sources) and names them in its tooltip, and an icon-only Reload
+list. The button opens a panel (always mounted, hidden while closed; Esc closes it and returns focus to the button) with Mode, Branch and
 Find sources in; they behave as before. There are no status tabs. The list is three groups with counts: "Ready to import · n"
 (open), "Already imported · n" (closed, with an "n has an update" chip when some do) and, only when some are hidden,
 "Hidden · n" (closed; its rows load when it opens). The page has no subtitle and no scope hint; the Last import button is a
@@ -475,8 +477,8 @@ fork the branch shares) already holds every message it summarises. A covered row
 checkbox, Select all skips it, and its region shows "Already saved from
 {memory}", which opens that memory. Its Import button still imports it on request.
 Every source list (the lorebook browser and the flat lists) uses one navigator bar
-(`SourceNavigatorBar`): search, the filter button with its panel and Reload, with each list's own parts
-(the messages summary note, Branch, outdated sources, the selection bar) passed in as slots. Only the lorebook browser keeps
+(`SourceNavigatorBar`, above both columns): search, the Filters button with its panel and Reload. A list adds its own filters to the panel
+(Branch, Find sources in). The messages summary note, outdated sources and the selection bar sit in the list's column. Only the lorebook browser keeps
 a Select toggle. "Load more" sits under the list,
 where the next rows appear, and the four Cancel buttons are one `SourceCancelButton`. The Last
 import link reads "{n} source(s) · {status}".

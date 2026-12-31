@@ -1,10 +1,11 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Search } from "lucide-react";
 import { labelKeys } from "./display-labels";
 import { useLtmTranslation } from "./localization";
 import { placeListLimit } from "./scope-targets";
 import { PickerRowBody, pickerRowClass } from "./picker";
-import { inputClass, useTabColumns } from "./shared-controls";
+import { ltmFieldCss } from "./LtmWorkspace";
+import { useTabColumns } from "./shared-controls";
+import { SearchInput } from "../../components/ui/SearchInput";
 import { Tabs } from "../../components/ui/Tabs";
 
 export type AvailabilityTarget = {
@@ -140,9 +141,9 @@ export function AvailabilityTabRail({
       className="overflow-hidden border-y border-[var(--marinara-editor-divider)]"
       style={{ containerType: "inline-size", backgroundColor: "var(--marinara-editor-control-bg)" }}
     >
-      <style>{`
+      <style>{`${ltmFieldCss}
         /* The Engine's unlayered --compact heights beat min-h-11, so the touch floor is set here. */
-        [data-ltm-availability-tabs] :is([data-ltm-availability-tab], [data-ltm-availability-target], [data-ltm-availability-show-more]) {
+        [data-ltm-availability-tabs] :is([data-ltm-availability-target], [data-ltm-availability-show-more]) {
           height: auto;
           min-height: 2.75rem;
         }
@@ -154,6 +155,7 @@ export function AvailabilityTabRail({
           value={activeSection}
           onChange={setActiveSection}
           columns={tabColumns}
+          className="ltm-joined"
           items={sections.map(([kind, targets]) => {
             const label = localizeUi(labelKeys.scopeKind[kind]);
             const count = targets.filter((target) => selectedIds.has(`${target.kind}:${target.id}`)).length;
@@ -177,23 +179,18 @@ export function AvailabilityTabRail({
         className="space-y-3 p-3"
         onKeyDown={handlePanelKey}
       >
-        <label className="relative block">
-          <Search
-            aria-hidden="true"
-            size="0.875rem"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--marinara-editor-muted)]"
-          />
-          <input
-            className={`${inputClass} pl-9${disabled ? " opacity-50" : ""}`}
-            value={query}
-            placeholder={activeCopy.searchPlaceholder}
-            aria-label={activeCopy.searchPlaceholder}
-            data-ltm-availability-search={activeKind}
-            readOnly={disabled}
-            aria-disabled={disabled || undefined}
-            onChange={(event) => setQueries((current) => ({ ...current, [activeKind]: event.target.value }))}
-          />
-        </label>
+        <SearchInput
+          className={`ltm-search${disabled ? " opacity-50" : ""}`}
+          value={query}
+          placeholder={activeCopy.searchPlaceholder}
+          label={activeCopy.searchPlaceholder}
+          data-ltm-availability-search={activeKind}
+          readOnly={disabled}
+          aria-disabled={disabled || undefined}
+          onChange={(value) => {
+            if (!disabled) setQueries((current) => ({ ...current, [activeKind]: value }));
+          }}
+        />
         <div ref={listRef} data-ltm-availability-list className="max-h-52 overflow-y-auto">
           {filtered.length ? (
             shownTargets.map((target) => {

@@ -1,5 +1,11 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- Sources: search and Filters sit in one row above the list, and the row you open has a light tint with a thin outline.
+- Search boxes, pop-up windows, tick boxes and spinners are Marinara's own, so they look and act as in the rest of the app. Escape clears a search box.
+- With a mouse in a wide window, buttons and fields are smaller, so more fits. Touch screens and narrow windows keep the larger ones.
+
 ## 1.8.10 — 2026-12-31
 
 - Fixed: keywords the AI had generated were labelled as added by you. Those the change history proves are relabelled once, after a backup that is kept for 90 days. The words you chose to skip when matching now apply to them. Other keywords keep their label, and skipped words still do not apply to them.

@@ -13,6 +13,7 @@ import {
   uniqueById,
   withPlaceGroupLabels,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/scope-targets.js";
+import { sourceTextParts } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/sources/source-shared.js";
 import { getLtmChatDisplayName } from "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/identity/chat-scope.js";
 import {
   chatOnlyLtmScope,
@@ -47,6 +48,20 @@ assert.equal(
   "returns empty string when both branchName and chat.name are empty",
 );
 assert.equal(getLtmChatDisplayName(null), "", "handles null chat safely");
+
+assert.deepEqual(
+  sourceTextParts("Description:\nTall.\n\nNote: keeps bees.\n\nFirst message:\nHello.\n\nCome in."),
+  [
+    { title: "Description", text: "Tall.\n\nNote: keeps bees." },
+    { title: "First message", text: "Hello.\n\nCome in." },
+  ],
+  "a card's text splits at its title lines only",
+);
+assert.deepEqual(
+  sourceTextParts("Mira: Hello.\n\nTomas: Come in."),
+  [{ text: "Mira: Hello.\n\nTomas: Come in." }],
+  "a chat stays one part",
+);
 
 const chatDestination = chatOnlyLtmScope("chat-x");
 assert.deepEqual(chatDestination, { chatId: "chat-x", chatIds: ["chat-x"] });

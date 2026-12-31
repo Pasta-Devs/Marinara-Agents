@@ -6,15 +6,13 @@ import {
   Globe,
   MessageSquare,
   MessagesSquare,
-  Search,
   User,
   UserRound,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { useLtmTranslation } from "./localization";
 import { placeListLimit } from "./scope-targets";
-import { IconButton, inputClass } from "./shared-controls";
+import { SearchInput } from "../../components/ui/SearchInput";
 
 /** The one picture per kind of thing a picker row or source row can name. The host passes no avatars to packages. */
 export const kindIcons = {
@@ -31,8 +29,8 @@ export type IconKind = keyof typeof kindIcons;
 
 /** The one row look of every picker: a check, the kind's icon, the name and an optional one-line comment. */
 export function pickerRowClass(state: { selected?: boolean; highlighted?: boolean } = {}) {
-  return `mari-editor-action mari-editor-action--compact flex min-h-11 w-full items-center gap-2 rounded-none border-t-0 px-3 py-2 text-left last:border-b-0 ${
-    state.highlighted ? "bg-[var(--secondary)]" : state.selected ? "bg-[var(--primary)]/10" : ""
+  return `flex min-h-11 w-full items-center gap-2 border-b border-[var(--border)] px-3 py-2 text-left last:border-b-0 hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)] ${
+    state.highlighted ? "bg-[var(--accent)]" : state.selected ? "bg-[var(--primary)]/10" : ""
   }`;
 }
 
@@ -75,20 +73,17 @@ export function SearchPicker({
   items,
   placeholder,
   emptyLabel,
-  clearLabel,
   testId,
   onSelect,
 }: {
   items: readonly PickerItem[];
   placeholder: string;
   emptyLabel: string;
-  clearLabel: string;
   testId: string;
   onSelect: (item: PickerItem) => void;
 }) {
   const { locale, t: localizeUi } = useLtmTranslation();
-  const inputId = useId();
-  const listId = `${inputId}-list`;
+  const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState("");
@@ -140,51 +135,35 @@ export function SearchPicker({
     } else if (event.key === "Enter" && activeId) {
       event.preventDefault();
       choose(activeId);
-    } else if (event.key === "Escape" && query) {
-      event.preventDefault();
-      event.stopPropagation();
-      setQuery("");
     }
   };
 
   return (
     <div className="relative space-y-1" data-ltm-picker={testId}>
-      <label className="relative block">
-        <Search
-          aria-hidden="true"
-          size="0.875rem"
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-        />
-        <input
-          ref={inputRef}
-          id={inputId}
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={activeId ? optionDomId(activeId) : undefined}
-          className={`${inputClass} pl-9 pr-10`}
-          value={query}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          data-ltm-picker-search={testId}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setHighlighted("");
-          }}
-          onKeyDown={handleKey}
-        />
-        {query ? (
-          <IconButton icon={X} label={clearLabel} className="absolute right-1 top-1" onClick={() => setQuery("")} />
-        ) : null}
-      </label>
+      <SearchInput
+        inputRef={inputRef}
+        role="combobox"
+        aria-expanded="true"
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={activeId ? optionDomId(activeId) : undefined}
+        className="ltm-search"
+        value={query}
+        placeholder={placeholder}
+        label={placeholder}
+        data-ltm-picker-search={testId}
+        onChange={(value) => {
+          setQuery(value);
+          setHighlighted("");
+        }}
+        onKeyDown={handleKey}
+      />
       {visible.length ? (
         <div
           id={listId}
           role="listbox"
           aria-label={placeholder}
-          className="max-h-52 overflow-y-auto rounded-md border border-[var(--marinara-editor-divider)]"
-          style={{ backgroundColor: "var(--marinara-editor-control-bg)" }}
+          className="max-h-52 overflow-y-auto border-t border-[var(--marinara-editor-divider)]"
         >
           {visible.map((item) => (
             <button

@@ -70,6 +70,15 @@ async function reopenActivityLog(page: { locator: (selector: string) => any }) {
   await page.locator('[data-ltm-surface="memory-settings"]').waitFor();
   await openActivityLog(page);
 }
+// A dialog grows into place as it opens; its controls have their real size once it stands still.
+async function dialogAtRest(page: { waitForFunction: (run: () => boolean) => Promise<unknown> }) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".mari-modal-panel")].every((panel) => {
+      const { opacity, transform } = getComputedStyle(panel);
+      return opacity === "1" && transform === "none";
+    }),
+  );
+}
 // A pinned bar must hide the rows scrolling under it: theme card colours are see-through, so its base colour is opaque.
 async function openSourceFilters(page: { locator: (selector: string) => any }) {
   const toggle = page.locator("[data-ltm-source-filter-toggle]").first();
@@ -660,7 +669,7 @@ async function main() {
         if (url.pathname === "/")
           return send(
             200,
-            `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/globals.css"><script type="module" src="/host.js"></script><script type="module" src="/client.js"></script>`,
+            `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/globals.css"><script type="module" src="/host.js"></script><script type="module" src="/client.js"></script><div id="app" style="height:100%"></div>`,
             "text/html",
           );
         if (url.pathname === "/globals.css") return send(200, engineStyles, "text/css");
@@ -2119,7 +2128,7 @@ async function main() {
           ).onDesktopActivationChange,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await page.locator("[data-ltm-browser-controls]").waitFor();
@@ -2670,7 +2679,7 @@ async function main() {
           return !top || !item.contains(top);
         }).length;
         return {
-          onBody: menu.parentElement === document.body,
+          onBody: menu.closest('[data-component="Popover"]')?.parentElement === document.body,
           covered,
           focusInside: menu.contains(document.activeElement),
           rightEdge: menu.getBoundingClientRect().right <= window.innerWidth,
@@ -2685,7 +2694,11 @@ async function main() {
       // soup/setup-beats: Help opens setup as a dialog over the current screen, at its saved beat, and Later closes it.
       const helpSetup = page.locator('[data-ltm-surface="onboarding"]');
       await helpSetup.waitFor();
-      assert.equal(await helpSetup.evaluate((dialog) => dialog.tagName), "DIALOG");
+      assert.equal(
+        await helpSetup.evaluate((setup) => setup.closest('[role="dialog"][aria-modal="true"]') !== null),
+        true,
+        "setup opens as a dialog",
+      );
       await helpSetup.locator("[data-ltm-setup-close]").click();
       await helpSetup.waitFor({ state: "detached" });
       // soup/tour: Next walks the nine stops; each stop with an anchor rings a visible control, Back steps
@@ -2923,7 +2936,9 @@ async function main() {
           .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-ltm-availability-target"))),
         ["persona:persona-a"],
       );
+      // Tab stops at the search box's own clear button first, then at the match.
       await branchAllSearch.press("Tab");
+      await page.keyboard.press("Tab");
       await branchRail.locator('[data-ltm-availability-target="persona:persona-a"]:focus').waitFor();
       await page.keyboard.press("Enter");
       await branchRail.locator('[data-ltm-availability-target="persona:persona-a"][aria-pressed="true"]').waitFor();
@@ -2935,6 +2950,7 @@ async function main() {
       await page.keyboard.press("Tab");
       await branchRail.locator('[data-ltm-availability-search="character"]:focus').waitFor();
       await page.keyboard.type("Character A");
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       await branchRail.locator('[data-ltm-availability-target="character:character-a"]:focus').waitFor();
       await page.keyboard.press("Space");
@@ -3574,7 +3590,7 @@ async function main() {
           ).declineDestinationChange,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
         localStorage.removeItem("marinara-long-term-memory-onboarding-v1");
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
@@ -3598,7 +3614,7 @@ async function main() {
           enabledForChat: true,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
@@ -3724,7 +3740,7 @@ async function main() {
           enabledForChat: true,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await helpButton.click();
@@ -4771,7 +4787,7 @@ async function main() {
             /refresh/i.test(candidate.textContent ?? ""),
           );
           return (
-            button instanceof HTMLButtonElement && Boolean(button.querySelector(".animate-spin")) === expectPending
+            button instanceof HTMLButtonElement && Boolean(button.querySelector(".marinara-spinner")) === expectPending
           );
         };
         await activityPage.waitForFunction(refreshPending, true);
@@ -5117,7 +5133,7 @@ async function main() {
               return window.__ltmConfirmResult ?? true;
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await debugPage.locator(`[data-ltm-navigation="${navigation}"] [data-ltm-destination="settings"]`).click();
         // The detail view mounts the Vault first, which pages all notes; count
@@ -5206,12 +5222,13 @@ async function main() {
             enabledForChat: true,
             confirmAction: () => true,
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await hiddenPage.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
         await hiddenPage.locator("[data-ltm-hand-hidden-open]").click();
         const hiddenDialog = hiddenPage.locator("[data-ltm-hand-hidden-dialog]");
         await hiddenDialog.waitFor();
+        await dialogAtRest(hiddenPage);
         const firstRun = hiddenDialog.locator("[data-ltm-hand-hidden-run]").first();
         const toggle = firstRun.locator("[data-ltm-hand-hidden-toggle]");
         assert.equal(await toggle.getAttribute("aria-expanded"), "false", "a hidden-messages row starts closed");
@@ -5282,7 +5299,7 @@ async function main() {
         // Whole text keeps its line breaks, still inside the same bounded block, and the phone width holds it.
         const measureDialog = () =>
           hiddenDialog.evaluate((dialog) => {
-            const panel = dialog.querySelector("section")!;
+            const panel = dialog.closest(".mari-modal-panel")!;
             const close = dialog.querySelector("[data-ltm-hand-hidden-close]")!.getBoundingClientRect();
             const lines = dialog.querySelector("[data-ltm-hand-hidden-preview-lines]") as HTMLElement;
             return {
@@ -5435,7 +5452,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await capPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         const capGroupSummary = capPage.locator('[data-ltm-memory-group="world"] > summary');
@@ -5603,7 +5620,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await graphPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         await graphPage.getByText("7 shown").waitFor();
@@ -5888,7 +5905,7 @@ async function main() {
             const element = document.createElement("marinara-capability-long-term-memory");
             element.setAttribute("view", "detail");
             element.capabilityProps = { chatId: "chat-artifact", confirmAction: () => true };
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           })()`);
           await recalledPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
           await recalledPage.getByText("3 shown").waitFor();
@@ -5973,7 +5990,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await morePage.setViewportSize({ width: 1440, height: 900 });
         await morePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
@@ -6034,7 +6051,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
           await mousePage.setViewportSize({ width: 1440, height: 900 });
           await mousePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
@@ -6161,7 +6178,7 @@ async function main() {
             enabledForChat: true,
             confirmAction: () => true,
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
           await mouseHidden.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
           await mouseHidden.locator("[data-ltm-hand-hidden-open]").click();
@@ -6233,7 +6250,7 @@ async function main() {
             const element = document.createElement("marinara-capability-long-term-memory");
             element.setAttribute("view", "detail");
             element.capabilityProps = { confirmAction: () => true };
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           })()`);
           await timelinePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
           await timelinePage.getByText("14 shown").waitFor();
@@ -6877,7 +6894,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await tidyPage.setViewportSize({ width: 1440, height: 900 });
         await tidyPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
@@ -6994,7 +7011,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await widthsPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         await widthsPage.getByText("6 shown").waitFor();
@@ -7412,7 +7429,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await groupCapPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         const groupCapPicker = groupCapPage.locator('[data-ltm-scope-picker="vault"]');
@@ -7455,7 +7472,7 @@ async function main() {
             enabledForChat: true,
             confirmAction: () => true,
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await tidyChatPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         const openTidy = async () => {
@@ -7591,7 +7608,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await resetPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await openRecallAdvanced(resetPage);
@@ -7700,7 +7717,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => false };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await tsPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         // The tabs render once the settings load; counting them straight after the click raced that load.
@@ -7801,7 +7818,7 @@ async function main() {
               return window.__ltmConfirmResult ?? false;
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await groupPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         await openTroubleshooting(groupPage);
@@ -7902,6 +7919,30 @@ async function main() {
         assert.equal(confirmOptions?.tone, "destructive");
         assert.equal(deleteRequests, 0, "declining the host confirmation deletes nothing");
         assert.equal(await prompt.count(), 1, "a declined confirmation leaves the export offer open");
+        // Without a host dialog the package asks in its own. A destructive one opens on Cancel, so a stray Enter
+        // deletes nothing; Esc closes it and gives focus back.
+        const setHostConfirm = (present: boolean) =>
+          groupPage.evaluate((on) => {
+            const host = window as unknown as { __ltmHostConfirm?: unknown };
+            const element = document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
+              capabilityProps?: Record<string, unknown>;
+            };
+            host.__ltmHostConfirm ??= element.capabilityProps?.confirmAction;
+            element.capabilityProps = {
+              ...element.capabilityProps,
+              confirmAction: on ? host.__ltmHostConfirm : undefined,
+            };
+            element.dispatchEvent(new CustomEvent("marinara-capability-props"));
+          }, present);
+        await setHostConfirm(false);
+        const continueToDelete = prompt.getByRole("button", { name: "Continue to delete" });
+        await continueToDelete.click();
+        await groupPage.locator("[data-ltm-confirm-dialog] [data-ltm-confirm-cancel]:focus").waitFor();
+        await groupPage.keyboard.press("Escape");
+        await groupPage.locator("[data-ltm-confirm-dialog]").waitFor({ state: "detached" });
+        await continueToDelete.and(groupPage.locator(":focus")).waitFor();
+        assert.equal(deleteRequests, 0, "closing the package's own question deletes nothing");
+        await setHostConfirm(true);
         await groupPage.evaluate(() => {
           (window as unknown as { __ltmConfirmResult: boolean }).__ltmConfirmResult = true;
         });
@@ -7954,7 +7995,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => false };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await phonePage.getByRole("button", { name: "Help", exact: true }).click();
         await phonePage.locator("[data-ltm-help-setup]").click();
@@ -8025,7 +8066,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => false };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await recallPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const recall = recallPage.locator("#settings-panel-recall");
@@ -8284,7 +8325,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await customPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const recall = customPage.locator("#settings-panel-recall");
@@ -8437,10 +8478,10 @@ async function main() {
               const detail = document.createElement("marinara-capability-long-term-memory");
               detail.setAttribute("view", "detail");
               detail.capabilityProps = { chatId: "chat-import", confirmAction: () => true };
-              document.body.append(detail);
+              document.querySelector("#app").append(detail);
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const importSettings = importPage.locator('[data-ltm-surface="chat-settings"]').last();
         await importSettings.waitFor();
@@ -8452,7 +8493,7 @@ async function main() {
             surface.id = id;
             surface.setAttribute("view", "surface");
             surface.capabilityProps = { chatId };
-            document.body.append(surface);
+            document.querySelector("#app").append(surface);
             return surface;
           };
           // Without the seam (an Engine older than 1.820) the surface mounts and says nothing, and leaving does not throw.
@@ -8699,7 +8740,7 @@ async function main() {
             chatId: "chat-memories",
             onChatSettingsChange: (patch) => window.onMemoriesChatPatch(patch),
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const memoriesField = memoriesPage.locator('[data-ltm-surface="chat-settings"] [data-ltm-chat-memories-field]');
         const chatChoice = memoriesField.getByRole("combobox", { name: "Memories from this chat", exact: true });
@@ -8780,11 +8821,11 @@ async function main() {
         assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatMemories: "manual" });
         assert.equal(writes.length, 0, "a chat's choice never writes the global settings");
         await memoriesPage.evaluate(`(() => {
-          document.body.replaceChildren();
+          document.querySelector("#app").replaceChildren();
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await memoriesPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await memoriesPage.locator("#settings-tab-extraction").click();
@@ -8886,7 +8927,7 @@ async function main() {
         const mountBranchPage = (view: "detail" | "settings") =>
           branchPage.evaluate(
             `(() => {
-              document.body.replaceChildren();
+              document.querySelector("#app").replaceChildren();
               const element = document.createElement("marinara-capability-long-term-memory");
               element.setAttribute("view", ${JSON.stringify(view)});
               const chat = { chatId: "desktop-chat", chatName: "desktop chat", chatMode: "conversation", enabledForChat: true };
@@ -8895,10 +8936,10 @@ async function main() {
                   const detail = document.createElement("marinara-capability-long-term-memory");
                   detail.setAttribute("view", "detail");
                   detail.capabilityProps = Object.assign({ confirmAction: () => true }, chat);
-                  document.body.replaceChildren(detail);
+                  document.querySelector("#app").replaceChildren(detail);
                 },
               } : {});
-              document.body.append(element);
+              document.querySelector("#app").append(element);
             })()`,
           );
         // Open the Vault on "All" first, so a remembered place is waiting when Show is tapped.
@@ -9086,7 +9127,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const destinationIds = (navigation: "desktop" | "mobile") =>
           activityPage
@@ -9166,7 +9207,7 @@ async function main() {
         );
         // Chat drawer: the card's Open lands on the Memory Vault.
         await activityPage.evaluate(`(() => {
-          document.body.replaceChildren();
+          document.querySelector("#app").replaceChildren();
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "settings");
           element.capabilityProps = {
@@ -9176,10 +9217,10 @@ async function main() {
               const detail = document.createElement("marinara-capability-long-term-memory");
               detail.setAttribute("view", "detail");
               detail.capabilityProps = { chatId: "chat-artifact", confirmAction: () => true };
-              document.body.replaceChildren(detail);
+              document.querySelector("#app").replaceChildren(detail);
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         // The card's Open lands on the Memory Vault.
         await activityPage.locator("[data-ltm-last-injection] [data-ltm-card-open]").click();
@@ -9197,27 +9238,31 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await modelPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         await modelPage.locator("#settings-tab-extraction").click();
         await modelPage.locator("[data-ltm-what-model-button]").click();
         const dialog = modelPage.locator("[data-ltm-what-model-dialog]");
         await dialog.waitFor();
-        const panel = dialog.locator("section").first();
+        const panel = modelPage.locator(".mari-modal-panel").filter({ has: dialog });
+        await dialogAtRest(modelPage);
         const fits = (tab: string) =>
           modelPage.evaluate((name) => {
-            const panelBox = document.querySelector("[data-ltm-what-model-dialog] section")!.getBoundingClientRect();
+            const panelBox = document
+              .querySelector("[data-ltm-what-model-dialog]")!
+              .closest(".mari-modal-panel")!
+              .getBoundingClientRect();
             const scope = document.querySelector(`[data-ltm-what-model-panel="${name}"]`)!;
             const table = scope.querySelector<HTMLElement>("[data-ltm-what-model-table]")!;
             const wrapper = table.parentElement!;
-            const section = document.querySelector<HTMLElement>("[data-ltm-what-model-dialog] section")!;
+            const scroller = document.querySelector("[data-ltm-what-model-dialog]")!.parentElement!;
             const row = scope.querySelector<HTMLElement>("[data-ltm-what-model-row]")!;
             const why = row.lastElementChild!.getBoundingClientRect();
             const labels = [...row.querySelectorAll<HTMLElement>("[data-ltm-what-model-score-label]")];
             const other = scope.querySelector<HTMLElement>("[data-ltm-what-model-other]")!;
             return {
-              panelFits: section.scrollWidth <= section.clientWidth + 1,
+              panelFits: scroller.scrollWidth <= scroller.clientWidth + 1,
               wrapperFits: wrapper.scrollWidth <= wrapper.clientWidth + 1,
               tableFits: table.getBoundingClientRect().right <= panelBox.right + 1,
               whyInside: why.right <= panelBox.right && why.width > 0,
@@ -9284,27 +9329,26 @@ async function main() {
             (await firstRow.locator("[data-ltm-what-model-score] .sr-only").first().textContent()),
           /Quality[\s\S]*8 out of 10/u,
         );
-        // The panel is solid: the settings page behind it does not show through.
+        // The panel is the Engine's: nearly solid, and what is behind it is blurred.
         assert.equal(
-          await dialog.evaluate((element) => {
-            const color = getComputedStyle(element.querySelector("section")!).backgroundColor;
-            const alpha = /rgba?\([^)]*?,\s*([\d.]+)\)$/u.exec(color)?.[1];
-            return color.startsWith("rgb(") || (alpha !== undefined && Number(alpha) === 1);
+          await panel.evaluate((element) => {
+            const { backgroundColor, backdropFilter } = getComputedStyle(element);
+            const alpha = /rgba\([^)]*?,\s*([\d.]+)\)$/u.exec(backgroundColor)?.[1] ?? "1";
+            return Number(alpha) === 1 || (Number(alpha) >= 0.8 && backdropFilter.includes("blur"));
           }),
           true,
-          "the dialog panel has an opaque background",
+          "the settings page behind the dialog cannot be read through it",
         );
         // The first row keeps its tint and the rows keep their borders.
         assert.notEqual(await firstRow.evaluate((row) => getComputedStyle(row).backgroundColor), "rgba(0, 0, 0, 0)");
         assert.notEqual(await firstRow.evaluate((row) => getComputedStyle(row).borderBottomWidth), "0px");
         // The tab rail and Close stay 44px tall inside the panel.
         assert.equal(
-          await dialog.evaluate((element) =>
+          await panel.evaluate((element) =>
             [...element.querySelectorAll("[data-ltm-what-model-tab], [data-ltm-what-model-close]")].every(
               (control) =>
                 control.getBoundingClientRect().height >= 43.5 &&
-                control.getBoundingClientRect().right <=
-                  element.querySelector("section")!.getBoundingClientRect().right,
+                control.getBoundingClientRect().right <= element.getBoundingClientRect().right,
             ),
           ),
           true,
@@ -9368,7 +9412,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await savePage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const recall = savePage.locator("#settings-panel-recall");
@@ -9436,7 +9480,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: (options) => { window.__ltmConfirms.push(options); return true; } };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await sharingPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const sharing = sharingPage.locator('#settings-panel-recall [data-ltm-recall-group="sharing"]');
@@ -9548,7 +9592,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await savePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await savePage.locator("#settings-tab-extraction").click();
@@ -9692,7 +9736,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await critiquePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         // The Settings tabs are the Engine's Tabs, which own their colours and contrast (#2740).
@@ -9753,7 +9797,7 @@ async function main() {
               return false;
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await pluralPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await openTroubleshooting(pluralPage);
@@ -9846,7 +9890,7 @@ async function main() {
                 return window.__ltmConfirmAnswer === true;
               },
             };
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           })()`);
           await identityPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
         };
@@ -10002,7 +10046,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await skippedPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
         const skippedChip = skippedPage.locator("[data-ltm-review-navigator] [data-ltm-skipped-toggle]");
@@ -10183,7 +10227,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await failPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await openRecallAdvanced(failPage);
@@ -10228,7 +10272,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await touchPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await touchPage.locator("#settings-tab-extraction").click();
@@ -10276,7 +10320,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const settingsNav = remountPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]');
         await settingsNav.click();
@@ -10319,7 +10363,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await focusPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         const focusedControl = () =>
@@ -10395,7 +10439,7 @@ async function main() {
               return window.__ltmConfirmResult ?? false;
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         // Back up and Restore sit behind the header's "⋯" button, closed until opened.
         const moreToggle = backupPage.locator("[data-ltm-vault-header] [data-ltm-vault-more]");
@@ -10528,7 +10572,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const settleBar = settlePage.locator("[data-ltm-vault-fix-bar]");
         // The late check is repeated as soon as it lands, so its bar may never be seen; wait for the repeat instead.
@@ -10610,7 +10654,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const fixBar = fixPage.locator("[data-ltm-vault-fix-bar]");
         await fixBar.waitFor();
@@ -10818,7 +10862,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const storySearch = storyPage.getByLabel("Search memories", { exact: true });
         await storySearch.fill("Scoped desktop memory");
@@ -10959,7 +11003,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const detailSearch = detailPage.getByLabel("Search memories", { exact: true });
         await detailSearch.fill("Scoped desktop memory");
@@ -11022,7 +11066,7 @@ async function main() {
           chatId: "chat-artifact",
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       const chatSettings = page.locator('[data-ltm-surface="chat-settings"]').last();
       await chatSettings.waitFor();
@@ -11075,7 +11119,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "settings");
           element.capabilityProps = { chatId: "chat-artifact", onChatSettingsChange: () => undefined };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const loadingSettings = loadingPage.locator('[data-ltm-surface="chat-settings"]');
         await loadingSettings.waitFor();
@@ -11207,10 +11251,10 @@ async function main() {
               const detail = document.createElement("marinara-capability-long-term-memory");
               detail.setAttribute("view", "detail");
               detail.capabilityProps = { chatId: "chat-artifact", confirmAction: () => true };
-              document.body.append(detail);
+              document.querySelector("#app").append(detail);
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const recalledSettings = recalledPage.locator('[data-ltm-surface="chat-settings"]').last();
         const recalledSummary = recalledSettings.locator("[data-ltm-last-injection]");
@@ -11273,7 +11317,7 @@ async function main() {
           bare.id = "ltm-activity-bare";
           bare.setAttribute("view", "activity");
           bare.capabilityProps = {};
-          document.body.append(element, bare);
+          document.querySelector("#app").append(element, bare);
         })()`);
         const activityCard = recalledPage.locator("#ltm-activity-view [data-ltm-activity-card]");
         await activityCard.getByText("Used 1 memory").waitFor();
@@ -11299,7 +11343,7 @@ async function main() {
           const element = document.querySelector("#ltm-activity-view")!;
           element.remove();
           await new Promise((resolve) => setTimeout(resolve, 0));
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         });
         await quietRead;
         await recalledPage.waitForTimeout(200);
@@ -11314,7 +11358,7 @@ async function main() {
           const element = document.querySelector("marinara-capability-long-term-memory")!;
           element.remove();
           await new Promise((resolve) => setTimeout(resolve, 0));
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         });
         // A title shows that memory's text in place, with a way to open it in the Vault.
         await recalledSummary.locator('[data-ltm-recalled-note="world_legacy_global"]').click();
@@ -11325,7 +11369,7 @@ async function main() {
             const element = document.querySelector("marinara-capability-long-term-memory")!;
             element.remove();
             await new Promise((resolve) => setTimeout(resolve, 0));
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           });
         const attempt = (outcome: string, extra: Record<string, unknown> = {}) => ({
           version: 1,
@@ -11409,7 +11453,7 @@ async function main() {
         const element = document.querySelectorAll("marinara-capability-long-term-memory").item(1)!;
         element.remove();
         await new Promise((resolve) => setTimeout(resolve, 0));
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       });
       await lastInjection.locator('[data-ltm-status="danger"]').waitFor();
       // Compact Retry keeps a 24px target.
@@ -11520,7 +11564,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       // soup/setup-beats: setup never opens on its own; Help resumes it at the saved beat.
@@ -11595,7 +11639,7 @@ async function main() {
           await countPage.evaluate(`(() => {
             const element = document.createElement("marinara-capability-long-term-memory");
             element.setAttribute("view", "detail");
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           })()`);
           const countBadge = countPage.locator(
             '[data-ltm-navigation="mobile"] [data-ltm-destination="vault"] [data-ltm-badge]',
@@ -12666,7 +12710,7 @@ async function main() {
           package: { version },
           confirmAction: (window as Window & { confirmReviewDiscard: unknown }).confirmReviewDiscard,
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-navigation="mobile"] [data-ltm-destination="review"]').click();
       await showWorkspacePane("navigator");
@@ -12736,7 +12780,7 @@ async function main() {
         };
         element.setAttribute("view", "detail");
         element.capabilityProps = { agent: { name: "Long-Term Memory" }, package: { version } };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await page.locator('[data-ltm-navigation="mobile"] [data-ltm-destination="review"]').click();
@@ -12769,7 +12813,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       // The "Recall may miss memories" banner clears on its own once the scheduled rebuild lands, with no Reindex.
@@ -14350,6 +14394,17 @@ async function main() {
         assert.equal(layout.legendBesideModes, true, `chat types stand on one line ${JSON.stringify(layout)}`);
         assert.ok(layout.aboveChips <= 130, `no dead space at the top (${layout.aboveChips}px)`);
         assert.doesNotMatch(layout.text, /Default agent connection|Available in:|Selected locations|Enable another/u);
+        // soup/: a hover tooltip never swallows the next click; only the pinned panel takes pointer events.
+        const info = destinationScope.locator("[data-ltm-destination-head] [data-ltm-info]");
+        const infoPanel = page.locator("[data-ltm-info-panel]");
+        const infoPointerEvents = () => infoPanel.evaluate((panel) => getComputedStyle(panel).pointerEvents);
+        await info.hover();
+        await infoPanel.waitFor();
+        assert.equal(await infoPointerEvents(), "none");
+        await info.click();
+        assert.notEqual(await infoPointerEvents(), "none");
+        await info.click();
+        await infoPanel.waitFor({ state: "detached" });
         assert.equal(await destinationScope.locator("[data-ltm-destination-chips] > *").count(), 1);
         if (visualOutputDir) await page.screenshot({ path: join(visualOutputDir, "sources-destination-popup.png") });
         // The last chat type stays on; the reason shows only after the try, then goes away by itself.
@@ -14469,6 +14524,9 @@ async function main() {
         `short phone: the place list keeps its rows beside a chosen destination (${phoneList}px)`,
       );
       assert.equal(await matchOnTop(), true, "short phone: a search match can be seen");
+      // The first Escape empties the search box, the next one closes the pop-up.
+      await page.keyboard.press("Escape");
+      assert.equal(await destinationScope.locator('[data-ltm-availability-search="all"]').inputValue(), "");
       await page.keyboard.press("Escape");
       await expectClosedWithFocus(destinationScope, destinationToggle, "short phone destination");
       if (wideViewport) await page.setViewportSize(wideViewport);
@@ -14926,7 +14984,9 @@ async function main() {
       await destinationScope.locator('[data-ltm-availability-tab="all"]').click();
       const destinationAllSearch = destinationScope.locator('[data-ltm-availability-search="all"]');
       await destinationAllSearch.fill("Character A");
+      // Tab stops at the search box's own clear button first, then at the match.
       await destinationAllSearch.press("Tab");
+      await page.keyboard.press("Tab");
       await destinationScope.locator('[data-ltm-availability-target="character:character-a"]:focus').waitFor();
       await page.keyboard.press("Enter");
       assert.equal(
@@ -14964,9 +15024,7 @@ async function main() {
       // panel holds Mode, and "Load more" sits under the list instead of in that bar.
       await openSourceFilters(page);
       {
-        const flatBar = page.locator('[data-ltm-source-preview="characters"] header', {
-          has: page.locator("[data-ltm-source-search]"),
-        });
+        const flatBar = page.locator('[data-ltm-source-preview="characters"] [data-ltm-source-filters]');
         for (const control of [
           "[data-ltm-source-search]",
           'select[aria-label="Filter sources by chat type"]',
@@ -15270,7 +15328,9 @@ async function main() {
           return button && Number(getComputedStyle(button).opacity) < 1;
         });
         await page.waitForFunction(() => {
-          const icon = document.querySelector('[data-ltm-surface="sources"] [data-ltm-source-task-count] svg');
+          const icon = document.querySelector(
+            '[data-ltm-surface="sources"] [data-ltm-source-task-count] .marinara-spinner',
+          );
           return Boolean(icon?.getAnimations().some((animation) => animation.playState === "running"));
         });
         // The open picker's chevron turns over 150ms; let that settle so only the task indicator is counted.
@@ -15281,7 +15341,7 @@ async function main() {
             ).some((icon) => icon.getAnimations().length > 0),
         );
         const animatedIndicators = await page
-          .locator('[data-ltm-surface="sources"] svg')
+          .locator('[data-ltm-surface="sources"] :is(svg, .marinara-spinner)')
           .evaluateAll(
             (icons) =>
               icons.filter((icon) => icon.getAnimations().some((animation) => animation.playState === "running"))
@@ -15542,8 +15602,12 @@ async function main() {
           await hiddenTick.click();
           await confirmDialog.waitFor();
           assert.match(await confirmDialog.innerText(), /Clear 100 selected sources\?/u);
-          await confirmDialog.locator("[data-ltm-confirm-cancel]").click();
+          // The package's own confirm dialog closes with Esc and gives focus back. This question deletes nothing, so it
+          // opens on its confirm button; a destructive one opens on Cancel.
+          await page.locator("[data-ltm-confirm-ok]:focus").waitFor();
+          await page.keyboard.press("Escape");
           await confirmDialog.waitFor({ state: "detached" });
+          await hiddenTick.and(page.locator(":focus")).waitFor();
           assert.equal(await hiddenTick.isChecked(), false, "Cancel keeps the Ready ticks and skips the Hidden one");
           assert.equal((await importSelected.innerText()).trim(), "Import 100 selected");
           await hiddenTick.click();
@@ -16411,7 +16475,7 @@ async function main() {
         };
         element.setAttribute("view", "detail");
         element.capabilityProps = { agent: { name: "Long-Term Memory" }, package: { version } };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await page.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
@@ -16497,7 +16561,7 @@ async function main() {
             chatMode: "conversation",
             enabledForChat: true,
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         }, packageManifest.version);
         await page.locator('[data-ltm-surface="detail"]').waitFor();
         const openPage = (destination: "review" | "sources") =>
@@ -16571,7 +16635,7 @@ async function main() {
             };
             element.setAttribute("view", "detail");
             element.capabilityProps = props;
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           }, setupProps);
           await openPage("sources");
           const retryRestored = page.locator('[data-ltm-source-action="retry-restored"]');
@@ -16609,7 +16673,7 @@ async function main() {
             };
             element.setAttribute("view", "detail");
             element.capabilityProps = { agent: { name: "Long-Term Memory" }, package: { version } };
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           }, packageManifest.version);
           await page.locator('[data-ltm-surface="detail"]').waitFor();
           await page.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
@@ -16671,7 +16735,7 @@ async function main() {
           ).onMobileManagePackage,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await mobilePage.locator('[data-ltm-surface="detail"]').waitFor();
       // The Engine header's Active switch is the one per-chat on/off; the package draws no second control.
@@ -16743,7 +16807,7 @@ async function main() {
           ).onMobileChatSettingsChange,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       const heldChatSettings = mobilePage.locator('[data-ltm-surface="chat-settings"]');
       await heldChatSettings.waitFor();
@@ -16932,7 +16996,7 @@ async function main() {
       });
       assert.deepEqual(
         await mobilePage.locator('[data-ltm-surface="onboarding"]').evaluate((onboarding) => {
-          const title = onboarding.querySelector<HTMLElement>("h2")!;
+          const title = onboarding.closest('[role="dialog"]')!.querySelector<HTMLElement>("h2")!;
           const talk = onboarding.querySelector<HTMLElement>("[data-ltm-setup-talk]")!;
           return {
             titleFits: title.scrollWidth <= title.clientWidth,
@@ -16968,7 +17032,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       // soup/setup-beats: a fresh install never opens setup on its own; the empty Vault offers it in place of
       // New memory, and the first beat is Hello.
@@ -17023,7 +17087,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await firstRunPage.locator('[data-ltm-surface="detail"]').waitFor();
       await firstRunSetup.click();
@@ -17057,7 +17121,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       const statusError = statusFailPage.locator("[data-ltm-status-error]");
       await statusError.waitFor();
@@ -17108,7 +17172,7 @@ async function main() {
           };
           element.setAttribute("view", "detail");
           element.capabilityProps = { agent: { name: "Long-Term Memory" }, package: { version } };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         }, packageManifest.version);
       };
       const whatsNewDialog = whatsNewPage.locator("[data-ltm-whats-new]");
@@ -17275,7 +17339,7 @@ async function main() {
       const noOverflow = () =>
         whatsNewPage.evaluate(() => {
           const panel = document.querySelector<HTMLElement>("[data-ltm-whats-new]")!;
-          const section = panel.querySelector<HTMLElement>("section")!.getBoundingClientRect();
+          const section = panel.closest(".mari-modal-panel")!.getBoundingClientRect();
           return (
             document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
             panel.scrollWidth <= panel.clientWidth &&

@@ -63,12 +63,26 @@ export function targetFitsDestinationScope(scope: LtmScope | undefined, target: 
 
 export const ALL_LTM_MODES: LtmMode[] = ["conversation", "roleplay", "game"];
 
-export const sourceCheckboxClass = "h-4 w-4 shrink-0 accent-[var(--primary)] [--primary:var(--marinara-editor-accent)]";
+// The Engine's Checkbox look, for the boxes that need a ref to show "some of these".
+export const sourceCheckboxClass = "h-4 w-4 shrink-0 cursor-pointer accent-[var(--primary)]";
 // Wraps a checkbox that has no visible label so its touch target is 2.75rem square.
 export const sourceCheckboxHitClass = "flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center";
 
 export function sourceModeLabel(mode: LtmMode, localizeUi: LtmTranslationFunction) {
   return localizeUi("ui.longTermMemory.sourcesworkspace.importsAsMode", {
     mode: localizedLabel(mode, localizeUi, labelKeys.mode),
+  });
+}
+
+/**
+ * A source's text in its titled parts. The server writes a character, a persona or a game session as "Title:" lines
+ * with their text, a blank line apart; any other text (a chat, a summary) is one part without a title.
+ */
+export function sourceTextParts(content: string): Array<{ title?: string; text: string }> {
+  const titled = /^([A-Z][^\n:]{1,39}):\n([\s\S]*)$/u;
+  if (!titled.test(content)) return [{ text: content }];
+  return content.split(/\n\n(?=[A-Z][^\n:]{1,39}:\n)/u).map((part) => {
+    const [, title, text] = titled.exec(part)!;
+    return { title, text: text!.trim() };
   });
 }

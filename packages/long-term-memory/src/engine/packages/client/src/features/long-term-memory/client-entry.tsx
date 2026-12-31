@@ -55,7 +55,12 @@ function CapabilityClientErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="mari-editor-panel space-y-3 p-4 text-sm" style={{ margin: "1rem" }}>
       <p className="font-semibold">{t("errors.interfaceStoppedMessage")}</p>
-      <button type="button" className="mari-editor-action min-h-11 px-3 font-semibold" onClick={onRetry}>
+      <button
+        type="button"
+        className="mari-editor-action px-3 font-semibold"
+        style={{ minHeight: "2.75rem" }}
+        onClick={onRetry}
+      >
         {t("errors.tryAgain")}
       </button>
     </div>
