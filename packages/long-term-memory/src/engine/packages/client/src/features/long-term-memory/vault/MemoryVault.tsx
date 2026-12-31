@@ -983,20 +983,17 @@ export default function MemoryVault({
     enabled: notes.isSuccess && outsideLinkIds.length > 0,
     queryFn: () => requestNotesByIds<LtmNote>(outsideLinkIds, undefined, true),
   });
-  // "Other places too" links memories across places, so a saved memory looks everywhere for the ones pointing here.
-  const everyPlaceNotes = useQuery({
-    queryKey: [...queryKeys.notes, "every-place"],
+  // "Other places too" links memories across places, so a saved memory asks for the ones elsewhere that point here. Only
+  // those: a save waits for this list to reload.
+  const incomingNotes = useQuery({
+    queryKey: [...queryKeys.notes, "links-to", draft?.id],
     enabled: Boolean(draft && !isNew && notesScope),
-    queryFn: loadEveryNote,
+    queryFn: () => requestAllNotes<LtmNote>(`/notes?linksTo=${encodeURIComponent(draft!.id)}`),
   });
-  const outsideIncoming = useMemo(() => {
-    const id = draft?.id;
-    if (!id || !notesScope) return [];
-    const here = new Set(notes.data?.linkContext.map((note) => note.id));
-    return (everyPlaceNotes.data ?? []).filter(
-      (note) => !here.has(note.id) && note.links.some((link) => link.target === id),
-    );
-  }, [draft?.id, everyPlaceNotes.data, notes.data, notesScope]);
+  const outsideIncoming = useMemo(
+    () => (incomingNotes.data ?? []).filter((note) => !notesById.has(note.id)),
+    [incomingNotes.data, notesById],
+  );
   const linkTitlesById = useMemo(() => {
     const titles = new Map(notesById);
     for (const note of [...(outsideLinkNotes.data ?? []), ...outsideIncoming]) titles.set(note.id, note);

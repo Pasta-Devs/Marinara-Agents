@@ -86,6 +86,8 @@ export type ListLtmNotesOptions = {
   type?: LtmNoteType;
   status?: LtmNote["status"];
   tag?: string;
+  /** Only notes with a link to this one. */
+  linksTo?: string;
   scope?: LtmScope;
   characterIds?: string[];
   includeGlobal?: boolean;
@@ -285,6 +287,7 @@ export class LongTermMemoryStorage {
         if (filter.type && note.type !== filter.type) continue;
         if (filter.status && note.status !== filter.status) continue;
         if (filter.tag && !note.tags.includes(filter.tag)) continue;
+        if (filter.linksTo && !note.links.some((link) => link.target === filter.linksTo)) continue;
         if (
           (filter.scope || filter.characterIds?.length || filter.includeGlobal === false) &&
           !matchesLtmScope(note, {

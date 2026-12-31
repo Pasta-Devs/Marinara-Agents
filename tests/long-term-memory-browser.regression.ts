@@ -6198,6 +6198,7 @@ async function main() {
           }),
         ];
         const saved: Array<Record<string, any>> = [];
+        let everyNoteLoads = 0;
         const openStorm = async (context: typeof browserContext, size: { width: number; height: number }) => {
           const keysPage = await context.newPage();
           await keysPage.setViewportSize(size);
@@ -6215,6 +6216,12 @@ async function main() {
             (route) => {
               const { searchParams } = new URL(route.request().url());
               if (route.request().method() !== "GET" || searchParams.has("ids")) return route.continue();
+              const linksTo = searchParams.get("linksTo");
+              if (linksTo)
+                return route.fulfill({
+                  json: everyNotes.filter((note) => note.links.some((link: any) => link.target === linksTo)),
+                });
+              if (!searchParams.has("includeGlobal")) everyNoteLoads += 1;
               return route.fulfill({ json: searchParams.has("includeGlobal") ? hereNotes : everyNotes });
             },
           );
@@ -6305,6 +6312,7 @@ async function main() {
             ["Ferry far away", "Blocked by · Timeline event"],
           ],
         );
+        assert.equal(everyNoteLoads, 0, "opening a memory does not load the memories of every place");
         assert.equal(await keysPage.locator("[data-ltm-link-remove]").count(), 1);
 
         // The picker opens in its search field, with the memories that share rare words first and sources last.
@@ -6387,8 +6395,13 @@ async function main() {
 
         // A keyword typed just before Save is saved, and the app's own link to the source is kept.
         await field.fill("lantern");
+        const loadsBeforeSave = everyNoteLoads;
+        const incomingReloaded = keysPage.waitForResponse((response) => response.url().includes("/notes?linksTo="));
         await keysPage.locator("[data-ltm-save]").click();
         for (let tries = 0; !saved.length && tries < 100; tries += 1) await keysPage.waitForTimeout(50);
+        await incomingReloaded;
+        await settle();
+        assert.equal(everyNoteLoads, loadsBeforeSave, "nor does saving it");
         assert.deepEqual(saved[0]!.manualKeywords, ["pier", "rope", "lantern"]);
         assert.deepEqual(saved[0]!.links, [{ target: "keys_chat", relation: "extracted_from" }]);
         await mouseContext.close();
