@@ -950,7 +950,8 @@ export function ModalDialog({
   useEffect(
     () => () => {
       requestAnimationFrame(() => {
-        if (!document.activeElement || document.activeElement === document.body) opener?.focus();
+        if (opener?.isConnected && (!document.activeElement || document.activeElement === document.body))
+          opener.focus({ preventScroll: true });
       });
     },
     [opener],

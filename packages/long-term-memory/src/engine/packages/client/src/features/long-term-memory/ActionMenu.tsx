@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -41,6 +42,14 @@ export function MenuPanel({
       return panelRef.current?.querySelector<HTMLElement>(MENU_ACTIONS) ?? null;
     },
   };
+  // The newer Engine's Popover hands the focus back to the button; the older Engine's plain panel does not.
+  useEffect(() => {
+    const anchor = anchorRef.current;
+    return () => {
+      const active = document.activeElement;
+      if (anchor?.isConnected && (!active || active === document.body)) anchor.focus({ preventScroll: true });
+    };
+  }, [anchorRef]);
   return (
     <Popover
       open

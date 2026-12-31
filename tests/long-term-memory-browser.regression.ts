@@ -2689,6 +2689,13 @@ async function main() {
       await page.keyboard.press("Escape");
       await page.locator("[data-ltm-help-menu]").waitFor({ state: "detached" });
       assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-ltm-onboarding-help")), true);
+      // The Add menu hands the focus back the same way.
+      const addButton = page.locator('[aria-label="Add memories"]');
+      await addButton.click();
+      await page.locator("#ltm-add-menu:focus-within").waitFor();
+      await page.keyboard.press("Escape");
+      await page.locator("#ltm-add-menu").waitFor({ state: "detached" });
+      assert.equal(await addButton.evaluate((element) => element === document.activeElement), true);
       await helpButton.click();
       await page.locator("[data-ltm-help-setup]").click();
       // soup/setup-beats: Help opens setup as a dialog over the current screen, at its saved beat, and Later closes it.

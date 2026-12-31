@@ -160,7 +160,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
   useEffect(() => setRepairResult(null), [destination]);
   // The tabs share one scroll area, so each would otherwise open as far down as the last one was read.
   const contentRef = useRef<HTMLDivElement>(null);
-  // Braces matter: newer browsers return a promise from scrollTo, which React would take for a cleanup and crash on.
+  // Braces matter: Chrome returns a promise from scrollTo, which React would take for a cleanup and crash on.
   useLayoutEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
   }, [destination]);
