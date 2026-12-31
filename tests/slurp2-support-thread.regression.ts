@@ -57,9 +57,13 @@ const supportLine = (threadId: string, content: string) =>
 function memoryStore(creators: Set<string>) {
   const threads: { id: string; viewerAccountId: string; creatorAccountId: string }[] = [];
   const messages: Line[] = [];
+  let messageReads = 0;
   const store: SlurpSupportMigrationStore = {
     listThreads: async () => threads.map((thread) => ({ ...thread })),
-    listMessages: async (threadId) => messages.filter((message) => message.threadId === threadId).reverse(),
+    listMessages: async () => {
+      messageReads += 1;
+      return [...messages].reverse();
+    },
     openSupportThread: async (creatorAccountId) => {
       if (!creators.has(creatorAccountId)) return null;
       const found = threads.find(
@@ -85,7 +89,7 @@ function memoryStore(creators: Set<string>) {
       .filter((message) => message.threadId === threadId)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       .map((message) => message.id);
-  return { threads, messages, store, snapshot, idsIn };
+  return { threads, messages, store, snapshot, idsIn, messageReads: () => messageReads };
 }
 
 async function main() {
@@ -200,6 +204,22 @@ async function main() {
     );
     assert.equal(threads.filter((thread) => thread.viewerAccountId === SLURP_SUPPORT_ACCOUNT_ID).length, 2);
     assert.deepEqual(await migrateSlurpSupportLines(store), { threads: 0, messages: 0 });
+  }
+
+  // With many threads the message table is read once per run, not once per thread.
+  {
+    const { threads, messages, store, idsIn, messageReads } = memoryStore(new Set(["mira"]));
+    for (let index = 0; index < 200; index += 1) {
+      const id = `thread-${index}`;
+      threads.push({ id, viewerAccountId: `persona-${index}`, creatorAccountId: "mira" });
+      messages.push(line(id, "viewer", "hi"), supportLine(id, "Support here."), line(id, "creator", "hey"));
+    }
+    const moved = messages.filter((_, index) => index % 3 !== 0).map((message) => message.id);
+    assert.deepEqual(await migrateSlurpSupportLines(store), { threads: 200, messages: 400 });
+    assert.equal(messageReads(), 1);
+    assert.deepEqual(idsIn("support-mira"), moved);
+    assert.deepEqual(await migrateSlurpSupportLines(store), { threads: 0, messages: 0 });
+    assert.equal(messageReads(), 2, "a second run reads current data");
   }
 
   // 2. The Support thread reads as Slurp's staff talking to the Creator, never as a fan.

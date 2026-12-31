@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.7.7 — 2026-12-31
+
+- Fixed: the server start and a backup restore no longer read all Slurp messages once for every chat while looking for old Support lines. With many messages and chats this blocked the server for seconds. (#3192)
+
 ## 0.7.6 — 2026-12-31
 
 - Changed: Slurp stores fewer records, so there are fewer files to read at startup. It now removes finished content plans and old entries of the posting queue on its own, along with pictures that only a dropped post still used. It keeps finished queue entries for 2 days, before it was 30. (#3193)
