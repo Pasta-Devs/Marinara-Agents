@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.14 — 2027-01-01
 
 - "Review queue" is now called Review, as in its tab, and has a new layout. Your suggestions are listed by source, and the one you pick opens beside the list, or in place of it on a phone.
 - Review: each source has a Results button that shows what the AI kept, left out and found already saved.
