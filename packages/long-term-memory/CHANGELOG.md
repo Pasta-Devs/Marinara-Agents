@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.17 — 2027-01-01
 
 - Activity: a reply's headings count memories, as its title does. A memory with several parts is listed once, with its parts under it.
 - If the text of a deleted memory could not be removed from the activity log, this is now tried again after a restart too, and Activity tells you until it worked.

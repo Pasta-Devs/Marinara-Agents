@@ -700,6 +700,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.17",
+          "date": "2027-01-01",
+          "notes": "- Activity: a reply's headings count memories, as its title does. A memory with several parts is listed once, with its parts under it.\n- If the text of a deleted memory could not be removed from the activity log, this is now tried again after a restart too, and Activity tells you until it worked.",
+          "highlight": false
+        },
+        {
           "version": "1.8.16",
           "date": "2027-01-01",
           "notes": "- Memory settings has a new layout with the same settings. One you changed shows what it was, with Undo.\n- Memory settings: \"Try these settings\" shows which memories a message brings up with your changes before you save them. It saves no settings and records no reply.\n- Activity: \"Try again with current settings\" opens a past reply in Memory settings.\n- Memory settings: the four matching sliders are always visible, and you can adjust any style directly.\n- Memory settings: \"Reset to defaults\" shows what it will change first and keeps your own prompt templates.\n- Memory settings: \"Saved\" shows only when everything was saved. If only part of it was, the page says which part.",
@@ -811,12 +817,6 @@
           "version": "1.6.34",
           "date": "2026-12-16",
           "notes": "- After you press \"Clear linked memory\" in a memory's Linked memories, keyboard focus now stays in the \"Search for a memory to link\" box, so you can pick another memory. It used to move on to \"Record info\".",
-          "highlight": false
-        },
-        {
-          "version": "1.6.33",
-          "date": "2026-12-16",
-          "notes": "- Removing the last person from a memory's people now moves keyboard focus to the \"Choose a character or persona\" search box that takes its place, instead of skipping past it to \"Add new memory section\".\n- Clicking from an open place list into another field, such as Search memories, now keeps focus in that field, so what you type next is no longer lost.\n- After you merge the last duplicate person in Review, focus now always moves to the review queue. On a slow device it could drop to the page and stay there.",
           "highlight": false
         }
       ]
