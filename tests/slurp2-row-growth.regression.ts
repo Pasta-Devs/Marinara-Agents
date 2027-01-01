@@ -661,10 +661,18 @@ async function main() {
         joinedAt: iso(0),
         lastActiveAt: iso(0),
       });
-    const tipped = { ...show, id: "tipped", endsAt: iso(120 * MINUTE) };
+    // Fans tip around their active hour, 12 UTC by default, so the show cannot start at the time of the run.
+    const noon = new Date(now).setUTCHours(12, 0, 0, 0);
+    const fromNoon = (offset: number) => new Date(noon + offset);
+    const tipped = {
+      ...show,
+      id: "tipped",
+      startedAt: fromNoon(0).toISOString(),
+      endsAt: fromNoon(120 * MINUTE).toISOString(),
+    };
     await liveStorage.create(tipped);
     written.length = 0;
-    const after = await live.simulateSlurpLiveShow(db, tipped, settings, at(100 * MINUTE));
+    const after = await live.simulateSlurpLiveShow(db, tipped, settings, fromNoon(100 * MINUTE));
     assert.ok(after.state.raised > 0, "the room tipped");
     const saves = written.filter((table) => table === schema.slurpLiveShows).length;
     assert.ok(saves > 1, "each minute with a tip saves at once, before the final save");
