@@ -10,12 +10,12 @@ const src = join(root, "packages/slurp2/src/engine/packages/server/src");
 // how the world, messaging, and population features silently failed in production.
 const entry = slurp2Source(join(src, "services/slurp/server-entry.ts"));
 assert.match(entry, /import \* as slurpSchema from "\.\.\/db\/schema\/slurp\.js"/u);
-assert.match(entry, /registerTables\(Object\.values\(slurpSchema\)\)/u);
+assert.match(entry, /await registerTables\(Object\.values\(slurpSchema\), \{ groupRows: true \}\)/u);
 
 // Registration has to happen before anything reads or writes, or the first storage call still
 // throws. Creating the messages storage is the earliest storage touch in activate().
 const activateBody = entry.slice(entry.indexOf("export async function activate"));
-const register = activateBody.indexOf("registerTables(Object.values(slurpSchema))");
+const register = activateBody.indexOf("registerTables(Object.values(slurpSchema), { groupRows: true })");
 const firstStorage = activateBody.indexOf("createSlurpMessagesStorage(app.db)");
 assert.ok(register > 0 && register < firstStorage, "tables must be registered before storage use");
 

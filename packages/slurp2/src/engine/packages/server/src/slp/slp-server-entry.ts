@@ -160,7 +160,7 @@ export async function activate({
         "[slurp2] This Marinara Engine is too old: it cannot register package-owned tables. Update the Engine to 2.4.5 or newer.",
       );
     }
-    await registerTables(Object.values(slurpSchema));
+    await registerTables(Object.values(slurpSchema), { groupRows: true });
     // Before anything reads a picture or a checkpoint: copy the old folders into Slurp's own folder. A copy that
     // fails its check throws here, so Slurp does not start without its files, and the old folders stay as they were.
     await adoptSlurpLegacyFolders(files);
