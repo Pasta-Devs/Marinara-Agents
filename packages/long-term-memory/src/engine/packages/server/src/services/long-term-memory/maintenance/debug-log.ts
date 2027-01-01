@@ -14,7 +14,8 @@ import {
 } from "../persistence/paths.js";
 import { logger } from "../package-runtime.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
-import { appendText, readBytes, readText, statPath, writeText } from "../persistence/package-files.js";
+import { readJsonFile, writeJsonAtomic } from "../persistence/atomic-json.js";
+import { appendText, readBytes, readText, removePath, statPath, writeText } from "../persistence/package-files.js";
 
 export type LtmDebugEventInput = Omit<LtmDebugEvent, "id" | "ts" | "operationId" | "error"> & {
   operationId?: string;
@@ -257,6 +258,11 @@ function removeExtractionText(event: LooseRecord) {
 export async function renameLtmSourceInDebugLog(from: string, to: string, root: string) {
   const path = getLongTermMemoryDirectories(root).debugLog;
   try {
+    const unclean = await readUncleanNotes(root);
+    if (unclean.sources.has(from)) {
+      unclean.sources.add(to);
+      await storeUncleanNotes(unclean, root);
+    }
     await queueWrite(path, async () => {
       const bytes = await readBytes(path);
       if (!bytes?.length) return;
@@ -269,23 +275,16 @@ export async function renameLtmSourceInDebugLog(from: string, to: string, root: 
   }
 }
 
+/** Notes deleted for good and the sources they came from, by id only: this is what a clean-up of the log looks for. */
+type DeletedNotes = { deleted: Set<unknown>; sources: Set<unknown> };
+
 /**
  * Takes the text of permanently deleted notes out of the log. A reply that used one loses all the text it was sent,
  * because that text can be cut and so cannot be split per memory. An extraction loses the model's words when it wrote
  * or dropped one of the notes, or read a source one of them came from. Every other line stays as it is, byte for byte.
  */
-async function removeNotesText(notes: readonly LtmNote[], root: string) {
+async function removeNotesText({ deleted, sources }: DeletedNotes, root: string) {
   const path = getLongTermMemoryDirectories(root).debugLog;
-  const deleted = new Set<unknown>(notes.map((note) => note.id));
-  const sources = new Set<unknown>(
-    notes.flatMap((note) => [
-      note.id,
-      ...note.links.flatMap((link) => (link.relation === "extracted_from" ? [link.target] : [])),
-      ...Object.values(note.sections).flatMap((section) =>
-        (section.contributions ?? []).flatMap((item) => (item.owner === "source" ? [item.sourceNoteId] : [])),
-      ),
-    ]),
-  );
   const isAbout = (event: LooseRecord) => {
     const details = record(event.details);
     return (
@@ -353,19 +352,80 @@ async function removeNotesText(notes: readonly LtmNote[], root: string) {
   );
 }
 
-// ponytail: only this process remembers them, so after a restart their text stays in the log, as the warning after the
-// delete says. Upgrade path: store their ids and sources beside the log.
-const uncleanNotes = new Map<string, readonly LtmNote[]>();
+// The notes whose text the log can still hold wait in a file beside it, so that a restart does not forget them. This
+// copy is for when that file cannot be written either.
+const uncleanNotes = new Map<string, DeletedNotes>();
+const cleaning = new Map<string, Promise<void>>();
+
+/** `unreadable` when the file names notes nobody can look up, so it has to stay as it is until the log is cleared. */
+async function readUncleanNotes(root: string): Promise<DeletedNotes & { unreadable: boolean }> {
+  const held = uncleanNotes.get(root);
+  const stored = await readJsonFile<unknown>(getLongTermMemoryDirectories(root).debugUnclean, {
+    deleted: [],
+    sources: [],
+  }).catch((error) => logger.warn(error, "[ltm] Could not read which deleted memories are still in the activity log"));
+  const list = (key: keyof DeletedNotes) => {
+    const ids = record(stored)?.[key];
+    return Array.isArray(ids) ? ids : null;
+  };
+  const deleted = list("deleted");
+  const sources = list("sources");
+  return {
+    deleted: new Set([...(held?.deleted ?? []), ...(deleted ?? [])]),
+    sources: new Set([...(held?.sources ?? []), ...(sources ?? [])]),
+    unreadable: !deleted || !sources,
+  };
+}
+
+async function storeUncleanNotes(unclean: DeletedNotes & { unreadable: boolean }, root: string) {
+  uncleanNotes.set(root, unclean);
+  if (unclean.unreadable) return;
+  try {
+    await writeJsonAtomic(getLongTermMemoryDirectories(root).debugUnclean, {
+      deleted: [...unclean.deleted],
+      sources: [...unclean.sources],
+    });
+    uncleanNotes.delete(root);
+  } catch (error) {
+    logger.warn(error, "[ltm] Could not store which deleted memories are still in the activity log");
+  }
+}
 
 /** Cleans the log of deleted notes, along with those an earlier run could not finish. */
-export function removeLtmNotesFromDebugLog(deleted: readonly LtmNote[], root = getLongTermMemoryRoot()) {
+export function removeLtmNotesFromDebugLog(notes: readonly LtmNote[], root = getLongTermMemoryRoot()) {
   return withLtmVaultLock(root, async () => {
-    const notes = [...(uncleanNotes.get(root) ?? []), ...deleted];
-    if (!notes.length) return;
-    uncleanNotes.set(root, notes);
-    await removeNotesText(notes, root);
-    uncleanNotes.delete(root);
+    const unclean = await readUncleanNotes(root);
+    for (const note of notes) {
+      unclean.deleted.add(note.id);
+      unclean.sources.add(note.id);
+      for (const link of note.links) if (link.relation === "extracted_from") unclean.sources.add(link.target);
+      for (const section of Object.values(note.sections))
+        for (const item of section.contributions ?? [])
+          if (item.owner === "source") unclean.sources.add(item.sourceNoteId);
+    }
+    if (!unclean.deleted.size) return;
+    const clean = async () => {
+      await storeUncleanNotes(unclean, root);
+      await removeNotesText(unclean, root);
+      if (!unclean.unreadable) await removePath(getLongTermMemoryDirectories(root).debugUnclean);
+      uncleanNotes.delete(root);
+    };
+    const running = clean();
+    cleaning.set(root, running);
+    try {
+      await running;
+    } finally {
+      cleaning.delete(root);
+    }
   });
+}
+
+/** True after a clean-up failed, until one finishes or the log is cleared. */
+export async function ltmDebugLogHoldsDeletedText(root = getLongTermMemoryRoot()) {
+  // A clean-up under way decides the answer, so wait for how it ends.
+  await cleaning.get(root)?.catch(() => undefined);
+  if (uncleanNotes.has(root)) return true;
+  return Boolean(await statPath(getLongTermMemoryDirectories(root).debugUnclean).catch(() => true));
 }
 
 async function noteExists(root: string, id: string, folders: readonly string[] = LTM_VAULT_FOLDERS) {
@@ -482,7 +542,11 @@ export async function exportLtmDebugLog(root = getLongTermMemoryRoot()) {
   });
 }
 export async function clearLtmDebugLog(root = getLongTermMemoryRoot()) {
-  const path = getLongTermMemoryDirectories(root).debugLog;
-  await withLtmVaultLock(root, () => queueWrite(path, () => writeText(path, "")));
+  const { debugLog, debugUnclean } = getLongTermMemoryDirectories(root);
+  await withLtmVaultLock(root, async () => {
+    await queueWrite(debugLog, () => writeText(debugLog, ""));
+    await removePath(debugUnclean);
+    uncleanNotes.delete(root);
+  });
   return { cleared: true };
 }

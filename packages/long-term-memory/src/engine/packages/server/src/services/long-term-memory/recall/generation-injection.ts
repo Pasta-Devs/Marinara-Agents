@@ -404,6 +404,8 @@ export async function prepareGenerationLongTermMemory(input: {
           lanes: candidate.lanes,
           reasons: candidate.reasons,
           rejectionReason: candidate.rejectionReason,
+          // The log can cut the selected row that would show this memory was used.
+          memoryUsed: selected.some((used) => used.chunk.noteId === candidate.noteId),
         })),
       },
     });

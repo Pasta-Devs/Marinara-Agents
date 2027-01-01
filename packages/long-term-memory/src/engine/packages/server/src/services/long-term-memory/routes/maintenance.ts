@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import {
   ltmAiCheckPreviewRequestSchema,
   ltmAiCheckScopeResponseSchema,
@@ -37,7 +38,12 @@ import {
   ltmStoryDatesPreviewResponseSchema,
   ltmStoryDatesScopeResponseSchema,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { clearLtmDebugLog, exportLtmDebugLog, readLtmDebugLog } from "../maintenance/debug-log.js";
+import {
+  clearLtmDebugLog,
+  exportLtmDebugLog,
+  ltmDebugLogHoldsDeletedText,
+  readLtmDebugLog,
+} from "../maintenance/debug-log.js";
 import { isEnoent } from "../ltm-utils.js";
 import { readText, statPath } from "../persistence/package-files.js";
 import { checkLongTermMemoryIntegrity, repairLongTermMemory } from "../maintenance/maintenance.js";
@@ -229,7 +235,11 @@ export function registerMaintenanceRoutes(app: LtmRouter, runtime: LtmRouteRunti
   app.get("/debug-log", async (request, reply) => {
     const parsed = debugQuery.safeParse(request.query);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
-    return { events: await readLtmDebugLog(parsed.data, root) };
+    // One lock for both, so a clean-up cannot finish between the events and what is said about them.
+    return withLtmVaultLock(root, async () => ({
+      events: await readLtmDebugLog(parsed.data, root),
+      holdsDeletedText: await ltmDebugLogHoldsDeletedText(root),
+    }));
   });
   app.get("/events", async (request, reply) => {
     const parsed = noteEventsQuery.safeParse(request.query);
