@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.8.16 — 2027-01-01
 
 - Memory settings has a new layout with the same settings. One you changed shows what it was, with Undo.
 - Memory settings: "Try these settings" shows which memories a message brings up with your changes before you save them. It saves no settings and records no reply.
