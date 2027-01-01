@@ -54,6 +54,7 @@ import { withLtmVaultLock } from "./vault-lock.js";
 import { showLtmHiddenMessages } from "./hidden-messages.js";
 import { invalidateLtmVaultSnapshot, readLtmVaultSnapshot, type LtmVaultScan } from "./vault-snapshot.js";
 import { LtmServiceError } from "../service-error.js";
+import { removeLtmNotesFromDebugLog, renameLtmSourceInDebugLog } from "../maintenance/debug-log.js";
 import { quarantineLegacyCapturedTurnSources } from "../maintenance/legacy-source-quarantine.js";
 import { isAdditiveLtmSection } from "../drafts/draft-projector.js";
 import { logger } from "../package-runtime.js";
@@ -982,6 +983,7 @@ export class LongTermMemoryStorage {
           }),
         ],
       });
+      await renameLtmSourceInDebugLog(currentId, targetId, this.root);
       return renamed;
     });
   }
@@ -1170,7 +1172,8 @@ export class LongTermMemoryStorage {
       }
       const requestedNotes = wanted.flatMap((id) => (lookup.get(id) ? [lookup.get(id)!] : []));
       const failedIds = wanted.filter((id) => !lookup.has(id));
-      if (!requestedNotes.length) return { deletedIds: [], failedIds, deletedNotes: [], detachedNoteIds: [] };
+      if (!requestedNotes.length)
+        return { deletedIds: [], failedIds, deletedNotes: [], detachedNoteIds: [], activityLogCleaned: true };
       const deleted = new Set(requestedNotes.map((note) => note.id));
       const sourceIds = new Set(requestedNotes.filter((note) => note.type === "source").map((note) => note.id));
       const reprojected = new Map<string, LtmNote>();
@@ -1314,6 +1317,14 @@ export class LongTermMemoryStorage {
           ),
         ],
       });
+      // The delete stands if this fails; the caller tells the person that the log still holds the text.
+      const activityLogCleaned = await removeLtmNotesFromDebugLog(deletedNotes, this.root).then(
+        () => true,
+        (error) => {
+          logger.warn(error, "[ltm] Could not remove deleted memories from the activity log");
+          return false;
+        },
+      );
       // The delete stands if this fails: the next delete, start or daily retention run does it again.
       await removeDeletedLtmNotesFromHistory(this.root).catch((error) =>
         logger.warn(error, "[ltm] Could not remove deleted memories from the change history"),
@@ -1348,6 +1359,7 @@ export class LongTermMemoryStorage {
         failedIds,
         deletedNotes,
         detachedNoteIds: [...detachedSourceIds.keys()],
+        activityLogCleaned,
       };
     });
   }
@@ -1383,8 +1395,8 @@ export class LongTermMemoryStorage {
         personaIds.length !== existingPersonaIds.length;
       if (!changed) return { note, deleted: false, changed: false };
       if (!chatIds.length && !characterIds.length && !groupIds.length && !personaIds.length) {
-        await this.deleteNotesPermanently([id]);
-        return { note: null, deleted: true, changed: true };
+        const { activityLogCleaned } = await this.deleteNotesPermanently([id]);
+        return { note: null, deleted: true, changed: true, activityLogCleaned };
       }
       const scope: LtmScope = {};
       if (chatIds.length) {

@@ -42,6 +42,17 @@ Suggestions wait in Review until you add or discard them. They are listed by sou
 the list, or in place of it on a phone. "Results" on a source shows what the AI kept, left out and found already saved.
 "Details" holds a suggestion's confidence, risk, keywords and links.
 
+## Activity
+
+Activity lists what memory did, by day. Open a reply to see which memories it used and which were left out.
+You can retry a failed background import, and
+hide a problem you have dealt with.
+
+While "Record recall explanations" is on, the activity log also keeps a copy of the memory text sent with each reply.
+Deleting a memory for good removes the text of replies that used it, and the memory's own text from its change history.
+"Export full log" and "Clear activity log" are under Log options; read an exported log before you share it, because it
+can contain story text.
+
 ## Setup and Tour
 
 Mari, the archivist, walks you through setup in four short beats (Hello, How, Head start, Done). Setup never opens on

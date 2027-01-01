@@ -2427,7 +2427,46 @@ async function main() {
       );
       assert.equal(recallExplanation?.details?.selected?.[0]?.noteId, "world_visible");
       assert.equal(JSON.stringify(recallExplanation).includes(input.messages[0].content), false);
-      assert.equal(JSON.stringify(recallExplanation).includes("beneath the observatory"), false);
+      // Memory text and the message a reply answered are kept only by the user's own switch. A request in Engine's
+      // debug mode still records the rest. A lookup that fails or hangs never costs the reply.
+      {
+        const persistence = api.runtime.persistence as { listMessages?: (chatId: string) => Promise<unknown[]> };
+        const { metadata } = chats[0];
+        const explained = async (listMessages: typeof persistence.listMessages, recording = true) => {
+          persistence.listMessages = listMessages;
+          chats[0].metadata = { ...metadata, longTermMemoryDebug: recording };
+          const reply = await runtime.recall({ ...input, debugMode: !recording });
+          assert.match(reply.text, /beneath the observatory/);
+          const event = (await readLtmDebugLog({ phase: "retrieval" }, storage.root)).at(-1)!;
+          assert.equal(event.operationId, (await readLongTermMemoryAttempt("chat-a", storage.root))?.attemptId);
+          return event.details as Record<string, unknown>;
+        };
+        try {
+          const stored = [{ id: "message-7", role: "user", content: input.messages[0].content, extra: {} }];
+          const { sentText, ...named } = await explained(async () => stored);
+          assert.equal((sentText as string[]).join(""), first.text);
+          assert.equal(JSON.stringify(named).includes("beneath the observatory"), false, "and nowhere else");
+          assert.equal(named.queryMessageId, "message-7");
+          for (const listMessages of [
+            undefined,
+            async () => Promise.reject(new Error("messages unavailable")),
+            () => new Promise<unknown[]>(() => {}),
+          ])
+            assert.equal("queryMessageId" in (await explained(listMessages)), false);
+          let reads = 0;
+          const debugOnly = await explained(async () => {
+            reads += 1;
+            return stored;
+          }, false);
+          assert.equal(debugOnly.selected?.[0]?.noteId, "world_visible", "debug mode records the explanation");
+          assert.equal("sentText" in debugOnly, false);
+          assert.equal("queryMessageId" in debugOnly, false);
+          assert.equal(reads, 0, "messages are only looked up while the switch is on");
+        } finally {
+          chats[0].metadata = metadata;
+          delete persistence.listMessages;
+        }
+      }
 
       // #1211: the explanation must record effective parameters, the recall-time
       // index snapshot, and a semantic outcome that distinguishes disabled,
@@ -2528,6 +2567,7 @@ async function main() {
       try {
         chats[0].metadata = {
           ...originalRecallMetadata,
+          longTermMemoryDebug: true,
           longTermMemoryBudgetTokens: 128,
           longTermMemoryRecallPreamble: "p".repeat(300),
           longTermMemorySemanticWeight: 0,
@@ -2568,7 +2608,10 @@ async function main() {
         assert.equal(tightExplanation.details.rejected[0].rejectionReason, "budget");
         assert.equal(tightExplanation.details.rejected[0].thresholdPassed, true);
         assert.match(tightExplanation.uiSummary, /^1 memories selected; 1 candidates rejected\.$/);
-        assert.equal(JSON.stringify(tightExplanation).includes("p".repeat(300)), false);
+        // The preamble is part of the text that was sent, and is recorded nowhere else.
+        const { sentText: tightText, ...tightRest } = tightExplanation.details;
+        assert.equal(tightText.join(""), tightRecall.text);
+        assert.equal(JSON.stringify(tightRest).includes("p".repeat(300)), false);
 
         chats[0].metadata.longTermMemoryRecallPreamble = "p".repeat(500);
         assert.equal(await runtime.recall(tightInput), null, "a preamble can leave no room for any chunk");
@@ -2576,7 +2619,13 @@ async function main() {
         assert.equal(budgetAttempt?.outcome, "skipped");
         assert.equal(budgetAttempt?.reason, "prompt_budget");
         const emptyExplanation = (await readLtmDebugLog({ phase: "retrieval" }, storage.root)).at(-1)!;
-        assert.deepEqual(emptyExplanation.counts, { selected: 0, rejected: 2, usedTokens: 0 });
+        assert.deepEqual(emptyExplanation.counts, {
+          selected: 0,
+          rejected: 2,
+          selectedMemories: 0,
+          rejectedMemories: 2,
+          usedTokens: 0,
+        });
         assert.deepEqual(emptyExplanation.details.selected, []);
 
         // Issue #1265: title framing can exceed the retrieval estimate even when

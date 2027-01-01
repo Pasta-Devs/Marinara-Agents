@@ -2154,6 +2154,7 @@ async function main(routeScenario: RouteScenario) {
       });
       assert.equal(removeFinalChatScope.statusCode, 200, removeFinalChatScope.body);
       assert.equal(removeFinalChatScope.json().deleted, true);
+      assert.equal(removeFinalChatScope.json().activityLogCleaned, true);
       assert.equal(await storageService.storage.getNote("world_chat_only_scope"), null);
       await storageService.storage.createNote({
         id: "world_concurrent_scope_removal",
@@ -4284,6 +4285,14 @@ async function main(routeScenario: RouteScenario) {
         409,
         "a 1,000-ID lineage must pass request validation before stale-lineage detection",
       );
+      const { getPackageFiles } =
+        await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts");
+      const packageFiles = getPackageFiles();
+      const readFileBytes = packageFiles.read;
+      packageFiles.read = async (path) => {
+        if (path.endsWith(".jsonl") && path.includes("debug")) throw new Error("unreadable log");
+        return readFileBytes(path);
+      };
       const retractSource = await app.inject({
         method: "POST",
         url: "/api/long-term-memory/notes/permanent-delete",
@@ -4296,7 +4305,9 @@ async function main(routeScenario: RouteScenario) {
           expectedLineageNoteIds: ["source_delete_retract", "world_delete_retract"],
         },
       });
+      packageFiles.read = readFileBytes;
       assert.equal(retractSource.statusCode, 200, retractSource.body);
+      assert.equal(retractSource.json().activityLogCleaned, false, "the caller hears that the log kept the text");
       assert.deepEqual(retractSource.json().detachedNoteIds, ["world_delete_retract"]);
       assert.equal(await storageService.storage.getNote("source_delete_retract"), null);
       assert.deepEqual((await storageService.storage.getNote("world_delete_retract"))?.sections.facts.contributions, [

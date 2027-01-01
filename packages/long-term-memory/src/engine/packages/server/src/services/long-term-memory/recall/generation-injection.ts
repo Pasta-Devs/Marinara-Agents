@@ -30,6 +30,7 @@ import { getLtmGlobalSettings } from "../settings.js";
 import { uniqueStrings } from "../ltm-utils.js";
 import { recordLongTermMemoryAttempt, recordLongTermMemoryInjection, recordLongTermMemoryZeroMatch } from "./usage.js";
 import { recordLtmDebugEvent } from "../maintenance/debug-log.js";
+import { findRecalledMessageId } from "./recalled-message.js";
 import { getPackagePersistence, logger, withKeyedLock } from "../package-runtime.js";
 import { hideBranchCopiesOnce, summaries } from "../sources/interop.js";
 import { outsideLtmVaultLock } from "../persistence/vault-lock.js";
@@ -241,6 +242,8 @@ export async function prepareGenerationLongTermMemory(input: {
   const retrievalBudgetTokens =
     budgetTokens > promptOverheadTokens ? budgetTokens - promptOverheadTokens : budgetTokens;
   const vectorQuery = newestMessagesVectorQuery(recentContents);
+  // Runs beside the search, so the reply does not wait for it on top; it never rejects.
+  const answered = recall.recordExplanations ? findRecalledMessageId(input.chatId, input.messages) : undefined;
   let retrieval;
   try {
     const inheritedNoteIds = await branchInheritedNoteIds(input.root, chat, mode, input.signal);
@@ -313,10 +316,21 @@ export async function prepareGenerationLongTermMemory(input: {
       counts: {
         selected: selected.length,
         rejected: rejected.length,
+        // Sections above, memories here: the log cuts long lists, so they cannot be counted from the rows later.
+        selectedMemories: new Set(selected.map((candidate) => candidate.chunk.noteId)).size,
+        rejectedMemories: new Set(
+          rejected
+            .map((candidate) => candidate.noteId)
+            .filter((id) => !selected.some((candidate) => candidate.chunk.noteId === id)),
+        ).size,
         usedTokens: artifact?.estimatedTokens ?? 0,
       },
+      // A request's own debug flag is not the user's choice to keep memory text.
+      sentText: recall.recordExplanations ? artifact?.content : undefined,
       details: {
         chatId: input.chatId,
+        // The newest message recall searched with, left out when it cannot be named for certain.
+        queryMessageId: await answered,
         embeddingsAvailable: retrieval.embeddingsAvailable,
         semanticOutcome: retrieval.semanticOutcome,
         // Set when the whole recall was skipped as unrelated, so an empty recall is explainable.
