@@ -1102,7 +1102,7 @@
         {
           "version": "0.98.1",
           "date": "2027-01-01",
-          "notes": "- Fixed story pictures that left out someone whose name is only digits, such as \"45\". Paint this scene skipped them, and a story model that wrote the name without quotes lost them, so the picture was painted from the scene's words instead of their look. Repaint brings them back to a picture you asked for with Paint this scene.\n- Digits in names and titles now stand level with the letters. Before, a name like \"45\" sat too low in its tag above the dialogue.",
+          "notes": "- Fixed story pictures that left out someone whose name is only digits, such as \"45\". Paint this scene skipped them, and a story model that wrote the name without quotes lost them, so the picture was painted from the scene's words instead of their look. Repaint brings them back to a picture you asked for with Paint this scene, if their lines in that scene still show their name.\n- Digits in names and titles now stand level with the letters. Before, a name like \"45\" sat too low in its tag above the dialogue.",
           "highlight": false
         },
         {
