@@ -6170,6 +6170,23 @@ async function main() {
               ? route.fulfill({ json: graphNotes })
               : route.continue(),
         );
+        // Everyone the source notes name is slow to collect, so only an open person asks for them.
+        const localCharacterQueries: string[] = [];
+        let sendEveryone = () => {};
+        const everyoneHeld = new Promise<void>((resolve) => (sendEveryone = resolve));
+        await graphPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/local-characters"),
+          async (route) => {
+            const query = new URL(route.request().url()).search;
+            localCharacterQueries.push(query);
+            // An id starts with its family, and these have nothing after it.
+            const person = (id: string, label: string) => ({ id, label, familyId: id });
+            if (query.includes("savedOnly")) return route.fulfill({ json: [person("Mira", "Mira of the Quayside")] });
+            await everyoneHeld;
+            // Mira has an older name here than in the list of saved people.
+            return route.fulfill({ json: [person("Mira", "Mira Vale"), person("Kael", "Kael Ross")] });
+          },
+        );
         await graphPage.goto(`http://127.0.0.1:${address.port}/`);
         await graphPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         await graphPage.evaluate(`(() => {
@@ -6199,6 +6216,20 @@ async function main() {
             if ((await search.inputValue()) === "") break;
           }
         };
+        await openRow("graph_thread", "Find the ledger");
+        assert.deepEqual(localCharacterQueries, ["?includeAllChats=true&savedOnly=true"]);
+        await openRow("graph_kael", "Kael Ross");
+        const people = graphPage.locator('[data-ltm-field="subjects"]');
+        await people.getByText("Loading local character", { exact: true }).waitFor();
+        sendEveryone();
+        await people.getByText("Kael Ross", { exact: true }).waitFor();
+        assert.deepEqual(localCharacterQueries.slice(1), ["?includeAllChats=true"]);
+        await openRow("graph_lone", "Lone lighthouse");
+        const nameSearch = graphPage.getByLabel("Search memories", { exact: true });
+        await nameSearch.fill("Quayside");
+        await graphPage.locator('[data-ltm-note-id="graph_lone"]').waitFor({ state: "detached" });
+        assert.equal(await graphPage.locator('[data-ltm-note-id="graph_mira"]').count(), 1);
+        await nameSearch.fill("");
         // The switch is in the Vault header; the Graph opens on the open memory and its links, not the whole Vault.
         await openRow("graph_thread", "Find the ledger");
         await graphPage.locator("[data-ltm-vault-view-graph]").click();

@@ -1,5 +1,10 @@
 # Long-Term Memory changelog
 
+## 1.8.18 — 2027-01-01
+
+- Memories opens faster when you have many chats and source notes. Since 1.8.12 it collected every name in your source notes each time you opened the page or saved a memory, and the whole Engine waited for that.
+- Opening a character or relationship memory no longer holds up the Engine for as long.
+
 ## 1.8.17 — 2027-01-01
 
 - Activity: a reply's headings count memories, as its title does. A memory with several parts is listed once, with its parts under it.
