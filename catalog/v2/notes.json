@@ -1100,6 +1100,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.98.1",
+          "date": "2027-01-01",
+          "notes": "- Fixed story pictures that left out someone whose name is only digits, such as \"45\". Paint this scene skipped them, and a story model that wrote the name without quotes lost them, so the picture was painted from the scene's words instead of their look. Repaint brings them back to a picture you asked for with Paint this scene.\n- Digits in names and titles now stand level with the letters. Before, a name like \"45\" sat too low in its tag above the dialogue.",
+          "highlight": false
+        },
+        {
           "version": "0.98.0",
           "date": "2026-12-31",
           "notes": "- Big moments in your story can now play as animated scenes: one or two in each story arc, each up to 45 seconds long, like a short anime of your first kiss. The video plays when you reach the moment, the story goes on after it, and you can watch it again in your Album, or save it.\n- They're off until you turn them on. You need an image connection and a connection that makes videos, both set in Settings → Images & videos, which was called Images before. There you also choose how the videos look, how long they may be, and their own rating.\n- Each one costs 1 image for the picture it starts from, 1 model call for its prompt, and 1 video. Most video services charge by the second, so a lower Longest scene costs less.\n- A video can take several minutes to make. You can keep reading: if one isn't ready when you get there, press Wait, or read on and find it in your Album later. One that fails shows the reason and Try again, and nothing is made twice without your tap.",
@@ -1211,12 +1217,6 @@
           "version": "0.89.5",
           "date": "2026-12-27",
           "notes": "- Hearth reuses the picture when the writer swaps the room and building in a place name. A return to “Gallery, North Manor” as “North Manor, Gallery” used to cost another image. If you already have both pictures, Hearth keeps them.",
-          "highlight": false
-        },
-        {
-          "version": "0.89.4",
-          "date": "2026-12-24",
-          "notes": "- When the model can't write a scene, Hearth stops and tells you, also if you left the app in the meantime. Choose Try again or Switch connection. Since 0.89.2, coming back to the app could start the failed scene over each time, so you kept waiting and paid for every attempt.",
           "highlight": false
         }
       ]

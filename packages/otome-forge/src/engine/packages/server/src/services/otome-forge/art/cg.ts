@@ -674,7 +674,8 @@ function castAt(
     leave(segment.exits ?? []);
     leaving = segment.exits ?? [];
     const speaker = segment.speaker.trim();
-    if (/\p{L}/u.test(speaker)) here = [speaker, ...here.filter((name) => !sameName(name, speaker))];
+    // "???" names nobody; "45" is a name.
+    if (/[\p{L}\p{N}]/u.test(speaker)) here = [speaker, ...here.filter((name) => !sameName(name, speaker))];
   }
   const last = lines.at(-1)?.segment.text ?? "";
   const cast = chapter.nodes[i]?.cast ?? [];
@@ -1002,8 +1003,10 @@ async function frameOf(deps: ArtDeps, runId: string, beat: Beat, inEdit: readonl
   const everyone = drawable({ units: dressedRun.units, friends: run.friends });
   // A cast that names nobody is taken from the brief, else from the line the key image opens on. #3150: a friend in it
   // is drawn as themselves too, so a child is known for one, and so is a child only the brief or the speaker names.
+  // One the player asked for is read from the scene again: a picture saved before "45" counted as a name lacks him.
+  const cast = cg.asked && chapter ? castAt(readTo(beat, cg, run.player.name).lines, run, chapter, beat.i) : cg.cast;
   const subjects = [
-    ...cgSubjects(cg.cast, everyone, dressedRun.player, {
+    ...cgSubjects(cast, everyone, dressedRun.player, {
       present,
       brief: cg.brief || lines[at]?.text || "",
     }),

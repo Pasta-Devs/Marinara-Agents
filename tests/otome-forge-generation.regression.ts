@@ -205,6 +205,24 @@ test("a reply is parsed, checked by its schema and normalize, and gets exactly o
   assert.equal(bad.calls.length, 2);
 });
 
+test("#3208: a name of digits alone that the model wrote as a bare number is read as the name, and other numbers stay numbers", async () => {
+  const Scene = z.object({
+    segments: z.array(z.object({ speaker: z.string(), at: z.number(), exits: z.array(z.string()) })),
+    cg: z.object({ at: z.number(), cast: z.array(z.string()) }),
+    characters: z.array(z.object({ name: z.string() })),
+  });
+  const { deps, calls } = await setup([
+    '{"segments":[{"speaker":45,"at":1,"exits":[35]}],"cg":{"at":2,"cast":[45,"Ines"]},"characters":[{"name":45}]}',
+  ]);
+  const { value } = await generateJson(deps, { ...request(), schema: Scene, normalize: undefined });
+  assert.deepEqual(value, {
+    segments: [{ speaker: "45", at: 1, exits: ["35"] }],
+    cg: { at: 2, cast: ["45", "Ines"] },
+    characters: [{ name: "45" }],
+  });
+  assert.equal(calls.length, 1, "no repair turn");
+});
+
 test("a refusal on both attempts is a 422 `declined`; anything else is a 502", async () => {
   const refused = await setup(["I'm sorry, but I can't write that scene.", ""]);
   await assert.rejects(generateJson(refused.deps, request()), failsWith(422, "declined"));

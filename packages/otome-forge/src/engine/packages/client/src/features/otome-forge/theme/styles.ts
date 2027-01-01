@@ -38,6 +38,8 @@ ${R} {
   position: relative; display: block; width: 100%; height: 100%; min-height: 0; overflow: clip; isolation: isolate;
   background: var(--of-backdrop-base); color: var(--of-text);
   font-family: var(--of-font-body); font-size: 1rem; font-weight: 400; line-height: 1.45; text-align: start;
+  /* The title font's own digits hang below the line, so a name like "45" sat too low in its tag. */
+  font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent;
   transition: background-color var(--of-fade) var(--of-ease), color var(--of-fade) var(--of-ease);
 }
