@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.7.10 — 2027-01-01
+
+- Changed: on a Marinara Engine with grouped package tables (Capability API 1.883), Slurp keeps each of its tables in 32 files instead of one file per row, so a large table opens faster. Existing data is converted once in the background and an archive of the old rows is kept. After that, an older Engine with an older storage format refuses to start on this data. On an older Engine nothing changes.
+
 ## 0.7.9 — 2027-01-01
 
 - Fixed: posts you make or request, comments, replies, likes, votes and story views now get the date of the Slurp world instead of the real date, and so do new creators. After restoring a checkpoint, a post you made could drop the waiting posts of that creator. After a skip, new posts and comments appeared below older ones. (#3198)

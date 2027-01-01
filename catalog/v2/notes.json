@@ -1636,6 +1636,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.7.10",
+          "date": "2027-01-01",
+          "notes": "- Changed: on a Marinara Engine with grouped package tables (Capability API 1.883), Slurp keeps each of its tables in 32 files instead of one file per row, so a large table opens faster. Existing data is converted once in the background and an archive of the old rows is kept. After that, an older Engine with an older storage format refuses to start on this data. On an older Engine nothing changes.",
+          "highlight": false
+        },
+        {
           "version": "0.7.9",
           "date": "2027-01-01",
           "notes": "- Fixed: posts you make or request, comments, replies, likes, votes and story views now get the date of the Slurp world instead of the real date, and so do new creators. After restoring a checkpoint, a post you made could drop the waiting posts of that creator. After a skip, new posts and comments appeared below older ones. (#3198)\n- Fixed: story rings, story poll results, posts per week and \"Now\" lines on a creator page use the date of the Slurp world too.\n- Fixed: when the world is far behind the real date, automatic cleanup no longer treats new posts as old.",
@@ -1747,12 +1753,6 @@
           "version": "0.4.41",
           "date": "2026-12-16",
           "notes": "- Changed: most dropdowns in Backstage, Creator settings and the Creator profile form are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and, outside Creator settings, a sheet on a phone. That includes the profile form's relationship and connection pickers and the section picker in Creator settings on a phone. Dropdowns inside Slurp's own sheets, the ones that pick several items and a few others stay as they were. Your settings stay as they are.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.40",
-          "date": "2026-12-16",
-          "notes": "- Changed: the server makes its ids with the Web Crypto API instead of Node's crypto module, and the gamble unlock's coin flip uses the shared helper kit's `randomInt`, which gives the same 0 or 1. Ids keep their format. Nothing changes for users.",
           "highlight": false
         }
       ]
