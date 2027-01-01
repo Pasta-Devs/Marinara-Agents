@@ -208,6 +208,14 @@ const translate = (key: string, values: Record<string, unknown> = {}) =>
     { selected: 1, rejected: 1 },
     "a row without an id is a memory of its own",
   );
+  assert.deepEqual(
+    recallMemories([], [{ noteId: "world_harbor", memoryUsed: true }]).map(({ added, parts }) => [
+      added,
+      parts[0]!.added,
+    ]),
+    [[true, false]],
+    "a used memory whose selected row the log cut stays an added one",
+  );
   // Every memory is one entry, added when the reply used any part of it, with its parts in order.
   assert.deepEqual(
     recallMemories(twoSections, [...threeLeftOut, {}, {}]).map(({ noteId, added, parts }) => [

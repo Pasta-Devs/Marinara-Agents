@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import {
   ltmAiCheckPreviewRequestSchema,
   ltmAiCheckScopeResponseSchema,
@@ -234,10 +235,11 @@ export function registerMaintenanceRoutes(app: LtmRouter, runtime: LtmRouteRunti
   app.get("/debug-log", async (request, reply) => {
     const parsed = debugQuery.safeParse(request.query);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
-    return {
+    // One lock for both, so a clean-up cannot finish between the events and what is said about them.
+    return withLtmVaultLock(root, async () => ({
       events: await readLtmDebugLog(parsed.data, root),
       holdsDeletedText: await ltmDebugLogHoldsDeletedText(root),
-    };
+    }));
   });
   app.get("/events", async (request, reply) => {
     const parsed = noteEventsQuery.safeParse(request.query);

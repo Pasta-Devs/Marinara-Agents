@@ -452,7 +452,7 @@ export function recallMemories(selected: Record<string, unknown>[], rejected: Re
   ] as const)
     for (const row of rows) {
       const noteId = typeof row.noteId === "string" ? row.noteId : "";
-      const memory = memories.get(noteId || row) ?? { noteId, added, parts: [] };
+      const memory = memories.get(noteId || row) ?? { noteId, added: added || row.memoryUsed === true, parts: [] };
       memory.parts.push({ row, added });
       memories.set(noteId || row, memory);
     }
