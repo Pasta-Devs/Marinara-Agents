@@ -48,6 +48,7 @@ import {
   resolveChatLtmScope,
   resolveChatLtmWriteScope,
   getLtmChatDisplayName,
+  ltmScopeFamilyId,
 } from "../identity/chat-scope.js";
 import { estimateLongTermMemoryPromptOverhead } from "../recall/prompt.js";
 import {
@@ -185,18 +186,24 @@ const scopeTargetsQuery = z
 const localCharactersQuery = scopeTargetsQuery.extend({ savedOnly: queryBoolean });
 /**
  * The notes that name the people memories are about. Source notes name thousands more, which only the people picker
- * offers. An archived memory names nobody, so a person only archived memories are about needs the sources of those.
+ * offers. An archived memory names nobody, so a person only archived memories are about needs the sources of their own
+ * chat: a memory can be about someone without a link to the source that names them.
  */
 function notesNamingSavedPeople(notes: LtmNote[]) {
   const people = (note: LtmNote) =>
     (note.subjects ?? []).flatMap((subject) => (subject.ref?.kind === "local_character" ? [subject.ref.id] : []));
   const named = new Set(notes.filter((note) => note.status !== "archived").flatMap(people));
-  const sources = new Set(
+  // The id of a local character starts with the family of chats it belongs to.
+  const families = new Set(
     notes
-      .filter((note) => note.status === "archived" && people(note).some((id) => !named.has(id)))
-      .flatMap((note) => note.links.filter((link) => link.relation === "extracted_from").map((link) => link.target)),
+      .filter((note) => note.status === "archived")
+      .flatMap(people)
+      .filter((id) => !named.has(id))
+      .map((id) => id.split(":")[0]),
   );
-  return notes.filter((note) => !isLtmSourceLikeNote(note) || sources.has(note.id));
+  return notes.filter(
+    (note) => !isLtmSourceLikeNote(note) || families.has(ltmScopeFamilyId(note.destinationScope ?? note.scope) ?? ""),
+  );
 }
 function numberDuplicateLabels<T extends { id: string; label: string; comment?: string }>(items: T[]) {
   const totals = new Map<string, number>();

@@ -3393,7 +3393,8 @@ async function main(routeScenario: RouteScenario) {
       const tobias = (await localCharacterList()).find((character) => character.label === "Tobias Wren");
       assert.ok(tobias);
       assert.deepEqual(await localCharacterList("&savedOnly=true"), allLocalCharactersWithoutChat.json());
-      // An archived memory names nobody, so the person it is about keeps the name its source gives.
+      // An archived memory names nobody, so the person it is about keeps the name a source of their chat gives, also
+      // when they were picked by hand and the memory has no link to that source.
       await storageService.storage.createNote({
         id: "char_archived_tobias",
         title: "Tobias Wren",
@@ -3403,7 +3404,7 @@ async function main(routeScenario: RouteScenario) {
         scope: { chatId: "chat-b", chatIds: ["chat-b"] },
         tags: [],
         keywords: [],
-        links: [{ relation: "extracted_from", target: "source_names_only" }],
+        links: [],
         subjects: [{ key: `local_character:${tobias.id}`, ref: { kind: "local_character", id: tobias.id } }],
         sections: { facts: { text: "Tobias Wren waits at the docks.", updatedAt: "2026-07-17T00:00:00.000Z" } },
       });
