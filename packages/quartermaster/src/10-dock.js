@@ -724,6 +724,7 @@ QM.dock = {
     this._closeWardrobeBuilder();
     this._closeImageGenModal();
     this._closeMissingImages();
+    this._closeKits();
     this.columns = null;
     this.zoomWrapper = null;
     this.uiSizeButtons = null;
@@ -797,6 +798,9 @@ QM.dock = {
 
   close() {
     this.isOpenFlag = false;
+    this._kitOfferChecked = null;
+    this._kitOfferFailed = null;
+    this._kitOfferToken = (this._kitOfferToken ?? 0) + 1;
     this.selectedSlot = null;
     this._clothingFront = {};
     this._clothingFrontMove = null;
@@ -807,6 +811,7 @@ QM.dock = {
     this._closeWardrobeBuilder();
     this._closeImageGenModal();
     this._closeMissingImages();
+    this._closeKits();
     if (this.root) this.root.classList.add("qm-dock-collapsed");
     if (this.unsubscribe) {
       this.unsubscribe();
@@ -1167,6 +1172,8 @@ QM.dock = {
   // value.
   _paint() {
     if (!this.body || !this.isOpenFlag) return;
+    // Once per chat while the dock is open (17-kits.js).
+    if (QM.state.chatId) this._maybeOfferKits();
 
     if (!QM.state.chatId) {
       this.body.replaceChildren(QM.textNode("No active chat."));
@@ -1184,11 +1191,15 @@ QM.dock = {
         display: "flex",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: "16px",
+        gap: "12px",
         marginBottom: "8px",
         flexShrink: "0",
       });
-      sizeControlsRow.append(uiSizeRow, thumbnailSizeRow);
+      // Kits… (17-kits.js) sits at the right end of this row.
+      const kitsButton = QM.button("Kits…", { border: true });
+      Object.assign(kitsButton.style, { marginLeft: "auto", padding: "2px 10px", fontSize: "11px" });
+      kitsButton.addEventListener("click", () => this._openKits());
+      sizeControlsRow.append(uiSizeRow, thumbnailSizeRow, kitsButton);
 
       this.zoomWrapper = document.createElement("div");
 
@@ -1569,8 +1580,8 @@ QM.dock = {
     Object.assign(row.style, {
       display: "flex",
       alignItems: "center",
-      gap: "6px",
-      fontSize: "12px",
+      gap: "4px",
+      fontSize: "11px",
       flexShrink: "0",
     });
 
@@ -1582,7 +1593,7 @@ QM.dock = {
     this.uiSizeButtons = {};
     for (const size of Object.keys(QM_UI_SIZES)) {
       const button = QM.button(size);
-      button.style.padding = "2px 10px";
+      Object.assign(button.style, { padding: "1px 8px", fontSize: "11px" });
       button.addEventListener("click", () => this._setUiSize(size));
       this.uiSizeButtons[size] = button;
       row.appendChild(button);
@@ -1621,8 +1632,8 @@ QM.dock = {
     Object.assign(row.style, {
       display: "flex",
       alignItems: "center",
-      gap: "6px",
-      fontSize: "12px",
+      gap: "4px",
+      fontSize: "11px",
       flexShrink: "0",
     });
 
@@ -1634,7 +1645,7 @@ QM.dock = {
     this.thumbnailSizeButtons = {};
     for (const size of Object.keys(QM_THUMBNAIL_SIZES)) {
       const button = QM.button(size);
-      button.style.padding = "2px 10px";
+      Object.assign(button.style, { padding: "1px 8px", fontSize: "11px" });
       button.addEventListener("click", () => this._setThumbnailSize(size));
       this.thumbnailSizeButtons[size] = button;
       row.appendChild(button);
@@ -1847,6 +1858,7 @@ QM.dock = {
       this._buildMissingImagesRow(),
       this._buildSettingsGroupHeader("Data"),
       this._buildExportImportRow(),
+      this._buildResetInventoryRow(),
     );
     return section;
   },
@@ -1965,7 +1977,7 @@ QM.dock = {
     Object.assign(row.style, { display: "flex", alignItems: "center", gap: "10px" });
 
     const description = document.createElement("span");
-    description.textContent = "Revert to the state from just before the last agent update.";
+    description.textContent = "Revert to the state from just before the last agent update, kit import or reset.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
 
     const restoreButton = QM.button("Restore inventory", {
@@ -1975,7 +1987,8 @@ QM.dock = {
     });
     restoreButton.disabled = !QM.state.previousSnapshot;
     restoreButton.addEventListener("click", async () => {
-      const message = "Replace the current items and outfits with the state from before the last agent update?";
+      const message =
+        "Replace the current items and outfits with the state from before the last agent update, kit import or reset?";
       if (!(await hostConfirm({ message }))) return;
       restoreButton.disabled = true;
       await QM.state.restoreInventory();
@@ -3204,7 +3217,6 @@ QM.dock = {
 
     const buildWardrobeButton = QM.button("Build wardrobe…", { border: true });
     buildWardrobeButton.addEventListener("click", () => this._openWardrobeBuilder());
-
     row.append(searchInput, buildWardrobeButton);
     return row;
   },
@@ -3745,6 +3757,7 @@ QM.dock = {
         onClick: () => QM.state.setOutfitHidden(outfit.id, !hidden),
       },
       { label: "Edit", onClick: () => this._openOutfitEditor(outfit) },
+      { label: "Add to kit…", onClick: () => this._openAddToKit({ outfitIds: [outfit.id] }) },
       {
         label: "Update",
         onClick: () => QM.state.updateOutfit(outfit.id, { resnapshot: true }),
@@ -4288,6 +4301,7 @@ QM.dock = {
     const overflowMenu = this._buildCardOverflowMenu([
       { label: hidden ? "Show item" : "Hide item", onClick: () => QM.state.setItemHidden(item.id, !hidden) },
       { label: "Edit", onClick: () => this._openItemEditor(item) },
+      { label: "Add to kit…", onClick: () => this._openAddToKit({ itemIds: [item.id] }) },
       { label: "Delete", danger: true, onClick: deleteItem },
     ]);
     nameLine.appendChild(overflowMenu);

@@ -65,7 +65,7 @@ const context = vm.createContext({
   setTimeout: (callback) => timers.push(callback),
 });
 vm.runInContext(hostControlsSource, context);
-for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js", "14-missing-images.js"]) {
+for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js", "14-missing-images.js", "17-kits.js"]) {
   vm.runInContext(await readFile(new URL(`../packages/quartermaster/src/${source}`, import.meta.url), "utf8"), context);
 }
 const dock = QM.dock;
@@ -2509,7 +2509,7 @@ async function missingImages(t, { draw = () => {}, refuse = () => false, connect
     setTimeout,
   });
   vm.runInContext(hostControlsSource, client);
-  for (const name of ["00-api", "05-state", "10-dock", "11-wardrobe", "12-image-gen", "14-missing-images"]) {
+  for (const name of ["00-api", "05-state", "10-dock", "11-wardrobe", "12-image-gen", "14-missing-images", "17-kits"]) {
     const url = new URL(`../packages/quartermaster/src/${name}.js`, import.meta.url);
     vm.runInContext(await readFile(url, "utf8"), client);
   }
@@ -2902,7 +2902,14 @@ await test("each dialog opens in the Engine's Modal, or in its own shell on an E
     document,
   });
   vm.runInContext(hostControlsSource, dialogContext);
-  for (const source of ["10-dock.js", "11-wardrobe.js", "12-image-gen.js", "13-pending.js", "14-missing-images.js"]) {
+  for (const source of [
+    "10-dock.js",
+    "11-wardrobe.js",
+    "12-image-gen.js",
+    "13-pending.js",
+    "14-missing-images.js",
+    "17-kits.js",
+  ]) {
     const url = new URL(`../packages/quartermaster/src/${source}`, import.meta.url);
     vm.runInContext(await readFile(url, "utf8"), dialogContext);
   }

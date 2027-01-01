@@ -582,6 +582,13 @@ QM.state = {
     if (QM.dock) QM.dock.selectedSlot = null;
     // A run of Generate missing images belongs to the chat it was started in.
     QM.dock?._dropMissingImages?.();
+    // So do the Kits windows (17-kits.js).
+    QM.dock?._closeKits?.();
+    if (QM.dock) {
+      QM.dock._kitOfferChecked = null;
+      QM.dock._kitOfferFailed = null;
+      QM.dock._kitOfferToken = (QM.dock._kitOfferToken ?? 0) + 1;
+    }
     this._notify();
     this.ensureLoaded();
   },
