@@ -32,6 +32,7 @@ import {
 import {
   DEFAULT_LTM_GLOBAL_SETTINGS,
   isLtmSourceLikeNote,
+  type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { getLtmExtractionConfig } from "../extraction/extraction-config.js";
 import { branchInheritedNoteIds } from "../recall/generation-injection.js";
@@ -182,6 +183,21 @@ const scopeTargetsQuery = z
   })
   .strict();
 const localCharactersQuery = scopeTargetsQuery.extend({ savedOnly: queryBoolean });
+/**
+ * The notes that name the people memories are about. Source notes name thousands more, which only the people picker
+ * offers. An archived memory names nobody, so a person only archived memories are about needs the sources of those.
+ */
+function notesNamingSavedPeople(notes: LtmNote[]) {
+  const people = (note: LtmNote) =>
+    (note.subjects ?? []).flatMap((subject) => (subject.ref?.kind === "local_character" ? [subject.ref.id] : []));
+  const named = new Set(notes.filter((note) => note.status !== "archived").flatMap(people));
+  const sources = new Set(
+    notes
+      .filter((note) => note.status === "archived" && people(note).some((id) => !named.has(id)))
+      .flatMap((note) => note.links.filter((link) => link.relation === "extracted_from").map((link) => link.target)),
+  );
+  return notes.filter((note) => !isLtmSourceLikeNote(note) || sources.has(note.id));
+}
 function numberDuplicateLabels<T extends { id: string; label: string; comment?: string }>(items: T[]) {
   const totals = new Map<string, number>();
   const seen = new Map<string, number>();
@@ -605,9 +621,11 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
       characterIds: [...new Set(catalogChats.flatMap((chat) => normalizeLtmChatCharacterIds(chat.characterIds)))],
       personaIds: [...new Set(catalogChats.flatMap((chat) => (chat.personaId ? [chat.personaId] : [])))],
     };
-    // Source notes name thousands of people, which only the people picker offers. Names for lists come from memories.
-    const naming = savedOnly ? notes.filter((note) => !isLtmSourceLikeNote(note)) : notes;
-    const catalog = await loadTrustedLtmSubjectCatalog(catalogScope, root, naming);
+    const catalog = await loadTrustedLtmSubjectCatalog(
+      catalogScope,
+      root,
+      savedOnly ? notesNamingSavedPeople(notes) : notes,
+    );
     return numberDuplicateLabels(
       catalog.entries
         .filter((entry) => entry.subject.ref?.kind === "local_character" && entry.familyId)

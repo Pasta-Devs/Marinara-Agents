@@ -3381,19 +3381,37 @@ async function main(routeScenario: RouteScenario) {
         provenance: { kind: "chat_summary", sourceId: "chat-b", entryId: "names-only" },
         sections: { source: { text: "Tobias Wren waits at the docks.", updatedAt: "2026-07-17T00:00:00.000Z" } },
       });
-      const [everyLocalCharacter, savedLocalCharacters] = await Promise.all(
-        ["", "&savedOnly=true"].map(async (extra) => {
-          const answer = await app.inject({
-            method: "GET",
-            url: `/api/long-term-memory/local-characters?includeAllChats=true${extra}`,
-            headers,
-          });
-          assert.equal(answer.statusCode, 200, answer.body);
-          return answer.json() as Array<{ id: string; label: string }>;
-        }),
+      const localCharacterList = async (extra = "") => {
+        const answer = await app.inject({
+          method: "GET",
+          url: `/api/long-term-memory/local-characters?includeAllChats=true${extra}`,
+          headers,
+        });
+        assert.equal(answer.statusCode, 200, answer.body);
+        return answer.json() as Array<{ id: string; label: string }>;
+      };
+      const tobias = (await localCharacterList()).find((character) => character.label === "Tobias Wren");
+      assert.ok(tobias);
+      assert.deepEqual(await localCharacterList("&savedOnly=true"), allLocalCharactersWithoutChat.json());
+      // An archived memory names nobody, so the person it is about keeps the name its source gives.
+      await storageService.storage.createNote({
+        id: "char_archived_tobias",
+        title: "Tobias Wren",
+        type: "character",
+        status: "archived",
+        modes: ["roleplay"],
+        scope: { chatId: "chat-b", chatIds: ["chat-b"] },
+        tags: [],
+        keywords: [],
+        links: [{ relation: "extracted_from", target: "source_names_only" }],
+        subjects: [{ key: `local_character:${tobias.id}`, ref: { kind: "local_character", id: tobias.id } }],
+        sections: { facts: { text: "Tobias Wren waits at the docks.", updatedAt: "2026-07-17T00:00:00.000Z" } },
+      });
+      assert.deepEqual(
+        (await localCharacterList("&savedOnly=true")).find((character) => character.id === tobias.id),
+        tobias,
       );
-      assert.ok(everyLocalCharacter!.some((character) => character.label === "Tobias Wren"));
-      assert.deepEqual(savedLocalCharacters, allLocalCharactersWithoutChat.json());
+      await storageService.storage.deleteNotesPermanently(["char_archived_tobias"]);
       await storageService.storage.deleteNotesPermanently(["source_names_only"], {
         retractExtracted: true,
         lineageSourceNoteId: "source_names_only",

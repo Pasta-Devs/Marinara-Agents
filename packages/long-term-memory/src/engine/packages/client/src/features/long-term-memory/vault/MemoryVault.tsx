@@ -969,7 +969,12 @@ export default function MemoryVault({
     enabled: scopeTargetResolved && (draft?.type === "character" || draft?.type === "relationship"),
     queryFn: () => request<ScopeTargetLocalCharacter[]>(localCharactersPath),
   });
-  const localCharacterNames = localCharacters.data ?? savedLocalCharacters.data;
+  // Both lists, in the full one's order. The saved one wins: the full one goes out of date once that memory is closed.
+  const localCharacterNames = useMemo(() => {
+    if (!localCharacters.data && !savedLocalCharacters.data) return undefined;
+    const known = [...(localCharacters.data ?? []), ...(savedLocalCharacters.data ?? [])];
+    return [...new Map(known.map((character) => [character.id, character])).values()];
+  }, [localCharacters.data, savedLocalCharacters.data]);
   const allNotes = notes.data?.displayed ?? [];
   const linkContextNotes = notes.data?.linkContext ?? [];
   const notesById = useMemo(
@@ -1661,12 +1666,13 @@ export default function MemoryVault({
       return scopeTargetLabel(subject.ref.kind, subject.ref.id, pickerTargets, {
         character: localizeUi("ui.longTermMemory.memoryvault.deletedCharacter"),
         persona: localizeUi("ui.longTermMemory.memoryvault.missingPersona"),
-        // Missing only once the names have loaded.
-        local_character: localCharacterNames
-          ? localizeUi("ui.longTermMemory.memoryvault.missingLocalCharacter")
-          : savedLocalCharacters.isError || localCharacters.isError
+        // Missing only once the names have loaded, the full list included while it is asked for.
+        local_character:
+          (localCharacters.isError && !localCharacters.data) || (savedLocalCharacters.isError && !localCharacterNames)
             ? localizeUi("ui.longTermMemory.memoryvault.unresolvedSubject")
-            : localizeUi("ui.longTermMemory.memoryvault.loadingLocalCharacter"),
+            : localCharacters.isLoading || !localCharacterNames
+              ? localizeUi("ui.longTermMemory.memoryvault.loadingLocalCharacter")
+              : localizeUi("ui.longTermMemory.memoryvault.missingLocalCharacter"),
       });
     return localizeUi("ui.longTermMemory.memoryvault.unresolvedSubject");
   };
