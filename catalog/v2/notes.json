@@ -1100,6 +1100,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.98.2",
+          "date": "2027-01-01",
+          "notes": "- Some pictures could get a green, pink or cyan shade on hair, skin or clothes. A look is painted on a flat colour, which is then cut away. A repainted look, a new outfit, a wardrobe banner, a sticker, a Kitty Cards kitten and a figurine still sent the look to the image model with that colour behind it. They now send it cut out, as story pictures do. This concerned anyone without a character card or persona picture, such as the love interests your story invented.\n- Pictures you already have stay as they are. Repaint one to paint it from the cut-out look.",
+          "highlight": false
+        },
+        {
           "version": "0.98.1",
           "date": "2027-01-01",
           "notes": "- Fixed story pictures that left out someone whose name is only digits, such as \"45\". Paint this scene skipped them, and a story model that wrote the name without quotes lost them, so the picture was painted from the scene's words instead of their look. Repaint brings them back to a picture you asked for with Paint this scene, if their lines in that scene still show their name.\n- Digits in names and titles now stand level with the letters. Before, a name like \"45\" sat too low in its tag above the dialogue.",
@@ -1212,12 +1218,6 @@
           "date": "2026-12-28",
           "notes": "- You can close the window while Hearth plans a route or repair chapter, an extra story, a bond story, a friend's story or the ending. Planning goes on while you reply to messages, play a game or lock your phone. The Story screen shows that it's still planning, with Cancel. If planning fails, the Story screen says why and offers Try again.\n- You can also leave while Hearth plans a date from Wish or one a love interest asked you on. Album → Dates shows the progress. When the date is ready, choose Continue there. Hearth plans one date at a time.\n- While a scene is being written, a button beside Cancel takes you back. The writing goes on without you. Replies in Messages still wait until the scene is written.",
           "highlight": true
-        },
-        {
-          "version": "0.89.5",
-          "date": "2026-12-27",
-          "notes": "- Hearth reuses the picture when the writer swaps the room and building in a place name. A return to “Gallery, North Manor” as “North Manor, Gallery” used to cost another image. If you already have both pictures, Hearth keeps them.",
-          "highlight": false
         }
       ]
     },

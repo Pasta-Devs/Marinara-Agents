@@ -2,8 +2,8 @@
 
 ## 0.98.2 — 2027-01-01
 
-- Fixed a green, pink or cyan shade on hair, skin or clothes in some pictures. Looks are painted on a flat colour that is cut away afterwards, but a new outfit, a repainted look, a wardrobe banner, a sticker, a Kitty Cards kitten and a figurine sent the look to the image model with that colour still behind it. They now send it cut out, as story pictures already did. It concerned everyone without a character card or persona picture, such as the love interests your story invented.
-- Pictures you already have stay as they are. Repaint one to get it without the shade.
+- Some pictures could get a green, pink or cyan shade on hair, skin or clothes. A look is painted on a flat colour, which is then cut away. A repainted look, a new outfit, a wardrobe banner, a sticker, a Kitty Cards kitten and a figurine still sent the look to the image model with that colour behind it. They now send it cut out, as story pictures do. This concerned anyone without a character card or persona picture, such as the love interests your story invented.
+- Pictures you already have stay as they are. Repaint one to paint it from the cut-out look.
 
 ## 0.98.1 — 2027-01-01
 
