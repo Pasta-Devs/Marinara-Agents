@@ -2403,6 +2403,34 @@ test("#3154: a scene with no key image gets the one the player asks for, on thei
   assert.equal(t.paid.length, 2);
 });
 
+test("#3208: a love interest whose name is only digits is in the picture asked for on their line, and back on Repaint", async () => {
+  const t = await sceneWorld("r-askcg-dddddd");
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    name: "45",
+    portrait: "/api/global-gallery/file/his-look.png",
+  }));
+  await t.write(0, {
+    places: [],
+    segments: FOUR.map((line) => (line.speaker === "Kai" ? { ...line, speaker: "45" } : line)),
+  });
+  await t.call("POST", ASK, { key: KEY, i: 0, line: { at: 2 } });
+  const references = () => (t.paid.at(-1)!.request as { units?: { who?: string }[] }).units;
+  const stored = (await readStoredBeat(t.store, t.runId, 0))!;
+  assert.deepEqual(stored.cg!.cast, ["45", "Ines"]);
+  const asked = references();
+  assert.deepEqual(
+    asked?.map((reference) => reference.who),
+    ["45", "Ines"],
+  );
+
+  // One saved without them, from before.
+  await saveBeat(t.store, t.runId, { ...stored, cg: { ...stored.cg!, cast: ["Ines"] } });
+  assert.equal((await t.call("POST", ASK, { key: KEY, i: 0 })).body.art.state, "ready");
+  assert.equal(t.paid.length, 2);
+  assert.deepEqual(references(), asked);
+});
+
 test("#3154: a review nobody sent and a failed paint leave the scene open to another line", async () => {
   let fail = false;
   const t = await sceneWorld("r-askcg-bbbbbb", {

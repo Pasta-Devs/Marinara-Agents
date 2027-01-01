@@ -233,6 +233,19 @@ function contextWindow(
 
 type Attempt<T> = { ok: true; value: T } | { ok: false; declined: boolean; issues: string; content: string };
 
+/** A reply's fields that name people, alone or in a list. */
+const NAME_FIELDS: ReadonlySet<string> = new Set(["name", "speaker", "cast", "cgCast", "exits", "li", "backs"]);
+
+/** The reply with a name made of digits alone ("45") as text, where the model wrote it as a bare number. */
+function namesAsText(value: unknown, names = false): unknown {
+  if (names && typeof value === "number") return String(value);
+  if (Array.isArray(value)) return value.map((entry) => namesAsText(entry, names));
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([field, entry]) => [field, namesAsText(entry, NAME_FIELDS.has(field))]),
+  );
+}
+
 function check<T extends object>(
   request: GenerateJsonRequest<T>,
   parseJsonish: (raw: string) => unknown,
@@ -251,7 +264,7 @@ function check<T extends object>(
   if (!text) return fail("the reply was empty", true);
   let raw: unknown;
   try {
-    raw = (request.parse ?? parseJsonish)(text);
+    raw = namesAsText((request.parse ?? parseJsonish)(text));
   } catch {
     raw = undefined;
   }

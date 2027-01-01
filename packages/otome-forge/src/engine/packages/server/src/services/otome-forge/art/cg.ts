@@ -674,7 +674,8 @@ function castAt(
     leave(segment.exits ?? []);
     leaving = segment.exits ?? [];
     const speaker = segment.speaker.trim();
-    if (/\p{L}/u.test(speaker)) here = [speaker, ...here.filter((name) => !sameName(name, speaker))];
+    // "???" names nobody; "45" is a name.
+    if (/[\p{L}\p{N}]/u.test(speaker)) here = [speaker, ...here.filter((name) => !sameName(name, speaker))];
   }
   const last = lines.at(-1)?.segment.text ?? "";
   const cast = chapter.nodes[i]?.cast ?? [];
@@ -937,6 +938,7 @@ export const drawable = (run: Pick<RunDocuments, "units" | "friends">) => [...ru
 function cgChildren(
   run: RunDocuments,
   beat: Beat,
+  cast: readonly string[],
   present: readonly string[],
   inEdit: readonly string[],
 ): { children: string[]; added: string[] } {
@@ -945,9 +947,7 @@ function cgChildren(
   const scene = sceneOf(beat, run.player.name);
   const line = scene.lines[scene.at];
   const brief = beat.cg.brief || line?.text || "";
-  const drawn = castSubjects(beat.cg.cast, drawable(run), run.player, { present, brief }).map(
-    (subject) => subject.person.name,
-  );
+  const drawn = castSubjects(cast, drawable(run), run.player, { present, brief }).map((subject) => subject.person.name);
   const added = names.filter(
     (name) =>
       !drawn.includes(name) && (namesPerson(line?.speaker ?? "", name) || mentionsPerson(beat.cg!.brief ?? "", name)),
@@ -974,14 +974,19 @@ async function cgPlan(
   const chapter = await readChapter(deps.store, runId, beat.key);
   // The node's love interests settle a name several share, and stand in for a cast that names nobody.
   const present = chapter?.nodes[beat.i]?.cast ?? [];
-  const { children, added } = cgChildren(run, beat, present, inEdit);
+  // One the player asked for is read from the scene again: a picture saved before "45" counted as a name lacks him.
+  const cast =
+    beat.cg?.asked && chapter
+      ? castAt(readTo(beat, beat.cg, run.player.name).lines, run, chapter, beat.i)
+      : (beat.cg?.cast ?? []);
+  const { children, added } = cgChildren(run, beat, cast, present, inEdit);
   const world = children.length ? childWorld(run.world) : run.world;
   const animated =
     chapter?.nodes[beat.i]?.animated === true && !beat.cg?.asked && !children.length && videosOn(run.world);
   const explicit = beat.cg?.explicit === true && (!animated || explicitFilmAllowed(run.world));
   const kind = sceneKind(world, explicit);
   const connectionId = imageConnectionFor(run.world.images, kind);
-  return { chapter, present, children, added, world, animated, explicit, kind, connectionId };
+  return { chapter, present, cast, children, added, world, animated, explicit, kind, connectionId };
 }
 
 /**
@@ -996,14 +1001,14 @@ async function frameOf(deps: ArtDeps, runId: string, beat: Beat, inEdit: readonl
   const cg = beat.cg;
   if (!cg) throw noCg();
   const plan = await cgPlan(deps, runId, run, beat, inEdit);
-  const { chapter, present, added } = plan;
+  const { chapter, present, cast, added } = plan;
   const { lines, at } = sceneOf(beat, run.player.name);
   const dressedRun = dressRun(run, chapter ? await beatLooks(deps.store, runId, chapter, beat.i) : null);
   const everyone = drawable({ units: dressedRun.units, friends: run.friends });
   // A cast that names nobody is taken from the brief, else from the line the key image opens on. #3150: a friend in it
   // is drawn as themselves too, so a child is known for one, and so is a child only the brief or the speaker names.
   const subjects = [
-    ...cgSubjects(cg.cast, everyone, dressedRun.player, {
+    ...cgSubjects(cast, everyone, dressedRun.player, {
       present,
       brief: cg.brief || lines[at]?.text || "",
     }),

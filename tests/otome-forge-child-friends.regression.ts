@@ -584,6 +584,21 @@ test("#3150: a key picture that can show a child is painted safe for work on Sce
   assert.equal(asked.connectionId, "conn-scene");
   assert.match(asked.prompt, /safe for work.*\bchild\b/su);
   assert.doesNotMatch(asked.prompt, /nsfw|explicit|uncensored/u);
+  // #3208: one named in digits, whose saved picture lacks them: drawn once, and planned as everyone in it is.
+  await seedFriend(t, { ...wren, name: "45", cardId: "card-friend", portrait: PORTRAIT });
+  await saveBeat(t.store, t.runId, {
+    ...beat(1, { cg: { at: 1, cast: ["Kai"], asked: true, explicit: true } }),
+    segments: [
+      { speaker: "45", text: "Look, gulls!" },
+      { speaker: "Kai", text: "I see them." },
+    ],
+  });
+  const repainted = await art("POST", "/runs/:run/art/cg", { key: "main-1", i: 1 });
+  assert.equal(repainted.body.art?.state, "ready", JSON.stringify(repainted.body));
+  const digits = t.paid.at(-1)!.request;
+  assert.equal(digits.connectionId, "conn-scene");
+  assert.match(digits.prompt, /safe for work/u);
+  assert.equal(digits.units!.filter((unit) => (unit as { who?: string }).who === "45").length, 1);
   // #3151: the player's edit adds one to a picture of grown-ups marked explicit.
   await paint(wren, { cast: ["Kai"], brief: "On the quay." }, "The gulls circle.");
   assert.equal(t.paid.at(-1)!.request.connectionId, "conn-explicit");

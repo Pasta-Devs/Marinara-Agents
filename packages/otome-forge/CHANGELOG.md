@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.98.1 — 2027-01-01
+
+- Fixed story pictures that left out someone whose name is only digits, such as "45". Paint this scene skipped them, and a story model that wrote the name without quotes lost them, so the picture was painted from the scene's words instead of their look. Repaint brings them back to a picture you asked for with Paint this scene, if their lines in that scene still show their name.
+- Digits in names and titles now stand level with the letters. Before, a name like "45" sat too low in its tag above the dialogue.
+
 ## 0.98.0 — 2026-12-31
 
 - Big moments in your story can now play as animated scenes: one or two in each story arc, each up to 45 seconds long, like a short anime of your first kiss. The video plays when you reach the moment, the story goes on after it, and you can watch it again in your Album, or save it.
