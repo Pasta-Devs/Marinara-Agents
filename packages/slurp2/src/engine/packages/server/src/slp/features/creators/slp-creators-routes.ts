@@ -36,7 +36,7 @@ import type { SlpRouteDeps } from "../viewer/slp-viewer-contract.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { slpWardrobeRoutes } from "./slp-wardrobe-routes.js";
 import { resolveImageAppearance } from "../media/slp-media-contract.js";
-import { normalizeSlpCreatorPage } from "../../../../../shared/src/slp/slp-creator-page.js";
+import { normalizeSlpCreatorPage, slpDateNowLines } from "../../../../../shared/src/slp/slp-creator-page.js";
 import { composeSlpCreatorPage, protectSlpCreatorPage } from "./slp-creator-page-service.js";
 import { suggestSlpPageStyle } from "./slp-page-style-service.js";
 import { SlpStrategyConflictError } from "../../modules/creators/slp-creator-strategy.js";
@@ -139,15 +139,16 @@ export async function slpCreatorsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const page =
       body.data.page === null ? null : normalizeSlpCreatorPage(body.data.page, { composedBy: "player", now });
     if (body.data.page !== null && !page) return reply.code(400).send({ error: "The page has no valid block." });
-    // A browser that has not seen a restore yet still dates its lines ahead of the world.
-    for (const block of page?.blocks ?? []) {
-      if (block.kind === "now" && Date.parse(block.at) > Date.parse(now)) block.at = now;
-    }
     const account = await noodle.getNoodlerAccountById(id);
     if (!account) return reply.code(404).send({ error: "Creator account not found" });
     const updated = await noodle.updateAccountProfile(id, {
       // The player decided; a new Creator no longer waits to design a first Page.
-      profile: { page: page ? { ...page, composedBy: "player", updatedAt: now } : undefined, pageWanted: undefined },
+      profile: {
+        page: page
+          ? { ...slpDateNowLines(page, account.settings.profile.page, now), composedBy: "player", updatedAt: now }
+          : undefined,
+        pageWanted: undefined,
+      },
     });
     if (!updated) return reply.code(404).send({ error: "Creator account not found" });
     return { page: updated.settings.profile.page ?? null };

@@ -232,6 +232,16 @@ export function normalizeSlpCreatorPage(
   return { theme, blocks, composedBy, updatedAt };
 }
 
+/** Dates "Now" lines on the server, as a browser's world clock can lag: a new or changed line is from `now`. */
+export function slpDateNowLines(page: SlpCreatorPage, stored: SlpCreatorPage | undefined, now: string): SlpCreatorPage {
+  const blocks = page.blocks.map((block) => {
+    if (block.kind !== "now") return block;
+    const same = stored?.blocks.find((old) => old.id === block.id);
+    return { ...block, at: same?.kind === "now" && same.text === block.text ? same.at : now };
+  });
+  return { ...page, blocks };
+}
+
 /** Whether a block has something to show at `now`. Stale "Now" lines hide instead of lying. */
 export function slpCreatorPageBlockLive(block: SlpCreatorPageBlock, now: number): boolean {
   if (block.kind !== "now") return true;
