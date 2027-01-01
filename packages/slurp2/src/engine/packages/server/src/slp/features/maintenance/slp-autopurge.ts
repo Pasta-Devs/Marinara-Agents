@@ -79,8 +79,9 @@ function withoutMediaMetadata(metadata: unknown): Record<string, unknown> {
 }
 
 async function planSlurpAutopurge(db: DB, settings: SlurpSettings) {
+  // Content carries the world date. The real clock keeps a skip from ageing it, the world clock a restore.
   const cutoff = moveSlurpAutopurgeDate(
-    new Date(),
+    new Date(Math.min(Date.now(), slurpWorldNow().getTime())),
     settings.autopurgeRetentionValue,
     settings.autopurgeRetentionUnit,
     -1,

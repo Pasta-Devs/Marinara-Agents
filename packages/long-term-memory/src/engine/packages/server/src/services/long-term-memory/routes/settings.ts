@@ -1,11 +1,13 @@
 import { z } from "zod";
 import {
   ltmGlobalSettingsSchema,
+  ltmTrySettingsRequestSchema,
   type LtmResolvedGlobalSettings,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { getLtmExtractionConfig, updateLtmExtractionConfig } from "../extraction/extraction-config.js";
 import { getLtmGlobalSettings, ltmGeneratedStopWords, updateLtmGlobalSettings } from "../settings.js";
 import { buildStopWordSet } from "../recall/keyword-extract.js";
+import { tryLtmRecallSettings } from "../recall/try-settings.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import { resetLongTermMemorySettings } from "../persistence/backup-restore.js";
 import { listLtmPackageReaders } from "../services/storage-read.js";
@@ -24,6 +26,7 @@ import type { LtmRouter } from "./router.js";
 import {
   MAINTENANCE_BODY_LIMIT_BYTES,
   EXTRACTION_SETTINGS_BODY_LIMIT_BYTES,
+  SEARCH_BODY_LIMIT_BYTES,
   rebuildAfterMutation,
   type LtmRouteRuntime,
 } from "./shared.js";
@@ -70,7 +73,9 @@ export function registerSettingsRoutes(app: LtmRouter, runtime: LtmRouteRuntime)
   // stale index. A failed rebuild is reported as deferred without rolling the save back.
   app.post("/settings/reset", async () =>
     withLtmVaultLock(root, async () => {
-      const before = effectiveIndexStopWords(await getLtmGlobalSettings(root));
+      // Settings damaged while the vault is open must not stop the reset that repairs them; the index is then rebuilt.
+      // After a restart the vault does not open with such a file, and neither does the page that offers the reset.
+      const before = await getLtmGlobalSettings(root).then(effectiveIndexStopWords, () => null);
       const result = await resetLongTermMemorySettings(root);
       const reset = await getLtmGlobalSettings(root);
       await applyHideImportedMessages(null, reset);
@@ -89,6 +94,13 @@ export function registerSettingsRoutes(app: LtmRouter, runtime: LtmRouteRuntime)
       return { ...saved, rebuild: before === after ? null : await rebuildAfterMutation(root) };
     }),
   );
+  // Which memories a message brings up with the page's unsaved recall settings. It saves no setting and records no
+  // reply; like any search, it can refresh an index that is out of date.
+  app.post("/settings/try", { bodyLimit: SEARCH_BODY_LIMIT_BYTES }, async (request, reply) => {
+    const parsed = ltmTrySettingsRequestSchema.parse(request.body);
+    const result = await tryLtmRecallSettings({ root, request: parsed, signal: request.signal });
+    return result ?? reply.status(404).send({ error: "Chat not found" });
+  });
   app.get("/extraction-settings", async () => getLtmExtractionConfig(root));
   // ponytail: the Engine passes only the recall-style, budget and chunk keys to Chat Settings,
   // so the panel reads this chat's "Memories from this chat" choice here. Drop this route once

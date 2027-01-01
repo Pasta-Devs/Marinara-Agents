@@ -1,5 +1,6 @@
 export * from "./schema/primitives.js";
 export * from "./schema/settings.js";
+export * from "./schema/try-settings.js";
 export * from "./schema/debug.js";
 export * from "./schema/recall.js";
 export * from "./schema/notes.js";

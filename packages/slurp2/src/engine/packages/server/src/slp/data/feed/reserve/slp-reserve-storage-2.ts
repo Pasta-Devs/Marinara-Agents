@@ -1,4 +1,4 @@
-import { desc, eq, inArray } from "../../../../db/file-query.js";
+import { and, desc, eq, inArray, lte } from "../../../../db/file-query.js";
 import {
   slpCreatorPostMediaUrl,
   creatorMediaExists,
@@ -152,11 +152,13 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             const pageRow = pageId ? (await tx.select().from(slpAccounts).where(eq(slpAccounts.id, pageId)))[0] : null;
             const author = pageRow ? mapAccount(pageRow) : account;
             // Spacing is read on the page the post goes up on, so both partners cannot fill a shared page at once.
+            // Before 0.7.9 a post made by hand could be dated ahead of the world; it holds no slot.
+            const latestDate = new Date(Math.max(at.getTime(), slurpWorldNow().getTime())).toISOString();
             const latestCreatorPost = (
               await tx
                 .select()
                 .from(slpPosts)
-                .where(eq(slpPosts.authorAccountId, author.id))
+                .where(and(eq(slpPosts.authorAccountId, author.id), lte(slpPosts.createdAt, latestDate)))
                 .orderBy(desc(slpPosts.createdAt))
             )[0];
             const nextFree = latestCreatorPost

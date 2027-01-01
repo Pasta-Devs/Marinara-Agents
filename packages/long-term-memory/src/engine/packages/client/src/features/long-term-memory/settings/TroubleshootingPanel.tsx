@@ -108,10 +108,14 @@ export function TroubleshootingPanel({
         hidden={hidden}
         open={open}
         onToggle={(event) => onOpenChange(event.currentTarget.open)}
-        className="mari-editor-panel space-y-3 p-3"
+        data-ltm-box
+        className="overflow-hidden rounded-md border border-[var(--border)]"
       >
-        <DisclosureSummary className="text-sm">
+        <DisclosureSummary data-ltm-band className="flex-wrap px-3.5 py-1.5">
           {localizeUi("ui.longTermMemory.memorysettings.troubleshooting")}
+          <span className="text-xs font-normal text-[var(--muted-foreground)]">
+            {localizeUi("ui.longTermMemory.memorysettings.troubleshootingNote")}
+          </span>
         </DisclosureSummary>
         {onRunSetup || onStartTour ? (
           <div data-ltm-troubleshooting-group="help">

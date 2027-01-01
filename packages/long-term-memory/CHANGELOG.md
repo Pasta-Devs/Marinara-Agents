@@ -1,5 +1,14 @@
 # Long-Term Memory changelog
 
+## 1.8.16 — 2027-01-01
+
+- Memory settings has a new layout with the same settings. One you changed shows what it was, with Undo.
+- Memory settings: "Try these settings" shows which memories a message brings up with your changes before you save them. It saves no settings and records no reply.
+- Activity: "Try again with current settings" opens a past reply in Memory settings.
+- Memory settings: the four matching sliders are always visible, and you can adjust any style directly.
+- Memory settings: "Reset to defaults" shows what it will change first and keeps your own prompt templates.
+- Memory settings: "Saved" shows only when everything was saved. If only part of it was, the page says which part.
+
 ## 1.8.15 — 2027-01-01
 
 - Activity is now a short list by day with the open event beside it. Only events that need attention have an icon, and one line sums up the problems.

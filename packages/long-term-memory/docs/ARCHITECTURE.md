@@ -256,6 +256,18 @@ different `version`, or an unknown field in a note or the backup itself still
 refuses the whole backup. An unknown field in a draft is dropped and the rest of
 the backup restores. 1.8.6 and older refuse one for an unknown setting as well.
 
+Reset to defaults (`POST /settings/reset`) writes the default settings but keeps
+the user's own prompt templates, no longer picked for any kind of chat, and a
+retention setting it can read, which no page shows. An
+`extraction.json` that cannot be opened stops the reset before it writes
+anything. One that opens but is damaged (not JSON, or with a value the schema
+rejects) is first copied to `config/extraction-damaged-<time>.json`; the reset
+then keeps every template that is valid by itself, and the log names the copy.
+Memory settings can offer this only when it was open before the damage: a page
+opened later cannot load the settings and shows only Retry. After a restart a
+damaged `config/settings.json` stops the route too, because `initializeLtmStore`
+reads that file first.
+
 ## Recall Flow
 
 ```text
@@ -376,6 +388,42 @@ Copies outside the two logs keep their text: exported logs and backups, repair
 backups, quarantined files, and suggestions in Review about the memory, which
 expire after `auditWindowDays`. So does a line in the log that is not a readable
 event.
+
+`recallForReply` in `generation-injection.ts` is the one place that turns a chat,
+its messages and the settings into a selection: which messages are searched, the
+branch and its inherited notes, the chat's own recall settings, ranking and
+budget. A real reply calls it, then writes the artifact, the receipt and the log.
+`POST /settings/try` (`recall/try-settings.ts`) calls it with unsaved settings
+and writes none of those. Like any search, it can refresh an index that is out
+of date. The request names a chat and one of its messages, or
+carries a typed text; it is strictly validated and limited to 128 KB. Hidden
+messages are dropped first, then the chat's own Context Message Limit applies,
+as in the Engine. The answer holds the selection, the nearest memories left out
+with the reason, and what to compare with. A change that reaches the chat is
+compared with the saved settings. With no such change, the comparison is the
+logged reply, when Activity recorded one for that message (`queryMessageId`).
+The log lists at most 80 memories of a reply; for a reply that got more there is
+no comparison, as the rest would read as newly added.
+
+What can still differ from a real reply:
+
+- Text the Engine changes while it builds the prompt: macros and attachments.
+- Which older messages the Engine sends when recall reads more of them than the
+  chat's limit leaves: it adds up to ten pinned messages, can drop old ones in
+  steps, and caps the already summarized messages of a roleplay.
+- What the Engine adds to a Conversation chat before a reply: recall then searches
+  messages that carry their date, time and speaker's name, and not those of days
+  that a summary already covers. Try searches the plain messages.
+- Unsaved words to skip, because the index holds the saved ones.
+
+The recall style is stored as `longTermMemoryRecallStyle` with its weights. An
+adjusted style is stored as `custom` plus `longTermMemoryRecallStyleBase`, the
+style it started from. Recall ignores the base; only Memory settings reads it,
+and settings saved without it show the closest style.
+
+A backup leaves the base out, because 1.8.6 and older refuse a whole backup over
+a setting they do not know. Restored settings show the closest style. Any other
+new setting written to a backup makes those versions refuse it too.
 
 ## Embedding Source
 

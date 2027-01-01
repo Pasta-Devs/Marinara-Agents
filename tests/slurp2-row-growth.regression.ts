@@ -87,6 +87,7 @@ async function main() {
       { tryCreatorAccountOperation },
       { runSlurpAutopurge },
       { setSlurpWorldOffsetMs },
+      { createSlurpFirstPostQueue, slpLatestPostSince },
     ] = await Promise.all(
       [
         "server/src/db/file-backed-store.ts",
@@ -108,6 +109,7 @@ async function main() {
         "server/src/slp/base/locking/slp-account-operation-lock.ts",
         "server/src/slp/features/maintenance/slp-autopurge.ts",
         "shared/src/slp/slp-world-clock.ts",
+        "server/src/slp/features/onboarding/slp-first-post-queue-service.ts",
       ].map((path) => load<any>(path)),
     );
 
@@ -503,6 +505,66 @@ async function main() {
     setSlurpWorldOffsetMs(0);
     await storage.updateSettings({ autopurgeEnabled: false });
 
+    // Posts and comments carry the world date, like the queue and the marks they are compared with.
+    await db.insert(schema.slurpPopulation).values({
+      id: "commenter",
+      seed: "commenter",
+      handle: "commenter",
+      displayName: "Commenter",
+      archetype: "regular",
+      joinedAt: iso(0),
+      lastActiveAt: iso(0),
+    });
+    for (const offset of [-5 * DAY, 5 * DAY]) {
+      setSlurpWorldOffsetMs(offset);
+      await db.delete(schema.slpCreatorPreparedPosts);
+      await db.delete(schema.slpPosts);
+      const inWorld = (value: string, label: string) =>
+        assert.ok(Math.abs(Date.parse(value) - Date.now() - offset) < MINUTE, `${label} at ${offset}: ${value}`);
+      await createSlurpFirstPostQueue(db).enqueue(`first-${offset}`, [writer]);
+      const manual = await storage.createNoodlerPost({ authorAccountId: writer, content: "Manual" });
+      inWorld(manual.createdAt, "manual post");
+      const job = (await rows(schema.slpCreatorFirstPostJobs)).find((row) => row.executionId === `first-${offset}`);
+      assert.equal(await slpLatestPostSince(db, writer, job.createdAt), manual.id, "the first post is found");
+      const activity = await storage.createPost({ authorAccountId: writer, content: "Activity" });
+      inWorld(activity.createdAt, "activity post");
+      const comment = await storage.createNoodlerWorldInteraction(manual.id, {
+        creatorAccountId: writer,
+        actorId: "commenter",
+        type: "reply",
+        content: "Hi",
+      });
+      inWorld(comment.interaction.createdAt, "comment");
+      const created = await storage.upsertAccountFromProfile({
+        kind: "character",
+        entityId: `new-${offset}`,
+        displayName: "New",
+      });
+      inWorld((await rowById(schema.slpAccounts, created.id)).createdAt, "account");
+      await new Promise((done) => setTimeout(done, 5));
+      await storage.updateNoodlerPost(manual.id, { content: "Edited" });
+      const signal = await storage.getNoodlerViewerSignal([writer], [], null);
+      assert.equal(signal.updatedPostId, manual.id, "an edit is the latest change");
+      // The next post is a day later, so the spacing rule lets it through. A post an older version dated ahead does not count.
+      await addPost(`ahead-of-world-${offset}`, {});
+      await db
+        .update(schema.slpPosts)
+        .set({ authorAccountId: writer, createdAt: iso(offset + 3 * DAY) })
+        .where(eq(schema.slpPosts.id, `ahead-of-world-${offset}`));
+      const next = `next-${offset}`;
+      await prepared(next, { publishAt: iso(offset + DAY), payload: { content: "Next", metadata: {} } });
+      await storage.publishDueNoodlerPreparedPosts(new Date(now.getTime() + offset + DAY));
+      assert.equal((await preparedRow(next)).state, "published", next);
+    }
+    // Far behind real time, a new post is not old for autopurge.
+    setSlurpWorldOffsetMs(-90 * DAY);
+    const fresh = await storage.createNoodlerPost({ authorAccountId: writer, content: "Fresh" });
+    await storage.updateSettings({ autopurgeEnabled: true, autopurgeKeepPosts: false });
+    assert.equal((await runSlurpAutopurge(db)).status, "completed");
+    assert.ok(await rowById(schema.slpPosts, fresh.id), "autopurge keeps a new post");
+    setSlurpWorldOffsetMs(0);
+    await storage.updateSettings({ autopurgeEnabled: false });
+
     // A published row whose post is gone and whose slot is still ahead is prepared again, then discarded.
     await db.delete(schema.slpCreatorPreparedPosts);
     await db.delete(schema.slpPosts);
@@ -599,10 +661,18 @@ async function main() {
         joinedAt: iso(0),
         lastActiveAt: iso(0),
       });
-    const tipped = { ...show, id: "tipped", endsAt: iso(120 * MINUTE) };
+    // Fans tip around their active hour, 12 UTC by default, so the show cannot start at the time of the run.
+    const noon = new Date(now).setUTCHours(12, 0, 0, 0);
+    const fromNoon = (offset: number) => new Date(noon + offset);
+    const tipped = {
+      ...show,
+      id: "tipped",
+      startedAt: fromNoon(0).toISOString(),
+      endsAt: fromNoon(120 * MINUTE).toISOString(),
+    };
     await liveStorage.create(tipped);
     written.length = 0;
-    const after = await live.simulateSlurpLiveShow(db, tipped, settings, at(100 * MINUTE));
+    const after = await live.simulateSlurpLiveShow(db, tipped, settings, fromNoon(100 * MINUTE));
     assert.ok(after.state.raised > 0, "the room tipped");
     const saves = written.filter((table) => table === schema.slurpLiveShows).length;
     assert.ok(saves > 1, "each minute with a tip saves at once, before the final save");

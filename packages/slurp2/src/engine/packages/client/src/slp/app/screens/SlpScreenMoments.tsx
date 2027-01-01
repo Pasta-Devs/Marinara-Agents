@@ -26,6 +26,7 @@ import { toSlpPostCardModel, linkedPostIdForStory, type SlurpViewerCreator, Slur
 import { readSlpPurpose, slpStoryPollTally } from "../../../../../shared/src/slp/slp-post-purpose.js";
 import { readSlpPollFromMetadata } from "../../../../../shared/src/slp/slp-polls.js";
 import { SlpCommentSticker, SlpCountdownSticker, SlpPollSticker } from "../../modules/story/SlpStoryStickers";
+import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 
 // Local types
 
@@ -248,7 +249,7 @@ export function SlurpMomentViewer({
             pollVotes.filter((interaction) => interaction.content === option.id).length +
             (!storedVote && tapped === option.id ? 1 : 0),
         ),
-        Date.now(),
+        slurpWorldNowMs(),
       )
     : [];
   const sticker =

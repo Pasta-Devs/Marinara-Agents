@@ -83,6 +83,7 @@ const EXPECTED_ROUTES = [
   "POST /api/long-term-memory/repair",
   "POST /api/long-term-memory/search",
   "POST /api/long-term-memory/settings/reset",
+  "POST /api/long-term-memory/settings/try",
   "POST /api/long-term-memory/story-dates/apply",
   "POST /api/long-term-memory/story-dates/preview",
   "POST /api/long-term-memory/tidy-sections/apply",
@@ -1743,6 +1744,49 @@ async function main(routeScenario: RouteScenario) {
         indexAfterSettings.sourceHash,
         "recall-only settings must not rebuild the recall index",
       );
+      // Try reads the unsaved settings from its own body and leaves the saved ones and the vault alone.
+      const readSettings = async () =>
+        (await app.inject({ method: "GET", url: "/api/long-term-memory/settings", headers })).json();
+      const savedSettings = await readSettings();
+      const trySettings = {
+        longTermMemoryBudgetTokens: 512,
+        longTermMemoryScoreThreshold: 0,
+        longTermMemoryRecallContextMessages: savedSettings.longTermMemoryRecallContextMessages,
+        longTermMemoryRecallStyle: savedSettings.longTermMemoryRecallStyle,
+        longTermMemorySemanticWeight: savedSettings.longTermMemorySemanticWeight,
+        longTermMemoryLexicalWeight: savedSettings.longTermMemoryLexicalWeight,
+        longTermMemoryGraphWeight: savedSettings.longTermMemoryGraphWeight,
+        longTermMemoryKeywordWeight: savedSettings.longTermMemoryKeywordWeight,
+        longTermMemoryIncludeResolved: savedSettings.longTermMemoryIncludeResolved,
+        longTermMemoryRecallPreamble: savedSettings.longTermMemoryRecallPreamble,
+      };
+      const postTry = (payload: Record<string, unknown>) =>
+        app.inject({ method: "POST", url: "/api/long-term-memory/settings/try", headers, payload });
+      const tried = await postTry({ chatId: "chat-a", messageId: "message-a1", settings: trySettings });
+      assert.equal(tried.statusCode, 200, tried.body);
+      assert.equal(tried.json().chat.id, "chat-a");
+      assert.equal(tried.json().message.id, "message-a1");
+      const typed = await postTry({ chatId: "chat-a", text: "Where is the cobalt key?", settings: trySettings });
+      assert.equal(typed.statusCode, 200, typed.body);
+      assert.equal(typed.json().message.id, null);
+      const missingChat = await postTry({ chatId: "chat-nowhere", settings: trySettings });
+      assert.equal(missingChat.statusCode, 404, missingChat.body);
+      assert.deepEqual(missingChat.json(), { error: "Chat not found" });
+      for (const [payload, reason] of [
+        [{ settings: { ...trySettings, longTermMemoryEnabled: false } }, "an unknown setting"],
+        [{ settings: trySettings, save: true }, "an unknown field"],
+        [{ settings: {} }, "missing settings"],
+        [{ settings: { ...trySettings, longTermMemoryBudgetTokens: 1 } }, "a setting out of range"],
+        [{ settings: trySettings, text: "a".repeat(20_001) }, "a message over the limit"],
+        [{ settings: trySettings, chatId: "chat-a", messageId: "message-a1", text: "typed" }, "a message and a text"],
+      ] as const) {
+        const refused = await postTry(payload);
+        assert.equal(refused.statusCode, 400, `${reason}: ${refused.body}`);
+      }
+      const tooLarge = await postTry({ settings: trySettings, text: "a".repeat(130 * 1024) });
+      assert.equal(tooLarge.statusCode, 413, tooLarge.body);
+      assert.deepEqual(await readSettings(), savedSettings, "trying settings saves nothing");
+      assert.equal(JSON.parse(await readFile(rebuildPath, "utf8")).sourceHash, indexAfterSettings.sourceHash);
       const filterOffSettingsSave = await app.inject({
         method: "PUT",
         url: "/api/long-term-memory/settings",

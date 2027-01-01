@@ -12,6 +12,7 @@ import {
   slurpPopulation,
 } from "../../../db/schema/slurp.js";
 import { newId, now } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { ROLLING_DAY_MS } from "../host/slp-storage-constants.js";
 import { mapAccount, snapshotForAccount, mapManagedPost, mapInteraction } from "../host/slp-storage-mappers.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
@@ -253,7 +254,7 @@ export function createFeedInteractionStorage2(context: SlurpStorageContext) {
           content: content.trim(),
           imageUrl: null,
           actorSnapshot: JSON.stringify(snapshotForAccount(creator)),
-          createdAt: now(),
+          createdAt: slurpWorldNow().toISOString(),
         });
         await tx
           .update(slpCreatorCreatorReplyClaims)

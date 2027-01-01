@@ -26,17 +26,16 @@ export function recallStyleLabelKey(style: string) {
   return labelKeys[style as keyof typeof labelKeys] ?? labelKeys.balanced;
 }
 
-type RecallPreset = keyof typeof LTM_RECALL_STYLE_WEIGHTS;
-type RecallWeights = {
+export type RecallPreset = keyof typeof LTM_RECALL_STYLE_WEIGHTS;
+export type RecallWeights = {
   longTermMemorySemanticWeight: number;
   longTermMemoryLexicalWeight: number;
   longTermMemoryGraphWeight: number;
   longTermMemoryKeywordWeight: number;
 };
 
-// The preset a Custom form was edited from is not stored, so it is read back from the weights: the preset
-// they are closest to. Save and reload therefore agree, and tweaking a Story weight still returns to Story.
-// ponytail: a large edit can land nearer another preset; the upgrade path is to store the preset a form was edited from.
+// Settings saved before the picked style was stored beside the weights name no style, so it is read back from the
+// weights: the preset they are closest to. A large edit can land nearer another preset; the next save stores the name.
 // Ties keep the earlier preset, so untouched Balanced weights stay Balanced.
 export function nearestRecallPreset(form: RecallWeights): RecallPreset {
   const distance = (preset: RecallPreset) => {
@@ -44,7 +43,7 @@ export function nearestRecallPreset(form: RecallWeights): RecallPreset {
     return (
       Math.abs(form.longTermMemorySemanticWeight - weights.semanticWeight) +
       Math.abs(form.longTermMemoryLexicalWeight - weights.lexicalWeight) +
-      // Linked memories switched off is one edit to any preset, so it does not count against it.
+      // Links switched off is one edit to any preset, so it does not count against it.
       (form.longTermMemoryGraphWeight === 0 ? 0 : Math.abs(form.longTermMemoryGraphWeight - weights.graphWeight)) +
       Math.abs(form.longTermMemoryKeywordWeight - weights.keywordWeight)
     );

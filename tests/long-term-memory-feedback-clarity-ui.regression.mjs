@@ -26,6 +26,8 @@ const activity = [ltmSourcePaths.activity, ltmSourcePaths.activityDetail, ltmSou
 const lastInjectionSummary = readFileSync(ltmSourcePaths.lastInjectionSummary, "utf8");
 const settings = readFileSync(ltmSourcePaths.settings, "utf8");
 const settingsScreen = readScreen(ltmSourcePaths.settings);
+const settingsForm = readFileSync(join(dirname(ltmSourcePaths.settings), "settings-form.ts"), "utf8");
+const settingsRows = readFileSync(join(dirname(ltmSourcePaths.settings), "settings-rows.tsx"), "utf8");
 const vault = readFileSync(ltmSourcePaths.vault, "utf8");
 const vaultScreen = readScreen(ltmSourcePaths.vault);
 const vaultRow = readFileSync(ltmSourcePaths.vaultRow, "utf8");
@@ -194,30 +196,36 @@ assert.equal(locale["ui.longTermMemory.activityview.result"], "Result");
 assert.equal(locale["ui.longTermMemory.activityview.notKept"], "Not kept");
 assert.equal(locale["ui.longTermMemory.activityview.notAdded"], "Not added");
 assert.equal(locale["ui.longTermMemory.activityview.settingMinimumRelevance"], "Match strictness");
-assert.match(settings, /reasoningEffort: resolved\.reasoningEffort \?\? "low"/u);
+assert.match(settingsForm, /reasoningEffort: resolved\.reasoningEffort \?\? DEFAULT_LTM_EXTRACTION_REASONING_EFFORT/u);
 // Slurp's switches are asked about when the Sharing switch turns on, and a yes is applied only after the global PUT
-// succeeded and only when Slurp's row still has that switch on.
-const globalSave = settings.slice(settings.indexOf("const saveSettings"), settings.indexOf("const discard"));
+// succeeded and only when Slurp's row still has that switch on. A yes that comes after the save uses the same check.
+const globalSave = settings.slice(settings.indexOf("const saveSettings"), settings.indexOf("const discard = "));
 assert.doesNotMatch(globalSave, /askSlurpMemories\(|confirm\(/u, "Save never asks about Slurp");
-assert.match(globalSave, /slurpAfter = saved\.longTermMemoryPackageAccess\.slurp2/u);
+assert.match(globalSave, /savedAfter = saved;/u);
 assert.ok(
-  globalSave.indexOf('"PUT"') < globalSave.indexOf("slurpAfter = saved.longTermMemoryPackageAccess") &&
-    globalSave.indexOf("slurpAfter = saved.longTermMemoryPackageAccess") <
+  globalSave.indexOf('"PUT"') < globalSave.indexOf("savedAfter = saved;") &&
+    globalSave.indexOf("savedAfter = saved;") <
+      globalSave.indexOf("if (!slurpSwitchOn(savedAfter, setting)) continue;") &&
+    globalSave.indexOf("if (!slurpSwitchOn(savedAfter, setting)) continue;") <
       globalSave.indexOf("slurpAccepted.current.delete(setting)") &&
-    globalSave.indexOf("slurpAccepted.current.delete(setting)") < globalSave.indexOf('"PATCH"'),
+    globalSave.indexOf("slurpAccepted.current.delete(setting)") < globalSave.indexOf("await applySlurp(setting)"),
   "a remembered Slurp yes must follow the global PUT",
 );
-assert.match(globalSave, /setting === "flavourFromAgents" \? slurpAfter\?\.read : slurpAfter\?\.add/u);
+assert.match(settings, /if \(slurpSwitchOn\(savedNow\.current, setting\)\) return applySlurp\(setting\);/u);
+assert.equal(settings.match(/"PATCH"/gu)?.length, 1, "Slurp's switch is only sent from applySlurp");
 assert.equal(settings.match(/askSlurpMemories\(/gu)?.length, 1);
-assert.match(settings, /if \(read\) void askSlurp\("flavourFromAgents"\)/u);
-assert.match(settings, /if \(add\) void askSlurp\("shareWithMemory"\)/u);
-const discardBody = settings.slice(settings.indexOf("const discard"), settings.indexOf("const resetSettings"));
+assert.match(settings, /if \(change\.read \|\| change\.add\) void askSlurp\(slurpSetting\)/u);
+const discardBody = settings.slice(settings.indexOf("const discard = "), settings.indexOf("const resetSettings"));
 assert.match(discardBody, /forgetSlurp\(\)/u, "Discard drops a remembered Slurp yes");
-assert.match(
-  settings,
-  /slurpEpoch\.current\[setting\] === epoch\) slurpAccepted\.current\.add\(setting\)/u,
-  "an answer to an older question is not remembered",
+const askBody = settings.slice(settings.indexOf("const askSlurp = "), settings.indexOf("const saveSettings"));
+const staleAnswer = askBody.indexOf('if (outcome !== "accepted" || slurpEpoch.current[setting] !== epoch) return;');
+assert.ok(
+  staleAnswer >= 0 &&
+    staleAnswer < askBody.indexOf("applySlurp(setting)") &&
+    staleAnswer < askBody.indexOf("slurpAccepted.current.add(setting)"),
+  "an answer to an older question is neither sent nor remembered",
 );
+assert.match(settings, /slurp2\?\.\[setting === "flavourFromAgents" \? "read" : "add"\] === true/u);
 assert.match(settings, /memorySettingsSavedIndexRebuilt/u);
 assert.match(settings, /memorySettingsSavedIndexRebuildFailed/u);
 assert.match(settingsScreen, /memorySettingsResetIndexRebuildFailed/u);
@@ -600,12 +608,12 @@ assert.match(navigation, /data-ltm-tab-focus/u);
 // #2740: the settings, place-kind and source tab rows are the Engine's Tabs, which draw their own focus ring.
 for (const rail of [settings, availabilityTabRail, sourceScopeCombobox]) assert.match(rail, /<Tabs</u);
 assert.match(detail, /paddingBottom: "var\(--mari-safe-area-inset-bottom, env\(safe-area-inset-bottom\)\)"/u);
-// The prompt-template editor lost its separate select, so it no longer needs a 12rem label column.
-assert.doesNotMatch(settings, /\[data-ltm-prompt-template-grid\] \{\s*grid-template-columns: 12rem/u);
 // #1673: the panel's width decides these, so a narrow panel on a wide window keeps the compact layout.
 assert.doesNotMatch(settings, /sm:grid-cols-4/u);
-assert.equal((settings.match(/<div data-ltm-recall-grid>/gu) ?? []).length, 4);
-assert.match(settings, /\[data-ltm-recall-grid\] \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u);
+assert.match(
+  settingsRows,
+  /@container ltm-memory-settings \(min-width: 48rem\) \{\s*\[data-ltm-setting-row\],\s*\[data-ltm-setting-row="side"\] \{\s*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 20rem\);/u,
+);
 assert.doesNotMatch(detail, /sm:min-h-9|sm:min-w-0|hidden sm:inline|md:flex/u);
 assert.match(detail, /\[data-ltm-add-label\],\s*\[data-ltm-no-chat-label\] \{\s*display: inline;/u);
 assert.match(detail, /\[data-ltm-surface="vault-health-pill"\] \{\s*display: flex;/u);
@@ -633,19 +641,12 @@ const promptTemplates = readFileSync(
   "utf8",
 );
 assert.doesNotMatch(promptTemplates, /sm:grid-cols-3/u);
-assert.match(promptTemplates, /<div\s+data-ltm-active-template-grid\s+className="grid gap-3"\s*>/u);
-assert.match(settings, /\[data-ltm-active-template-grid\] \{\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/u);
+// Retry is the one shared button everywhere, never underlined text. The text-style buttons left keep the 2.75rem floor.
 assert.match(sharedControls, /export function RetryButton\([\s\S]*?activityview\.retry/u);
 assert.match(fixBar, /<RetryButton [^>]*onClick=\{\(\) => void integrity\.refetch\(\)\}/u);
-// #1673: the last raw text-style buttons meet the 2.75rem floor instead of a ~20px target.
-assert.match(
-  settings,
-  /className="inline-flex min-h-11 items-center underline"\s+onClick=\{\(\) => void connections\.refetch\(\)\}/u,
-);
-assert.match(
-  settings,
-  /className="inline-flex min-h-11 items-center underline"\s+onClick=\{\(\) => \{\s*void global\.refetch\(\);/u,
-);
+assert.match(settingsRows, /function TextButton[\s\S]*?className=\{`inline-flex min-h-11 items-center underline /u);
+assert.match(settings, /<RetryButton [^>]*onClick=\{\(\) => void connections\.refetch\(\)\}/u);
+assert.match(settings, /<RetryButton\s+busy=[\s\S]*?onClick=\{\(\) => \{\s*void global\.refetch\(\);/u);
 // The per-mode "Reset to default" text buttons are gone: the template dropdown lists the default.
 assert.doesNotMatch(settingsScreen, /setActive\(mode, null\)/u);
 assert.doesNotMatch(settingsScreen, /className="(?:text-\[0\.6875rem\] )?underline"/u);
@@ -881,12 +882,12 @@ for (const file of sourceFiles) {
   }
 }
 assert.deepEqual([...usedKeys].filter((key) => !(key in locale)).sort(), []);
-// "What model to use?" sits in the extraction connection field, under its select, and opens the shared modal (Esc,
+// "What model to use?" sits in the extraction connection row, under its select, and opens the shared modal (Esc,
 // focus trap, focus return); each score's number is its spoken text, the stars are hidden from screen readers.
 const whatModel = readFileSync(join(ltmClientRoot, "settings/WhatModelDialog.tsx"), "utf8");
 assert.match(
   settings,
-  /<Field[^>]*data-ltm-connection-field[\s\S]*?label=\{localizeUi\("ui\.longTermMemory\.memorysettings\.extractionConnection"\)\}[\s\S]*?<Select[\s\S]*?\/>\s*<div className="flex flex-wrap items-center gap-2">\s*<WhatModelButton \/>/u,
+  /<SelectRow\s+data-ltm-connection-field[\s\S]*?label=\{ui\("extractionConnection"\)\}[\s\S]*?\n +>\s*<WhatModelButton \/>/u,
 );
 assert.match(whatModel, /<ModalDialog[\s\S]*initialFocus="\[data-ltm-what-model-close\]"/u);
 assert.match(whatModel, /<span aria-hidden="true"[^>]*>\s*\{scoreStars\(score\)\}/u);
@@ -1652,7 +1653,10 @@ assert.equal(clampOf(2.5, 10, false).shown, "2.5", "other NumberFields keep deci
 // the score threshold, the four recall weights and the temperature stay decimal.
 const numberFieldOf = (source, value) =>
   source.match(
-    new RegExp(`<NumberField(?:(?!<NumberField)[\\s\\S])*?value=\\{${value.replace(".", "\\.")}\\}[\\s\\S]*?/>`, "u"),
+    new RegExp(
+      `<Number(?:Field|Row)(?:(?!<Number(?:Field|Row))[\\s\\S])*?value=\\{${value.replace(".", "\\.")}\\}[\\s\\S]*?/>`,
+      "u",
+    ),
   )?.[0] ?? "";
 for (const [source, values] of [
   [
@@ -1670,22 +1674,12 @@ for (const [source, values] of [
     assert.match(numberFieldOf(source, value), /^\s*integer$/mu, `${value} rounds a typed decimal`);
   }
 }
-// The score threshold and the four recall weights are sliders (decimal steps), the temperature a number field.
-const sliderFieldOf = (source, value) =>
-  source.match(
-    new RegExp(`<SliderField(?:(?!<SliderField)[\\s\\S])*?value=\\{${value.replace(".", "\\.")}\\}[\\s\\S]*?/>`, "u"),
-  )?.[0] ?? "";
-for (const value of [
-  "globalForm.longTermMemoryScoreThreshold",
-  "globalForm.longTermMemorySemanticWeight",
-  "globalForm.longTermMemoryLexicalWeight",
-  "globalForm.longTermMemoryGraphWeight",
-  "globalForm.longTermMemoryKeywordWeight",
-]) {
-  const field = sliderFieldOf(settings, value);
-  assert.ok(field.includes(`value={${value}}`), `${value} field found`);
-  assert.doesNotMatch(field, /^\s*integer$/mu, `${value} keeps decimals`);
-}
+assert.match(settingsRows, /<NumberInput[\s\S]*?integer=\{integer\}/u, "a settings row passes the rounding on");
+// The score threshold and the four recall weights are sliders with decimal steps, the temperature a number field.
+const sliderSteps = [...settings.matchAll(/<SliderRow[\s\S]*?\/>/gu)].map(
+  ([row]) => row.match(/step=\{([^}]+)\}/u)?.[1],
+);
+assert.deepEqual(sliderSteps, ["0.005", "0.01"], "the sliders keep decimals");
 {
   const field = numberFieldOf(settings, "extractionFormState.temperature");
   assert.ok(field.includes("value={extractionFormState.temperature}"), "temperature field found");

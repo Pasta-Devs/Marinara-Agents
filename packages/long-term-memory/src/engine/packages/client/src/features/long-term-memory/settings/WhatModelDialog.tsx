@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Tabs } from "../../../components/ui/Tabs";
-import { Button, ModalDialog } from "../shared-controls";
+import { Button, ModalDialog, controlHeight, joinedTabsProps } from "../shared-controls";
 import { useLtmTranslation } from "../localization";
 
 /**
@@ -324,7 +324,13 @@ export function WhatModelButton() {
   const tablistId = useId();
   return (
     <>
-      <Button chip data-ltm-what-model-button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        chip
+        data-ltm-what-model-button
+        aria-haspopup="dialog"
+        style={{ color: "var(--marinara-editor-text)", minHeight: controlHeight }}
+        onClick={() => setOpen(true)}
+      >
         {localizeUi("ui.longTermMemory.memorysettings.whatModelButton")}
       </Button>
       {open ? (
@@ -415,12 +421,11 @@ export function WhatModelButton() {
             }
           `}</style>
           <Tabs<Tab>
-            className="w-full"
+            {...joinedTabsProps}
             label={localizeUi("ui.longTermMemory.memorysettings.whatModelTabs")}
             idPrefix={tablistId}
             value={tab}
             onChange={setTab}
-            tabClassName="!min-h-11"
             items={TABS.map(([key, label]) => ({
               id: key,
               label: localizeUi(label),

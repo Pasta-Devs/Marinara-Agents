@@ -3,6 +3,7 @@ import { and, asc, eq, gte, lte } from "../../../db/file-query.js";
 import { slpCreatorFirstPostJobs, slpPosts } from "../../../db/schema/slurp.js";
 import { logger } from "../../../lib/logger.js";
 import { newId, now } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { generateAndApplyCreatorPost } from "../feed/slp-feed-contract.js";
 import { slurpPausedNow } from "../../data/settings/slp-pause-storage.js";
 import { markSlurpExtrasReached } from "../../data/settings/slp-extras-offer-storage.js";
@@ -51,9 +52,13 @@ export function createSlurpFirstPostQueue(db: DB) {
   if (existingQueue) return existingQueue;
   let active = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  // Real time of a job's first busy pass; `createdAt` is world time, which a skip moves.
+  const busySince = new Map<string, number>();
 
   const enqueue = async (executionId: string, accountIds: string[]) => {
-    const createdAt = now();
+    const queuedAt = now();
+    // World time, like the post it is compared with.
+    const createdAt = slurpWorldNow().toISOString();
     const jobs = [];
     for (const creatorAccountId of [...new Set(accountIds)]) {
       const existing = await db
@@ -75,11 +80,11 @@ export function createSlurpFirstPostQueue(db: DB) {
         creatorAccountId,
         status: "queued",
         attempts: "0",
-        nextAttemptAt: createdAt,
+        nextAttemptAt: queuedAt,
         postId: null,
         error: null,
         createdAt,
-        updatedAt: createdAt,
+        updatedAt: queuedAt,
       } as const;
       await db.insert(slpCreatorFirstPostJobs).values(row);
       jobs.push(row);
@@ -121,6 +126,7 @@ export function createSlurpFirstPostQueue(db: DB) {
       return true;
     }
     const attempt = attempts(job.attempts) + 1;
+    const busyFrom = busySince.get(job.id) ?? Date.now();
     await db
       .update(slpCreatorFirstPostJobs)
       .set({ status: "running", attempts: String(attempt), updatedAt: now() })
@@ -139,12 +145,10 @@ export function createSlurpFirstPostQueue(db: DB) {
           .update(slpCreatorFirstPostJobs)
           .set({ status: "generated", postId: result.post.id, updatedAt: now() })
           .where(eq(slpCreatorFirstPostJobs.id, job.id));
-      } else if (
-        RETRYABLE_STATUSES.has(result.status) &&
-        Date.now() - Date.parse(job.createdAt) < FIRST_POST_BUSY_WAIT_MS
-      ) {
+      } else if (RETRYABLE_STATUSES.has(result.status) && Date.now() - busyFrom < FIRST_POST_BUSY_WAIT_MS) {
         // "busy" only means another operation held this account's lock for a moment. Recording it
         // as a permanent failure threw away the creator's first post over a transient collision.
+        busySince.set(job.id, busyFrom);
         await db
           .update(slpCreatorFirstPostJobs)
           .set({

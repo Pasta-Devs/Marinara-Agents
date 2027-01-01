@@ -576,7 +576,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.7.8",
+    version: "0.7.9",
     minEngineVersion: ROUTE_CONTRACT_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
@@ -659,7 +659,7 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.8.15",
+    version: "1.8.16",
     // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.866, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
     // minEngineVersion to the first Engine release that carries 1.866 once it exists.

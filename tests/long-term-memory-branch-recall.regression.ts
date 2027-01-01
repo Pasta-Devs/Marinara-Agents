@@ -18,6 +18,13 @@ async function main() {
   const { prepareGenerationLongTermMemory } = await import(`${source}/recall/generation-injection.ts`);
   const { inheritedBranchLtmNoteIds, sharedLtmMessageCounts } = await import(`${source}/identity/chat-scope.ts`);
   const { registerNotesRoutes } = await import(`${source}/routes/notes.ts`);
+  const { registerSettingsRoutes } = await import(`${source}/routes/settings.ts`);
+  const { createLtmRouter } = await import(`${source}/routes/router.ts`);
+  const { rebuildLongTermMemoryIndexes } = await import(`${source}/recall/rebuild.ts`);
+  const { tryLtmRecallSettings } = await import(`${source}/recall/try-settings.ts`);
+  const { writeLtmHiddenMessages } = await import(`${source}/persistence/hidden-messages.ts`);
+  const { recordLtmDebugEvent } = await import(`${source}/maintenance/debug-log.ts`);
+  const { getLtmGlobalSettings, updateLtmGlobalSettings } = await import(`${source}/settings.ts`);
   const engineRoot =
     process.env.MARINARA_ENGINE_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), "../../Marinara-Engine");
   const Fastify = (
@@ -117,11 +124,14 @@ async function main() {
   let listChatsCalls = 0;
   let failListChats = false;
   const warnings: unknown[][] = [];
+  const embedded: string[][] = [];
+  let embeddings: unknown = null;
   const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-branch-recall-"));
   const releaseHost = configurePackageRuntime({
     isDebugAgentsEnabled: () => false,
     logger: { debug() {}, info() {}, warn: (...args: unknown[]) => warnings.push(args), error() {} },
     ...ltmTestRuntime(dataDir),
+    resolveEmbeddings: async () => embeddings,
     resources: {
       listCharacters: async () => [],
       listPersonas: async () => [],
@@ -442,6 +452,424 @@ async function main() {
       false,
     );
     assert.equal(inherit([memory("world_cross", chatOnly("chat-a"), ["source_c_e1"])]).has("world_cross"), false);
+    // "Try these settings" shows what a reply would get after the page is saved. It saves no setting and records no
+    // reply, so with an index that is up to date it changes no file. Harbor's branch inherits a memory; Harbor alone sets a budget and strictness of its own; a scene of two replies one at a time.
+    const plain = {
+      longTermMemoryMaxChunks: undefined,
+      longTermMemoryBudgetTokens: undefined,
+      longTermMemoryScoreThreshold: undefined,
+    };
+    const harborEntries = [summaryEntry("entry-h1", "The harbor stretch.")];
+    chats.push(
+      chat("chat-harbor", "group-harbor", harborEntries, {
+        ...plain,
+        longTermMemoryBudgetTokens: 256,
+        longTermMemoryScoreThreshold: 0.1,
+      }),
+      chat("chat-harbor-branch", "group-harbor", harborEntries, { ...plain, branchParentChatId: "chat-harbor" }),
+      {
+        ...chat("chat-duet", null, [], { ...plain, groupChatMode: "individual" }),
+        characterIds: ["char-ada", "char-ben"] as never,
+      },
+    );
+    const talk = [
+      ["user", "The weather over the harbor turned cold."],
+      ["assistant", "Ada pulled her coat closer and nodded."],
+      ["user", "Who keeps the lighthouse key now?"],
+      ["assistant", "Nobody answered for a while."],
+      ["user", "Does the ferryman still owe silver to the smugglers?"],
+      ["assistant", "The ferryman only laughed."],
+    ] as const;
+    for (const chatId of ["chat-harbor", "chat-harbor-branch", "chat-duet"])
+      messages[chatId] = messagesAt(chatId, range(1001, 1006)).map((message, index) => ({
+        ...message,
+        role: talk[index]![0],
+        content: talk[index]![1],
+        ...(talk[index]![0] === "assistant" ? { characterId: "char-ada" as never } : {}),
+      }));
+    // Hidden from the AI, so no reply searches with it: only it names the greenhouse.
+    messages["chat-harbor-branch"]![1]!.content = "The greenhouse orchids are poisonous.";
+    messages["chat-harbor-branch"]![1]!.extra = { hiddenFromAI: true };
+    const facts: Array<[string, string]> = [
+      ["world_t_key", "Old Marta keeps the lighthouse key under the third stair."],
+      ["world_t_silver", "The ferryman owes forty silver to the smugglers of the harbor."],
+      ["world_t_cold", "The harbor freezes when the weather turns cold, and no ferry crosses."],
+      ["world_t_greenhouse", "The greenhouse orchids are poisonous to anyone who touches them."],
+      ["world_t_lamp", "The lighthouse lamp has been dark since the winter the old keeper died."],
+      ["world_t_smugglers", "Smugglers move their goods through the ferry tunnels at low tide."],
+    ];
+    await storage.createNote(summarySource("source_harbor_h1", "chat-harbor", "entry-h1") as never);
+    for (const [id, text] of facts)
+      await storage.createNote({
+        ...note({ id, type: "world", text, scope: chatOnly("chat-harbor"), sources: ["source_harbor_h1"] }),
+        title: `Fact ${id}`,
+      } as never);
+    await storage.createNote({
+      ...note({
+        id: "world_t_settled",
+        type: "world",
+        text: "The ferryman paid the smugglers part of the silver in spring.",
+        scope: chatOnly("chat-harbor-branch"),
+        sources: [],
+      }),
+      status: "resolved",
+    } as never);
+    for (const [id, characterId] of [
+      ["char_t_ada", "char-ada"],
+      ["char_t_ben", "char-ben"],
+    ])
+      await storage.createNote({
+        ...note({
+          id: id!,
+          type: "character",
+          text: "Once stole silver from the ferryman and the smugglers.",
+          scope: { characterIds: [characterId], chatId: "chat-duet", chatIds: ["chat-duet"] },
+          sources: [],
+        }),
+        subjects: [{ key: id, ref: { kind: "character", id: characterId } }],
+      } as never);
+
+    const savedSettings = await getLtmGlobalSettings(root);
+    const pick = (changes: Record<string, unknown> = {}) => {
+      const next = { ...savedSettings, ...changes } as Record<string, unknown>;
+      return Object.fromEntries(
+        [
+          "BudgetTokens",
+          "ScoreThreshold",
+          "RecallContextMessages",
+          "RecallStyle",
+          "SemanticWeight",
+          "LexicalWeight",
+          "GraphWeight",
+          "KeywordWeight",
+          "IncludeResolved",
+          "RecallPreamble",
+        ].map((key) => [`longTermMemory${key}`, next[`longTermMemory${key}`]]),
+      );
+    };
+    // The window the Engine sends for a reply to message `last`: what is hidden from the AI is not in it.
+    const window = (chatId: string, last: number) =>
+      messages[chatId]!.slice(0, last)
+        .filter((message) => !(message.extra as { hiddenFromAI?: boolean }).hiddenFromAI)
+        .map(({ role, content }) => ({ role, content }));
+    const replyGets = async (
+      chatId: string,
+      sent: Array<{ role: string; content: string }>,
+      characterIds: string[],
+    ) => {
+      const reply = await prepareGenerationLongTermMemory({
+        root,
+        chatId,
+        chatMode: "roleplay",
+        characterIds,
+        messages: sent,
+      });
+      const artifact = reply?.receipt.artifact;
+      return {
+        ids: [...new Set((artifact?.chunks ?? []).map((item: { chunk: { noteId: string } }) => item.chunk.noteId))],
+        usedTokens: artifact?.estimatedTokens ?? 0,
+      };
+    };
+    const everyFile = async () => {
+      const files = new Map<string, string>();
+      for (const entry of await readdir(root, { recursive: true, withFileTypes: true }))
+        if (entry.isFile())
+          files.set(join(entry.parentPath, entry.name), await readFile(join(entry.parentPath, entry.name), "utf8"));
+      return files;
+    };
+    const tryIt = async (request: Record<string, unknown>) => {
+      const stored = await everyFile();
+      const tried = await tryLtmRecallSettings({ root, request: { settings: pick(), ...request } as never });
+      assert.deepEqual(await everyFile(), stored, "Try saves no setting and records no reply");
+      return tried!;
+    };
+    const got = (tried: { result: { memories: Array<{ noteId: string }>; usedTokens: number } | null }) => ({
+      ids: tried.result!.memories.map(({ noteId }) => noteId),
+      usedTokens: tried.result!.usedTokens,
+    });
+    await replyGets("chat-harbor", window("chat-harbor", 5), []); // Builds the index for the new notes.
+
+    const variations: Array<Record<string, unknown>> = [
+      {},
+      { longTermMemoryScoreThreshold: 0 },
+      { longTermMemoryScoreThreshold: 0, longTermMemoryBudgetTokens: 128 },
+      { longTermMemoryScoreThreshold: 0, longTermMemoryRecallContextMessages: 1 },
+      { longTermMemoryScoreThreshold: 0.05, longTermMemoryIncludeResolved: true },
+      {
+        longTermMemoryScoreThreshold: 0,
+        longTermMemoryBudgetTokens: 256,
+        longTermMemoryRecallPreamble: "P".repeat(400),
+      },
+      {
+        longTermMemoryScoreThreshold: 0.05,
+        longTermMemoryRecallStyle: "custom",
+        longTermMemorySemanticWeight: 0,
+        longTermMemoryLexicalWeight: 0.3,
+        longTermMemoryGraphWeight: 0.5,
+        longTermMemoryKeywordWeight: 0,
+      },
+    ];
+    const outcomes = new Set<string>();
+    for (const [chatId, characterIds] of [
+      ["chat-harbor-branch", []],
+      ["chat-harbor", []],
+      ["chat-duet", ["char-ada"]],
+    ] as const) {
+      for (const changes of variations) {
+        const label = `${chatId} ${JSON.stringify(changes)}`;
+        const past = await tryIt({ chatId, messageId: `${chatId}-5`, settings: pick(changes) });
+        const earlier = await tryIt({ chatId, messageId: `${chatId}-3`, settings: pick(changes) });
+        const typed = await tryIt({ chatId, text: "Where is the lighthouse key?", settings: pick(changes) });
+        const before = past.compared?.memories.map((memory: { noteId: string }) => memory.noteId);
+        if (before)
+          assert.deepEqual(before, (await replyGets(chatId, window(chatId, 5), [...characterIds])).ids, label);
+        await updateLtmGlobalSettings(changes, root);
+        const reply = await replyGets(chatId, window(chatId, 5), [...characterIds]);
+        assert.deepEqual(got(past), reply, label);
+        assert.deepEqual(got(earlier), await replyGets(chatId, window(chatId, 3), [...characterIds]), label);
+        assert.deepEqual(
+          got(typed),
+          await replyGets(
+            chatId,
+            [...window(chatId, 6), { role: "user", content: "Where is the lighthouse key?" }],
+            [...characterIds],
+          ),
+          label,
+        );
+        outcomes.add(`${chatId} ${reply.ids}`);
+        await updateLtmGlobalSettings(pick(), root);
+      }
+    }
+    assert.ok(outcomes.size >= 7, `the settings must lead to different memories to prove anything: ${[...outcomes]}`);
+
+    // Without a message, the user's latest one; the hidden message is not offered, and its words are not searched.
+    const open = { longTermMemoryScoreThreshold: 0 };
+    const latest = await tryIt({ chatId: "chat-harbor-branch", settings: pick(open) });
+    assert.deepEqual(
+      { ...latest.message, text: undefined },
+      {
+        id: "chat-harbor-branch-5",
+        number: 5,
+        role: "user",
+        characterId: null,
+        text: undefined,
+        before: 3,
+        replyNumber: 6,
+        hiddenSince: false,
+      },
+    );
+    assert.deepEqual(
+      latest.messages.map((message: { number: number }) => message.number),
+      [5, 3, 1],
+    );
+    const greenhouse = async () =>
+      (
+        await tryIt({ chatId: "chat-harbor-branch", settings: pick({ longTermMemoryScoreThreshold: 0 }) })
+      ).result!.memories.find((memory: { noteId: string }) => memory.noteId === "world_t_greenhouse")?.relevance ?? 0;
+    const unseen = await greenhouse();
+    messages["chat-harbor-branch"]![1]!.extra = {};
+    assert.ok((await greenhouse()) > unseen, "a message hidden from the AI is not searched with, a shown one is");
+    // What else decides which messages are searched, each against the shown and the unseen greenhouse.
+    const windowed = chats.find(({ id }) => id === "chat-harbor-branch")! as { mode: string; characterIds: string[] };
+    const [second, third] = [messages["chat-harbor-branch"]![1]!, messages["chat-harbor-branch"]![2]!];
+    windowed.characterIds = ["char-ada"];
+    second.extra = {};
+    const shown = await greenhouse();
+    assert.ok(shown > unseen);
+    for (const [label, secondExtra, thirdExtra] of [
+      ["a conversation start", {}, { isConversationStart: true }],
+      ["a conversation start for the character", {}, { conversationStartForCharacterIds: ["char-ada"] }],
+      ["hidden from the character", { hiddenFromAICharacterIds: ["char-ada"] }, {}],
+    ] as const) {
+      second.extra = secondExtra;
+      third.extra = thirdExtra;
+      assert.ok((await greenhouse()) < shown, label);
+    }
+    third.extra = {};
+    second.extra = {};
+    (second as { agentContent?: string }).agentContent = "Nothing of note.";
+    assert.ok((await greenhouse()) < shown, "the text sent to the AI is searched, not the one shown");
+    delete (second as { agentContent?: string }).agentContent;
+    second.extra = { hiddenFromAI: true };
+    third.extra = { hiddenFromAI: true };
+    const offered = async () =>
+      (await tryIt({ chatId: "chat-harbor-branch" })).messages.map((message: { number: number }) => message.number);
+    assert.deepEqual(await offered(), [5, 1]);
+    windowed.mode = "game";
+    assert.deepEqual(await offered(), [5, 3, 1], "a Game chat keeps hidden messages");
+    third.extra = {};
+    windowed.mode = "roleplay";
+    windowed.characterIds = [];
+    // A message this package hid is searched for an older reply, and the answer says it is hidden now.
+    assert.equal(latest.message!.hiddenSince, false);
+    await writeLtmHiddenMessages({ "chat-harbor-branch": { source_harbor_h1: ["chat-harbor-branch-2"] } }, root);
+    assert.equal((await tryIt({ chatId: "chat-harbor-branch" })).message!.hiddenSince, true);
+    // Not when the chat's message limit or the typed message leaves it out of the search.
+    const limitedChat = windowed as unknown as { metadata: Record<string, unknown> };
+    const unlimited = limitedChat.metadata;
+    limitedChat.metadata = { ...unlimited, contextMessageLimit: 1 };
+    assert.equal((await tryIt({ chatId: "chat-harbor-branch" })).message!.hiddenSince, false);
+    limitedChat.metadata = unlimited;
+    await writeLtmHiddenMessages({}, root);
+    assert.ok(got(latest).ids.includes("world_t_silver"), "a memory of the branch's parent is found");
+    assert.equal(latest.result!.memories[0]!.title!.startsWith("Fact "), true);
+    // The chat's own Context Message Limit leaves recall fewer messages, unless Advanced Memory sizes the window.
+    const branchChat = chats.find(({ id }) => id === "chat-harbor-branch")! as { metadata: Record<string, unknown> };
+    const chatMetadata = branchChat.metadata;
+    await updateLtmGlobalSettings(open, root);
+    const limited = window("chat-harbor-branch", 5).slice(-2);
+    for (const [limits, sent, before] of [
+      [{ contextMessageLimit: 2 }, limited, 1],
+      [{ contextMessageLimit: 0 }, window("chat-harbor-branch", 5), 3],
+      [{ contextMessageLimit: 2, advancedMemory: { enabled: true } }, window("chat-harbor-branch", 5), 3],
+    ] as const) {
+      branchChat.metadata = { ...chatMetadata, ...limits };
+      const tried = await tryIt({ chatId: "chat-harbor-branch", settings: pick(open) });
+      assert.equal(tried.message!.before, before, JSON.stringify(limits));
+      assert.deepEqual(got(tried), await replyGets("chat-harbor-branch", [...sent], []), JSON.stringify(limits));
+    }
+    // A chat with only the older limit on the number of memories: a new budget does not reach it, and no budget is
+    // named as its own.
+    branchChat.metadata = { ...chatMetadata, longTermMemoryMaxChunks: 2 };
+    const older = (await tryIt({ chatId: "chat-harbor-branch", settings: pick({ longTermMemoryBudgetTokens: 4096 }) }))
+      .chat!;
+    assert.deepEqual([older.own, older.unaffected], [[], ["budgetTokens"]]);
+    branchChat.metadata = chatMetadata;
+    await updateLtmGlobalSettings(pick(), root);
+    // The changes are compared with the saved settings, and what drops out says why.
+    await updateLtmGlobalSettings(open, root);
+    const strict = await tryIt({
+      chatId: "chat-harbor-branch",
+      settings: pick({ longTermMemoryScoreThreshold: 0.19 }),
+    });
+    const tight = { longTermMemoryScoreThreshold: 0.19 };
+    await updateLtmGlobalSettings(tight, root);
+    const unchanged = await tryIt({ chatId: "chat-harbor-branch", settings: pick(tight) });
+    await updateLtmGlobalSettings(pick(), root);
+    assert.ok(unchanged.result!.next.length > 0, "a memory both leave out is next in line");
+    assert.ok(unchanged.result!.next.every((item: { reason: string }) => item.reason === "threshold"));
+    const ids = (items: Array<{ noteId: string }>) => items.map(({ noteId }) => noteId);
+    assert.equal(strict.compared!.with, "saved");
+    assert.deepEqual(ids(strict.compared!.memories), got(latest).ids);
+    const { dropped } = strict.compared!;
+    assert.ok(dropped.length > 0 && strict.result!.memories.length > 0, "the change keeps some and drops some");
+    assert.deepEqual(
+      [...ids(strict.result!.memories), ...ids(dropped)].sort(),
+      ids(strict.compared!.memories).sort(),
+      "every memory of the saved settings is either still added or listed as dropped",
+    );
+    assert.ok(dropped.every((item: { reason: string }) => item.reason === "threshold"));
+    assert.ok(strict.result!.next.every((item: { reason: string }) => ["threshold", "room"].includes(item.reason)));
+    assert.ok(
+      strict.result!.next.every((item: { noteId: string }) => !ids(dropped).includes(item.noteId)),
+      "a memory that is no longer added is not also listed as next in line",
+    );
+    // Both searches of a comparison share the embedding of the text they look for, which can be a paid request.
+    embeddings = {
+      spaceId: "try-embeddings",
+      label: "Try embeddings",
+      embed: async (texts: string[]) => {
+        embedded.push(texts);
+        return texts.map((text) => [1, text.length / 1000]);
+      },
+    };
+    await rebuildLongTermMemoryIndexes({ root });
+    embedded.length = 0;
+    const both = await tryIt({ chatId: "chat-harbor-branch", settings: pick({ longTermMemoryScoreThreshold: 0.19 }) });
+    assert.equal(both.compared!.with, "saved");
+    assert.equal(embedded.length, 1, "a compared preview embeds its text once");
+    embeddings = null;
+    await rebuildLongTermMemoryIndexes({ root });
+    // Harbor's own budget and strictness win, so changing those does not reach it, and nothing is compared.
+    const own = await tryIt({
+      chatId: "chat-harbor",
+      settings: pick({ longTermMemoryScoreThreshold: 0.4, longTermMemoryBudgetTokens: 4096 }),
+    });
+    assert.deepEqual(own.chat!.own, ["budgetTokens", "scoreThreshold"]);
+    assert.deepEqual(own.chat!.unaffected, ["budgetTokens", "scoreThreshold"]);
+    assert.deepEqual([own.chat!.settings.budgetTokens, own.chat!.settings.scoreThreshold], [256, 0.1]);
+    assert.equal(own.compared, null);
+    assert.equal(own.chats.find((item: { id: string }) => item.id === "chat-harbor")!.ownSettings, true);
+    assert.equal(own.chats.find((item: { id: string }) => item.id === "chat-harbor-branch")!.ownSettings, false);
+    // A reply whose recall was logged with its message is what the unchanged settings are compared with.
+    const logged = async (details: Record<string, unknown>, selected = 1, operationId?: string) =>
+      recordLtmDebugEvent({
+        root,
+        operationId,
+        phase: "retrieval",
+        action: "recall_explanation",
+        status: "ok",
+        uiSummary: "logged",
+        counts: { selected, rejected: 0, usedTokens: 90 },
+        details: { chatId: "chat-harbor-branch", scoreThreshold: 0.35, maxTokens: 200, ...details },
+      } as never);
+    await logged({ selected: [{ noteId: "world_t_key", relevanceScore: 0.4 }] });
+    assert.equal((await tryIt({ chatId: "chat-harbor-branch" })).compared, null, "an older entry names no message");
+    await logged({
+      queryMessageId: "chat-harbor-branch-5",
+      selected: [
+        { noteId: "world_t_gone", relevanceScore: 0.5 },
+        { noteId: "world_t_gone", relevanceScore: 0.2 },
+      ],
+    });
+    const replied = (await tryIt({ chatId: "chat-harbor-branch" })).compared!;
+    assert.deepEqual([replied.with, replied.maxTokens, replied.usedTokens], ["reply", 200, 90]);
+    assert.deepEqual(replied.dropped, [
+      { noteId: "world_t_gone", title: null, relevance: 0.5, linked: false, reason: "deleted" },
+    ]);
+    // A regenerated reply is a second entry for the message: the one opened from Activity is the one compared with.
+    const selectedKey = [{ noteId: "world_t_key", relevanceScore: 0.4 }];
+    const [olderId, newerId] = [globalThis.crypto.randomUUID(), globalThis.crypto.randomUUID()];
+    await logged({ queryMessageId: "chat-harbor-branch-5", selected: selectedKey, maxTokens: 111 }, 1, olderId);
+    await logged({ queryMessageId: "chat-harbor-branch-5", selected: selectedKey, maxTokens: 222 }, 1, newerId);
+    const opened = async (operationId?: string) =>
+      (await tryIt({ chatId: "chat-harbor-branch", messageId: "chat-harbor-branch-5", operationId })).compared;
+    assert.deepEqual(
+      [(await opened(olderId))!.maxTokens, (await opened())!.maxTokens, await opened(globalThis.crypto.randomUUID())],
+      [111, 222, null],
+    );
+    // The log lists 80 memories of a reply at most. What a reply got beyond those must not read as newly added, so
+    // there is no comparison with it; a change is still compared with the saved settings.
+    await logged(
+      { queryMessageId: "chat-harbor-branch-5", selected: [{ noteId: "world_t_key", relevanceScore: 0.4 }] },
+      81,
+    );
+    const incomplete = await tryIt({ chatId: "chat-harbor-branch" });
+    assert.equal(incomplete.message!.id, "chat-harbor-branch-5");
+    assert.equal(incomplete.compared, null);
+    assert.equal((await tryIt({ chatId: "chat-harbor-branch", settings: pick(open) })).compared!.with, "saved");
+    // One of two characters replies at a time: the search answers for the one who did.
+    assert.equal((await tryIt({ chatId: "chat-duet", settings: pick(open) })).replyAs, "char-ada");
+    assert.equal((await tryIt({ chatId: "chat-duet", messageId: "gone" })).messageMissing, true);
+    assert.equal((await tryIt({ chatId: "chat-solo" })).message, null, "a chat without messages has nothing to search");
+    assert.equal((await tryIt({ chatId: "chat-duet", text: "  " })).result, null);
+
+    const router = createLtmRouter();
+    registerSettingsRoutes(router, { root } as never);
+    const route = router.routes.find((item: { path: string }) => item.path === "/settings/try")!;
+    assert.equal(route.bodyLimit, 128 * 1024);
+    const post = (body: unknown) =>
+      route.handler(
+        new Request("http://host/settings/try", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+        { params: {} },
+      ) as Promise<Response>;
+    const answered = await post({ chatId: "chat-harbor-branch", settings: pick(open) });
+    assert.deepEqual((await answered.json()).result, latest.result);
+    assert.equal((await post({ chatId: "missing", settings: pick() })).status, 404);
+    for (const [body, label] of [
+      [{ settings: pick({ longTermMemoryBudgetTokens: 1 }) }, "a budget out of range"],
+      [{ settings: { ...pick(), longTermMemoryStopWords: [] } }, "a setting Try does not use"],
+      [{ settings: pick(), root: "/" }, "an unknown field"],
+      [{ settings: pick(), messageId: "a", text: "b" }, "both a message and a text"],
+      [{ settings: pick(), text: "x".repeat(20_001) }, "a text over the limit"],
+      [undefined, "no body"],
+    ] as const)
+      await assert.rejects(post(body), { name: "ZodError" }, label);
+
     process.stdout.write(
       "Long-Term Memory branch recall regression: shared summaries and copied messages inherited, writes none ok\n",
     );

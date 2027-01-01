@@ -224,6 +224,7 @@ export function ActivityDetail({
       titleRef.current?.focus({ preventScroll: true });
     retriedIdRef.current = problem.retrying ? operation.operationId : null;
   }, [isFixed, operation.operationId, problem.retrying]);
+  const answeredMessageId = typeof recallWorkflow?.queryMessageId === "string" ? recallWorkflow.queryMessageId : null;
 
   const hasPendingDraft = (event: LtmDebugEvent) => {
     const draftId = events.find((item) => item.draftId && item.sourceNoteId === event.sourceNoteId)?.draftId;
@@ -963,6 +964,18 @@ export function ActivityDetail({
               </Chip>
             </p>
           )}
+          {onOpenRecallSettings && chatId && answeredMessageId ? (
+            <button
+              type="button"
+              data-ltm-activity-try-again
+              className="inline-flex min-h-11 items-center text-left font-semibold text-[var(--primary)] underline underline-offset-2"
+              onClick={() =>
+                onOpenRecallSettings({ chatId, messageId: answeredMessageId, operationId: operation.operationId })
+              }
+            >
+              {localizeUi("ui.longTermMemory.activityview.tryAgain")}
+            </button>
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
           <IconButton
