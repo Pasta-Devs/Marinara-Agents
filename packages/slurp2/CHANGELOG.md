@@ -2,7 +2,7 @@
 
 ## 0.7.10 — 2027-01-01
 
-- Changed: on a Marinara Engine with grouped package tables (Capability API 1.883), Slurp keeps each of its tables in 32 files instead of one file per row, so a large table opens faster. Existing data is converted once in the background and an archive of the old rows is kept. After that, an older Engine with an older storage format refuses to start on this data. On an older Engine nothing changes.
+- Changed: on a Marinara Engine that supports it, Slurp keeps each table in 32 files instead of one file per row, so large tables open faster (#3204). Existing data is converted once in the background. The old rows stay in an archive in the storage folder. It takes extra disk space and keeps posts and messages that you delete later. That Engine update changes the storage format, so you cannot go back to an older Engine on the same data. On an older Engine nothing changes.
 
 ## 0.7.9 — 2027-01-01
 

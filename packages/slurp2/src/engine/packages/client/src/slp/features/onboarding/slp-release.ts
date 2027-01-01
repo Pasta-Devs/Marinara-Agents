@@ -17,7 +17,7 @@ export const SLURP2_RELEASES: Slurp2ReleaseEntry[] = [
   {
     version: "0.7.10",
     date: "2027-01-01",
-    notes: ["On a newer Marinara Engine, Slurp keeps its data in fewer files, so a large world opens faster."],
+    notes: ["On a newer Marinara Engine, Slurp keeps its data in fewer files, so a large world opens faster. After that Marinara update you cannot go back to an older version with the same data."],
   },
   {
     version: "0.7.9",
