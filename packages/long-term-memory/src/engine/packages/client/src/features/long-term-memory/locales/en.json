@@ -2050,6 +2050,7 @@
   "ui.longTermMemory.trysettings.typedBefore": "Searches with this and the last {{count}} messages in the chat, as if you sent it next.",
   "ui.longTermMemory.trysettings.typedBeforeOne": "Searches with this and the last message in the chat, as if you sent it next.",
   "ui.longTermMemory.trysettings.replyLeftOut": "The AI's reply to it is left out, because memories are searched first.",
+  "ui.longTermMemory.trysettings.hiddenSince": "Some of these messages are hidden from the AI now. If they were already hidden when this was sent, the search differs from the one then.",
   "ui.longTermMemory.trysettings.replyAs": "Searches as if {{name}} replies.",
   "ui.longTermMemory.trysettings.replyRoom": "The reply it got, message {{number}}, had room for {{tokens}}. Your memories may have changed since.",
   "ui.longTermMemory.trysettings.replyRoomUnnumbered": "The reply it got had room for {{tokens}}. Your memories may have changed since.",

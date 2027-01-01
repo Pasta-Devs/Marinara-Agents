@@ -22,6 +22,7 @@ async function main() {
   const { createLtmRouter } = await import(`${source}/routes/router.ts`);
   const { rebuildLongTermMemoryIndexes } = await import(`${source}/recall/rebuild.ts`);
   const { tryLtmRecallSettings } = await import(`${source}/recall/try-settings.ts`);
+  const { writeLtmHiddenMessages } = await import(`${source}/persistence/hidden-messages.ts`);
   const { recordLtmDebugEvent } = await import(`${source}/maintenance/debug-log.ts`);
   const { getLtmGlobalSettings, updateLtmGlobalSettings } = await import(`${source}/settings.ts`);
   const engineRoot =
@@ -654,6 +655,7 @@ async function main() {
         text: undefined,
         before: 3,
         replyNumber: 6,
+        hiddenSince: false,
       },
     );
     assert.deepEqual(
@@ -667,7 +669,42 @@ async function main() {
     const unseen = await greenhouse();
     messages["chat-harbor-branch"]![1]!.extra = {};
     assert.ok((await greenhouse()) > unseen, "a message hidden from the AI is not searched with, a shown one is");
-    messages["chat-harbor-branch"]![1]!.extra = { hiddenFromAI: true };
+    // What else decides which messages are searched, each against the shown and the unseen greenhouse.
+    const windowed = chats.find(({ id }) => id === "chat-harbor-branch")! as { mode: string; characterIds: string[] };
+    const [second, third] = [messages["chat-harbor-branch"]![1]!, messages["chat-harbor-branch"]![2]!];
+    windowed.characterIds = ["char-ada"];
+    second.extra = {};
+    const shown = await greenhouse();
+    assert.ok(shown > unseen);
+    for (const [label, secondExtra, thirdExtra] of [
+      ["a conversation start", {}, { isConversationStart: true }],
+      ["a conversation start for the character", {}, { conversationStartForCharacterIds: ["char-ada"] }],
+      ["hidden from the character", { hiddenFromAICharacterIds: ["char-ada"] }, {}],
+    ] as const) {
+      second.extra = secondExtra;
+      third.extra = thirdExtra;
+      assert.ok((await greenhouse()) < shown, label);
+    }
+    third.extra = {};
+    second.extra = {};
+    (second as { agentContent?: string }).agentContent = "Nothing of note.";
+    assert.ok((await greenhouse()) < shown, "the text sent to the AI is searched, not the one shown");
+    delete (second as { agentContent?: string }).agentContent;
+    second.extra = { hiddenFromAI: true };
+    third.extra = { hiddenFromAI: true };
+    const offered = async () =>
+      (await tryIt({ chatId: "chat-harbor-branch" })).messages.map((message: { number: number }) => message.number);
+    assert.deepEqual(await offered(), [5, 1]);
+    windowed.mode = "game";
+    assert.deepEqual(await offered(), [5, 3, 1], "a Game chat keeps hidden messages");
+    third.extra = {};
+    windowed.mode = "roleplay";
+    windowed.characterIds = [];
+    // A message this package hid is searched for an older reply, and the answer says it is hidden now.
+    assert.equal(latest.message!.hiddenSince, false);
+    await writeLtmHiddenMessages({ "chat-harbor-branch": { source_harbor_h1: ["chat-harbor-branch-2"] } }, root);
+    assert.equal((await tryIt({ chatId: "chat-harbor-branch" })).message!.hiddenSince, true);
+    await writeLtmHiddenMessages({}, root);
     assert.ok(got(latest).ids.includes("world_t_silver"), "a memory of the branch's parent is found");
     assert.equal(latest.result!.memories[0]!.title!.startsWith("Fact "), true);
     // The chat's own Context Message Limit leaves recall fewer messages, unless Advanced Memory sizes the window.
@@ -699,7 +736,12 @@ async function main() {
       chatId: "chat-harbor-branch",
       settings: pick({ longTermMemoryScoreThreshold: 0.19 }),
     });
+    const tight = { longTermMemoryScoreThreshold: 0.19 };
+    await updateLtmGlobalSettings(tight, root);
+    const unchanged = await tryIt({ chatId: "chat-harbor-branch", settings: pick(tight) });
     await updateLtmGlobalSettings(pick(), root);
+    assert.ok(unchanged.result!.next.length > 0, "a memory both leave out is next in line");
+    assert.ok(unchanged.result!.next.every((item: { reason: string }) => item.reason === "threshold"));
     const ids = (items: Array<{ noteId: string }>) => items.map(({ noteId }) => noteId);
     assert.equal(strict.compared!.with, "saved");
     assert.deepEqual(ids(strict.compared!.memories), got(latest).ids);
@@ -744,9 +786,10 @@ async function main() {
     assert.equal(own.chats.find((item: { id: string }) => item.id === "chat-harbor")!.ownSettings, true);
     assert.equal(own.chats.find((item: { id: string }) => item.id === "chat-harbor-branch")!.ownSettings, false);
     // A reply whose recall was logged with its message is what the unchanged settings are compared with.
-    const logged = async (details: Record<string, unknown>, selected = 1) =>
+    const logged = async (details: Record<string, unknown>, selected = 1, operationId?: string) =>
       recordLtmDebugEvent({
         root,
+        operationId,
         phase: "retrieval",
         action: "recall_explanation",
         status: "ok",
@@ -768,6 +811,17 @@ async function main() {
     assert.deepEqual(replied.dropped, [
       { noteId: "world_t_gone", title: null, relevance: 0.5, linked: false, reason: "deleted" },
     ]);
+    // A regenerated reply is a second entry for the message: the one opened from Activity is the one compared with.
+    const selectedKey = [{ noteId: "world_t_key", relevanceScore: 0.4 }];
+    const [olderId, newerId] = [globalThis.crypto.randomUUID(), globalThis.crypto.randomUUID()];
+    await logged({ queryMessageId: "chat-harbor-branch-5", selected: selectedKey, maxTokens: 111 }, 1, olderId);
+    await logged({ queryMessageId: "chat-harbor-branch-5", selected: selectedKey, maxTokens: 222 }, 1, newerId);
+    const opened = async (operationId?: string) =>
+      (await tryIt({ chatId: "chat-harbor-branch", messageId: "chat-harbor-branch-5", operationId })).compared;
+    assert.deepEqual(
+      [(await opened(olderId))!.maxTokens, (await opened())!.maxTokens, await opened(globalThis.crypto.randomUUID())],
+      [111, 222, null],
+    );
     // The log lists 80 memories of a reply at most. What a reply got beyond those must not read as newly added, so
     // there is no comparison with it; a change is still compared with the saved settings.
     await logged(

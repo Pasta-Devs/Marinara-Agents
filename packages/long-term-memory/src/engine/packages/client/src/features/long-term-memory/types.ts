@@ -73,7 +73,7 @@ export type LtmRecoveryHandoff = {
 };
 
 /** A past reply to search for again in Memory Settings, named by its chat and the message it answered. */
-export type LtmTryRequest = { chatId: string; messageId: string };
+export type LtmTryRequest = { chatId: string; messageId: string; operationId?: string };
 
 export type LongTermMemoryDestinationProps = {
   props: CapabilityProps;

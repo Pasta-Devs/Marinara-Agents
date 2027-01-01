@@ -84,10 +84,17 @@ export function TrySettingsPanel({
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
   const typed = typing && text.trim() !== "";
+  // `target` is cleared once taken, so what it named is kept.
+  const [openedReply, setOpenedReply] = useState(target ?? null);
+  if (target && target !== openedReply) setOpenedReply(target);
   const waitsForText = typing && !typed;
   const body: LtmTrySettingsRequest = {
     ...(chatId ? { chatId } : {}),
     ...(typed ? { text } : messageId && !typing ? { messageId } : {}),
+    // The reply opened from Activity, while its message is still the one picked.
+    ...(!typed && !typing && openedReply?.operationId && openedReply.messageId === messageId
+      ? { operationId: openedReply.operationId }
+      : {}),
     settings: trySettings(form),
   };
   const wanted = JSON.stringify(body);
@@ -339,6 +346,8 @@ export function TrySettingsPanel({
                   { value: "type", label: ui("typeMessage") },
                 ]}
                 onChange={(next) => {
+                  // A message, picked or typed, belongs to the chat on screen, even if another gets a newer one.
+                  if (!chatId && next !== "latest" && choices.chat) setChatId(choices.chat.id);
                   setTyping(next === "type");
                   if (next !== "type") setMessageId(next === "latest" ? "" : next);
                 }}
@@ -400,6 +409,7 @@ export function TrySettingsPanel({
                 {data.replyAs && characterName(data.replyAs) ? (
                   <p>{ui("replyAs", { name: characterName(data.replyAs) })}</p>
                 ) : null}
+                {message.hiddenSince ? <p data-ltm-try-hidden-since>{ui("hiddenSince")}</p> : null}
                 {compared?.with === "reply" ? (
                   <p>
                     {message.replyNumber === null

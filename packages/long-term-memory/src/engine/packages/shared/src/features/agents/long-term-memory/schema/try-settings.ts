@@ -12,6 +12,8 @@ export const ltmTrySettingsRequestSchema = z
     chatId: idSchema.optional(),
     /** A message already in the chat. Left out with no `text`: the user's latest message. */
     messageId: idSchema.optional(),
+    /** With `messageId`: the logged reply to compare with, when the message has had more than one. */
+    operationId: idSchema.optional(),
     /** A message the user typed, searched as if it were sent next. */
     text: z.string().max(20_000).optional(),
     settings: ltmResolvedGlobalSettingsSchema
@@ -82,6 +84,8 @@ export type LtmTrySettingsResult = {
     /** How many earlier messages are searched with it. */
     before: number;
     replyNumber: number | null;
+    /** A searched message is hidden now: whether it was when the reply was written is not known. */
+    hiddenSince: boolean;
   } | null;
   /** The character the search answers for, when the chat's characters reply one at a time. */
   replyAs: string | null;

@@ -15,7 +15,6 @@ import {
   extractionForm,
   movedWeights,
   promptModes,
-  same,
   settingsForm,
   sortedAccess,
   stopWordsFromText,
@@ -248,13 +247,25 @@ export function settingEntries({
   ];
 }
 
+/**
+ * Equal by content. A shared branch is not walked: every render compares each setting, and serializing all the prompt
+ * templates each time delayed typing in them.
+ */
+function sameValue(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+  const a = left as Record<string, unknown>;
+  const b = right as Record<string, unknown>;
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) => sameValue(a[key], b[key]));
+}
+
 /** The settings that differ between two copies of the forms. A new style counts once, not once more per slider. */
 export function changedSettings(entries: SettingEntry[], forms: SettingsForms, against: SettingsForms) {
   const newStyle = forms.global.longTermMemoryRecallStyleBase !== against.global.longTermMemoryRecallStyleBase;
   return entries.filter((entry) => {
     if (entry.key === "style") return newStyle;
     if (newStyle && (RECALL_WEIGHT_KEYS as readonly string[]).includes(entry.key)) return false;
-    return !same(entry.take(forms, against), forms);
+    return !sameValue(entry.take(forms, against), forms);
   });
 }
 

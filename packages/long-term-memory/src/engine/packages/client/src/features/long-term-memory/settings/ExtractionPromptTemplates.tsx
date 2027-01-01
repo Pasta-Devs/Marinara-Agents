@@ -3,7 +3,7 @@ import { DEFAULT_LTM_EXTRACTION_PROMPTS_BY_MODE } from "../../../../../shared/sr
 import type { LtmMode } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { Plus, Trash2 } from "lucide-react";
 import { Select } from "../../../components/ui/Select";
-import { Button, inputClass } from "../shared-controls";
+import { Button, inputClass, lockedActionProps } from "../shared-controls";
 import { useLtmTranslation } from "../localization";
 import { promptModeLabelKeys } from "./settings-entries";
 import { activeTemplate, promptModes, type ExtractionForm, type PromptTemplate } from "./settings-form";
@@ -169,7 +169,7 @@ export function ExtractionPromptTemplates({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
-            disabled={atLimit}
+            {...lockedActionProps(atLimit)}
             onClick={() =>
               addTemplate(
                 localizeUi("ui.longTermMemory.extractionprompttemplates.templateCopy", { template: name }),
@@ -265,7 +265,7 @@ export function ExtractionPromptTemplates({
         <div data-ltm-setting-control>
           <Button
             id={`${id}-new`}
-            disabled={atLimit}
+            {...lockedActionProps(atLimit)}
             onClick={() =>
               addTemplate(
                 localizeUi("ui.longTermMemory.extractionprompttemplates.newTemplate"),

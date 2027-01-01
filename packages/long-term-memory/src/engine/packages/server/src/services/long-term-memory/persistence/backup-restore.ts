@@ -328,12 +328,27 @@ async function withOwnPromptTemplates(root: string, defaults: object) {
   }
   const { parsed, ...rest } = read({
     promptTemplates: kept,
-    ...(read(oldPrompts).parsed.success ? oldPrompts : {}),
+    ...readableOldPrompts(oldPrompts, (fields) => read(fields).parsed.success),
   });
   return withNewerLtmSettings(
     { ...defaults, promptTemplates: parsed.data?.promptTemplates ?? [] },
     { ...rest, unknown: {}, newer: rest.newer.filter(([field]) => field === "promptTemplates") },
   );
+}
+
+/** The prompts from before templates that still load, each on its own: one oversized mode does not take the rest. */
+function readableOldPrompts(
+  prompts: { systemPrompt?: unknown; systemPromptsByMode?: unknown },
+  loads: (fields: object) => boolean,
+) {
+  const { systemPrompt, systemPromptsByMode } = prompts;
+  const modes = Object.entries(
+    systemPromptsByMode && typeof systemPromptsByMode === "object" ? systemPromptsByMode : {},
+  ).filter(([mode, prompt]) => loads({ systemPromptsByMode: { [mode]: prompt } }));
+  return {
+    ...(loads({ systemPrompt }) ? { systemPrompt } : {}),
+    ...(modes.length ? { systemPromptsByMode: Object.fromEntries(modes) } : {}),
+  };
 }
 
 export async function resetLongTermMemorySettings(root = getLongTermMemoryRoot()) {
@@ -354,7 +369,10 @@ export async function resetLongTermMemorySettings(root = getLongTermMemoryRoot()
     await Promise.all([
       writeJsonAtomic(ltmSettingsPath(root), DEFAULT_LTM_GLOBAL_SETTINGS),
       writeJsonAtomic(ltmExtractionConfigPath(root), reset),
-      writeJsonAtomic(longTermMemoryRetentionConfigPath(root), DEFAULT_LTM_RETENTION_CONFIG),
+      // No page shows retention, so the reset dialog could not list it: only a file that cannot be read is replaced.
+      readConfig(longTermMemoryRetentionConfigPath(root), ltmRetentionConfigSchema, DEFAULT_LTM_RETENTION_CONFIG).catch(
+        () => writeJsonAtomic(longTermMemoryRetentionConfigPath(root), DEFAULT_LTM_RETENTION_CONFIG),
+      ),
       writeJsonAtomic(safeJoin(dirs.config, "agent-settings.json"), {}),
     ]);
     return {

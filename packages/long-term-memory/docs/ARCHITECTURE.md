@@ -257,7 +257,8 @@ refuses the whole backup. An unknown field in a draft is dropped and the rest of
 the backup restores. 1.8.6 and older refuse one for an unknown setting as well.
 
 Reset to defaults (`POST /settings/reset`) writes the default settings but keeps
-the user's own prompt templates, no longer picked for any kind of chat. An
+the user's own prompt templates, no longer picked for any kind of chat, and a
+retention setting it can read, which no page shows. An
 `extraction.json` that cannot be opened stops the reset before it writes
 anything. One that opens but is damaged (not JSON, or with a value the schema
 rejects) is first copied to `config/extraction-damaged-<time>.json`; the reset

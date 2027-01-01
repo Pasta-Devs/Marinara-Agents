@@ -392,6 +392,8 @@ export default function MemorySettings({
   const saveSettings = async (): Promise<boolean> => {
     if (savingRef.current) return new Promise((resolve) => waitingSaves.current.push(resolve));
     if (!globalDirty && !extractionDirty) return true;
+    // A reset or maintenance run is replacing what this save would write over.
+    if (maintenanceBusy || pending === "settings-reset") return false;
     // The server refuses it without naming the template, which may not even be open.
     const unwritten = extractionDirty && extractionFormState?.promptTemplates.find((item) => !item.prompt.trim());
     if (unwritten) {

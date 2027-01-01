@@ -1155,6 +1155,27 @@ async function main() {
       );
       assert.equal(new Set(manyKept.map(({ id }: { id: string }) => id)).size, 52);
       await damagedCopies();
+      // Prompts from before templates are recovered one by one.
+      await writeFixture(
+        ltmExtractionConfigPath(root),
+        `${JSON.stringify({ version: 1, systemPromptsByMode: { conversation: "Keep conversation.", game: "z".repeat(20_001) } })}\n`,
+      );
+      await resetLongTermMemorySettings(root);
+      assert.deepEqual(
+        (await getLtmExtractionConfig(root)).promptTemplates?.map(({ prompt }: { prompt: string }) => prompt),
+        ["Keep conversation."],
+        "an oversized prompt does not cost the other mode's",
+      );
+      await damagedCopies();
+      // No page shows retention, so a reset keeps it, and replaces only a file it cannot read.
+      const retentionPath = longTermMemoryRetentionConfigPath(root);
+      const retentionDays = async () => JSON.parse(await readFile(retentionPath, "utf8")).eventRetentionDays;
+      await writeFixture(retentionPath, '{"version":1,"eventRetentionDays":365}\n');
+      await resetLongTermMemorySettings(root);
+      assert.equal(await retentionDays(), 365);
+      await writeFixture(retentionPath, "not json");
+      await resetLongTermMemorySettings(root);
+      assert.equal(await retentionDays(), 180);
       // A file that cannot be opened may hold templates nobody can see, so the reset stops before it writes anything.
       await updateLtmGlobalSettings({ longTermMemoryBudgetTokens: 3_000 }, root);
       await writeFixture(

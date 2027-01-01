@@ -8476,7 +8476,7 @@ async function main() {
         assert.match(await resetDialog.innerText(), /Your unsaved changes are dropped\./u);
         assert.match(
           await resetDialog.locator('[data-ltm-reset-row="budget"]').innerText(),
-          /^Memory budget\s+3,000 tokens\s+[\d,]+ tokens$/u,
+          /^Memory budget\s+3,000 tokens\s+1,024 tokens$/u,
         );
         await resetPage.keyboard.press("Escape");
         await resetDialog.waitFor({ state: "detached" });
@@ -10619,7 +10619,12 @@ async function main() {
         await handPage.route("**/api/long-term-memory/settings", (route) =>
           route.fulfill({ json: { longTermMemoryBudgetTokens: 3000 } }),
         );
-        type HandBody = { chatId?: string; messageId?: string; settings: Record<string, unknown> };
+        type HandBody = {
+          chatId?: string;
+          messageId?: string;
+          operationId?: string;
+          settings: Record<string, unknown>;
+        };
         const asked: HandBody[] = [];
         let failWith = 500;
         await handPage.route("**/api/long-term-memory/settings/try", (route) => {
@@ -10702,6 +10707,7 @@ async function main() {
           asked.length > 1 && asked.every((body) => String(askedFor(body)) === String(wanted)),
           "a failed first search keeps them",
         );
+        assert.equal(asked.at(-1)!.operationId, "recall", "the reply opened is the one compared with");
         // The same once there was an answer: the choice stays on the page, and Retry sends the search that failed.
         failWith = 500;
         const beforeEdit = asked.length;
@@ -10959,10 +10965,10 @@ async function main() {
         // Model tuning and Finish cut-off answers sit in a closed section; AI keywords and Game Mode are with the model.
         const extractionAdvanced = extraction.locator("[data-ltm-extraction-advanced]");
         assert.equal(await extractionAdvanced.locator("h3 button").getAttribute("aria-expanded"), "false");
-        await openExtractionAdvanced(savePage);
-        await extractionAdvanced.getByText("Finish cut-off answers", { exact: false }).first().waitFor();
         for (const name of ["AI keyword extraction", "Use the extraction agent in Game mode"])
           assert.equal(await extraction.getByRole("switch", { name, exact: true }).isVisible(), true, name);
+        await openExtractionAdvanced(savePage);
+        await extractionAdvanced.getByText("Finish cut-off answers", { exact: false }).first().waitFor();
         await openFold(savePage, "#settings-panel-extraction [data-ltm-extraction-prompts]");
         // Changing a dropdown marks the form unsaved at once; nothing applies silently.
         await extraction.getByRole("combobox", { name: /Roleplay active template/u }).selectOption("");
@@ -11099,6 +11105,11 @@ async function main() {
         await saveButton.click();
         await savePage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
         assert.equal(recallWrites.length, 1, "the part that was saved is not sent again");
+        assert.equal(
+          (recallWrites[0] as Record<string, unknown>).longTermMemoryBudgetTokens,
+          1900,
+          "the Recall part sends the edited budget",
+        );
         await written(writesBefore + 2);
         assert.equal(writes.at(-1)?.maxOutputTokens, 1100);
         // Leaving while a save runs waits for it, then saves what was edited meanwhile.

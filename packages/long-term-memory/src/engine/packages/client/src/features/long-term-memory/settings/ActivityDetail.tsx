@@ -969,7 +969,9 @@ export function ActivityDetail({
               type="button"
               data-ltm-activity-try-again
               className="inline-flex min-h-11 items-center text-left font-semibold text-[var(--primary)] underline underline-offset-2"
-              onClick={() => onOpenRecallSettings({ chatId, messageId: answeredMessageId })}
+              onClick={() =>
+                onOpenRecallSettings({ chatId, messageId: answeredMessageId, operationId: operation.operationId })
+              }
             >
               {localizeUi("ui.longTermMemory.activityview.tryAgain")}
             </button>

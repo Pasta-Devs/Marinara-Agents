@@ -2050,6 +2050,7 @@
   "ui.longTermMemory.trysettings.typedBefore": "다음에 보낸 것처럼 이 메시지와 채팅의 마지막 {{count}}개로 검색해요.",
   "ui.longTermMemory.trysettings.typedBeforeOne": "다음에 보낸 것처럼 이 메시지와 채팅의 마지막 메시지로 검색해요.",
   "ui.longTermMemory.trysettings.replyLeftOut": "기억을 먼저 검색하므로 이 메시지에 대한 AI의 답변은 빠져요.",
+  "ui.longTermMemory.trysettings.hiddenSince": "이 메시지들 중 일부는 지금 AI에게 숨겨져 있어요. 보낼 때 이미 숨겨져 있었다면 검색 결과가 그때와 달라요.",
   "ui.longTermMemory.trysettings.replyAs": "{{name}}이(가) 답변하는 것처럼 검색해요.",
   "ui.longTermMemory.trysettings.replyRoom": "이 메시지가 받은 답변(메시지 {{number}})에는 {{tokens}}까지 들어갈 수 있었어요. 그 뒤로 기억이 바뀌었을 수 있어요.",
   "ui.longTermMemory.trysettings.replyRoomUnnumbered": "이 메시지가 받은 답변에는 {{tokens}}까지 들어갈 수 있었어요. 그 뒤로 기억이 바뀌었을 수 있어요.",

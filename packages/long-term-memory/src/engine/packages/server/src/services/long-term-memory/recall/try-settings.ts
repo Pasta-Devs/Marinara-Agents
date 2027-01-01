@@ -31,8 +31,8 @@ import { recallForReply, type RecallChat } from "./generation-injection.js";
 const CHATS_LISTED = 100;
 const MESSAGES_LISTED = 20;
 const NEXT_LISTED = 3;
-// Enough rows to say why a dropped memory stays out; the search ranks the same with or without them.
-const REJECTED_ROWS = 200;
+// Every rejection is kept, so a dropped memory always has its reason; the search ranks the same with or without them.
+const REJECTED_ROWS = Number.MAX_SAFE_INTEGER;
 const EXCERPT_CHARS = 300;
 
 type ChatMessage = Awaited<ReturnType<ReturnType<typeof getPackagePersistence>["listMessages"]>>[number];
@@ -80,12 +80,18 @@ function contextLimit(chat: RecallChat, metadata: Record<string, unknown>) {
   return limit > 0 && !sizedByMemory ? limit : Infinity;
 }
 
-/** The newest logged recall that searched with this message. Older log entries do not name their message. */
-async function loggedRecall(root: string, chatId: string, messageId: string) {
+/**
+ * The logged recall that searched with this message: the named one, else the newest. Older log entries do not name
+ * their message.
+ */
+async function loggedRecall(root: string, chatId: string, messageId: string, operationId?: string) {
   const event = newest(
     await readLtmDebugLog({ phase: "retrieval" }, root),
-    ({ action, details }) =>
-      action === "recall_explanation" && details?.chatId === chatId && details.queryMessageId === messageId,
+    (entry) =>
+      entry.action === "recall_explanation" &&
+      entry.details?.chatId === chatId &&
+      entry.details.queryMessageId === messageId &&
+      (!operationId || entry.operationId === operationId),
   );
   const selected = event?.details?.selected;
   if (!event || !Array.isArray(selected)) return null;
@@ -250,20 +256,22 @@ export async function tryLtmRecallSettings(input: {
   const later = chosen ? messages.slice(past.length) : [];
   const answer = later.find((message) => message.role === "assistant" || message.role === "user");
   const reply = answer?.role === "assistant" ? answer : undefined;
-  const logged = chosen ? await loggedRecall(root, chat.id, chosen.id) : null;
+  const logged = chosen ? await loggedRecall(root, chat.id, chosen.id, request.operationId) : null;
   // When a group's characters reply one at a time, the Engine recalls for the one who replies: here the one who did,
   // else the one who spoke last.
   const speaker = (reply ?? newest(past, (message) => message.role === "assistant"))?.characterId ?? null;
   const oneAtATime = logged ? logged.targeted : metadata.groupChatMode === "individual";
   const replyAs = oneAtATime && characterIds.length > 1 && speaker && characterIds.includes(speaker) ? speaker : null;
   const responders = replyAs ? [replyAs] : characterIds;
-  // Messages this package hid after importing them were still visible when an older reply was written.
+  // Messages this package hid after importing them were still visible when an older reply was written. When each was
+  // hidden is not recorded, so the panel says the preview can differ once it has brought one back.
   const shownThen = later.length ? Object.values((await readLtmHiddenMessages(root))[chat.id] ?? {}).flat() : [];
-  const window = replyWindow(past, chat, responders, new Set([...(chosen ? [chosen.id] : []), ...shownThen])).map(
-    (message) => ({ role: message.role, content: message.agentContent ?? message.content }),
-  );
+  const sent = replyWindow(past, chat, responders, new Set([...(chosen ? [chosen.id] : []), ...shownThen]));
+  const window = sent.map((message) => ({ role: message.role, content: message.agentContent ?? message.content }));
   if (typed !== undefined) window.push({ role: "user", content: typed });
   window.splice(0, window.length - contextLimit(chat, metadata));
+  const now = new Set(replyWindow(past, chat, responders, new Set(chosen ? [chosen.id] : [])));
+  const hiddenSince = sent.slice(-recall.contextMessages).some((message) => !now.has(message));
 
   // Both searches of a comparison often ask for the same text, which can be a paid request: the second one shares it.
   const embeddings = await resolvePackageEmbeddingAdapter();
@@ -333,6 +341,7 @@ export async function tryLtmRecallSettings(input: {
       text: (chosen?.content ?? typed ?? "").trim().slice(0, EXCERPT_CHARS),
       before: Math.min(window.length, recall.contextMessages) - 1,
       replyNumber: reply ? numberOf.get(reply.id)! : null,
+      hiddenSince,
     },
     replyAs,
     result: {

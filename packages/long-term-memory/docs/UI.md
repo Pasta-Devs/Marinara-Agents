@@ -782,7 +782,7 @@ and Rejected").
 
 Reset to defaults opens a dialog that lists every saved setting that is not at its default, now and after, the settings
 of other pages it also resets included. Unsaved edits are not in the list. It saves at once, keeps memories and the
-user's own prompt templates (no longer picked for a kind of chat), drops unsaved edits and says so first. Focus returns
+user's own prompt templates (no longer picked for a kind of chat) and the retention setting (no page shows it), drops unsaved edits and says so first. Focus returns
 to the link once the forms reload.
 
 **Try these settings** (`settings/TrySettingsPanel.tsx`) shows which memories a message brings up with the settings on
