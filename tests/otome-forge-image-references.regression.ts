@@ -8,8 +8,16 @@ import {
   type ImageSubject,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
 import { paintCgNow } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
-import { paintPairNow } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/outfits.ts";
+import { paintFigurineNow } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/figurine.ts";
+import { paintKittenNow } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/kittens.ts";
 import {
+  paintItemNow,
+  paintPairNow,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/outfits.ts";
+import { paintClaimed } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
+import { paintStickerNow } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/stickers.ts";
+import {
+  bannerId,
   itemId,
   playerId,
   runDocTarget,
@@ -24,8 +32,12 @@ import {
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
-import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
+import {
+  normalizeBanner,
+  normalizeItem,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import { paintBannerArtNow } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import type {
   Player,
   Unit,
@@ -591,4 +603,131 @@ test("an adopted Engine sprite portrait, which the kit never reads, stops no key
       data("/api/avatars/file/persona.png"),
     ]);
   }
+});
+
+const AT = "2027-01-01T00:00:00.000Z";
+const painted = (name: string) => ({ state: "ready" as const, at: AT, url: `/api/global-gallery/file/${name}.png` });
+type AloneWorld = Awaited<ReturnType<typeof aloneWorld>>;
+
+/** Everything of Kai's and the protagonist's that is painted from their likeness alone, through `host`'s real client. */
+async function aloneWorld(
+  runKey: string,
+  host: ReturnType<typeof engine>,
+  cutter: ReturnType<typeof fileCutter>,
+  { cardId, personaId = "" }: { cardId?: string; personaId?: string } = {},
+) {
+  const t = await artWorld({ runKey });
+  t.deps.images = host.client;
+  t.deps.cutouts = cutter.client;
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    source: cardId ? "card" : "archetype",
+    cardId,
+    portrait: his,
+    stickers: {
+      set: [{ emotion: "smug", label: "Smug!", look: "a smug face" }],
+      at: AT,
+      art: { smug: painted("old-sticker") },
+    },
+  }));
+  await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+    ...player,
+    personaId,
+    portrait: hers,
+    stickers: {},
+  }));
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    owned: { ...state.owned, figurines: { [KAI]: AT } },
+  }));
+  for (const [kind, lookKind] of [
+    ["his-wardrobe", "his-look5"],
+    ["my-wardrobe", "her-look5"],
+  ] as const) {
+    const key = `${kind}-0`;
+    const five = normalizeItem({
+      id: `${key}-f`,
+      kind: lookKind,
+      li: KAI,
+      banner: key,
+      look: { name: "Winter", outfitLine: "blue coat" },
+    });
+    await t.store.mutateDoc(runDocTarget("item", itemId(t.runId, five.id)), normalizeItem, () => five);
+    await t.store.mutateDoc(runDocTarget("banner", bannerId(t.runId, key)), normalizeBanner, () =>
+      normalizeBanner({
+        key,
+        kind,
+        rotation: 0,
+        featuredLi: KAI,
+        items: { five: [five.id], four: [five.id], three: [five.id] },
+      }),
+    );
+  }
+  return t;
+}
+
+const alone: Record<string, (t: AloneWorld) => Promise<{ state: string } | null>> = {
+  "his repainted look": (t) => paintClaimed(t.deps, t.runId, `li:${KAI}`, { debugMode: false }),
+  "his new outfit": (t) => paintItemNow(t.deps, t.runId, "his-wardrobe-0-f", { debugMode: false }),
+  "his banner": (t) => paintBannerArtNow(t.deps, t.runId, "his-wardrobe-0", { debugMode: false }),
+  "his sticker": (t) => paintStickerNow(t.deps, t.runId, `${KAI}:smug`, { debugMode: false }),
+  "his kitten": (t) => paintKittenNow(t.deps, t.runId, KAI, { debugMode: false }),
+  "his figurine": (t) => paintFigurineNow(t.deps, t.runId, KAI, { debugMode: false }),
+  "her repainted look": (t) => paintClaimed(t.deps, t.runId, "player", { debugMode: false }),
+  "her new outfit": (t) => paintItemNow(t.deps, t.runId, "my-wardrobe-0-f", { debugMode: false }),
+  "her banner": (t) => paintBannerArtNow(t.deps, t.runId, "my-wardrobe-0", { debugMode: false }),
+  "her sticker": (t) => paintStickerNow(t.deps, t.runId, "you:love", { debugMode: false }),
+  "her kitten": (t) => paintKittenNow(t.deps, t.runId, "player", { debugMode: false }),
+};
+
+/** Paints each of them in a world of its own; the references its one paid call sent, and what had been cut by then. */
+async function paintAlone(
+  runKey: string,
+  likeness: Parameters<typeof aloneWorld>[3],
+  check: (what: string, sent: string[] | undefined, cut: string[], own: string) => void,
+  { missing = [] as string[], refuse = [] as string[] } = {},
+) {
+  for (const [i, [what, paint]] of Object.entries(alone).entries()) {
+    const host = engine({ missing });
+    const cutter = fileCutter(host, { refuse });
+    const t = await aloneWorld(`r-${runKey}${i}-aaaaaa`, host, cutter, likeness);
+    assert.equal((await paint(t))?.state, "ready", what);
+    assert.equal(host.generations.length, 1, what);
+    const own = what.startsWith("his") ? his : hers;
+    // What it painted is cut out afterwards, which is not what this looks at.
+    check(
+      what,
+      host.generations[0]!.referenceImages,
+      cutter.cut.filter((url) => url === his || url === hers),
+      own,
+    );
+  }
+}
+
+test("#3210: whoever has no card or persona picture is painted from their look's cut-out, never its backdrop", async () => {
+  await paintAlone("alonecut", {}, (what, sent, cut, own) => {
+    assert.deepEqual(sent, [data(`${own}.cut.png`)], what);
+    assert.deepEqual(cut, [own], what);
+  });
+});
+
+test("#3210: a card's or persona's picture is sent as before, and no look is cut for it", async () => {
+  await paintAlone("alonecard", { cardId: "card-dottore", personaId: "persona-ines" }, (what, sent, cut) => {
+    const card = [data("/api/sprites/card-dottore/file/full_neutral.png"), data("/api/avatars/file/card.png")];
+    assert.deepEqual(sent, what.startsWith("his") ? card : [data("/api/avatars/file/persona.png")], what);
+    assert.deepEqual(cut, [], what);
+  });
+});
+
+test("#3210: a look that cannot be cut is sent as painted; one standing in for a card's lost picture goes cut out", async () => {
+  await paintAlone("aloneuncut", {}, (what, sent, _cut, own) => assert.deepEqual(sent, [data(own)], what), {
+    refuse: [his, hers],
+  });
+  const missing = ["/api/sprites/card-dottore", "/api/avatars/file/card.png", "/api/avatars/file/persona.png"];
+  await paintAlone(
+    "alonelost",
+    { cardId: "card-dottore", personaId: "persona-ines" },
+    (what, sent, _cut, own) => assert.deepEqual(sent, [data(`${own}.cut.png`)], what),
+    { missing },
+  );
 });

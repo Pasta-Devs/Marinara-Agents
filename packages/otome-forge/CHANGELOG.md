@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.98.2 — 2027-01-01
+
+- Some pictures could get a green, pink or cyan shade on hair, skin or clothes. A look is painted on a flat colour, which is then cut away. A repainted look, a new outfit, a wardrobe banner, a sticker, a Kitty Cards kitten and a figurine still sent the look to the image model with that colour behind it. They now send it cut out, as story pictures do. This concerned anyone without a character card or persona picture, such as the love interests your story invented.
+- Pictures you already have stay as they are. Repaint one to paint it from the cut-out look.
+
 ## 0.98.1 — 2027-01-01
 
 - Fixed story pictures that left out someone whose name is only digits, such as "45". Paint this scene skipped them, and a story model that wrote the name without quotes lost them, so the picture was painted from the scene's words instead of their look. Repaint brings them back to a picture you asked for with Paint this scene, if their lines in that scene still show their name.

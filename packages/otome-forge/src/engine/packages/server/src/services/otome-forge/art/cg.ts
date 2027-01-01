@@ -27,6 +27,7 @@
 // friend in it. A rewrite or an ease-off before its line stops the film and removes its file.
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { forgeSubjectReference } from "@forge-kit/image-avatar-references.mjs";
 import type {
   AlbumCg,
   Beat,
@@ -486,7 +487,7 @@ export type CutoutOwner = LiId | "player";
  * The cut-outs of these pictures, each kept by its owner, for a paint and its prompt review: it cuts each one with no
  * cut-out yet (free, art/cutout.ts) and waits for those cut-outs alone, then answers a picture's cut-out only when its
  * file loads. A cut that failed, or a cut-out whose file is gone, answers nothing, and the caller sends what it would
- * have without one. Scene art (outfitCutouts), the pair portrait and the Photo Shoot share it.
+ * have without one. Scene art (outfitCutouts), a likeness (cutLikeness), the pair portrait and the Photo Shoot share it.
  */
 export async function loadedCutouts(
   deps: OutfitDeps,
@@ -520,6 +521,25 @@ export async function loadedCutouts(
     }),
   );
   return cutoutOf;
+}
+
+/**
+ * The likeness of someone painted alone (a repaint, a new look, a wardrobe banner's art, a sticker, a kitten or a
+ * figurine): their own look goes cut out of its backdrop (loadedCutouts), or as painted when it cannot be cut. Nothing
+ * is cut while their card's or persona's picture loads, which the kit sends instead of the look. For the paid call
+ * only: a prompt review sends no picture.
+ */
+export async function cutLikeness(
+  deps: OutfitDeps,
+  runId: string,
+  owner: CutoutOwner,
+  image: ImageSubject,
+): Promise<ImageSubject> {
+  const { portrait, ...card } = image;
+  if (!portrait || isEngineArt(portrait)) return image;
+  if (await forgeSubjectReference(imagesOf(deps as ArtDeps), card)) return image;
+  const cutoutOf = await loadedCutouts(deps, runId, [{ owner, url: portrait }]);
+  return { ...image, portrait: cutoutOf(owner, portrait) ?? portrait };
 }
 
 /**

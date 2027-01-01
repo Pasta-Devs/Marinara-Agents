@@ -2112,9 +2112,10 @@ test("Repaint answers with its pending record and paints on without the request;
   const started = await t.setup("POST", "/runs/:run/art/paint", { target });
   assert.deepEqual([started.status, started.body.paint.state], [200, "pending"], JSON.stringify(started.body));
   await until(() => t.paid.length === 1, "the paid portrait");
-  // The request has answered; the run view shows the paint going on, and his old look stays meanwhile.
+  // The request has answered; the run view shows the paint going on, and his old look stays meanwhile (#3210: as the
+  // cut-out the paint sends as his likeness).
   const painting = await t.viewOf();
-  assert.deepEqual([painting.art.state, painting.portrait], ["pending", t.look]);
+  assert.deepEqual([painting.art.state, painting.portrait], ["pending", `${t.look}.cut.png`]);
   const again = await t.setup("POST", "/runs/:run/art/paint", { target });
   assert.deepEqual([again.status, again.body.code], [409, "busy"]);
   assert.equal(t.paid.length, 1, "a second tap while it paints never pays");

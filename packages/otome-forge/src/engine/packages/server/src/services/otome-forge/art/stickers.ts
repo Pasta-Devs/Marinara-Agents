@@ -50,6 +50,7 @@ import { nameSlug, playerId, runDocTarget, unitId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { levelIn, readRun, readyCutout, type RunDocuments } from "../schemas/state.js";
 import { STICKER_LABEL_MAX, STICKER_LOOK_MAX, normalizeUnit } from "../schemas/unit.js";
+import { cutLikeness } from "./cg.js";
 import { cutoutView } from "./cutout.js";
 import { worldStyle } from "./image-client.js";
 import {
@@ -588,10 +589,11 @@ function paintSticker(
     async paint() {
       // Built now, so the rating and the look are the ones in force at the paid call.
       const built = await stickerPromptFor(deps, runId, sticker.id, options.edited, options.debugMode);
+      const owner = sticker.owner === PLAYER_STICKER_OWNER ? "player" : sticker.owner;
       return imagesOf(deps).generatePortrait({
         connectionId,
         name: built.subject.name,
-        unit: { ...built.subject.image, who: built.subject.name },
+        unit: { ...(await cutLikeness(deps, runId, owner, built.subject.image)), who: built.subject.name },
         prompt: built.prompt,
         negativePrompt: built.negativePrompt,
         ...STICKER_SIZE,
