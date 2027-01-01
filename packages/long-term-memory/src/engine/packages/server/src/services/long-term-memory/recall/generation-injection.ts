@@ -8,6 +8,7 @@ import {
 import {
   resolveLongTermMemoryRecallSettings,
   resolveLtmChatMemories,
+  type ResolvedLongTermMemoryRecallSettings,
 } from "../../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
 import {
   inheritedBranchLtmNoteIds,
@@ -31,7 +32,7 @@ import { uniqueStrings } from "../ltm-utils.js";
 import { recordLongTermMemoryAttempt, recordLongTermMemoryInjection, recordLongTermMemoryZeroMatch } from "./usage.js";
 import { recordLtmDebugEvent } from "../maintenance/debug-log.js";
 import { findRecalledMessageId } from "./recalled-message.js";
-import { getPackagePersistence, logger, withKeyedLock } from "../package-runtime.js";
+import { getPackagePersistence, logger, withKeyedLock, type PackageEmbeddingAdapter } from "../package-runtime.js";
 import { hideBranchCopiesOnce, summaries } from "../sources/interop.js";
 import { outsideLtmVaultLock } from "../persistence/vault-lock.js";
 import { armLtmAutoImport } from "../sources/auto-import-job.js";
@@ -152,6 +153,81 @@ function nextRecallAttemptTimestamp(chatId: string) {
   return new Date(next).toISOString();
 }
 
+export type RecallChat = NonNullable<Awaited<ReturnType<ReturnType<typeof getPackagePersistence>["getChat"]>>>;
+
+/**
+ * The recall one reply gets: its message window, meaning search, scope, inherited notes and prompt cut. The reply and
+ * "Try these settings" both run it, so what Try shows is what a reply would get. It only reads; accounting, logging
+ * and background work belong to the caller. Null when the window holds no text.
+ */
+export async function recallForReply(input: {
+  root: string;
+  chat: RecallChat;
+  characterIds: string[];
+  messages: Array<{ role: string; content: string }>;
+  recall: ResolvedLongTermMemoryRecallSettings;
+  explain: boolean;
+  rejectedLimit: number;
+  embeddingAdapter?: PackageEmbeddingAdapter | null;
+  signal?: AbortSignal;
+}) {
+  const { chat, recall } = input;
+  const recent = input.messages.slice(-recall.contextMessages);
+  const recentContents = recent.map((message) => message.content).filter(Boolean);
+  const queryText = recentContents.join("\n");
+  if (!queryText.trim()) return null;
+  const scope = resolveChatLtmScope(chat);
+  // The Engine targets one responder by sending a strict subset of a multi-character chat's ids.
+  // Any other handoff keeps the chat-wide scope, including global and shared notes.
+  const chatCharacterIds = uniqueStrings(scope.characterIds ?? []);
+  const targetCharacterIds = uniqueStrings(input.characterIds);
+  const exclusiveCharacterIds =
+    chatCharacterIds.length > 1 &&
+    targetCharacterIds.length > 0 &&
+    targetCharacterIds.length < chatCharacterIds.length &&
+    targetCharacterIds.every((id) => chatCharacterIds.includes(id))
+      ? targetCharacterIds
+      : undefined;
+  const mode = ltmModeForChatMode(chat.mode) as LtmMode;
+  // The serializer adds framing, preamble, labels and escaping on top of chunk text.
+  // Reserve that fixed overhead in the retrieval budget so its refill can consider the
+  // chunks that still fit. When the overhead alone fills the budget, keep the raw budget
+  // so the serializer still reports a prompt-budget skip instead of an empty no-match.
+  const budgetTokens = recall.budgetTokens ?? DEFAULT_LTM_GLOBAL_SETTINGS.longTermMemoryBudgetTokens;
+  const promptOverheadTokens = estimateLongTermMemoryPromptOverhead(recall.recallPreamble);
+  const retrievalBudgetTokens =
+    budgetTokens > promptOverheadTokens ? budgetTokens - promptOverheadTokens : budgetTokens;
+  const vectorQuery = newestMessagesVectorQuery(recentContents);
+  const inheritedNoteIds = await branchInheritedNoteIds(input.root, chat, mode, input.signal);
+  const retrieval = await retrieveLongTermMemory({
+    root: input.root,
+    mode,
+    queryText,
+    vectorQueryText: vectorQuery.text,
+    scope,
+    characterIds: chat.characterIds,
+    exclusiveCharacterIds,
+    includeResolved: recall.includeResolved,
+    maxTokens: retrievalBudgetTokens,
+    promptNormalizedEstimate: true,
+    minScore: recall.scoreThreshold,
+    semanticWeight: recall.weights.semanticWeight,
+    lexicalWeight: recall.weights.lexicalWeight,
+    graphWeight: recall.weights.graphWeight,
+    keywordWeight: recall.weights.keywordWeight,
+    explain: input.explain,
+    rejectedLimit: input.rejectedLimit,
+    inheritedNoteIds,
+    embeddingAdapter: input.embeddingAdapter,
+    signal: input.signal,
+  });
+  const artifact = serializeLongTermMemoryPrompt(retrieval.chunks, {
+    preamble: recall.recallPreamble,
+    maxTokens: budgetTokens,
+  });
+  return { recent, mode, exclusiveCharacterIds, vectorQuery, retrieval, artifact };
+}
+
 export async function prepareGenerationLongTermMemory(input: {
   root: string;
   chatId: string;
@@ -212,66 +288,21 @@ export async function prepareGenerationLongTermMemory(input: {
     throw error;
   }
   const debugEnabled = recall.debugEnabled;
-  const recent = input.messages.slice(-recall.contextMessages);
-  const recentContents = recent.map((message) => message.content).filter(Boolean);
-  const queryText = recentContents.join("\n");
-  if (!queryText.trim()) {
-    await recordAttempt("skipped", { reason: "empty_query", debugEnabled });
-    return null;
-  }
-  const scope = resolveChatLtmScope(chat);
-  // The Engine targets one responder by sending a strict subset of a multi-character chat's ids.
-  // Any other handoff keeps the chat-wide scope, including global and shared notes.
-  const chatCharacterIds = uniqueStrings(scope.characterIds ?? []);
-  const targetCharacterIds = uniqueStrings(input.characterIds);
-  const exclusiveCharacterIds =
-    chatCharacterIds.length > 1 &&
-    targetCharacterIds.length > 0 &&
-    targetCharacterIds.length < chatCharacterIds.length &&
-    targetCharacterIds.every((id) => chatCharacterIds.includes(id))
-      ? targetCharacterIds
-      : undefined;
   const rejectedLimit = 20;
-  const mode = ltmModeForChatMode(chat.mode) as LtmMode;
-  // The serializer adds framing, preamble, labels and escaping on top of chunk text.
-  // Reserve that fixed overhead in the retrieval budget so its refill can consider the
-  // chunks that still fit. When the overhead alone fills the budget, keep the raw budget
-  // so the serializer still reports a prompt-budget skip instead of an empty no-match.
-  const budgetTokens = recall.budgetTokens ?? DEFAULT_LTM_GLOBAL_SETTINGS.longTermMemoryBudgetTokens;
-  const promptOverheadTokens = estimateLongTermMemoryPromptOverhead(recall.recallPreamble);
-  const retrievalBudgetTokens =
-    budgetTokens > promptOverheadTokens ? budgetTokens - promptOverheadTokens : budgetTokens;
-  const vectorQuery = newestMessagesVectorQuery(recentContents);
   // Runs beside the search, so the reply does not wait for it on top; it never rejects.
   const answered = recall.recordExplanations ? findRecalledMessageId(input.chatId, input.messages) : undefined;
-  let retrieval;
+  let found;
   try {
-    const inheritedNoteIds = await branchInheritedNoteIds(input.root, chat, mode, input.signal);
-    retrieval = await retrieveLongTermMemory({
-      root: input.root,
-      mode,
-      queryText,
-      vectorQueryText: vectorQuery.text,
-      scope,
-      characterIds: chat.characterIds,
-      exclusiveCharacterIds,
-      includeResolved: recall.includeResolved,
-      maxTokens: retrievalBudgetTokens,
-      promptNormalizedEstimate: true,
-      minScore: recall.scoreThreshold,
-      semanticWeight: recall.weights.semanticWeight,
-      lexicalWeight: recall.weights.lexicalWeight,
-      graphWeight: recall.weights.graphWeight,
-      keywordWeight: recall.weights.keywordWeight,
-      explain: recall.debugEnabled,
-      rejectedLimit,
-      inheritedNoteIds,
-      signal: input.signal,
-    });
+    found = await recallForReply({ ...input, chat, recall, explain: recall.debugEnabled, rejectedLimit });
   } catch (error) {
     await recordAttempt(input.signal?.aborted ? "cancelled" : "failed", { debugEnabled });
     throw error;
   }
+  if (!found) {
+    await recordAttempt("skipped", { reason: "empty_query", debugEnabled });
+    return null;
+  }
+  const { recent, mode, exclusiveCharacterIds, vectorQuery, retrieval, artifact } = found;
   // Hands-off import runs after the reply's recall and never delays or fails it.
   void getLtmExtractionConfig(input.root)
     .then((config) => {
@@ -282,10 +313,6 @@ export async function prepareGenerationLongTermMemory(input: {
   void outsideLtmVaultLock(() => hideBranchCopiesOnce(input.root, chat)).catch((error) =>
     logger.warn(error, "[ltm] Could not hide branch messages from the AI for chat %s", input.chatId),
   );
-  const artifact = serializeLongTermMemoryPrompt(retrieval.chunks, {
-    preamble: recall.recallPreamble,
-    maxTokens: budgetTokens,
-  });
   if (debugEnabled) {
     const selected = artifact?.chunks ?? [];
     const promptBudgetRejected = retrieval.chunks

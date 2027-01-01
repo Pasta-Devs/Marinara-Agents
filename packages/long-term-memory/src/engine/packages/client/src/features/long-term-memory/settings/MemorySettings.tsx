@@ -1,16 +1,14 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Plus, X } from "lucide-react";
+import { Check, Plus, Search, X } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  DEFAULT_LTM_GLOBAL_SETTINGS,
   LTM_HIDE_TAIL_MESSAGES_MAX,
   LTM_PACKAGE_AGENTS,
   ltmPackageCanAdd,
   type LtmExtractionSettingsPatch,
   type LtmGlobalSettings,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { LTM_RECALL_STYLE_WEIGHTS } from "../../../../../shared/src/features/agents/long-term-memory/constants.js";
 import {
   LTM_RECALL_SCORE_THRESHOLD_CEILING,
   ltmChatMemoriesModeOf,
@@ -27,8 +25,8 @@ import {
 } from "../api";
 import { autoImportNeedsConnection } from "../auto-import-status";
 import { useAutoImportEvents } from "../auto-import-hooks";
+import { ChatMemoriesSample } from "../chat-memories";
 import {
-  ChatMemoriesSample,
   chatMemoriesDescriptionKey,
   chatMemoriesFlags,
   chatMemoriesLabelKey,
@@ -36,215 +34,94 @@ import {
   chatReadFromDescriptionKey,
   chatReadFromLabelKey,
   chatReadFromOptions,
-} from "../chat-memories";
+} from "../chat-memories-mode";
 import {
   Button,
+  Chip,
   IconButton,
-  NumberField,
-  SliderField,
+  RetryButton,
   StatusSurface,
-  confirm,
-  inputClass,
+  joinedTabsProps,
   lockedActionProps,
+  pressedButtonStyle,
 } from "../shared-controls";
-import type { LongTermMemoryDestinationProps } from "../types";
-import { Select, type SelectOption } from "../../../components/ui/Select";
+import type { LongTermMemoryDestinationProps, LtmTryRequest } from "../types";
 import { Switch } from "../../../components/ui/Switch";
 import { Tabs } from "../../../components/ui/Tabs";
 import { ExtractionPromptTemplates } from "./ExtractionPromptTemplates";
+import { ResetSettingsDialog } from "./ResetSettingsDialog";
 import { TroubleshootingPanel } from "./TroubleshootingPanel";
+import { TrySettingsPanel, type TrySummary } from "./TrySettingsPanel";
 import { WhatModelButton } from "./WhatModelDialog";
-import { DisclosureSummary, Field, Toggle, type SettingsRebuildOutcome } from "./settings-shared";
+import type { SettingsRebuildOutcome } from "./settings-shared";
+import {
+  changedSettings,
+  defaultForms,
+  levelLabelKeys,
+  promptModeLabelKeys,
+  resetRows,
+  settingEntries,
+  strictnessText,
+  weightLabelKeys,
+  weightText,
+} from "./settings-entries";
+import {
+  RECALL_BUDGET_MAX,
+  RECALL_BUDGET_MIN,
+  activeTemplate,
+  applyRecallStyle,
+  applyWeight,
+  extractionForm,
+  extractionPayload,
+  globalPayload,
+  movedWeights,
+  presetWeights,
+  promptModes,
+  same,
+  settingsForm,
+  sortedAccess,
+  stopWordsFromText,
+  withoutHiddenEdits,
+  type ExtractionForm,
+  type GlobalForm,
+  type InstalledPackage,
+  type PackageAccess,
+  type RecallWeightKey,
+} from "./settings-form";
+import {
+  accentTextColor,
+  AskBox,
+  EditedChip,
+  FoldSection,
+  NumberRow,
+  OnOff,
+  SelectRow,
+  SettingsFormStyles,
+  SettingsSection,
+  SliderRow,
+  SwitchRow,
+  TextButton,
+  TextRow,
+  type SettingUndo,
+} from "./settings-rows";
 import { askSlurpMemories, type SlurpMemorySetting } from "./slurp-memory-offer";
 import { connectionLabel, languageConnectionsQueryOptions } from "../language-connections";
-import { useLtmTranslation } from "../localization";
-import { nearestRecallPreset, recallStyleDescriptionKey } from "../recall-style";
+import { selectLtmPluralForm, useLtmTranslation } from "../localization";
+import { recallStyleDescriptionKey, recallStyleLabelKey, recallStyles, type RecallPreset } from "../recall-style";
 
-type GlobalForm = {
-  version: 1;
-  longTermMemoryBudgetTokens: number;
-  longTermMemoryScoreThreshold: number;
-  longTermMemoryRecallContextMessages: number;
-  longTermMemoryRecallStyle: "balanced" | "exact" | "broad" | "story" | "custom";
-  longTermMemorySemanticWeight: number;
-  longTermMemoryLexicalWeight: number;
-  longTermMemoryGraphWeight: number;
-  longTermMemoryKeywordWeight: number;
-  longTermMemoryStopWordsText: string;
-  longTermMemoryStopWordsFilterGenerated: boolean;
-  longTermMemoryIncludeResolved: boolean;
-  longTermMemoryRecallPreamble: string;
-  // The client writes only the per-Agent map; the deprecated global switches stay for older Slurp and Noodle.
-  longTermMemoryPackageAccess: PackageAccess;
-  longTermMemoryHideImportedMessages: boolean;
-  longTermMemoryHideTailMessages: number;
-  sourcesAvailabilityModes?: ("conversation" | "roleplay" | "game")[];
-};
-type PackageAccess = Record<string, { read: boolean; add: boolean }>;
-type InstalledPackage = {
-  id: string;
-  manifest?: { name?: string; localizations?: Record<string, { name?: string } | undefined> };
-};
-// The existing-memory window is fixed in code; a stored value stays in the file untouched.
-type ExtractionForm = Required<Omit<LtmExtractionSettingsPatch, "existingNoteMaxChunks" | "existingNoteMaxTokens">> & {
-  systemPrompt?: string;
-  activePromptTemplateId?: string | null;
-};
 type SettingsTab = "recall" | "extraction";
-
-// The recall budget range; the field and its visible hint read the same pair.
-const RECALL_BUDGET_MIN = 128;
-const RECALL_BUDGET_MAX = 16384;
-
 const settingsTabs: Array<{ id: SettingsTab; labelKey: string }> = [
-  {
-    id: "recall",
-    labelKey: "ui.longTermMemory.memorysettings.recall",
-  },
-  {
-    id: "extraction",
-    labelKey: "ui.longTermMemory.memorysettings.extraction",
-  },
+  { id: "recall", labelKey: "ui.longTermMemory.memorysettings.recall" },
+  { id: "extraction", labelKey: "ui.longTermMemory.memorysettings.extraction" },
 ];
+const recallPresets = recallStyles.filter((style): style is RecallPreset => style !== "custom");
+const levels: Array<ExtractionForm["reasoningEffort"]> = ["none", "low", "medium", "high"];
 
-function same(left: unknown, right: unknown) {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
-function settingsForm(settings: LtmGlobalSettings): GlobalForm {
-  const recallStyle = settings.longTermMemoryRecallStyle ?? "balanced";
-  const presetWeights =
-    recallStyle === "custom" ? LTM_RECALL_STYLE_WEIGHTS.balanced : LTM_RECALL_STYLE_WEIGHTS[recallStyle];
-  return {
-    version: 1,
-    longTermMemoryBudgetTokens:
-      settings.longTermMemoryBudgetTokens ?? DEFAULT_LTM_GLOBAL_SETTINGS.longTermMemoryBudgetTokens,
-    longTermMemoryScoreThreshold: settings.longTermMemoryScoreThreshold ?? 0,
-    longTermMemoryRecallContextMessages: settings.longTermMemoryRecallContextMessages ?? 4,
-    longTermMemoryRecallStyle: recallStyle,
-    longTermMemorySemanticWeight: settings.longTermMemorySemanticWeight ?? presetWeights.semanticWeight,
-    longTermMemoryLexicalWeight: settings.longTermMemoryLexicalWeight ?? presetWeights.lexicalWeight,
-    longTermMemoryGraphWeight: settings.longTermMemoryGraphWeight ?? presetWeights.graphWeight,
-    longTermMemoryKeywordWeight: settings.longTermMemoryKeywordWeight ?? presetWeights.keywordWeight,
-    longTermMemoryStopWordsText: (settings.longTermMemoryStopWords ?? []).join("\n"),
-    longTermMemoryStopWordsFilterGenerated: settings.longTermMemoryStopWordsFilterGenerated ?? true,
-    longTermMemoryIncludeResolved: settings.longTermMemoryIncludeResolved ?? false,
-    longTermMemoryRecallPreamble: settings.longTermMemoryRecallPreamble ?? "",
-    longTermMemoryPackageAccess: sortedAccess(
-      Object.fromEntries(
-        Object.entries(settings.longTermMemoryPackageAccess ?? {}).flatMap(([id, access]) =>
-          access ? [[id, { read: access.read ?? false, add: access.add ?? false }]] : [],
-        ),
-      ),
-    ),
-    longTermMemoryHideImportedMessages: settings.longTermMemoryHideImportedMessages ?? false,
-    longTermMemoryHideTailMessages: settings.longTermMemoryHideTailMessages ?? 10,
-    ...(settings.sourcesAvailabilityModes ? { sourcesAvailabilityModes: settings.sourcesAvailabilityModes } : {}),
-  };
-}
-
-function stopWordsFromText(text: string) {
-  return Array.from(
-    new Set(
-      text
-        .split(/[\n,]+/)
-        .map((word) => word.trim().toLowerCase())
-        .filter(Boolean),
-    ),
-  );
-}
-
-// Rows keep one order, so removing and adding back an Agent leaves the form clean.
-function sortedAccess(access: PackageAccess): PackageAccess {
-  return Object.fromEntries(Object.entries(access).sort(([left], [right]) => left.localeCompare(right)));
-}
-
-function globalPayload(form: GlobalForm, saved: GlobalForm | null) {
-  const { longTermMemoryStopWordsText, longTermMemoryPackageAccess, ...settings } = form;
-  // A write names only the rows this form shows, plus null for each saved row removed, so an Agent another writer
-  // added meanwhile keeps its access.
-  const removed = Object.keys(saved?.longTermMemoryPackageAccess ?? {}).filter(
-    (id) => !(id in longTermMemoryPackageAccess),
-  );
-  return {
-    ...settings,
-    longTermMemoryStopWords: stopWordsFromText(longTermMemoryStopWordsText),
-    longTermMemoryPackageAccess: {
-      ...longTermMemoryPackageAccess,
-      ...Object.fromEntries(removed.map((id) => [id, null])),
-    },
-  };
-}
-
-function applyRecallStyle(form: GlobalForm, recallStyle: GlobalForm["longTermMemoryRecallStyle"]): GlobalForm {
-  if (recallStyle === "custom") {
-    return { ...form, longTermMemoryRecallStyle: recallStyle };
-  }
-  const weights = LTM_RECALL_STYLE_WEIGHTS[recallStyle];
-  return {
-    ...form,
-    longTermMemoryRecallStyle: recallStyle,
-    longTermMemorySemanticWeight: weights.semanticWeight,
-    longTermMemoryLexicalWeight: weights.lexicalWeight,
-    longTermMemoryGraphWeight: weights.graphWeight,
-    longTermMemoryKeywordWeight: weights.keywordWeight,
-  };
-}
-
-function applyCustomWeight(
-  form: GlobalForm,
-  key:
-    | "longTermMemorySemanticWeight"
-    | "longTermMemoryLexicalWeight"
-    | "longTermMemoryGraphWeight"
-    | "longTermMemoryKeywordWeight",
-  value: number,
-): GlobalForm {
-  return {
-    ...form,
-    longTermMemoryRecallStyle: "custom",
-    [key]: value,
-  };
-}
-
-function extractionForm(settings: LtmExtractionSettingsPatch): ExtractionForm {
-  const resolved = settings as LtmExtractionSettingsPatch & {
-    systemPrompt?: string;
-    activePromptTemplateId?: string | null;
-  };
-  return {
-    version: 1,
-    connectionId: resolved.connectionId ?? null,
-    reasoningEffort: resolved.reasoningEffort ?? "low",
-    verbosity: resolved.verbosity ?? "medium",
-    maxOutputTokens: resolved.maxOutputTokens ?? 4096,
-    temperature: resolved.temperature ?? 0.2,
-    maxSourceTokens: resolved.maxSourceTokens ?? 16000,
-    promptTemplates: resolved.promptTemplates ?? [],
-    activePromptTemplateIdsByMode: resolved.activePromptTemplateIdsByMode ?? {},
-    aiKeywordExtraction: resolved.aiKeywordExtraction ?? false,
-    finishCutOffAnswers: resolved.finishCutOffAnswers ?? false,
-    autoAcceptSafeChanges: resolved.autoAcceptSafeChanges ?? false,
-    autoImportChatSources: resolved.autoImportChatSources ?? false,
-    autoImportReadFrom: resolved.autoImportReadFrom ?? "messages",
-    autoImportLeaveMessages: resolved.autoImportLeaveMessages ?? 0,
-    chatImportDetail: resolved.chatImportDetail ?? "standard",
-    useExtractionAgentOnGameMode: resolved.useExtractionAgentOnGameMode ?? false,
-    ...(resolved.systemPrompt === undefined ? {} : { systemPrompt: resolved.systemPrompt }),
-    ...(resolved.activePromptTemplateId === undefined
-      ? {}
-      : { activePromptTemplateId: resolved.activePromptTemplateId }),
-  };
-}
-
-function extractionPayload({
-  systemPrompt: _systemPrompt,
-  activePromptTemplateId: _activePromptTemplateId,
-  ...settings
-}: ExtractionForm) {
-  // Saving writes the two flags the shown choice stands for, so a stored import-off + accept-on becomes "I add them myself".
-  return { ...settings, ...chatMemoriesFlags(ltmChatMemoriesModeOf(settings)) };
-}
+/** A question whether to turn on Slurp's matching switch, waiting for its answer. */
+type SlurpOffer = { setting: SlurpMemorySetting; answer: (yes: boolean) => void };
+/** Whether Long-Term Memory's own switch for Slurp is on in these settings. */
+const slurpSwitchOn = (settings: GlobalForm | null, setting: SlurpMemorySetting) =>
+  settings?.longTermMemoryPackageAccess.slurp2?.[setting === "flavourFromAgents" ? "read" : "add"] === true;
 
 export default function MemorySettings({
   props,
@@ -253,26 +130,14 @@ export default function MemorySettings({
   onStartTour,
   openForConnection,
   onOpenForConnectionHandled,
+  tryRequest,
+  onTryRequestHandled,
+  onSaveRequest,
 }: LongTermMemoryDestinationProps) {
   const { t: localizeUi, locale } = useLtmTranslation();
-  const levelOptions: SelectOption<ExtractionForm["reasoningEffort"]>[] = [
-    { value: "none", label: localizeUi("ui.longTermMemory.memorysettings.off") },
-    { value: "low", label: localizeUi("ui.longTermMemory.memorysettings.low") },
-    { value: "medium", label: localizeUi("ui.longTermMemory.memorysettings.medium") },
-    { value: "high", label: localizeUi("ui.longTermMemory.memorysettings.high") },
-  ];
   const memorySettingsTitleId = useId();
-  const recallStyleLabelId = useId();
-  const recallStyleDescriptionId = useId();
-  const recallGroupId = useId();
-  const recallPreambleLabelId = useId();
-  const memoryStopWordsLabelId = useId();
-  const reasoningEffortLabelId = useId();
-  const verbosityLabelId = useId();
-  const extractionConnectionLabelId = useId();
+  const recallStyleId = useId();
   const extractionConnectionId = useId();
-  const chatMemoriesLabelId = useId();
-  const readFromLabelId = useId();
   const queryClient = useQueryClient();
   const global = useQuery(settingsQueryOptions);
   const status = useQuery(statusQueryOptions);
@@ -336,6 +201,24 @@ export default function MemorySettings({
   const [maintenanceBusy, setMaintenanceBusy] = useState(false);
   const [addAgentOpen, setAddAgentOpen] = useState(false);
   const addAgentRef = useRef<HTMLButtonElement>(null);
+  // The row that was just removed, for its Undo.
+  const [removedAgent, setRemovedAgent] = useState<{
+    id: string;
+    access: PackageAccess[string];
+    slurp: SlurpMemorySetting[];
+  } | null>(null);
+  const [wordingOpen, setWordingOpen] = useState(false);
+  const [promptsOpen, setPromptsOpen] = useState(false);
+  const [tuningOpen, setTuningOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState<"style" | "all" | null>(null);
+  const [discardAsking, setDiscardAsking] = useState(false);
+  const discardButton = useRef<HTMLButtonElement>(null);
+  const [tryOpen, setTryOpen] = useState(false);
+  // What Activity handed over, until the panel has opened on it. Every hand-over starts the panel over.
+  const [tryTarget, setTryTarget] = useState<LtmTryRequest | null>(null);
+  const [tryHandovers, setTryHandovers] = useState(0);
+  const [trySummary, setTrySummary] = useState<TrySummary | null>(null);
+  const tryButton = useRef<HTMLButtonElement>(null);
   // An added row takes focus once it renders.
   const [focusAgent, setFocusAgent] = useState<string | null>(null);
   useEffect(() => {
@@ -350,23 +233,6 @@ export default function MemorySettings({
     if (maintenanceBusy) setSaveFinished(false);
   }, [maintenanceBusy]);
 
-  // "Reset to preset" returns to the last named style: the one chosen or saved before the weights were
-  // edited. Whenever the form equals the saved settings (first load, Save, Discard or reset) the
-  // history restarts from them; a form saved as Custom has no named style, so it takes the preset its
-  // weights are closest to (Balanced for untouched weights), the same answer after Save and after a reload.
-  const [lastRecallPreset, setLastRecallPreset] =
-    useState<Exclude<GlobalForm["longTermMemoryRecallStyle"], "custom">>("balanced");
-  const restartRecallPreset = (form: GlobalForm) =>
-    setLastRecallPreset(
-      form.longTermMemoryRecallStyle === "custom" ? nearestRecallPreset(form) : form.longTermMemoryRecallStyle,
-    );
-  const recallStyle = globalForm?.longTermMemoryRecallStyle;
-  useEffect(() => {
-    if (recallStyle && recallStyle !== "custom") setLastRecallPreset(recallStyle);
-  }, [recallStyle]);
-  useEffect(() => {
-    if (globalForm && savedGlobal && same(globalForm, savedGlobal)) restartRecallPreset(savedGlobal);
-  }, [globalForm, savedGlobal]);
   useEffect(() => {
     if (!global.data || global.isError || globalForm || global.dataUpdatedAt < refillSince) return;
     const next = settingsForm(global.data);
@@ -385,6 +251,9 @@ export default function MemorySettings({
     extractionFormState && savedExtraction && !same(extractionFormState, savedExtraction),
   );
   const dirty = globalDirty || extractionDirty;
+  useEffect(() => {
+    if (!dirty) setDiscardAsking(false);
+  }, [dirty]);
   // Save and Discard sit in a sticky header, but the tab holding the edit still needs its own cue: Extraction owns
   // the extraction form, and Recall owns every other global field.
   // "Hide remembered messages" and its tail are global fields that live on the Extraction tab.
@@ -412,7 +281,7 @@ export default function MemorySettings({
   }, [dirty, onDirtyChange]);
 
   // Discard unmounts once the form is clean (Save stays, aria-disabled), so focus moves to the active tab instead of
-  // dropping to the page. A dismissed host confirmation settles first, hence the frame.
+  // dropping to the page. The question it asked closes first, hence the frame.
   const [focusAfterSaveRequest, setFocusAfterSaveRequest] = useState(0);
   useEffect(() => {
     if (!focusAfterSaveRequest) return;
@@ -421,7 +290,7 @@ export default function MemorySettings({
       if (active && active !== document.body && active.isConnected) return;
       document
         .querySelector<HTMLElement>('[data-ltm-surface="memory-settings"] [role="tab"][aria-selected="true"]')
-        ?.focus({ preventScroll: true });
+        ?.focus();
     });
     return () => cancelAnimationFrame(frame);
   }, [focusAfterSaveRequest]);
@@ -432,12 +301,31 @@ export default function MemorySettings({
   // Slurp's switches the user said yes to when flipping the matching Sharing switch; Save applies them, and a
   // Discard, a switch turned back off or a removed row drops them. A failed Save keeps them for the retry.
   const slurpAccepted = useRef(new Set<SlurpMemorySetting>());
+  // The same answers for the page, which says that Slurp's own switch follows with the next Save.
+  const [slurpAgreed, setSlurpAgreed] = useState(false);
+  // Questions still waiting for an answer, each shown under the Agents.
+  const [slurpOffers, setSlurpOffers] = useState<SlurpOffer[]>([]);
+  // The same list for code that goes on after an await, when the one it rendered with may be old.
+  const openSlurpOffers = useRef<SlurpOffer[]>([]);
+  const showSlurpOffers = (offers: SlurpOffer[]) => {
+    openSlurpOffers.current = offers;
+    setSlurpOffers(offers);
+  };
+  // Likewise what is saved now, for an answer that comes after the Save.
+  const savedNow = useRef(savedGlobal);
+  useEffect(() => {
+    savedNow.current = savedGlobal;
+  }, [savedGlobal]);
   // Bumped whenever a switch changes or the form is replaced, so an answer to an older question is not remembered.
   const slurpEpoch = useRef<Record<SlurpMemorySetting, number>>({ flavourFromAgents: 0, shareWithMemory: 0 });
   const forgetSlurp = (...settings: SlurpMemorySetting[]) => {
     for (const setting of settings.length ? settings : (Object.keys(slurpEpoch.current) as SlurpMemorySetting[])) {
       slurpEpoch.current[setting] += 1;
       slurpAccepted.current.delete(setting);
+    }
+    setSlurpAgreed(slurpAccepted.current.size > 0);
+    for (const offer of openSlurpOffers.current) {
+      if (!settings.length || settings.includes(offer.setting)) offer.answer(false);
     }
   };
   const slurpCopy = (setting: SlurpMemorySetting) =>
@@ -452,28 +340,41 @@ export default function MemorySettings({
           message: localizeUi("ui.longTermMemory.memorysettings.slurpAddOfferMessage"),
           failed: localizeUi("ui.longTermMemory.memorysettings.slurpAddOfferFailed"),
         };
-  /** Asks once, as the switch turns on, whether to turn on Slurp's matching switch too. */
-  const askSlurp = async (setting: SlurpMemorySetting) => {
-    const copy = slurpCopy(setting);
-    const epoch = slurpEpoch.current[setting];
+  const applySlurp = async (setting: SlurpMemorySetting) => {
     try {
-      const outcome = await askSlurpMemories({
-        setting,
-        read: () => requestHost<Partial<Record<SlurpMemorySetting, boolean>>>("/slurp2/settings"),
-        confirm: () =>
-          confirm(
-            props,
-            copy.title,
-            copy.message,
-            localizeUi("ui.longTermMemory.memorysettings.slurpMemoryOfferConfirm"),
-            false,
-            localizeUi("ui.longTermMemory.memorysettings.slurpMemoryOfferCancel"),
-          ),
-      });
-      if (outcome === "accepted" && slurpEpoch.current[setting] === epoch) slurpAccepted.current.add(setting);
+      await requestHost("/slurp2/settings", "PATCH", { [setting]: true });
+      toast.success(localizeUi("ui.longTermMemory.memorysettings.slurpSwitchedOn"));
     } catch {
-      // A failed dialog asks nothing more; Slurp's own switch stays where it was.
+      // The fixed text keeps saying that Long-Term Memory itself saved.
+      toast.error(slurpCopy(setting).failed);
     }
+  };
+  /**
+   * Asks once, as the switch turns on, whether to turn on Slurp's matching switch too. A yes waits for the Save that
+   * turns Long-Term Memory's own switch on; given after that Save, it applies at once, as nothing is left to save.
+   */
+  const askSlurp = async (setting: SlurpMemorySetting) => {
+    const epoch = slurpEpoch.current[setting];
+    const outcome = await askSlurpMemories({
+      setting,
+      read: () => requestHost<Partial<Record<SlurpMemorySetting, boolean>>>("/slurp2/settings"),
+      confirm: () =>
+        slurpEpoch.current[setting] === epoch &&
+        new Promise<boolean>((resolve) => {
+          const offer: SlurpOffer = {
+            setting,
+            answer: (yes) => {
+              showSlurpOffers(openSlurpOffers.current.filter((other) => other !== offer));
+              resolve(yes);
+            },
+          };
+          showSlurpOffers([...openSlurpOffers.current, offer]);
+        }),
+    });
+    if (outcome !== "accepted" || slurpEpoch.current[setting] !== epoch) return;
+    if (slurpSwitchOn(savedNow.current, setting)) return applySlurp(setting);
+    slurpAccepted.current.add(setting);
+    setSlurpAgreed(true);
   };
 
   // Reset reloads the forms, so the button that started it unmounts; focus returns to it once the form is back.
@@ -485,13 +386,31 @@ export default function MemorySettings({
     if (document.activeElement === document.body) resetButton.current.focus();
   });
 
-  const saveSettings = async () => {
-    if (savingRef.current || (!globalDirty && !extractionDirty)) return;
+  /** Saves asked for while another ran. */
+  const waitingSaves = useRef<((saved: boolean | Promise<boolean>) => void)[]>([]);
+  /** True once everything is saved, which is also what leaving the page waits for. */
+  const saveSettings = async (): Promise<boolean> => {
+    if (savingRef.current) return new Promise((resolve) => waitingSaves.current.push(resolve));
+    if (!globalDirty && !extractionDirty) return true;
+    // A reset or maintenance run is replacing what this save would write over.
+    if (maintenanceBusy || pending === "settings-reset") return false;
+    // The server refuses it without naming the template, which may not even be open.
+    const unwritten = extractionDirty && extractionFormState?.promptTemplates.find((item) => !item.prompt.trim());
+    if (unwritten) {
+      setActiveTab("extraction");
+      toast.error(localizeUi("ui.longTermMemory.extractionprompttemplates.promptRequired"), {
+        description: unwritten.name,
+      });
+      return false;
+    }
     savingRef.current = true;
     setPending("global");
     setSaveFinished(false);
+    // The edits the question would drop are being saved.
+    setDiscardAsking(false);
     let rebuild: SettingsRebuildOutcome | null = null;
-    let slurpAfter = savedGlobal?.longTermMemoryPackageAccess.slurp2;
+    let savedAfter = savedGlobal;
+    let failure = "ui.longTermMemory.memorysettings.couldNotSaveMemorySettings";
     try {
       if (globalDirty && globalForm) {
         const submitted = globalForm;
@@ -501,8 +420,9 @@ export default function MemorySettings({
           globalPayload(submitted, savedGlobal),
         );
         const saved = settingsForm(response);
-        slurpAfter = saved.longTermMemoryPackageAccess.slurp2;
+        savedAfter = saved;
         setSavedGlobal(saved);
+        if (extractionDirty) failure = "ui.longTermMemory.memorysettings.extractionNotSaved";
         // Saving now awaits an index rebuild, so only clear the form when no newer edit
         // arrived while it was in flight; otherwise those edits stay dirty.
         setGlobalForm((current) => {
@@ -551,45 +471,43 @@ export default function MemorySettings({
       // that the save has landed, and only for a switch the saved settings still have on.
       // A yes given while this save was in flight (the saved row still has the switch off) waits for the next one.
       for (const setting of [...slurpAccepted.current]) {
-        if (!(setting === "flavourFromAgents" ? slurpAfter?.read : slurpAfter?.add)) continue;
+        if (!slurpSwitchOn(savedAfter, setting)) continue;
         slurpAccepted.current.delete(setting);
-        try {
-          await requestHost("/slurp2/settings", "PATCH", { [setting]: true });
-        } catch {
-          // The fixed text keeps saying that Long-Term Memory itself saved.
-          toast.error(slurpCopy(setting).failed);
-        }
+        await applySlurp(setting);
       }
+      setSlurpAgreed(slurpAccepted.current.size > 0);
+      setSaveFinished(true);
+      return true;
     } catch (error) {
-      toast.error(errorMessage(error, localizeUi("ui.longTermMemory.memorysettings.couldNotSaveMemorySettings")));
+      toast.error(localizeUi(failure), { description: errorMessage(error, "") || undefined });
+      return false;
     } finally {
       savingRef.current = false;
       setPending("");
-      setSaveFinished(true);
       setFocusAfterSaveRequest((request) => request + 1);
     }
   };
 
-  const discard = async () => {
-    if (
-      !dirty ||
-      (await confirm(
-        props,
-        localizeUi("ui.longTermMemory.memorysettings.discardUnsavedChanges"),
-        localizeUi("ui.longTermMemory.memorysettings.recallAndExtractionEditsWillBeLost"),
-        localizeUi("ui.longTermMemory.memorysettings.discard"),
-        true,
-      ))
-    ) {
-      if (savedGlobal) {
-        setGlobalForm(savedGlobal);
-      }
-      if (savedExtraction) setExtractionFormState(savedExtraction);
-      forgetSlurp();
-      // An earlier save no longer describes the form, so focus goes to the tab.
-      setSaveFinished(false);
-      setFocusAfterSaveRequest((request) => request + 1);
-    }
+  // By this render the page knows what the finished save covered, so only edits made during it are saved again.
+  useEffect(() => {
+    if (savingRef.current) return;
+    for (const answer of waitingSaves.current.splice(0)) answer(saveFinished && saveSettings());
+  });
+
+  // Leaving with unsaved changes offers to save them here first.
+  useEffect(() => {
+    onSaveRequest?.(saveSettings);
+    return () => onSaveRequest?.(null);
+  });
+
+  const discard = () => {
+    if (savedGlobal) setGlobalForm(savedGlobal);
+    if (savedExtraction) setExtractionFormState(savedExtraction);
+    forgetSlurp();
+    toast.success(localizeUi("ui.longTermMemory.memorysettings.changesDiscarded"));
+    // An earlier save no longer describes the form, so focus goes to the tab.
+    setSaveFinished(false);
+    setFocusAfterSaveRequest((request) => request + 1);
   };
 
   /** True when `key` was refetched at or after `since`; a failed or paused refetch leaves the old data in the cache. */
@@ -600,16 +518,6 @@ export default function MemorySettings({
 
   const resetSettings = async () => {
     if (savingRef.current || pending !== "" || maintenanceBusy) return;
-    if (
-      !(await confirm(
-        props,
-        localizeUi("ui.longTermMemory.memorysettings.resetMemorySettings"),
-        localizeUi("ui.longTermMemory.memorysettings.resetMemorySettingsDescription"),
-        localizeUi("ui.longTermMemory.memorysettings.resetSettings"),
-        true,
-      ))
-    )
-      return;
     setPending("settings-reset");
     setSaveFinished(false);
     focusResetAfterReload.current = true;
@@ -622,6 +530,7 @@ export default function MemorySettings({
       setSavedGlobal(null);
       setExtractionFormState(null);
       setSavedExtraction(null);
+      setRemovedAgent(null);
       forgetSlurp();
       await invalidateLtmQueries(queryClient, [
         queryKeys.settings,
@@ -690,20 +599,26 @@ export default function MemorySettings({
     document.getElementById(extractionConnectionId)?.focus({ preventScroll: true });
     onOpenForConnectionHandled?.();
   }, [extractionConnectionId, formReady, onOpenForConnectionHandled, openForConnection]);
+  // Activity's "Try other settings": the panel takes the focus itself once it is there.
+  useEffect(() => {
+    if (!tryRequest || !formReady) return;
+    setTryTarget(tryRequest);
+    setTryHandovers((count) => count + 1);
+    setTryOpen(true);
+    setActiveTab("recall");
+    onTryRequestHandled?.();
+  }, [formReady, onTryRequestHandled, tryRequest]);
   if (global.isError || extraction.isError)
     return loadScreen(
       <StatusSurface tone="danger">
         {localizeUi("ui.longTermMemory.memorysettings.couldNotLoadMemorySettings")}{" "}
-        <button
-          type="button"
-          className="inline-flex min-h-11 items-center underline"
+        <RetryButton
+          busy={global.isFetching || extraction.isFetching}
           onClick={() => {
             void global.refetch();
             void extraction.refetch();
           }}
-        >
-          {localizeUi("ui.longTermMemory.activityview.retry")}
-        </button>
+        />
       </StatusSurface>,
     );
   if (global.isLoading || extraction.isLoading || !globalForm || !extractionFormState)
@@ -713,9 +628,10 @@ export default function MemorySettings({
 
   const busy = pending !== "" || maintenanceBusy;
   const busyActionProps = lockedActionProps(busy);
-  // Discard and Reset clear the flag and a failed save leaves the form dirty, so a clean form after a
-  // finished save means the save went through, even a deferred-rebuild one.
+  // Only a save that went through sets the flag, a deferred-rebuild one included; Discard and Reset clear it.
   const saved = !dirty && saveFinished;
+  // Pinned from the first edit until the outcome has been read, so "Saving…" and "Saved" don't leave the screen.
+  const headerPinned = dirty || saved || pending === "global";
   // The budget alone limits a recall; the hint says about how many of this vault's memories it holds.
   const budgetFit = ltmRecallBudgetMemories(
     globalForm.longTermMemoryBudgetTokens,
@@ -729,73 +645,140 @@ export default function MemorySettings({
       !(id in globalForm.longTermMemoryPackageAccess) &&
       (!installedPackages.data || installedPackages.data.some((item) => item.id === id)),
   );
+  const ui = (key: string, values?: Record<string, string | number>) =>
+    localizeUi(`ui.longTermMemory.memorysettings.${key}`, values);
+  const automaticConnection = defaultAgentConnection
+    ? ui("automaticNamed", { connection: connectionLabel(defaultAgentConnection) })
+    : localizeUi("ui.longTermMemory.sourcesworkspace.automatic");
+
+  const forms = { global: globalForm, extraction: extractionFormState };
+  const savedForms = { global: savedGlobal ?? globalForm, extraction: savedExtraction ?? extractionFormState };
+  const updateGlobal = (change: Partial<GlobalForm>) =>
+    setGlobalForm(withoutHiddenEdits({ ...forms, global: { ...globalForm, ...change } }, savedForms).global);
+  const updateExtraction = (change: Partial<ExtractionForm>) =>
+    setExtractionFormState(
+      withoutHiddenEdits({ ...forms, extraction: { ...extractionFormState, ...change } }, savedForms).extraction,
+    );
+  const defaults = defaultForms();
+  const entries = settingEntries({
+    t: localizeUi,
+    locale,
+    agentIds: [
+      ...new Set([forms, savedForms, defaults].flatMap((copy) => Object.keys(copy.global.longTermMemoryPackageAccess))),
+    ],
+    agentName,
+    connectionName: (id) => {
+      if (!id) return automaticConnection;
+      const connection = availableConnections.find((candidate) => candidate.id === id);
+      return connection ? connectionLabel(connection) : ui("unavailableSavedConnection");
+    },
+  });
+  const changed = new Map(changedSettings(entries, forms, savedForms).map((entry) => [entry.key, entry]));
+  const undo = (key: string, printed = true): SettingUndo | null => {
+    const entry = changed.get(key);
+    return entry
+      ? {
+          was: printed ? entry.text(savedForms) : null,
+          run: () => {
+            const next = withoutHiddenEdits(entry.take(forms, savedForms), savedForms);
+            setGlobalForm(next.global);
+            setExtractionFormState(next.extraction);
+          },
+        }
+      : null;
+  };
+  const undoPrompt = (mode: (typeof promptModes)[number]) => {
+    const templateId = savedForms.extraction.activePromptTemplateIdsByMode[mode];
+    return !templateId || extractionFormState.promptTemplates.some((template) => template.id === templateId)
+      ? undo(`prompt-${mode}`)
+      : null;
+  };
+
+  const style = globalForm.longTermMemoryRecallStyleBase;
+  const styleName = localizeUi(recallStyleLabelKey(style));
+  const moved = movedWeights(globalForm);
+  const weightSlider = (key: RecallWeightKey, hint: string) => (
+    <SliderRow
+      label={localizeUi(weightLabelKeys[key])}
+      hint={hint}
+      undo={undo(key)}
+      value={globalForm[key]}
+      min={0}
+      max={1}
+      step={0.005}
+      readout={weightText(localizeUi, key, globalForm[key])}
+      onChange={(value) => setGlobalForm(applyWeight(globalForm, key, value))}
+    />
+  );
+  const plural = (key: string, count: number, values?: Record<string, string>) =>
+    ui(selectLtmPluralForm(locale, count) === "one" ? `${key}One` : key, {
+      count: count.toLocaleString(locale),
+      ...values,
+    });
+  const skippedWords = stopWordsFromText(globalForm.longTermMemoryStopWordsText).length;
+  const edited = (...keys: string[]) => keys.some((key) => changed.has(key));
+  const promptNames = promptModes.map((mode) => ({
+    mode: localizeUi(promptModeLabelKeys[mode]),
+    template: activeTemplate(extractionFormState, mode)?.name,
+  }));
+  const levelOptions = levels.map((value) => ({ value, label: localizeUi(levelLabelKeys[value]) }));
+  const hideUnavailable = global.data?.hideImportedMessagesAvailable === false;
+  const chatMemoriesMode = ltmChatMemoriesModeOf(extractionFormState);
+
+  const closeTry = () => {
+    setTryOpen(false);
+    tryButton.current?.focus();
+  };
 
   return (
     <section
       aria-labelledby={memorySettingsTitleId}
       data-ltm-surface="memory-settings"
-      className="space-y-5"
+      className="space-y-3"
       style={{
         containerName: "ltm-memory-settings",
         containerType: "inline-size",
       }}
     >
-      <style>{`
-        /* Keep a control focused by keyboard clear of the sticky Save bar. */
-        .mari-editor-content:has([data-ltm-surface="memory-settings"]) {
-          scroll-padding-top: 4rem;
-        }
-        [data-ltm-extraction-grid],
-        [data-ltm-recall-grid] {
-          display: grid;
-          gap: 1rem 1.5rem;
-          align-items: start;
-        }
-        [data-ltm-extraction-grid] .mari-editor-field {
-          min-height: 2.75rem;
-          width: 100%;
-          padding-inline: 0.75rem;
-          font-size: 0.875rem;
-        }
-        /* A dropdown reads from its first word: past this width the arrow drifts far from the text. */
-        [data-ltm-surface="memory-settings"] :is(select, button[role="combobox"]) {
-          max-width: 24rem;
-        }
-        @container ltm-memory-settings (min-width: 36rem) {
-          [data-ltm-extraction-grid],
-          [data-ltm-recall-grid] {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-          [data-ltm-active-template-grid] {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-          }
-        }
-      `}</style>
+      <SettingsFormStyles />
       <div
         data-ltm-settings-header
-        className={`flex flex-wrap items-center justify-between gap-2 py-1 ${dirty ? "sticky top-0 z-10 bg-[var(--marinara-editor-bg)]" : ""}`}
+        className={`flex flex-wrap items-center gap-2 py-1 ${headerPinned ? "sticky z-10 bg-[var(--marinara-editor-bg)]" : ""}`}
       >
-        <div>
-          <h2 id={memorySettingsTitleId} className="text-sm font-semibold">
-            {localizeUi("ui.longTermMemory.memorysettings.memorySettings")}
-          </h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* One save model for every tab: the state word is always shown, Save is always there (aria-disabled
-              while nothing changed), and Discard appears with the first edit. */}
-          <span
-            role="status"
-            data-ltm-save-state={dirty ? "dirty" : saved ? "saved" : "clean"}
-            className={`text-xs font-semibold ${dirty ? "text-[var(--marinara-editor-accent)]" : "text-[var(--muted-foreground)]"}`}
-          >
-            {localizeUi(
-              dirty
-                ? "ui.longTermMemory.memorysettings.saveStateUnsaved"
+        <h2 id={memorySettingsTitleId} className="text-base font-semibold">
+          {ui("memorySettings")}
+        </h2>
+        {/* One save model for both tabs: the state word is always shown, Save is always there (aria-disabled while
+            nothing changed), and Discard appears with the first edit. */}
+        <span
+          role="status"
+          data-ltm-save-state={dirty ? "dirty" : saved ? "saved" : "clean"}
+          className={`flex flex-1 items-center gap-1 text-xs ${dirty ? "font-semibold" : "text-[var(--muted-foreground)]"}`}
+          style={dirty ? { color: accentTextColor } : undefined}
+        >
+          {saved ? <Check aria-hidden="true" size="0.875rem" /> : null}
+          {ui(
+            pending === "global"
+              ? "saveStateSaving"
+              : dirty
+                ? "saveStateUnsaved"
                 : saved
-                  ? "ui.longTermMemory.memorysettings.saveStateSaved"
-                  : "ui.longTermMemory.memorysettings.saveStateClean",
-            )}
-          </span>
+                  ? "saveStateSaved"
+                  : "saveStateClean",
+          )}
+        </span>
+        <div data-ltm-settings-actions className="flex gap-2">
+          {dirty ? (
+            <Button
+              ref={discardButton}
+              {...busyActionProps}
+              onClick={() => {
+                if (!busy) setDiscardAsking(true);
+              }}
+            >
+              {ui("discardChanges")}
+            </Button>
+          ) : null}
           <Button
             primary
             {...lockedActionProps(busy || !dirty)}
@@ -803,476 +786,421 @@ export default function MemorySettings({
               if (!busy) void saveSettings();
             }}
           >
-            {localizeUi("ui.longTermMemory.memorysettings.saveSettings")}
+            {ui("saveSettings")}
           </Button>
-          {dirty ? (
-            <Button
-              destructive
-              {...busyActionProps}
+        </div>
+        {discardAsking && dirty ? (
+          <AskBox
+            data-ltm-discard-ask
+            title={ui("discardUnsavedChanges")}
+            text={ui("recallAndExtractionEditsWillBeLost")}
+            confirmLabel={ui("discard")}
+            cancelLabel={ui("keepEditing")}
+            destructive
+            onConfirm={discard}
+            onCancel={() => {
+              setDiscardAsking(false);
+              discardButton.current?.focus();
+            }}
+          />
+        ) : null}
+        {trySummary && tryOpen && activeTab === "recall" ? (
+          <p data-ltm-try-bar className="w-full pb-3 text-xs">
+            {trySummary.text}{" "}
+            <TextButton
               onClick={() => {
-                if (!busy) void discard();
+                const panel = document.querySelector<HTMLElement>("[data-ltm-try-panel]");
+                panel?.scrollIntoView({ block: "start" });
+                panel?.focus({ preventScroll: true });
               }}
             >
-              {localizeUi("ui.longTermMemory.memorysettings.discardChanges")}
-            </Button>
-          ) : null}
-        </div>
+              {trySummary.link}
+            </TextButton>
+          </p>
+        ) : null}
       </div>
-      <Tabs<SettingsTab>
-        label={localizeUi("ui.longTermMemory.memorysettings.memorySettingsSections")}
-        idPrefix="settings"
-        value={activeTab}
-        onChange={setActiveTab}
-        tabClassName="!min-h-11"
-        items={settingsTabs.map((tab) => ({
-          id: tab.id,
-          label: localizeUi(tab.labelKey),
-          badge: dirtyTabs[tab.id] ? (
-            <>
-              <span
-                aria-hidden="true"
-                data-ltm-tab-dirty
-                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--marinara-editor-accent)]"
-              />
-              <span className="sr-only"> {localizeUi("ui.longTermMemory.memorysettings.tabUnsavedChanges")}</span>
-            </>
-          ) : undefined,
-        }))}
-      />
-      <p data-ltm-settings-reassurance className="text-xs text-[var(--muted-foreground)]">
-        {localizeUi("ui.longTermMemory.memorysettings.settingsReassurance")}{" "}
-        <button
+      <p data-ltm-settings-reassurance className="pb-1 text-xs text-[var(--muted-foreground)]">
+        {ui("settingsReassurance")}{" "}
+        <TextButton
           ref={resetButton}
-          type="button"
           data-ltm-reset-settings
+          aria-haspopup="dialog"
           {...busyActionProps}
-          onClick={() => void resetSettings()}
-          className="inline-flex min-h-11 items-center underline"
-          // The 44px target reaches above and below the line instead of making the line 44px tall.
-          style={{ marginBlock: "-0.875rem" }}
+          onClick={() => {
+            if (!busy) setResetOpen("all");
+          }}
         >
-          {localizeUi("ui.longTermMemory.memorysettings.resetToDefaults")}
-        </button>
+          {ui("resetToDefaults")}
+        </TextButton>
       </p>
+      <div data-ltm-settings-tabs className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs<SettingsTab>
+          label={ui("memorySettingsSections")}
+          idPrefix="settings"
+          {...joinedTabsProps}
+          value={activeTab}
+          onChange={setActiveTab}
+          items={settingsTabs.map((tab) => ({
+            id: tab.id,
+            label: localizeUi(tab.labelKey),
+            badge: dirtyTabs[tab.id] ? (
+              <>
+                <span aria-hidden="true" data-ltm-tab-dirty className="inline-flex">
+                  <EditedChip />
+                </span>
+                <span className="sr-only"> {ui("tabUnsavedChanges")}</span>
+              </>
+            ) : undefined,
+          }))}
+        />
+        {activeTab === "recall" ? (
+          <Button
+            ref={tryButton}
+            data-ltm-try-toggle
+            aria-expanded={tryOpen}
+            style={pressedButtonStyle(tryOpen)}
+            onClick={() => {
+              if (tryOpen) closeTry();
+              else setTryOpen(true);
+            }}
+          >
+            <Search aria-hidden="true" size="0.875rem" />
+            {localizeUi("ui.longTermMemory.trysettings.title")}
+          </Button>
+        ) : null}
+      </div>
 
       <section
         id="settings-panel-recall"
         role="tabpanel"
         aria-labelledby="settings-tab-recall"
         hidden={activeTab !== "recall"}
-        className="mari-editor-panel space-y-4 p-3"
       >
-        <div data-ltm-recall-grid>
-          <NumberField
-            liveCommit
-            label={localizeUi("ui.longTermMemory.memorysettings.recallBudgetTokens")}
-            unit={localizeUi("ui.longTermMemory.memorysettings.recallBudgetUnit")}
-            hint={
-              <p aria-live="polite" data-ltm-recall-budget-hint>
-                {budgetFit === 1
-                  ? localizeUi("ui.longTermMemory.memorysettings.recallBudgetFitOne")
-                  : localizeUi("ui.longTermMemory.memorysettings.recallBudgetFit", { count: budgetFit })}
-              </p>
-            }
-            value={globalForm.longTermMemoryBudgetTokens}
-            integer
-            min={RECALL_BUDGET_MIN}
-            max={RECALL_BUDGET_MAX}
-            step={128}
-            onChange={(value) =>
-              setGlobalForm({
-                ...globalForm,
-                longTermMemoryBudgetTokens: value,
-              })
-            }
-          />
-          <Field labelId={recallStyleLabelId} label={localizeUi("ui.longTermMemory.chatsettings.recallStyle")}>
-            <Select
-              label={localizeUi("ui.longTermMemory.chatsettings.recallStyle")}
-              aria-describedby={
-                globalForm.longTermMemoryRecallStyle === "custom" ? undefined : recallStyleDescriptionId
-              }
-              className={inputClass}
-              value={globalForm.longTermMemoryRecallStyle}
-              onChange={(style) => setGlobalForm(applyRecallStyle(globalForm, style))}
-              options={[
-                { value: "balanced", label: localizeUi("ui.longTermMemory.chatsettings.balanced") },
-                { value: "exact", label: localizeUi("ui.longTermMemory.chatsettings.exact") },
-                { value: "broad", label: localizeUi("ui.longTermMemory.chatsettings.broad") },
-                { value: "story", label: localizeUi("ui.longTermMemory.chatsettings.story") },
-                { value: "custom", label: localizeUi("ui.longTermMemory.chatsettings.custom") },
-              ]}
+        <div data-ltm-try-open={tryOpen ? "" : undefined} className="space-y-3">
+          {tryOpen ? (
+            <TrySettingsPanel
+              key={tryHandovers}
+              active={activeTab === "recall"}
+              chatId={props.chatId}
+              target={tryTarget}
+              onTargetTaken={() => setTryTarget(null)}
+              form={globalForm}
+              saved={savedForms.global}
+              onClose={closeTry}
+              onSummary={setTrySummary}
             />
-            {globalForm.longTermMemoryRecallStyle === "custom" ? null : (
-              <p
-                id={recallStyleDescriptionId}
-                data-ltm-recall-style-description
-                className="text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-              >
-                {localizeUi(recallStyleDescriptionKey(globalForm.longTermMemoryRecallStyle))}
-              </p>
-            )}
-            {/* The status span stays mounted (inline and empty, so it takes no room) so the flip to Custom is
-                  announced; the button sits outside it so a screen reader does not read it as part of the message. */}
-            <span
-              role="status"
-              className={
-                globalForm.longTermMemoryRecallStyle === "custom"
-                  ? "block text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-                  : undefined
-              }
-              data-ltm-recall-custom
+          ) : null}
+          <div data-ltm-form className="grid gap-3">
+            <SettingsSection
+              title={ui("everyReplySection")}
+              description={ui("everyReplySectionHint")}
+              data-ltm-recall-group="budget"
             >
-              {globalForm.longTermMemoryRecallStyle === "custom"
-                ? localizeUi("ui.longTermMemory.memorysettings.recallCustomNote", {
-                    preset: localizeUi(`ui.longTermMemory.chatsettings.${lastRecallPreset}`),
-                  })
-                : null}
-            </span>
-            {globalForm.longTermMemoryRecallStyle === "custom" ? (
-              <Button
-                onClick={() => setGlobalForm(applyRecallStyle(globalForm, lastRecallPreset))}
-                data-ltm-recall-reset-preset
-              >
-                {localizeUi("ui.longTermMemory.memorysettings.resetToPreset")}
-              </Button>
-            ) : null}
-          </Field>
-        </div>
-        {globalForm.longTermMemoryRecallStyle === "custom" ? (
-          <div data-ltm-recall-grid>
-            <SliderField
-              label={localizeUi("ui.longTermMemory.memorysettings.meaningMatch")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.weightGivenToSemanticSimilarityBetweenTheCurrentChat")}
-              value={globalForm.longTermMemorySemanticWeight}
-              min={0}
-              max={1}
-              step={0.005}
-              onChange={(value) => setGlobalForm(applyCustomWeight(globalForm, "longTermMemorySemanticWeight", value))}
-            />
-            <SliderField
-              label={localizeUi("ui.longTermMemory.memorysettings.exactWordsMatch")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.weightGivenToMatchingWordsAndPhrases")}
-              value={globalForm.longTermMemoryLexicalWeight}
-              min={0}
-              max={1}
-              step={0.005}
-              onChange={(value) => setGlobalForm(applyCustomWeight(globalForm, "longTermMemoryLexicalWeight", value))}
-            />
-            <SliderField
-              label={localizeUi("ui.longTermMemory.memorysettings.linkedMemoriesMatch")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.weightGivenToRelationshipsBetweenLinkedMemories")}
-              value={globalForm.longTermMemoryGraphWeight}
-              min={0}
-              max={1}
-              step={0.005}
-              onChange={(value) => setGlobalForm(applyCustomWeight(globalForm, "longTermMemoryGraphWeight", value))}
-            />
-            <SliderField
-              label={localizeUi("ui.longTermMemory.memorysettings.storedKeywordsMatch")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.weightGivenToMatchingStoredKeywords")}
-              value={globalForm.longTermMemoryKeywordWeight}
-              min={0}
-              max={1}
-              step={0.005}
-              onChange={(value) => setGlobalForm(applyCustomWeight(globalForm, "longTermMemoryKeywordWeight", value))}
-            />
-          </div>
-        ) : null}
-        <div data-ltm-recall-grid>
-          <Toggle
-            label={localizeUi("ui.longTermMemory.memorysettings.linkedMemories")}
-            hint={localizeUi("ui.longTermMemory.memorysettings.linkedMemoriesHelp")}
-            checked={globalForm.longTermMemoryGraphWeight > 0}
-            onChange={(value) => {
-              if (!value) return setGlobalForm(applyCustomWeight(globalForm, "longTermMemoryGraphWeight", 0));
-              // Turning links back on over an untouched preset returns to that preset instead of leaving Custom behind.
-              const preset = LTM_RECALL_STYLE_WEIGHTS[lastRecallPreset];
-              const restoresPreset =
-                preset.graphWeight > 0 &&
-                globalForm.longTermMemorySemanticWeight === preset.semanticWeight &&
-                globalForm.longTermMemoryLexicalWeight === preset.lexicalWeight &&
-                globalForm.longTermMemoryKeywordWeight === preset.keywordWeight;
-              setGlobalForm(
-                restoresPreset
-                  ? applyRecallStyle(globalForm, lastRecallPreset)
-                  : applyCustomWeight(
-                      globalForm,
-                      "longTermMemoryGraphWeight",
-                      preset.graphWeight || LTM_RECALL_STYLE_WEIGHTS.balanced.graphWeight,
-                    ),
-              );
-            }}
-          />
-          <Toggle
-            label={localizeUi("ui.longTermMemory.memorysettings.includeResolvedMemories")}
-            hint={localizeUi("ui.longTermMemory.memorysettings.includeResolvedHint")}
-            checked={globalForm.longTermMemoryIncludeResolved}
-            onChange={(value) =>
-              setGlobalForm({
-                ...globalForm,
-                longTermMemoryIncludeResolved: value,
-              })
-            }
-          />
-        </div>
-        <div
-          role="group"
-          aria-labelledby={`${recallGroupId}-sharing`}
-          data-ltm-recall-group="sharing"
-          data-ltm-settings-section
-          className="space-y-3"
-        >
-          <div className="space-y-0.5">
-            <h4 id={`${recallGroupId}-sharing`} data-ltm-group-heading className="text-sm font-semibold">
-              {localizeUi("ui.longTermMemory.memorysettings.recallSharingGroup")}
-            </h4>
-            <p id={`${recallGroupId}-sharing-hint`} className="text-[0.6875rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.longTermMemory.memorysettings.sharingReadHint")}
-            </p>
-          </div>
-          {sharingRows.length ? (
-            <table
-              aria-label={localizeUi("ui.longTermMemory.memorysettings.sharingTable")}
-              className="w-full text-left text-xs text-[var(--muted-foreground)]"
+              <NumberRow
+                label={ui("recallBudgetTokens")}
+                hint={
+                  budgetFit ? (
+                    // The open Try panel announces what the new budget brings up, so the hint stays quiet then.
+                    <p aria-live={tryOpen ? "off" : "polite"} data-ltm-recall-budget-hint>
+                      {plural("recallBudgetFit", budgetFit)}
+                    </p>
+                  ) : null
+                }
+                undo={undo("budget")}
+                unit={ui("recallBudgetUnit")}
+                value={globalForm.longTermMemoryBudgetTokens}
+                integer
+                min={RECALL_BUDGET_MIN}
+                max={RECALL_BUDGET_MAX}
+                step={128}
+                onChange={(longTermMemoryBudgetTokens) => updateGlobal({ longTermMemoryBudgetTokens })}
+              />
+              <SliderRow
+                label={ui("scoreThreshold")}
+                hint={
+                  globalForm.longTermMemoryScoreThreshold > 0
+                    ? ui("matchStrictnessHint", { pct: Math.round(globalForm.longTermMemoryScoreThreshold * 100) })
+                    : ui("matchStrictnessOff")
+                }
+                undo={undo("strictness")}
+                value={globalForm.longTermMemoryScoreThreshold}
+                min={0}
+                max={LTM_RECALL_SCORE_THRESHOLD_CEILING}
+                step={0.01}
+                readout={strictnessText(localizeUi, globalForm.longTermMemoryScoreThreshold)}
+                ends={[ui("scoreThresholdLooser"), ui("scoreThresholdStricter")]}
+                onChange={(longTermMemoryScoreThreshold) => updateGlobal({ longTermMemoryScoreThreshold })}
+              />
+              <SwitchRow
+                label={ui("includeResolvedMemories")}
+                hint={ui("includeResolvedHint")}
+                undo={undo("resolved")}
+                checked={globalForm.longTermMemoryIncludeResolved}
+                onChange={(longTermMemoryIncludeResolved) => updateGlobal({ longTermMemoryIncludeResolved })}
+              />
+            </SettingsSection>
+            <SettingsSection
+              title={ui("matchingSection")}
+              description={ui("matchingSectionHint")}
+              data-ltm-recall-group="matching"
             >
-              <thead>
-                <tr>
-                  <th scope="col" className="py-1 pr-3 font-medium">
-                    {localizeUi("ui.longTermMemory.memorysettings.otherAgentsAgent")}
-                  </th>
-                  <th scope="col" className="py-1 pr-3 text-center font-medium">
-                    {localizeUi("ui.longTermMemory.memorysettings.sharingCanRead")}
-                  </th>
-                  <th scope="col" className="py-1 pr-3 text-center font-medium">
-                    {localizeUi("ui.longTermMemory.memorysettings.sharingCanAdd")}
-                  </th>
-                  <th scope="col" className="py-1">
-                    <span className="sr-only">{localizeUi("ui.longTermMemory.memorysettings.sharingRemove")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sharingRows.map(([id, access]) => {
-                  const name = agentName(id);
-                  const used = packageReaders.data?.readers.find((reader) => reader.caller === id);
-                  const setAccess = (change: Partial<typeof access>) =>
-                    setGlobalForm({
-                      ...globalForm,
-                      longTermMemoryPackageAccess: {
-                        ...globalForm.longTermMemoryPackageAccess,
-                        [id]: { ...access, ...change },
-                      },
-                    });
-                  return (
-                    <tr key={id} data-ltm-sharing-agent={id}>
-                      <th scope="row" className="py-1 pr-3 font-normal">
-                        <span className="block text-[var(--foreground)]">{name}</span>
-                        <span className="block">
-                          {used && (used.reads || used.added)
-                            ? localizeUi("ui.longTermMemory.memorysettings.sharingUsage", {
-                                reads: used.reads.toLocaleString(locale),
-                                memories: used.memories.toLocaleString(locale),
-                                added: used.added.toLocaleString(locale),
-                              })
-                            : localizeUi("ui.longTermMemory.memorysettings.sharingNotUsed")}
-                        </span>
-                      </th>
-                      <td className="py-1 pr-3 text-center">
-                        <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                          <Switch
-                            data-ltm-switch
-                            aria-label={localizeUi("ui.longTermMemory.memorysettings.sharingCanReadAgent", { name })}
-                            checked={access.read}
-                            onCheckedChange={(read) => {
-                              setAccess({ read });
-                              if (id !== "slurp2") return;
-                              forgetSlurp("flavourFromAgents");
-                              if (read) void askSlurp("flavourFromAgents");
-                            }}
-                          />
-                        </label>
-                      </td>
-                      <td className="py-1 pr-3 text-center">
-                        {ltmPackageCanAdd(id) ? (
-                          <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                            <Switch
-                              data-ltm-switch
-                              aria-label={localizeUi("ui.longTermMemory.memorysettings.sharingCanAddAgent", { name })}
-                              checked={access.add}
-                              aria-describedby={`${recallGroupId}-sharing-hint`}
-                              onCheckedChange={(add) => {
-                                setAccess({ add });
-                                if (id !== "slurp2") return;
-                                forgetSlurp("shareWithMemory");
-                                if (add) void askSlurp("shareWithMemory");
-                              }}
-                            />
-                          </label>
-                        ) : (
-                          localizeUi("ui.longTermMemory.memorysettings.sharingNotOffered")
-                        )}
-                      </td>
-                      <td className="py-1 text-right">
-                        <IconButton
-                          icon={X}
-                          label={localizeUi("ui.longTermMemory.memorysettings.sharingRemoveAgent", { name })}
-                          onClick={() => {
-                            const { [id]: _removed, ...rest } = globalForm.longTermMemoryPackageAccess;
-                            if (id === "slurp2") forgetSlurp();
-                            setGlobalForm({ ...globalForm, longTermMemoryPackageAccess: rest });
-                            addAgentRef.current?.focus();
-                          }}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          ) : (
-            <p className="text-xs text-[var(--muted-foreground)]">
-              {localizeUi("ui.longTermMemory.memorysettings.sharingEmpty")}
-            </p>
-          )}
-          {/* ponytail: a plain disclosure list until a shared picker replaces it. */}
-          <div className="space-y-1">
-            <Button ref={addAgentRef} aria-expanded={addAgentOpen} onClick={() => setAddAgentOpen((open) => !open)}>
-              <Plus aria-hidden="true" size="0.875rem" />
-              {localizeUi("ui.longTermMemory.memorysettings.sharingAddAgent")}
-            </Button>
-            {addAgentOpen ? (
-              addableAgents.length ? (
-                <div className="flex flex-wrap gap-2">
-                  {addableAgents.map((id) => (
-                    <Button
-                      key={id}
-                      onClick={() => {
-                        setGlobalForm({
-                          ...globalForm,
-                          longTermMemoryPackageAccess: sortedAccess({
-                            ...globalForm.longTermMemoryPackageAccess,
-                            [id]: { read: true, add: false },
-                          }),
-                        });
-                        if (id === "slurp2") void askSlurp("flavourFromAgents");
-                        setAddAgentOpen(false);
-                        setFocusAgent(id);
-                      }}
-                    >
-                      {agentName(id)}
-                    </Button>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-[var(--muted-foreground)]">
-                  {localizeUi("ui.longTermMemory.memorysettings.sharingAllAdded")}
-                </p>
-              )
-            ) : null}
-          </div>
-        </div>
-        <details data-ltm-recall-advanced data-ltm-disclosure className="space-y-3">
-          <DisclosureSummary className="text-xs">
-            {localizeUi("ui.longTermMemory.memorysettings.recallMatchingGroup")}
-            <span data-ltm-disclosure-note>{localizeUi("ui.longTermMemory.memorysettings.recallMatchingNote")}</span>
-          </DisclosureSummary>
-          <div data-ltm-recall-grid>
-            <SliderField
-              label={localizeUi("ui.longTermMemory.memorysettings.scoreThreshold")}
-              hint={
-                globalForm.longTermMemoryScoreThreshold === 0
-                  ? localizeUi("ui.longTermMemory.memorysettings.matchStrictnessOff")
-                  : localizeUi("ui.longTermMemory.memorysettings.matchStrictnessHint", {
-                      pct: Math.round(globalForm.longTermMemoryScoreThreshold * 100),
-                    })
+              <SelectRow<RecallPreset>
+                controlId={recallStyleId}
+                label={localizeUi("ui.longTermMemory.chatsettings.recallStyle")}
+                chip={moved.length ? <Chip className="text-[0.6875rem] font-semibold">{ui("adjusted")}</Chip> : null}
+                hint={localizeUi(recallStyleDescriptionKey(style))}
+                undo={undo("style")}
+                value={style}
+                options={recallPresets.map((value) => ({ value, label: localizeUi(recallStyleLabelKey(value)) }))}
+                onChange={(value) => setGlobalForm(applyRecallStyle(globalForm, value))}
+              />
+              {weightSlider("longTermMemorySemanticWeight", ui("meaningMatchHint"))}
+              {weightSlider("longTermMemoryLexicalWeight", ui("exactWordsMatchHint"))}
+              {weightSlider("longTermMemoryGraphWeight", ui("linkedMemoriesMatchHint"))}
+              {weightSlider("longTermMemoryKeywordWeight", ui("storedKeywordsMatchHint"))}
+              <div data-ltm-style-footer>
+                <span className="text-xs text-[var(--muted-foreground)]">
+                  {moved.length
+                    ? plural("slidersMoved", moved.length, { style: styleName })
+                    : ui("slidersAtStyle", { style: styleName })}
+                </span>
+                <Button
+                  aria-haspopup="dialog"
+                  data-ltm-reset-style
+                  {...lockedActionProps(busy || !moved.length)}
+                  onClick={() => {
+                    if (!busy && moved.length) setResetOpen("style");
+                  }}
+                >
+                  {ui("resetToStyle", { style: styleName })}
+                </Button>
+              </div>
+            </SettingsSection>
+            <FoldSection
+              title={ui("wordingSection")}
+              data-ltm-recall-advanced
+              edited={edited("recent", "intro", "stopWords", "stopKeywords")}
+              open={wordingOpen}
+              onOpenChange={setWordingOpen}
+              summary={
+                <span>
+                  {plural("wordingSummary", globalForm.longTermMemoryRecallContextMessages)} ·{" "}
+                  {skippedWords ? plural("wordsSkipped", skippedWords) : ui("noWordsSkipped")}
+                </span>
               }
-              value={globalForm.longTermMemoryScoreThreshold}
-              min={0}
-              max={LTM_RECALL_SCORE_THRESHOLD_CEILING}
-              step={0.01}
-              ends={[
-                localizeUi("ui.longTermMemory.memorysettings.scoreThresholdLooser"),
-                localizeUi("ui.longTermMemory.memorysettings.scoreThresholdStricter"),
-              ]}
-              onChange={(value) =>
-                setGlobalForm({
-                  ...globalForm,
-                  longTermMemoryScoreThreshold: value,
-                })
-              }
-            />
-            <NumberField
-              liveCommit
-              label={localizeUi("ui.longTermMemory.memorysettings.recentMessagesForRecall")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.recentMessagesHint")}
-              unit={localizeUi("ui.longTermMemory.memorysettings.hideTailMessagesUnit")}
-              value={globalForm.longTermMemoryRecallContextMessages}
-              integer
-              min={1}
-              max={20}
-              onChange={(value) =>
-                setGlobalForm({
-                  ...globalForm,
-                  longTermMemoryRecallContextMessages: value,
-                })
-              }
-            />
-            <Field
-              wide
-              labelId={recallPreambleLabelId}
-              label={localizeUi("ui.longTermMemory.memorysettings.memoryContextInstructions")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.recallPreambleHint")}
             >
-              <textarea
-                aria-labelledby={recallPreambleLabelId}
-                aria-describedby={`${recallPreambleLabelId}-hint`}
-                className={`${inputClass} min-h-24 py-2`}
+              <NumberRow
+                label={ui("recentMessagesForRecall")}
+                hint={ui("recentMessagesHint")}
+                undo={undo("recent")}
+                unit={ui("hideTailMessagesUnit")}
+                value={globalForm.longTermMemoryRecallContextMessages}
+                integer
+                min={1}
+                max={20}
+                onChange={(longTermMemoryRecallContextMessages) =>
+                  updateGlobal({ longTermMemoryRecallContextMessages })
+                }
+              />
+              <TextRow
+                label={ui("memoryContextInstructions")}
+                hint={ui("recallPreambleHint")}
+                undo={undo("intro", false)}
                 maxLength={500}
                 value={globalForm.longTermMemoryRecallPreamble}
-                onChange={(event) =>
-                  setGlobalForm({
-                    ...globalForm,
-                    longTermMemoryRecallPreamble: event.target.value,
-                  })
-                }
+                onChange={(longTermMemoryRecallPreamble) => updateGlobal({ longTermMemoryRecallPreamble })}
               />
-            </Field>
-            <div className="space-y-1" style={{ gridColumn: "1 / -1" }}>
-              <Field
-                labelId={memoryStopWordsLabelId}
-                label={localizeUi("ui.longTermMemory.memorysettings.memoryStopWords")}
-                hint={localizeUi("ui.longTermMemory.memorysettings.stopWordsHint")}
-              >
-                <textarea
-                  aria-labelledby={memoryStopWordsLabelId}
-                  aria-describedby={`${memoryStopWordsLabelId}-hint`}
-                  className={`${inputClass} min-h-20 py-2`}
-                  spellCheck={false}
-                  placeholder={localizeUi("ui.longTermMemory.memorysettings.stopWordsPlaceholder")}
-                  value={globalForm.longTermMemoryStopWordsText}
-                  onChange={(event) =>
-                    setGlobalForm({
-                      ...globalForm,
-                      longTermMemoryStopWordsText: event.target.value,
-                    })
-                  }
-                />
-              </Field>
-              <Toggle
-                label={localizeUi("ui.longTermMemory.memorysettings.blockStopWordsInGeneratedKeywords")}
-                hint={localizeUi("ui.longTermMemory.memorysettings.stopWordsKeywordsHint")}
+              <TextRow
+                label={ui("memoryStopWords")}
+                hint={ui("stopWordsHint")}
+                undo={undo("stopWords", false)}
+                spellCheck={false}
+                placeholder={ui("stopWordsPlaceholder")}
+                value={globalForm.longTermMemoryStopWordsText}
+                onChange={(longTermMemoryStopWordsText) => updateGlobal({ longTermMemoryStopWordsText })}
+              />
+              <SwitchRow
+                label={ui("blockStopWordsInGeneratedKeywords")}
+                hint={ui("stopWordsKeywordsHint")}
+                undo={undo("stopKeywords")}
                 checked={globalForm.longTermMemoryStopWordsFilterGenerated}
-                onChange={(value) =>
-                  setGlobalForm({
-                    ...globalForm,
-                    longTermMemoryStopWordsFilterGenerated: value,
-                  })
+                onChange={(longTermMemoryStopWordsFilterGenerated) =>
+                  updateGlobal({ longTermMemoryStopWordsFilterGenerated })
                 }
               />
-            </div>
+            </FoldSection>
+            <SettingsSection
+              title={ui("recallSharingGroup")}
+              description={ui("sharingReadHint")}
+              data-ltm-recall-group="sharing"
+            >
+              {sharingRows.length ? (
+                <div className="text-xs">
+                  {/* Each switch says its Agent and what it allows, so the headings are only for the eye. */}
+                  <div aria-hidden="true" data-ltm-agent-head className="py-1 text-[var(--muted-foreground)]">
+                    <span>{ui("otherAgentsAgent")}</span>
+                    <span>{ui("sharingCanRead")}</span>
+                    <span>{ui("sharingCanAdd")}</span>
+                  </div>
+                  <ul aria-label={ui("sharingTable")}>
+                    {sharingRows.map(([id, access]) => {
+                      const name = agentName(id);
+                      const used = packageReaders.data?.readers.find((reader) => reader.caller === id);
+                      const setAccess = (change: Partial<typeof access>, slurpSetting: SlurpMemorySetting) => {
+                        updateGlobal({
+                          longTermMemoryPackageAccess: {
+                            ...globalForm.longTermMemoryPackageAccess,
+                            [id]: { ...access, ...change },
+                          },
+                        });
+                        if (id !== "slurp2") return;
+                        forgetSlurp(slurpSetting);
+                        if (change.read || change.add) void askSlurp(slurpSetting);
+                      };
+                      return (
+                        <li key={id} data-ltm-sharing-agent={id} className="border-t border-[var(--border)] py-2">
+                          <div data-ltm-agent-name className="min-w-0">
+                            <span className="block text-sm font-medium">{name}</span>
+                            <span className="block text-[var(--muted-foreground)]">
+                              {used && (used.reads || used.added)
+                                ? ui("sharingUsage", {
+                                    reads: used.reads.toLocaleString(locale),
+                                    memories: used.memories.toLocaleString(locale),
+                                    added: used.added.toLocaleString(locale),
+                                  })
+                                : ui("sharingNotUsed")}
+                            </span>
+                          </div>
+                          <div>
+                            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2">
+                              <Switch
+                                data-ltm-switch="read"
+                                aria-label={ui("sharingCanReadAgent", { name })}
+                                checked={access.read}
+                                onCheckedChange={(read) => setAccess({ read }, "flavourFromAgents")}
+                              />
+                              <AccessWord on={access.read} label={ui("sharingCanRead")} />
+                            </label>
+                          </div>
+                          <div>
+                            {ltmPackageCanAdd(id) ? (
+                              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2">
+                                <Switch
+                                  data-ltm-switch="add"
+                                  aria-label={ui("sharingCanAddAgent", { name })}
+                                  checked={access.add}
+                                  onCheckedChange={(add) => setAccess({ add }, "shareWithMemory")}
+                                />
+                                <AccessWord on={access.add} label={ui("sharingCanAdd")} />
+                              </label>
+                            ) : (
+                              <span className="text-[var(--muted-foreground)]">{ui("sharingNotOffered")}</span>
+                            )}
+                          </div>
+                          <div>
+                            <IconButton
+                              icon={X}
+                              label={ui("sharingRemoveAgent", { name })}
+                              onClick={() => {
+                                const { [id]: _removed, ...rest } = globalForm.longTermMemoryPackageAccess;
+                                setRemovedAgent({
+                                  id,
+                                  access,
+                                  slurp: id === "slurp2" ? [...slurpAccepted.current] : [],
+                                });
+                                if (id === "slurp2") forgetSlurp();
+                                updateGlobal({ longTermMemoryPackageAccess: rest });
+                                addAgentRef.current?.focus();
+                              }}
+                            />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : (
+                <p className="py-3 text-sm text-[var(--muted-foreground)]">{ui("sharingEmpty")}</p>
+              )}
+              {/* A question takes no focus when it appears, so this region is what announces it. */}
+              <div role="status" className="space-y-1 text-xs">
+                {slurpOffers.map(({ setting, answer }) => (
+                  <AskBox
+                    key={setting}
+                    data-ltm-slurp-offer={setting}
+                    title={slurpCopy(setting).title}
+                    text={slurpCopy(setting).message}
+                    confirmLabel={ui("slurpMemoryOfferConfirm")}
+                    cancelLabel={ui("slurpMemoryOfferCancel")}
+                    focus={false}
+                    onConfirm={() => answer(true)}
+                    onCancel={() => answer(false)}
+                  />
+                ))}
+                {slurpAgreed ? (
+                  <p data-ltm-slurp-agreed className="flex items-center gap-1">
+                    <Check aria-hidden="true" size="0.875rem" />
+                    {ui("slurpAgreed")}
+                  </p>
+                ) : null}
+                {removedAgent && !(removedAgent.id in globalForm.longTermMemoryPackageAccess) ? (
+                  <p data-ltm-agent-removed>
+                    {ui("agentRemoved", { agent: agentName(removedAgent.id) })}{" "}
+                    <TextButton
+                      aria-label={ui("undoAgentRemoved", { agent: agentName(removedAgent.id) })}
+                      onClick={() => {
+                        for (const setting of removedAgent.slurp) slurpAccepted.current.add(setting);
+                        setSlurpAgreed(slurpAccepted.current.size > 0);
+                        updateGlobal({
+                          longTermMemoryPackageAccess: sortedAccess({
+                            ...globalForm.longTermMemoryPackageAccess,
+                            [removedAgent.id]: removedAgent.access,
+                          }),
+                        });
+                        setFocusAgent(removedAgent.id);
+                        setRemovedAgent(null);
+                      }}
+                    >
+                      {ui("undo")}
+                    </TextButton>
+                  </p>
+                ) : null}
+              </div>
+              <div className="space-y-2 py-2">
+                <Button ref={addAgentRef} aria-expanded={addAgentOpen} onClick={() => setAddAgentOpen((open) => !open)}>
+                  <Plus aria-hidden="true" size="0.875rem" />
+                  {ui("sharingAddAgent")}
+                </Button>
+                {addAgentOpen ? (
+                  addableAgents.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {addableAgents.map((id) => (
+                        <Button
+                          key={id}
+                          onClick={() => {
+                            updateGlobal({
+                              longTermMemoryPackageAccess: sortedAccess({
+                                ...globalForm.longTermMemoryPackageAccess,
+                                [id]: { read: true, add: false },
+                              }),
+                            });
+                            if (id === "slurp2") void askSlurp("flavourFromAgents");
+                            setAddAgentOpen(false);
+                            setFocusAgent(id);
+                          }}
+                        >
+                          {agentName(id)}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--muted-foreground)]">{ui("sharingAllAdded")}</p>
+                  )
+                ) : null}
+              </div>
+            </SettingsSection>
           </div>
-        </details>
+        </div>
       </section>
 
       <section
@@ -1280,298 +1208,306 @@ export default function MemorySettings({
         role="tabpanel"
         aria-labelledby="settings-tab-extraction"
         hidden={activeTab !== "extraction"}
-        className="mari-editor-panel space-y-4 p-3"
       >
-        <div data-ltm-extraction-grid>
-          <Field
-            wide
-            data-ltm-chat-memories-field
-            labelId={chatMemoriesLabelId}
-            label={localizeUi("ui.longTermMemory.memorysettings.memoriesFromChats")}
-          >
-            <Select
-              label={localizeUi("ui.longTermMemory.memorysettings.memoriesFromChats")}
-              aria-describedby={`${chatMemoriesLabelId}-hint`}
-              className={inputClass}
-              value={ltmChatMemoriesModeOf(extractionFormState)}
-              onChange={(mode) => setExtractionFormState({ ...extractionFormState, ...chatMemoriesFlags(mode) })}
+        <div data-ltm-form className="grid gap-3">
+          <SettingsSection title={ui("growingSection")} description={ui("growingSectionHint")}>
+            <SelectRow
+              data-ltm-chat-memories-field
+              label={ui("memoriesFromChats")}
+              hint={localizeUi(chatMemoriesDescriptionKey(chatMemoriesMode))}
+              undo={undo("chatMemories")}
+              value={chatMemoriesMode}
               options={chatMemoriesModes.map((mode) => ({
                 value: mode,
                 label: localizeUi(chatMemoriesLabelKey(mode)),
               }))}
+              onChange={(mode) => updateExtraction(chatMemoriesFlags(mode))}
+            >
+              <ChatMemoriesSample mode={chatMemoriesMode} compact />
+            </SelectRow>
+            {extractionFormState.autoImportChatSources ? (
+              <>
+                <SelectRow
+                  dependent
+                  data-ltm-chat-read-from-field
+                  label={localizeUi("ui.longTermMemory.chatsettings.readFrom")}
+                  hint={localizeUi(chatReadFromDescriptionKey(extractionFormState.autoImportReadFrom))}
+                  undo={undo("readFrom")}
+                  value={extractionFormState.autoImportReadFrom}
+                  options={chatReadFromOptions.map((option) => ({
+                    value: option,
+                    label: localizeUi(chatReadFromLabelKey(option)),
+                  }))}
+                  onChange={(autoImportReadFrom) => updateExtraction({ autoImportReadFrom })}
+                />
+                <NumberRow
+                  dependent
+                  label={ui("autoImportLeaveMessages")}
+                  hint={ui("autoImportLeaveMessagesHint")}
+                  undo={undo("leave")}
+                  unit={ui("hideTailMessagesUnit")}
+                  value={extractionFormState.autoImportLeaveMessages}
+                  integer
+                  min={0}
+                  max={LTM_HIDE_TAIL_MESSAGES_MAX}
+                  onChange={(autoImportLeaveMessages) => updateExtraction({ autoImportLeaveMessages })}
+                />
+              </>
+            ) : null}
+            <SwitchRow
+              label={ui("hideImportedMessages")}
+              hint={ui(
+                hideUnavailable
+                  ? "hideImportedMessagesUnavailable"
+                  : globalForm.longTermMemoryHideImportedMessages
+                    ? "hideImportedMessagesOnHint"
+                    : "hideImportedMessagesOffHint",
+              )}
+              undo={undo("hide")}
+              disabled={hideUnavailable}
+              checked={globalForm.longTermMemoryHideImportedMessages}
+              onChange={(longTermMemoryHideImportedMessages) => updateGlobal({ longTermMemoryHideImportedMessages })}
             />
-            <p
-              id={`${chatMemoriesLabelId}-hint`}
-              data-ltm-field-hint
-              className="text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-            >
-              {localizeUi(chatMemoriesDescriptionKey(ltmChatMemoriesModeOf(extractionFormState)))}
-            </p>
-            <div className="pt-1">
-              <ChatMemoriesSample mode={ltmChatMemoriesModeOf(extractionFormState)} compact />
-            </div>
-          </Field>
-          {extractionFormState.autoImportChatSources ? (
-            <Field
-              wide
-              data-ltm-chat-read-from-field
-              labelId={readFromLabelId}
-              label={localizeUi("ui.longTermMemory.chatsettings.readFrom")}
-            >
-              <Select
-                label={localizeUi("ui.longTermMemory.chatsettings.readFrom")}
-                aria-describedby={`${readFromLabelId}-hint`}
-                className={inputClass}
-                value={extractionFormState.autoImportReadFrom}
-                onChange={(readFrom) =>
-                  setExtractionFormState({ ...extractionFormState, autoImportReadFrom: readFrom })
-                }
-                options={chatReadFromOptions.map((option) => ({
-                  value: option,
-                  label: localizeUi(chatReadFromLabelKey(option)),
-                }))}
+            {globalForm.longTermMemoryHideImportedMessages && !hideUnavailable ? (
+              <NumberRow
+                dependent
+                label={ui("hideTailMessages")}
+                hint={ui("hideTailMessagesHint")}
+                undo={undo("tail")}
+                unit={ui("hideTailMessagesUnit")}
+                value={globalForm.longTermMemoryHideTailMessages}
+                integer
+                min={0}
+                max={LTM_HIDE_TAIL_MESSAGES_MAX}
+                onChange={(longTermMemoryHideTailMessages) => updateGlobal({ longTermMemoryHideTailMessages })}
               />
-              <p
-                id={`${readFromLabelId}-hint`}
-                data-ltm-field-hint
-                className="text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-              >
-                {localizeUi(chatReadFromDescriptionKey(extractionFormState.autoImportReadFrom))}
-              </p>
-            </Field>
-          ) : null}
-          {extractionFormState.autoImportChatSources ? (
-            <NumberField
-              liveCommit
-              label={localizeUi("ui.longTermMemory.memorysettings.autoImportLeaveMessages")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.autoImportLeaveMessagesHint")}
-              value={extractionFormState.autoImportLeaveMessages}
-              integer
-              min={0}
-              max={LTM_HIDE_TAIL_MESSAGES_MAX}
-              unit={localizeUi("ui.longTermMemory.memorysettings.hideTailMessagesUnit")}
-              onChange={(value) => setExtractionFormState({ ...extractionFormState, autoImportLeaveMessages: value })}
-            />
-          ) : null}
-          <Toggle
-            label={localizeUi("ui.longTermMemory.memorysettings.hideImportedMessages")}
-            hint={localizeUi(
-              global.data?.hideImportedMessagesAvailable === false
-                ? "ui.longTermMemory.memorysettings.hideImportedMessagesUnavailable"
-                : globalForm.longTermMemoryHideImportedMessages
-                  ? "ui.longTermMemory.memorysettings.hideImportedMessagesOnHint"
-                  : "ui.longTermMemory.memorysettings.hideImportedMessagesOffHint",
-            )}
-            checked={globalForm.longTermMemoryHideImportedMessages}
-            disabled={global.data?.hideImportedMessagesAvailable === false}
-            onChange={(value) => setGlobalForm({ ...globalForm, longTermMemoryHideImportedMessages: value })}
-          />
-          {globalForm.longTermMemoryHideImportedMessages && global.data?.hideImportedMessagesAvailable !== false ? (
-            <NumberField
-              liveCommit
-              label={localizeUi("ui.longTermMemory.memorysettings.hideTailMessages")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.hideTailMessagesHint")}
-              value={globalForm.longTermMemoryHideTailMessages}
-              integer
-              min={0}
-              max={LTM_HIDE_TAIL_MESSAGES_MAX}
-              unit={localizeUi("ui.longTermMemory.memorysettings.hideTailMessagesUnit")}
-              onChange={(value) => setGlobalForm({ ...globalForm, longTermMemoryHideTailMessages: value })}
-            />
-          ) : null}
-        </div>
-        <div role="group" aria-labelledby={`${recallGroupId}-model`} data-ltm-settings-section className="space-y-3">
-          <h4 id={`${recallGroupId}-model`} data-ltm-group-heading className="text-sm font-semibold">
-            {localizeUi("ui.longTermMemory.memorysettings.extractionModelGroup")}
-          </h4>
-          <div data-ltm-extraction-grid>
-            <Field
-              wide
+            ) : null}
+          </SettingsSection>
+          <SettingsSection title={ui("extractionModelGroup")} description={ui("extractionModelHint")}>
+            <SelectRow
               data-ltm-connection-field
-              labelId={extractionConnectionLabelId}
-              label={localizeUi("ui.longTermMemory.memorysettings.extractionConnection")}
+              controlId={extractionConnectionId}
+              label={ui("extractionConnection")}
+              hint={ui("extractionConnectionHint")}
+              undo={undo("connection")}
+              value={extractionFormState.connectionId ?? ""}
+              options={[
+                { value: "", label: automaticConnection },
+                ...(connections.data &&
+                extractionFormState.connectionId &&
+                !availableConnections.some((connection) => connection.id === extractionFormState.connectionId)
+                  ? [{ value: extractionFormState.connectionId, label: ui("unavailableSavedConnection") }]
+                  : []),
+                ...availableConnections.map((connection) => ({
+                  value: connection.id,
+                  label: connectionLabel(connection),
+                })),
+              ]}
+              onChange={(connectionId) => updateExtraction({ connectionId: connectionId || null })}
             >
-              <Select
-                id={extractionConnectionId}
-                label={localizeUi("ui.longTermMemory.memorysettings.extractionConnection")}
-                className={inputClass}
-                value={extractionFormState.connectionId ?? ""}
-                onChange={(connectionId) =>
-                  setExtractionFormState({ ...extractionFormState, connectionId: connectionId || null })
-                }
-                options={[
-                  {
-                    value: "",
-                    label: defaultAgentConnection
-                      ? localizeUi("ui.longTermMemory.memorysettings.automaticNamed", {
-                          connection: connectionLabel(defaultAgentConnection),
-                        })
-                      : localizeUi("ui.longTermMemory.sourcesworkspace.automatic"),
-                  },
-                  ...(connections.data &&
-                  extractionFormState.connectionId &&
-                  !availableConnections.some((connection) => connection.id === extractionFormState.connectionId)
-                    ? [
-                        {
-                          value: extractionFormState.connectionId,
-                          label: localizeUi("ui.longTermMemory.memorysettings.unavailableSavedConnection"),
-                        },
-                      ]
-                    : []),
-                  ...availableConnections.map((connection) => ({
-                    value: connection.id,
-                    label: connectionLabel(connection),
-                  })),
-                ]}
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <WhatModelButton />
-              </div>
+              <WhatModelButton />
               {extractionFormState.autoImportChatSources &&
               !extractionFormState.connectionId &&
               autoImportNeedsConnection(autoImportEvents.data?.events ?? []) ? (
                 <StatusSurface tone="warning" compact data-ltm-connection-warning>
-                  <span className="min-w-0 flex-1">
-                    {localizeUi("ui.longTermMemory.memorysettings.autoImportNeedsConnection")}
-                  </span>
+                  <span className="min-w-0 flex-1">{ui("autoImportNeedsConnection")}</span>
                   <Button onClick={() => document.getElementById(extractionConnectionId)?.focus()}>
-                    {localizeUi("ui.longTermMemory.memorysettings.autoImportChooseConnection")}
+                    {ui("autoImportChooseConnection")}
                   </Button>
                 </StatusSurface>
               ) : null}
               {connections.isError ? (
                 <StatusSurface tone="danger">
-                  {localizeUi("ui.longTermMemory.memorysettings.couldNotLoadLanguageConnections")}{" "}
-                  <button
-                    type="button"
-                    className="inline-flex min-h-11 items-center underline"
-                    onClick={() => void connections.refetch()}
-                  >
-                    {localizeUi("ui.longTermMemory.activityview.retry")}
-                  </button>
+                  {ui("couldNotLoadLanguageConnections")}{" "}
+                  <RetryButton busy={connections.isFetching} onClick={() => void connections.refetch()} />
                 </StatusSurface>
               ) : null}
-            </Field>
-            <Toggle
-              label={localizeUi("ui.longTermMemory.memorysettings.aiKeywordExtraction")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.aiKeywordExtractionHint")}
+            </SelectRow>
+            <SwitchRow
+              label={ui("aiKeywordExtraction")}
+              hint={ui("aiKeywordExtractionHint")}
+              undo={undo("keywords")}
               checked={extractionFormState.aiKeywordExtraction}
-              onChange={(value) =>
-                setExtractionFormState({
-                  ...extractionFormState,
-                  aiKeywordExtraction: value,
-                })
-              }
+              onChange={(aiKeywordExtraction) => updateExtraction({ aiKeywordExtraction })}
             />
-            <Toggle
-              label={localizeUi("ui.longTermMemory.memorysettings.useExtractionAgentOnGameMode")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.gameModeHint")}
+            <SwitchRow
+              label={ui("useExtractionAgentOnGameMode")}
+              hint={ui("gameModeHint")}
+              undo={undo("game")}
               checked={extractionFormState.useExtractionAgentOnGameMode}
-              onChange={(value) =>
-                setExtractionFormState({
-                  ...extractionFormState,
-                  useExtractionAgentOnGameMode: value,
-                })
-              }
+              onChange={(useExtractionAgentOnGameMode) => updateExtraction({ useExtractionAgentOnGameMode })}
             />
-          </div>
-        </div>
-        <ExtractionPromptTemplates
-          value={extractionFormState}
-          onChange={setExtractionFormState}
-          confirmAction={(title, text, label) => confirm(props, title, text, label, true)}
-        />
-        <details data-ltm-extraction-advanced data-ltm-disclosure className="space-y-3">
-          <DisclosureSummary className="text-xs">
-            {localizeUi("ui.longTermMemory.memorysettings.modelTuning")}
-          </DisclosureSummary>
-          <div data-ltm-extraction-grid>
-            <Field
-              labelId={reasoningEffortLabelId}
-              label={localizeUi("ui.longTermMemory.memorysettings.reasoningEffort")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.reasoningEffortHint")}
-            >
-              <Select
-                label={localizeUi("ui.longTermMemory.memorysettings.reasoningEffort")}
-                aria-describedby={`${reasoningEffortLabelId}-hint`}
-                className={inputClass}
-                value={extractionFormState.reasoningEffort}
-                onChange={(reasoningEffort) => setExtractionFormState({ ...extractionFormState, reasoningEffort })}
-                options={levelOptions}
-              />
-            </Field>
-            <Field labelId={verbosityLabelId} label={localizeUi("ui.longTermMemory.memorysettings.verbosity")}>
-              <Select
-                label={localizeUi("ui.longTermMemory.memorysettings.verbosity")}
-                className={inputClass}
-                value={extractionFormState.verbosity}
-                onChange={(verbosity) => setExtractionFormState({ ...extractionFormState, verbosity })}
-                options={levelOptions}
-              />
-            </Field>
-            <NumberField
-              liveCommit
-              label={localizeUi("ui.longTermMemory.memorysettings.maximumOutputTokens")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.maxOutputHint")}
+          </SettingsSection>
+          <FoldSection
+            title={ui("promptsSection")}
+            data-ltm-extraction-prompts
+            edited={
+              edited(...promptModes.map((mode) => `prompt-${mode}`)) ||
+              !same(extractionFormState.promptTemplates, savedForms.extraction.promptTemplates)
+            }
+            open={promptsOpen}
+            onOpenChange={setPromptsOpen}
+            note={ui("promptsNote")}
+            summary={
+              <span>
+                {promptNames.some(({ template }) => template)
+                  ? promptNames
+                      .map(({ mode, template }) =>
+                        ui("promptsSummaryMode", { mode, template: template ?? ui("promptsBuiltIn") }),
+                      )
+                      .join(" · ")
+                  : ui("promptsSummary")}
+              </span>
+            }
+          >
+            <ExtractionPromptTemplates
+              value={extractionFormState}
+              onChange={setExtractionFormState}
+              undo={undoPrompt}
+            />
+          </FoldSection>
+          <FoldSection
+            title={ui("modelTuning")}
+            data-ltm-extraction-advanced
+            edited={edited("effort", "verbosity", "maxOutput", "temperature", "maxSource", "cutOff")}
+            open={tuningOpen}
+            onOpenChange={setTuningOpen}
+            note={ui(extractionFormState.finishCutOffAnswers ? "tuningNoteFinish" : "tuningNote", {
+              source: extractionFormState.maxSourceTokens.toLocaleString(locale),
+              output: extractionFormState.maxOutputTokens.toLocaleString(locale),
+            })}
+            summary={
+              <span>
+                {ui("tuningSummary", {
+                  effort: localizeUi(levelLabelKeys[extractionFormState.reasoningEffort]),
+                  verbosity: localizeUi(levelLabelKeys[extractionFormState.verbosity]),
+                  temperature: extractionFormState.temperature.toLocaleString(locale),
+                })}
+              </span>
+            }
+          >
+            <SelectRow
+              label={ui("reasoningEffort")}
+              hint={ui("reasoningEffortHint")}
+              undo={undo("effort")}
+              value={extractionFormState.reasoningEffort}
+              options={levelOptions}
+              onChange={(reasoningEffort) => updateExtraction({ reasoningEffort })}
+            />
+            <SelectRow
+              label={ui("verbosity")}
+              hint={ui("verbosityHint")}
+              undo={undo("verbosity")}
+              value={extractionFormState.verbosity}
+              options={levelOptions}
+              onChange={(verbosity) => updateExtraction({ verbosity })}
+            />
+            <NumberRow
+              label={ui("maximumOutputTokens")}
+              hint={ui("maxOutputHint")}
+              undo={undo("maxOutput")}
+              unit={ui("recallBudgetUnit")}
               value={extractionFormState.maxOutputTokens}
               integer
               min={512}
               max={32768}
               step={256}
-              onChange={(value) =>
-                setExtractionFormState({
-                  ...extractionFormState,
-                  maxOutputTokens: value,
-                })
-              }
+              onChange={(maxOutputTokens) => updateExtraction({ maxOutputTokens })}
             />
-            <NumberField
-              liveCommit
-              label={localizeUi("ui.longTermMemory.memorysettings.temperature")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.temperatureHint")}
+            <NumberRow
+              label={ui("temperature")}
+              hint={ui("temperatureHint")}
+              undo={undo("temperature")}
               value={extractionFormState.temperature}
               min={0}
               max={2}
               step={0.1}
-              onChange={(value) =>
-                setExtractionFormState({
-                  ...extractionFormState,
-                  temperature: value,
-                })
-              }
+              onChange={(temperature) => updateExtraction({ temperature })}
             />
-            <NumberField
-              liveCommit
-              label={localizeUi("ui.longTermMemory.memorysettings.maximumSourceTokens")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.maxSourceHint")}
+            <NumberRow
+              label={ui("maximumSourceTokens")}
+              hint={ui("maxSourceHint")}
+              undo={undo("maxSource")}
+              unit={ui("recallBudgetUnit")}
               value={extractionFormState.maxSourceTokens}
               integer
               min={128}
               max={65536}
               step={128}
-              onChange={(value) =>
-                setExtractionFormState({
-                  ...extractionFormState,
-                  maxSourceTokens: value,
-                })
-              }
+              onChange={(maxSourceTokens) => updateExtraction({ maxSourceTokens })}
             />
-            <Toggle
-              label={localizeUi("ui.longTermMemory.memorysettings.finishCutOffAnswers")}
-              hint={localizeUi("ui.longTermMemory.memorysettings.finishCutOffHint")}
+            <SwitchRow
+              label={ui("finishCutOffAnswers")}
+              hint={ui("finishCutOffHint")}
+              undo={undo("cutOff")}
               checked={extractionFormState.finishCutOffAnswers}
-              onChange={(value) =>
-                setExtractionFormState({
-                  ...extractionFormState,
-                  finishCutOffAnswers: value,
-                })
-              }
+              onChange={(finishCutOffAnswers) => updateExtraction({ finishCutOffAnswers })}
             />
-          </div>
-        </details>
+          </FoldSection>
+        </div>
       </section>
 
       {troubleshootingPanel(false)}
+      {resetOpen === "style" ? (
+        <ResetSettingsDialog
+          title={ui("resetStyleTitle", { style: styleName })}
+          text={ui("resetStyleText")}
+          nextLabel={styleName}
+          rows={moved.map((key) => ({
+            key,
+            label: localizeUi(weightLabelKeys[key]),
+            now: weightText(localizeUi, key, globalForm[key]),
+            next: weightText(localizeUi, key, presetWeights(style)[key]),
+          }))}
+          confirmLabel={plural("resetSliders", moved.length)}
+          onConfirm={() => {
+            setResetOpen(null);
+            setGlobalForm(applyRecallStyle(globalForm, style));
+            // The button that opened the dialog has nothing left to reset; the style it reset to is right above it.
+            requestAnimationFrame(() => document.getElementById(recallStyleId)?.focus());
+          }}
+          onClose={() => setResetOpen(null)}
+        />
+      ) : null}
+      {resetOpen === "all"
+        ? ((rows) => (
+            <ResetSettingsDialog
+              title={ui(rows.length ? "resetMemorySettings" : "resetNothing")}
+              text={
+                rows.length
+                  ? `${plural("resetMemorySettingsDescription", rows.length)}${dirty ? ` ${ui("resetDropsEdits")}` : ""}`
+                  : ui(dirty ? "resetNothingUnsaved" : "resetNothingText")
+              }
+              nextLabel={ui("resetColumnDefault")}
+              rows={rows}
+              confirmLabel={ui("resetSettings")}
+              destructive
+              onConfirm={() => {
+                setResetOpen(null);
+                void resetSettings();
+              }}
+              onClose={() => setResetOpen(null)}
+            />
+          ))(
+            resetRows({
+              t: localizeUi,
+              entries,
+              saved: savedForms,
+              global: global.data,
+              extraction: extraction.data,
+            }),
+          )
+        : null}
     </section>
+  );
+}
+
+/** What an Agent's switch is set to, with what it allows where there is no room for the column headings. */
+function AccessWord({ on, label }: { on: boolean; label: string }) {
+  return (
+    <span aria-hidden="true" className="inline-flex items-center gap-1">
+      <span data-ltm-agent-column>{label}</span>
+      <OnOff on={on} />
+    </span>
   );
 }

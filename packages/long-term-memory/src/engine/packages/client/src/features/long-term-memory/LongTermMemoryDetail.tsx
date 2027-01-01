@@ -44,6 +44,7 @@ import type {
   CapabilityProps,
   LongTermMemoryDestination,
   LongTermMemoryDestinationProps,
+  LtmTryRequest,
   LtmRecoveryHandoff,
   SourceTab,
 } from "./types";
@@ -147,6 +148,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
   } | null>(null);
   const [selectedSource, setSelectedSource] = useState<SourceTab>("messages");
   const [openActivityMemoryId, setOpenActivityMemoryId] = useState<string | null>(null);
+  const [tryRequest, setTryRequest] = useState<LtmTryRequest | null>(null);
   // The chat drawer's "Open in Activity" arrives as an "activity" open request carrying the recall attempt.
   const [openActivityOperationId, setOpenActivityOperationId] = useState<string | null>(() => peekLtmOpenOperationId());
   const Destination = destinations[destination];
@@ -304,8 +306,14 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
     setDestination("activity");
   };
   // Activity's "Open Recall settings": Memory Settings opens on its Recall tab, which takes focus once it has drawn.
-  const openRecallSettings = async () => {
-    if (!(await selectDestination("settings"))) return;
+  // With a request, the Try panel opens on that reply's message and takes focus itself.
+  const openRecallSettings = async (request?: LtmTryRequest) => {
+    setTryRequest(request ?? null);
+    if (!(await selectDestination("settings"))) {
+      setTryRequest(null);
+      return;
+    }
+    if (request) return;
     let frames = 0;
     const focusTab = () => {
       const tab = document.getElementById("settings-tab-recall");
@@ -985,7 +993,13 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                   onOpenActivityMemoryIdHandled={() => setOpenActivityMemoryId(null)}
                   openActivityOperationId={openActivityOperationId}
                   onOpenActivityOperationIdHandled={() => setOpenActivityOperationId(null)}
-                  onOpenRecallSettings={destination === "activity" ? () => void openRecallSettings() : undefined}
+                  onOpenRecallSettings={
+                    destination === "activity"
+                      ? (request?: LtmTryRequest) => void openRecallSettings(request)
+                      : undefined
+                  }
+                  tryRequest={tryRequest}
+                  onTryRequestHandled={() => setTryRequest(null)}
                   openForConnection={openForConnection}
                   onOpenForConnectionHandled={() => setOpenForConnection(false)}
                   onRecoverCandidate={recoverCandidate}

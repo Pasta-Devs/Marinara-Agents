@@ -44,14 +44,24 @@ the list, or in place of it on a phone. "Results" on a source shows what the AI 
 
 ## Activity
 
-Activity lists what memory did, by day. Open a reply to see which memories it used and which were left out.
-You can retry a failed background import, and
+Activity lists what memory did, by day. Open a reply to see which memories it used and which were left out. "Try again
+with current settings" opens the message it answered in Memory settings. You can retry a failed background import, and
 hide a problem you have dealt with.
 
 While "Record recall explanations" is on, the activity log also keeps a copy of the memory text sent with each reply.
 Deleting a memory for good removes the text of replies that used it, and the memory's own text from its change history.
 "Export full log" and "Clear activity log" are under Log options; read an exported log before you share it, because it
 can contain story text.
+
+## Memory settings
+
+Memory settings holds the defaults every chat uses unless it has its own. Pick one of four recall styles, then move the
+four sliders under it if you want something in between. A changed setting shows what it was, with Undo.
+
+"Try these settings" shows which memories a message brings up with the settings on the page, before you save them. Pick
+a chat and one of its messages, or type one. It does not save your settings or write a reply.
+
+"Reset to defaults" lists what it will change first. It keeps your memories and your own prompt templates.
 
 ## Setup and Tour
 

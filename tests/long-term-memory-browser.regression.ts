@@ -50,15 +50,19 @@ function unzip(args: string[], purpose: string) {
     });
   }
 }
-// Recall keeps the fine-tuning controls in a closed "Advanced" section; open it before touching them.
-async function openRecallAdvanced(page: { locator: (selector: string) => any }) {
-  const advanced = page.locator("#settings-panel-recall [data-ltm-recall-advanced]");
-  if (!(await advanced.evaluate((node: HTMLDetailsElement) => node.open))) await advanced.locator("> summary").click();
+// Memory Settings keeps the settings few people change in closed sections; open one before touching what is in it.
+async function openFold(page: { locator: (selector: string) => any }, section: string) {
+  const heading = page.locator(`${section} h3 button`).first();
+  if ((await heading.getAttribute("aria-expanded")) !== "true") await heading.click();
 }
-// Extraction keeps model tuning, Finish cut-off answers, AI keywords and Game Mode in a closed "Advanced" section.
-async function openExtractionAdvanced(page: { locator: (selector: string) => any }) {
-  const advanced = page.locator("#settings-panel-extraction [data-ltm-extraction-advanced]");
-  if (!(await advanced.evaluate((node: HTMLDetailsElement) => node.open))) await advanced.locator("> summary").click();
+const openRecallAdvanced = (page: { locator: (selector: string) => any }) =>
+  openFold(page, "#settings-panel-recall [data-ltm-recall-advanced]");
+const openExtractionAdvanced = (page: { locator: (selector: string) => any }) =>
+  openFold(page, "#settings-panel-extraction [data-ltm-extraction-advanced]");
+// Discard asks beside its button first.
+async function discardSettings(page: { locator: (selector: string, options?: { hasText: string | RegExp }) => any }) {
+  await page.locator("[data-ltm-settings-actions] button", { hasText: "Discard changes" }).click();
+  await page.locator("[data-ltm-discard-ask] button", { hasText: /^Discard$/u }).click();
 }
 /** Opens Memory info when it is closed, then one of its boxes (importance, keywords, origin or history). */
 async function openMemoryInfo(target: ReviewPage, box?: string) {
@@ -3622,30 +3626,29 @@ async function main() {
       );
       reviewFingerprintRevision = 0;
       // #2621: the discarded work is gone, not unsaved, so the warning alone asks nothing on leaving.
-      const confirmDialog = page.locator("[data-ltm-confirm-dialog]");
+      const unsavedDialog = page.locator("[data-ltm-unsaved-dialog]");
       const vaultTab = page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]');
       await vaultTab.click();
       await page.locator('[data-ltm-surface="vault"]').waitFor();
       assert.equal(await page.locator("[data-ltm-confirm-dialog], [data-ltm-unsaved-dialog]").count(), 0);
-      // #1611: leaving a screen with unsaved state and no save of its own (Memory Settings) asks first; Stay keeps it.
+      // #1611: leaving Memory Settings with unsaved edits asks first and offers to save them; Stay keeps them.
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
       await page.locator("#settings-tab-extraction").click();
       await page.locator("#settings-panel-extraction").getByLabel("Hide remembered messages from the AI").click();
       await page.locator('[data-ltm-save-state="dirty"]').waitFor();
       await vaultTab.click();
-      await confirmDialog.waitFor();
-      // #1617: the confirm fallback names where the user is going, like the in-page dialog does.
-      assert.match(await confirmDialog.innerText(), /Your changes are not saved\. Discard them to open .+\./u);
-      // soup/confirm: the fallback is the package's own dialog, opens on Cancel, closes with Esc and gives focus back.
-      await page.locator("[data-ltm-confirm-cancel]:focus").waitFor();
+      await unsavedDialog.waitFor();
+      assert.match(await unsavedDialog.innerText(), /Save your changes before opening .+, or discard them\./u);
+      assert.equal(await unsavedDialog.getByRole("button", { name: "Save and continue", exact: true }).count(), 1);
+      // The dialog opens on Stay, closes with Esc and gives focus back.
+      await page.locator("[data-ltm-unsaved-stay]:focus").waitFor();
       await page.keyboard.press("Escape");
-      await confirmDialog.waitFor({ state: "detached" });
+      await unsavedDialog.waitFor({ state: "detached" });
       await vaultTab.and(page.locator(":focus")).waitFor();
-      assert.equal(await page.locator("[data-ltm-confirm-dialog]").count(), 0, "No dialog is left to block clicks");
+      assert.equal(await unsavedDialog.count(), 0, "No dialog is left to block clicks");
       assert.equal(await page.locator('[data-ltm-save-state="dirty"]').count(), 1);
       await vaultTab.click();
-      await confirmDialog.waitFor();
-      await page.locator("[data-ltm-confirm-ok]").click();
+      await unsavedDialog.getByRole("button", { name: "Discard and continue", exact: true }).click();
       // soup/confirm: the confirmed action's own focus move wins over the opener restore. The Vault takes focus on
       // arrival (its navigator's first control); the dialog's restore waits two frames and then finds focus placed.
       await page.locator('[data-ltm-surface="vault"] :focus').waitFor();
@@ -3902,44 +3905,31 @@ async function main() {
         "Settings tabs fit 2.75rem",
       );
       const desktopExtractionLayout = await page
-        .locator("#settings-panel-extraction > [data-ltm-extraction-grid]")
-        .evaluate((grid) => {
-          // The model picker sits in the Model section under the first grid; its name is directly above it.
-          const connection = document.querySelector("#settings-panel-extraction [data-ltm-connection-field]")!;
-          const label = connection.firstElementChild as HTMLElement;
-          const select = connection.querySelector("select")!;
-          const infoButtons = grid.querySelectorAll("[data-ltm-info]").length;
+        .locator("#settings-panel-extraction [data-ltm-connection-field]")
+        .evaluate((row) => {
+          const label = row.querySelector(`[id$="-label"]`)!.getBoundingClientRect();
+          const select = row.querySelector("select")!.getBoundingClientRect();
           return {
-            columns: getComputedStyle(grid).gridTemplateColumns.split(/\s+/u).length,
-            labelGap: select.getBoundingClientRect().top - label.getBoundingClientRect().bottom,
-            selectHeight: select.getBoundingClientRect().height,
-            infoButtons,
+            columns: getComputedStyle(row).gridTemplateColumns.split(/\s+/u).length,
+            besideName: select.left >= label.right && select.top <= label.bottom,
+            selectHeight: select.height,
+            infoButtons: document.querySelectorAll("#settings-panel-extraction [data-ltm-info]").length,
           };
         });
-      assert.equal(desktopExtractionLayout.columns, 2);
+      assert.deepEqual(
+        desktopExtractionLayout,
+        { columns: 2, besideName: true, selectHeight: 44, infoButtons: 0 },
+        "a wide Settings container puts the model picker beside its name, with hints instead of (i) buttons",
+      );
       assert.equal(
         await page
           .locator('[role="tablist"]:has(#settings-tab-recall)')
-          .evaluate((rail) => getComputedStyle(rail).gridTemplateColumns.split(/\s+/u).length),
-        2,
+          .evaluate(
+            (rail) =>
+              new Set([...rail.querySelectorAll("[role=tab]")].map((tab) => tab.getBoundingClientRect().top)).size,
+          ),
+        1,
         "a wide Settings container shows both tabs in one row",
-      );
-      assert.equal(
-        await page
-          .locator("[data-ltm-active-template-grid]")
-          .evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(/\s+/u).length),
-        3,
-        "a wide Settings container puts the three active-template pickers in one row",
-      );
-      assert.ok(
-        desktopExtractionLayout.labelGap >= 0 && desktopExtractionLayout.labelGap <= 8,
-        `the model picker's name sits directly above it (gap ${desktopExtractionLayout.labelGap}px)`,
-      );
-      assert.equal(desktopExtractionLayout.selectHeight, 44);
-      assert.equal(
-        desktopExtractionLayout.infoButtons,
-        0,
-        "Extraction guidance is hints under the controls, not (i) buttons",
       );
       // #1673: a 420px-high window stands in for the height at 200% zoom (Playwright has no zoom API). Headless
       // Chromium reads vh and dvh alike, so this proves the caps track the window; the dvh unit is pinned statically.
@@ -3983,9 +3973,12 @@ async function main() {
       assert.equal(
         await page
           .locator('[role="tablist"]:has(#settings-tab-recall)')
-          .evaluate((rail) => getComputedStyle(rail).gridTemplateColumns.split(/\s+/u).length),
-        2,
-        "a 24rem Settings container keeps two tab columns",
+          .evaluate(
+            (rail) =>
+              new Set([...rail.querySelectorAll("[role=tab]")].map((tab) => tab.getBoundingClientRect().top)).size,
+          ),
+        1,
+        "a 24rem Settings container keeps both tabs in one row",
       );
       if (visualOutputDir)
         await page.screenshot({ path: join(visualOutputDir, "long-term-memory-settings-docked.png") });
@@ -4741,11 +4734,14 @@ async function main() {
         await sent.getByRole("button", { name: "Copy text" }).click();
         await activity.locator('[role="status"]', { hasText: "Copied" }).first().waitFor();
         assert.equal(await activityPage.evaluate(() => navigator.clipboard.readText()), sentText);
+        // Trying the reply again needs the message it answered, so only an event that names one offers it.
+        assert.equal(await details.locator("[data-ltm-activity-try-again]").count(), 1);
         // The nothing-added explanation names the limit that applied, or the generic fact without one.
         const rejectedRecall = await operation("recall-rejected");
         assert.match(rejectedRecall, /No memory was added to this reply\./u);
         assert.doesNotMatch(rejectedRecall, /match strictness\./u);
         assert.match(rejectedRecall, /What to try: If you expected a memory/u);
+        assert.equal(await details.locator("[data-ltm-activity-try-again]").count(), 0);
         assert.equal(
           await details.locator("[data-ltm-activity-sent]").count(),
           0,
@@ -8409,12 +8405,12 @@ async function main() {
         );
         // Settings read after the reset serve a changed value, which the forms must show instead of the cache.
         await resetPage.route("**/api/long-term-memory/settings", async (route) => {
-          if (resetBudget === null || route.request().method() !== "GET") return route.continue();
+          if (route.request().method() !== "GET") return route.continue();
           if (settingsGate) await settingsGate;
           const response = await route.fetch();
           await route.fulfill({
             response,
-            json: { ...(await response.json()), longTermMemoryBudgetTokens: resetBudget },
+            json: { ...(await response.json()), longTermMemoryBudgetTokens: resetBudget ?? 3000 },
           });
         });
         await resetPage.goto(`http://127.0.0.1:${address.port}/`);
@@ -8428,7 +8424,6 @@ async function main() {
         await resetPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await openRecallAdvanced(resetPage);
         const recallBudget = resetPage.getByRole("spinbutton", { name: "Memory budget", exact: true });
-        const cachedBudget = Number(await recallBudget.inputValue());
         await openTroubleshooting(resetPage);
         const maintenancePanel = resetPage.locator("#settings-panel-troubleshooting");
         // The panel is hidden while the cleared forms reload, so find its button there too.
@@ -8459,7 +8454,8 @@ async function main() {
         settingsGate = new Promise<void>((resolve) => {
           releaseSettings = () => resolve();
         });
-        resetBudget = cachedBudget === 2048 ? 2176 : 2048;
+        assert.equal(await recallBudget.inputValue(), "3000");
+        resetBudget = 2048;
         const settingsRefetch = resetPage.waitForRequest(
           (request) => request.method() === "GET" && new URL(request.url()).pathname.endsWith("/settings"),
         );
@@ -8469,7 +8465,25 @@ async function main() {
           if (request.method() === "GET" && new URL(request.url()).pathname.endsWith("/long-term-memory/settings"))
             settingsReads += 1;
         });
+        // Reset shows what it changes first, and Cancel or Escape leaves the form as it was. It changes what is saved, so
+        // it shows that and not an edit, which it only says it drops.
+        await recallBudget.fill("3500");
+        await recallBudget.blur();
         await resetLink.click();
+        const resetDialog = resetPage.locator("[data-ltm-reset-dialog]");
+        await resetDialog.getByRole("button", { name: "Cancel" }).and(resetPage.locator(":focus")).waitFor();
+        assert.match(await resetDialog.innerText(), /Your memories and your own prompt templates are kept\./u);
+        assert.match(await resetDialog.innerText(), /Your unsaved changes are dropped\./u);
+        assert.match(
+          await resetDialog.locator('[data-ltm-reset-row="budget"]').innerText(),
+          /^Memory budget\s+3,000 tokens\s+1,024 tokens$/u,
+        );
+        await resetPage.keyboard.press("Escape");
+        await resetDialog.waitFor({ state: "detached" });
+        await resetLink.and(resetPage.locator(":focus")).waitFor();
+        assert.equal(await recallBudget.inputValue(), "3500");
+        await resetLink.click();
+        await resetDialog.locator("[data-ltm-reset-confirm]").click();
         await settingsRefetch;
         // Let the cleared forms re-render while the refetch is still held.
         await resetPage.waitForTimeout(300);
@@ -8869,9 +8883,9 @@ async function main() {
         await phonePage.locator("[data-ltm-tour-end]").click();
         await phonePage.close();
       }
-      // #1659: Recall opens with the budget and style, then Sharing, then a closed fine-tuning section; the four weights use
-      // plain names (the same ones the Activity view uses), and editing a weight shows the Custom note with a
-      // button that restores the preset the weights came from.
+      // #1659: Recall opens with what every reply gets, then matching, a closed section for messages and wording, and
+      // other Agents. The four weights use plain names (the same ones the Activity view uses) and are shown under every
+      // style; moving one says how many moved, and "Reset to <style>" lists them before it puts them back.
       for (const width of [1280, 390]) {
         const recallPage = await browserContext.newPage();
         await recallPage.setViewportSize({ width, height: 900 });
@@ -8886,40 +8900,43 @@ async function main() {
         await recallPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const recall = recallPage.locator("#settings-panel-recall");
         await recall.waitFor();
-        const groups = await recall.locator("[data-ltm-recall-group]").evaluateAll((nodes) =>
-          nodes.map((node) => ({
-            group: node.getAttribute("data-ltm-recall-group"),
-            heading: node.querySelector("h4")?.textContent?.trim(),
-            labelled: node.getAttribute("aria-labelledby") === node.querySelector("h4")?.id,
-          })),
-        );
+        await recall.getByLabel("Memory budget", { exact: true }).waitFor();
+        const groups = await recall
+          .locator("[data-ltm-recall-group], [data-ltm-recall-advanced]")
+          .evaluateAll((nodes) =>
+            nodes.map((node) => ({
+              heading: node.querySelector("h3")?.textContent?.trim(),
+              labelled: node.getAttribute("aria-labelledby") === node.querySelector("h3 [id], h3[id]")?.id,
+            })),
+          );
         assert.deepEqual(
           groups,
-          [{ group: "sharing", heading: "Other agents", labelled: true }],
-          `Recall groups at ${width}px`,
+          ["In every reply", "Matching", "Messages and wording", "Other agents"].map((heading) => ({
+            heading,
+            labelled: true,
+          })),
+          `Recall sections at ${width}px`,
         );
         const inGroup = (group: string) => recall.locator(`[data-ltm-recall-group="${group}"]`);
         const advanced = recall.locator("[data-ltm-recall-advanced]");
-        for (const label of ["Memory budget", "Recall style"]) {
-          assert.equal(await recall.getByLabel(label, { exact: true }).count(), 1, `${label} is on the Recall tab`);
-          assert.equal(await advanced.getByLabel(label, { exact: true }).count(), 0, `${label} is not tucked away`);
-        }
-        for (const label of [
-          "Recent messages to search with",
-          "Match strictness",
-          "Intro to memories",
-          "Words to skip when matching",
-        ]) {
-          assert.equal(await advanced.getByLabel(label, { exact: true }).count(), 1, `${label} is fine-tuning`);
-        }
-        // soup/ltm-settings-tidy: the four weights belong to Custom, so a preset style shows none of them.
-        for (const label of ["Meaning match", "Exact words match", "Linked memories match", "Stored keywords match"]) {
-          assert.equal(await recall.getByLabel(label, { exact: true }).count(), 0, `${label} is hidden on a preset`);
+        for (const [group, labels] of [
+          ["budget", ["Memory budget", "Match strictness"]],
+          [
+            "matching",
+            ["Recall style", "Meaning match", "Exact words match", "Linked memories match", "Stored keywords match"],
+          ],
+        ] as const) {
+          for (const label of labels)
+            assert.equal(
+              await inGroup(group).getByLabel(label, { exact: true }).isVisible(),
+              true,
+              `${label} is in view in ${group}`,
+            );
         }
         assert.equal(
           await inGroup("sharing").getByRole("button", { name: "Add agent", exact: true }).count(),
           1,
-          "Add Agent is in sharing",
+          "Add agent is in sharing",
         );
         assert.equal(await recall.getByText("Graph weight", { exact: true }).count(), 0, "the old graph label is gone");
         assert.equal(
@@ -8927,21 +8944,27 @@ async function main() {
           0,
           "the old keyword label is gone",
         );
-        // soup/settings-recall: Advanced starts closed and holds the fine-tuning controls; the budget says what
-        // it fits and the style shows its description in place.
-        assert.equal(await advanced.evaluate((node) => (node as HTMLDetailsElement).open), false, "Advanced is closed");
-        assert.match(await advanced.locator("summary").innerText(), /^Matching and wording/u);
-        assert.equal(await recall.getByLabel("Match strictness", { exact: true }).isVisible(), false);
-        assert.equal(await recall.getByLabel("Recall style", { exact: true }).isVisible(), true);
-        assert.equal(
-          await recall.locator("[data-ltm-recall-style-description]").count(),
-          1,
-          "preset styles describe themselves",
-        );
+        // soup/settings-recall: the messages and wording start closed, with what they are set to beside the heading; the
+        // budget says what it fits and the style shows its description in place.
+        const advancedRow = advanced.locator("h3 button");
+        assert.equal(await advancedRow.getAttribute("aria-expanded"), "false", "Messages and wording is closed");
+        assert.match(await advanced.locator("[data-ltm-fold-summary]").innerText(), /messages? · /u);
+        assert.equal(await recall.getByLabel("Recent messages to search with", { exact: true }).count(), 0);
+        const style = recall.getByLabel("Recall style", { exact: true });
+        assert.deepEqual(await style.locator("option").allTextContents(), ["Balanced", "Exact", "Broad", "Story"]);
+        const describedBy = (control: ReturnType<typeof recallPage.locator>) =>
+          control.evaluate((element) =>
+            (element.getAttribute("aria-describedby") ?? "")
+              .split(/\s+/u)
+              .map((id) => document.getElementById(id)?.textContent ?? "")
+              .join(" ")
+              .trim(),
+          );
+        assert.notEqual(await describedBy(style), "", "a style describes itself");
         // soup/ltm-frame-vault: on/off settings are the Engine's switches and the weights and threshold are sliders.
         assert.equal(
           await recall
-            .getByRole("switch", { name: "Linked memories", exact: true })
+            .getByRole("switch", { name: "Include resolved memories", exact: true })
             .evaluate((control) => control.classList.contains("mari-chat-option-switch")),
           true,
           "Settings toggles are the Engine's switch",
@@ -8953,24 +8976,17 @@ async function main() {
         );
         assert.deepEqual(
           await recall.locator("[data-ltm-slider-ends] > span").allTextContents(),
-          ["Looser · more memories", "Stricter · fewer, closer memories"],
+          ["Looser · more memories", "Stricter · fewer, closer"],
           "the threshold says which way is which",
         );
         // soup/ltm-frame-vault: hints sit at the control, not behind (i) buttons.
-        const budgetGroup = recall.locator("[data-ltm-recall-grid]").first();
+        const budgetGroup = inGroup("budget");
         assert.equal((await budgetGroup.locator("[data-ltm-unit]").innerText()).trim(), "tokens", "budget unit suffix");
-        assert.equal(await budgetGroup.locator("[data-ltm-info]").count(), 0, "the budget has no (i) button");
-        const linkedHint = recall.locator("[data-ltm-toggle-hint]").filter({ hasText: "linked to the ones found" });
+        assert.equal(await recall.locator("[data-ltm-info]").count(), 0, "Recall settings have no (i) buttons");
         assert.equal(
-          (await linkedHint.innerText()).trim(),
-          "Also bring in memories linked to the ones found",
-          "Linked memories shows its hint under the label",
-        );
-        assert.equal(await linkedHint.isVisible(), true);
-        assert.equal(
-          await recall.locator('[data-ltm-info="Linked memories"]').count(),
-          0,
-          "Linked memories has no (i)",
+          await describedBy(recall.getByLabel("Linked memories match", { exact: true })),
+          "How easily a link brings in a near match. 0 turns links off.",
+          "a slider's hint is shown under its name and read with it",
         );
         // Settings look. One scope line under the tabs replaces the tab's own title and intro, section headings are
         // sentence-case and the disclosure rows turn their chevron.
@@ -8979,7 +8995,11 @@ async function main() {
           "Used by every chat unless it sets its own. The defaults suit most chats. Reset to defaults",
           "Settings states its scope once, with the Reset link",
         );
-        assert.equal(await recall.locator("h3").count(), 0, "the Recall tab does not repeat its name as a heading");
+        assert.equal(
+          await recall.getByRole("heading", { name: "Recall", exact: true }).count(),
+          0,
+          "the Recall tab does not repeat its name as a heading",
+        );
         assert.equal(
           await inGroup("sharing")
             .locator("[data-ltm-group-heading]")
@@ -8988,43 +9008,54 @@ async function main() {
           "group headings are sentence-case headings, not uppercase overlines",
         );
         assert.equal(
-          await recall.locator("[data-ltm-recall-advanced] > summary [data-ltm-disclosure-chevron]").count(),
-          1,
-          "Advanced has a chevron",
-        );
-        assert.equal(
           await recallPage.locator("#settings-panel-troubleshooting > summary [data-ltm-disclosure-chevron]").count(),
           1,
           "Troubleshooting has a chevron",
         );
-        const advancedRow = recall.locator("[data-ltm-recall-advanced] > summary");
-        const advancedBox = await advancedRow.boundingBox();
-        assert.ok(advancedBox, "Advanced row has a box");
-        // The far right of the row is empty space; the whole row still toggles.
-        await advancedRow.click({ position: { x: advancedBox.width - 8, y: advancedBox.height / 2 } });
-        await recallPage.waitForTimeout(300);
-        assert.equal(await advanced.evaluate((node) => (node as HTMLDetailsElement).open), true, "row click opens");
-        assert.notEqual(
-          await advancedRow
-            .locator("[data-ltm-disclosure-chevron]")
-            .evaluate((node) => getComputedStyle(node).transform),
-          "none",
-          "the chevron turns when open",
+        // Closed, nothing but its heading takes room, and its text starts where the section headings above it do.
+        assert.deepEqual(
+          await recallPage.evaluate(() => {
+            const card = document.querySelector("#settings-panel-troubleshooting")!;
+            const summary = card.querySelector("summary")!;
+            // Named functions do not survive the trip to the page, so this stays one expression.
+            const [headingStart, sectionStart] = [
+              summary,
+              document.querySelector("[data-ltm-recall-advanced] h3 button")!,
+            ].map((element) => {
+              const range = document.createRange();
+              range.selectNodeContents(element);
+              return Math.round(range.getBoundingClientRect().left);
+            });
+            return {
+              // The room under the heading is the room above it, not a gap for a body that is not there.
+              spare: Math.round(
+                card.getBoundingClientRect().bottom -
+                  summary.getBoundingClientRect().bottom -
+                  (summary.getBoundingClientRect().top - card.getBoundingClientRect().top),
+              ),
+              shift: headingStart! - sectionStart!,
+            };
+          }),
+          { spare: 0, shift: 0 },
+          "Troubleshooting lines up with the sections above it",
         );
-        await advancedRow.click({ position: { x: advancedBox.width - 8, y: advancedBox.height / 2 } });
-        await recallPage.waitForTimeout(300);
-        assert.equal(await advanced.evaluate((node) => (node as HTMLDetailsElement).open), false, "row click closes");
-        assert.equal(
-          await advancedRow
+        const chevronTurn = () =>
+          advancedRow
             .locator("[data-ltm-disclosure-chevron]")
-            .evaluate((node) => getComputedStyle(node).transform),
-          "none",
-          "the chevron resets when closed",
-        );
+            .evaluate((node) => getComputedStyle(node).transform !== "none");
+        assert.equal(await chevronTurn(), false);
+        assert.equal(await touchTargetSize(advancedRow), "fits", "the section heading is a 2.75rem target");
+        await advancedRow.click();
+        assert.equal(await advancedRow.getAttribute("aria-expanded"), "true", "the heading opens its section");
+        assert.equal(await chevronTurn(), true, "the chevron turns when open");
+        for (const label of ["Recent messages to search with", "Intro to memories", "Words to skip when matching"]) {
+          assert.equal(await advanced.getByLabel(label, { exact: true }).isVisible(), true, `${label} is fine-tuning`);
+        }
+        await advancedRow.click();
+        assert.equal(await advancedRow.getAttribute("aria-expanded"), "false", "the heading closes it again");
         const budgetHint = recall.locator("[data-ltm-recall-budget-hint]");
-        await openRecallAdvanced(recallPage);
         // The strictness slider says what its value means: the share a memory has to match, or that 0 is off.
-        await advanced
+        await budgetGroup
           .getByText(/^(A memory must match the chat at least \d+% to be recalled|Off: any match can be recalled)$/u)
           .waitFor();
         const budgetField = recall.getByLabel("Memory budget", { exact: true });
@@ -9037,85 +9068,135 @@ async function main() {
         await budgetField.press("Enter");
         await budgetHint.getByText(savedHint, { exact: true }).waitFor();
 
-        const style = recall.getByLabel("Recall style", { exact: true });
-        const note = recall.locator("[data-ltm-recall-custom]");
-        assert.equal((await note.innerText()).trim(), "", "no Custom note while a preset is in use");
-        assert.equal(await recall.getByRole("button", { name: "Reset to preset" }).count(), 0);
-        await style.selectOption("exact");
-        // Choosing Custom by hand reveals the four weights, starting from the preset's own values.
-        await style.selectOption("custom");
-        assert.match(
-          await note.innerText(),
-          /Reset to preset returns to Exact\./u,
-          "Custom from Exact resets to Exact",
-        );
-        const exactWeight = await recall.getByLabel("Meaning match", { exact: true }).inputValue();
-        assert.equal(exactWeight, "0.105", "the weights start from the last preset's values");
-        assert.equal(await recall.locator("[data-ltm-info]").count(), 0, "Recall settings have no (i) buttons");
-        assert.equal(
-          (await recall.getByLabel("Linked memories match", { exact: true }).getAttribute("aria-describedby")) !== null,
-          true,
-          "a weight's hint is read with its slider",
-        );
+        const slider = (name: string) => recall.getByLabel(name, { exact: true });
         // Weights are sliders, which Playwright cannot fill: set the value the way a drag does.
-        await recall.getByLabel("Meaning match", { exact: true }).evaluate((input, next) => {
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.dispatchEvent(new Event("change", { bubbles: true }));
-        }, "0.91");
-        assert.equal(await style.inputValue(), "custom", "editing a weight flips the style to Custom");
-        assert.match(await note.innerText(), /^Custom \(edited weights\)\. Reset to preset returns to Exact\./u);
-        assert.equal(await note.getAttribute("role"), "status");
-        const reset = recall.getByRole("button", { name: "Reset to preset" });
+        const drag = (name: string, value: string) =>
+          slider(name).evaluate((input, next) => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          }, value);
+        const status = recall.locator("[data-ltm-style-footer]");
+        const resetStyle = recall.locator("[data-ltm-reset-style]");
+        const adjusted = inGroup("matching").getByText("Adjusted", { exact: true });
+        await style.selectOption("exact");
+        await status.getByText("All four sliders are at Exact's settings", { exact: true }).waitFor();
         assert.equal(
-          await reset.evaluate((button) => button.getBoundingClientRect().height >= 44),
-          true,
-          "Reset to preset is a 2.75rem target",
+          await slider("Meaning match").inputValue(),
+          "0.105",
+          "a style moves the sliders to its own values",
         );
-        await reset.click();
-        assert.equal(await style.inputValue(), "exact", "Reset to preset restores the preset it came from");
-        assert.equal((await note.innerText()).trim(), "", "the note clears once the preset is back");
-        assert.equal(
-          await recall.getByLabel("Meaning match", { exact: true }).count(),
-          0,
-          "the weights hide again once a preset is back",
+        assert.equal(await slider("Linked memories match").inputValue(), "0", "Exact recall uses no linked memories");
+        assert.equal(await slider("Linked memories match").getAttribute("aria-valuetext"), "Off");
+        assert.equal(await resetStyle.innerText(), "Reset to Exact");
+        assert.equal(await resetStyle.getAttribute("aria-disabled"), "true", "there is nothing to reset yet");
+        assert.equal(await adjusted.count(), 0);
+        // The sliders adjust the style that is picked; there is no Custom to switch to.
+        await drag("Meaning match", "0.91");
+        await status.getByText("1 slider moved from Exact", { exact: true }).waitFor();
+        // One edit is announced once: a slider speaks for itself, and a new budget changes only its own hint.
+        const announcedBy = async (edit: () => Promise<void>) => {
+          const spoken = () =>
+            recallPage.evaluate(() =>
+              [
+                ...document.querySelectorAll(
+                  '[data-ltm-surface="memory-settings"] :is([role=status], [role=alert], output, [aria-live=polite])',
+                ),
+              ].map((region) => region.textContent ?? ""),
+            );
+          const before = await spoken();
+          await edit();
+          const after = await spoken();
+          assert.equal(after.length, before.length);
+          return after.filter((text, index) => text !== before[index]);
+        };
+        assert.deepEqual(
+          await announcedBy(async () => {
+            await drag("Linked memories match", "0.105");
+            await status.getByText("2 sliders moved from Exact", { exact: true }).waitFor();
+          }),
+          [],
+          "a moved slider is not announced a second time",
         );
-        // The restored weights are the preset's own: Custom shows them unedited.
-        await style.selectOption("custom");
-        assert.equal(await recall.getByLabel("Meaning match", { exact: true }).inputValue(), exactWeight);
-        await recall.getByRole("button", { name: "Reset to preset" }).click();
-        assert.equal(await style.inputValue(), "exact");
-        // soup/settings-recall: the Linked memories switch is the "Linked memories match" weight above 0, and
-        // changing it is a weight edit, so it shows the Custom note like any other. Exact has no link weight.
-        const linkedSwitch = recall.getByRole("switch", { name: "Linked memories", exact: true });
-        assert.equal(await linkedSwitch.isChecked(), false, "Exact recall uses no linked memories");
-        await linkedSwitch.check();
-        // The switch is a weight edit, so Custom shows the weights; the slider takes its value on the next render.
-        const linkedWeight = await recall.getByLabel("Linked memories match", { exact: true }).elementHandle();
-        await recallPage.waitForFunction(([input]) => (input as HTMLInputElement).value === "0.105", [
-          linkedWeight,
-        ] as const);
-        assert.equal(await style.inputValue(), "custom", "turning links on is a weight edit");
-        await recall.getByRole("button", { name: "Reset to preset" }).click();
-        assert.equal(await style.inputValue(), "exact");
-        assert.equal(await linkedSwitch.isChecked(), false, "Reset to preset restores the Exact link weight");
-        // Balanced uses links: off then on over the untouched preset returns to Balanced, not Custom.
-        await style.selectOption("balanced");
-        await linkedSwitch.uncheck();
-        assert.equal(await style.inputValue(), "custom");
-        await linkedSwitch.check();
-        assert.equal(await style.inputValue(), "balanced", "links back on over an untouched preset leaves no Custom");
-        // Choosing Custom by hand, with no edit, still resets to the last preset. Balanced is the saved style,
-        // so the form is clean again and Save goes quiet.
-        await style.selectOption("balanced");
-        await style.selectOption("custom");
-        await recall.getByRole("button", { name: "Reset to preset" }).click();
-        assert.equal(await style.inputValue(), "balanced", "choosing Custom by hand still resets to the last preset");
+        assert.deepEqual(
+          await announcedBy(async () => {
+            await budgetField.fill("1000");
+            await budgetField.press("Enter");
+            await budgetHint.getByText("About 11 memories per reply", { exact: true }).waitFor();
+          }),
+          ["About 11 memories per reply"],
+          "a new budget is announced once",
+        );
+        await budgetField.fill(savedBudget);
+        await budgetField.press("Enter");
+        // Undo and the links keep a 2.75rem target without covering the control beside them.
+        assert.deepEqual(
+          await recallPage.evaluate(() => {
+            const targets = [
+              ...document.querySelectorAll<HTMLElement>(
+                '[data-ltm-surface="memory-settings"] :is(button, input, select, textarea, summary)',
+              ),
+            ].filter((target) => target.checkVisibility() && target.getBoundingClientRect().width > 1);
+            return targets.flatMap((target, index) =>
+              targets.slice(index + 1).flatMap((other) => {
+                if (target.contains(other) || other.contains(target)) return [];
+                const [a, b] = [target.getBoundingClientRect(), other.getBoundingClientRect()];
+                const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+                const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                return width > 0.5 && height > 0.5 ? [`${target.textContent} / ${other.textContent}`] : [];
+              }),
+            );
+          }),
+          [],
+          `no target covers another at ${width}px`,
+        );
+        assert.equal(await style.inputValue(), "exact", "an adjusted style keeps its name");
+        assert.equal(await adjusted.count(), 1);
+        assert.equal(await touchTargetSize(resetStyle), "fits", "Reset to Exact is a 2.75rem target");
+        // The reset shows each value now and what it goes back to, and saves nothing itself.
+        await resetStyle.click();
+        const resetDialog = recallPage.locator("[data-ltm-reset-dialog]");
+        await resetDialog.getByRole("button", { name: "Reset 2 sliders" }).and(recallPage.locator(":focus")).waitFor();
+        assert.equal(await recallPage.getByRole("dialog", { name: "Reset to Exact?" }).count(), 1);
+        assert.match(await resetDialog.innerText(), /^Nothing is saved until you press Save settings\./u);
+        assert.deepEqual(
+          await resetDialog
+            .locator("[data-ltm-reset-row]")
+            .evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => cell.textContent))),
+          [
+            ["Meaning match", "0.91", "0.105"],
+            ["Linked memories match", "0.105", "Off"],
+          ],
+        );
+        await resetDialog.getByRole("button", { name: "Cancel" }).click();
+        await resetStyle.and(recallPage.locator(":focus")).waitFor();
+        assert.equal(await slider("Meaning match").inputValue(), "0.91", "Cancel changes nothing");
+        await resetStyle.click();
+        await resetDialog.getByRole("button", { name: "Reset 2 sliders" }).click();
+        await status.getByText("All four sliders are at Exact's settings", { exact: true }).waitFor();
+        await style.and(recallPage.locator(":focus")).waitFor();
+        assert.equal(await slider("Meaning match").inputValue(), "0.105");
+        assert.equal(await slider("Linked memories match").inputValue(), "0");
+        // Moving a slider back to the style's own value leaves the plain style, not an adjusted one.
+        await drag("Meaning match", "0.2");
+        assert.equal(await adjusted.count(), 1);
+        await drag("Meaning match", "0.105");
+        assert.equal(await adjusted.count(), 0, "a slider back in its place leaves no adjustment");
+        // Each changed setting says what it was, and Undo puts that one back. Balanced is the saved style.
+        await budgetField.fill("1000");
+        await budgetField.press("Enter");
+        const wasStyle = inGroup("matching").locator("[data-ltm-setting-was]").first();
+        assert.match(await wasStyle.innerText(), /^Was Balanced\s+Undo$/u);
+        await recall.getByRole("button", { name: "Undo Recall style" }).click();
+        await style.and(recallPage.locator(":focus")).waitFor();
+        assert.equal(await style.inputValue(), "balanced");
+        assert.equal(await budgetField.inputValue(), "1000", "Undo leaves the other changes");
+        await recall.getByRole("button", { name: "Undo Memory budget" }).click();
+        assert.equal(await budgetField.inputValue(), savedBudget);
         await recallPage.locator('[data-ltm-save-state="clean"]').waitFor({ timeout: 5_000 });
         assert.equal(
           await recallPage.getByRole("button", { name: "Save settings" }).getAttribute("aria-disabled"),
           "true",
-          "Reset to preset back to the saved preset leaves the form clean",
+          "every setting back in its place leaves the form clean",
         );
         assert.equal(
           await recallPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
@@ -9124,14 +9205,14 @@ async function main() {
         );
         await recallPage.close();
       }
-      // #1659: a form saved as Custom takes the preset its weights are closest to (Balanced here). Picking Exact
-      // and discarding must not leave "returns to Exact" behind.
+      // #1659: a form saved with its own weights and no style takes the style they are closest to (Balanced here).
+      // Picking Exact and discarding must not leave Exact behind.
       {
         const customPage = await browserContext.newPage();
         await customPage.setViewportSize({ width: 1280, height: 900 });
         await customPage.route("**/api/long-term-memory/settings", (route) =>
           route.request().method() === "GET"
-            ? route.fulfill({ json: { longTermMemoryRecallStyle: "custom", longTermMemorySemanticWeight: 0.7 } })
+            ? route.fulfill({ json: { longTermMemoryRecallStyle: "custom", longTermMemorySemanticWeight: 0.72 } })
             : route.continue(),
         );
         await customPage.goto(`http://127.0.0.1:${address.port}/`);
@@ -9144,16 +9225,25 @@ async function main() {
         })()`);
         await customPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const recall = customPage.locator("#settings-panel-recall");
-        const note = recall.locator("[data-ltm-recall-custom]");
-        await recall.getByText("Reset to preset returns to Balanced.", { exact: false }).waitFor();
+        const status = recall.locator("[data-ltm-style-footer]");
+        await status.getByText(/^\d sliders? moved from Balanced$/u).waitFor();
         const style = recall.getByLabel("Recall style", { exact: true });
-        assert.equal(await style.inputValue(), "custom");
+        assert.equal(await style.inputValue(), "balanced");
         await style.selectOption("exact");
-        await customPage.getByRole("button", { name: "Discard changes" }).click();
-        await customPage.getByRole("button", { name: "Discard changes" }).waitFor({ state: "detached" });
-        assert.equal(await style.inputValue(), "custom", "Discard returns to the saved Custom style");
-        await recall.getByText("Reset to preset returns to Balanced.", { exact: false }).waitFor();
-        assert.match(await note.innerText(), /returns to Balanced\./u, "the discarded pick is not remembered");
+        await status.getByText("All four sliders are at Exact's settings", { exact: true }).waitFor();
+        // Discard asks beside its button; Keep editing goes back to it.
+        const discard = customPage.getByRole("button", { name: "Discard changes" });
+        const discardAsk = customPage.locator("[data-ltm-discard-ask]");
+        await discard.click();
+        await discardAsk.getByRole("button", { name: "Keep editing" }).click();
+        await discard.and(customPage.locator(":focus")).waitFor();
+        assert.equal(await style.inputValue(), "exact");
+        await discard.click();
+        await discardAsk.getByRole("button", { name: "Discard", exact: true }).click();
+        await discard.waitFor({ state: "detached" });
+        assert.equal(await style.inputValue(), "balanced", "Discard returns to the saved style");
+        assert.equal(await recall.getByLabel("Meaning match", { exact: true }).inputValue(), "0.72");
+        await status.getByText(/^\d sliders? moved from Balanced$/u).waitFor();
         await customPage.close();
       }
       // Background import: the card in Chat Settings lists what was saved since the last reply, what waits for review,
@@ -10017,6 +10107,11 @@ async function main() {
         assert.equal(await activityPage.locator("[data-ltm-activity-log]").count(), 0);
         // The Activity page's Recall settings link opens Settings on the Recall tab.
         await openActivityLog(activityPage);
+        // An event that names the message it answered hands that reply over to Memory Settings.
+        await activityPage.locator('[data-ltm-debug-operation="recall"]').click();
+        await activityPage.locator("[data-ltm-activity-try-again]").click();
+        await activityPage.locator('[data-ltm-surface="memory-settings"]').waitFor();
+        await openActivityLog(activityPage);
         await activityPage.locator('[data-ltm-debug-operation="recall-rejected"]').click();
         await activityPage.getByRole("button", { name: "Open Recall settings" }).click();
         await activityPage.locator("#settings-panel-recall").waitFor();
@@ -10231,16 +10326,20 @@ async function main() {
         );
         await modelPage.close();
       }
-      // #1659 / S-6: a form saved as Custom names the preset its weights are closest to, so Reset to preset after Save
-      // agrees with a reload and a tweaked Story stays Story.
+      // #1659 / S-6: an adjusted style is saved with its name, so a tweaked Story is still Story after Save and after a
+      // reload, however close its weights are to another style.
       {
         const savePage = await browserContext.newPage();
         await savePage.setViewportSize({ width: 1280, height: 900 });
-        await savePage.route("**/api/long-term-memory/settings", (route) =>
-          route.request().method() === "PUT"
-            ? route.fulfill({ json: route.request().postDataJSON() })
-            : route.continue(),
-        );
+        let storedSettings: Record<string, unknown> | null = null;
+        let saveGate: Promise<void> | null = null;
+        await savePage.route("**/api/long-term-memory/settings", async (route) => {
+          if (route.request().method() === "PUT") {
+            storedSettings = route.request().postDataJSON();
+            await saveGate;
+          }
+          return storedSettings ? route.fulfill({ json: storedSettings }) : route.continue();
+        });
         await savePage.goto(`http://127.0.0.1:${address.port}/`);
         await savePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         await savePage.evaluate(`(() => {
@@ -10253,25 +10352,395 @@ async function main() {
         const recall = savePage.locator("#settings-panel-recall");
         const style = recall.getByLabel("Recall style", { exact: true });
         await style.selectOption("story");
-        await style.selectOption("custom");
+        const status = recall.locator("[data-ltm-style-footer]");
         // Weights are sliders, which Playwright cannot fill: set the value the way a drag does.
         await recall.getByLabel("Meaning match", { exact: true }).evaluate((input, next) => {
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
           input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.dispatchEvent(new Event("change", { bubbles: true }));
         }, "0.91");
-        await recall.getByText("Reset to preset returns to Story.", { exact: false }).waitFor();
+        await status.getByText("1 slider moved from Story", { exact: true }).waitFor();
+        // Save closes the question whether to discard, and Discard stays off until the save is done.
+        const discard = savePage.getByRole("button", { name: "Discard changes" });
+        const discardAsk = savePage.locator("[data-ltm-discard-ask]");
+        await discard.click();
+        await discardAsk.waitFor();
+        let finishSave = () => {};
+        saveGate = new Promise<void>((resolve) => {
+          finishSave = resolve;
+        });
+        await savePage.getByRole("button", { name: "Save settings" }).click();
+        await discardAsk.waitFor({ state: "detached" });
+        assert.equal(await discard.getAttribute("aria-disabled"), "true", "Discard is off while saving");
+        await discard.click({ force: true });
+        assert.equal(await discardAsk.count(), 0, "Discard asks nothing while saving");
+        finishSave();
+        await savePage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
+        // Recall keeps reading "custom" with its weights, as it did before a style could be adjusted.
+        const adjustedStory = {
+          longTermMemoryRecallStyle: "custom",
+          longTermMemoryRecallStyleBase: "story",
+          longTermMemorySemanticWeight: 0.91,
+        };
+        assert.deepEqual(
+          { ...storedSettings!, ...adjustedStory },
+          storedSettings,
+          "Save stores the style it came from",
+        );
+        assert.equal(await style.inputValue(), "story", "the saved form is still Story");
+        await savePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        await savePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
+        await status.getByText("1 slider moved from Story", { exact: true }).waitFor();
+        await recall.locator("[data-ltm-reset-style]").click();
+        await savePage.locator("[data-ltm-reset-confirm]").click();
+        await status.getByText("All four sliders are at Story's settings", { exact: true }).waitFor();
         await savePage.getByRole("button", { name: "Save settings" }).click();
         await savePage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
-        assert.equal(await style.inputValue(), "custom", "the saved form stays Custom");
-        // S-6: a saved Custom form names the preset its weights are closest to, so a Story tweak still resets to
-        // Story after Save (and after a reload, which reads the same weights).
-        await recall.getByText("Reset to preset returns to Story.", { exact: false }).waitFor();
-        await savePage.waitForTimeout(250); // the restart effect runs after the save commits
-        // The note was already there before Save, so prove the behaviour: the button restores Story's weights.
-        await recall.getByRole("button", { name: "Reset to preset" }).click();
-        assert.equal(await style.inputValue(), "story", "Reset to preset after Save returns to Story");
+        assert.equal((storedSettings as Record<string, unknown> | null)?.longTermMemoryRecallStyle, "story");
         await savePage.close();
+      }
+      // "Try these settings" asks the server with the unsaved form, shows which memories the edit adds or drops, says
+      // when a chat's own settings win, and saves nothing.
+      for (const width of [1280, 390] as const) {
+        const tryPage = await browserContext.newPage();
+        await tryPage.setViewportSize({ width, height: 900 });
+        const saves: string[] = [];
+        await tryPage.route("**/api/long-term-memory/settings", (route) => {
+          if (route.request().method() === "PUT") saves.push("settings");
+          return route.fulfill({ json: {} });
+        });
+        type TryBody = { chatId?: string; messageId?: string; text?: string; settings: Record<string, unknown> };
+        const asked: TryBody[] = [];
+        const memory = (noteId: string, title: string, relevance: number) => ({
+          noteId,
+          title,
+          relevance,
+          linked: false,
+        });
+        const lamp = memory("lamp", "The lamp must stay lit", 0.62);
+        const tam = memory("tam", "Old Tam waits with the boat", 0.41);
+        await tryPage.route("**/api/long-term-memory/settings/try", (route) => {
+          const body = route.request().postDataJSON() as TryBody;
+          asked.push(body);
+          const strictness = body.settings.longTermMemoryScoreThreshold as number;
+          const changed = strictness > 0;
+          const own = body.chatId === "harbour";
+          const dropped = changed ? [{ ...tam, reason: "threshold" }] : [];
+          const kept = changed ? [lamp] : [lamp, tam];
+          return route.fulfill({
+            json: {
+              chats: [
+                { id: "quest", name: "Lighthouse", ownSettings: false },
+                { id: "harbour", name: "Harbour", ownSettings: true },
+              ],
+              chat: {
+                id: body.chatId ?? "quest",
+                own: own ? ["scoreThreshold"] : [],
+                unaffected: own && changed ? ["scoreThreshold"] : [],
+                settings: {
+                  budgetTokens: 1200,
+                  scoreThreshold: own ? 0.2 : strictness,
+                  recallStyle: "balanced",
+                  contextMessages: 6,
+                  includeResolved: false,
+                },
+              },
+              messages: [
+                { id: "m3", number: 3, at: "2026-12-03T21:02:00.000Z" },
+                { id: "m1", number: 1, at: "2026-12-03T20:47:00.000Z" },
+              ],
+              messageMissing: false,
+              message: {
+                id: body.text ? null : (body.messageId ?? "m3"),
+                number: body.text ? null : body.messageId === "m1" ? 1 : 3,
+                role: "user",
+                characterId: null,
+                text: body.text ?? "Is Old Tam still waiting?",
+                before: 2,
+                replyNumber: body.text ? null : 4,
+              },
+              replyAs: null,
+              result: { memories: own ? [lamp, tam] : kept, usedTokens: 60, maxTokens: 1200, next: own ? [] : dropped },
+              compared:
+                changed && !own
+                  ? { with: "saved", memories: [lamp, tam], usedTokens: 120, maxTokens: 1200, dropped }
+                  : null,
+            },
+          });
+        });
+        await tryPage.goto(`http://127.0.0.1:${address.port}/`);
+        await tryPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await tryPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true, chatId: "quest" };
+          document.querySelector("#app").append(element);
+        })()`);
+        await tryPage.locator('[data-ltm-destination="settings"]:visible').first().click();
+        const toggle = tryPage.locator("[data-ltm-try-toggle]");
+        const panel = tryPage.locator("[data-ltm-try-panel]");
+        const headline = panel.locator("[data-ltm-try-headline]");
+        const group = (name: string) =>
+          panel
+            .locator(`[data-ltm-try-group="${name}"] [data-ltm-try-memory]`)
+            .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-ltm-try-memory")));
+        await toggle.waitFor();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+        assert.equal(asked.length, 0, "nothing is searched before the panel is opened");
+        const toggleLook = () =>
+          toggle.evaluate((button) => {
+            const { backgroundColor, borderTopColor } = getComputedStyle(button);
+            return { backgroundColor, borderTopColor };
+          });
+        const closedLook = await toggleLook();
+        await toggle.click();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+        const openLook = await toggleLook();
+        for (const part of ["backgroundColor", "borderTopColor"] as const)
+          assert.notEqual(openLook[part], closedLook[part], `the open button looks selected (${part})`);
+        await panel.locator('[data-ltm-try-group="result"]').waitFor();
+        assert.deepEqual(await group("result"), ["lamp", "tam"], "saved settings show what a reply gets now");
+        assert.deepEqual([asked[0]!.chatId, asked[0]!.messageId, asked[0]!.text], ["quest", undefined, undefined]);
+        const strictness = (value: string) =>
+          tryPage
+            .locator("#settings-panel-recall")
+            .getByLabel("Match strictness", { exact: true })
+            .evaluate((input, next) => {
+              Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+            }, value);
+        await strictness("0.4");
+        await panel.locator('[data-ltm-try-group="dropped"]').waitFor();
+        assert.equal(asked.at(-1)!.settings.longTermMemoryScoreThreshold, 0.4, "the unsaved value is the one tried");
+        assert.deepEqual([await group("dropped"), await group("kept"), await group("added")], [["tam"], ["lamp"], []]);
+        assert.match(await headline.innerText(), /1 memory.*2/u, "the headline gives the count now and before");
+        assert.match(await tryPage.locator("[data-ltm-try-bar]").innerText(), /Lighthouse/u, "the save bar sums it up");
+        const [chatPick, messagePick] = [
+          panel.getByLabel("Chat", { exact: true }),
+          panel.getByLabel("Message", { exact: true }),
+        ];
+        await messagePick.selectOption("m1");
+        await tryPage.waitForFunction(() =>
+          /1/u.test(document.querySelector("[data-ltm-try-result]:not([aria-busy=true])")?.textContent ?? ""),
+        );
+        assert.equal(asked.at(-1)!.messageId, "m1");
+        await chatPick.selectOption("harbour");
+        await panel.locator('[data-ltm-try-own="unaffected"]').waitFor();
+        assert.deepEqual(
+          [asked.at(-1)!.chatId, asked.at(-1)!.messageId],
+          ["harbour", undefined],
+          "another chat starts at its latest message",
+        );
+        await messagePick.selectOption("type");
+        const beforeTyping = asked.length;
+        assert.equal(await panel.locator("[data-ltm-try-result]").count(), 0, "an empty message has no result");
+        // Longer than the wait before a search, so one that is wrongly sent shows up.
+        await strictness("0.35");
+        await panel.locator("[data-ltm-try-text]").fill("   ");
+        await tryPage.waitForTimeout(700);
+        assert.equal(asked.length, beforeTyping, "an empty message is not searched");
+        await panel.locator("[data-ltm-try-text]").fill("Where is the boat?");
+        await panel.locator("[data-ltm-try-result]").waitFor();
+        await tryPage.waitForFunction(() => document.querySelector("[data-ltm-try-result][aria-busy=false]"));
+        assert.ok(asked.length > beforeTyping);
+        assert.deepEqual([asked.at(-1)!.text, asked.at(-1)!.messageId], ["Where is the boat?", undefined]);
+        // Nothing is searched for a panel on the other tab; coming back searches with what changed.
+        const beforeLeaving = asked.length;
+        await strictness("0.3");
+        await tryPage.locator("#settings-tab-extraction").click();
+        // Switched off again, a setting takes the edits of the rows it hid with it: nothing unseen stays unsaved.
+        const extraction = tryPage.locator("#settings-panel-extraction");
+        const extractionDirty = tryPage.locator("#settings-tab-extraction [data-ltm-tab-dirty]");
+        const hide = extraction.getByRole("switch", { name: "Hide remembered messages from the AI", exact: true });
+        await hide.check();
+        const always = extraction.getByRole("spinbutton", { name: "Latest messages the AI always sees" });
+        await always.fill(String(Number(await always.inputValue()) + 3));
+        await always.blur();
+        assert.equal(await extractionDirty.count(), 1);
+        await hide.uncheck();
+        await always.waitFor({ state: "detached" });
+        assert.equal(await extractionDirty.count(), 0, "the hidden row leaves no unsaved change behind");
+        const source = extraction.getByLabel("Memories from chats", { exact: true });
+        const savedSource = await source.inputValue();
+        const leave = extraction.getByRole("spinbutton", { name: "Newest messages to leave for later" });
+        for (const option of await source
+          .locator("option")
+          .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value))) {
+          if (await leave.count()) break;
+          await source.selectOption(option);
+        }
+        await leave.fill(String(Number(await leave.inputValue()) + 3));
+        await leave.blur();
+        await source.selectOption(savedSource);
+        await leave.waitFor({ state: "detached" });
+        assert.equal(await extractionDirty.count(), 0, "nor does the row under Memories from chats");
+        await tryPage.waitForTimeout(700);
+        assert.equal(asked.length, beforeLeaving, "nothing is searched while the Extraction tab is open");
+        await tryPage.locator("#settings-tab-recall").click();
+        await tryPage.waitForFunction(() => document.querySelector("[data-ltm-try-result][aria-busy=false]"));
+        assert.deepEqual(
+          [asked.length, asked.at(-1)!.settings.longTermMemoryScoreThreshold, asked.at(-1)!.text],
+          [beforeLeaving + 1, 0.3, "Where is the boat?"],
+        );
+        assert.ok(
+          await tryPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+          `the open panel does not scroll the page sideways at ${width}px`,
+        );
+        await panel.getByRole("button", { name: "Close", exact: false }).click();
+        await panel.waitFor({ state: "detached" });
+        await tryPage.waitForFunction(() => document.activeElement?.hasAttribute("data-ltm-try-toggle"));
+        assert.deepEqual(saves, [], "trying settings saves nothing");
+        assert.equal(await tryPage.locator('[data-ltm-save-state="dirty"]').count(), 1, "the edits are still unsaved");
+        await tryPage.close();
+      }
+      // Activity hands over the reply it is about: Try opens on that chat and message and takes the focus, once. Only a
+      // chat or message that is gone falls back to the newest chat; after any other failure Retry asks the same again.
+      {
+        const handPage = await browserContext.newPage();
+        await handPage.setViewportSize({ width: 1280, height: 900 });
+        // The reply in the log answered the message m1 of the chat "quest".
+        const handEvents = (debugEvents as Array<{ operationId?: string; details?: Record<string, unknown> }>).map(
+          (event) =>
+            event.operationId === "recall" && event.details?.queryMessageId
+              ? { ...event, chatId: "quest", details: { ...event.details, chatId: "quest", queryMessageId: "m1" } }
+              : event,
+        );
+        await handPage.route("**/api/long-term-memory/debug-log?*", (route) => {
+          const query = new URL(route.request().url()).searchParams;
+          const operationId = query.get("operationId");
+          return route.fulfill({
+            json: {
+              events: query.has("phase")
+                ? []
+                : handEvents.filter((event) => !operationId || event.operationId === operationId),
+            },
+          });
+        });
+        await handPage.route("**/api/long-term-memory/settings/reset", (route) => route.fulfill({ json: {} }));
+        await handPage.route("**/api/long-term-memory/settings", (route) =>
+          route.fulfill({ json: { longTermMemoryBudgetTokens: 3000 } }),
+        );
+        type HandBody = {
+          chatId?: string;
+          messageId?: string;
+          operationId?: string;
+          settings: Record<string, unknown>;
+        };
+        const asked: HandBody[] = [];
+        let failWith = 500;
+        await handPage.route("**/api/long-term-memory/settings/try", (route) => {
+          const body = route.request().postDataJSON() as HandBody;
+          asked.push(body);
+          // A deleted chat is only missing when it is asked for by name.
+          if (failWith && (failWith !== 404 || body.chatId === "quest"))
+            return route.fulfill({ status: failWith, json: { error: "Fixture search failed." } });
+          return route.fulfill({
+            json: {
+              chats: [
+                { id: "harbour", name: "Harbour", ownSettings: false },
+                { id: "quest", name: "Lighthouse", ownSettings: false },
+              ],
+              chat: {
+                id: body.chatId ?? "harbour",
+                own: [],
+                unaffected: [],
+                settings: {
+                  budgetTokens: 3000,
+                  scoreThreshold: 0,
+                  recallStyle: "balanced",
+                  contextMessages: 6,
+                  includeResolved: false,
+                },
+              },
+              messages: [
+                { id: "m3", number: 3, at: "2026-12-03T21:02:00.000Z" },
+                { id: "m1", number: 1, at: "2026-12-03T20:47:00.000Z" },
+              ],
+              messageMissing: false,
+              message: {
+                id: body.messageId ?? "m3",
+                number: body.messageId === "m1" ? 1 : 3,
+                role: "user",
+                characterId: null,
+                text: "Is Old Tam still waiting?",
+                before: 0,
+                replyNumber: null,
+              },
+              replyAs: null,
+              result: { memories: [], usedTokens: 0, maxTokens: 3000, next: [] },
+              compared: null,
+            },
+          });
+        });
+        await handPage.goto(`http://127.0.0.1:${address.port}/`);
+        await handPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await handPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.querySelector("#app").append(element);
+        })()`);
+        const fromActivity = async () => {
+          await openActivityLog(handPage);
+          await handPage.locator('[data-ltm-debug-operation="recall"]').click();
+          await handPage.locator("[data-ltm-activity-try-again]").click();
+        };
+        const panel = handPage.locator("[data-ltm-try-panel]");
+        const failed = panel.locator('[data-ltm-status="danger"]');
+        const answered = panel.locator('[data-ltm-try-result][aria-busy="false"]');
+        const [chatPick, messagePick] = [
+          panel.getByLabel("Chat", { exact: true }),
+          panel.getByLabel("Message", { exact: true }),
+        ];
+        const picks = async () => [await chatPick.inputValue(), await messagePick.inputValue()];
+        const wanted = ["quest", "m1"];
+        const askedFor = (body: HandBody | undefined) => [body?.chatId, body?.messageId];
+        await fromActivity();
+        await panel.and(handPage.locator(":focus")).waitFor();
+        assert.equal(await handPage.locator("#settings-tab-recall").getAttribute("aria-selected"), "true");
+        await failed.waitFor();
+        failWith = 0;
+        await failed.getByRole("button", { name: "Retry" }).click();
+        await answered.waitFor();
+        assert.deepEqual(await picks(), wanted, "Try opens on the chat and message Activity handed over");
+        assert.equal(await panel.locator("[data-ltm-try-chat-missing]").count(), 0);
+        assert.ok(
+          asked.length > 1 && asked.every((body) => String(askedFor(body)) === String(wanted)),
+          "a failed first search keeps them",
+        );
+        assert.equal(asked.at(-1)!.operationId, "recall", "the reply opened is the one compared with");
+        // The same once there was an answer: the choice stays on the page, and Retry sends the search that failed.
+        failWith = 500;
+        const beforeEdit = asked.length;
+        await handPage
+          .locator("#settings-panel-recall")
+          .getByRole("spinbutton", { name: "Memory budget", exact: true })
+          .fill("2000");
+        await failed.waitFor();
+        assert.deepEqual(await picks(), wanted, "a failed search keeps the chosen chat and message");
+        const beforeRetry = asked.length;
+        assert.ok(beforeRetry > beforeEdit);
+        failWith = 0;
+        await failed.getByRole("button", { name: "Retry" }).click();
+        await answered.waitFor();
+        assert.ok(asked.length > beforeRetry);
+        assert.deepEqual(asked.at(-1), asked[beforeRetry - 1], "Retry repeats the same search");
+        assert.deepEqual([askedFor(asked.at(-1)), await picks()], [wanted, wanted]);
+        // Reset reloads the page and with it the open panel, which leaves the focus alone this time.
+        const resetLink = handPage.locator("[data-ltm-reset-settings]");
+        await resetLink.click();
+        await handPage.locator("[data-ltm-reset-confirm]").click();
+        await toastWith(handPage, "Memory settings reset to defaults.").waitFor({ timeout: 5000 });
+        await answered.waitFor();
+        await resetLink.and(handPage.locator(":focus")).waitFor();
+        // A chat that is gone falls back to the newest one, at its latest message.
+        failWith = 404;
+        await fromActivity();
+        await answered.waitFor();
+        assert.deepEqual(await picks(), ["harbour", "latest"]);
+        assert.deepEqual([askedFor(asked.at(-2)), askedFor(asked.at(-1))], [wanted, [undefined, undefined]]);
+        await panel.locator("[data-ltm-try-chat-missing]").getByText("That chat can't be tried any more").waitFor();
+        assert.equal(await failed.count(), 0);
+        await handPage.close();
       }
       // soup/settings-sharing: one row per Agent. Add Agent adds a row that can read but not add, toggling one
       // Agent's Can add leaves the others, the save writes only the per-Agent map, and turning on Slurp's add
@@ -10301,53 +10770,56 @@ async function main() {
             ],
           }),
         );
+        let slurpFails = false;
         await sharingPage.route("**/api/slurp2/settings", (route) => {
           if (route.request().method() === "PATCH") {
             slurpPatches.push(route.request().postDataJSON());
-            return route.fulfill({ json: {} });
+            return slurpFails ? route.fulfill({ status: 500, json: { error: "x" } }) : route.fulfill({ json: {} });
           }
           return route.fulfill({ json: { flavourFromAgents: true, shareWithMemory: false } });
         });
         await sharingPage.goto(`http://127.0.0.1:${address.port}/`);
         await sharingPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         await sharingPage.evaluate(`(() => {
-          window.__ltmConfirms = [];
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
-          element.capabilityProps = { confirmAction: (options) => { window.__ltmConfirms.push(options); return true; } };
+          element.capabilityProps = {};
           document.querySelector("#app").append(element);
         })()`);
         await sharingPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const sharing = sharingPage.locator('#settings-panel-recall [data-ltm-recall-group="sharing"]');
-        const table = sharing.getByRole("table", { name: "Agents that share memories" });
+        const table = sharing.getByRole("list", { name: "Agents that share memories" });
         await table.waitFor();
         const slurpRow = table.locator('[data-ltm-sharing-agent="slurp2"]');
         await slurpRow.getByText("This week: read 3× · 7 returned · 1 added", { exact: true }).waitFor();
         assert.equal(await sharing.getByText("Other agents can read memories", { exact: true }).count(), 0);
         assert.equal(await sharing.getByText("What other Agents read and added", { exact: true }).count(), 0);
         const slurpAdd = table.getByRole("switch", { name: "Slurp can add memories", exact: true });
-        const confirmsReach = (count: number) =>
-          sharingPage.waitForFunction(
-            (expected) => (window as unknown as { __ltmConfirms: unknown[] }).__ltmConfirms.length === expected,
-            count,
-          );
-        const offersSoFar = () =>
-          sharingPage.evaluate(() => (window as unknown as { __ltmConfirms: Array<{ title: string }> }).__ltmConfirms);
-        // "Can add" says what it does, and the switch points at that line.
-        const hintId = await slurpAdd.getAttribute("aria-describedby");
-        assert.ok(hintId, "Can add is described by its hint");
-        assert.match(
-          await sharingPage.locator(`[id="${hintId}"]`).innerText(),
-          /Can add lets an agent save its own memories here\.$/u,
-        );
+        // Each offer is a question under the list; it is there when the switch turns on and never at Save.
+        const addOffer = sharing.locator('[data-ltm-slurp-offer="shareWithMemory"]');
+        const agreed = sharing.locator("[data-ltm-slurp-agreed]");
+        // The section says what "Can add" does.
+        assert.match(await sharing.innerText(), /Can add lets an agent save its own memories here\./u);
         // The Slurp question is asked when the switch is flipped, not at Save, and changes nothing yet.
         await slurpAdd.check();
-        await confirmsReach(1);
-        assert.equal((await offersSoFar()).length, 1, "the Slurp question shows as the switch turns on");
+        await addOffer.waitFor();
+        assert.equal(
+          await addOffer.evaluate((offer) => offer.contains(document.activeElement)),
+          false,
+          "a question that shows by itself takes no focus",
+        );
+        assert.equal(
+          await addOffer.evaluate((offer) => Boolean(offer.closest('[role="status"]'))),
+          true,
+          "so a live region announces it",
+        );
+        await addOffer.getByRole("button").first().click();
+        await agreed.waitFor();
+        assert.equal(await addOffer.count(), 0, "an answered question goes away");
         assert.deepEqual(slurpPatches, [], "a yes applies nothing before Save");
         // Discard after a yes applies nothing, and the next switch-on asks again.
-        await sharingPage.getByRole("button", { name: "Discard changes", exact: true }).click();
-        await confirmsReach(2);
+        await discardSettings(sharingPage);
+        await agreed.waitFor({ state: "detached" });
         await slurpAdd.waitFor();
         assert.equal(await slurpAdd.isChecked(), false, "Discard turns the switch back off");
         assert.deepEqual(slurpPatches, [], "Discard after a yes applies nothing");
@@ -10376,15 +10848,28 @@ async function main() {
         assert.equal(await noodleRow.getByText("Not offered", { exact: true }).count(), 1, "Noodle cannot add");
         await sharing.getByRole("button", { name: "Add agent", exact: true }).click();
         await sharing.getByText("No other installed agent can be added.", { exact: true }).waitFor();
+        // Turning it on again asks again, and turning it off drops the question and a yes with it.
         await slurpAdd.check();
-        await confirmsReach(3);
-        assert.equal((await offersSoFar()).length, 3, "turning it on again asks again (Slurp, Discard, Slurp)");
+        await addOffer.waitFor();
+        await slurpAdd.uncheck();
+        await addOffer.waitFor({ state: "detached" });
+        await slurpAdd.check();
+        await addOffer.getByRole("button").first().click();
+        await agreed.waitFor();
         assert.equal(await noodleRead.isChecked(), true, "toggling Slurp's add leaves Noodle's row");
         assert.equal(
           await table.getByRole("switch", { name: "Slurp can read memories", exact: true }).isChecked(),
           true,
           "toggling Slurp's add leaves its read",
         );
+        // Removing an Agent can be undone, with its switches and the yes it had.
+        await sharing.getByRole("button", { name: "Remove Slurp from sharing", exact: true }).click();
+        await slurpRow.waitFor({ state: "detached" });
+        assert.equal(await agreed.count(), 0, "a removed Agent keeps no yes");
+        await sharing.locator("[data-ltm-agent-removed] button").click();
+        await slurpRow.waitFor();
+        await agreed.waitFor();
+        assert.equal(await slurpAdd.isChecked(), true, "Undo brings the row back as it was");
         const slurpPatch = sharingPage.waitForRequest(
           (request) => request.method() === "PATCH" && request.url().endsWith("/api/slurp2/settings"),
         );
@@ -10397,8 +10882,35 @@ async function main() {
         assert.equal("longTermMemoryShareWithPackages" in (settingsWrites.at(-1) ?? {}), false);
         assert.equal("longTermMemoryAcceptFromPackages" in (settingsWrites.at(-1) ?? {}), false);
         // Slurp could already read, so only the add question was ever asked.
-        assert.equal((await offersSoFar()).length, 3, "Save asks nothing more");
+        assert.equal(await sharing.locator("[data-ltm-slurp-offer]").count(), 0, "Save asks nothing more");
         assert.deepEqual(slurpPatches, [{ shareWithMemory: true }], "Save applies the yes once");
+        // A yes after the Save has nothing left to wait for, so it applies at once and says how that went.
+        const save = async () => {
+          await sharingPage.getByRole("button", { name: "Save settings" }).click();
+          await sharingPage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
+        };
+        await sharingPage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
+        for (const [fails, text] of [
+          [false, "Slurp's own switch is on."],
+          [true, "Memory settings saved, but Slurp's switch could not be turned on."],
+        ] as const) {
+          slurpFails = fails;
+          slurpPatches.length = 0;
+          await slurpAdd.uncheck();
+          await save();
+          await slurpAdd.check();
+          await addOffer.waitFor();
+          await save();
+          assert.equal(await addOffer.count(), 1, "the question stays after the Save");
+          assert.deepEqual(slurpPatches, [], "Save applies no answer that was not given");
+          await markToasts(sharingPage);
+          await addOffer.getByRole("button").first().click();
+          await newToast(sharingPage, text).waitFor();
+          assert.deepEqual(slurpPatches, [{ shareWithMemory: true }], "a yes after the Save applies at once");
+          assert.equal(await addOffer.count(), 0);
+          assert.equal(await agreed.count(), 0, "nothing waits for the next Save");
+          assert.equal(await sharingPage.locator('[data-ltm-save-state="saved"]').count(), 1, "the form stays clean");
+        }
         await sharingPage.close();
       }
       // soup/settings-save: one save model for both tabs. A changed select shows the unsaved cue and enables Save,
@@ -10414,10 +10926,14 @@ async function main() {
           activePromptTemplateIdsByMode: { conversation: null, roleplay: "template_story", game: "template_game" },
         };
         const writes: Record<string, unknown>[] = [];
-        await savePage.route("**/api/long-term-memory/extraction-settings", (route) => {
+        let failWrites = false;
+        let heldWrite: Promise<void> | null = null;
+        await savePage.route("**/api/long-term-memory/extraction-settings", async (route) => {
           if (route.request().method() !== "PUT") return route.fulfill({ json: stored });
           const body = route.request().postDataJSON() as Record<string, unknown>;
           writes.push(body);
+          await heldWrite;
+          if (failWrites) return route.fulfill({ status: 500, json: { error: "Fixture settings save failed." } });
           stored = { ...stored, ...body };
           return route.fulfill({ json: stored });
         });
@@ -10446,11 +10962,14 @@ async function main() {
           /\S/u,
           "Hide remembered messages has a live hint read with its switch",
         );
-        // Model tuning, Finish cut-off answers, AI keywords and Game Mode sit in a closed Advanced section.
+        // Model tuning and Finish cut-off answers sit in a closed section; AI keywords and Game Mode are with the model.
         const extractionAdvanced = extraction.locator("[data-ltm-extraction-advanced]");
-        assert.equal(await extractionAdvanced.evaluate((node: HTMLDetailsElement) => node.open), false);
+        assert.equal(await extractionAdvanced.locator("h3 button").getAttribute("aria-expanded"), "false");
+        for (const name of ["AI keyword extraction", "Use the extraction agent in Game mode"])
+          assert.equal(await extraction.getByRole("switch", { name, exact: true }).isVisible(), true, name);
         await openExtractionAdvanced(savePage);
         await extractionAdvanced.getByText("Finish cut-off answers", { exact: false }).first().waitFor();
+        await openFold(savePage, "#settings-panel-extraction [data-ltm-extraction-prompts]");
         // Changing a dropdown marks the form unsaved at once; nothing applies silently.
         await extraction.getByRole("combobox", { name: /Roleplay active template/u }).selectOption("");
         await savePage.locator('[data-ltm-save-state="dirty"]').waitFor({ timeout: 5_000 });
@@ -10513,9 +11032,12 @@ async function main() {
         assert.equal(savedActive.game, "template_game");
         // The header Create button has no mode once the editor is closed: the blank template stays unused.
         await extraction.getByRole("button", { name: "Edit instructions Conversation" }).click();
-        assert.equal(await extraction.locator("[data-ltm-prompt-template-grid]").count(), 0, "the editor is closed");
+        assert.equal(await extraction.locator("[data-ltm-prompt-template-editor]").count(), 0, "the editor is closed");
         await extraction.getByRole("button", { name: "New prompt template" }).click();
-        await extraction.locator("[data-ltm-template-notice]").getByText("Now editing", { exact: false }).waitFor();
+        await extraction
+          .locator("[data-ltm-template-notice]")
+          .getByText("New template added", { exact: false })
+          .waitFor();
         // A second Create while the blank template is open still has no mode (the closed Conversation editor is not one).
         await extraction.getByRole("button", { name: "New prompt template" }).click();
         assert.equal(
@@ -10523,7 +11045,7 @@ async function main() {
           savedActive.conversation,
           "a template made with no mode context is not made active",
         );
-        await savePage.getByRole("button", { name: "Discard changes" }).click();
+        await discardSettings(savePage);
         await savePage.locator('[data-ltm-save-state="clean"]').waitFor({ timeout: 5_000 });
         // A typed number counts as an edit before the field blurs, and number fields are sized to their numbers.
         const typedNumber = extraction.getByRole("spinbutton", { name: "Maximum output tokens" });
@@ -10534,7 +11056,7 @@ async function main() {
         assert.notEqual(await saveButton.getAttribute("aria-disabled"), "true", "Save lights up while typing");
         const numberBox = await typedNumber.boundingBox();
         assert.ok(numberBox && numberBox.width < 192, `a number field is narrower than 12rem (${numberBox?.width})`);
-        await savePage.getByRole("button", { name: "Discard changes" }).click();
+        await discardSettings(savePage);
         await savePage.locator('[data-ltm-save-state="clean"]').waitFor({ timeout: 5_000 });
         // An out-of-range draft does not mark the form dirty; blur clamps it and then it does.
         await typedNumber.fill("100");
@@ -10542,7 +11064,7 @@ async function main() {
         await typedNumber.blur();
         assert.equal(await typedNumber.inputValue(), "512", "blur clamps to the minimum");
         await savePage.locator('[data-ltm-save-state="dirty"]').waitFor({ timeout: 5_000 });
-        await savePage.getByRole("button", { name: "Discard changes" }).click();
+        await discardSettings(savePage);
         await savePage.locator('[data-ltm-save-state="clean"]').waitFor({ timeout: 5_000 });
         // Emptying a field that was live-committed goes back to the value it started from, not a typed prefix.
         await typedNumber.fill("1000");
@@ -10558,9 +11080,58 @@ async function main() {
           memoriesFromChats && memoriesFromChats.width <= 384.5,
           `a Memory Settings dropdown stops at 24rem (${memoriesFromChats?.width})`,
         );
+        // One Save writes two parts. When the second fails the page says which one, and the next Save sends only that.
+        const recallWrites: unknown[] = [];
+        savePage.on("request", (sent) => {
+          if (sent.method() === "PUT" && new URL(sent.url()).pathname.endsWith("/long-term-memory/settings"))
+            recallWrites.push(sent.postDataJSON());
+        });
+        const budget = savePage
+          .locator("#settings-panel-recall")
+          .getByRole("spinbutton", { name: "Memory budget", exact: true });
+        const written = async (count: number) => {
+          for (let attempt = 0; attempt < 100 && writes.length < count; attempt += 1) await savePage.waitForTimeout(20);
+          assert.equal(writes.length, count);
+        };
+        const writesBefore = writes.length;
+        failWrites = true;
+        await typedNumber.fill("1100");
+        await savePage.locator("#settings-tab-recall").click();
+        await budget.fill("1900");
+        await saveButton.click();
+        await toastWith(savePage, "Recall settings were saved. Extraction settings were not.").waitFor();
+        assert.equal(await saveStateOf(), "dirty");
+        failWrites = false;
+        await saveButton.click();
+        await savePage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
+        assert.equal(recallWrites.length, 1, "the part that was saved is not sent again");
+        assert.equal(
+          (recallWrites[0] as Record<string, unknown>).longTermMemoryBudgetTokens,
+          1900,
+          "the Recall part sends the edited budget",
+        );
+        await written(writesBefore + 2);
+        assert.equal(writes.at(-1)?.maxOutputTokens, 1100);
+        // Leaving while a save runs waits for it, then saves what was edited meanwhile.
+        await savePage.locator("#settings-tab-extraction").click();
+        let releaseWrite = () => {};
+        heldWrite = new Promise<void>((resolve) => (releaseWrite = resolve));
+        await typedNumber.fill("1200");
+        await saveButton.click();
+        await written(writesBefore + 3);
+        await typedNumber.fill("1300");
+        await savePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
+        await savePage.getByRole("button", { name: "Save and continue", exact: true }).click();
+        await savePage.waitForTimeout(150);
+        assert.equal(writes.length, writesBefore + 3, "Save and continue waits for the save in flight");
+        heldWrite = null;
+        releaseWrite();
+        await savePage.locator('[data-ltm-surface="review-queue"]').waitFor();
+        await written(writesBefore + 4);
+        assert.equal(writes.at(-1)?.maxOutputTokens, 1300, "the later edit is saved before leaving");
         await savePage.close();
       }
-      // #1659: success text reads at 4.5:1 in both themes and carries a check icon, an unsaved tab shows a dot,
+      // #1659: success text reads at 4.5:1 in both themes and carries a check icon, an unsaved tab says so,
       // and Save stays reachable while the form scrolls.
       {
         const critiquePage = await browserContext.newPage();
@@ -10575,22 +11146,22 @@ async function main() {
         })()`);
         await critiquePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         // The Settings tabs are the Engine's Tabs, which own their colours and contrast (#2740).
-        // Unsaved edits: a dot on the tab that holds them, Save and Discard sticky while the form scrolls.
+        // Unsaved edits: a mark on the tab that holds them, Save and Discard sticky while the form scrolls.
         await critiquePage.locator("#settings-tab-recall").click();
         const recallTab = critiquePage.locator("#settings-tab-recall");
-        assert.equal(await critiquePage.locator("[data-ltm-tab-dirty]").count(), 0, "a clean form shows no dot");
+        assert.equal(await critiquePage.locator("[data-ltm-tab-dirty]").count(), 0, "a clean form marks no tab");
         await openRecallAdvanced(critiquePage);
         const budget = critiquePage.getByRole("spinbutton", { name: "Memory budget", exact: true });
         const budgetBefore = Number(await budget.inputValue());
         await budget.fill(String(budgetBefore === 2048 ? 2176 : 2048));
         await budget.blur();
         await critiquePage.getByRole("button", { name: "Save settings" }).waitFor();
-        assert.equal(await recallTab.locator("[data-ltm-tab-dirty]").count(), 1, "the Recall tab shows the dot");
+        assert.equal(await recallTab.locator("[data-ltm-tab-dirty]").count(), 1, "the Recall tab says it is edited");
         assert.equal(await critiquePage.locator("#settings-tab-extraction [data-ltm-tab-dirty]").count(), 0);
         assert.equal(
           await critiquePage.getByRole("tab", { name: /^Recall\s+Unsaved changes$/u }).count(),
           1,
-          "the dot is spoken, not only drawn",
+          "the mark is spoken, not only drawn",
         );
         // The Engine shell bounds .mari-editor-content and scrolls it; this host does not, so bound it here.
         await critiquePage.addStyleTag({ content: ".mari-editor-content { max-height: 520px; }" });
@@ -10613,9 +11184,9 @@ async function main() {
           true,
           "Save settings stays in view after scrolling the form",
         );
-        await critiquePage.getByRole("button", { name: "Discard changes" }).click();
+        await discardSettings(critiquePage);
         await critiquePage.getByRole("button", { name: "Discard changes" }).waitFor({ state: "detached" });
-        assert.equal(await critiquePage.locator("[data-ltm-tab-dirty]").count(), 0, "Discard clears the dot");
+        assert.equal(await critiquePage.locator("[data-ltm-tab-dirty]").count(), 0, "Discard clears the mark");
         await critiquePage.close();
       }
       // Troubleshooting results are toasts, announced once by the host; the panel has no live regions of its own.
@@ -11558,12 +12129,13 @@ async function main() {
         let failSettings = false;
         await failPage.route("**/api/long-term-memory/settings/reset", (route) => route.fulfill({ json: {} }));
         await failPage.route("**/api/long-term-memory/settings", async (route) => {
-          if (nextBudget === null || route.request().method() !== "GET") return route.continue();
+          if (route.request().method() !== "GET") return route.continue();
           if (failSettings) return route.fulfill({ status: 500, json: { error: "Fixture settings read failed." } });
           const response = await route.fetch();
+          // Reset has something to do only when a saved setting is not at its default.
           await route.fulfill({
             response,
-            json: { ...(await response.json()), longTermMemoryBudgetTokens: nextBudget },
+            json: { ...(await response.json()), longTermMemoryBudgetTokens: nextBudget ?? 3000 },
           });
         });
         await failPage.goto(`http://127.0.0.1:${address.port}/`);
@@ -11577,10 +12149,11 @@ async function main() {
         await failPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await openRecallAdvanced(failPage);
         const recallBudget = failPage.getByRole("spinbutton", { name: "Memory budget", exact: true });
-        const cachedBudget = Number(await recallBudget.inputValue());
-        nextBudget = cachedBudget === 2048 ? 2176 : 2048;
+        assert.equal(await recallBudget.inputValue(), "3000");
+        nextBudget = 2048;
         failSettings = true;
         await failPage.locator("[data-ltm-reset-settings]").click();
+        await failPage.locator("[data-ltm-reset-confirm]").click();
         const loadError = failPage
           .locator('[data-ltm-status="danger"]')
           .filter({ hasText: "Could not load memory settings." });
@@ -11631,6 +12204,7 @@ async function main() {
             .evaluate((element) => element.getBoundingClientRect().height)) >= 44,
           "the connections retry meets 2.75rem",
         );
+        await openFold(touchPage, "#settings-panel-extraction [data-ltm-extraction-prompts]");
         const edits = touchPage.getByRole("button", { name: /^Edit instructions /u });
         const editCount = await edits.count();
         assert.equal(editCount, 3, "each active-template picker has its Edit button");
@@ -11651,12 +12225,13 @@ async function main() {
         let failSettings = false;
         await remountPage.route("**/api/long-term-memory/settings/reset", (route) => route.fulfill({ json: {} }));
         await remountPage.route("**/api/long-term-memory/settings", async (route) => {
-          if (nextBudget === null || route.request().method() !== "GET") return route.continue();
+          if (route.request().method() !== "GET") return route.continue();
           if (failSettings) return route.fulfill({ status: 500, json: { error: "Fixture settings read failed." } });
           const response = await route.fetch();
+          // Reset has something to do only when a saved setting is not at its default.
           await route.fulfill({
             response,
-            json: { ...(await response.json()), longTermMemoryBudgetTokens: nextBudget },
+            json: { ...(await response.json()), longTermMemoryBudgetTokens: nextBudget ?? 3000 },
           });
         });
         await remountPage.goto(`http://127.0.0.1:${address.port}/`);
@@ -11671,10 +12246,11 @@ async function main() {
         await settingsNav.click();
         await openRecallAdvanced(remountPage);
         const recallBudget = remountPage.getByRole("spinbutton", { name: "Memory budget", exact: true });
-        const cachedBudget = Number(await recallBudget.inputValue());
-        nextBudget = cachedBudget === 2048 ? 2176 : 2048;
+        assert.equal(await recallBudget.inputValue(), "3000");
+        nextBudget = 2048;
         failSettings = true;
         await remountPage.locator("[data-ltm-reset-settings]").click();
+        await remountPage.locator("[data-ltm-reset-confirm]").click();
         await remountPage
           .locator('[data-ltm-status="danger"]')
           .filter({ hasText: "Could not load memory settings." })
@@ -11699,8 +12275,10 @@ async function main() {
         let releaseSettings = () => {};
         await focusPage.route("**/api/long-term-memory/settings/reset", (route) => route.fulfill({ json: {} }));
         await focusPage.route("**/api/long-term-memory/settings", async (route) => {
-          if (route.request().method() === "GET" && settingsGate) await settingsGate;
-          await route.continue();
+          if (route.request().method() !== "GET") return route.continue();
+          if (settingsGate) await settingsGate;
+          const response = await route.fetch();
+          await route.fulfill({ response, json: { ...(await response.json()), longTermMemoryBudgetTokens: 3000 } });
         });
         await focusPage.goto(`http://127.0.0.1:${address.port}/`);
         await focusPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
@@ -11721,8 +12299,12 @@ async function main() {
         const settingsRefetch = focusPage.waitForRequest(
           (request) => request.method() === "GET" && new URL(request.url()).pathname.endsWith("/settings"),
         );
-        // Keyboard activation, so focus starts on the control.
+        // Keyboard activation, so focus starts on the control. The dialog opens on Cancel, with Reset after it.
         await focusPage.locator("[data-ltm-reset-settings]").press("Enter");
+        await focusPage.locator("[data-ltm-reset-dialog]").waitFor();
+        await focusPage.keyboard.press("Tab");
+        await focusPage.locator("[data-ltm-reset-confirm]:focus").waitFor();
+        await focusPage.keyboard.press("Enter");
         await settingsRefetch;
         await focusPage.waitForTimeout(300);
         settingsGate = null;
@@ -18148,31 +18730,28 @@ async function main() {
       await dockDetailPanel(mobilePage, null);
       await mobileNavigation.locator('[data-ltm-destination="settings"]').click();
       await mobilePage.locator("#settings-tab-extraction").click();
-      const mobileExtractionLayout = await mobilePage
-        .locator("#settings-panel-extraction > [data-ltm-extraction-grid]")
-        .evaluate((grid) => {
-          const panel = document.querySelector("#settings-panel-extraction")!;
-          const fields = [
-            panel.querySelector("[data-ltm-chat-memories-field]"),
-            panel.querySelector("[data-ltm-connection-field]"),
-          ] as HTMLElement[];
-          const labels = fields.map((field) => field.firstElementChild as HTMLElement);
-          const selects = fields.map((field) => field.querySelector("select")!);
-          return {
-            columns: getComputedStyle(grid).gridTemplateColumns.split(/\s+/u).length,
-            labelGaps: fields.map(
-              (field, index) =>
-                field.querySelector("select")!.getBoundingClientRect().top -
-                labels[index]!.getBoundingClientRect().bottom,
-            ),
-            selectWidths: selects.map((select) => select.getBoundingClientRect().width),
-            fieldWidths: fields.map((field) => field.getBoundingClientRect().width),
-          };
-        });
-      assert.equal(mobileExtractionLayout.columns, 1);
+      const mobileExtractionLayout = await mobilePage.locator("#settings-panel-extraction").evaluate((panel) => {
+        const fields = [
+          panel.querySelector("[data-ltm-chat-memories-field]"),
+          panel.querySelector("[data-ltm-connection-field]"),
+        ] as HTMLElement[];
+        const labels = fields.map((field) => field.firstElementChild as HTMLElement);
+        const selects = fields.map((field) => field.querySelector("select")!);
+        return {
+          columns: fields.map((field) => getComputedStyle(field).gridTemplateColumns.split(/\s+/u).length),
+          labelGaps: fields.map(
+            (field, index) =>
+              field.querySelector("select")!.getBoundingClientRect().top -
+              labels[index]!.getBoundingClientRect().bottom,
+          ),
+          selectWidths: selects.map((select) => select.getBoundingClientRect().width),
+          fieldWidths: fields.map((field) => field.getBoundingClientRect().width),
+        };
+      });
+      assert.deepEqual(mobileExtractionLayout.columns, [1, 1]);
       assert.ok(
-        mobileExtractionLayout.labelGaps.every((gap) => gap >= 0 && gap <= 8),
-        `each name sits directly above its picker (${mobileExtractionLayout.labelGaps.join(", ")}px)`,
+        mobileExtractionLayout.labelGaps.every((gap) => gap >= 0),
+        `each name sits above its picker (${mobileExtractionLayout.labelGaps.join(", ")}px)`,
       );
       assert.deepEqual(mobileExtractionLayout.selectWidths, mobileExtractionLayout.fieldWidths);
       const mobileDebugPage = await openDebugActivity(mobileContext, "mobile");

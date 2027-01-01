@@ -553,24 +553,10 @@ export function InfoPopover({
   );
 }
 
-export function NumberField({
-  label,
-  value,
-  min,
-  max,
-  step = 1,
-  onChange,
-  disabled = false,
-  busy = false,
-  help,
-  hint,
-  unit,
-  compact = false,
-  placeholder,
-  integer = false,
-  liveCommit = false,
-}: {
-  label: string;
+/** What is wrong with a typed number until the field is left; `value` is what an emptied field goes back to. */
+export type NumberProblem = { kind: "empty"; value: string } | { kind: "range" } | null;
+
+type NumberInputProps = {
   /** `null` is a value not yet known: the field stays empty (showing `placeholder`) instead of an invented number. */
   value: number | null;
   min: number;
@@ -580,11 +566,6 @@ export function NumberField({
   disabled?: boolean;
   /** A save is in flight: stay focusable (aria-disabled, read-only) instead of dropping focus like `disabled`. */
   busy?: boolean;
-  help?: ReactNode;
-  /** Muted lines under the input, read with it (`aria-describedby`); use instead of `help` when the text is short. */
-  hint?: ReactNode;
-  /** A short suffix beside the input, such as "tokens". */
-  unit?: string;
   compact?: boolean;
   placeholder?: string;
   /** Whole numbers only: a typed decimal is rounded after the clamp, before it is shown or reported. */
@@ -594,13 +575,46 @@ export function NumberField({
    * sees it at once. An empty, out-of-range or non-whole draft waits for the commit, which keeps its revert and clamp.
    */
   liveCommit?: boolean;
+};
+
+/** The number box of `NumberField`, for a layout that places the name and hint itself. */
+export function NumberInput({
+  id,
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  disabled = false,
+  busy = false,
+  compact = false,
+  placeholder,
+  integer = false,
+  liveCommit = false,
+  className = "",
+  onProblem,
+  ...aria
+}: NumberInputProps & {
+  id: string;
+  className?: string;
+  /** Called when the draft becomes unusable, and with `null` once it is usable again. */
+  onProblem?: (problem: NumberProblem) => void;
+  "aria-labelledby": string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 }) {
-  const id = useId();
   const valueText = value === null ? "" : String(value);
   const [text, setText] = useState(valueText);
   const committedText = useRef(valueText);
   // The value when editing began: a live-committed draft that is then emptied or escaped goes back to it, not to a prefix.
   const editStart = useRef(valueText);
+  const inRange = (next: number) =>
+    Number.isFinite(next) && next >= min && next <= max && (!integer || Number.isInteger(next));
+  const problem = !text.trim() ? "empty" : inRange(Number(text)) ? null : "range";
+  useEffect(() => {
+    onProblem?.(problem === "empty" ? { kind: problem, value: editStart.current } : problem && { kind: problem });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new callback identity is not a new problem
+  }, [problem]);
   const restoreEditStart = () => {
     const start = editStart.current;
     if (!liveCommit || !start.trim() || start === committedText.current) return false;
@@ -629,7 +643,7 @@ export function NumberField({
     setText(draft);
     if (!liveCommit || !draft.trim()) return;
     const next = Number(draft);
-    if (!Number.isFinite(next) || next < min || next > max || (integer && !Number.isInteger(next))) return;
+    if (!inRange(next)) return;
     if (String(next) === committedText.current) return;
     committedText.current = String(next);
     onChange(next);
@@ -641,13 +655,12 @@ export function NumberField({
     committedText.current = valueText;
     if (external) setText(valueText);
   }, [valueText]);
-  const input = (
+  return (
     <input
       id={id}
-      aria-labelledby={`${id}-label`}
-      aria-describedby={hint ? `${id}-hint` : undefined}
+      {...aria}
       data-ltm-control="number"
-      className={`${compact ? compactInputClass : inputClass}${unit ? " min-w-0" : ""}${busy ? " opacity-50" : ""}`}
+      className={`${compact ? compactInputClass : inputClass}${className ? ` ${className}` : ""}${busy ? " opacity-50" : ""}`}
       style={{ ...(compact ? compactInputStyle : null), width: compact ? "min(100%, 8rem)" : "min(100%, 9rem)" }}
       type="number"
       value={text}
@@ -674,6 +687,33 @@ export function NumberField({
       }}
     />
   );
+}
+
+export function NumberField({
+  label,
+  help,
+  hint,
+  unit,
+  ...input
+}: {
+  label: string;
+  help?: ReactNode;
+  /** Muted lines under the input, read with it (`aria-describedby`); use instead of `help` when the text is short. */
+  hint?: ReactNode;
+  /** A short suffix beside the input, such as "tokens". */
+  unit?: string;
+} & NumberInputProps) {
+  const id = useId();
+  const { compact = false } = input;
+  const box = (
+    <NumberInput
+      {...input}
+      id={id}
+      className={unit ? "min-w-0" : ""}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={hint ? `${id}-hint` : undefined}
+    />
+  );
   return (
     <div className={`space-y-1 font-semibold ${compact ? "text-[0.625rem]" : "text-xs"}`}>
       <span className="flex items-center gap-1 text-[var(--foreground)]">
@@ -682,13 +722,13 @@ export function NumberField({
       </span>
       {unit ? (
         <div className="flex items-center gap-2">
-          {input}
+          {box}
           <span aria-hidden="true" data-ltm-unit className="shrink-0 font-normal text-[var(--muted-foreground)]">
             {unit}
           </span>
         </div>
       ) : (
-        input
+        box
       )}
       {hint ? (
         <div
@@ -697,88 +737,6 @@ export function NumberField({
           className="space-y-0.5 text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
         >
           {hint}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** A dial for a value people tune by feel (a weight, a threshold): the label row reads the value out, and optional ends say which way is which. */
-export function SliderField({
-  label,
-  value,
-  min,
-  max,
-  step,
-  onChange,
-  help,
-  hint,
-  ends,
-  disabled = false,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  onChange: (value: number) => void;
-  help?: ReactNode;
-  /** One muted line under the label, read with the track; use instead of `help` when the text is short. */
-  hint?: string;
-  /** What the low and high ends mean, shown under the track and read with it. */
-  ends?: [low: string, high: string];
-  disabled?: boolean;
-}) {
-  const id = useId();
-  // Two decimals unless the value needs a third (preset weights such as 0.105).
-  const readout = value.toFixed(Math.round(value * 1000) % 10 ? 3 : 2);
-  return (
-    <div className="space-y-1 text-xs font-semibold">
-      <span className="flex items-center gap-1 text-[var(--foreground)]">
-        <span id={`${id}-label`}>{label}</span>
-        {help ? <InfoPopover label={label} content={help} /> : null}
-        <output
-          htmlFor={id}
-          data-ltm-slider-readout
-          className="ml-auto tabular-nums font-normal text-[var(--muted-foreground)]"
-        >
-          {readout}
-        </output>
-      </span>
-      <input
-        id={id}
-        type="range"
-        data-ltm-control="slider"
-        aria-labelledby={`${id}-label`}
-        aria-describedby={
-          [hint ? `${id}-hint` : null, ends ? `${id}-ends` : null].filter(Boolean).join(" ") || undefined
-        }
-        aria-valuetext={readout}
-        className="block min-h-11 w-full cursor-pointer accent-[var(--primary)]"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        disabled={disabled}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-      {hint ? (
-        <div
-          id={`${id}-hint`}
-          data-ltm-field-hint
-          className="text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-        >
-          {hint}
-        </div>
-      ) : null}
-      {ends ? (
-        <div
-          id={`${id}-ends`}
-          data-ltm-slider-ends
-          className="flex justify-between gap-2 text-[0.625rem] font-normal text-[var(--muted-foreground)]"
-        >
-          <span>{ends[0]}</span>
-          <span className="text-right">{ends[1]}</span>
         </div>
       ) : null}
     </div>

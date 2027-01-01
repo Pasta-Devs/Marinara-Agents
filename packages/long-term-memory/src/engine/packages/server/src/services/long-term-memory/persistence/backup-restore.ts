@@ -13,7 +13,7 @@ import {
 import { DEFAULT_LTM_EXTRACTION_CONFIG } from "../extraction/extraction-config.js";
 import { DEFAULT_LTM_RETENTION_CONFIG } from "../default-config.js";
 import { readJsonFile, writeJsonAtomic } from "./atomic-json.js";
-import { movePath, removePath, statPath } from "./package-files.js";
+import { movePath, readText, removePath, statPath, writeText } from "./package-files.js";
 import {
   createLtmBackupRestoreJournal,
   ltmBackupRestoreWorkspacePath,
@@ -41,6 +41,7 @@ import { rebuildLongTermMemoryIndexes } from "../recall/rebuild.js";
 import { checkLongTermMemoryIntegrity } from "../maintenance/maintenance.js";
 import { withLtmVaultLock } from "./vault-lock.js";
 import { readAllRejectedSuggestions, writeRejectedSuggestions } from "../drafts/rejected-suggestions.js";
+import { isEnoent } from "../ltm-utils.js";
 import { LtmServiceError } from "../service-error.js";
 
 const backupFormat = "marinara-long-term-memory" as const;
@@ -60,7 +61,11 @@ export async function exportLongTermMemoryData(root = getLongTermMemoryRoot()): 
       storage.listNotes({ skipInvalid: true }),
       new LongTermMemoryDraftStore(root).listDrafts(),
       readAllRejectedSuggestions(root),
-      getLtmGlobalSettings(root).then((value) => ltmGlobalSettingsSchema.parse(value)),
+      // Released versions refuse a whole backup over one setting they don't know. The style that sliders were moved from
+      // is only a label, so a backup leaves it out, and Memory Settings shows the closest style after a restore.
+      getLtmGlobalSettings(root).then(({ longTermMemoryRecallStyleBase: _styleBase, ...value }) =>
+        ltmGlobalSettingsSchema.parse(value),
+      ),
       readConfig(ltmExtractionConfigPath(root), ltmExtractionSettingsSchema, { version: 1 }),
       readConfig(longTermMemoryRetentionConfigPath(root), ltmRetentionConfigSchema, DEFAULT_LTM_RETENTION_CONFIG),
       readConfig(safeJoin(dirs.config, "agent-settings.json"), ltmAgentSettingsSchema, {}),
@@ -271,22 +276,110 @@ export async function deleteAllLongTermMemoryData(root = getLongTermMemoryRoot()
   });
 }
 
+/**
+ * The user's own prompt templates are their writing, not a setting, so a reset keeps them; no chat type uses one. A
+ * prompt an old version stored becomes one. A file that cannot be opened stops the reset, as its templates would be
+ * lost. One that opens but is damaged costs only the templates that are damaged themselves, and stays as a copy.
+ */
+async function withOwnPromptTemplates(root: string, defaults: object) {
+  const path = ltmExtractionConfigPath(root);
+  let text: string;
+  try {
+    text = await readText(path);
+  } catch (error) {
+    if (isEnoent(error)) return defaults;
+    throw error;
+  }
+  const read = (fields: object) => {
+    const { known, ...rest } = splitUnknownLtmSettings(ltmExtractionSettingsSchema, { version: 1, ...fields }, path);
+    return { ...rest, parsed: ltmExtractionSettingsSchema.safeParse(known) };
+  };
+  let stored: Record<string, unknown> | null = null;
+  try {
+    const value: unknown = JSON.parse(text);
+    if (value && typeof value === "object" && !Array.isArray(value)) stored = value as Record<string, unknown>;
+  } catch {
+    // Not JSON: no template can be read from it, and the copy below keeps the text.
+  }
+  const { promptTemplates, ...oldPrompts } = {
+    promptTemplates: stored?.promptTemplates,
+    systemPrompt: stored?.systemPrompt,
+    systemPromptsByMode: stored?.systemPromptsByMode,
+  };
+  let kept = promptTemplates;
+  if (!stored || !read(stored).parsed.success) {
+    const copy = path.replace(/\.json$/u, `-damaged-${Date.now()}.json`);
+    await writeText(copy, text);
+    const ids = new Set<string>();
+    const valid = (Array.isArray(promptTemplates) ? promptTemplates : []).flatMap((template: object) => {
+      const id = read({ promptTemplates: [template] }).parsed.data?.promptTemplates?.[0]?.id;
+      if (!id) return [];
+      // Two with one id are both the user's own.
+      const own = ids.has(id) ? globalThis.crypto.randomUUID() : id;
+      ids.add(own);
+      return [{ ...template, id: own }];
+    });
+    kept = valid;
+    logger.warn(
+      "[ltm] The extraction settings are damaged; the reset keeps %d prompt template(s), and the old file as %s",
+      valid.length,
+      copy.split(/[\\/]/u).at(-1),
+    );
+  }
+  const { parsed, ...rest } = read({
+    promptTemplates: kept,
+    ...readableOldPrompts(oldPrompts, (fields) => read(fields).parsed.success),
+  });
+  return withNewerLtmSettings(
+    { ...defaults, promptTemplates: parsed.data?.promptTemplates ?? [] },
+    { ...rest, unknown: {}, newer: rest.newer.filter(([field]) => field === "promptTemplates") },
+  );
+}
+
+/** The prompts from before templates that still load, each on its own: one oversized mode does not take the rest. */
+function readableOldPrompts(
+  prompts: { systemPrompt?: unknown; systemPromptsByMode?: unknown },
+  loads: (fields: object) => boolean,
+) {
+  const { systemPrompt, systemPromptsByMode } = prompts;
+  const modes = Object.entries(
+    systemPromptsByMode && typeof systemPromptsByMode === "object" ? systemPromptsByMode : {},
+  ).filter(([mode, prompt]) => loads({ systemPromptsByMode: { [mode]: prompt } }));
+  return {
+    ...(loads({ systemPrompt }) ? { systemPrompt } : {}),
+    ...(modes.length ? { systemPromptsByMode: Object.fromEntries(modes) } : {}),
+  };
+}
+
 export async function resetLongTermMemorySettings(root = getLongTermMemoryRoot()) {
   return withLtmVaultLock(root, async () => {
-    const backup = await exportLongTermMemoryData(root);
+    // Not read through the export: that fails on a settings file it cannot load, which this reset repairs. After a
+    // restart initializeLtmStore still fails on a damaged settings.json, before anything here can repair it.
+    const storage = new LongTermMemoryStorage(root);
+    await storage.initializeLtmStore();
+    const [notes, drafts, rejectedSuggestions] = await Promise.all([
+      storage.listNotes({ skipInvalid: true }),
+      new LongTermMemoryDraftStore(root).listDrafts(),
+      readAllRejectedSuggestions(root),
+    ]);
     const dirs = getLongTermMemoryDirectories(root);
-    const extraction = ltmExtractionSettingsSchema.parse(DEFAULT_LTM_EXTRACTION_CONFIG);
+    // The default prompt is left out: read as a stored one, it would become a template of the user's own.
+    const extraction = ltmExtractionSettingsSchema.parse({ ...DEFAULT_LTM_EXTRACTION_CONFIG, systemPrompt: undefined });
+    const reset = await withOwnPromptTemplates(root, extraction);
     await Promise.all([
       writeJsonAtomic(ltmSettingsPath(root), DEFAULT_LTM_GLOBAL_SETTINGS),
-      writeJsonAtomic(ltmExtractionConfigPath(root), extraction),
-      writeJsonAtomic(longTermMemoryRetentionConfigPath(root), DEFAULT_LTM_RETENTION_CONFIG),
+      writeJsonAtomic(ltmExtractionConfigPath(root), reset),
+      // No page shows retention, so the reset dialog could not list it: only a file that cannot be read is replaced.
+      readConfig(longTermMemoryRetentionConfigPath(root), ltmRetentionConfigSchema, DEFAULT_LTM_RETENTION_CONFIG).catch(
+        () => writeJsonAtomic(longTermMemoryRetentionConfigPath(root), DEFAULT_LTM_RETENTION_CONFIG),
+      ),
       writeJsonAtomic(safeJoin(dirs.config, "agent-settings.json"), {}),
     ]);
     return {
       settings: await exportLongTermMemoryData(root).then((current) => current.settings),
-      notes: backup.notes.length,
-      drafts: backup.drafts.length,
-      rejectedSuggestions: backup.rejectedSuggestions.length,
+      notes: notes.length,
+      drafts: drafts.length,
+      rejectedSuggestions: rejectedSuggestions.length,
     };
   });
 }

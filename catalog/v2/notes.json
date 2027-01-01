@@ -700,6 +700,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.16",
+          "date": "2027-01-01",
+          "notes": "- Memory settings has a new layout with the same settings. One you changed shows what it was, with Undo.\n- Memory settings: \"Try these settings\" shows which memories a message brings up with your changes before you save them. It saves no settings and records no reply.\n- Activity: \"Try again with current settings\" opens a past reply in Memory settings.\n- Memory settings: the four matching sliders are always visible, and you can adjust any style directly.\n- Memory settings: \"Reset to defaults\" shows what it will change first and keeps your own prompt templates.\n- Memory settings: \"Saved\" shows only when everything was saved. If only part of it was, the page says which part.",
+          "highlight": false
+        },
+        {
           "version": "1.8.15",
           "date": "2027-01-01",
           "notes": "- Activity is now a short list by day with the open event beside it. Only events that need attention have an icon, and one line sums up the problems.\n- Activity: a reply shows which memories it used, and which were left out and why.\n- Activity: see and copy the memory text the AI was sent with a reply. \"Record recall explanations\" now keeps a copy of that text in the activity log.\n- Activity: retry a failed background import, and hide a problem you have dealt with. A failure is marked fixed once later background imports have read everything it failed on.\n- Deleting a memory for good also removes its text from the activity log.",
@@ -811,12 +817,6 @@
           "version": "1.6.33",
           "date": "2026-12-16",
           "notes": "- Removing the last person from a memory's people now moves keyboard focus to the \"Choose a character or persona\" search box that takes its place, instead of skipping past it to \"Add new memory section\".\n- Clicking from an open place list into another field, such as Search memories, now keeps focus in that field, so what you type next is no longer lost.\n- After you merge the last duplicate person in Review, focus now always moves to the review queue. On a slow device it could drop to the page and stay there.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.32",
-          "date": "2026-12-16",
-          "notes": "- Most dropdowns in Long-Term Memory are now Marinara Engine's own: in Memory Settings, in the Vault's Filters, memory editor and Edit selected, in Review's link target choice, and in Manage source in Sources. They open the Engine's list, or a sheet on a phone, with a search box for long lists. What each one sets is unchanged.",
           "highlight": false
         }
       ]

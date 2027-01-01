@@ -38,15 +38,15 @@ import {
   type LtmChatMemoriesMode,
   type LtmChatReadFrom,
 } from "../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
+import { ChatMemoriesStatusLine } from "./chat-memories";
 import {
-  ChatMemoriesStatusLine,
   chatMemoriesDescriptionKey,
   chatMemoriesLabelKey,
   chatMemoriesModes,
   chatReadFromDescriptionKey,
   chatReadFromLabelKey,
   chatReadFromOptions,
-} from "./chat-memories";
+} from "./chat-memories-mode";
 
 // compactInputStyle as classes: the host's dropdown takes no style.
 const compactSelectClass = `${compactInputClass} relative text-[var(--foreground)]`;
