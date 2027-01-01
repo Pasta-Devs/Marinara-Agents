@@ -6170,6 +6170,15 @@ async function main() {
               ? route.fulfill({ json: graphNotes })
               : route.continue(),
         );
+        // Everyone the source notes name is slow to collect, so only an open person asks for them.
+        const localCharacterQueries: string[] = [];
+        await graphPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/local-characters"),
+          (route) => {
+            localCharacterQueries.push(new URL(route.request().url()).search);
+            return route.fulfill({ json: [] });
+          },
+        );
         await graphPage.goto(`http://127.0.0.1:${address.port}/`);
         await graphPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         await graphPage.evaluate(`(() => {
@@ -6199,6 +6208,11 @@ async function main() {
             if ((await search.inputValue()) === "") break;
           }
         };
+        await openRow("graph_thread", "Find the ledger");
+        assert.deepEqual(localCharacterQueries, ["?includeAllChats=true&savedOnly=true"]);
+        const everyone = graphPage.waitForRequest((request) => request.url().endsWith("?includeAllChats=true"));
+        await openRow("graph_mira", "Mira Vale");
+        await everyone;
         // The switch is in the Vault header; the Graph opens on the open memory and its links, not the whole Vault.
         await openRow("graph_thread", "Find the ledger");
         await graphPage.locator("[data-ltm-vault-view-graph]").click();

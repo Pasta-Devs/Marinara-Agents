@@ -29,7 +29,10 @@ import {
   ltmStoryTimelineResponseSchema,
   ltmSubjectsSchema,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { DEFAULT_LTM_GLOBAL_SETTINGS } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import {
+  DEFAULT_LTM_GLOBAL_SETTINGS,
+  isLtmSourceLikeNote,
+} from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { getLtmExtractionConfig } from "../extraction/extraction-config.js";
 import { branchInheritedNoteIds } from "../recall/generation-injection.js";
 import { applyLtmNoteTransfer, previewLtmNoteTransfer } from "../maintenance/note-transfer.js";
@@ -178,6 +181,7 @@ const scopeTargetsQuery = z
     includeAllChats: queryBoolean,
   })
   .strict();
+const localCharactersQuery = scopeTargetsQuery.extend({ savedOnly: queryBoolean });
 function numberDuplicateLabels<T extends { id: string; label: string; comment?: string }>(items: T[]) {
   const totals = new Map<string, number>();
   const seen = new Map<string, number>();
@@ -576,7 +580,8 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     };
   });
   app.get("/local-characters", async (request) => {
-    const { chatId, includeAllChats } = scopeTargetsQuery.parse(request.query);
+    const { savedOnly, ...query } = localCharactersQuery.parse(request.query);
+    const { chatId, includeAllChats } = query;
     const [notes, chats] = await Promise.all([
       storage.listNotes({ skipInvalid: true }),
       getPackagePersistence().listChats(),
@@ -600,7 +605,9 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
       characterIds: [...new Set(catalogChats.flatMap((chat) => normalizeLtmChatCharacterIds(chat.characterIds)))],
       personaIds: [...new Set(catalogChats.flatMap((chat) => (chat.personaId ? [chat.personaId] : [])))],
     };
-    const catalog = await loadTrustedLtmSubjectCatalog(catalogScope, root, notes);
+    // Source notes name thousands of people, which only the people picker offers. Names for lists come from memories.
+    const naming = savedOnly ? notes.filter((note) => !isLtmSourceLikeNote(note)) : notes;
+    const catalog = await loadTrustedLtmSubjectCatalog(catalogScope, root, naming);
     return numberDuplicateLabels(
       catalog.entries
         .filter((entry) => entry.subject.ref?.kind === "local_character" && entry.familyId)

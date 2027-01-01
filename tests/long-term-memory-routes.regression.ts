@@ -3368,6 +3368,37 @@ async function main(routeScenario: RouteScenario) {
         true,
         JSON.stringify(allLocalCharactersWithoutChat.json()),
       );
+      // The list the Memories page opens with: people of saved memories, without everyone the source notes name.
+      await storageService.storage.createNote({
+        id: "source_names_only",
+        type: "source",
+        status: "active",
+        modes: ["roleplay"],
+        scope: { chatId: "chat-b", chatIds: ["chat-b"] },
+        tags: ["source_summary"],
+        keywords: [],
+        links: [],
+        provenance: { kind: "chat_summary", sourceId: "chat-b", entryId: "names-only" },
+        sections: { source: { text: "Tobias Wren waits at the docks.", updatedAt: "2026-07-17T00:00:00.000Z" } },
+      });
+      const [everyLocalCharacter, savedLocalCharacters] = await Promise.all(
+        ["", "&savedOnly=true"].map(async (extra) => {
+          const answer = await app.inject({
+            method: "GET",
+            url: `/api/long-term-memory/local-characters?includeAllChats=true${extra}`,
+            headers,
+          });
+          assert.equal(answer.statusCode, 200, answer.body);
+          return answer.json() as Array<{ id: string; label: string }>;
+        }),
+      );
+      assert.ok(everyLocalCharacter!.some((character) => character.label === "Tobias Wren"));
+      assert.deepEqual(savedLocalCharacters, allLocalCharactersWithoutChat.json());
+      await storageService.storage.deleteNotesPermanently(["source_names_only"], {
+        retractExtracted: true,
+        lineageSourceNoteId: "source_names_only",
+        expectedLineageNoteIds: ["source_names_only"],
+      });
       const unknownChatLocalCharacters = await app.inject({
         method: "GET",
         url: "/api/long-term-memory/local-characters?chatId=missing-chat&includeAllChats=true",

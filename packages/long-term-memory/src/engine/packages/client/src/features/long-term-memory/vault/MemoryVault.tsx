@@ -955,16 +955,21 @@ export default function MemoryVault({
       ),
     [notes.data],
   );
+  const localCharactersPath = `/local-characters?includeAllChats=true${props.chatId ? `&chatId=${encodeURIComponent(props.chatId)}` : ""}`;
+  const savedLocalCharacters = useQuery({
+    queryKey: [...queryKeys.localCharacters(props.chatId), "saved"],
+    staleTime: 30_000,
+    enabled: scopeTargetResolved && namesLocalCharacters,
+    queryFn: () => request<ScopeTargetLocalCharacter[]>(`${localCharactersPath}&savedOnly=true`),
+  });
+  // Everyone the source notes name as well, which is slow to collect: only the people picker needs them.
   const localCharacters = useQuery({
     queryKey: queryKeys.localCharacters(props.chatId),
     staleTime: 30_000,
-    enabled:
-      scopeTargetResolved && (namesLocalCharacters || draft?.type === "character" || draft?.type === "relationship"),
-    queryFn: () =>
-      request<ScopeTargetLocalCharacter[]>(
-        `/local-characters?includeAllChats=true${props.chatId ? `&chatId=${encodeURIComponent(props.chatId)}` : ""}`,
-      ),
+    enabled: scopeTargetResolved && (draft?.type === "character" || draft?.type === "relationship"),
+    queryFn: () => request<ScopeTargetLocalCharacter[]>(localCharactersPath),
   });
+  const localCharacterNames = localCharacters.data ?? savedLocalCharacters.data;
   const allNotes = notes.data?.displayed ?? [];
   const linkContextNotes = notes.data?.linkContext ?? [];
   const notesById = useMemo(
@@ -1012,9 +1017,9 @@ export default function MemoryVault({
     () => ({
       character: indexById(scopeTargets.data?.characters ?? []),
       persona: indexById(scopeTargets.data?.personas ?? []),
-      local_character: indexById(localCharacters.data ?? []),
+      local_character: indexById(localCharacterNames ?? []),
     }),
-    [localCharacters.data, scopeTargets.data?.characters, scopeTargets.data?.personas],
+    [localCharacterNames, scopeTargets.data?.characters, scopeTargets.data?.personas],
   );
   const subjectSearchLabel = useCallback(
     (subject: LtmSubject) => {
@@ -1562,7 +1567,7 @@ export default function MemoryVault({
         label: persona.label,
         comment: persona.comment,
       })),
-      ...(localCharacters.data ?? [])
+      ...(localCharacterNames ?? [])
         .filter((character) => !localSubjectFamily || character.familyId === localSubjectFamily)
         .map((character) => ({
           kind: "local_character" as const,
@@ -1575,7 +1580,7 @@ export default function MemoryVault({
     scopeTargets.data?.characters,
     scopeTargets.data?.chats,
     scopeTargets.data?.groups,
-    localCharacters.data,
+    localCharacterNames,
     scopeTargets.data?.personas,
     draft?.subjects,
   ]);
@@ -1657,9 +1662,9 @@ export default function MemoryVault({
         character: localizeUi("ui.longTermMemory.memoryvault.deletedCharacter"),
         persona: localizeUi("ui.longTermMemory.memoryvault.missingPersona"),
         // Missing only once the names have loaded.
-        local_character: localCharacters.data
+        local_character: localCharacterNames
           ? localizeUi("ui.longTermMemory.memoryvault.missingLocalCharacter")
-          : localCharacters.isError
+          : savedLocalCharacters.isError || localCharacters.isError
             ? localizeUi("ui.longTermMemory.memoryvault.unresolvedSubject")
             : localizeUi("ui.longTermMemory.memoryvault.loadingLocalCharacter"),
       });
