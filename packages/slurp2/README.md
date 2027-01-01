@@ -47,6 +47,8 @@ In **Backstage → Publishing**, open **Generation & prompts** and turn on **Bac
 
 Open **Slurp Settings → Autopurge** to remove old Slurp media before it fills local storage. Autopurge is off by default with a four-week retention window. It keeps posts, prompts, comments, and message history by default; you can instead remove complete old posts and optionally include old direct-message media.
 
+When Marinara Engine converts Slurp's tables to grouped files, it keeps the old rows in archives named `tables/<table>.json.pre-v14` in its storage folder. Autopurge does not change these archives, so posts and messages from before the conversion stay in them after you delete them in Slurp.
+
 Use **Purge now** for a confirmed one-time cleanup, or turn on **Schedule automatic purges** and choose the next run date and time. If Marinara Engine is offline when a purge is due, Slurp runs it when the package next starts.
 
 Rebuild and validate from the repository root:
