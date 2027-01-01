@@ -34,6 +34,11 @@ export async function readText(path: string) {
   return text;
 }
 
+/** The file as it is stored; null when there is none. */
+export function readBytes(path: string) {
+  return getPackageFiles().read(storePath(path));
+}
+
 /** The file's lines, without the line breaks; null when there is no file. */
 export async function readLines(path: string) {
   // ponytail: reads the whole file at once, which the event and debug logs (pruned daily) stay well inside. A ranged
@@ -43,7 +48,7 @@ export async function readLines(path: string) {
 }
 
 /** Replaces the whole file in one step, creating its folders. */
-export function writeText(path: string, text: string) {
+export function writeText(path: string, text: string | Uint8Array) {
   return getPackageFiles().write(storePath(path), text);
 }
 

@@ -19,7 +19,10 @@ const workspaceScreen = readScreen(ltmSourcePaths.sourcesWorkspace);
 const navigation = readFileSync(ltmSourcePaths.navigation, "utf8");
 const interop = readFileSync(ltmSourcePaths.interop, "utf8");
 const detail = readFileSync(ltmSourcePaths.detail, "utf8");
-const activity = readFileSync(ltmSourcePaths.activity, "utf8");
+// The Activity page: its list, the open run beside it, and the words both use.
+const activity = [ltmSourcePaths.activity, ltmSourcePaths.activityDetail, ltmSourcePaths.activityText]
+  .map((path) => readFileSync(path, "utf8"))
+  .join("\n");
 const lastInjectionSummary = readFileSync(ltmSourcePaths.lastInjectionSummary, "utf8");
 const settings = readFileSync(ltmSourcePaths.settings, "utf8");
 const settingsScreen = readScreen(ltmSourcePaths.settings);
@@ -190,7 +193,7 @@ assert.match(activity, /embeddingsAvailable && !indexUnusable/u);
 assert.equal(locale["ui.longTermMemory.activityview.result"], "Result");
 assert.equal(locale["ui.longTermMemory.activityview.notKept"], "Not kept");
 assert.equal(locale["ui.longTermMemory.activityview.notAdded"], "Not added");
-assert.equal(locale["ui.longTermMemory.activityview.settingMinimumRelevance"], "Minimum relevance");
+assert.equal(locale["ui.longTermMemory.activityview.settingMinimumRelevance"], "Match strictness");
 assert.match(settings, /reasoningEffort: resolved\.reasoningEffort \?\? "low"/u);
 // Slurp's switches are asked about when the Sharing switch turns on, and a yes is applied only after the global PUT
 // succeeded and only when Slurp's row still has that switch on.
@@ -241,11 +244,17 @@ assert.equal(
 );
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.syncSelected_8c57bdb"], undefined);
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.importAllNew"], undefined);
-assert.equal(locale["ui.longTermMemory.activityview.totalTokens"], "Total: {{count}} tokens");
+assert.equal(locale["ui.longTermMemory.activityview.factTotal"], "Total");
 // #1210: the switch gates recall explanations only (extraction/apply logging is separate), lives on the Activity
 // page, saves on its own, and says it applies from the next reply.
 assert.equal(locale["ui.longTermMemory.activityview.recordRecallExplanations"], "Record recall explanations");
 assert.match(locale["ui.longTermMemory.activityview.recordRecallExplanationsHint"], /from the next reply/u);
+// Recording also stores what the AI was sent, so the switch and the export say so.
+assert.match(
+  locale["ui.longTermMemory.activityview.recordRecallExplanationsHint"],
+  /keeps a copy of the memory text sent to the AI/u,
+);
+assert.match(locale["ui.longTermMemory.activityview.exportPrivacyWarning"], /memory text/u);
 assert.equal(locale["ui.longTermMemory.memorysettings.recordDebugActivity"], undefined);
 assert.equal(
   locale["ui.longTermMemory.longtermmemorydetail.savedButNotSearchable"],
@@ -603,11 +612,7 @@ assert.match(detail, /\[data-ltm-surface="vault-health-pill"\] \{\s*display: fle
 assert.match(detail, /\[data-ltm-health-detail\] \{\s*display: inline;/u);
 assert.doesNotMatch(activity, /sm:grid-cols-2/u);
 assert.match(activity, /<dl data-ltm-debug-settings-grid className=/u);
-assert.match(activity, /<div data-ltm-debug-facts-grid className=/u);
-assert.match(
-  activity,
-  /@container ltm-memory-settings \(min-width: 40rem\) \{\s*\[data-ltm-debug-settings-grid\],\s*\[data-ltm-debug-facts-grid\] \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u,
-);
+assert.match(activity, /<dl data-ltm-debug-facts-grid className=/u);
 const onboarding = readFileSync(join(dirname(ltmSourcePaths.detail), "Onboarding.tsx"), "utf8");
 // Setup is a fixed-size dialog with a 1x sprite, so it needs no window or container breakpoint.
 assert.doesNotMatch(onboarding, /@media \(min-width: 768px\)/u);
@@ -619,7 +624,7 @@ assert.match(workspaceLayout, dvhCap);
 assert.match(vault, /ltmBoundedListCss\("ltm-workspace", /u);
 assert.match(workspace, /ltmBoundedListCss\("ltm-sources", /u);
 assert.doesNotMatch(vault, /max\(20rem, calc\(100vh/u);
-assert.match(activity, new RegExp(`\\[data-ltm-debug-list\\] \\{\\s*${dvhCap.source}`, "u"));
+assert.match(activity, new RegExp(`\\[data-ltm-debug-list\\] \\{\\s*(?:/\\*[^*]*\\*/\\s*)?${dvhCap.source}`, "u"));
 assert.doesNotMatch(activity, /maxHeight: "calc\(/u);
 // The last two window breakpoints in the settings and setup guide follow their containers too.
 assert.doesNotMatch(onboarding, /sm:p-6/u);
@@ -1236,7 +1241,7 @@ assert.match(activity, /settingSemanticMatching/u);
 assert.match(activity, /rejectedCandidatesUpTo/u);
 assert.equal(
   locale["ui.longTermMemory.activityview.rejectedCandidatesUpTo"],
-  "Recorded rejected candidates — up to {{limit}}",
+  "Not added lists up to {{limit}} memories.",
 );
 assert.equal(locale["ui.longTermMemory.activityview.settingSemanticMatching"], "Meaning match");
 assert.equal(locale["ui.longTermMemory.activityview.settingIndex"], "Index");

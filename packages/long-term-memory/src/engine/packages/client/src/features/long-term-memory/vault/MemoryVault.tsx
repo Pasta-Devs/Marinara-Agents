@@ -2352,7 +2352,13 @@ export default function MemoryVault({
     const session = editorSession.current;
     setBusy("delete");
     try {
-      const result = await request<{ deletedIds: string[] }>("/notes/permanent-delete", "POST", { ids });
+      const result = await request<{ deletedIds: string[]; activityLogCleaned?: boolean }>(
+        "/notes/permanent-delete",
+        "POST",
+        { ids },
+      );
+      if (result.activityLogCleaned === false)
+        toast.warning(localizeUi("ui.longTermMemory.memoryvault.activityLogKeptText"), { duration: 12_000 });
       setChecked((current) => {
         const next = new Set(current);
         result.deletedIds.forEach((id) => next.delete(id));

@@ -13,6 +13,9 @@ export interface ResolvedLongTermMemoryRecallSettings {
   scoreThreshold?: number;
   recallStyle: LongTermMemoryRecallStyle;
   weights: LtmRecallWeights;
+  /** The user's own switch for recording recall explanations. */
+  recordExplanations: boolean;
+  /** That switch, or a request that asks for debugging. */
   debugEnabled: boolean;
   contextMessages: number;
   includeResolved: boolean;
@@ -145,6 +148,8 @@ export function resolveLongTermMemoryRecallSettings(input: {
   const budgetTokens =
     parseBudgetTokens(chatMetadata.longTermMemoryBudgetTokens) ??
     parseBudgetTokens(globalSettings?.longTermMemoryBudgetTokens);
+  const recordExplanations =
+    readBoolean(chatMetadata.longTermMemoryDebug) ?? globalSettings?.longTermMemoryDebug ?? false;
   return {
     budgetTokens:
       budgetTokens === undefined
@@ -155,9 +160,8 @@ export function resolveLongTermMemoryRecallSettings(input: {
       parseScoreThreshold(globalSettings?.longTermMemoryScoreThreshold),
     recallStyle,
     weights: resolveWeights(chatMetadata, recallStyle === "custom" ? globalWeights : styleWeights),
-    debugEnabled:
-      (readBoolean(chatMetadata.longTermMemoryDebug) ?? globalSettings?.longTermMemoryDebug ?? false) ||
-      input.requestDebug === true,
+    recordExplanations,
+    debugEnabled: recordExplanations || input.requestDebug === true,
     contextMessages:
       parseContextMessages(chatMetadata.longTermMemoryRecallContextMessages) ??
       parseContextMessages(globalSettings?.longTermMemoryRecallContextMessages) ??

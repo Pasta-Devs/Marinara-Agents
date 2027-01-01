@@ -12,6 +12,7 @@ import { getLongTermMemoryDirectories, getLongTermMemoryRoot, safeJoin } from ".
 import { readLtmSettingsFile } from "../settings.js";
 import { readLongTermMemoryUsage, longTermMemoryUsagePath } from "../recall/usage.js";
 import { withLtmVaultLock } from "./vault-lock.js";
+import { removeLtmNotesFromDebugLog } from "../maintenance/debug-log.js";
 import { pruneLtmActivityIndex, removeDeletedLtmNotesFromHistory } from "./activity-index.js";
 
 const lastRetentionRun = new Map<string, number>();
@@ -110,6 +111,9 @@ async function runLongTermMemoryRetentionUnsafe({
     lastHistoryCleanup.set(key, now.getTime());
     await removeDeletedLtmNotesFromHistory(root).catch((error) =>
       logger.warn(error, "[ltm] Could not remove deleted memories from the change history"),
+    );
+    await removeLtmNotesFromDebugLog([], root).catch((error) =>
+      logger.warn(error, "[ltm] Could not remove deleted memories from the activity log"),
     );
   }
 

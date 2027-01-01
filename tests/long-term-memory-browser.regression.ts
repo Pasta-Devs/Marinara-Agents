@@ -101,6 +101,26 @@ async function reopenActivityLog(page: { locator: (selector: string) => any }) {
   await page.locator('[data-ltm-surface="memory-settings"]').waitFor();
   await openActivityLog(page);
 }
+// The Activity list and its inspector share the page; on a phone the open event covers the list until "All events".
+async function showActivityEvents(activity: { locator: (selector: string) => any }) {
+  const back = activity.locator("[data-ltm-activity-back]");
+  if (await back.isVisible()) await back.click();
+}
+// Opens an event with its Details unfolded and returns everything the inspector says about it.
+async function openActivityEvent(activity: { locator: (selector: string) => any }, id: string): Promise<string> {
+  await showActivityEvents(activity);
+  await activity.locator(`[data-ltm-debug-operation="${id}"]`).click();
+  const details = activity.locator("[data-ltm-debug-details]");
+  await details.waitFor();
+  const toggle = details.locator("[data-ltm-activity-details-toggle]");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  return details.innerText();
+}
+// The type and memory filters sit in a panel behind the Filters button.
+async function openActivityFilters(activity: { locator: (selector: string) => any }) {
+  const toggle = activity.locator("[data-ltm-activity-filter-toggle]");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
 // A dialog grows into place as it opens; its controls have their real size once it stands still.
 async function dialogAtRest(page: { waitForFunction: (run: () => boolean) => Promise<unknown> }) {
   await page.waitForFunction(() =>
@@ -682,6 +702,7 @@ async function main() {
       let lastDeleteConfirmation: { title: string; message: string; confirmLabel?: string } | null = null;
       let notifyDeleteConfirmation: (() => void) | undefined;
       const permanentDeleteCalls: string[][] = [];
+      let activityLogCleaned = true;
       let holdDeleteTargetLookup = false;
       let releaseDeleteTargetLookup: (() => void) | null = null;
       let reviewQueueEmpty = false;
@@ -1717,7 +1738,7 @@ async function main() {
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as { ids?: string[] };
           const ids = body.ids ?? [];
           permanentDeleteCalls.push(ids);
-          return send(200, { deletedIds: ids });
+          return send(200, { deletedIds: ids, activityLogCleaned });
         }
         if (request.method === "POST" && url.pathname.endsWith("/import/source-notes")) {
           const chunks: Buffer[] = [];
@@ -3932,12 +3953,15 @@ async function main() {
         "the Vault list cap fits a short window",
       );
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
+      const emptyActivityLog = "**/api/long-term-memory/debug-log?*";
+      await page.route(emptyActivityLog, (route) => route.fulfill({ json: { events: [] } }));
       await openActivityLog(page);
       assert.equal(
         await fitsWindow(page.locator("[data-ltm-debug-list]")),
         true,
-        "the Debug log cap fits a short window",
+        "the Activity list cap fits a short window",
       );
+      await page.unroute(emptyActivityLog);
       await page.setViewportSize({ width: 1280, height: 900 });
       // #1673: a narrow panel on a wide window keeps the phone layout inside the panel, not at a window breakpoint.
       await dockDetailPanel(page, "24rem");
@@ -3979,6 +4003,15 @@ async function main() {
         ...fields,
       });
       const secondsAfter = (seconds: number) => new Date(Date.parse(noteTimestamp) + seconds * 1000).toISOString();
+      const importRun = (operationId: string, status: string, seconds: number, fields = {}) =>
+        debugEvent(operationId, "auto_import", status, {
+          ts: secondsAfter(seconds),
+          phase: "import",
+          sourceNoteId: undefined,
+          chatId: "desktop-chat",
+          source: "messages",
+          ...fields,
+        });
       const debugEvents = [
         debugEvent("estimated", "extract_source_note", "started"),
         debugEvent("estimated", "evidence_unit_request", "started", {
@@ -4022,7 +4055,10 @@ async function main() {
             mutations: 2,
             targetNotes: 2,
             deduplications: 1,
-            candidateRejectionDiagnostics: 4,
+            // Four could not be kept, one of them because it could not be read.
+            parserRejections: 1,
+            validationRejections: 3,
+            candidateRejectionDiagnostics: 3,
           },
           details: {
             mutationKinds: { create_note: 1, append_section: 1 },
@@ -4055,7 +4091,7 @@ async function main() {
         debugEvent("noduration", "recall_explanation", "ok", {
           details: { selected: "truncated", rejected: [null], weights: "truncated", eligibleChunks: 3 },
         }),
-        debugEvent("noduration", "draft_deferred", "ok", {
+        debugEvent("unrecorded", "draft_deferred", "ok", {
           details: { extractionOutcome: { droppedUnits: "truncated" } },
         }),
         debugEvent("counts-only", "draft_deferred", "ok", {
@@ -4091,7 +4127,7 @@ async function main() {
           counts: { selected: 1, rejected: 0, usedTokens: 12 },
           details: {
             chatId: "desktop-chat",
-            selected: [],
+            selected: [{ noteId: scopedDesktopNote.id, sectionKey: "facts", score: 0.6 }],
             rejected: [],
           },
         }),
@@ -4118,6 +4154,10 @@ async function main() {
             semanticOutcome: "available",
             rejectedLimit: 20,
             weights: { semanticWeight: 0.6 },
+            // Only this recall names the message it answered and keeps what the AI was sent.
+            queryMessageId: "message-answered",
+            sentText: ["<memories>\nThe harbor ", "bell rings twice."],
+            sentTextCut: true,
             selected: [
               {
                 noteId: "world_legacy_global",
@@ -4227,13 +4267,19 @@ async function main() {
         }),
         debugEvent("apply-mixed", "apply_draft", "ok", { draftId: "draft-b", sourceNoteId: undefined }),
         debugEvent("unrelated", "extract_source_note", "ok", { sourceNoteId: "world_unrelated" }),
+        importRun("import-failed", "error", 60, {
+          error: { message: "The connection refused the request." },
+          details: { failedSourceIds: ["piece-1"] },
+        }),
       ];
-      // Simulates a retained log that holds no events for the handed memory.
+      // Keeps one operation only, for a log that holds no events for the handed memory.
+      let debugLogOnly = "";
       let debugLogEmpty = false;
       let debugReviewPending = true;
       let debugExportError = false;
       let debugLogError = false;
       let debugClearDeletes = 0;
+      let debugImportRetries = 0;
       let debugLogDelayMs = 0;
       // Older filler events, so the default 200-event window is full and "Show up to 1,000" shows.
       let debugLogPadding = 0;
@@ -4242,7 +4288,7 @@ async function main() {
       let debugLogRequests = 0;
       const debugReviewSources = structuredClone(reviewSources);
       const assertDebugActivity = async (activityPage: typeof page, navigation: "desktop" | "mobile") => {
-        // The noncompact Activity log Retry keeps a 44px target. Fail the first load, measure the Retry, then recover
+        // The Activity log Retry keeps a 44px target. Fail the first load, measure the Retry, then recover
         // through it.
         debugLogError = true;
         await openActivityLog(activityPage);
@@ -4255,29 +4301,35 @@ async function main() {
         debugLogError = false;
         await activityRetry.click();
         await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor();
-        const showEvents = async () => {
-          const tab = activity.locator('[data-ltm-workspace-pane-tab="navigator"]');
-          if (await tab.count()) await tab.click();
-        };
-        const operation = async (id: string) => {
-          await showEvents();
-          await activity.locator(`[data-ltm-debug-operation="${id}"]`).click();
-          await details.waitFor();
-          return details.innerText();
-        };
+        const showEvents = () => showActivityEvents(activity);
+        const operation = (id: string) => openActivityEvent(activity, id);
+        // Quiet at first: the log's own options and an event's Details stay closed until they are asked for.
+        const optionsButton = activity.locator("[data-ltm-activity-options]");
+        assert.equal(await optionsButton.getAttribute("aria-expanded"), "false");
+        assert.equal(await activity.locator("#ltm-activity-log-options").count(), 0);
+        await activity.locator('[data-ltm-debug-operation="estimated"]').click();
+        await details.waitFor();
+        assert.equal(
+          await details.locator("[data-ltm-activity-details-toggle]").getAttribute("aria-expanded"),
+          "false",
+          "an event opens with its Details closed",
+        );
+        assert.equal(await details.locator("[data-ltm-debug-facts]").count(), 0);
         const estimated = await operation("estimated");
+        assert.match(estimated, /Read Legacy global memory for new memories/u);
         assert.match(estimated, /AI extraction/u);
-        assert.match(estimated, /fixture-model/u);
-        assert.match(estimated, /500 ms/u);
-        assert.match(estimated, /Estimated input: 123 tokens/u);
-        assert.doesNotMatch(estimated, /Input \(provider-reported\)|Output:|Total:/u);
+        assert.match(estimated, /Source\s+Legacy global memory/u);
+        assert.match(estimated, /Model\s+fixture-model/u);
+        assert.match(estimated, /Duration\s+500 ms/u);
+        assert.match(estimated, /Estimated input\s+123 tokens/u);
+        assert.doesNotMatch(estimated, /\n(?:Input|Output|Total)\s/u, "nothing the provider did not report is shown");
         // Steps read as sentences with their offset from the start, in the shared duration units.
         assert.match(estimated, /\+2\.0 s[\s\S]*Sent to the model[\s\S]*Started/u);
         assert.match(estimated, /\+1 min 14 s[\s\S]*Model replied after 1 min 12 s[\s\S]*Succeeded/u);
         assert.match(estimated, /took 500 ms/u, "the header names the operation's recorded duration");
         assert.doesNotMatch(estimated, /Phase \/|LLM \//u, "steps no longer lead with a Phase / Action heading");
         assert.doesNotMatch(estimated, /72,000 ms/u);
-        assert.match(estimated, /Copy JSON copies the 4 log records for this operation\./u);
+        assert.match(estimated, /Copy JSON copies the 4 log records for this event\./u);
         assert.match(estimated, /It includes the model's reply excerpt, which isn't shown here\./u);
         assert.equal(
           await details.locator("time[datetime]").first().getAttribute("datetime"),
@@ -4290,13 +4342,15 @@ async function main() {
         assert.match(await operation("oldstarted"), /No completion recorded/u);
         const reported = await operation("reported");
         assert.match(reported, /Completed/u, "a standalone request/response pair must not stay Running");
-        assert.match(reported, /Input \(provider-reported\): 40 tokens/u);
-        assert.match(reported, /Reasoning: 8 tokens/u);
-        assert.match(reported, /Output: 12 tokens/u);
-        assert.match(reported, /Total: 60 tokens/u);
-        assert.match(await operation("zero"), /Estimated input: 123 tokens/u);
-        assert.match(await operation("zero"), /Input \(provider-reported\): 0 tokens/u);
+        assert.match(reported, /\nInput\s+40 tokens/u);
+        assert.match(reported, /Reasoning\s+8 tokens/u);
+        assert.match(reported, /Output\s+12 tokens/u);
+        assert.match(reported, /Total\s+60 tokens/u);
+        const zero = await operation("zero");
+        assert.match(zero, /Estimated input\s+123 tokens/u);
+        assert.match(zero, /\nInput\s+0 tokens/u);
         assert.match(await operation("truncated"), /Completed with warnings/u);
+        assert.match(await operation("truncated"), /The model's reply was cut off/u);
         assert.match(await operation("truncated"), /output limit.*length/iu);
         assert.match(await operation("context"), /Failed/u);
         assert.match(await operation("context"), /too large.*context/iu);
@@ -4306,13 +4360,13 @@ async function main() {
         assert.match(await operation("partial"), /One source failed\./u);
         assert.match(await operation("truncated"), /What to try[\s\S]*output budget/iu);
         const breakdown = await operation("breakdown");
-        assert.match(breakdown, /Result\s+12\s+candidates found\s+→\s+7\s+kept\s+→\s+2\s+changes/u);
-        assert.doesNotMatch(breakdown, /kept units/u);
-        assert.match(breakdown, /Create note[\s\S]*Append section/u);
-        assert.match(breakdown, /Kept 7 of 12 candidates/u);
+        assert.match(breakdown, /^Sent 7 memories to Review/u);
+        assert.match(breakdown, /Candidates\s+12\s+Units\s+7\s+Mutations\s+2/u);
+        assert.match(breakdown, /Changes\s+1 new, 1 update/u);
+        assert.match(breakdown, /Memories in this run\s+Legacy global memory\s+Scoped desktop memory/u);
         assert.match(breakdown, /4 candidates failed checks; see Not kept\./u);
         assert.doesNotMatch(breakdown, /Compile evidence: Warning/u);
-        assert.match(breakdown, /Not kept[\s\S]*No supporting quote\.[\s\S]*Evidence was omitted\./u);
+        assert.match(breakdown, /Not kept \(4\)[\s\S]*did not include enough source evidence\./u);
         assert.match(breakdown, /The extraction processing limit was exceeded\./u);
         assert.doesNotMatch(breakdown, /unspecified extraction reason/u);
         assert.equal(await details.locator("[data-ltm-debug-drop-reason]").count(), 2);
@@ -4338,15 +4392,10 @@ async function main() {
         await details.getByRole("button", { name: "Open Review" }).waitFor({ state: "hidden" });
         debugReviewPending = true;
         const applied = await operation("apply");
-        assert.match(applied, /Result\s+2\s+changes in the draft\s+→\s+1\s+saved/u);
+        assert.match(applied, /^Saved 1 of 2 changes/u);
         assert.match(applied, /Selected 1 of 2 changes/u);
         assert.match(applied, /Not saved[\s\S]*1 change skipped/u);
         assert.doesNotMatch(applied, /11111111-2222-3333-4444-555555555555|66666666-7777-8888-9999-000000000000/u);
-        assert.equal(
-          await details.locator("[data-ltm-debug-facts]").count(),
-          0,
-          "an operation with no facts renders no empty Details section",
-        );
         await details.getByRole("button", { name: /^Copy JSON/u }).click();
         assert.match(
           await activityPage.evaluate(() => navigator.clipboard.readText()),
@@ -4354,26 +4403,26 @@ async function main() {
           "raw ids stay available through Copy JSON",
         );
         const failedApply = await operation("apply-failed");
-        assert.match(failedApply, /Result[\s\S]*Not recorded/u);
-        assert.doesNotMatch(
-          failedApply,
-          /1 saved|1 change skipped|No skipped changes/u,
-          "a failed apply claims no saves",
-        );
+        assert.match(failedApply, /^Couldn't save the changes/u);
+        assert.match(failedApply, /Not saved\s+Not recorded/u);
+        assert.doesNotMatch(failedApply, /Saved \d|1 change skipped/u, "a failed apply claims no saves");
         const mixedApply = await operation("apply-mixed");
+        assert.match(mixedApply, /^Couldn't save the changes/u);
+        assert.match(mixedApply, /Not saved\s+Not recorded/u);
         assert.match(
           mixedApply,
-          /Result[\s\S]*Not recorded[\s\S]*1\s+change in the draft\s+→\s+1\s+saved/u,
-          "only the failed draft loses its saved count",
+          /Apply draft\s+Failed[\s\S]*Saved the changes\s+Succeeded/u,
+          "each draft keeps its own end",
         );
         for (const [id, count, more, incomplete] of [
           ["counts-only", 3, 3, true],
           ["sample-only", 3, 2, true],
-          ["missing-samples", 0, 0, true],
+          ["missing-samples", 0, 0, false],
           ["complete-empty", 0, 0, false],
         ] as const) {
           const outcome = await operation(id);
-          assert.match(outcome, new RegExp(`\\b${count} not kept\\b`, "u"));
+          if (count) assert.match(outcome, new RegExp(`Not kept \\(${count}\\)`, "u"));
+          else assert.doesNotMatch(outcome, /Not kept/u, "a run that left nothing out has no Not kept part");
           if (more) assert.match(outcome, new RegExp(`and ${more} more`, "u"));
           else assert.doesNotMatch(outcome, /and \d+ more/u);
           assert.equal(outcome.includes("this breakdown is incomplete."), incomplete);
@@ -4386,7 +4435,7 @@ async function main() {
         // Settings are whole labels; an unrecorded one reads "Not recorded" and a missing count is left out.
         const recordedSetting = (term: string) =>
           details.locator("dt", { hasText: term }).locator("xpath=following-sibling::dd[1]").innerText();
-        assert.equal(await recordedSetting("Minimum relevance"), "Not recorded");
+        assert.equal(await recordedSetting("Match strictness"), "Not recorded");
         assert.match(await details.innerText(), /3\s+usable in this chat/u);
         assert.doesNotMatch(await details.innerText(), /indexed/u);
         assert.equal(
@@ -4394,6 +4443,7 @@ async function main() {
           0,
           "malformed rows add no callout",
         );
+        await operation("unrecorded");
         const missingOutcome = await details
           .getByRole("heading", { name: "Not kept", exact: true })
           .locator("..")
@@ -4409,7 +4459,7 @@ async function main() {
         assert.match(copied, /"operationId": "estimated"/u);
         assert.match(copied, /estimated-evidence_unit_response-ok/u);
         assert.doesNotMatch(await activity.innerText(), /private response snippet/u);
-        // Chips filter whole operations: a partial import that ended ok but recorded
+        // The Problems button filters whole operations: a partial import that ended ok but recorded
         // an error must not flip to "Failed" under Problems.
         await showEvents();
         await activity.locator('[data-ltm-debug-chip="problems"]').click();
@@ -4417,30 +4467,164 @@ async function main() {
         const partial = await operation("partial");
         assert.match(partial, /Completed with warnings/u);
         assert.match(partial, /One source failed\./u);
-        // The active chip reads pressed with the pointer elsewhere.
+        // The active button reads pressed with the pointer elsewhere.
         await showEvents();
         await activityPage.mouse.move(0, 0);
         const chipBackground = (chip: string) =>
           activity
             .locator(`[data-ltm-debug-chip="${chip}"]`)
             .evaluate((element) => getComputedStyle(element).backgroundColor);
-        assert.notEqual(await chipBackground("problems"), await chipBackground("recall"));
-        await showEvents();
+        assert.notEqual(await chipBackground("problems"), await chipBackground("all"));
+        const problemsLine = activity.locator("[data-ltm-activity-problems]");
+        const typeSelect = activity.locator("[data-ltm-activity-type]").getByRole("combobox");
+        const searchBox = activity.locator("[data-ltm-debug-search]");
+        assert.equal(await problemsLine.count(), 0, "the Problems list needs no line about problems");
         await activity.locator('[data-ltm-debug-chip="all"]').click();
-        // Rows show the outcome rather than repeating their title.
+        // Only what needs attention carries an icon, and one line above the list sums it up on every other filter.
+        assert.deepEqual(
+          await activity
+            .locator("[data-ltm-debug-operation]")
+            .evaluateAll((rows) =>
+              rows
+                .filter(
+                  (row) =>
+                    Boolean(row.querySelector("[data-ltm-activity-attention] svg")) !==
+                    (row.getAttribute("data-ltm-debug-status") !== "ok"),
+                )
+                .map((row) => row.getAttribute("data-ltm-debug-operation")),
+            ),
+          [],
+          "a row has an icon exactly when its event needs attention",
+        );
+        const problemsText = await problemsLine.innerText();
+        assert.match(problemsText, /^\s*\d+ problems\.\s+Latest: Couldn't save new memories/u);
+        await openActivityFilters(activity);
+        await typeSelect.selectOption("recall");
+        await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor({ state: "detached" });
+        assert.equal(await problemsLine.innerText(), problemsText, "a type filter keeps the line about problems");
+        await searchBox.fill("chat-artifact");
+        await activity.locator('[data-ltm-debug-operation="recall-desktop"]').waitFor({ state: "detached" });
+        assert.equal(await problemsLine.innerText(), problemsText, "a search keeps it too");
+        await problemsLine.getByRole("button", { name: /^Show \d+ problems$/u }).click();
+        await activity.locator('[data-ltm-debug-operation="import-failed"]').waitFor();
+        assert.equal(await searchBox.inputValue(), "", "Show clears what could hide a problem");
+        assert.equal(await activity.locator('[data-ltm-debug-chip="problems"]').getAttribute("aria-pressed"), "true");
+        await activityPage.waitForFunction(() => document.activeElement?.matches('[data-ltm-debug-chip="problems"]'));
+        // Hiding a problem takes it off that list, not out of the log, and it can be brought back.
+        await activity.locator('[data-ltm-debug-chip="all"]').click();
+        await operation("import-failed");
+        // Another tab hid one meanwhile, and this one keeps it.
+        const hiddenProblems = (stored?: string[]) =>
+          activityPage.evaluate((ids) => {
+            if (ids) localStorage.setItem("ltm-activity-hidden-problems", JSON.stringify(ids));
+            return JSON.parse(localStorage.getItem("ltm-activity-hidden-problems") ?? "null");
+          }, stored);
+        await hiddenProblems(["hidden-elsewhere"]);
+        await details.locator("[data-ltm-activity-hide]").click();
+        assert.deepEqual(await hiddenProblems(), ["hidden-elsewhere", "import-failed"]);
+        await showEvents();
+        assert.doesNotMatch(await problemsLine.innerText(), /Couldn't save new memories/u);
+        await operation("import-failed");
+        await details.locator("[data-ltm-activity-hide]", { hasText: "Show in Problems" }).click();
+        assert.deepEqual(await hiddenProblems(), ["hidden-elsewhere"]);
+        // Retry asks for that chat's import again, one import at a time.
+        const retry = details.getByRole("button", { name: "Retry", exact: true });
+        const refresh = activity.getByRole("button", { name: "Refresh", exact: true });
+        debugEvents.push(importRun("import-failed-too", "error", 50, { details: { failedSourceIds: ["piece-2"] } }));
+        await reopenActivityLog(activityPage);
+        await operation("import-failed");
+        await retry.click();
+        await toastWith(activityPage, "Trying again. This can take a minute.").waitFor({ timeout: 5000 });
+        assert.equal(debugImportRetries, 1);
+        await operation("import-failed-too");
+        assert.equal(await retry.getAttribute("aria-disabled"), "true", "Retry waits while another import is retried");
+        await retry.press("Enter");
+        assert.equal(debugImportRetries, 1);
+        // The page looks for the result for a minute. The clock jumps past it, and the page says none came.
+        await activityPage.evaluate("window.__ltmNow = Date.now; Date.now = () => window.__ltmNow() + 60000;");
+        await toastWith(activityPage, "No result yet.").waitFor({ timeout: 10_000 });
+        await activityPage.evaluate("Date.now = window.__ltmNow;");
+        // Refresh belongs to the list, which a phone shows in the open event's place.
+        await showEvents();
+        await refresh.click();
+        await operation("import-failed-too");
+        assert.notEqual(await retry.getAttribute("aria-disabled"), "true", "and Retry can be used again");
+        // A later run that read what the import failed on settles it; the other failure stays open. Retry is gone
+        // then, so focus goes to the event's heading.
+        await operation("import-failed");
+        await retry.click();
+        debugEvents.push(importRun("import-later", "ok", 70, { details: { readSourceIds: ["piece-1"] } }));
+        await activityPage.waitForFunction(() => document.activeElement?.id === "ltm-activity-run-title");
+        assert.match(await details.innerText(), /Failed, fixed by a later run[\s\S]*Fixed by a later run\./u);
+        assert.equal(await retry.count(), 0);
+        assert.equal(debugImportRetries, 2);
+        await showEvents();
+        const importRow = activity.locator('[data-ltm-debug-operation="import-failed"]');
+        assert.equal(await importRow.getAttribute("data-ltm-debug-status"), "fixed");
+        assert.match(
+          await importRow.innerText(),
+          /Failed, fixed by a later run/u,
+          "the list still says that it failed",
+        );
+        assert.equal(await importRow.locator("[data-ltm-activity-attention] svg").count(), 0);
+        await operation("import-failed-too");
+        assert.equal(await retry.count(), 1);
+        debugEvents.splice(-2);
+        debugImportRetries = 0;
+        await hiddenProblems([]);
+        await reopenActivityLog(activityPage);
+        if (navigation === "desktop") {
+          // The newest event opens by itself, and stays when the log is read again with a newer one in it.
+          const opened = await details.locator("#ltm-activity-run-title").innerText();
+          debugEvents.push(importRun("import-newest", "ok", 90, { counts: { imported: 1 } }));
+          await refresh.click();
+          await activity.locator('[data-ltm-debug-operation="import-newest"]').waitFor();
+          assert.equal(await details.locator("#ltm-activity-run-title").innerText(), opened);
+          debugEvents.pop();
+          await reopenActivityLog(activityPage);
+        }
+        // Text that went with a deleted memory is named as removed, not as never kept.
+        debugEvents.push(
+          debugEvent("recall-removed", "recall_explanation", "ok", {
+            phase: "retrieval",
+            sourceNoteId: undefined,
+            details: { sentTextRemoved: true, selected: [{ noteId: "world_gone", sectionKey: "facts", score: 0.4 }] },
+          }),
+          debugEvent("import-removed", "draft_deferred", "ok", {
+            details: {
+              extractionOutcome: { droppedUnits: 1, droppedCandidates: [{ index: 0, reason: "candidate_overflow" }] },
+              textRemoved: true,
+            },
+          }),
+        );
+        await reopenActivityLog(activityPage);
+        await operation("recall-removed");
+        const removedText = details.locator("[data-ltm-activity-sent]");
+        await removedText.locator("summary").click();
+        assert.match(await removedText.innerText(), /The text was removed because a memory in it was deleted\./u);
+        assert.doesNotMatch(await removedText.innerText(), /was not kept/u);
+        assert.equal(await removedText.getByRole("button").count(), 0, "there is no text to copy");
+        assert.match(
+          await operation("import-removed"),
+          /Not kept \(1\)[\s\S]*\(1\)\s+Their text was removed because a memory or source from this import was deleted\./u,
+        );
+        debugEvents.splice(-2);
+        await reopenActivityLog(activityPage);
+        // Rows say what happened rather than naming the action.
         const rowText = async (id: string) => {
           await showEvents();
           return activity.locator(`[data-ltm-debug-operation="${id}"]`).innerText();
         };
-        assert.match(await rowText("breakdown"), /7 of 12 kept/u);
-        assert.match(await rowText("recall"), /1 added · 6 not added/u);
-        assert.match(await rowText("apply"), /1 saved · 1 skipped/u);
+        assert.match(await rowText("breakdown"), /^Sent 7 memories to Review/u);
+        // Every row left out is about the same memory.
+        assert.match(await rowText("recall"), /^Used 1 memory in a reply\s+chat-artifact · 1 not added/u);
+        assert.match(await rowText("apply"), /^Saved 1 of 2 changes/u);
         assert.doesNotMatch(
           await activity.locator("[data-ltm-debug-list]").innerText(),
           /(AI extraction|Memory recall|Deferred draft): Ok\./u,
         );
         assert.doesNotMatch(await operation("estimated"), /AI extraction: Ok\./u, "timeline steps do not repeat it");
-        // The open event stays marked with the pointer elsewhere, also after returning to Events.
+        // The open event stays marked with the pointer elsewhere, also after returning to the list.
         await showEvents();
         await activity.locator('[data-ltm-debug-operation="recall"]').click();
         await showEvents();
@@ -4453,32 +4637,41 @@ async function main() {
             return {
               background: getComputedStyle(element).backgroundColor,
               bar: getComputedStyle(element).boxShadow,
-              title: getComputedStyle(element.querySelector(".font-semibold")!).color,
-              summary: getComputedStyle(element.querySelector(".line-clamp-2")!).color,
+              title: getComputedStyle(element.querySelector("[data-ltm-row-title]")!).color,
+              summary: getComputedStyle(element.querySelector("[data-ltm-debug-muted]")!).color,
             };
           });
         const selectedStyle = await rowStyle(selectedRow);
         const otherStyle = await rowStyle(activity.locator('[data-ltm-debug-operation="recall-desktop"]'));
         assert.notEqual(selectedStyle.background, otherStyle.background);
-        assert.notEqual(selectedStyle.bar, otherStyle.bar, "the selected row carries an accent bar");
+        assert.notEqual(selectedStyle.bar, otherStyle.bar, "the selected row carries an accent outline");
         assert.equal(selectedStyle.summary, selectedStyle.title, "muted row text meets contrast when selected");
-        assert.ok(
-          await activity.locator("[data-ltm-debug-list] .line-clamp-2").evaluateAll((spans) =>
-            spans.every((span) => {
-              const style = getComputedStyle(span);
-              return span.getBoundingClientRect().height <= Number.parseFloat(style.lineHeight) * 2 + 1;
-            }),
-          ),
-          "row summaries clamp to two lines",
-        );
         // A hovered row reads like the selected one, wherever on the row the pointer is.
-        await activity.locator('[data-ltm-debug-operation="recall-desktop"] .font-semibold').hover();
+        await activity.locator('[data-ltm-debug-operation="recall-desktop"] [data-ltm-row-title]').hover();
         const hoveredStyle = await rowStyle(activity.locator('[data-ltm-debug-operation="recall-desktop"]'));
         assert.equal(hoveredStyle.summary, hoveredStyle.title, "muted row text meets contrast when hovered");
         await activityPage.mouse.move(0, 0);
+        // Newer and Older walk the list in the order it shows, and stop at its ends.
+        await showEvents();
+        const listedIds = await activity
+          .locator("[data-ltm-debug-operation]")
+          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-ltm-debug-operation")!));
+        const [newer, older] = ["Newer event", "Older event"].map((name) => activity.getByRole("button", { name }));
+        const openEvent = (id: string) =>
+          activity.locator(`[data-ltm-debug-operation="${id}"][aria-current="true"]`).waitFor({ state: "attached" });
+        await activity.locator(`[data-ltm-debug-operation="${listedIds[0]}"]`).click();
+        assert.equal(await newer!.getAttribute("aria-disabled"), "true", "nothing is newer than the first event");
+        await older!.click();
+        await openEvent(listedIds[1]!);
+        await older!.click();
+        await openEvent(listedIds[2]!);
+        await newer!.click();
+        await openEvent(listedIds[1]!);
+        await showEvents();
+        await activity.locator(`[data-ltm-debug-operation="${listedIds.at(-1)}"]`).click();
+        assert.equal(await older!.getAttribute("aria-disabled"), "true", "nothing is older than the last event");
         // Search narrows whole operations and keeps the full event list of the match.
         await showEvents();
-        const searchBox = activity.locator("[data-ltm-debug-search]");
         await searchBox.fill("fixture-model");
         await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor();
         // The estimated row is on screen before the search, and the filter runs on a deferred value.
@@ -4489,7 +4682,7 @@ async function main() {
         assert.match(searchedEstimated, /500 ms/u);
         await showEvents();
         // #1588: clearing the search keeps focus in the search box.
-        await activity.getByRole("button", { name: "Clear activity search" }).click();
+        await activity.getByRole("button", { name: "Clear search" }).click();
         assert.deepEqual(
           await searchBox.evaluate((input) => [input === document.activeElement, (input as HTMLInputElement).value]),
           [true, ""],
@@ -4498,16 +4691,16 @@ async function main() {
         // A recorded recall is an ordinary history row naming its source chat, and
         // its selected/rejected memory names read before the run parameters.
         const recall = await operation("recall");
+        assert.match(recall, /^Used 1 memory in a reply\s+chat-artifact · /u);
         assert.match(recall, /Memory recall/u);
-        assert.match(recall, /Recall from chat-artifact/u);
+        assert.match(recall, /4 indexed, 3 usable in this chat, 1 added/u);
         assert.match(
           recall,
-          /Result\s+4\s+indexed\s+→\s+3\s+usable in this chat\s+→\s+1\s+added[\s\S]*Added[\s\S]*Not added[\s\S]*Recall settings used/u,
+          /Added to the reply \(1\)\s+42 of 2,048 tokens[\s\S]*Not added \(7\)\s+match strictness 50%/u,
         );
-        assert.doesNotMatch(recall, /1 selected · 6 rejected/u, "recall counts appear once, under Result");
-        assert.equal(await recordedSetting("Minimum relevance"), "50%");
+        assert.equal(await recordedSetting("Match strictness"), "50%");
         assert.equal(await recordedSetting("Memory limit"), "8");
-        assert.equal(await recordedSetting("Token limit"), "2,048");
+        assert.equal(await recordedSetting("Memory budget"), "2,048");
         assert.equal(await recordedSetting("Tokens used"), "42");
         assert.equal(await recordedSetting("Messages read"), "3");
         assert.equal(await recordedSetting("Ranking weights"), "Meaning match 0.6");
@@ -4523,22 +4716,43 @@ async function main() {
         for (const reason of [
           "Didn't fit the 2,048-token limit",
           "Duplicate text",
-          "Below minimum relevance",
+          "Below match strictness",
           "Memory text unavailable",
-          "Prompt budget reached",
+          "Didn't fit the memory budget",
           "Kept back to leave room for other kinds of memory",
         ])
           assert.match(recall, new RegExp(reason, "u"));
         assert.match(recall, /Legacy global memory/u);
-        assert.match(recall, /35%\s*·\s*Rank 1/u);
-        assert.match(recall, /45%\s*·\s*Rank 2/u);
+        assert.match(recall, /35%[\s\S]*Rank 1[\s\S]*45%[\s\S]*Rank 2/u);
+        assert.equal(
+          await details.locator("[data-ltm-recall-table] [data-ltm-recall-text-note]").innerText(),
+          "Memory text is shown as it is saved now.",
+        );
+        const sentNote = /It includes the memory text sent to the AI\./u;
+        assert.match(recall, sentNote, "the Copy JSON note names the memory text");
+        assert.doesNotMatch(estimated, sentNote);
+        // What the AI was sent stays folded, reads as one text and can be copied.
+        const sent = details.locator("[data-ltm-activity-sent]");
+        assert.equal(await sent.evaluate((element) => (element as HTMLDetailsElement).open), false);
+        await sent.locator("summary").click();
+        const sentText = "<memories>\nThe harbor bell rings twice.";
+        assert.equal(await sent.locator("[data-ltm-activity-sent-text]").textContent(), sentText);
+        assert.match(await sent.innerText(), /too long for the log, so the end is missing[\s\S]*42 of 2,048 tokens/u);
+        await sent.getByRole("button", { name: "Copy text" }).click();
+        await activity.locator('[role="status"]', { hasText: "Copied" }).first().waitFor();
+        assert.equal(await activityPage.evaluate(() => navigator.clipboard.readText()), sentText);
         // The nothing-added explanation names the limit that applied, or the generic fact without one.
         const rejectedRecall = await operation("recall-rejected");
         assert.match(rejectedRecall, /No memory was added to this reply\./u);
-        assert.doesNotMatch(rejectedRecall, /minimum relevance\./u);
+        assert.doesNotMatch(rejectedRecall, /match strictness\./u);
         assert.match(rejectedRecall, /What to try: If you expected a memory/u);
+        assert.equal(
+          await details.locator("[data-ltm-activity-sent]").count(),
+          0,
+          "no memory was sent, so there is no text",
+        );
         const thresholdRecall = await operation("recall-rejected-threshold");
-        assert.match(thresholdRecall, /No memory reached the 50% minimum relevance\./u);
+        assert.match(thresholdRecall, /No memory reached the 50% match strictness\./u);
         assert.match(thresholdRecall, /What to try: If you expected a memory/u);
         // The two paragraphs stack inside the flex callout rather than sitting side by side.
         const calloutBoxes = await details
@@ -4557,7 +4771,7 @@ async function main() {
           1,
         );
         assert.ok(calloutBoxes[1].top >= calloutBoxes[0].bottom - 1, "callout paragraphs are stacked");
-        // Every row names how long ago its operation last logged an event.
+        // Every row has the clock time its operation last logged an event, under the day it belongs to.
         await showEvents();
         const rowTimes = await activity.locator("[data-ltm-debug-operation]").evaluateAll((rows) =>
           rows.map((row) => ({
@@ -4566,85 +4780,69 @@ async function main() {
             text: row.querySelector("time")?.textContent?.trim(),
           })),
         );
-        assert.ok(rowTimes.length > 0 && rowTimes.every((row) => row.datetime && /\bago$/u.test(row.text ?? "")));
+        assert.ok(
+          rowTimes.length > 0 && rowTimes.every((row) => row.datetime && /^\d{1,2}:\d{2}/u.test(row.text ?? "")),
+        );
+        assert.equal(await activity.locator("[data-ltm-debug-group] > h3").count(), 1, "one day has one heading");
         assert.equal(rowTimes.find((row) => row.id === "estimated")?.datetime, secondsAfter(75));
         await operation("recall");
-        // The recalled-memory link keeps a 44px touch target.
-        const recalledBox = await activity.locator('[data-ltm-recalled-note="world_legacy_global"]').boundingBox();
+        // The row that opens a recalled memory keeps a 44px touch target.
+        const recalledBox = await activity
+          .locator("[data-ltm-recall-row]", {
+            has: activityPage.locator('[data-ltm-recalled-note="world_legacy_global"]'),
+          })
+          .first()
+          .boundingBox();
         assert.ok(recalledBox && recalledBox.height >= 44, "recalled memory links keep a 44px touch target");
         // #1275: label/separator/health and honest export controls.
-        assert.equal(
-          await activity.getByRole("heading", { name: "Activity log", exact: true }).count(),
-          1,
-          "the log heading reads Activity log",
-        );
-        // soup/: a hover tooltip never swallows the next click; only the pinned panel takes pointer events.
-        const activityInfo = activity.locator('[data-ltm-info="Activity log"]');
-        await activityInfo.hover();
-        const activityInfoPanel = activityPage.locator('[data-ltm-info-panel="Activity log"]');
-        await activityInfoPanel.waitFor();
-        assert.equal(await activityInfoPanel.evaluate((panel) => getComputedStyle(panel).pointerEvents), "none");
-        await activityInfo.click();
-        assert.notEqual(
-          await activityPage
-            .locator('[data-ltm-info-panel="Activity log"]')
-            .evaluate((panel) => getComputedStyle(panel).pointerEvents),
-          "none",
-        );
-        await activityPage.keyboard.press("Escape");
-        await activityPage.locator('[data-ltm-info-panel="Activity log"]').waitFor({ state: "detached" });
-        assert.equal(
-          await activity.locator('[role="group"][aria-label="Log actions"]').count(),
-          1,
-          "the toolbar is named Log actions",
-        );
+        assert.equal(await activity.getByRole("heading", { name: "Activity", exact: true }).count(), 1);
+        await optionsButton.click();
+        assert.equal(await optionsButton.getAttribute("aria-expanded"), "true");
         assert.match(
           await activity.locator("[data-ltm-debug-export-warning]").innerText(),
-          /full Activity log[\s\S]*model output[\s\S]*before sharing[\s\S]*Filters and search do not limit the export/iu,
+          /full Activity log[\s\S]*model output and the memory text sent to the AI[\s\S]*before sharing[\s\S]*Filters and search do not limit the export/iu,
         );
         const healthText = await activity.locator("[data-ltm-debug-health]").innerText();
-        assert.match(healthText, /\d+ events loaded/u);
+        assert.match(healthText, /\d+ log records loaded/u);
         assert.doesNotMatch(healthText, /Log size/u);
         assert.match(healthText, /Index /u);
         assert.match(healthText, /Semantic search /u);
         // #1304: the source shows on the health line, and the "source changed" note follows
         // availability (the embedding space), not a label difference.
         const sourceChangedNote = activity.locator("[data-ltm-embedding-source-changed]");
+        const sourceChangedToggle = activity.locator("[data-ltm-activity-search-model]");
         if (navigation === "desktop") {
+          assert.equal(await sourceChangedNote.count(), 0, "the note opens from the health line");
+          await sourceChangedToggle.click();
           assert.match(healthText, /Semantic search unavailable · Renamed connection \(bge-m3\)/u);
           assert.equal(await sourceChangedNote.count(), 1, "unavailable vectors with equal labels show the note");
-          assert.match(await sourceChangedNote.innerText(), /different embedding model or endpoint/u);
+          assert.match(await sourceChangedNote.innerText(), /The embedding model changed from /u);
         } else {
           assert.match(healthText, /Semantic search available · Renamed connection \(bge-m3\)/u);
-          assert.equal(await sourceChangedNote.count(), 0, "a renamed connection with usable vectors shows no note");
+          assert.equal(await sourceChangedToggle.count(), 0, "a renamed connection with usable vectors shows no note");
         }
-        // Operation metadata composes with one spaced middle-dot separator.
-        assert.match(reported, /Reasoning: 8 tokens · Output: 12 tokens[\s\S]*Total: 60 tokens/u);
         // Runtime count/weight names read as localized labels, not camelCase.
-        assert.match(breakdown, /12 candidates · 7 units · 2 mutations/u);
         assert.doesNotMatch(breakdown, /totalCandidates|deduplications/u);
         assert.match(recall, /Tokens used\s+42/u);
-        assert.doesNotMatch(recall, /42 used tokens/u, "the used-token count is not repeated under Details");
         assert.match(recall, /Ranking weights\s+Meaning match 0\.6/u);
         assert.doesNotMatch(recall, /Semantic weight/u);
         // A completed operation's start step is Started/Succeeded, never Running.
         assert.match(estimated, /Started/u);
         assert.match(estimated, /Succeeded/u);
         assert.doesNotMatch(estimated, /Running/u);
-        // A warning status carries an icon and stronger weight.
+        // A warning is said in words with an icon beside its explanation; a run that went well has no status label.
         await operation("truncated");
-        const warningStatus = details.locator('[data-ltm-debug-detail-status="completed_with_warnings"]');
-        assert.equal((await warningStatus.locator("svg").count()) > 0, true, "warning status shows an icon");
-        assert.match((await warningStatus.getAttribute("class")) ?? "", /items-center/u);
-        assert.equal(
-          await warningStatus.locator("span.font-semibold").count(),
-          1,
-          "warning status label is emphasized",
-        );
+        const detailStatus = details.locator("[data-ltm-debug-detail-status]");
+        assert.equal(await detailStatus.innerText(), "Completed with warnings");
+        assert.equal(await detailStatus.getAttribute("data-ltm-debug-detail-status"), "completed_with_warnings");
+        assert.ok((await details.locator("[data-ltm-activity-warnings] > svg").count()) > 0, "a warning shows an icon");
+        await operation("estimated");
+        assert.equal(await detailStatus.count(), 0);
         // Copy JSON keeps its polite live-region confirmation and reset.
         await operation("estimated");
         await details.getByRole("button", { name: /^Copy JSON/u }).click();
         await activity.locator('[role="status"]', { hasText: "Copied" }).first().waitFor();
+        await showEvents();
         // Export uses a timestamped fallback filename and announces success.
         const exportButton = activity.getByRole("button", { name: "Export full log" });
         const downloadPromise = activityPage.waitForEvent("download");
@@ -4683,7 +4881,7 @@ async function main() {
         debugExportError = false;
         // Clear confirms its all-chat scope and permanent, memory-safe behavior;
         // cancelling makes no DELETE request.
-        const clearButton = activity.getByRole("button", { name: "Clear", exact: true });
+        const clearButton = activity.getByRole("button", { name: "Clear activity log…", exact: true });
         const clearDeletesBefore = debugClearDeletes;
         await activityPage.evaluate(() => {
           (window as unknown as { __ltmConfirmResult?: boolean }).__ltmConfirmResult = false;
@@ -4694,7 +4892,7 @@ async function main() {
         // the guard is acquired before the dialog is awaited.
         await activityPage.evaluate(() => {
           const button = [...document.querySelectorAll('[data-ltm-surface="activity"] button')].find(
-            (candidate) => candidate.textContent?.trim() === "Clear",
+            (candidate) => candidate.textContent?.trim() === "Clear activity log…",
           );
           if (button instanceof HTMLButtonElement) {
             button.click();
@@ -4726,7 +4924,7 @@ async function main() {
         // Focus returns to the initiating control after the host confirmation.
         await activityPage.waitForFunction(() =>
           [...document.querySelectorAll("button")].some(
-            (button) => button.textContent?.trim() === "Clear" && button === document.activeElement,
+            (button) => button.textContent?.trim() === "Clear activity log…" && button === document.activeElement,
           ),
         );
         // The record switch lives on the Activity page and saves on its own (the full check is with the Activity page
@@ -4738,20 +4936,16 @@ async function main() {
         debugLogDelayMs = 200;
         const refreshRequestsBefore = debugLogRequests;
         await activityPage.evaluate(() => {
-          const button = [...document.querySelectorAll('[data-ltm-surface="activity"] button')].find((candidate) =>
-            /refresh/i.test(candidate.textContent ?? ""),
-          );
+          const button = document.querySelector("[data-ltm-activity-refresh]");
           if (button instanceof HTMLButtonElement) {
             button.click();
             button.click();
           }
         });
         const refreshPending = (expectPending: boolean) => {
-          const button = [...document.querySelectorAll('[data-ltm-surface="activity"] button')].find((candidate) =>
-            /refresh/i.test(candidate.textContent ?? ""),
-          );
+          const button = document.querySelector("[data-ltm-activity-refresh]");
           return (
-            button instanceof HTMLButtonElement && Boolean(button.querySelector(".marinara-spinner")) === expectPending
+            button instanceof HTMLButtonElement && Boolean(button.querySelector(".animate-spin")) === expectPending
           );
         };
         await activityPage.waitForFunction(refreshPending, true);
@@ -4791,13 +4985,10 @@ async function main() {
         }
         // A recall whose chat resolves through /scope-targets shows the chat label.
         const resolvedRecall = await operation("recall-desktop");
-        assert.match(resolvedRecall, /Recall from Current Final Branch/u);
+        assert.match(resolvedRecall, /Current Final Branch/u);
         assert.doesNotMatch(resolvedRecall, /desktop-chat/u);
-        // Labelled Details facts (and the resolved source memory) render in the workbench.
-        const estimatedFacts = await operation("estimated");
-        assert.match(estimatedFacts, /Details[\s\S]*Source: Legacy global memory/u);
-        assert.match(estimatedFacts, /Model: fixture-model/u);
-        assert.match(estimatedFacts, /Duration: 500 ms/u);
+        await sent.locator("summary").click();
+        assert.match(await sent.innerText(), /The exact text was not kept for this reply\./u, "an older event says so");
         // Search also matches the displayed subject, which is not in any event text.
         await showEvents();
         await searchBox.fill("Current Final Branch");
@@ -4814,18 +5005,30 @@ async function main() {
           true,
         );
         if (navigation === "mobile") {
-          // Selecting a row on a phone opens Details and moves focus to its tab,
-          // leaving nothing focused on the now-hidden row; the switcher returns to Events.
+          // Opening a row on a phone replaces the list with the event and moves focus to its heading. The way back
+          // returns to the list with focus on that row.
           await showEvents();
           const focusRow = activity.locator('[data-ltm-debug-operation="estimated"]');
           await focusRow.focus();
           await focusRow.press("Enter");
           await details.waitFor();
+          await activityPage.waitForFunction(() => document.activeElement?.id === "ltm-activity-run-title");
+          assert.equal(await activity.locator("[data-ltm-debug-list]").isVisible(), false);
+          assert.match(await details.innerText(), /Read Legacy global memory for new memories/u);
+          await activity.locator("[data-ltm-activity-back]").press("Enter");
           await activityPage.waitForFunction(
-            () => document.activeElement?.getAttribute("data-ltm-workspace-pane-tab") === "workbench",
+            () => document.activeElement?.getAttribute("data-ltm-debug-operation") === "estimated",
           );
-          assert.match(await details.innerText(), /AI extraction/u);
-          await activity.locator('[data-ltm-workspace-pane-tab="navigator"]').click();
+          // Clearing the log from an open event leaves none to show, so the list comes back.
+          await focusRow.click();
+          await details.waitFor();
+          if ((await optionsButton.getAttribute("aria-expanded")) !== "true") await optionsButton.click();
+          debugLogEmpty = true;
+          await clearButton.click();
+          await activity.getByText("No activity has been recorded yet.").waitFor();
+          assert.equal(await activity.locator("[data-ltm-activity-back]").isVisible(), false);
+          debugLogEmpty = false;
+          await reopenActivityLog(activityPage);
         }
         return details;
       };
@@ -4834,11 +5037,9 @@ async function main() {
       const assertMemoryFilteredDebug = async (debugPage: typeof page, navigation: "desktop" | "mobile") => {
         const activity = debugPage.locator('[data-ltm-surface="activity"]');
         const details = activity.locator("[data-ltm-debug-details]");
-        const filterChip = activity.locator('[data-ltm-debug-memory-filter="world_legacy_global"]');
-        const showEvents = async () => {
-          const tab = activity.locator('[data-ltm-workspace-pane-tab="navigator"]');
-          if (await tab.count()) await tab.click();
-        };
+        const memorySelect = activity.locator("[data-ltm-debug-memory-filter]").getByRole("combobox");
+        const filteredSelect = activity.locator('[data-ltm-debug-memory-filter="world_legacy_global"]');
+        const showEvents = () => showActivityEvents(activity);
         const openFromVault = async () => {
           await debugPage.locator(`[data-ltm-navigation="${navigation}"] [data-ltm-destination="vault"]`).click();
           await debugPage.locator('[data-ltm-surface="vault"]').waitFor();
@@ -4856,7 +5057,7 @@ async function main() {
           assert.ok(openDebugLogBox && openDebugLogBox.height >= 44, "View activity keeps a 44px target");
           await openDebugLog.click();
           await activity.waitFor();
-          await filterChip.waitFor();
+          await filteredSelect.waitFor();
           assert.equal(
             await debugPage
               .locator(`[data-ltm-navigation="${navigation}"] [data-ltm-destination="activity"]`)
@@ -4868,37 +5069,60 @@ async function main() {
 
         // A previous Debug selection must not survive the memory handoff.
         await showEvents();
-        await activity.locator('[data-ltm-debug-operation="estimated"]').click();
+        await activity.locator('[data-ltm-debug-operation="late-reference"]').click();
         await details.waitFor();
         await openFromVault();
-        // Entry: nothing is selected, the filter names the memory, and the caveat is shown.
-        assert.equal(await details.count(), 0, "the memory handoff selects no operation");
-        assert.match(await filterChip.innerText(), /Legacy global memory/u);
-        assert.match(await activity.innerText(), /Apply operations log change IDs, not memory IDs/u);
+        // Entry: the newest event about the memory is the open one, the filter names the memory, the caveat is shown,
+        // and each row says what that event did with it.
+        const rows = activity.locator("[data-ltm-debug-operation]");
+        assert.equal(
+          await rows.first().getAttribute("aria-current"),
+          "true",
+          "the memory handoff opens its first event",
+        );
+        assert.equal(await activity.locator('[data-ltm-debug-operation][aria-current="true"]').count(), 1);
+        assert.equal(await details.isVisible(), navigation === "desktop", "a phone starts on the list");
+        assert.equal(
+          await memorySelect.evaluate((select) => (select as HTMLSelectElement).selectedOptions[0]?.textContent),
+          "Legacy global memory",
+        );
+        assert.match(
+          await activity.locator("[data-ltm-activity-coverage]").innerText(),
+          /Events that save changes do not record which memories they changed/u,
+        );
+        for (const [id, verdict] of [
+          ["recall", "Added “Legacy global memory”, 35% relevance"],
+          ["recall-rejected", "Did not add “Legacy global memory”, 30% relevance: below match strictness"],
+          ["target", "Proposed “Legacy global memory”"],
+        ])
+          assert.equal(
+            await activity.locator(`[data-ltm-debug-operation="${id}"] [data-ltm-activity-verdict]`).innerText(),
+            verdict,
+          );
         // Matching extraction source, produced target, recall candidates, and a
         // single later event each pull their whole operation in.
         await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="target"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="target"]').click();
         await details.waitFor();
-        assert.match(await details.innerText(), /Result[\s\S]*Legacy global memory/u);
+        assert.match(await details.innerText(), /Memories in this run\s+Legacy global memory/u);
         await showEvents();
         await activity.locator('[data-ltm-debug-operation="recall"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="recall-rejected"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="late-reference"]').waitFor();
-        // Chip counts describe the memory-filtered domain, not the whole loaded log.
-        const listedOperations = await activity.locator("[data-ltm-debug-operation]").count();
-        assert.match(
-          await activity.locator('[data-ltm-debug-chip="all"]').innerText(),
-          new RegExp(`All\\s+${listedOperations}`, "u"),
-        );
+        // The count on Problems describes the memory-filtered domain, the line above the list the whole loaded log.
+        const countIn = async (selector: string) =>
+          Number(/\d+/u.exec(await activity.locator(selector).innerText())?.[0]);
+        const listedProblems = await activity
+          .locator('[data-ltm-debug-operation]:not([data-ltm-debug-status="ok"])')
+          .count();
+        assert.equal(await countIn('[data-ltm-debug-chip="problems"]'), listedProblems);
+        assert.ok((await countIn("[data-ltm-activity-problems]")) > listedProblems);
         // An unrelated operation and an apply carrying only change ids are excluded.
         assert.equal(await activity.locator('[data-ltm-debug-operation="unrelated"]').count(), 0);
         assert.equal(await activity.locator('[data-ltm-debug-operation="apply"]').count(), 0);
         // A matching operation keeps its full event list and its status.
-        await activity.locator('[data-ltm-debug-operation="estimated"]').click();
-        await details.waitFor();
-        const matched = await details.innerText();
+        const matched = await openActivityEvent(activity, "estimated");
         assert.match(matched, /AI extraction/u);
         assert.match(matched, /500 ms/u);
         // The recall rows match through their candidate ids, not a shared source note.
@@ -4908,27 +5132,28 @@ async function main() {
         assert.match(await details.innerText(), /Legacy global memory/u);
         // late-reference matches through one later event and still shows every event.
         await showEvents();
-        await activity.locator('[data-ltm-debug-operation="late-reference"]').click();
-        await details.waitFor();
-        assert.match(await details.innerText(), /Completed/u);
+        assert.match(await openActivityEvent(activity, "late-reference"), /Completed/u);
         assert.equal(await details.locator("ol > li").count(), 2, "a matched operation keeps all of its events");
 
         // Clearing the filter makes the other loaded operations available again.
         await showEvents();
-        await filterChip.getByRole("button", { name: "Clear memory filter" }).click();
+        await openActivityFilters(activity);
+        await memorySelect.selectOption("");
         await activity.locator('[data-ltm-debug-operation="unrelated"]').waitFor();
-        assert.equal(await activity.locator("[data-ltm-debug-memory-filter]").count(), 0);
+        assert.equal(await activity.locator("[data-ltm-activity-coverage]").count(), 0);
 
-        // A cleared filter must not come back when the Debug tab is reopened.
+        // A cleared filter must not come back when the page is reopened.
         await reopenActivityLog(debugPage);
         await showEvents();
-        assert.equal(await activity.locator("[data-ltm-debug-memory-filter]").count(), 0);
+        await openActivityFilters(activity);
+        assert.equal(await memorySelect.inputValue(), "");
         await activity.locator('[data-ltm-debug-operation="unrelated"]').waitFor();
 
-        // Re-open from the Vault link and compose with the chips and search.
+        // Re-open from the Vault link and compose with the type and search.
         await openFromVault();
         await showEvents();
-        await activity.locator('[data-ltm-debug-chip="recall"]').click();
+        await openActivityFilters(activity);
+        await activity.locator("[data-ltm-activity-type]").getByRole("combobox").selectOption("recall");
         await activity.locator('[data-ltm-debug-operation="recall"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="recall-rejected"]').waitFor();
         assert.equal(await activity.locator('[data-ltm-debug-operation="estimated"]').count(), 0);
@@ -4956,34 +5181,26 @@ async function main() {
             unfilteredRows,
           );
         assert.equal(await activity.locator('[data-ltm-debug-operation="target"]').count(), 0);
-        // No-match: an empty result names the memory coverage, not a plain miss.
+        // No match: the filters are the reason, the memory's coverage note stays, and one button lifts them all.
         await activity.locator("[data-ltm-debug-search]").fill("no-such-operation");
-        await activity
-          .getByText("No matching operations in the loaded debug log. This does not mean the memory never changed.")
-          .waitFor();
-        await activity.locator("[data-ltm-debug-search]").fill("");
+        await activity.getByText("No activity matches this filter.").waitFor();
+        assert.equal(await activity.locator("[data-ltm-activity-coverage]").count(), 1);
+        await activity.getByRole("button", { name: "Clear filters" }).click();
+        await activity.locator('[data-ltm-debug-operation="unrelated"]').waitFor();
+        assert.equal(await memorySelect.inputValue(), "");
 
-        if (navigation === "mobile") {
-          // The link lands on Events; selecting a row opens Details; the switcher returns.
-          await showEvents();
-          assert.equal(await details.count(), 0);
-          await activity.locator('[data-ltm-debug-operation="estimated"]').click();
-          await details.waitFor();
-          assert.match(await details.innerText(), /AI extraction/u);
-          await activity.locator('[data-ltm-workspace-pane-tab="navigator"]').click();
-        }
-
-        // Leave the remaining Debug flow unfiltered.
-        await showEvents();
-        await filterChip.getByRole("button", { name: "Clear memory filter" }).click();
-
-        // An empty retained log still names the memory coverage, not "no activity".
+        // An empty log says so. A log without the memory says that this does not mean it never changed.
         debugLogEmpty = true;
         await openFromVault();
-        await activity
-          .getByText("No matching operations in the loaded debug log. This does not mean the memory never changed.")
-          .waitFor();
+        await activity.getByText("No activity has been recorded yet.").waitFor();
         debugLogEmpty = false;
+        debugLogOnly = "unrelated";
+        await reopenActivityLog(debugPage);
+        await openFromVault();
+        await activity
+          .getByText("No loaded event names this memory. This does not mean the memory never changed.")
+          .waitFor();
+        debugLogOnly = "";
         // Restore the real log for the remaining Debug flow.
         await reopenActivityLog(debugPage);
         await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor();
@@ -5040,7 +5257,7 @@ async function main() {
           const filtered = debugEvents.filter((event) => {
             const record = event as Record<string, unknown>;
             return (
-              matches(record.operationId, query.get("operationId")) &&
+              matches(record.operationId, query.get("operationId") ?? debugLogOnly) &&
               matches(record.sourceNoteId, query.get("sourceNoteId")) &&
               matches(record.draftId, query.get("draftId")) &&
               matches(record.status, query.get("status")) &&
@@ -5053,6 +5270,10 @@ async function main() {
           const events = [...padding, ...filtered];
           const limit = Number(query.get("limit") ?? 0);
           route.fulfill({ json: { events: limit > 0 ? events.slice(-limit) : events } });
+        });
+        await debugPage.route("**/api/long-term-memory/chat-memories/desktop-chat/retry", async (route) => {
+          debugImportRetries += 1;
+          await route.fulfill({ status: 202, json: { scheduled: true } });
         });
         await debugPage.route("**/api/long-term-memory/debug-log/export", async (route) => {
           // A small delay lets the test observe the pending/disabled guard.
@@ -9670,6 +9891,8 @@ async function main() {
         await activityPage.setViewportSize({ width: 1280, height: 900 });
         const recordWrites: unknown[] = [];
         const activityAttemptId = "recall";
+        let lastRecall = { outcome: "completed", confirmed: true };
+        let logCleared = false;
         let recordDebug = false;
         await activityPage.route("**/api/long-term-memory/settings", async (route) => {
           if (route.request().method() === "PUT") {
@@ -9686,6 +9909,7 @@ async function main() {
           const query = new URL(route.request().url()).searchParams;
           if (query.has("phase")) return route.fulfill({ json: { events: [] } });
           const operationId = query.get("operationId");
+          if (logCleared && !operationId) return route.fulfill({ json: { events: [] } });
           return route.fulfill({
             json: {
               events: debugEvents.filter(
@@ -9707,9 +9931,8 @@ async function main() {
                 chatId: "chat-artifact",
                 attemptId: activityAttemptId,
                 at: "2026-07-30T00:00:00.000Z",
-                outcome: "completed",
                 debugEnabled: true,
-                confirmed: true,
+                ...lastRecall,
               },
             },
           }),
@@ -9757,7 +9980,7 @@ async function main() {
           "Activity has no horizontal scroll at 390px",
         );
         await activityPage.setViewportSize({ width: 1280, height: 900 });
-        // Activity shows the log with the record switch above it, and the switch saves on its own.
+        // The record switch sits under the log and saves on its own.
         const recordRow = activityPage.locator("[data-ltm-activity-record]");
         await recordRow.waitFor();
         await activityPage.locator('[data-ltm-surface="activity"] [data-ltm-debug-operation]').first().waitFor();
@@ -9768,7 +9991,11 @@ async function main() {
           0,
           "the switch hint carries no path copy",
         );
-        await recordSwitch.click();
+        // While it is off a banner says so, and its button turns the same switch on.
+        const recordingOff = activityPage.locator("[data-ltm-activity-recording-off]");
+        await recordingOff.getByText("Recall explanations are off", { exact: false }).waitFor();
+        await recordingOff.getByRole("button", { name: "Turn on", exact: true }).click();
+        await recordingOff.waitFor({ state: "detached" });
         // Settled: the save finished (no aria-disabled) and the refetch shows the saved value.
         await activityPage.waitForFunction(() => {
           const control = document.querySelector("[data-ltm-activity-record] [data-ltm-switch]");
@@ -9798,8 +10025,8 @@ async function main() {
           "true",
           "Recall settings opens the Recall tab",
         );
-        // Chat drawer: the card's Open lands on the Memory Vault.
-        await activityPage.evaluate(`(() => {
+        const openDrawerCard = () =>
+          activityPage.evaluate(`(() => {
           document.querySelector("#app").replaceChildren();
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "settings");
@@ -9815,6 +10042,20 @@ async function main() {
           };
           document.querySelector("#app").append(element);
         })()`);
+        // On a phone, a link to an event the log no longer holds ends at the list, not at an empty page.
+        await activityPage.setViewportSize({ width: 390, height: 844 });
+        lastRecall = { outcome: "failed", confirmed: false };
+        await openDrawerCard();
+        const openRecall = activityPage.locator("[data-ltm-recall-open-activity]");
+        await openRecall.waitFor();
+        logCleared = true;
+        await openRecall.click();
+        await activityPage.getByText("No activity has been recorded yet.").waitFor();
+        assert.equal(await activityPage.locator("[data-ltm-activity-back]").isVisible(), false);
+        logCleared = false;
+        lastRecall = { outcome: "completed", confirmed: true };
+        await activityPage.setViewportSize({ width: 1280, height: 900 });
+        await openDrawerCard();
         // The card's Open lands on the Memory Vault.
         await activityPage.locator("[data-ltm-last-injection] [data-ltm-card-open]").click();
         await activityPage.locator('[data-ltm-surface="vault"]').first().waitFor({ timeout: 5_000 });
@@ -14836,6 +15077,7 @@ async function main() {
         () => document.querySelector<HTMLInputElement>("[data-ltm-field='title']")?.value === "Mobile recovery memory",
       );
       const noteQueriesBeforeDelete = noteQueries.length;
+      activityLogCleaned = false;
       releaseDelete?.();
       await deleteResponse;
       assert.deepEqual(permanentDeleteCalls.at(-1), deleteTargetIds);
@@ -14850,6 +15092,8 @@ async function main() {
         1,
         "the toast says why the open memory closed",
       );
+      await toastWith(page, /activity log could not be updated[^]*clear the log in Activity\./u).waitFor();
+      activityLogCleaned = true;
 
       // A selection change while the delete-target lookup is still resolving must
       // cancel the pending permanent delete instead of acting on the stale IDs.

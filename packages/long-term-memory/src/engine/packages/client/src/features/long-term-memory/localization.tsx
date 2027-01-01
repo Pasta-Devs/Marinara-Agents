@@ -1,6 +1,9 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import englishCatalog from "./locales/en.json";
 import koreanCatalog from "./locales/ko.json";
+import { selectLtmPluralForm } from "./plural-form";
+
+export { selectLtmPluralForm };
 
 export type LtmLocalizationContext = {
   locale?: string;
@@ -21,23 +24,9 @@ const catalogs: Record<string, TranslationCatalog> = {
   en: stringEntries(englishCatalog),
   ko: stringEntries(koreanCatalog),
 };
-const pluralRulesByLocale = new Map<string, Intl.PluralRules>();
 
 function normalizeLocale(locale?: string) {
   return locale?.trim().replaceAll("_", "-") || "en";
-}
-
-export function selectLtmPluralForm(locale: string, count: number) {
-  let rules = pluralRulesByLocale.get(locale);
-  if (!rules) {
-    try {
-      rules = new Intl.PluralRules(locale);
-    } catch {
-      rules = new Intl.PluralRules("en");
-    }
-    pluralRulesByLocale.set(locale, rules);
-  }
-  return rules.select(count) === "one" ? ("one" as const) : ("other" as const);
 }
 
 function catalogForLocale(locale: string) {

@@ -222,6 +222,13 @@ and a source note's re-extract. The Engine passes only the recall keys to Chat
 Settings, so `GET /chat-memories/:chatId` (`routes/settings.ts`) reads the
 chat's choice for the panel.
 
+Each background run records an `auto_import` event with the source ids it failed
+on and the ones it read to the end (`details.failedSourceIds` and
+`readSourceIds`). Activity calls a failure fixed only when later runs for the
+same chat and source kind have read every id it failed on. The log cuts lists at
+80 items, so a longer list of failures is left out, and an event without the
+list keeps its Retry.
+
 Hide remembered messages from the AI hides a piece's messages only after its
 memories are saved: a source note with a pending draft keeps its not-yet-hidden
 messages, and accepting, skipping or deleting that draft runs Hide again for the
@@ -291,9 +298,59 @@ The retrieval entrypoint is `retrieval.ts`; ranking and budget behavior are in
 `ranking.ts` and `budget.ts`; the linked-recall lookup is in `graph.ts`; host
 injection and receipts are in `generation-injection.ts`.
 
-Deleting notes for good takes their text out of the mutation history,
-`events/log.jsonl`, and the activity index made from it
-(`removeDeletedLtmNotesFromHistory`):
+While recall explanations are recorded, each reply's recall writes one
+`recall_explanation` debug-log event. A request in the Engine's debug mode
+writes one too. Only the user's own switch ("Record recall explanations", for
+every chat or for this one) adds the two things the Activity page needs besides
+the scores:
+
+- `details.queryMessageId`: the chat message the reply answered, the newest one
+  recall searched with. The Engine passes recall the text of the history without
+  message ids, so `recalled-message.ts` finds the message in the stored chat by
+  its text, allowing only for the time, name and day lines the Engine adds. Text
+  that matches several messages, or not the last visible one, must also follow
+  the same earlier messages. When that leaves any doubt, the chat cannot be
+  read, or reading takes longer than 500 ms, the field is left out: the
+  "Try again" button built on it must never open another message.
+- `details.sentText`: the memory text the AI was sent, in pieces of 1,000
+  characters to be joined as they are. It is cut at half the event size limit
+  (32 KB), and `details.sentTextCut` then says so.
+
+With the switch off no message is looked up and no memory text is kept, in debug
+mode too. The lookup runs beside retrieval, so it holds the reply only for the
+time it outlasts it (it stops at 500 ms), and it never fails a recall. An event
+that has no room left for the text keeps its other details and goes without it.
+
+Deleting notes for good rewrites the log in the same vault lock
+(`removeLtmNotesFromDebugLog`, called by `deleteNotesPermanently`). Archiving a
+note or taking it out of one chat leaves the log alone. Lines that need no change
+stay byte for byte.
+
+- A recall that used a deleted memory loses all of `sentText`, because the text
+  can be cut and so cannot be split per memory, and gets `sentTextRemoved`. The
+  row of the memory loses its `reasons`, which quote matched names and keywords.
+  Memories cut from the 80 listed rows are named in `sentTextNoteIds`, so that
+  deleting one of those finds the text too.
+- Every event of an extraction that wrote or dropped a deleted note, or read a
+  source it came from, loses the model's words: the reply excerpt, the summary, the
+  messages and quotes of dropped candidates, and the quoted start of a reply that
+  could not be read. It gets `textRemoved`. Ids, codes and counts stay.
+- An event recorded after the delete, by a reply or extraction that was still
+  running, is checked against the vault first. A recall goes without its text when
+  a memory it used is gone, an extraction when its source is gone.
+
+Some text names no note, so it stays until the log is cleared or trimmed:
+errors from the AI provider, errors of a tidy or repair run, and a deleted
+memory's name inside the text of another memory. A memory that outlives one of
+its sources keeps the text earlier replies were sent, with that source's part in
+it. A run that only compared its candidates with the memory is left alone. If the
+rewrite fails, the delete stands and its response says `activityLogCleaned:
+false`, which the client shows as a warning. The next delete and the daily
+retention run try again, for as long as the server stays up; after a restart the
+text stays until the log is cleared or trimmed.
+
+The same delete takes the text out of the mutation history, `events/log.jsonl`
+and the activity index made from it (`removeDeletedLtmNotesFromHistory`):
 
 - Every event of a deleted memory loses its payload, except the ids that say what
   it was called before and which memories were detached. The type and the date
@@ -315,10 +372,10 @@ Deleting notes for good takes their text out of the mutation history,
   change or start removes that part when it writes the missing events, because the
   next event would join it and a delete recorded there would go unseen.
 
-Copies outside the history keep their text: the debug log, exported backups,
-repair backups, quarantined files, and suggestions in Review about the memory,
-which expire after `auditWindowDays`. So does a line in the log that is not a
-readable event.
+Copies outside the two logs keep their text: exported logs and backups, repair
+backups, quarantined files, and suggestions in Review about the memory, which
+expire after `auditWindowDays`. So does a line in the log that is not a readable
+event.
 
 ## Embedding Source
 
