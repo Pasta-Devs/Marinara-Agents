@@ -38,6 +38,7 @@ import {
   worldStyle,
   type PaintedImage,
 } from "./image-client.js";
+import { cutLikeness } from "./cg.js";
 import type { FilmFiles } from "./film.js";
 import { type ChildTag, childTag, type ImagePrompt, LOOK_SIZE, lookPrompt } from "../prompts.js";
 
@@ -629,7 +630,7 @@ export async function paintClaimed(
     image = await images.generatePortrait({
       connectionId,
       name: built.subject.name,
-      unit: built.subject.image,
+      unit: await cutLikeness(deps, runId, owner === "player" ? owner : owner.slice(3), built.subject.image),
       prompt: built.prompt,
       negativePrompt: built.negativePrompt,
       ...LOOK_SIZE,

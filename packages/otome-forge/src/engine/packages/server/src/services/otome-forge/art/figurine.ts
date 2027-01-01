@@ -22,6 +22,7 @@ import { type ImagePrompt, LOOK_SIZE, figurinePrompt } from "../prompts.js";
 import { normalizeState } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
+import { cutLikeness } from "./cg.js";
 import { cutoutView, queueCutouts, type CutoutClient } from "./cutout.js";
 import { worldStyle } from "./image-client.js";
 import type { ItemArtDeps, ItemPaintOptions } from "./outfits.js";
@@ -103,12 +104,12 @@ async function buildFigurine(deps: FigurineDeps, runId: string, li: LiId, edited
   const prompt = figurinePrompt({ ...subject, world, style }, edited);
   return {
     ...prompt,
-    paint: (connectionId: string, debugMode: boolean) =>
+    paint: async (connectionId: string, debugMode: boolean) =>
       images.generateOutfit({
         connectionId,
         name: subject.name,
         // Their likeness, as a look gets it: the card or the base portrait, never a look they wear.
-        unit: { ...subject.image, outfits: [], who: subject.name },
+        unit: { ...(await cutLikeness(deps, runId, li, subject.image)), outfits: [], who: subject.name },
         prompt: prompt.prompt,
         negativePrompt: prompt.negativePrompt,
         ...LOOK_SIZE,

@@ -27,6 +27,7 @@
 // friend in it. A rewrite or an ease-off before its line stops the film and removes its file.
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { forgeSubjectReference } from "@forge-kit/image-avatar-references.mjs";
 import type {
   AlbumCg,
   Beat,
@@ -520,6 +521,25 @@ export async function loadedCutouts(
     }),
   );
   return cutoutOf;
+}
+
+/**
+ * The likeness of someone painted alone (a repaint, a new look, a wardrobe banner's art, a sticker, a kitten or a
+ * figurine): their own look goes cut out of its backdrop (loadedCutouts), or as painted when it cannot be cut. Nothing
+ * is cut while their card's or persona's picture loads, which the kit sends instead of the look. For the paid call
+ * only: a prompt review sends no picture.
+ */
+export async function cutLikeness(
+  deps: OutfitDeps,
+  runId: string,
+  owner: CutoutOwner,
+  image: ImageSubject,
+): Promise<ImageSubject> {
+  const { portrait, ...card } = image;
+  if (!portrait || isEngineArt(portrait)) return image;
+  if (await forgeSubjectReference(imagesOf(deps as ArtDeps), card)) return image;
+  const cutoutOf = await loadedCutouts(deps, runId, [{ owner, url: portrait }]);
+  return { ...image, portrait: cutoutOf(owner, portrait) ?? portrait };
 }
 
 /**

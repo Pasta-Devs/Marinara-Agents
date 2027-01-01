@@ -77,7 +77,7 @@ import {
   type WishOpenResult,
   type WishView,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { cgReferences, cgSubjects, drawable, outfitCutouts, warnUnmatched } from "../art/cg.js";
+import { cgReferences, cgSubjects, cutLikeness, drawable, outfitCutouts, warnUnmatched } from "../art/cg.js";
 import { viewCutouts } from "../art/cutout.js";
 import { worldStyle, type ImageSubject, type PaintedImage } from "../art/image-client.js";
 import { addOutfit, bannerArtOwner, dressForMemoryBanner, itemArtOwner, lookWearer } from "../art/outfits.js";
@@ -1151,11 +1151,11 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
   );
   return {
     ...prompt,
-    paint: (connectionId: string, debugMode: boolean): Promise<PaintedImage> =>
+    paint: async (connectionId: string, debugMode: boolean): Promise<PaintedImage> =>
       images.generatePortrait({
         connectionId,
         name: person.name,
-        unit: { ...subject, who: person.name },
+        unit: { ...(await cutLikeness(deps, runId, unit?.id ?? "player", subject)), who: person.name },
         prompt: prompt.prompt,
         negativePrompt: prompt.negativePrompt,
         ...LOOK_SIZE,

@@ -50,7 +50,16 @@ import { normalizeBanner, normalizeItem } from "../schemas/wish.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
 import type { OtomeArt } from "./expressions.js";
-import { cgReferences, cgSubjects, drawable, loadedCutouts, outfitCutouts, resolveCast, warnUnmatched } from "./cg.js";
+import {
+  cgReferences,
+  cgSubjects,
+  cutLikeness,
+  drawable,
+  loadedCutouts,
+  outfitCutouts,
+  resolveCast,
+  warnUnmatched,
+} from "./cg.js";
 import { galleryRef, worldStyle, type ImageSubject, type PaintedImage } from "./image-client.js";
 import {
   imagesOf,
@@ -411,12 +420,16 @@ async function buildItemArt(
     ...prompt,
     world: run.world,
     paint: keepLikeness
-      ? (connectionId, debug) =>
+      ? async (connectionId, debug) =>
           images.generateOutfit({
             connectionId,
             name: subject.name,
             // The likeness, never a look he wears: the card or persona avatar, else the base portrait.
-            unit: { ...subject.image, outfits: [], who: subject.name },
+            unit: {
+              ...(await cutLikeness(deps, runId, wearer === "player" ? wearer : wearer.slice(3), subject.image)),
+              outfits: [],
+              who: subject.name,
+            },
             prompt: prompt.prompt,
             negativePrompt: prompt.negativePrompt,
             ...LOOK_SIZE,
