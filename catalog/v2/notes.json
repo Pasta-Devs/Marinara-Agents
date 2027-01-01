@@ -1636,6 +1636,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.7.9",
+          "date": "2027-01-01",
+          "notes": "- Fixed: posts you make or request, comments, replies, likes, votes and story views now get the date of the Slurp world instead of the real date, and so do new creators. After restoring a checkpoint, a post you made could drop the waiting posts of that creator. After a skip, new posts and comments appeared below older ones. (#3198)\n- Fixed: story rings, story poll results, posts per week and \"Now\" lines on a creator page use the date of the Slurp world too.\n- Fixed: when the world is far behind the real date, automatic cleanup no longer treats new posts as old.",
+          "highlight": false
+        },
+        {
           "version": "0.7.8",
           "date": "2026-12-31",
           "notes": "- Fixed: switching the posting schedule on after restoring a checkpoint no longer drops prepared posts that are not due yet. Slurp now compares them with its own world date instead of the real date. After a skip, posts that are already overdue are dropped as intended. (#3196)",
@@ -1747,12 +1753,6 @@
           "version": "0.4.40",
           "date": "2026-12-16",
           "notes": "- Changed: the server makes its ids with the Web Crypto API instead of Node's crypto module, and the gamble unlock's coin flip uses the shared helper kit's `randomInt`, which gives the same 0 or 1. Ids keep their format. Nothing changes for users.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.39",
-          "date": "2026-12-16",
-          "notes": "- Changed: client helpers Slurp carried word for word like Noodle (the poll emoji split, the markdown syntax readers, the crop geometry and the Long-Term Memory status check) now come from the same shared copy, the social kit. No behaviour changes.",
           "highlight": false
         }
       ]

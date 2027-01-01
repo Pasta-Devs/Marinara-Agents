@@ -1,7 +1,8 @@
 import type { DB } from "../../../db/connection.js";
 import { eq } from "../../../db/file-query.js";
 import { slpPostMedia, slpPosts } from "../../../db/schema/slurp.js";
-import { newId, now } from "../../../utils/id-generator.js";
+import { newId } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { parseRecord } from "@helper-kit/readers";
 import { slpCreatorPostAttachmentUrl, slpStoredMediaSize } from "../../base/media/slp-media.js";
 
@@ -42,7 +43,7 @@ export async function addSlurpPostMedia(
   const postRows = await db.select().from(slpPosts).where(eq(slpPosts.id, postId));
   const post = postRows[0];
   if (!post) return [];
-  const createdAt = now();
+  const createdAt = slurpWorldNow().toISOString();
   const rows = items.map((item) => ({
     id: newId(),
     postId,

@@ -41,7 +41,7 @@ assert.match(read("client/src/slp/app/screens/SlpScreenHub.tsx"), /useSlpMinuteC
 // The host re-checks once a minute but sets state only when the live set changes (no app-wide tick).
 assert.match(
   read("client/src/slp/app/SlpHomeHost.tsx"),
-  /slurpLiveStories\(creators \?\? \[\], Date\.now\(\) - lifetimeMs\)[\s\S]{0,200}?key\(previous\) === key\(next\) \? previous : next[\s\S]{0,160}?setInterval\(refresh, 60_000\)/u,
+  /slurpLiveStories\(creators \?\? \[\], slurpWorldNowMs\(\) - lifetimeMs\)[\s\S]{0,200}?key\(previous\) === key\(next\) \? previous : next[\s\S]{0,160}?setInterval\(refresh, 60_000\)/u,
 );
 assert.doesNotMatch(read("client/src/slp/app/screens/SlpScreenComposer.tsx"), /Shared an image\./u);
 assert.match(read("client/src/slp/modules/post/SlpPostMenu.tsx"), /ui\.slurp\.post\.saveImageFailed/u);

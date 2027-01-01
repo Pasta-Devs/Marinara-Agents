@@ -15,7 +15,8 @@ import {
   slpCreatorFanActivityState,
   slurpPopulation,
 } from "../../../db/schema/slurp.js";
-import { newId, now } from "../../../utils/id-generator.js";
+import { newId } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import { SLURP_SETTINGS_KEY } from "../host/slp-storage-constants.js";
 import { isToggleInteractionType } from "../../modules/records/slp-storage-model.js";
@@ -132,7 +133,7 @@ export function createFeedInteractionStorage3(context: SlurpStorageContext) {
             content: input.content?.trim() || null,
             imageUrl: null,
             actorSnapshot: JSON.stringify(snapshotForAccount(actor)),
-            createdAt: now(),
+            createdAt: slurpWorldNow().toISOString(),
           });
         } catch (error) {
           if (
@@ -286,7 +287,7 @@ export function createFeedInteractionStorage3(context: SlurpStorageContext) {
           content,
           imageUrl: null,
           actorSnapshot: JSON.stringify(input.actorSnapshot),
-          createdAt: now(),
+          createdAt: slurpWorldNow().toISOString(),
         });
         const rows = await tx.select().from(slpInteractions).where(eq(slpInteractions.id, input.id));
         return rows[0] ? { interaction: mapInteraction(rows[0]), created: true } : null;

@@ -20,6 +20,7 @@ import {
 import { formatSlpNumber } from "../../base/ui/slp-number-format";
 import { isSlurpStory, slurpSubscriptionPriceOf } from "./SlpHomeHelpers";
 import type { StageProfileViewModel } from "./slp-profile-view-model";
+import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
 
 /**
  * The Creator's Page on their profile, between the header and the tabs: the page itself, the invite
@@ -78,7 +79,7 @@ export function SlpProfilePage({ model }: { model: StageProfileViewModel }) {
   );
   const teasers = lockedTeasers.map((teaser) => ({ postId: teaser.id, imageUrl: teaser.imageUrl }));
 
-  const now = Date.now();
+  const now = slurpWorldNowMs();
   const facts: SlpCreatorPageFact[] = [];
   if (profileLocation)
     facts.push({

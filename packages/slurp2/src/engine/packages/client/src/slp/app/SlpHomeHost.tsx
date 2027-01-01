@@ -35,6 +35,7 @@ import { slurpLiveStories } from "./screens/slp-hub-view";
 import { slpShowPostWhenRendered } from "../modules/post/SlpPostPurposeNote";
 import type { SlpPulseTarget } from "../base/state/slp-task-store";
 import { slpExtensionOn, slpInlineAdsOn } from "../../../../shared/src/slp/slp-extensions.js";
+import { onSlurpWorldOffsetChange, slurpWorldNowMs } from "../../../../shared/src/slp/slp-world-clock.js";
 
 /** Slurp's own tree and its portalled sheets. */
 const SLP_SCOPE_SELECTOR = 'marinara-capability-slurp2, [data-marinara-capability-scope="slurp2"]';
@@ -578,17 +579,21 @@ function useSlurpStoryRings({
   const creators = viewerQuery.data?.creators;
   // Checked once a minute so a Story expires on screen, but state changes only when the
   // live set does: a plain minute clock here re-rendered the whole app every minute.
-  const [live, setLive] = useState(() => slurpLiveStories(creators ?? [], Date.now() - lifetimeMs));
+  const [live, setLive] = useState(() => slurpLiveStories(creators ?? [], slurpWorldNowMs() - lifetimeMs));
   useEffect(() => {
     const refresh = () =>
       setLive((previous) => {
-        const next = slurpLiveStories(creators ?? [], Date.now() - lifetimeMs);
+        const next = slurpLiveStories(creators ?? [], slurpWorldNowMs() - lifetimeMs);
         const key = (stories: typeof next) => stories.map((story) => `${story.postId}:${story.watched}`).join("|");
         return key(previous) === key(next) ? previous : next;
       });
     refresh();
     const timer = window.setInterval(refresh, 60_000);
-    return () => window.clearInterval(timer);
+    const stopOffset = onSlurpWorldOffsetChange(refresh);
+    return () => {
+      window.clearInterval(timer);
+      stopOffset();
+    };
   }, [creators, lifetimeMs]);
   const rings = useMemo(() => slpStoryRings(live), [live]);
   const onHub = navigation.mode === "creator" && (navigation.view === "hub" || navigation.view === "search");

@@ -18,6 +18,7 @@ import { slpKeys } from "../../base/state/slp-query-keys.js";
 import type { SlurpViewerScope } from "../../base/state/slp-state-types.js";
 import { mergeSlpFeedFirstPage } from "./slp-feed-refresh.js";
 import { markSlpProfilePostsStale } from "./slp-feed-post-hooks.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 
 function mergeSlurpViewerShell(
   current: SlpCreatorViewerScope | undefined,
@@ -360,7 +361,7 @@ export function useCreateCreatorInteraction() {
                 content: null,
                 imageUrl: null,
                 actorSnapshot: null,
-                createdAt: new Date().toISOString(),
+                createdAt: slurpWorldNow().toISOString(),
               };
               if (post.interactions.some((item) => item.id === interaction.id)) return post;
               // Cards show `likeCount` (real likes + crowd), so a post like moves it with the heart.
