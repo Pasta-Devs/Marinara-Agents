@@ -3368,6 +3368,56 @@ async function main(routeScenario: RouteScenario) {
         true,
         JSON.stringify(allLocalCharactersWithoutChat.json()),
       );
+      // The list the Memories page opens with: people of saved memories, without everyone the source notes name.
+      await storageService.storage.createNote({
+        id: "source_names_only",
+        type: "source",
+        status: "active",
+        modes: ["roleplay"],
+        scope: { chatId: "chat-b", chatIds: ["chat-b"] },
+        tags: ["source_summary"],
+        keywords: [],
+        links: [],
+        provenance: { kind: "chat_summary", sourceId: "chat-b", entryId: "names-only" },
+        sections: { source: { text: "Tobias Wren waits at the docks.", updatedAt: "2026-07-17T00:00:00.000Z" } },
+      });
+      const localCharacterList = async (extra = "") => {
+        const answer = await app.inject({
+          method: "GET",
+          url: `/api/long-term-memory/local-characters?includeAllChats=true${extra}`,
+          headers,
+        });
+        assert.equal(answer.statusCode, 200, answer.body);
+        return answer.json() as Array<{ id: string; label: string }>;
+      };
+      const tobias = (await localCharacterList()).find((character) => character.label === "Tobias Wren");
+      assert.ok(tobias);
+      assert.deepEqual(await localCharacterList("&savedOnly=true"), allLocalCharactersWithoutChat.json());
+      // An archived memory names nobody, so the person it is about keeps the name a source of their chat gives, also
+      // when they were picked by hand and the memory has no link to that source.
+      await storageService.storage.createNote({
+        id: "char_archived_tobias",
+        title: "Tobias Wren",
+        type: "character",
+        status: "archived",
+        modes: ["roleplay"],
+        scope: { chatId: "chat-b", chatIds: ["chat-b"] },
+        tags: [],
+        keywords: [],
+        links: [],
+        subjects: [{ key: `local_character:${tobias.id}`, ref: { kind: "local_character", id: tobias.id } }],
+        sections: { facts: { text: "Tobias Wren waits at the docks.", updatedAt: "2026-07-17T00:00:00.000Z" } },
+      });
+      assert.deepEqual(
+        (await localCharacterList("&savedOnly=true")).find((character) => character.id === tobias.id),
+        tobias,
+      );
+      await storageService.storage.deleteNotesPermanently(["char_archived_tobias"]);
+      await storageService.storage.deleteNotesPermanently(["source_names_only"], {
+        retractExtracted: true,
+        lineageSourceNoteId: "source_names_only",
+        expectedLineageNoteIds: ["source_names_only"],
+      });
       const unknownChatLocalCharacters = await app.inject({
         method: "GET",
         url: "/api/long-term-memory/local-characters?chatId=missing-chat&includeAllChats=true",
