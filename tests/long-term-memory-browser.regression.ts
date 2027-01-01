@@ -6179,7 +6179,8 @@ async function main() {
           async (route) => {
             const query = new URL(route.request().url()).search;
             localCharacterQueries.push(query);
-            const person = (id: string, label: string) => ({ id, label, familyId: "chat_graph" });
+            // An id starts with its family, and these have nothing after it.
+            const person = (id: string, label: string) => ({ id, label, familyId: id });
             if (query.includes("savedOnly")) return route.fulfill({ json: [person("Mira", "Mira of the Quayside")] });
             await everyoneHeld;
             // Mira has an older name here than in the list of saved people.
