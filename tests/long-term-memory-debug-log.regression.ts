@@ -10,9 +10,12 @@ async function main() {
     LTM_DEBUG_MAX_EVENT_BYTES,
     LTM_DEBUG_MAX_LOG_BYTES,
     LTM_DEBUG_TRIM_TARGET_BYTES,
+    clearLtmDebugLog,
+    ltmDebugLogHoldsDeletedText,
     readLtmDebugLog,
     recordLtmDebugEvent,
     removeLtmNotesFromDebugLog,
+    renameLtmSourceInDebugLog,
   } =
     await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/debug-log.ts");
   const { recalledMessageId } =
@@ -22,7 +25,8 @@ async function main() {
   const { configurePackageRuntime } =
     await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts");
   const root = await mkdtemp(join(tmpdir(), "marinara-ltm-debug-log-"));
-  const releaseHost = configurePackageRuntime(ltmTestRuntime(root));
+  const runtime = { ...ltmTestRuntime(root), logger: { debug() {}, info() {}, warn() {}, error() {} } };
+  const releaseHost = configurePackageRuntime(runtime);
   try {
     const boundedCounts = await recordLtmDebugEvent({
       root,
@@ -225,6 +229,86 @@ async function main() {
       raced.map((event) => event.details?.sentText),
       [undefined, undefined, ["The gate."], undefined, undefined, undefined],
     );
+
+    // A clean-up that failed is known from a file beside the log, so the next start can finish it.
+    const { debugUnclean } = getLongTermMemoryDirectories(root);
+    const { files } = runtime;
+    const write = files.write;
+    const failWrites = (...paths: string[]) => {
+      files.write = async (path, data) => {
+        if (paths.includes(path)) throw new Error("locked file");
+        return write(path, data);
+      };
+    };
+    await writeFile(debugPath, `${recorded.join("\n")}\n`);
+    assert.equal(await ltmDebugLogHoldsDeletedText(root), false);
+    failWrites(debugPath);
+    await assert.rejects(removeLtmNotesFromDebugLog(deletedNotes("world_1"), root), /locked file/u);
+    await assert.rejects(removeLtmNotesFromDebugLog(deletedNotes("world_2"), root), /locked file/u);
+    files.write = write;
+    assert.deepEqual(JSON.parse(await readFile(debugUnclean, "utf8")), {
+      deleted: ["world_1", "world_2"],
+      sources: ["world_1", "world_2"],
+    });
+    assert.equal(await ltmDebugLogHoldsDeletedText(root), true);
+    // A source renamed in the meantime is still looked for.
+    await renameLtmSourceInDebugLog("world_2", "world_renamed", root);
+    assert.deepEqual(JSON.parse(await readFile(debugUnclean, "utf8")).sources, ["world_1", "world_2", "world_renamed"]);
+    await removeLtmNotesFromDebugLog([], root);
+    assert.equal(await ltmDebugLogHoldsDeletedText(root), false);
+    await assert.rejects(stat(debugUnclean), "nothing is left to clean");
+    assert.deepEqual(
+      (await readLtmDebugLog({}, root)).map((event) => event.details?.sentText),
+      [undefined, undefined, ["The gate."], undefined],
+    );
+    // After a restart only the file is left. One that cannot be read is reported and stops no later delete.
+    await writeFile(debugPath, `${recorded.join("\n")}\n`);
+    await writeFile(debugUnclean, '{"deleted":["world_3"],"sources":["world_3"]}');
+    assert.equal(await ltmDebugLogHoldsDeletedText(root), true);
+    await removeLtmNotesFromDebugLog([], root);
+    assert.equal(await ltmDebugLogHoldsDeletedText(root), false);
+    assert.equal((await readLtmDebugLog({}, root))[2]?.details?.sentTextRemoved, true);
+    await writeFile(debugPath, `${recorded.join("\n")}\n`);
+    for (const damaged of ["{", "{}", '{"deleted":"world_3","sources":[]}']) {
+      await writeFile(debugUnclean, damaged);
+      await removeLtmNotesFromDebugLog(deletedNotes("world_1"), root);
+      assert.equal(await readFile(debugUnclean, "utf8"), damaged);
+      assert.equal(await ltmDebugLogHoldsDeletedText(root), true, "what an unreadable file named is not known");
+    }
+    assert.equal((await readLtmDebugLog({}, root))[0]?.details?.sentTextRemoved, true);
+    await clearLtmDebugLog(root);
+    assert.equal(await ltmDebugLogHoldsDeletedText(root), false);
+    await writeFile(debugPath, `${recorded.join("\n")}\n`);
+    // Asked while a clean-up runs, the answer is how it ended.
+    for (const locked of [true, false]) {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      let reached = () => {};
+      const rewriting = new Promise<void>((resolve) => (reached = resolve));
+      files.write = async (path, data) => {
+        if (path === debugPath) {
+          reached();
+          await held;
+          if (locked) throw new Error("locked file");
+        }
+        return write(path, data);
+      };
+      const run = removeLtmNotesFromDebugLog(locked ? deletedNotes("world_1") : [], root).catch(() => "failed");
+      await rewriting;
+      const answer = ltmDebugLogHoldsDeletedText(root);
+      release();
+      assert.equal(await answer, locked);
+      assert.equal(await run, locked ? "failed" : undefined);
+      files.write = write;
+    }
+    // Without the file this process still remembers, and clearing the log ends it.
+    failWrites(debugPath, debugUnclean);
+    await assert.rejects(removeLtmNotesFromDebugLog(deletedNotes("world_2"), root), /locked file/u);
+    files.write = write;
+    await assert.rejects(stat(debugUnclean));
+    assert.equal(await ltmDebugLogHoldsDeletedText(root), true);
+    await clearLtmDebugLog(root);
+    assert.equal(await ltmDebugLogHoldsDeletedText(root), false);
     await rm(debugPath);
     for (const text of ["x", "y"]) await recallEvent(text);
 

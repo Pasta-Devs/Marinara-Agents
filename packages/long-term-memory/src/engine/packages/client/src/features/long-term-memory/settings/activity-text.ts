@@ -428,11 +428,35 @@ export function recallMemoryCounts(recall: LtmDebugEvent) {
     const count = recordedCount(recall.counts?.[key]);
     const rows = Array.isArray(recall.details?.[key]) ? recall.details[key] : null;
     if (!rows || (count !== null && rows.length < count)) return count;
-    const ids = new Set(rows.map((row, index) => recordDetails(row)?.noteId ?? index).filter((id) => !used.has(id)));
+    const ids = new Set(
+      rows.map((row, index) => recordDetails(row)?.noteId ?? `${key}:${index}`).filter((id) => !used.has(id)),
+    );
     if (key === "selected") ids.forEach((id) => used.add(id));
     return ids.size;
   };
   return { selected: memories("selected"), rejected: memories("rejected") };
+}
+
+/**
+ * The recorded rows of a recall, one entry per memory with its parts under it. A memory the reply used any part of is an
+ * added one, along with its parts that were left out.
+ */
+export function recallMemories(selected: Record<string, unknown>[], rejected: Record<string, unknown>[]) {
+  const memories = new Map<
+    unknown,
+    { noteId: string; added: boolean; parts: { row: Record<string, unknown>; added: boolean }[] }
+  >();
+  for (const [rows, added] of [
+    [selected, true],
+    [rejected, false],
+  ] as const)
+    for (const row of rows) {
+      const noteId = typeof row.noteId === "string" ? row.noteId : "";
+      const memory = memories.get(noteId || row) ?? { noteId, added, parts: [] };
+      memory.parts.push({ row, added });
+      memories.set(noteId || row, memory);
+    }
+  return [...memories.values()];
 }
 
 /** Saved and skipped change counts, in the shape the server logs on `mutations_selected`. */

@@ -104,6 +104,7 @@ vault/{sources,timeline,characters,relationships,scenes,world,threads,tone}/
 events/log.jsonl             mutation history, without the text of deleted memories
 events/receipts/             idempotency receipts
 debug/log.jsonl              diagnostic events
+debug/unclean.json           ids of deleted notes whose text that log can still hold, only while that is the case
 indexes/                     rebuildable retrieval indexes
 drafts/                      proposed changes awaiting review
 transactions/                recovery journals
@@ -336,7 +337,14 @@ that has no room left for the text keeps its other details and goes without it.
 Deleting notes for good rewrites the log in the same vault lock
 (`removeLtmNotesFromDebugLog`, called by `deleteNotesPermanently`). Archiving a
 note or taking it out of one chat leaves the log alone. Lines that need no change
-stay byte for byte.
+stay byte for byte. Before it starts it writes the ids of the notes and of the
+sources they came from, without any text, to `debug/unclean.json`, and removes that
+file once the log is clean. So a clean-up that failed is done again by the next
+delete or the daily retention run, also after a restart. While the file is there
+`GET /debug-log` answers with `holdsDeletedText`, whoever deleted the notes; while a
+clean-up runs it waits for the outcome. Two cases are left. A server that stops
+between the delete and that first write forgets the clean-up. And a file that
+cannot be read names nothing to look for, so it stays until the log is cleared.
 
 - A recall that used a deleted memory loses all of `sentText`, because the text
   can be cut and so cannot be split per memory, and gets `sentTextRemoved`. The
@@ -358,8 +366,7 @@ its sources keeps the text earlier replies were sent, with that source's part in
 it. A run that only compared its candidates with the memory is left alone. If the
 rewrite fails, the delete stands and its response says `activityLogCleaned:
 false`, which the client shows as a warning. The next delete and the daily
-retention run try again, for as long as the server stays up; after a restart the
-text stays until the log is cleared or trimmed.
+retention run try again, as described above.
 
 The same delete takes the text out of the mutation history, `events/log.jsonl`
 and the activity index made from it (`removeDeletedLtmNotesFromHistory`):
