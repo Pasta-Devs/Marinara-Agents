@@ -84,9 +84,8 @@ export function TrySettingsPanel({
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
   const typed = typing && text.trim() !== "";
-  // `target` is cleared once taken, so what it named is kept.
-  const [openedReply, setOpenedReply] = useState(target ?? null);
-  if (target && target !== openedReply) setOpenedReply(target);
+  // `target` is cleared once taken, so what it named is kept. A new hand-over remounts the panel.
+  const [openedReply] = useState(target ?? null);
   const waitsForText = typing && !typed;
   const body: LtmTrySettingsRequest = {
     ...(chatId ? { chatId } : {}),

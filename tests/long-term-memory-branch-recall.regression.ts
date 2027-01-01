@@ -704,6 +704,12 @@ async function main() {
     assert.equal(latest.message!.hiddenSince, false);
     await writeLtmHiddenMessages({ "chat-harbor-branch": { source_harbor_h1: ["chat-harbor-branch-2"] } }, root);
     assert.equal((await tryIt({ chatId: "chat-harbor-branch" })).message!.hiddenSince, true);
+    // Not when the chat's message limit or the typed message leaves it out of the search.
+    const limitedChat = windowed as unknown as { metadata: Record<string, unknown> };
+    const unlimited = limitedChat.metadata;
+    limitedChat.metadata = { ...unlimited, contextMessageLimit: 1 };
+    assert.equal((await tryIt({ chatId: "chat-harbor-branch" })).message!.hiddenSince, false);
+    limitedChat.metadata = unlimited;
     await writeLtmHiddenMessages({}, root);
     assert.ok(got(latest).ids.includes("world_t_silver"), "a memory of the branch's parent is found");
     assert.equal(latest.result!.memories[0]!.title!.startsWith("Fact "), true);

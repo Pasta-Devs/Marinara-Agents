@@ -78,18 +78,18 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "76bf6a1de51a0423e233905da0da5ed6cb07dce599f58e9db832ca562f7cc38a",
-      "bytes": 644025
+      "sha256": "79c5d9324f0b28af1aa1cd35e02f72b1df89cdbc1c379aa2c600941c342d2010",
+      "bytes": 644084
     },
     {
       "path": "phone-server.js",
-      "sha256": "a78a66a95b17baa65097234a8020e8757fed76c254ae4c4932324bd3216e9163",
-      "bytes": 1110916
+      "sha256": "b138fb1a8a2d8c482d42cc0de2e707f8e225582f8cb5d178453900cdab7add28",
+      "bytes": 1110978
     },
     {
       "path": "client.js",
-      "sha256": "14a0e132068fe204dc797de664a89bba94a577f948479ff1e4bfe63082e8863e",
-      "bytes": 1407091
+      "sha256": "43d8c35ca6b7c5d0c5f64ff43d24c8a5b0c10747af1bf19bbf9b67e092446bc4",
+      "bytes": 1407070
     },
     {
       "path": "assets/onboarding/activity-log-small.webp",

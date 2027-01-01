@@ -271,7 +271,9 @@ export async function tryLtmRecallSettings(input: {
   if (typed !== undefined) window.push({ role: "user", content: typed });
   window.splice(0, window.length - contextLimit(chat, metadata));
   const now = new Set(replyWindow(past, chat, responders, new Set(chosen ? [chosen.id] : [])));
-  const hiddenSince = sent.slice(-recall.contextMessages).some((message) => !now.has(message));
+  // Only what is searched counts: the last of the window, less the typed message's place.
+  const searched = Math.min(window.length, recall.contextMessages) - (typed === undefined ? 0 : 1);
+  const hiddenSince = sent.slice(sent.length - searched).some((message) => !now.has(message));
 
   // Both searches of a comparison often ask for the same text, which can be a paid request: the second one shares it.
   const embeddings = await resolvePackageEmbeddingAdapter();
