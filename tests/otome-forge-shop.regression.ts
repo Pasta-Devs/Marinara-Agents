@@ -581,8 +581,8 @@ test("buying a figurine paints it once in the background, never on a read, and i
   assert.equal(request!.debugMode, true, "the Engine logs the prompt in debug mode");
   assert.deepEqual(
     request!.unit,
-    { kind: "character", portrait, outfits: [], who: "Kai" },
-    "their likeness, as a look gets it, never painted as a stranger",
+    { kind: "character", portrait: (await t.unit(KAI)).cutouts[portrait]!.url!, outfits: [], who: "Kai" },
+    "their likeness, as a look gets it (#3210: cut out of its backdrop), never painted as a stranger",
   );
   assert.ok(
     request!.prompt.startsWith("tall man, cyan hair, red eyes, black greatcoat"),

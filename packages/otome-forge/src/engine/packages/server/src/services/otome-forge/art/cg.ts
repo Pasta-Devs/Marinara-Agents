@@ -487,7 +487,7 @@ export type CutoutOwner = LiId | "player";
  * The cut-outs of these pictures, each kept by its owner, for a paint and its prompt review: it cuts each one with no
  * cut-out yet (free, art/cutout.ts) and waits for those cut-outs alone, then answers a picture's cut-out only when its
  * file loads. A cut that failed, or a cut-out whose file is gone, answers nothing, and the caller sends what it would
- * have without one. Scene art (outfitCutouts), the pair portrait and the Photo Shoot share it.
+ * have without one. Scene art (outfitCutouts), a likeness (cutLikeness), the pair portrait and the Photo Shoot share it.
  */
 export async function loadedCutouts(
   deps: OutfitDeps,
