@@ -2659,6 +2659,26 @@ async function main() {
           "the serializer drop must be reported as a prompt-budget rejection",
         );
         await storage.deleteNotesPermanently(serializerDropIds);
+        const twoPartId = "char_two_parts";
+        const part = { text: "A short two part budget fixture.", updatedAt: timestamp };
+        await storage.createNote(
+          note(twoPartId, "chat-a", "", {
+            type: "character",
+            title: "T".repeat(240),
+            keywords: [],
+            sections: { facts: part, history: part },
+          }),
+        );
+        await rebuildLongTermMemoryIndexes({ root: storage.root });
+        await runtime.recall({ ...tightInput, messages: [{ role: "user", content: twoPartId }] });
+        const twoPartExplanation = (await readLtmDebugLog({ phase: "retrieval" }, storage.root)).at(-1)!;
+        assert.equal(twoPartExplanation.counts.selected, 1);
+        assert.deepEqual(
+          twoPartExplanation.details.rejected.map((candidate: any) => [candidate.noteId, candidate.memoryUsed]),
+          [[twoPartId, true]],
+          "a left-out part of a used memory says the memory was used",
+        );
+        await storage.deleteNotesPermanently([twoPartId]);
         await rebuildLongTermMemoryIndexes({ root: storage.root });
 
         // #1252 review repair: when the reserved overhead leaves less room than any candidate

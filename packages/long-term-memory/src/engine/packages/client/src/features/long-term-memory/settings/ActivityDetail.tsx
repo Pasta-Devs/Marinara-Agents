@@ -41,6 +41,8 @@ import {
   problemMessages,
   recordDetails,
   recordedCount,
+  recallMemories,
+  recallMemoryCounts,
   recordRows,
   rejectedReason,
   stepText,
@@ -421,21 +423,23 @@ export function ActivityDetail({
       </ol>
       {recallWorkflow ? (
         <p className="mt-2 text-[var(--muted-foreground)]">
-          {(
-            [
-              [recallWorkflow.indexedChunks, "ui.longTermMemory.activityview.resultIndexed"],
-              [recallWorkflow.eligibleChunks, "ui.longTermMemory.activityview.resultUsable"],
-              [recallEvent?.counts?.selected, "ui.longTermMemory.activityview.resultAdded"],
-            ] as const
-          )
-            .filter(([value]) => recordedCount(value) !== null)
-            .map(([value, label]) =>
-              localizeUi("ui.longTermMemory.activityview.countWithLabel", {
-                count: number(value),
-                label: localizeUi(label),
-              }),
+          {localizeUi("ui.longTermMemory.activityview.sectionCounts", {
+            counts: (
+              [
+                [recallWorkflow.indexedChunks, "ui.longTermMemory.activityview.resultIndexed"],
+                [recallWorkflow.eligibleChunks, "ui.longTermMemory.activityview.resultUsable"],
+                [recallEvent?.counts?.selected, "ui.longTermMemory.activityview.resultAdded"],
+              ] as const
             )
-            .join(localizeUi("ui.longTermMemory.activityview.listSeparator"))}
+              .filter(([value]) => recordedCount(value) !== null)
+              .map(([value, label]) =>
+                localizeUi("ui.longTermMemory.activityview.countWithLabel", {
+                  count: number(value),
+                  label: localizeUi(label),
+                }),
+              )
+              .join(localizeUi("ui.longTermMemory.activityview.listSeparator")),
+          })}
         </p>
       ) : null}
     </>
@@ -556,53 +560,72 @@ export function ActivityDetail({
     </div>
   );
 
-  const recallRows = (rows: Record<string, unknown>[], rejected: boolean) => (
+  type RecallMemory = ReturnType<typeof recallMemories>[number];
+
+  // A memory with one part names it only in Details; with more, each part stands under the memory with its own name.
+  const recallPart = ({ row, added }: RecallMemory["parts"][number], memory: RecallMemory) => {
+    const named = memory.parts.length > 1;
+    const sectionKey = typeof row.sectionKey === "string" ? row.sectionKey : "";
+    const section = sectionKey
+      ? humanizeLabel(sectionKey)
+      : localizeUi("ui.longTermMemory.activityview.sectionKeyFallback");
+    const text = memoryText(row);
+    const rank = recordedCount(row.fusedRank);
+    const facts = [
+      named ? "" : section,
+      rank === null ? "" : localizeUi("ui.longTermMemory.activityview.fusedRank", { rank: number(rank) }),
+    ].filter(Boolean);
+    return (
+      <>
+        {named ? <p data-ltm-recall-title>{section}</p> : null}
+        {text ? (
+          <p data-ltm-recall-text className="truncate text-[var(--muted-foreground)]">
+            {readableSectionText(text).trim()}
+          </p>
+        ) : null}
+        <p data-ltm-recall-score className="tabular-nums">
+          <span className="sr-only">{localizeUi("ui.longTermMemory.activityview.relevance")} </span>
+          {relevance(row.score)}
+        </p>
+        <div data-ltm-recall-why>
+          <p>
+            {memory.added && !added ? `${localizeUi("ui.longTermMemory.activityview.notAdded")}${separator}` : ""}
+            {added
+              ? addedReason(row.lanes, localizeUi)
+              : rejectedReason(String(row.rejectionReason ?? "rejected"), recallWorkflow, localizeUi, locale)}
+          </p>
+          {detailsOpen && facts.length ? (
+            <p className="text-[var(--muted-foreground)]">{facts.join(separator)}</p>
+          ) : null}
+        </div>
+      </>
+    );
+  };
+
+  const recallRows = (memories: RecallMemory[]) => (
     <ul>
-      {rows.map((row, index) => {
-        const noteId = typeof row.noteId === "string" ? row.noteId : "";
-        const sectionKey = typeof row.sectionKey === "string" ? row.sectionKey : "";
-        const text = memoryText(row);
-        const rank = recordedCount(row.fusedRank);
-        return (
-          <li
-            key={index}
-            data-ltm-recall-row={rejected ? "not-added" : "added"}
-            data-highlighted={noteId === highlightedMemoryId || undefined}
-          >
-            <div data-ltm-recall-title className="min-w-0">
-              {noteId ? memoryButton(noteId) : localizeUi("ui.longTermMemory.activityview.unknownMemory")}
-            </div>
-            {text ? (
-              <p data-ltm-recall-text className="truncate text-[var(--muted-foreground)]">
-                {readableSectionText(text).trim()}
-              </p>
-            ) : null}
-            <p data-ltm-recall-score className="tabular-nums">
-              <span className="sr-only">{localizeUi("ui.longTermMemory.activityview.relevance")} </span>
-              {relevance(row.score)}
-            </p>
-            <div data-ltm-recall-why>
-              <p>
-                {rejected
-                  ? rejectedReason(String(row.rejectionReason ?? "rejected"), recallWorkflow, localizeUi, locale)
-                  : addedReason(row.lanes, localizeUi)}
-              </p>
-              {detailsOpen ? (
-                <p className="text-[var(--muted-foreground)]">
-                  {[
-                    sectionKey
-                      ? humanizeLabel(sectionKey)
-                      : localizeUi("ui.longTermMemory.activityview.sectionKeyFallback"),
-                    rank === null ? "" : localizeUi("ui.longTermMemory.activityview.fusedRank", { rank: number(rank) }),
-                  ]
-                    .filter(Boolean)
-                    .join(separator)}
-                </p>
-              ) : null}
-            </div>
-          </li>
-        );
-      })}
+      {memories.map((memory, index) => (
+        <li
+          key={memory.noteId || index}
+          data-ltm-recall-row={memory.added ? "added" : "not-added"}
+          data-highlighted={memory.noteId === highlightedMemoryId || undefined}
+        >
+          <div data-ltm-recall-title className="min-w-0">
+            {memory.noteId ? memoryButton(memory.noteId) : localizeUi("ui.longTermMemory.activityview.unknownMemory")}
+          </div>
+          {memory.parts.length > 1 ? (
+            <ul data-ltm-recall-parts>
+              {memory.parts.map((part, partIndex) => (
+                <li key={partIndex} data-ltm-recall-part={part.added ? "added" : "not-added"}>
+                  {recallPart(part, memory)}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            recallPart(memory.parts[0]!, memory)
+          )}
+        </li>
+      ))}
     </ul>
   );
 
@@ -610,6 +633,11 @@ export function ActivityDetail({
     if (!recallWorkflow || !recallEvent) return null;
     const selected = recordRows(recallWorkflow.selected);
     const rejected = recordRows(recallWorkflow.rejected);
+    const memories = recallMemories(selected, rejected);
+    const added = memories.filter((memory) => memory.added);
+    const notAdded = memories.filter((memory) => !memory.added);
+    // The same counts as the title, which also cover the memories a shortened log does not list.
+    const memoryCounts = recallMemoryCounts(recallEvent);
     // `selected` recorded as an empty array, or a recorded count of zero, means nothing was added; a
     // malformed `selected` with no count is not evidence either way.
     const nothingAdded = Array.isArray(recallWorkflow.selected)
@@ -681,13 +709,13 @@ export function ActivityDetail({
         ) : null}
         {selected.length || rejected.length ? (
           <div data-ltm-recall-table>
-            {selected.length ? (
+            {added.length ? (
               <RunBox
                 flush
                 title={
                   <>
                     {localizeUi("ui.longTermMemory.activityview.addedToReply")} (
-                    {number(recallEvent.counts?.selected ?? selected.length)}){" "}
+                    {number(memoryCounts.selected ?? added.length)}){" "}
                     <span className="text-xs font-normal text-[var(--muted-foreground)]">
                       {usedOf(
                         "ui.longTermMemory.activityview.tokenCountOne",
@@ -699,15 +727,16 @@ export function ActivityDetail({
                 }
               >
                 {recallColumns}
-                {recallRows(selected, false)}
+                {recallRows(added)}
               </RunBox>
             ) : null}
-            {rejected.length ? (
+            {notAdded.length ? (
               <RunBox
                 flush
                 title={
                   <>
-                    {localizeUi("ui.longTermMemory.activityview.notAdded")} ({number(rejected.length)}){" "}
+                    {localizeUi("ui.longTermMemory.activityview.notAdded")} (
+                    {number(memoryCounts.rejected ?? notAdded.length)}){" "}
                     {recordedCount(recallWorkflow.scoreThreshold) === null ? null : (
                       <span className="text-xs font-normal text-[var(--muted-foreground)]">
                         {localizeUi("ui.longTermMemory.activityview.minimumRelevanceIs", {
@@ -719,7 +748,7 @@ export function ActivityDetail({
                 }
               >
                 {recallColumns}
-                {recallRows(rejected, true)}
+                {recallRows(notAdded)}
               </RunBox>
             ) : null}
             {[...selected, ...rejected].some(memoryText) ? (

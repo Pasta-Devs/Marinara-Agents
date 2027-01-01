@@ -4272,6 +4272,7 @@ async function main() {
       let debugExportError = false;
       let debugLogError = false;
       let debugClearDeletes = 0;
+      let debugHoldsDeletedText = false;
       let debugImportRetries = 0;
       let debugLogDelayMs = 0;
       // Older filler events, so the default 200-event window is full and "Show up to 1,000" shows.
@@ -4589,8 +4590,50 @@ async function main() {
               textRemoved: true,
             },
           }),
+          // The log counts sections: three parts of one memory, one of them left out, and one of another.
+          debugEvent("recall-parts", "recall_explanation", "ok", {
+            phase: "retrieval",
+            sourceNoteId: undefined,
+            counts: { selected: 2, rejected: 2, selectedMemories: 1, rejectedMemories: 1 },
+            details: {
+              selected: ["facts", "history"].map((sectionKey, index) => ({
+                noteId: "world_legacy_global",
+                sectionKey,
+                score: 0.9 - index / 10,
+                lanes: ["semantic"],
+              })),
+              rejected: ["world_legacy_global", "world_scoped_desktop"].map((noteId) => ({
+                noteId,
+                sectionKey: "motif",
+                score: 0.2,
+                rejectionReason: "duplicate_text",
+              })),
+            },
+          }),
         );
         await reopenActivityLog(activityPage);
+        // The headings count memories like the title, and each memory stands there once with its parts.
+        const parts = await operation("recall-parts");
+        assert.match(
+          parts,
+          /^Used 1 memory in a reply[\s\S]*Added to the reply \(1\)[\s\S]*Legacy global memory\s+Facts[\s\S]*90%[\s\S]*History[\s\S]*80%[\s\S]*Motif[\s\S]*20%\s+Not added · Duplicate text[\s\S]*Not added \(1\)/u,
+        );
+        assert.equal(await details.locator('[data-ltm-recalled-note="world_legacy_global"]').count(), 1);
+        assert.deepEqual(
+          await details
+            .locator("[data-ltm-recall-row]")
+            .evaluateAll((rows) => rows.map((row) => row.querySelectorAll("[data-ltm-recall-part]").length)),
+          [3, 0],
+        );
+        // A part's relevance and reason stand under the same columns as those of a memory with one part.
+        assert.equal(
+          await details
+            .locator("[data-ltm-recall-score]")
+            .evaluateAll(
+              (scores) => new Set(scores.map((score) => Math.round(score.getBoundingClientRect().right))).size,
+            ),
+          1,
+        );
         await operation("recall-removed");
         const removedText = details.locator("[data-ltm-activity-sent]");
         await removedText.locator("summary").click();
@@ -4601,7 +4644,7 @@ async function main() {
           await operation("import-removed"),
           /Not kept \(1\)[\s\S]*\(1\)\s+Their text was removed because a memory or source from this import was deleted\./u,
         );
-        debugEvents.splice(-2);
+        debugEvents.splice(-3);
         await reopenActivityLog(activityPage);
         // Rows say what happened rather than naming the action.
         const rowText = async (id: string) => {
@@ -4686,10 +4729,10 @@ async function main() {
         const recall = await operation("recall");
         assert.match(recall, /^Used 1 memory in a reply\s+chat-artifact · /u);
         assert.match(recall, /Memory recall/u);
-        assert.match(recall, /4 indexed, 3 usable in this chat, 1 added/u);
+        assert.match(recall, /Memory sections: 4 indexed, 3 usable in this chat, 1 added/u);
         assert.match(
           recall,
-          /Added to the reply \(1\)\s+42 of 2,048 tokens[\s\S]*Not added \(7\)\s+match strictness 50%/u,
+          /Added to the reply \(1\)\s+42 of 2,048 tokens[\s\S]*Not added \(1\)\s+match strictness 50%/u,
         );
         assert.equal(await recordedSetting("Match strictness"), "50%");
         assert.equal(await recordedSetting("Memory limit"), "8");
@@ -4923,6 +4966,16 @@ async function main() {
             (button) => button.textContent?.trim() === "Clear activity log…" && button === document.activeElement,
           ),
         );
+        // While the log can hold text of deleted memories, a notice offers the same Clear and leaves once it worked.
+        const deletedText = activity.locator("[data-ltm-activity-holds-deleted]");
+        assert.equal(await deletedText.count(), 0);
+        debugHoldsDeletedText = true;
+        await reopenActivityLog(activityPage);
+        assert.match(await deletedText.innerText(), /may still hold text of deleted memories/u);
+        await deletedText.getByRole("button", { name: "Clear activity log…" }).click();
+        await deletedText.waitFor({ state: "detached" });
+        assert.equal(debugClearDeletes, clearDeletesBefore + 2);
+        await activityPage.waitForFunction(() => document.activeElement?.id === "ltm-activity-title");
         // The record switch lives on the Activity page and saves on its own (the full check is with the Activity page
         // below), so Memory Settings has no recall-explanations control left.
         await activityPage.locator("[data-ltm-activity-record]").waitFor();
@@ -5265,7 +5318,9 @@ async function main() {
           );
           const events = [...padding, ...filtered];
           const limit = Number(query.get("limit") ?? 0);
-          route.fulfill({ json: { events: limit > 0 ? events.slice(-limit) : events } });
+          route.fulfill({
+            json: { events: limit > 0 ? events.slice(-limit) : events, holdsDeletedText: debugHoldsDeletedText },
+          });
         });
         await debugPage.route("**/api/long-term-memory/chat-memories/desktop-chat/retry", async (route) => {
           debugImportRetries += 1;
@@ -5287,6 +5342,7 @@ async function main() {
         await debugPage.route("**/api/long-term-memory/debug-log", async (route) => {
           if (route.request().method() === "DELETE") {
             debugClearDeletes += 1;
+            debugHoldsDeletedText = false;
             await route.fulfill({ json: { ok: true } });
             return;
           }

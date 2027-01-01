@@ -40,6 +40,7 @@ export function getLongTermMemoryDirectories(root = getLongTermMemoryRoot()) {
     receipts: join(root, "events", "receipts"),
     eventLog: join(root, "events", "log.jsonl"),
     debugLog: join(root, "debug", "log.jsonl"),
+    debugUnclean: join(root, "debug", "unclean.json"),
   };
 }
 export function ltmRejectedSuggestionsPath(root = getLongTermMemoryRoot()) {

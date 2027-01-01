@@ -50,6 +50,7 @@ hide a problem you have dealt with.
 
 While "Record recall explanations" is on, the activity log also keeps a copy of the memory text sent with each reply.
 Deleting a memory for good removes the text of replies that used it, and the memory's own text from its change history.
+If the activity log cannot be updated at that moment, Activity says so and it is tried again once a day.
 "Export full log" and "Clear activity log" are under Log options; read an exported log before you share it, because it
 can contain story text.
 

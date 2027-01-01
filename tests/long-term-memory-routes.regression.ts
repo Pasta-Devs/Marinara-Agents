@@ -4352,6 +4352,10 @@ async function main(routeScenario: RouteScenario) {
       packageFiles.read = readFileBytes;
       assert.equal(retractSource.statusCode, 200, retractSource.body);
       assert.equal(retractSource.json().activityLogCleaned, false, "the caller hears that the log kept the text");
+      const holdsDeletedText = async () =>
+        (await app.inject({ method: "GET", url: "/api/long-term-memory/debug-log?limit=1", headers })).json()
+          .holdsDeletedText;
+      assert.equal(await holdsDeletedText(), true, "Activity says so for as long as the text can be there");
       assert.deepEqual(retractSource.json().detachedNoteIds, ["world_delete_retract"]);
       assert.equal(await storageService.storage.getNote("source_delete_retract"), null);
       assert.deepEqual((await storageService.storage.getNote("world_delete_retract"))?.sections.facts.contributions, [

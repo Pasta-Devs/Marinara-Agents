@@ -19,6 +19,7 @@ import {
   operationSearchText,
   operationTitle,
   problemMessages,
+  recallMemories,
   recallMemoryCounts,
   whenLabel,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/settings/activity-text.js";
@@ -202,6 +203,48 @@ const translate = (key: string, values: Record<string, unknown> = {}) =>
   const threeLeftOut = [row("world_mill", "facts"), row("world_mill", "history"), row("world_harbor", "motif")];
   assert.equal(leftOut(3, threeLeftOut), 1, "one memory left out, and one used in part");
   assert.equal(leftOut(9, threeLeftOut), 9, "a list the log cut short");
+  assert.deepEqual(
+    recallMemoryCounts({ ...recall(1, [{}]), counts: {}, details: { selected: [{}], rejected: [{}] } }),
+    { selected: 1, rejected: 1 },
+    "a row without an id is a memory of its own",
+  );
+  assert.deepEqual(
+    recallMemories([], [{ noteId: "world_harbor", memoryUsed: true }]).map(({ added, parts }) => [
+      added,
+      parts[0]!.added,
+    ]),
+    [[true, false]],
+    "a used memory whose selected row the log cut stays an added one",
+  );
+  // Every memory is one entry, added when the reply used any part of it, with its parts in order.
+  assert.deepEqual(
+    recallMemories(twoSections, [...threeLeftOut, {}, {}]).map(({ noteId, added, parts }) => [
+      noteId,
+      added,
+      parts.map((part) => [part.row.sectionKey, part.added]),
+    ]),
+    [
+      [
+        "world_harbor",
+        true,
+        [
+          ["facts", true],
+          ["history", true],
+          ["motif", false],
+        ],
+      ],
+      [
+        "world_mill",
+        false,
+        [
+          ["facts", false],
+          ["history", false],
+        ],
+      ],
+      ["", false, [[undefined, false]]],
+      ["", false, [[undefined, false]]],
+    ],
+  );
 
   const extracted = (units: number, mutations?: number) => [
     event({

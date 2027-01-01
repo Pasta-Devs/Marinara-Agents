@@ -79,7 +79,8 @@ import { SearchInput } from "../../../components/ui/SearchInput";
 import { Select } from "../../../components/ui/Select";
 import { Toggle } from "./settings-shared";
 
-type DebugLogResponse = { events: LtmDebugEvent[] };
+/** `holdsDeletedText` is missing from an answer of an older version. */
+type DebugLogResponse = { events: LtmDebugEvent[]; holdsDeletedText?: boolean };
 
 /** All and Problems are buttons, the run types a list beside them; one of them is on at a time. */
 type ActivityFilter = "all" | "problems" | DebugRunType;
@@ -227,14 +228,20 @@ const activityCss = `${ltmBoxCss}
   [data-ltm-recall-columns] {
     display: none;
   }
-  [data-ltm-recall-row] {
-    position: relative;
+  [data-ltm-recall-row],
+  [data-ltm-recall-part] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 0.75rem;
     row-gap: 0.125rem;
+  }
+  [data-ltm-recall-row] {
+    position: relative;
     min-height: 2.75rem;
     padding: 0.5rem 0.875rem;
+  }
+  [data-ltm-recall-part] {
+    padding-top: 0.375rem;
   }
   [data-ltm-recall-row] + [data-ltm-recall-row],
   [data-ltm-activity-memories] li + li {
@@ -245,7 +252,8 @@ const activityCss = `${ltmBoxCss}
     text-align: right;
   }
   [data-ltm-recall-text],
-  [data-ltm-recall-why] {
+  [data-ltm-recall-why],
+  [data-ltm-recall-parts] {
     grid-column: 1 / -1;
   }
   [data-ltm-activity-memories] li {
@@ -276,7 +284,8 @@ const activityCss = `${ltmBoxCss}
   }
   @container ltm-activity-run (min-width: 27rem) {
     [data-ltm-recall-columns],
-    [data-ltm-recall-row] {
+    [data-ltm-recall-row],
+    [data-ltm-recall-part] {
       display: grid;
       grid-template-columns: minmax(0, 7fr) 4rem minmax(0, 5fr);
       column-gap: 0.75rem;
@@ -338,6 +347,7 @@ export default function ActivityView({
   const refreshRef = useRef<HTMLButtonElement>(null);
   const exportRef = useRef<HTMLButtonElement>(null);
   const clearRef = useRef<HTMLButtonElement>(null);
+  const clearDeletedRef = useRef<HTMLButtonElement>(null);
   // The initiating control keeps focus across the action and the host confirmation flow instead of
   // stranding focus on a dismissed dialog.
   const restoreFocus = (ref: { current: HTMLButtonElement | null }) => focusSoon(() => ref.current);
@@ -648,7 +658,7 @@ export default function ActivityView({
     }
   };
 
-  const clear = async () => {
+  const clear = async (pressed = clearRef) => {
     // Acquire the guard before the host confirmation (export does the same in
     // `beginPending`) so a second activation in the same turn cannot open a duplicate
     // dialog; a cancel or failure releases it in `finally`.
@@ -677,7 +687,8 @@ export default function ActivityView({
       toast.error(errorMessage(error, localizeUi("ui.longTermMemory.activityview.couldNotClearActivity")));
     } finally {
       endPending();
-      restoreFocus(clearRef);
+      // The notice about deleted memories leaves with its button once the log is clear.
+      focusSoon(() => pressed.current ?? titleRef.current);
     }
   };
 
@@ -938,6 +949,23 @@ export default function ActivityView({
               : "ui.longTermMemory.activityview.couldNotLoadActivity",
           )}{" "}
           <RetryButton busy={refreshing} onClick={refresh} />
+        </StatusSurface>
+      ) : null}
+
+      {activity.data?.holdsDeletedText ? (
+        <StatusSurface tone="warning" className="flex-wrap" data-ltm-activity-holds-deleted>
+          <p className="min-w-0 flex-1" style={{ flexBasis: "14rem" }}>
+            {localizeUi("ui.longTermMemory.activityview.holdsDeletedText")}
+          </p>
+          <Button
+            ref={clearDeletedRef}
+            destructive
+            aria-disabled={pending !== null}
+            onClick={() => void clear(clearDeletedRef)}
+          >
+            {pending === "clear" ? <Spinner /> : <Trash2 aria-hidden="true" size="0.875rem" />}{" "}
+            {localizeUi("ui.longTermMemory.activityview.clearAction")}
+          </Button>
         </StatusSurface>
       ) : null}
 

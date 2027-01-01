@@ -850,7 +850,9 @@ back to the list.
 
 The open event leads with its sentence, then the problems with what to try and the one button that helps, then what it
 did. For a reply that is one table: the memories added and the ones left out, with relevance on the same percentage
-scale as the match strictness and the reason in words; a row opens the memory. A line under it says that the memory text is the
+scale as the match strictness and the reason in words; a row opens the memory. The log counts parts of memories
+(sections), but the sentence and both headings count memories: a memory with several parts is one row with its parts
+under it, and one that was used in part stands under "Added to the reply", where its other parts say "Not added". A line under it says that the memory text is the
 one saved now, not the one at the time. Drafts show what was not kept, grouped by reason with optional quotes and
 honest truncation counts, and can open Review through the shell's navigation guard. "What the AI was sent" is folded
 at the end with Copy text; it says when the text was not kept (older events), was cut, or was removed because a memory
@@ -861,7 +863,9 @@ on screen.
 Deleting a memory for good also takes its text out of the log (Archive does not). The event keeps its scores and
 counts, and says that the text was removed instead of offering Copy text; an import says the same under "Not kept". If
 the log cannot be rewritten, the memory is still deleted and a warning from the Vault or Sources says that the log may
-hold its text until it is cleared. The notes beside Export and Copy JSON name the memory text.
+hold its text until it is cleared. Activity keeps saying so above the list, with "Clear activity log…" beside it, until
+a later clean-up works or the log is cleared (`[data-ltm-activity-holds-deleted]`). That also covers a delete by another
+package, which shows no warning of its own. The notes beside Export and Copy JSON name the memory text.
 
 ## State Rules
 
