@@ -47,6 +47,7 @@ import { nextAvailablePublicHandle } from "../../modules/records/slp-storage-mod
 import { parseRecord } from "@helper-kit/readers";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
 import { newId, now } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import {
   compareMinimizedCreatorSourceSnapshot,
   minimizeCreatorSourceSnapshot,
@@ -414,7 +415,7 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
         // Keep source identity mirrors for persisted Slurp rows.
         visibility: "private",
         publicAccountId: null,
-        createdAt: timestamp,
+        createdAt: slurpWorldNow().toISOString(),
         updatedAt: timestamp,
       };
       // A drafted handle can already be taken (an earlier Creator, another one of the same bulk add):

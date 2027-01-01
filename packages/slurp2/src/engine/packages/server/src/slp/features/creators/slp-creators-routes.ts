@@ -139,6 +139,10 @@ export async function slpCreatorsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const page =
       body.data.page === null ? null : normalizeSlpCreatorPage(body.data.page, { composedBy: "player", now });
     if (body.data.page !== null && !page) return reply.code(400).send({ error: "The page has no valid block." });
+    // A browser that has not seen a restore yet still dates its lines ahead of the world.
+    for (const block of page?.blocks ?? []) {
+      if (block.kind === "now" && Date.parse(block.at) > Date.parse(now)) block.at = now;
+    }
     const account = await noodle.getNoodlerAccountById(id);
     if (!account) return reply.code(404).send({ error: "Creator account not found" });
     const updated = await noodle.updateAccountProfile(id, {

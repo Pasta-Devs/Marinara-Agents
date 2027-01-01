@@ -535,6 +535,12 @@ async function main() {
         content: "Hi",
       });
       inWorld(comment.interaction.createdAt, "comment");
+      const created = await storage.upsertAccountFromProfile({
+        kind: "character",
+        entityId: `new-${offset}`,
+        displayName: "New",
+      });
+      inWorld((await rowById(schema.slpAccounts, created.id)).createdAt, "account");
       await new Promise((done) => setTimeout(done, 5));
       await storage.updateNoodlerPost(manual.id, { content: "Edited" });
       const signal = await storage.getNoodlerViewerSignal([writer], [], null);

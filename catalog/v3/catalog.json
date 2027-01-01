@@ -4977,8 +4977,8 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "1099da859d8e24f4deb10866edaf85b3efac80922c9a4db68a7f1490d0088840",
-            "bytes": 2180972
+            "sha256": "c61ad00faba620c737c0f4d687f9f1c1d99c1ff70d6761f1a355c39b4c77cb37",
+            "bytes": 2181114
           },
           {
             "path": "client.js",
@@ -5042,8 +5042,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.7.9.zip",
-        "sha256": "8dc77c868993919d6fe2ece8402034d18dea408fe0d9be82f52762c5cbb65d14",
-        "bytes": 6332009
+        "sha256": "45bfd3010a188f6c0fb5437d0639a5ef13e04dec11c366eae5fed9f0a45128ad",
+        "bytes": 6332151
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },

@@ -161,6 +161,16 @@ assert.match(
   /type: "story_view",[\s\S]{0,300}createdAt: slurpWorldNow\(\)/u,
 );
 
+assert.match(
+  read("data/creators/slp-creators-storage-3.ts"),
+  /createdAt: slurpWorldNow\(\)/u,
+  "a Creator's age is world time",
+);
+assert.match(
+  read("features/creators/slp-creators-routes.ts"),
+  /block\.kind === "now" && Date\.parse\(block\.at\) > Date\.parse\(now\)\) block\.at = now/u,
+  "a Now line from a browser on an old date is not dated ahead",
+);
 // The wait for a busy Creator is a real wait, so a skip does not end it.
 assert.match(
   read("features/onboarding/slp-first-post-queue-service.ts"),

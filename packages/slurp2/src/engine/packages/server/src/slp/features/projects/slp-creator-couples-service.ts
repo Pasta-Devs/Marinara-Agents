@@ -154,7 +154,7 @@ async function createCouplePage(
     slurpSourceAccountId: null,
     visibility: "private",
     publicAccountId: null,
-    createdAt: timestamp,
+    createdAt: slurpWorldNow().toISOString(),
     updatedAt: timestamp,
   });
   return id;

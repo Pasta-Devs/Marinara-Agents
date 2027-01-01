@@ -2,7 +2,7 @@
 
 ## 0.7.9 — 2027-01-01
 
-- Fixed: posts you make or request, comments, replies, likes, votes and story views now get the date of the Slurp world instead of the real date. After restoring a checkpoint, a post you made could drop the waiting posts of that creator. After a skip, new posts and comments appeared below older ones. (#3198)
+- Fixed: posts you make or request, comments, replies, likes, votes and story views now get the date of the Slurp world instead of the real date, and so do new creators. After restoring a checkpoint, a post you made could drop the waiting posts of that creator. After a skip, new posts and comments appeared below older ones. (#3198)
 - Fixed: story rings, story poll results, posts per week and "Now" lines on a creator page use the date of the Slurp world too.
 - Fixed: when the world is far behind the real date, automatic cleanup no longer treats new posts as old.
 
