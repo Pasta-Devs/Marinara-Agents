@@ -3484,9 +3484,8 @@ test("Otome Hearth a side character's painted sprite on screen can be repainted,
   await expect(repaint).toHaveCount(0);
 });
 
-test("Otome Hearth Settings → Images & videos offers Side character sprites, off, with its cost, and saves it (0.20.0)", async ({
-  page,
-}) => {
+/** Settings → Images & videos of a story with an image and a video connection; a save answers with the world it makes. */
+async function openImageSettings(page: Page) {
   const stub = sideCharacterStub(() => ({ key: "arin vale", art: null }), { sideSprites: false });
   const answer = stub.answer;
   stub.answer = (call) => {
@@ -3494,7 +3493,11 @@ test("Otome Hearth Settings → Images & videos offers Side character sprites, o
       stub.calls.push(call);
       const world = (answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}`, body: undefined }).json as Json).view
         .world;
-      return { status: 200, json: { world: { ...world, images: { ...world.images, ...call.body!.images } } } };
+      const { images, videos } = call.body!;
+      return {
+        status: 200,
+        json: { world: { ...world, images: { ...world.images, ...images }, videos: { ...world.videos, ...videos } } },
+      };
     }
     return answer(call);
   };
@@ -3505,6 +3508,7 @@ test("Otome Hearth Settings → Images & videos offers Side character sprites, o
           json: [
             { id: "conn-text", name: "Story fixture", provider: "custom", model: "fixture", isDefault: "true" },
             { id: "conn-image", name: "Image fixture", provider: "image_generation", model: "fixture-image" },
+            { id: "conn-video", name: "Video fixture", provider: "video_generation", model: "fixture-video" },
           ],
         })
       : route.continue(),
@@ -3512,6 +3516,13 @@ test("Otome Hearth Settings → Images & videos offers Side character sprites, o
   const root = await openStory(page);
   await root.getByRole("button", { name: "Settings", exact: true }).click();
   await root.getByRole("tab", { name: "Images & videos" }).click();
+  return { stub, root };
+}
+
+test("Otome Hearth Settings → Images & videos offers Side character sprites, off, with its cost, and saves it (0.20.0)", async ({
+  page,
+}) => {
+  const { stub, root } = await openImageSettings(page);
   const toggle = root.getByRole("switch", { name: "Side character sprites" });
   await expect(toggle).not.toBeChecked();
   const row = root
@@ -3525,6 +3536,31 @@ test("Otome Hearth Settings → Images & videos offers Side character sprites, o
   await root.getByRole("button", { name: "Save changes" }).click();
   await expect(root.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   expect(posts(stub, "/settings").map((call) => call.body?.images?.sideSprites)).toEqual([true]);
+});
+
+test("Otome Hearth End picture shows once animated scenes are on, on by default, with its cost, and saves switched off (#3218)", async ({
+  page,
+}) => {
+  const { stub, root } = await openImageSettings(page);
+  const endPicture = root.getByRole("switch", { name: "End picture" });
+  await expect(root.getByRole("switch", { name: "Make animated scenes" })).not.toBeChecked();
+  await expect(endPicture).toHaveCount(0);
+  await root.getByLabel("Video connection").selectOption("conn-video");
+  await root.getByRole("switch", { name: "Make animated scenes" }).check();
+  await expect(endPicture).toBeChecked();
+  const row = (name: string) =>
+    root.locator(".of-switch-row").filter({ has: page.getByRole("switch", { name, exact: true }) });
+  await expect(row("End picture")).toContainText("1 more image per scene");
+  const films = row("Make animated scenes");
+  await expect(films).toContainText("up to 2 images");
+  await endPicture.uncheck();
+  await expect(films).not.toContainText("up to 2 images");
+  await root.getByRole("button", { name: "Save changes" }).click();
+  await expect(root.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  expect(posts(stub, "/settings").map((call) => call.body?.videos)).toMatchObject([
+    { enabled: true, connectionId: "conn-video", endPicture: false },
+  ]);
+  await expect(endPicture).not.toBeChecked();
 });
 
 /** #2046: the first beat as a side-with scene: Ilvar and Cassian disagree, and one small choice backs each. */

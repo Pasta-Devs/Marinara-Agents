@@ -24,7 +24,10 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
 import { filmRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/film.ts";
-import { paintSlot } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
+import {
+  paintSettled,
+  paintSlot,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import {
   INDEX_TARGET,
   arcId,
@@ -1117,7 +1120,7 @@ test("a person whose picture can't be loaded and an end picture that fails are l
   assert.ok(warned().some((entry) => entry.includes("no picture of %s") && entry.includes("Ines")));
 });
 
-test("Try again after a refused clip takes the end picture already paid for; what it was painted from painting it anew", async (context) => {
+test("Try again after a refused clip takes the end picture already paid for; another image style paints it anew", async (context) => {
   let refuse = true;
   const t = await picturedWorld(context, "r-filmendagain-aaaaaa", {
     animate: () => {
@@ -1143,6 +1146,8 @@ test("Try again after a refused clip takes the end picture already paid for; wha
   await again("ready");
   assert.deepEqual([t.clips.length, t.ends().length, t.writers().length], [3, 2, 1]);
   assert.match(t.ends()[1]!.prompt, /oil paint/u);
+  // Its file goes right after the film is saved.
+  await paintSettled(t.runId, `film:${KEY}/1@${beat(1).written.at}`);
   assert.deepEqual([(await t.stored()).length, await t.filmEnd()], [1, undefined]);
 });
 
