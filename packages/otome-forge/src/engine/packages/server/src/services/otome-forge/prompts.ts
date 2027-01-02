@@ -63,6 +63,8 @@
 //     when one came (SH/survey.ts: a rule and a block before the task; none adds nothing), and its `directions` for
 //     the arc's writers, which storyContext sends with every chapter call of that arc; #3169: while animated scenes
 //     are on, it also names the arc's one or two, P5 is told of the chapter's own and P6 of its node's key image
+//   bibleGrowthMessages: #2689, who the arc that ended changed, and the parts of their bibles it changed: the love
+//     interests', her friends' and the protagonist's, before the next arc is planned (S/story/growth.ts)
 //   chapterPlanMessages: P5 chapter plan (S/story/chapters.ts); #2932: with the questions earlier main chapters asked
 //     and their answers (earlierQuestionsLines), so it asks something new
 //   thoughtsLines: Your thoughts… from Home (#2127), in P5 and in its main chapter's P6, P12 and P12c, with the task
@@ -3557,6 +3559,8 @@ export interface BibleGrowthInput {
   arc: StoryArc;
   /** The love interests whose bibles may change, in cast order; each has one. */
   units: readonly Unit[];
+  /** #3229: her friends, whose bibles may change too (S/story/friends.ts friendCards); each has one. */
+  friends?: readonly FriendCard[];
   state: RunState;
   /** The protagonist; their bible is sent, and may change, only when they have one. */
   player: Player;
@@ -3569,26 +3573,38 @@ export interface BibleGrowthInput {
  * planned: who the ended arc changed, and the bible fields it changed, each whole. Every bible is sent whole, as stored
  * (its look and its later bond reveals too, unlike bibleBlock's, so a field the reply returns loses nothing on the
  * merge), but for the intimacy block where the story's Heat is SFW, which no prompt of such a story reads and which a
- * change there keeps as it is. The wording is approved as it stands, but for the language rule, which names the
- * image fields that stay English as the bible prompts' own do (#2690).
+ * change there keeps as it is, and a friend's tarot card, which never changes. The wording is approved as it stands, but
+ * for the language rule, which names the image fields that stay English as the bible prompts' own do (#2690). #3229: what
+ * it says of her friends is there only when she has any.
  */
-export function bibleGrowthMessages({ world, arc, units, state, player, memory }: BibleGrowthInput): OtomeMessage[] {
+export function bibleGrowthMessages({
+  world,
+  arc,
+  units,
+  friends = [],
+  state,
+  player,
+  memory,
+}: BibleGrowthInput): OtomeMessage[] {
   const open = intimacyOpen(world.content);
+  const children = childNames(friends.map((card) => card.unit));
   const stored = <T extends { intimacy?: unknown }>(bible: T) => {
     if (open) return bible;
     const { intimacy: _intimacy, ...rest } = bible;
     return rest;
   };
   const system = [
-    "You keep the character bibles of an otome visual novel. A story arc has just ended. For every love interest and for the protagonist, decide whether that arc changed who they are, for better or for worse, and rewrite the parts of their bible that it changed.",
+    `You keep the character bibles of an otome visual novel. A story arc has just ended. For every love interest${friends.length ? ", for every friend" : ""} and for the protagonist, decide whether that arc changed who they are, for better or for worse, and rewrite the parts of their bible that it changed.`,
     "Reply with ONLY a JSON object of this shape:",
     '{"characters": [{"id": "<the id given with their bible>", "changed": true, "bible": {"<field>": "<its new value>"}}]}',
     "RULES",
     "- One entry for each character below. changed is true only when the arc left a lasting change in them; false when they came out of it the same, and then bible is left out.",
-    "- bible holds only the fields that changed, each one whole, in the shape it has in their bible now. Any field may change, their appearance (look), their wounds (wound, traumas) and their ties to each other (web) included: a wound this arc healed is rewritten as what is left of it, or taken out of a list, and a lasting new one is added.",
+    `- bible holds only the fields that changed, each one whole, in the shape it has in their bible now. Any field may change, their appearance (look), their wounds (wound, traumas)${friends.length ? ", the love interests' ties to each other (web) and how a friend sees the love interests and her love life (onLis, onHer)" : " and their ties to each other (web)"} included: a wound this arc healed is rewritten as what is left of it, or taken out of a list, and a lasting new one is added.`,
+    ...(friends.length ? [`- A friend stays a platonic friend, never a love interest. In onLis, ${FRIEND_VIEW}.`] : []),
     "- Write a change as who they are now, not as what happened to them: the story memory already holds the events.",
     "- Keep what did not change word for word.",
     `- Write every text field in ${world.language}, except look and alternateForm.visualDescription: those stay English only, visual-only comma-separated tags.`,
+    ...(children.length ? [`- ${childRule(children)}`] : []),
     "",
     otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
     "",
@@ -3620,6 +3636,18 @@ export function bibleGrowthMessages({ world, arc, units, state, player, memory }
       )
       .join("\n\n"),
     "",
+    ...(friends.length
+      ? [
+          "HER FRIENDS",
+          friends
+            .map(({ unit, level }) => {
+              const { arcana: _arcana, ...bible } = unit.friend!;
+              return `id ${unit.id}: ${unit.name} (${pronounText(unit.pronouns)}), friendship ${level} of 5.\nBIBLE: ${JSON.stringify(bible)}`;
+            })
+            .join("\n\n"),
+          "",
+        ]
+      : []),
     memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
     "",
     `Decide who changed in arc ${arc.number}, and rewrite their bibles.`,

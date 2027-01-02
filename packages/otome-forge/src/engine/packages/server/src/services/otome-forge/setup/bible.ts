@@ -103,7 +103,8 @@ export function checkBible(
  * has learned, and his alternate form's wardrobe item (#2646).
  * `edit` is the player's own edit (POST /runs/:run/lis/:li/bible): the bible is marked edited, and an alternate form the
  * edit enabled or changed is shown and painted. Without it the change is the story's own (#2689): nothing is painted,
- * and a form stays as hidden as it was (a new one hidden).
+ * and a form stays as hidden as it was (a new one hidden). `appearance` is the Image appearance that change was written
+ * from: one the player has set since stays.
  * The unit as saved, or null when there is none; 409 `conflict` while it has no bible.
  */
 export async function saveBible(
@@ -112,6 +113,7 @@ export async function saveBible(
   li: LiId,
   write: (current: Bible) => Bible,
   edit?: { debugMode: boolean; review: boolean },
+  appearance?: string,
 ): Promise<Unit | null> {
   let tellsBefore: readonly string[] = [];
   let altBefore: Bible["alternateForm"];
@@ -124,7 +126,10 @@ export async function saveBible(
       ...current,
       pronouns: bible.pronouns,
       identityLine:
-        bible.look.identityLine === current.bible.look.identityLine ? current.identityLine : bible.look.identityLine,
+        bible.look.identityLine === current.bible.look.identityLine ||
+        (appearance !== undefined && current.identityLine !== appearance)
+          ? current.identityLine
+          : bible.look.identityLine,
       outfitLine: bible.look.outfitLine,
       bible,
       ...(edit ? { bibleEdited: true } : {}),

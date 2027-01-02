@@ -1035,7 +1035,15 @@ export async function startArc(
             await growBibles(
               deps,
               runId,
-              { world: run.world, arc: latest, units, state: run.state, player: run.player, memory: memory.text },
+              {
+                world: run.world,
+                arc: latest,
+                units,
+                friends: friendCards(run, "main"),
+                state: run.state,
+                player: run.player,
+                memory: memory.text,
+              },
               { debugMode, signal: stop, memory },
             );
             // The story as it stands now, for the same cast: the bibles that call changed, and the world's settings

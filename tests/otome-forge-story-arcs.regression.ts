@@ -114,6 +114,7 @@ import {
   beatReply,
   bible,
   closerPlanReply,
+  friendBible,
   json,
   planReply,
   saveStoryMemory,
@@ -952,6 +953,7 @@ test("#2689: a changed character's fields are saved with their look lines, an un
       changed: true,
       before: { want: kai.bible!.want, look: kai.bible!.look, mask: kai.bible!.mask },
       after: { want: "GROWN-WANT: to let someone else keep the lights", look: kaiLook, mask: kaiMask },
+      appearance: kai.identityLine,
     },
     { id: MIR, changed: false },
     { id: SOL, changed: false },
@@ -1218,6 +1220,211 @@ test("#3227: a growth answer may heal a wound, add one and change one tie, and t
   assert.deepEqual(changes.find((entry) => entry.id === GROWTH_PROTAGONIST)!.after, {
     traumas: ["the flood", "the bell tower's fall"],
   });
+});
+
+/** A friend as the growth call gets one (S/story/friends.ts friendCards). */
+const friendCard = (changes: Parameters<typeof friendBible>[0] = {}, name = "Kaveh") => ({
+  unit: { ...normalizeUnit({}), id: KAVEH, name, pronouns: HE, friend: friendBible(changes) },
+  level: 3,
+});
+
+test("#3229: a friend's changed fields are saved with their look lines; a view left out and their card stay, and nothing is painted", async () => {
+  let grown: unknown = { characters: [] };
+  const t = await arcEnded({ runKey: "r-growth-ffffff", growthReply: () => json(grown) }, { mc: false });
+  const images = createFakeImageClient();
+  t.deps.images = images.client as NonNullable<typeof t.deps.images>;
+  const view = (word: string) => ({ stance: "supports" as const, why: `${word}-WHY` });
+  const stored = friendBible({ onLis: { [KAI]: view("OLD-KAI"), [MIR]: view("OLD-MIR") } });
+  // Their hair is as she met them, not as their bible has it: a look line the arc leaves alone keeps that.
+  await seedFriend(t, { friend: stored, identityLine: "MET-IDENTITY" });
+  const before = (await readRun(t.store, t.runId))!;
+  const look = { ...stored.look, outfitLine: "GROWN-OUTFIT: a mended coat" };
+  const onLis = { [KAI]: { stance: "wary" as const, why: "GROWN-WHY" } };
+  grown = {
+    characters: [
+      {
+        id: KAVEH,
+        changed: true,
+        // The card and a view of someone who is no love interest are left out without a word.
+        bible: {
+          age: 25,
+          wound: "GROWN-WOUND",
+          look,
+          onLis: { ...onLis, "li-ghost-0000": view("GHOST") },
+          arcana: "sun",
+        },
+      },
+    ],
+  };
+  const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+  await t.settle();
+  const [call] = t.growthCalls();
+  assert.equal(t.growthCalls().length, 1, "no repair turn");
+  assert.match(
+    call!.messages[1]!.content,
+    /\nHER FRIENDS\nid li-kaveh-ab12: Kaveh \(he\/him\/his\), friendship 1 of 5\./u,
+  );
+  const after = (await readRun(t.store, t.runId))!;
+  const kaveh = after.friends![0]!;
+  const views = { ...onLis, [MIR]: view("OLD-MIR") };
+  assert.deepEqual(kaveh.friend, { ...stored, age: 25, wound: "GROWN-WOUND", look, onLis: views });
+  assert.deepEqual([kaveh.identityLine, kaveh.outfitLine], ["MET-IDENTITY", "GROWN-OUTFIT: a mended coat"]);
+  assert.deepEqual(after.units, before.units, "the love interests are untouched");
+  assert.equal(images.paid.length, 0, "no image is painted");
+  const record = (await t.record())!;
+  assert.equal(record.applied, true);
+  assert.deepEqual(record.characters, [
+    ...CAST.map((li) => ({ id: li.id, changed: false })),
+    {
+      id: KAVEH,
+      changed: true,
+      before: { age: 24, wound: stored.wound, onLis: stored.onLis, look: stored.look },
+      after: { age: 25, wound: "GROWN-WOUND", onLis: views, look },
+    },
+  ]);
+});
+
+test("#3229: a change that would break a friend's bible is refused by their name, and after the repair turn they stay as they were", () => {
+  const input = { world: world(), units, player: normalizePlayer(undefined) };
+  const adult = friendCard();
+  const child = friendCard({ age: 11 }, "Wren");
+  const change = (friend: typeof adult, fields: Record<string, unknown>, why?: string[]) =>
+    growthChanges(
+      {
+        characters: [
+          { id: KAVEH, changed: true, bible: fields },
+          { id: MIR, changed: true, bible: { wound: "GROWN-WOUND" } },
+        ],
+      },
+      { ...input, friends: [friend] },
+      why ? { lenient: true, skipped: (reason) => why.push(reason) } : {},
+    );
+  for (const [friend, fields, refusal] of [
+    [adult, { age: 17 }, /^Kaveh \(id li-kaveh-ab12\): This friend's age stays 18 or older\.$/u],
+    [child, { age: 18 }, /^Wren \(id li-kaveh-ab12\): A child friend's age stays under 18\.$/u],
+    [adult, { onLis: { [KAI]: { stance: "adores", why: "" } } }, /^Kaveh \(id li-kaveh-ab12\): onLis\..+\.stance: /u],
+    [child, { voice: "Quiet." }, /^Wren \(id li-kaveh-ab12\): voice: /u],
+    [adult, { web: {} }, /^Kaveh \(id li-kaveh-ab12\): "web" is not a field of their bible$/u],
+  ] as const) {
+    const refused = change(friend, fields);
+    assert.ok(typeof refused === "string", JSON.stringify(refused));
+    assert.match(refused, refusal);
+    const why: string[] = [];
+    const kept = change(friend, fields, why);
+    assert.ok(Array.isArray(kept), String(kept));
+    assert.deepEqual(
+      kept.map((entry) => [entry.id, entry.changed]),
+      [
+        [KAI, false],
+        [MIR, true],
+        [SOL, false],
+        [KAVEH, false],
+      ],
+    );
+    assert.deepEqual(why, [refused]);
+  }
+  // A child grows a year older like anyone else.
+  const older = change(child, { age: 12 });
+  assert.ok(Array.isArray(older), String(older));
+  assert.deepEqual(older.at(-1), { id: KAVEH, changed: true, before: { age: 11 }, after: { age: 12 } });
+});
+
+test("#3229: the growth call asks about her friends, and without any it reads as it did", () => {
+  const messages = (friends?: ReturnType<typeof friendCard>[]) =>
+    bibleGrowthMessages({
+      world: world(),
+      arc: arc(),
+      units,
+      ...(friends ? { friends } : {}),
+      state: planContext(null, 1).state,
+      player: normalizePlayer(undefined),
+      memory: "GROWTH-MEMORY",
+    }).map((message) => message.content) as [string, string];
+  const [system, user] = messages();
+  assert.deepEqual(messages([]), [system, user]);
+  assert.ok(system.includes("For every love interest and for the protagonist, decide whether"));
+  assert.ok(system.includes("their wounds (wound, traumas) and their ties to each other (web) included: "));
+  assert.doesNotMatch(system + user, /friend/iu);
+  const [asked, sent] = messages([friendCard()]);
+  assert.ok(asked.includes("For every love interest, for every friend and for the protagonist, decide whether"));
+  assert.ok(
+    asked.includes(
+      "their wounds (wound, traumas), the love interests' ties to each other (web) and how a friend sees the love interests and her love life (onLis, onHer) included: ",
+    ),
+  );
+  assert.ok(
+    asked.includes(
+      "\n- A friend stays a platonic friend, never a love interest. In onLis, stance is ships (wants her with them), supports, wary or against; why is their reason, in one sentence.\n",
+    ),
+  );
+  assert.doesNotMatch(asked, /under 18/u);
+  // The whole bible but the card, which never changes, and nothing else in the turn moves.
+  const { arcana: _arcana, ...bible } = friendBible();
+  const block = `HER FRIENDS\nid ${KAVEH}: Kaveh (he/him/his), friendship 3 of 5.\nBIBLE: ${JSON.stringify(bible)}\n\n`;
+  assert.ok(sent.includes(`\n\n${block}STORY MEMORY\n`), sent);
+  assert.equal(sent.replace(block, ""), user);
+  const [child] = messages([friendCard({ age: 11 }, "Wren")]);
+  assert.match(child, /\n- Wren is a child, under 18\. Nothing sexual or romantic ever involves them, /u);
+});
+
+test("#3229: an Image appearance the player sets while the growth call runs stays, a love interest's and a friend's", async () => {
+  const t = await arcEnded({ runKey: "r-growth-ababab" }, { mc: false });
+  await seedFriend(t, { identityLine: "PLAYER-KAVEH" });
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    identityLine: "PLAYER-KAI",
+  }));
+  const run = (await readRun(t.store, t.runId))!;
+  const looks = {
+    [KAI]: run.units.find((unit) => unit.id === KAI)!.bible!.look,
+    [KAVEH]: run.friends![0]!.friend!.look,
+  };
+  const grown = (id: string) => ({ ...looks[id]!, identityLine: "GROWN-IDENTITY", outfitLine: "GROWN-OUTFIT" });
+  await t.store.mutateDoc(runDocTarget("growth", growthId(t.runId, 1)), normalizeGrowth, () => ({
+    arc: 1,
+    at,
+    applied: false,
+    characters: [KAI, KAVEH].map((id) => ({
+      id,
+      changed: true,
+      before: { look: looks[id] },
+      after: { look: grown(id) },
+      appearance: "WHAT-THE-CALL-READ",
+    })),
+  }));
+  const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+  const after = (await readRun(t.store, t.runId))!;
+  const kai = after.units.find((unit) => unit.id === KAI)!;
+  const kaveh = after.friends![0]!;
+  assert.deepEqual([kai.bible!.look, kaveh.friend!.look], [grown(KAI), grown(KAVEH)], "the bibles carry the change");
+  assert.deepEqual([kai.identityLine, kai.outfitLine], ["PLAYER-KAI", "GROWN-OUTFIT"]);
+  assert.deepEqual([kaveh.identityLine, kaveh.outfitLine], ["PLAYER-KAVEH", "GROWN-OUTFIT"]);
+});
+
+test("#3229: a growth record naming someone who is no friend any more does not hold up the next arc", async () => {
+  const t = await arcEnded({ runKey: "r-growth-gggggg" }, { mc: false });
+  await seedFriend(t, { friend: undefined });
+  const wound = (await readRun(t.store, t.runId))!.units.find((unit) => unit.id === MIR)!.bible!.wound;
+  const changed = (id: string, was: string) => ({
+    id,
+    changed: true,
+    before: { wound: was },
+    after: { wound: "GROWN-WOUND" },
+  });
+  await t.store.mutateDoc(runDocTarget("growth", growthId(t.runId, 1)), normalizeGrowth, () => ({
+    arc: 1,
+    at,
+    applied: false,
+    characters: [changed(KAVEH, friendBible().wound), changed("li-ghost-0000", "gone"), changed(MIR, wound)],
+  }));
+  const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+  assert.equal(t.growthCalls().length, 0);
+  assert.equal((await t.record())!.applied, true);
+  assert.equal((await bibleOf(t, MIR)).wound, "GROWN-WOUND");
+  assert.equal((await t.store.readDoc(unitId(t.runId, KAVEH), normalizeUnit))!.friend, undefined);
 });
 
 // ── #3227: what the bibles and the records still miss is written before the next main chapter is planned ──

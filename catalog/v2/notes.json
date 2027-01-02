@@ -1106,6 +1106,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.102.0",
+          "date": "2027-01-02",
+          "notes": "- After an arc, your friends' bibles can now change too, as your love interests' and your own already do: who they are, how they look, their wounds, and how they see you with each love interest. It happens in the call that already asks who the arc changed, so it costs no extra call. Open a friend's bible in Your cast to read who they are now.\n- A friend stays a friend, and keeps their tarot card. Their age can move on, but never across 18. Your own edits stay, except in a part the arc changes.",
+          "highlight": true
+        },
+        {
           "version": "0.101.0",
           "date": "2027-01-02",
           "notes": "- When someone joins the story, the others now get a tie to them in their bibles, and your friends get a view of them. Stories you already have get whatever is missing by themselves: 1 call on your Planning connection, just before your next chapter is planned. Ties already there stay as they are.\n- After an arc, your love interests' wounds can heal, your own traumas too, and lasting new ones can be added. Their ties to each other can change as well.\n- New in the Love timeline and the calendar: your wedding, and every child you have or adopt with a love interest. The story remembers them in every later scene. In a story you already have, one more call looks for them once in its memory.",
@@ -1217,12 +1223,6 @@
           "version": "0.92.2",
           "date": "2026-12-29",
           "notes": "- When Hearth plans a Hangout, the writer now gets your earlier friendship stories and Hangouts with every friend who comes. It can treat a return as a return, and it knows whom you met there. Before, the plan often went without them, so a Hangout could replay a visit as if it were the first.\n- Stories at the place you picked come first. The memory size stays the same, so a Hangout can carry fewer other old chapters. Hangouts already planned don't change.",
-          "highlight": false
-        },
-        {
-          "version": "0.92.1",
-          "date": "2026-12-29",
-          "notes": "- You can no longer choose between two copies of the same room for a date or a Hangout. If your story has “Opera House, Balcony” and “The Opera House, the Balcony”, the list shows the newest one. Photo Shoot still offers both pictures, and finished scenes keep theirs.\n- A “the” or a missing comma in a room's name no longer makes a new room, so Hearth doesn't paint it again.\n- The writer now sees the names of the rooms your story already has in the location where a scene opens, so it can use the same name when you go back. This adds up to 60 names to the scene's prompt and no extra calls.",
           "highlight": false
         }
       ]

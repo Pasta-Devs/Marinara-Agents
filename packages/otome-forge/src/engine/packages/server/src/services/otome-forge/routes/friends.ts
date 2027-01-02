@@ -16,10 +16,8 @@ import { DATE_PLACE_IDS } from "../../../../../client/src/features/otome-forge/s
 import {
   FRIEND_AGE_MAX,
   HANGOUT_TOPIC_MAX,
-  friendAgeFits,
   friendBlock,
   friendHeld,
-  isChildAge,
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { cancellableSave } from "../story/beats.js";
 import { runForeground } from "../generation.js";
@@ -37,14 +35,15 @@ import {
   conflict,
   locked,
 } from "../http.js";
-import { chapterId, isChapterKey, runDocTarget, sideCastId, unitId } from "../ids.js";
+import { chapterId, isChapterKey, runDocTarget, sideCastId } from "../ids.js";
 import { readThread } from "../phone/chat.js";
 import { settleInvites } from "../phone/upset.js";
 import { normalizeSideCast } from "../schemas/side-cast.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { field } from "../schemas/common.js";
-import { FriendBibleSchema, normalizeUnit } from "../schemas/unit.js";
+import { FriendBibleSchema } from "../schemas/unit.js";
 import { normalizeChapter, toChapterView } from "../schemas/story.js";
+import { ageChangeProblem, friendAgeProblem, saveFriendBible, withCast } from "../setup/friend-bible.js";
 import { nextEndingStep } from "../story/ending.js";
 import { askWingman } from "../story/friend-rewards.js";
 import {
@@ -54,7 +53,7 @@ import {
   openRankStory,
   startHangout,
 } from "../story/friend-stories.js";
-import { addFriend, currentArc, friendAgeProblem, metPeople, withCast } from "../story/friends.js";
+import { addFriend, currentArc, metPeople } from "../story/friends.js";
 import { mementoPromptFor, mementoView, paintMemento } from "../story/hangout-memento.js";
 import { readChapter } from "../story/canon.js";
 import { mainChapters } from "../story/chapters.js";
@@ -393,29 +392,14 @@ export const registerFriendRoutes: RegisterRoutes = (router, deps) => {
       if (!run) throw runNotFound();
       if (!run.friends?.some((friend) => friend.id === id)) throw notFound("friend");
       const bible = withCast(body.bible, run.units);
-      const unit = await store.updateDoc(runDocTarget("unit", unitId(runId, id)), normalizeUnit, (current) => {
-        if (!current.friend) throw notFound("friend");
-        // #3150: checked here, against the age as saved: a child friend stays one, and so does an adult.
-        if (!friendAgeFits(current.friend.age, bible.age)) {
-          throw badRequest(
-            isChildAge(current.friend.age)
-              ? "A child friend's age stays under 18."
-              : "This friend's age stays 18 or older.",
-          );
-        }
-        const problem = friendAgeProblem(bible);
-        if (problem) throw badRequest("A child friend's card cannot be The Lovers.");
-        // Their look lives on the unit too (the next paint reads it there): a line the edit changed steers it, and one
-        // left as it was keeps what the unit has (a look she met them in, an appearance edited in Your cast).
-        const { identityLine, outfitLine } = current.friend.look;
-        return {
-          ...current,
-          friend: bible,
-          identityLine: bible.look.identityLine === identityLine ? current.identityLine : bible.look.identityLine,
-          outfitLine: bible.look.outfitLine === outfitLine ? current.outfitLine : bible.look.outfitLine,
-        };
+      const unit = await saveFriendBible(store, runId, id, (current) => {
+        // #3150: checked here, against the age as saved.
+        const problem =
+          ageChangeProblem(current.age, bible) ||
+          (friendAgeProblem(bible) ? "A child friend's card cannot be The Lovers." : "");
+        if (problem) throw badRequest(problem);
+        return bible;
       });
-      if (!unit?.friend) throw notFound("friend");
       return { bible: unit.friend };
     }),
   );

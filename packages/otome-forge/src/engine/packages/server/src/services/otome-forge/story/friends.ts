@@ -33,6 +33,7 @@ import { badRequest, conflict, runNotFound } from "../http.js";
 import { newLiId, runDocTarget, sideCastId, stateId, unitId } from "../ids.js";
 import { friendBibleMessages, type FriendCard } from "../prompts.js";
 import { castOf, readCard } from "../setup/cast.js";
+import { friendAgeProblem, withCast } from "../setup/friend-bible.js";
 import { canonicalSideKey, normalizeSideCast, type SidePerson } from "../schemas/side-cast.js";
 import { normalizeState, readRun } from "../schemas/state.js";
 import { FriendBibleSchema, normalizeUnit } from "../schemas/unit.js";
@@ -111,26 +112,6 @@ export function metPeople(
     )
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, MET_MAX);
-}
-
-/**
- * #3150: why `bible` cannot be this person's ("" when it can): not the age the player gave, an adult made of someone the
- * story drew as a child, or a child with the Lovers.
- */
-export function friendAgeProblem(
-  bible: Pick<FriendBible, "age" | "arcana">,
-  { age, child = false }: { age?: number; child?: boolean } = {},
-): string {
-  if (age !== undefined && bible.age !== age) return `age must be ${age}`;
-  if (!isChildAge(bible.age))
-    return child ? "they are a child in this story: age must be their true age, under 18" : "";
-  return bible.arcana === "lovers" ? "arcana cannot be lovers for someone under 18: choose another card" : "";
-}
-
-/** Keeps only the love interests the bible may speak of: their stance is keyed by id. */
-export function withCast(bible: FriendBible, lis: ReadonlyArray<Pick<Unit, "id">>): FriendBible {
-  const ids = new Set(lis.map((li) => li.id));
-  return { ...bible, onLis: Object.fromEntries(Object.entries(bible.onLis).filter(([id]) => ids.has(id))) };
 }
 
 /**

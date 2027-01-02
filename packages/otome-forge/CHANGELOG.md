@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.102.0 — 2027-01-02
+
+- After an arc, your friends' bibles can now change too, as your love interests' and your own already do: who they are, how they look, their wounds, and how they see you with each love interest. It happens in the call that already asks who the arc changed, so it costs no extra call. Open a friend's bible in Your cast to read who they are now.
+- A friend stays a friend, and keeps their tarot card. Their age can move on, but never across 18. Your own edits stay, except in a part the arc changes.
+
 ## 0.101.0 — 2027-01-02
 
 - When someone joins the story, the others now get a tie to them in their bibles, and your friends get a view of them. Stories you already have get whatever is missing by themselves: 1 call on your Planning connection, just before your next chapter is planned. Ties already there stay as they are.
