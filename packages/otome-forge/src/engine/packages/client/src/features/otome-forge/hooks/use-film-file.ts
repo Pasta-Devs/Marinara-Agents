@@ -26,7 +26,10 @@ export function useFilmFile(url: string | null): string | null {
       .then((src) => src && setFile({ url, src }));
     return () => {
       leaving.abort();
-      if (memory) URL.revokeObjectURL(memory);
+      if (!memory) return;
+      URL.revokeObjectURL(memory);
+      // A rewrite taken back shows the same film again, which is loaded anew.
+      setFile(null);
     };
   }, [url]);
   return file && file.url === url ? file.src : null;
