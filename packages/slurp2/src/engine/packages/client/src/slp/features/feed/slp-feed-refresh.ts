@@ -64,7 +64,14 @@ export type SlpFeedWalk = {
 /** What a walk has covered so far (read from the hook, written by `noteSlpFeedWalk`). */
 export type SlpFeedWalkProgress = Pick<
   SlpFeedWalk,
-  "cachedIds" | "newestCachedAt" | "oldestCachedAt" | "seenIds" | "itemCount" | "oldestFetchedAt" | "atEnd"
+  | "cachedIds"
+  | "newestCachedAt"
+  | "oldestCachedAt"
+  | "seenIds"
+  | "itemCount"
+  | "oldestFetchedAt"
+  | "atEnd"
+  | "storiesFetched"
 >;
 
 export function startSlpFeedWalk(cached: FeedScope | undefined): SlpFeedWalk {
