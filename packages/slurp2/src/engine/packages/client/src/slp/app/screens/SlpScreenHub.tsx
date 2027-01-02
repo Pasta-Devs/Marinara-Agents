@@ -6,7 +6,7 @@ import { isSlurpStory, SLP_CREATOR_FEED_WINDOW_SIZE, type SlurpViewerCreator } f
 import { SlurpMomentsShelf, SlurpMomentViewer } from "./SlpScreenMoments";
 import { slpShowPostInPlace } from "../../modules/post/SlpPostPurposeNote";
 import { ArrowUp, LayoutGrid, List, Search, UserRound } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useSlpDrawnCount } from "../../base/ui/slp-drawn-count";
 import { useSlpStoryRings } from "../../modules/story/SlpStoryRing";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -47,16 +47,12 @@ import {
   LoadMoreFeedButton,
 } from "./SlpHomeHelpers";
 import { deriveSlurpHubView } from "./slp-hub-view";
-import { holdNewSlpFeedPosts, newestSlpFeedTime } from "../../features/feed/slp-feed-refresh";
+import { holdNewSlpFeedPosts, newestSlpFeedTime, seenSlpFeedState } from "../../features/feed/slp-feed-refresh";
 import { useSlurpHubDiscoveryFilters } from "./slp-hub-discovery-filters";
 import { SlurpInlineSuggestedCreators } from "./SlpScreenSuggestedCreators";
 import { SlpHubDiscover } from "./SlpHubDiscover";
 import { useSlurpSettings, useTurnOnSlurpAutoPosting } from "../../features/settings/slp-settings-hooks";
 import { SlpHubTopCards } from "./SlpHubTopCards";
-
-// Local types
-
-// ViewerHub
 
 export function ViewerHub({
   personas,
@@ -240,11 +236,17 @@ export function ViewerHub({
   useEffect(() => {
     if (newestFeedAt !== null && feedMark?.key !== feedMarkKey) setFeedMark({ key: feedMarkKey, at: newestFeedAt });
   }, [feedMark?.key, feedMarkKey, newestFeedAt]);
+  // A post being commented on, and the posts drawn in front of it, stay put; fresh posts wait for the pill.
+  const keptPostId = postCardCtx.replyPostId === postCardCtx.replyKey ? postCardCtx.replyPostId : null;
+  const seen = useRef({ key: feedMarkKey, ids: new Set<string>() });
   const { shown: feed, held: heldPosts } = holdNewSlpFeedPosts(
     fullFeed,
     !searchTerm && feedMark?.key === feedMarkKey ? feedMark.at : null,
     ({ creator }) => (creator as { ownedByViewer?: boolean }).ownedByViewer === true,
+    keptPostId,
+    seen.current.ids,
   );
+  seen.current = seenSlpFeedState(seen.current, feedMarkKey, feed, visibleFeedCount);
   const drawnFeedCount = useSlpDrawnCount(Math.min(feed.length, visibleFeedCount), `${feedMarkKey}:${searchTerm}`);
   // Up to three faces of who posted, newest first, one per Creator.
   const heldPosters = [

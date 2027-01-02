@@ -16,8 +16,8 @@ const refresh = viewerHooks.slice(viewerHooks.indexOf("export function refreshSl
 assert.match(refresh, /slpFeedDeepReload\.add\(personaId\);\s*markSlpProfilePostsStale\(\);/u);
 assert.match(refresh, /queryKey: \[\.\.\.slpKeys\.noodlerRoot\(\), "posts"\]/u);
 assert.match(refresh, /queryKey: \[\.\.\.slpKeys\.noodlerRoot\(\), "viewer-wallets"\]/u);
-assert.match(viewerHooks, /const deep = slpFeedDeepReload\.delete\(personaId!\);/u);
-assert.match(viewerHooks, /return deep \? fresh : mergeSlpFeedFirstPage\(/u);
+assert.match(viewerHooks, /const deep = slpFeedDeepReload\.delete\(personaId!\) && Boolean\(cached\);/u);
+assert.match(viewerHooks, /return deep \? fresh : refreshSlpFeedLoadedPosts\(/u);
 // Every post action uses it: unlock, gamble, like, unlike, reply, creator reply, edit, delete.
 assert.ok((viewerHooks.match(/refreshSlpPostViews\(qc, input\.personaId\)/gu) ?? []).length >= 7);
 assert.doesNotMatch(

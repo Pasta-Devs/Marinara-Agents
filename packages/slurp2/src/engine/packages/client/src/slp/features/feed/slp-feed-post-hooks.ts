@@ -341,7 +341,7 @@ export function useGenerateCreatorPostImage() {
         debugMode: useSlurpUIStore.getState().debugMode,
       }),
     onSuccess: (restored, input) => {
-      qc.setQueriesData<SlpCreatorViewerScope | undefined>({ queryKey: slpKeys.slpCreatorViewers() }, (current) =>
+      const updateScope = (current: SlpCreatorViewerScope | undefined): SlpCreatorViewerScope | undefined =>
         current
           ? {
               ...current,
@@ -365,8 +365,9 @@ export function useGenerateCreatorPostImage() {
                 ),
               })),
             }
-          : current,
-      );
+          : current;
+      // The redraw is shown in place, then refreshed; each persona's feed keeps its loaded pages.
+      qc.setQueriesData<SlpCreatorViewerScope | undefined>({ queryKey: slpKeys.slpCreatorViewers() }, updateScope);
       return Promise.all([
         qc.invalidateQueries({ queryKey: slpKeys.noodlerPosts(input.accountId) }),
         qc.invalidateQueries({ queryKey: slpKeys.slpCreatorViewers() }),

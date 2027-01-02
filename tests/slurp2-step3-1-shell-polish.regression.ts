@@ -5,6 +5,8 @@ import {
   holdNewSlpFeedPosts,
   mergeSlpFeedFirstPage,
   newestSlpFeedTime,
+  refreshSlpFeedLoadedPosts,
+  seenSlpFeedState,
 } from "../packages/slurp2/src/engine/packages/client/src/slp/features/feed/slp-feed-refresh";
 
 // Shell polish after a real-phone test (see-through nav, content behind the nav, list ends clear
@@ -102,6 +104,190 @@ assert.deepEqual(
 );
 assert.equal(holdNewSlpFeedPosts(feed, null).shown.length, 3, "no mark yet: everything shows");
 
+// A poll merge never drops a loaded page: the reader's backlog stays, fresh posts join at their
+// sort position, and a new post pushed onto page one does not shorten what was loaded.
+const backlog = scope(
+  {
+    a: [
+      ["a1", 10],
+      ["a2", 20],
+      ["a-old", 500],
+    ],
+    b: [
+      ["b1", 15],
+      ["b-old", 600],
+    ],
+  },
+  "cursor-3",
+);
+const polled = refreshSlpFeedLoadedPosts(
+  backlog,
+  scope(
+    {
+      a: [
+        ["a0", 1],
+        ["a1", 10],
+      ],
+      b: [
+        ["b1", 15],
+        ["b2", 30],
+      ],
+    },
+    "cursor-1",
+  ),
+);
+assert.deepEqual(
+  polled.creators.map((creator) => creator.posts.map((post) => post.id)),
+  [
+    ["a1", "a2", "a-old"],
+    ["b1", "b2", "b-old"],
+  ],
+  "a page-one poll keeps the loaded backlog and merges fresh posts in order",
+);
+assert.equal(polled.nextCursor, "cursor-3", "the cursor after the loaded pages is kept");
+const quietCreator = scope({ c: [["c1", 400]] }, "cursor-2");
+assert.deepEqual(
+  refreshSlpFeedLoadedPosts(
+    quietCreator,
+    scope(
+      {
+        c: [
+          ["c1", 400],
+          ["c2", 800],
+        ],
+      },
+      "cursor-4",
+    ),
+  ).creators[0].posts.map((post) => post.id),
+  ["c1", "c2"],
+  "a fresh post inside the loaded range joins at its sort position",
+);
+assert.deepEqual(
+  refreshSlpFeedLoadedPosts(
+    quietCreator,
+    scope(
+      {
+        c: [
+          ["c0", 100],
+          ["c1", 400],
+        ],
+      },
+      "cursor-2",
+    ),
+  ).creators[0].posts.map((post) => post.id),
+  ["c1"],
+  "a post from elsewhere on page one, above the reader's newest, does not pop into the backlog",
+);
+assert.deepEqual(
+  refreshSlpFeedLoadedPosts(
+    quietCreator,
+    scope(
+      {
+        c: [
+          ["c1", 400],
+          ["c-older", 900],
+        ],
+      },
+      "cursor-4",
+    ),
+  ).creators[0].posts.map((post) => post.id),
+  ["c1", "c-older"],
+  "a post from inside page one joins at its sort position",
+);
+assert.deepEqual(
+  refreshSlpFeedLoadedPosts(quietCreator, scope({ c: [["c-old-fresh", 1200]] }, "cursor-9")).creators[0].posts.map(
+    (post) => post.id,
+  ),
+  ["c1", "c-old-fresh"],
+  "a post older than the reader's backlog still joins when the fresh page reaches back past it",
+);
+assert.deepEqual(
+  refreshSlpFeedLoadedPosts(
+    quietCreator,
+    scope(
+      {
+        c: [
+          ["c0", 5],
+          ["c1", 400],
+        ],
+      },
+      "cursor-2",
+    ),
+  ).creators[0].posts.map((post) => post.id),
+  ["c1"],
+  "a post above the reader's newest fits only inside the fresh page and waits for the pill otherwise",
+);
+assert.deepEqual(
+  refreshSlpFeedLoadedPosts(
+    scope({ a: [["a1", 10]] }, "cursor-2"),
+    scope(
+      {
+        a: [
+          ["a0", 1],
+          ["a1", 10],
+          ["a2", 20],
+        ],
+      },
+      "cursor-3",
+    ),
+  ).creators[0].posts.map((post) => post.id),
+  ["a1", "a2"],
+  "a post from inside page one below the reader's newest joins at its sort position",
+);
+
+// A post being commented on, and the posts already in front of it, stay put when new posts arrive.
+const pinned = holdNewSlpFeedPosts(
+  [
+    { post: { id: "fresh", createdAt: at(1) } },
+    { post: { id: "above", createdAt: at(5) } },
+    { post: { id: "commented", createdAt: at(30) } },
+    { post: { id: "below", createdAt: at(40) } },
+  ],
+  new Date(at(10)).getTime(),
+  () => false,
+  "commented",
+  new Set(["above"]),
+);
+assert.deepEqual(
+  pinned.shown.map((item) => item.post.id),
+  ["above", "commented", "below"],
+);
+assert.deepEqual(
+  pinned.held.map((item) => item.post.id),
+  ["fresh"],
+);
+const pinnedBySeen = holdNewSlpFeedPosts(
+  [{ post: { id: "fresh", createdAt: at(1) } }, { post: { id: "open-composer", createdAt: at(12) } }],
+  new Date(at(10)).getTime(),
+  () => false,
+  null,
+  new Set(["open-composer"]),
+);
+assert.deepEqual(
+  pinnedBySeen.held.map((item) => item.post.id),
+  ["fresh"],
+  "posting a comment on a held post keeps the posts around it in place",
+);
+const seenState = seenSlpFeedState(
+  { key: "p:all", ids: new Set<string>() },
+  "p:all",
+  feed.map((item) => ({ post: item })),
+  2,
+);
+assert.deepEqual([...seenState.ids], ["new", "seen1"], "the drawn posts are remembered for their mark");
+assert.deepEqual(
+  [
+    ...seenSlpFeedState(
+      seenState,
+      "p:following",
+      feed.map((item) => ({ post: item })),
+      1,
+    ).ids,
+  ],
+  ["new"],
+  "switching persona or tab starts a fresh set",
+);
+
 // No refresh action; new posts are checked every 30 s (not in the background) and use the pill.
 // The cheap unseen count polls at 30 s and refreshes the feed on a change; the full feed polls slowly.
 assert.match(viewerHooks, /refetchInterval: enabled && personaId \? 180_000 : false,/u);
@@ -111,8 +297,10 @@ assert.match(
   viewerHooks,
   /refetchInterval: enabled && personaId \? 30_000 : false,\s*refetchIntervalInBackground: false/u,
 );
-// The cached feed is read once, and a post action asks for one deep reload.
-assert.match(viewerHooks, /return deep \? fresh : mergeSlpFeedFirstPage\(cached/u);
+assert.match(hub, /const newestFeedAt = newestSlpFeedTime\(fullFeed\);/u);
+// A page-one poll merges into the loaded feed; a deep reload fetches every loaded page.
+assert.match(viewerHooks, /return deep \? fresh : refreshSlpFeedLoadedPosts\(cached/u);
+assert.match(viewerHooks, /let next = page\.nextCursor; next && \(deep \|\| page\.items\.length < loaded\);/u);
 assert.match(
   hub,
   /holdNewSlpFeedPosts\(\s*fullFeed,\s*!searchTerm && feedMark\?\.key === feedMarkKey \? feedMark\.at : null,/u,
