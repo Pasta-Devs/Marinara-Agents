@@ -121,6 +121,7 @@ import { repairOffers, routeEntries } from "../state/stages.js";
 import type { OtomeStore } from "../store.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
 import { cancellable, type BeatDeps } from "./beats.js";
+import { catchUp } from "./catch-up.js";
 import { growBibles, type GrowthDeps } from "./growth.js";
 import { hisSideOffers } from "./his-side.js";
 import { removeLoveInterest } from "./introduce.js";
@@ -699,8 +700,9 @@ export async function planNextChapter(
     background?: boolean;
   },
 ): Promise<Chapter> {
-  const run = await readRun(deps.store, runId);
-  if (!run) throw notFound("Otome Hearth story");
+  const found = await readRun(deps.store, runId);
+  if (!found) throw notFound("Otome Hearth story");
+  let run = found;
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
   const solo = lead === "" && !finale;
@@ -721,6 +723,9 @@ export async function planNextChapter(
   const read = () => deps.store.readDoc(chapterId(runId, key), normalizeChapter);
   const write = async (): Promise<Chapter> => {
     signal?.throwIfAborted();
+    // #3227: what the bibles miss since someone joined, before the plan reads them.
+    if (!finale && (await catchUp(deps, runId, run, { debugMode, signal })))
+      run = (await readRun(deps.store, runId)) ?? run;
     const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
     const climax = solo ? null : requiredClimax(await climaxChapters(deps.store, runId));
     const sideWith = !solo && sideWithOpen(mains, number);

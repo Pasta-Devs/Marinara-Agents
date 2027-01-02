@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.101.0 — 2027-01-02
+
+- When someone joins the story, the others now get a tie to them in their bibles, and your friends get a view of them. Stories you already have get whatever is missing by themselves: 1 call on your Planning connection, just before your next chapter is planned. Ties already there stay as they are.
+- After an arc, your love interests' wounds can heal, your own traumas too, and lasting new ones can be added. Their ties to each other can change as well.
+- New in the Love timeline and the calendar: your wedding, and every child you have or adopt with a love interest. The story remembers them in every later scene. In a story you already have, the same call looks for them once in its memory.
+
 ## 0.100.0 — 2027-01-02
 
 - New in every bible of an NSFW story, yours included: When intimate. It says how that person is during sex and intimacy, such as gentle or rough, loud or quiet, shy or playful, who leads, and whose pleasure comes first. Every intimate scene follows it, and so do Messages and Goodnight, which now also know their tastes.

@@ -1218,23 +1218,21 @@ export async function storyMeasureOf(store: Pick<OtomeStore, "readDoc">, runId: 
   return storyMeasure(chapters, saved, tags, await besideBlocks(store, runId, chapters, saved, tags, protagonist));
 }
 
+export interface RecallDeps {
+  store: Pick<OtomeStore, "readDoc">;
+  memory?: StoryMemory;
+  runtime?: Pick<CapabilityRuntimeHost, "logger">;
+  /** Long-term recall's index (see the header); without it a plan chooses no earlier chapters. */
+  recall?: Pick<RecallIndex, "choose">;
+}
+
 /**
  * The story before a prompt, as the kit's memory context (see the header): the generation core fits it to the
  * connection (pass it as generateJson's `memory`, and its `text` to the prompt builder). Its text is "" when nothing is
  * completed yet; a failure is logged and never holds the story up: what could not be read is left out (a memory that
  * cannot be read counts as one with nothing saved).
  */
-export async function recallText(
-  deps: {
-    store: Pick<OtomeStore, "readDoc">;
-    memory?: StoryMemory;
-    runtime?: Pick<CapabilityRuntimeHost, "logger">;
-    /** Long-term recall's index (see the header); without it a plan chooses no earlier chapters. */
-    recall?: Pick<RecallIndex, "choose">;
-  },
-  runId: string,
-  options: RecallTextOptions,
-): Promise<StoryContext> {
+export async function recallText(deps: RecallDeps, runId: string, options: RecallTextOptions): Promise<StoryContext> {
   const {
     sceneCast,
     scenePlace,

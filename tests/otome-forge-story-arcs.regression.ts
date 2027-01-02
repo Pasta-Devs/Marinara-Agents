@@ -75,6 +75,8 @@ import {
 import { normalizeGrowth } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/growth.ts";
 import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { readRun } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import { catchUp } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/catch-up.ts";
+import type { OtomeStore } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/store.ts";
 import { introduceLoveInterest } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/introduce.ts";
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
@@ -92,11 +94,18 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import { pullWish } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/pull.ts";
 import { until } from "./fixtures/otome-forge-art.ts";
-import { createFakeImageClient, fakePlayerBible, isGrowthCall } from "./fixtures/otome-forge-fakes.ts";
+import {
+  createFakeImageClient,
+  fakeCatchUpReply,
+  fakePlayerBible,
+  isCatchUpCall,
+  isGrowthCall,
+} from "./fixtures/otome-forge-fakes.ts";
 import {
   CAST,
   HE,
   KAI,
+  KAVEH,
   MIR,
   SOL,
   beatReply,
@@ -105,6 +114,7 @@ import {
   json,
   planReply,
   saveStoryMemory,
+  seedFriend,
   storyWorld,
 } from "./fixtures/otome-forge-story.ts";
 import { ageWorld, rotationReplies, welcomeReply, wishRoutes } from "./fixtures/otome-forge-wish.ts";
@@ -1173,6 +1183,203 @@ test("#2689: the story's lore goes in right after the growth call's WORLD block 
     /^WORLD\nA harbour town that keeps one name quiet\.\n\nLORE\n.+\nThe bells are cast from moon-iron\.\n\nTHE ARC\nArc 1 /u,
   );
   assert.doesNotMatch(lored[1]!.content, /\nPROTAGONIST\n/u, "a protagonist with no bible is not sent");
+});
+
+test("#3227: a growth answer may heal a wound, add one and change one tie, and the ties it leaves out stay", () => {
+  const tie = (word: string) => ({ history: `${word}-HISTORY`, stance: `${word}-STANCE`, debt: `${word}-DEBT` });
+  const cast = units.map((unit) =>
+    unit.id === KAI
+      ? { ...unit, bible: { ...unit.bible!, web: { [MIR]: tie("OLD-MIR"), [SOL]: tie("OLD-SOL") } } }
+      : unit,
+  );
+  const mc = fakePlayerBible({ traumas: ["the night the north light went dark", "the flood"] });
+  const input = { world: world(), units: cast, player: { ...normalizePlayer(undefined), name: "Ines", bible: mc } };
+  const changes = growthChanges(
+    {
+      characters: [
+        {
+          id: KAI,
+          changed: true,
+          bible: { wound: "GROWN-WOUND: it aches only in the fog", web: { [SOL]: tie("NEW-SOL") } },
+        },
+        { id: GROWTH_PROTAGONIST, changed: true, bible: { traumas: ["the flood", "the bell tower's fall"] } },
+      ],
+    },
+    input,
+  );
+  assert.ok(Array.isArray(changes), String(changes));
+  assert.deepEqual(changes.find((entry) => entry.id === KAI)!.after, {
+    wound: "GROWN-WOUND: it aches only in the fog",
+    web: { [MIR]: tie("OLD-MIR"), [SOL]: tie("NEW-SOL") },
+  });
+  assert.deepEqual(changes.find((entry) => entry.id === GROWTH_PROTAGONIST)!.after, {
+    traumas: ["the flood", "the bell tower's fall"],
+  });
+});
+
+// ── #3227: what the bibles and the records still miss is written before the next main chapter is planned ──
+
+const bibleOf = async (t: { store: OtomeStore; runId: string }, id: string) =>
+  (await t.store.readDoc(unitId(t.runId, id), normalizeUnit))!.bible!;
+const isChapterPlan = (call: { messages: Array<{ content: string }> }) =>
+  !isCatchUpCall(call.messages) && call.messages.some((message) => message.content.includes('"nodes"'));
+
+test("#3227: a newcomer's first chapter first gives the others' bibles their tie, and each friend a view of them, once", async () => {
+  const debut = closerPlanReply();
+  debut.nodes[1] = { kind: "beat", guide: "Wren comes in out of the rain.", cast: [KAI, "Wren"] };
+  const t = await storyWorld({
+    runKey: "r-ties-aaaaaa",
+    replies: [json(planReply()), json(bible()), json(debut)],
+    arcReply: () => ARC_WITH_WREN,
+  });
+  await finishFirstArc(t);
+  await saveStoryMemory(t.store, t.runId, { head: "TIES-MEMORY: the bell was raised." });
+  const KEPT = { history: "KEPT-HISTORY", stance: "KEPT-STANCE", debt: "KEPT-DEBT" };
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    bible: { ...unit.bible!, web: { ...unit.bible!.web, [MIR]: KEPT } },
+  }));
+  await seedFriend(t);
+  const kaveh = async () => (await t.store.readDoc(unitId(t.runId, KAVEH), normalizeUnit))!.friend!;
+  const ships = (await kaveh()).onLis[KAI];
+  const arrived = await t.call("POST", "/runs/:run/arcs", { choice: "newcomer", newcomer: WREN });
+  assert.equal(arrived.status, 200, JSON.stringify(arrived.body));
+  const wren = arrived.body.li as string;
+  assert.equal(t.calls.filter((call) => isCatchUpCall(call.messages)).length, 0, "nothing was missing before");
+  assert.equal((await bibleOf(t, KAI)).web[wren], undefined);
+
+  const before = t.calls.length;
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const made = t.calls.slice(before);
+  assert.deepEqual(
+    made.map((call) => (isCatchUpCall(call.messages) ? "catch-up" : isChapterPlan(call) ? "plan" : "other")),
+    ["catch-up", "plan"],
+  );
+  const [system, user] = made[0]!.messages.map((message) => message.content) as [string, string];
+  assert.doesNotMatch(system, /"weddings"|"children"/u, "a story whose summaries record them is not asked again");
+  assert.match(user, /\nSTORY MEMORY\n[^]*TIES-MEMORY: the bell was raised\./u);
+  const missing = user.split("MISSING TIES\n")[1]!.split("\n\n")[0]!;
+  for (const li of CAST) assert.ok(missing.includes(`- of ${li.name} (id ${li.id}) to Wren (id ${wren})`), missing);
+  assert.ok(!missing.includes(`(id ${KAI}) to Mireille`), "a tie that is there is not asked for");
+
+  // Everyone has a tie to Wren now, and Wren one to everyone; the ties that were there are as they were.
+  for (const li of CAST) {
+    const [theirs, back] = [(await bibleOf(t, li.id)).web[wren], (await bibleOf(t, wren)).web[li.id]];
+    assert.deepEqual(theirs, { history: `HISTORY ${li.id} ${wren}`, stance: `STANCE ${li.id} ${wren}`, debt: "" });
+    assert.ok(back, `Wren's tie to ${li.name}`);
+  }
+  assert.deepEqual((await bibleOf(t, KAI)).web[MIR], KEPT);
+  const views = (await kaveh()).onLis;
+  assert.deepEqual(views[KAI], ships);
+  assert.deepEqual(views[wren], { stance: "supports", why: `WHY ${KAVEH} ${wren}` });
+  assert.ok(views[MIR] && views[SOL]);
+  // The chapter is planned from them: where the two stand, in place of "has only just come into her life".
+  const plan = made[1]!.messages.map((message) => message.content).join("\n");
+  assert.ok(plan.includes(`STANCE ${KAI} ${wren}`), "the new tie is in the plan's prompt");
+  assert.doesNotMatch(plan, /has not taken to them yet/u);
+  // Nothing is missing any more, so the next chapter asks nothing.
+  const run = (await readRun(t.store, t.runId))!;
+  assert.equal(await catchUp(t.deps, t.runId, run, { debugMode: false }), false);
+  assert.equal(t.calls.length, before + 2);
+});
+
+test("#3227: a catch-up that fails holds no chapter up and is asked again; it writes only what was missing", async () => {
+  let asked = 0;
+  const t = await storyWorld({
+    runKey: "r-ties-bbbbbb",
+    replies: [json(planReply())],
+    catchUpReply: (messages) => {
+      asked += 1;
+      if (asked <= 2) return "Not JSON.";
+      const reply = JSON.parse(fakeCatchUpReply(messages));
+      // A row that is there, one for nobody in the cast and one that breaks the shape are left out, the rest is kept.
+      reply.ties.push({ of: KAI, to: MIR, history: "OVERWRITTEN", stance: "OVERWRITTEN", debt: "" });
+      reply.ties.push({ of: "li-ghost-0000", to: KAI, history: "x", stance: "x", debt: "" });
+      reply.ties.push({ of: KAI });
+      return json(reply);
+    },
+  });
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => {
+    const { [SOL]: _sol, ...web } = unit.bible!.web;
+    return { ...unit, bible: { ...unit.bible!, web } };
+  });
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  assert.equal(asked, 2, "the call and its one repair turn");
+  assert.equal((await bibleOf(t, KAI)).web[SOL], undefined);
+  assert.ok(t.logs.some((entry) => entry.level === "warn" && JSON.stringify(entry).includes("bibles miss")));
+  const run = (await readRun(t.store, t.runId))!;
+  assert.equal(await catchUp(t.deps, t.runId, run, { debugMode: false }), true);
+  const { web } = await bibleOf(t, KAI);
+  assert.equal(web[SOL]!.stance, `STANCE ${KAI} ${SOL}`);
+  assert.deepEqual(
+    web[MIR],
+    { history: "", stance: "", debt: "" },
+    "a tie that is there, blank or not, is the story's",
+  );
+  assert.deepEqual(Object.keys(web).sort(), [MIR, SOL].sort());
+});
+
+test("#3227: a story from before summaries recorded them gets its weddings and children once, dated by their chapter", async () => {
+  const WED = "Kai married Ines at the lighthouse.";
+  const t = await storyWorld({
+    runKey: "r-ties-cccccc",
+    replies: [json(planReply())],
+    catchUpReply: () =>
+      json({
+        weddings: [
+          { li: KAI, line: WED, chapter: 4 },
+          { li: MIR, line: "Mireille married Ines some winter.", chapter: 0 },
+          { li: "li-ghost-0000", line: "Nobody.", chapter: 1 },
+        ],
+        children: [
+          { li: KAI, name: "Mila", line: "Their daughter, born in the spring.", chapter: 6 },
+          { li: KAI, name: "mila", line: "The same girl again.", chapter: 7 },
+          { li: KAI, name: "", line: "Nobody has named them yet.", chapter: 8 },
+        ],
+      }),
+  });
+  await finishFirstArc(t);
+  const WEDDING_DAY = "2026-11-02T18:00:00.000Z";
+  const BIRTHDAY = "2026-11-05T18:00:00.000Z";
+  await t.store.updateDoc(
+    runDocTarget("state", stateId(t.runId)),
+    normalizeState,
+    ({ familyRead: _read, ...state }) => ({
+      ...state,
+      chapters: {
+        ...state.chapters,
+        "main-4": { ...state.chapters["main-4"]!, completed: WEDDING_DAY },
+        "main-6": { ...state.chapters["main-6"]!, completed: BIRTHDAY },
+      },
+    }),
+  );
+  const ask = async () => catchUp(t.deps, t.runId, (await readRun(t.store, t.runId))!, { debugMode: false });
+  assert.equal(await ask(), true);
+  const call = t.calls.at(-1)!;
+  assert.ok(isCatchUpCall(call.messages));
+  assert.doesNotMatch(call.messages[0]!.content, /"ties"|"views"/u, "no tie is missing, so none is asked for");
+  const { state } = (await readRun(t.store, t.runId))!;
+  assert.deepEqual(
+    [state.lis[KAI]!.wedding, state.lis[KAI]!.children],
+    [WED, [{ name: "Mila", line: "Their daughter, born in the spring." }]],
+  );
+  assert.deepEqual([state.lis[SOL]!.wedding, state.lis[SOL]!.children], [null, undefined]);
+  // Mireille's is kept, but with no chapter named it gets no date: never a wrong one.
+  assert.equal(state.lis[MIR]!.wedding, "Mireille married Ines some winter.");
+  assert.deepEqual(
+    state.timeline
+      .filter((entry) => entry.kind === "first-wedding" || entry.kind.startsWith("child-"))
+      .map((entry) => [entry.at, entry.li, entry.kind, entry.text]),
+    [
+      [WEDDING_DAY, KAI, "first-wedding", "Wedding with Kai"],
+      [BIRTHDAY, KAI, "child-1", "Mila joined you and Kai"],
+    ],
+  );
+  const before = t.calls.length;
+  assert.equal(await ask(), false, "read once");
+  assert.equal(t.calls.length, before);
 });
 
 // ── #2584: the newcomer's welcome banner ──

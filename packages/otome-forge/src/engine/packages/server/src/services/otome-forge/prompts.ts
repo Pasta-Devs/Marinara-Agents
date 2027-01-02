@@ -36,6 +36,8 @@
 //     the quiz and the sheet (SH/mc-quiz.ts)
 //   intimacyMessages: an older bible's missing intimacy block (S/intimacy.ts)
 //   whenIntimateMessages: how the cast of an older NSFW story are when intimate (#3222, S/intimacy.ts)
+//   catchUpMessages: the ties and friends' views missing since someone joined, and once per older story its weddings
+//     and children (#3227, S/story/catch-up.ts)
 //   musicScenario: what P14, the music brief per cue, describes (the premise, then the setting). P14 itself is the
 //     kit's forgeMusicBriefMessages, sent by the kit's createForgeMusicPromptService from S/audio/music.ts
 //     createMusicBriefs with SH/cues.ts MUSIC_SCENES and MUSIC_MEDIUM. musicBriefMessages builds that same prompt for
@@ -77,8 +79,9 @@
 //   closerMessages: P12c Closer, #1938 (S/story/beats.ts)
 // (e) Memory wording
 //   SUMMARY_WORDING, OVERVIEW_WORDING, withRules: what each summary prompt ends with (S/memory/memory.ts; P18 too)
-//   romanticFirstsAsk, promisesAsk with closablePromises: what a chapter summary also reports, its love interests'
-//     romantic firsts and #2673 the promises and plans made, kept or broken in it (S/memory/memory.ts), in (d)
+//   romanticFirstsAsk, childrenAsk, promisesAsk with closablePromises: what a chapter summary also reports, its love
+//     interests' romantic firsts and wedding, #3227 their children, and #2673 the promises and plans made, kept or
+//     broken in it (S/memory/memory.ts), in (d)
 //   notebookMemories: older Read Me entries as recall records (S/memory/memory.ts)
 // (f) Phone
 //   renderThread: the thread as prompt text (P17, S/phone/memory.ts)
@@ -1930,6 +1933,10 @@ const FRIEND_BIBLE_SHAPE = `{
   "look": {"identityLine": "", "outfitLine": "", "presentation": "man|woman|person"}
 }`;
 
+/** How a friend sees the protagonist with one love interest (`onLis`), in every prompt that asks for it. */
+const FRIEND_VIEW =
+  "stance is ships (wants her with them), supports, wary or against; why is their reason, in one sentence";
+
 /**
  * #2458: the bible of one of the protagonist's friends: a platonic friend, never a love interest. `scenes` are the
  * story's lines where someone already met spoke (S/story/side-cast.ts sideScenes); "" for someone new.
@@ -1963,7 +1970,7 @@ export function friendBibleMessages({
     "- wound, want, need, fear: the old hurt, what they chase, what would heal them, what they dread; their own growth comes from these.",
     "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line.",
     '- growth: one entry for each rank "1" to "5" of the friendship: what that rank of it explores, about them and between the two of them. "5" is the finale of their story with her.',
-    "- onLis: one entry for each love interest, keyed by that love interest's exact id: stance is ships (wants her with them), supports, wary or against; why is their reason, in one sentence. onHer: how they feel about her love life as a whole, for example worried, cheering her on or protective.",
+    `- onLis: one entry for each love interest, keyed by that love interest's exact id: ${FRIEND_VIEW}. onHer: how they feel about her love life as a whole, for example worried, cheering her on or protective.`,
     "- arcana: the Major Arcana card that fits them. look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
     // #3150
     `- When they are under 18: they are a child, written as one, and nothing in the bible is sexual or romantic, their past included. onLis and onHer are how a child sees the grown-ups around them. arcana is never lovers. identityLine says their age and gives a child's features, never an adult's; outfitLine is a child's everyday clothes.`,
@@ -2115,6 +2122,125 @@ export function whenIntimateMessages({ world, units, player }: WhenIntimateInput
     "Write how each of them is when intimate now.",
     otomeContractReminder("planner"),
   ].join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+// What the bibles and the records still miss (#3227; structured, 0.8, planner contract)
+
+export interface CatchUpInput {
+  world: World;
+  player: Pick<Player, "name">;
+  /** Every love interest, in cast order. */
+  units: readonly Unit[];
+  /** The friends `views` are asked of; each has a bible. */
+  friends: readonly Unit[];
+  /** The ties missing from a love interest's bible: whose (`of`), and to whom. */
+  ties: ReadonlyArray<{ of: Unit; to: Unit }>;
+  /** The friends' views missing from theirs. */
+  views: ReadonlyArray<{ of: Unit; on: Unit }>;
+  /** Ask for the weddings and children of the story so far too. */
+  family: boolean;
+  /** The story memory's text (S/story/canon.ts recallText), or "". */
+  memory: string;
+}
+
+/**
+ * The one call, made before a main chapter is planned (S/story/catch-up.ts), that writes what the cast's bibles lack
+ * since someone joined, and once per older story the weddings and children no summary recorded. Each part is asked for
+ * only when it is missing.
+ */
+export function catchUpMessages({
+  world,
+  player,
+  units,
+  friends,
+  ties,
+  views,
+  family,
+  memory,
+}: CatchUpInput): OtomeMessage[] {
+  const shape = [
+    ...(ties.length ? ['"ties": [{"of": "<id>", "to": "<id>", "history": "", "stance": "", "debt": ""}]'] : []),
+    ...(views.length
+      ? ['"views": [{"of": "<friend\'s id>", "on": "<id>", "stance": "ships|supports|wary|against", "why": ""}]']
+      : []),
+    ...(family
+      ? [
+          '"weddings": [{"li": "<id>", "line": "", "chapter": 0}]',
+          '"children": [{"li": "<id>", "name": "", "line": "", "chapter": 0}]',
+        ]
+      : []),
+  ];
+  const who = (unit: Unit) => `${unit.name} (id ${unit.id})`;
+  const bibleText = <T extends { look: unknown }>({ look: _look, ...bible }: T) => `BIBLE: ${JSON.stringify(bible)}`;
+  const children = childNames(friends);
+  const system = [
+    "You keep the character bibles and the records of an otome visual novel. Write only what is missing below; everything already written stays as it is.",
+    "Reply with ONLY a JSON object of this shape:",
+    `{${shape.join(", ")}}`,
+    "RULES",
+    ...(ties.length
+      ? [
+          "- ties: one entry for each missing tie, as the one it belongs to (of) sees the other (to): shared history, stance and what is owed, as the story memory leaves them now. Agree with what the other's bible says of the two of them. If they have not met yet, history says so.",
+        ]
+      : []),
+    ...(views.length ? [`- views: one entry for each missing view: ${FRIEND_VIEW}.`] : []),
+    ...(family
+      ? [
+          "- weddings: one entry for each love interest who has married the protagonist in the story so far: ONE sentence in line saying how it happened. [] when nobody has.",
+          `- children: one entry for ${CHILD_ENTRY} [] when there is none.`,
+          "- chapter: the number of the main chapter it happened in or after, 0 when the story memory doesn't say.",
+        ]
+      : []),
+    `- Write every text field in ${world.language}.`,
+    ...(children.length ? [`- ${childRule(children)}`] : []),
+    "",
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    "",
+    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "planner" }),
+  ].join("\n");
+  const user = [
+    "WORLD",
+    world.setting.trim() || world.premise.trim(),
+    "",
+    `PROTAGONIST\n${player.name || "The protagonist"}`,
+    "",
+    "THE LOVE INTERESTS",
+    units
+      .map((unit) => {
+        // Only a tie is written from the bibles. The reveals past a bond rank, the tastes and the claw stay out of it.
+        const { intimacy: _intimacy, bond: _bond, play: _play, ...bible } = unit.bible!;
+        return ties.length
+          ? `${who(unit)} (${pronounText(unit.pronouns)}).\n${bibleText(bible)}`
+          : `${who(unit)} (${pronounText(unit.pronouns)}), ${bible.role}`;
+      })
+      .join(ties.length ? "\n\n" : "\n"),
+    "",
+    ...(friends.length
+      ? [
+          "HER FRIENDS",
+          friends
+            .map((unit) => {
+              const { arcana: _arcana, ...bible } = unit.friend!;
+              return `${who(unit)} (${pronounText(unit.pronouns)}).\n${bibleText(bible)}`;
+            })
+            .join("\n\n"),
+          "",
+        ]
+      : []),
+    memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
+    "",
+    ties.length ? `MISSING TIES\n${ties.map(({ of, to }) => `- of ${who(of)} to ${who(to)}`).join("\n")}` : "",
+    views.length ? `MISSING VIEWS\n${views.map(({ of, on }) => `- of ${who(of)} on ${who(on)}`).join("\n")}` : "",
+    "",
+    "Write what is missing now.",
+    otomeContractReminder("planner"),
+  ]
+    .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
+    .join("\n");
   return [
     { role: "system", content: system },
     { role: "user", content: user },
@@ -2658,6 +2784,11 @@ export function betweenYou(
     if (sentence)
       lines.push(`${unit.name} and the protagonist's ${label.toLowerCase()} has already happened: ${sentence}`);
   }
+  // #3227: their children, once recorded.
+  if (liState.children?.length)
+    lines.push(
+      `${unit.name} and the protagonist's children: ${liState.children.map(({ name, line }) => (line ? `${name} (${line})` : name)).join("; ")}`,
+    );
   return lines.join("\n");
 }
 
@@ -2674,6 +2805,8 @@ export const ROMANTIC_FIRSTS = [
     "first-confession",
     "First confession",
   ],
+  // #3227: kept with them, once, as they are.
+  ["wedding", "wedding (the day they married)", "first-wedding", "Wedding"],
 ] as const satisfies ReadonlyArray<readonly [keyof LiState, string, `first-${string}`, string]>;
 
 /**
@@ -2697,6 +2830,28 @@ export function romanticFirstsAsk(units: ReadonlyArray<Pick<Unit, "id" | "name">
     `Set a field to ONE sentence saying how it happened and in which chapter (by the source's title) only when it happens in the supplied source between that love interest and the protagonist for the first time; leave it null otherwise.`,
     ROMANTIC_FIRSTS.map(([field, what]) => `${field}: their ${what}.`).join(" "),
   ].join(" ");
+}
+
+/** #3227: who counts as a child of theirs, in every prompt that asks for them. */
+const CHILD_ENTRY =
+  "each child of a love interest and the protagonist, born or adopted, who has a name: ONE sentence in line saying who they are and how they came into the family. A pregnancy is not a child yet.";
+
+/**
+ * #3227: what a chapter summary also reports, after the romantic firsts: the children of the cast and the protagonist
+ * it shows who are not recorded yet. Asked every time, since there can always be another; "" with no love interest.
+ */
+export function childrenAsk(units: ReadonlyArray<Pick<Unit, "id" | "name">>, state: RunState): string {
+  if (!units.length) return "";
+  const listed = units.flatMap((unit) => {
+    const names = (liStateOf(state, unit.id).children ?? []).map((child) => child.name);
+    return names.length ? [`${unit.name}: ${names.join(", ")}`] : [];
+  });
+  return [
+    `Also return "children", shaped exactly like [{"li": "<love interest's name>", "name": "<the child's name>", "line": "..."}]: one entry for ${CHILD_ENTRY} Only children the supplied source shows${listed.length ? " who are not listed here already" : ""}; [] when there is none.`,
+    listed.length ? `Their children so far: ${listed.join("; ")}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**
@@ -2940,17 +3095,33 @@ export function bibleBlock(unit: Unit, state: RunState, knows: readonly LiId[], 
  */
 function webBlock(
   world: Pick<World, "web">,
-  units: readonly Pick<Unit, "id" | "name">[],
+  units: readonly Pick<Unit, "id" | "name" | "bible">[],
   { secrets = true }: { secrets?: boolean } = {},
 ): string {
-  const name = (li: LiId) => units.find((unit) => unit.id === li)?.name ?? li;
+  const unitOf = (li: LiId) => units.find((unit) => unit.id === li);
+  const name = (li: LiId) => unitOf(li)?.name ?? li;
   return world.web
-    .map(
-      (row) =>
-        `- ${name(row.a)} and ${name(row.b)}: ${row.stance}. ${row.history} Debt: ${row.debt}${secrets && row.secret ? ` Secret: ${row.secret}` : ""}`,
-    )
+    .map((row) => {
+      // #3227: where the two stand now is in their bibles, which an arc may change (S/story/growth.ts). A newcomer's row
+      // says only that they have just come, so once both bibles have the tie, its history and debt are the bible's too.
+      const ofA = unitOf(row.a)?.bible?.web[row.b];
+      const ofB = unitOf(row.b)?.bible?.web[row.a];
+      const stance =
+        ofA?.stance.trim() && ofB?.stance.trim()
+          ? `${name(row.a)}: ${ofA.stance.trim()}; ${name(row.b)}: ${ofB.stance.trim()}`
+          : row.stance;
+      const { history, debt } = (isNewcomerRow(row) && ofA && ofB) || row;
+      return `- ${name(row.a)} and ${name(row.b)}: ${stance}. ${history} Debt: ${debt}${secrets && row.secret ? ` Secret: ${row.secret}` : ""}`;
+    })
     .join("\n");
 }
+
+/** What the world's web says of `name`, who has just joined the cast, and `other`, until their bibles say more (#3227). */
+export const newcomerHistory = (name: string, player: string, other: string): string =>
+  `${name} has only just come into ${player}'s life; ${other} has not taken to them yet.`;
+/** True for such a row (S/story/introduce.ts writes it). */
+const isNewcomerRow = (row: World["web"][number]): boolean =>
+  / has only just come into .*'s life; .* has not taken to them yet\.$/u.test(row.history);
 
 /** A love interest's scene card and what stands between them and the protagonist (every prompt but the planners'). */
 export function sceneCardBlock(
@@ -3414,7 +3585,7 @@ export function bibleGrowthMessages({ world, arc, units, state, player, memory }
     '{"characters": [{"id": "<the id given with their bible>", "changed": true, "bible": {"<field>": "<its new value>"}}]}',
     "RULES",
     "- One entry for each character below. changed is true only when the arc left a lasting change in them; false when they came out of it the same, and then bible is left out.",
-    "- bible holds only the fields that changed, each one whole, in the shape it has in their bible now. Any field may change, their appearance (look) included.",
+    "- bible holds only the fields that changed, each one whole, in the shape it has in their bible now. Any field may change, their appearance (look), their wounds (wound, traumas) and their ties to each other (web) included: a wound this arc healed is rewritten as what is left of it, or taken out of a list, and a lasting new one is added.",
     "- Write a change as who they are now, not as what happened to them: the story memory already holds the events.",
     "- Keep what did not change word for word.",
     `- Write every text field in ${world.language}, except look and alternateForm.visualDescription: those stay English only, visual-only comma-separated tags.`,

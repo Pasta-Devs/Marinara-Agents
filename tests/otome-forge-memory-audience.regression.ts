@@ -366,10 +366,13 @@ test("a chapter summary records each romantic first once, never asks again for o
   assert.equal(await memory.maintain({ runId: RUN, debugMode: false }), true);
   assert.equal((await settle(memory)).phase, "ready");
   const both = (fields: string) =>
-    `"Kai":${fields},"Mireille":{"firstKiss":null,"firstTime":null,"firstConfession":null}`;
-  assert.ok(asked[0]!.includes(both('{"firstKiss":null,"firstTime":null,"firstConfession":null}')), asked[0]);
+    `"Kai":${fields},"Mireille":{"firstKiss":null,"firstTime":null,"firstConfession":null,"wedding":null}`;
   assert.ok(
-    asked[1]!.includes(both('{"firstTime":null,"firstConfession":null}')),
+    asked[0]!.includes(both('{"firstKiss":null,"firstTime":null,"firstConfession":null,"wedding":null}')),
+    asked[0],
+  );
+  assert.ok(
+    asked[1]!.includes(both('{"firstTime":null,"firstConfession":null,"wedding":null}')),
     "a recorded first is not asked again",
   );
   const state = (await store.readDoc(stateId(RUN), normalizeState))!;
@@ -418,18 +421,97 @@ test("a chapter summary records each romantic first once, never asks again for o
   );
   assert.doesNotMatch(betweenYou({ name: "Kai" }, defaultLiState()), /already happened/u);
   // Once every first is recorded, the summary asks for nothing more.
-  const done = { ...state.lis[KAI]!, firstTime: "x", firstKiss: "y", firstConfession: "z" };
+  const done = { ...state.lis[KAI]!, firstTime: "x", firstKiss: "y", firstConfession: "z", wedding: "w" };
   assert.equal(romanticFirstsAsk([{ id: KAI, name: "Kai" }], { ...state, lis: { [KAI]: done } }), "");
   // A story saved before the firsts reads them as null.
   const old = normalizeState({ lis: { [KAI]: { points: 300, stage: 2 } } });
   assert.deepEqual(
-    [old.lis[KAI]!.firstKiss, old.lis[KAI]!.firstTime, old.lis[KAI]!.firstConfession],
-    [null, null, null],
+    [old.lis[KAI]!.firstKiss, old.lis[KAI]!.firstTime, old.lis[KAI]!.firstConfession, old.lis[KAI]!.wedding],
+    [null, null, null, null],
   );
+  assert.equal(old.lis[KAI]!.children, undefined);
+});
+
+test("#3227: a chapter summary records the wedding and each child once, dated, and every prompt about them knows", async () => {
+  const WED = "Kai and Ava married on the quay.";
+  const replies: Record<string, object> = {
+    "main-1": {
+      firsts: { Kai: { wedding: WED } },
+      children: [
+        { li: "kai", name: " Mila ", line: "Mila was born in the lighthouse." },
+        { li: "Nobody", name: "Who", line: "Someone outside the cast." },
+        { li: "Kai", line: "Without a name." },
+        "not an entry",
+      ],
+    },
+    "main-2": {
+      firsts: { Kai: { wedding: "OVERWRITTEN" } },
+      children: [
+        { li: "Kai", name: "Mila", line: "OVERWRITTEN" },
+        { li: "Kai", name: "Tomas", line: "Kai and Ava adopted Tomas." },
+      ],
+    },
+  };
+  const asked = new Map<string, string>();
+  const summarize = (messages: Array<{ content: string }>) => {
+    const input = JSON.parse(messages.at(-1)!.content);
+    if (!input.source) return JSON.stringify({ summary: "CONDENSED" });
+    asked.set(input.source.id, messages[0]!.content);
+    return JSON.stringify({ summary: "S", ...replies[input.source.id] });
+  };
+  const { store, memory } = await setup(undefined, {
+    replies: Array.from({ length: 12 }, () => summarize),
+    sources: [
+      SOURCES[0]!,
+      { id: "main-2", kind: "chapter", title: "The Ledger", content: "Later that year.", order: 10001 },
+    ],
+  });
+  const FINISHED = "2026-02-14T19:00:00.000Z";
+  await store.updateDoc(runDocTarget("state", stateId(RUN)), normalizeState, (state) => ({
+    ...state,
+    chapters: { ...state.chapters, "main-1": { completed: FINISHED, applied: [] } as never },
+  }));
+  assert.equal(await memory.maintain({ runId: RUN, debugMode: false }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  assert.match(asked.get("main-1")!, /Also return "children"[^\n]* Only children the supplied source shows; \[\]/u);
+  assert.match(
+    asked.get("main-2")!,
+    /who are not listed here already; \[\] when there is none\. Their children so far: Kai: Mila\./u,
+    "the one recorded is listed, so it is not reported again",
+  );
+  const state = (await store.readDoc(stateId(RUN), normalizeState))!;
+  assert.equal(state.lis[KAI]!.wedding, WED);
+  assert.deepEqual(state.lis[KAI]!.children, [
+    { name: "Mila", line: "Mila was born in the lighthouse." },
+    { name: "Tomas", line: "Kai and Ava adopted Tomas." },
+  ]);
+  assert.deepEqual([state.lis[MIR]!.wedding, state.lis[MIR]!.children], [null, undefined]);
+  const family = state.timeline.filter((entry) => /^(?:first-wedding|child-\d+)$/u.test(entry.kind));
+  assert.deepEqual(
+    family.map((entry) => [entry.li, entry.kind, entry.text]),
+    [
+      [KAI, "first-wedding", "Wedding with Kai"],
+      [KAI, "child-1", "Mila joined you and Kai"],
+      [KAI, "child-2", "Tomas joined you and Kai"],
+    ],
+  );
+  assert.deepEqual([family[0]!.at, family[1]!.at], [FINISHED, FINISHED], "on the day the chapter was finished");
+  const calendar = calendarView((await readRun(store, RUN))!, [], "2026-11-10");
+  const days = calendar.anniversaries.map((row) => row.label);
+  for (const entry of family) assert.ok(days.includes(entry.text), `${entry.text} comes back every year`);
+  const kai = betweenYou({ name: "Kai" }, state.lis[KAI]!);
+  assert.ok(kai.includes(`Kai and the protagonist's wedding has already happened: ${WED}`), kai);
+  assert.ok(
+    kai.includes(
+      "Kai and the protagonist's children: Mila (Mila was born in the lighthouse.); Tomas (Kai and Ava adopted Tomas.)",
+    ),
+    kai,
+  );
+  assert.doesNotMatch(betweenYou({ name: "Mireille" }, state.lis[MIR]!), /wedding|children/u);
 });
 
 test("#2673: a chapter summary records promises made, kept and broken, shown only the open ones it may close", async () => {
-  // In the romantic firsts' call, right after their ask, in the approved wording.
+  // In the romantic firsts' call, after their ask and the children's, in the approved wording.
   const ASK =
     'Also return "promises", shaped exactly like {"made": [{"li": "<love interest\'s name>", "line": "..."}], "kept": ["<id>"], "broken": ["<id>"]}. In "made", put ONE sentence for each promise or plan for later made in the supplied source between a love interest and the protagonist and not yet kept by its end: who promised or planned what. In "kept" and "broken", put the ids of the open promises listed here that the supplied source keeps or breaks; leave a list empty when nothing fits.';
   const PRIVATE_ROUTE = `route-${MIR}-2`;
@@ -506,7 +588,11 @@ test("#2673: a chapter summary records promises made, kept and broken, shown onl
 
   // Each chapter summary carries the ask after the firsts' ask; a main chapter lists only promises made in one.
   const main1 = asked.get("main-1")!;
-  assert.ok(main1.endsWith(`love the other).\n${ASK}`), "right after the firsts' ask; nothing listed, no list");
+  assert.match(
+    main1,
+    /\nAlso return "firsts", [^\n]+\nAlso return "children", [^\n]+\nAlso return "promises", [^\n]+$/u,
+  );
+  assert.ok(main1.endsWith(`\n${ASK}`), "nothing listed, no list");
   assert.doesNotMatch(main1, /MIR-PRIVATE/u);
   assert.ok(
     asked.get("date-2")!.endsWith(`${ASK} Open promises: p2 (Kai): Kai promised to show Ava the lighthouse.`),

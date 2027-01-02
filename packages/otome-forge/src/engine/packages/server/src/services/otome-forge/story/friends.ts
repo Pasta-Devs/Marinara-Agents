@@ -8,6 +8,7 @@
 // failed bible leaves the unit without one, out of the friends, and the same friend again takes that unit back and
 // pays for no second unit. A friend's unit never has a love interest's `bible`, so nothing that means the love
 // interests counts them (S/schemas/state.ts readCastUnits reads `state.lis` alone).
+// Their view of a love interest who joins after them is written before the next chapter (#3227, S/story/catch-up.ts).
 // Their portrait and faces are painted as a love interest's are (setup/forge.ts forgeCast gives them a paint step on
 // the next read; art/expressions.ts paints their faces once they speak).
 import type { Player, Pronouns, Unit, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";

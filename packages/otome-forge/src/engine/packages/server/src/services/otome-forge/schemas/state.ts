@@ -34,6 +34,7 @@ import { isRecord } from "@helper-kit/readers";
 import type {
   AlbumCg,
   ChapterProgress,
+  Child,
   Favorite,
   Grievance,
   HomeState,
@@ -396,6 +397,7 @@ export const defaultLiState = (): LiState => ({
   firstKiss: null,
   firstTime: null,
   firstConfession: null,
+  wedding: null,
   tellsLearned: [],
   known: [],
   hisSide: [],
@@ -410,6 +412,14 @@ export const FIRST_SENTENCE_MAX = 400;
  */
 const HisNoteSchema = z.object({ text: short(HIS_NOTE_MAX * 2), at: z.string().max(40) });
 
+/** #3227: the longest child's name kept, and the most children a love interest's state holds. */
+export const CHILD_NAME_MAX = 80;
+export const CHILDREN_MAX = 40;
+const ChildSchema: ZodType<Child> = z.object({
+  name: z.string().min(1).max(CHILD_NAME_MAX),
+  line: z.string().max(FIRST_SENTENCE_MAX),
+});
+
 const fingerprint = z.string().regex(/^[A-Za-z0-9_-]{22}$/u);
 const LearnedSchema = z.object({
   fact: fingerprint,
@@ -423,7 +433,8 @@ function normalizeLiState(raw: unknown): LiState {
   const learned = keepNewest(validItems(LearnedSchema, field(raw, "learned")), LIST_MAX);
   // #2504: his notes stay absent while he has none, so a state without them reads exactly as before.
   const notes = keepNewest(validItems(HisNoteSchema, field(raw, "notes")), HIS_NOTES_KEPT);
-  const liState = readFields<Omit<LiState, "notes" | "learned">>(
+  const children = keepNewest(validItems(ChildSchema, field(raw, "children")), CHILDREN_MAX);
+  const liState = readFields<Omit<LiState, "notes" | "learned" | "children">>(
     {
       points: (value) => wholeNumber(value, 0, 0),
       stage: (value) => wholeNumber(value, FIRST_STAGE, FIRST_STAGE, LAST_STAGE),
@@ -452,6 +463,7 @@ function normalizeLiState(raw: unknown): LiState {
       firstKiss: z.string().max(FIRST_SENTENCE_MAX).nullable(),
       firstTime: z.string().max(FIRST_SENTENCE_MAX).nullable(),
       firstConfession: z.string().max(FIRST_SENTENCE_MAX).nullable(),
+      wedding: z.string().max(FIRST_SENTENCE_MAX).nullable(),
       tellsLearned: normalizeTells,
       known: (value) => keepNewest(validItems(NotebookEntrySchema, value), NOTEBOOK_MAX),
       hisSide: (value) => keepNewest(validItems(HisSideNoteSchema, value), ARCS_MAX + 1),
@@ -459,7 +471,12 @@ function normalizeLiState(raw: unknown): LiState {
     defaultLiState,
     isRecord(raw) ? raw : undefined,
   );
-  return { ...liState, ...(notes.length ? { notes } : {}), ...(learned.length ? { learned } : {}) };
+  return {
+    ...liState,
+    ...(notes.length ? { notes } : {}),
+    ...(learned.length ? { learned } : {}),
+    ...(children.length ? { children } : {}),
+  };
 }
 
 const defaultLedgers = (): Ledgers => ({ relationship: [], conflicts: [], offscreen: [], promises: [] });
@@ -725,6 +742,7 @@ export function normalizeState(data: unknown): RunState {
     ...(hearth ? { hearth } : {}),
     ...(pinball ? { pinball } : {}),
     ...(plannedWeekly.success ? { plannedWeekly: plannedWeekly.data } : {}),
+    ...(field(data, "familyRead") === true ? { familyRead: true as const } : {}),
   };
 }
 
@@ -767,10 +785,11 @@ export function keepNewest<T>(items: readonly T[], max: number): T[] {
   return items.length > max ? items.slice(items.length - max) : [...items];
 }
 /**
- * Love Timeline kinds that are never trimmed: each stage reached and each `first-<what>`, a few per love interest. They
- * are the calendar's yearly anniversaries (S/routes/care.ts), and nothing unlocked is taken back.
+ * Love Timeline kinds that are never trimmed: each stage reached, each `first-<what>` and each `child-<n>` (#3227), a
+ * few per love interest. They are the calendar's yearly anniversaries (S/routes/care.ts), and nothing unlocked is
+ * taken back.
  */
-const LASTING_TIMELINE = /^(?:stage-\d+|first-[a-z0-9-]+)$/;
+export const LASTING_TIMELINE = /^(?:stage-\d+|first-[a-z0-9-]+|child-\d+)$/;
 
 /**
  * The Love Timeline within its cap: once full, the oldest Snapshot and couple-set lines go first (their items stay
