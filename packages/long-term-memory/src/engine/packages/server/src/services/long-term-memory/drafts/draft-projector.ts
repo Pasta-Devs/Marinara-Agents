@@ -57,6 +57,8 @@ export type LtmProjectedNoteMutationGroup = {
   changed: boolean;
   mutations: LtmMutationProjection[];
 };
+/** A change left out of a projection because its memory has no room for it. */
+export type LtmHeldMutation = Pick<LtmMutationProjection, "mutationId" | "noteId" | "disposition">;
 
 export class LtmDraftProjectionError extends LtmServiceError {
   constructor(
@@ -155,24 +157,62 @@ function projectMutationGroup(options: LtmDraftMutationGroupOptions): LtmProject
   }
 }
 
+/**
+ * Adds a note's changes one at a time and holds each one that does not fit, so a full section does not cost the rest.
+ * ponytail: projects the kept changes again for each one, and only for a note already over a limit; carry the working
+ * note forward if one draft ever holds hundreds of changes for one note.
+ */
+function projectWithinLimits(options: LtmDraftMutationGroupOptions) {
+  let projection: LtmProjectedNoteMutationGroup | null = null;
+  const kept: LtmDraftMutation[] = [];
+  const held: LtmHeldMutation[] = [];
+  for (const mutation of options.mutations) {
+    try {
+      projection = projectMutationGroup({ ...options, mutations: [...kept, mutation] });
+      kept.push(mutation);
+    } catch (error) {
+      if (!isProjectionLimitError(error)) throw error;
+      held.push({
+        mutationId: mutation.id,
+        noteId: noteIdForLtmDraftMutation(mutation),
+        disposition: dispositionForMutation(projection?.after ?? options.existing, mutation),
+      });
+    }
+  }
+  return { projection, held };
+}
+
+function isProjectionLimitError(error: unknown) {
+  return error instanceof LtmDraftProjectionError && error.code === "projection_limit_exceeded";
+}
+
+/** With `holdOverLimit`, a change its memory has no room for is listed in `held` instead of failing the whole draft. */
 export function projectLtmDraftOntoNotes(options: {
   notes: ReadonlyMap<string, LtmNote>;
   mutations: LtmDraftMutation[];
   context: LtmDraftProjectionContext;
   timestamp: string;
+  holdOverLimit?: boolean;
 }) {
   const notes = new Map(options.notes);
   const projections: LtmProjectedNoteMutationGroup[] = [];
+  const held: LtmHeldMutation[] = [];
   for (const group of groupLtmDraftMutationsByNote(options.mutations)) {
-    const projection = projectLtmDraftMutationGroup({
-      ...options,
-      existing: notes.get(group.noteId) ?? null,
-      mutations: group.mutations,
-    });
+    const groupOptions = { ...options, existing: notes.get(group.noteId) ?? null, mutations: group.mutations };
+    let projection: LtmProjectedNoteMutationGroup | null;
+    try {
+      projection = projectLtmDraftMutationGroup(groupOptions);
+    } catch (error) {
+      if (!options.holdOverLimit || !isProjectionLimitError(error)) throw error;
+      const within = projectWithinLimits(groupOptions);
+      projection = within.projection;
+      held.push(...within.held);
+    }
+    if (!projection) continue;
     notes.set(group.noteId, projection.after);
     projections.push(projection);
   }
-  return { notes, projections };
+  return { notes, projections, held };
 }
 
 export function isAdditiveLtmSection(note: Pick<LtmNote, "type" | "tags">, key: string) {

@@ -1424,6 +1424,7 @@
   "ui.longTermMemory.reviewqueue.codeDraftAmbiguousLinkScope": "The chosen link target is outside this memory's scope.",
   "ui.longTermMemory.reviewqueue.codePreflightBlocked": "The check blocked this change.",
   "ui.longTermMemory.reviewqueue.codeUnresolvedConflict": "This change conflicts with a saved memory. Choose which text to keep, then add it.",
+  "ui.longTermMemory.reviewqueue.codeMemoryFull": "This memory is full, so this change does not fit. Remove some of its text or links in Memories, then add the change.",
   "ui.longTermMemory.reviewqueue.codeAddOnItsOwn": "It rewrites, archives or removes something saved, so it can't be added together with others.",
   "ui.longTermMemory.reviewqueue.discardProposalNamed": "Discard suggestion {{title}}",
   "ui.longTermMemory.reviewqueue.discardProposalTitle": "Discard suggestion?",

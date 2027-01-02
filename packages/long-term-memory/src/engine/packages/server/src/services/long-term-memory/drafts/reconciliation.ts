@@ -286,7 +286,8 @@ async function preflight(
   {
     originals = draft.mutations,
     namedIds,
-  }: { originals?: readonly LtmDraftMutation[]; namedIds: ReadonlySet<string> | null },
+    holdOverLimit = false,
+  }: { originals?: readonly LtmDraftMutation[]; namedIds: ReadonlySet<string> | null; holdOverLimit?: boolean },
 ) {
   const createIds = new Set<string>();
   const required = new Set<string>();
@@ -398,7 +399,10 @@ async function preflight(
     mutations,
     context: { source: draft.source, scope: draft.scope, modes: draft.modes },
     timestamp: nowIso(),
+    holdOverLimit,
   });
+  const heldIds = new Set(projected.held.map((item) => item.mutationId));
+  const projectedMutations = mutations.filter((mutation) => !heldIds.has(mutation.id));
   const eventIds = new Set(
     [...projected.notes.values()].flatMap((note) =>
       note.type === "timeline_event" &&
@@ -408,10 +412,10 @@ async function preflight(
     ),
   );
   const affectedIds = new Set(
-    mutations.map((mutation) => (mutation.kind === "create_note" ? mutation.note.id : mutation.noteId)),
+    projectedMutations.map((mutation) => (mutation.kind === "create_note" ? mutation.note.id : mutation.noteId)),
   );
   const changedIds = new Set(
-    mutations.flatMap((mutation) =>
+    projectedMutations.flatMap((mutation) =>
       mutation.claimKind === "change" ? [mutation.kind === "create_note" ? mutation.note.id : mutation.noteId] : [],
     ),
   );
@@ -425,13 +429,19 @@ async function preflight(
           "missing_timeline_grounding",
         );
     } else if (changedIds.has(noteId) && !note.links.some((link) => eventIds.has(link.target))) {
+      // Its event, or the link to it, is what did not fit, so the change waits with it.
+      if (heldIds.size) {
+        for (const mutation of projectedMutations)
+          if (mutation.claimKind === "change" && mutationTargetId(mutation) === noteId) heldIds.add(mutation.id);
+        continue;
+      }
       throw new LtmDraftProjectionError(
         `Long-term memory ${note.id} must link to a timeline event grounded in the same source.`,
         "missing_timeline_grounding",
       );
     }
   }
-  return projected;
+  return { ...projected, heldIds };
 }
 
 export async function preflightLongTermMemoryDraft(
@@ -923,24 +933,27 @@ async function applyInner(
       }
     }
     selected = selected.filter((mutation) => !previouslyApplied.has(mutation.id));
-    // A rewrite always waits for explicit review: leave it and what depends on it in the draft and apply the rest.
+    // A rewrite always waits for explicit review, and so does a change its memory has no room for: leave it and what
+    // depends on it in the draft and apply the rest.
     while (options.autoApplyLowRiskOnly && selected.length) {
       const byId = new Map(selected.map((mutation) => [mutation.id, mutation]));
-      const { projections } = await preflight(storage, draft, selected, {
+      const { projections, heldIds } = await preflight(storage, draft, selected, {
         originals: originalDraftMutations,
         namedIds: null,
+        holdOverLimit: true,
       });
-      const rewrites = new Set(
-        projections.flatMap((group) =>
+      const waiting = new Set([
+        ...heldIds,
+        ...projections.flatMap((group) =>
           group.mutations
             .filter((row) => isDestructiveLtmRewrite(group.before, byId.get(row.mutationId)!, row.disposition))
             .map((row) => row.mutationId),
         ),
-      );
-      if (!rewrites.size) break;
+      ]);
+      if (!waiting.size) break;
       selected = await filterAutoApplyDependencies(
         storage,
-        selected.filter((mutation) => !rewrites.has(mutation.id)),
+        selected.filter((mutation) => !waiting.has(mutation.id)),
       );
     }
     const skippedMutationIds = draft.mutations

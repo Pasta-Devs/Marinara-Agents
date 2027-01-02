@@ -1424,6 +1424,7 @@
   "ui.longTermMemory.reviewqueue.codeDraftAmbiguousLinkScope": "선택한 링크 대상이 이 기억의 범위 밖에 있어요.",
   "ui.longTermMemory.reviewqueue.codePreflightBlocked": "검사에서 이 변경을 차단했어요.",
   "ui.longTermMemory.reviewqueue.codeUnresolvedConflict": "이 변경은 저장된 기억과 충돌해요. 유지할 텍스트를 고른 뒤 추가하세요.",
+  "ui.longTermMemory.reviewqueue.codeMemoryFull": "이 기억이 가득 차서 이 변경이 들어갈 자리가 없어요. 기억에서 텍스트나 링크를 일부 지운 뒤 추가하세요.",
   "ui.longTermMemory.reviewqueue.codeAddOnItsOwn": "저장된 내용을 다시 쓰거나 보관하거나 제거하는 제안이라 다른 제안과 함께 추가할 수 없어요.",
   "ui.longTermMemory.reviewqueue.discardProposalNamed": "제안 {{title}} 버리기",
   "ui.longTermMemory.reviewqueue.discardProposalTitle": "제안을 버릴까요?",

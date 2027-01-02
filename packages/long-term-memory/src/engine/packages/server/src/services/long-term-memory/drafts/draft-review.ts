@@ -82,8 +82,21 @@ export async function projectLongTermMemoryDraftReview(
           mutations: draft.mutations,
           context: { source: draft.source, scope: draft.scope, modes: draft.modes },
           timestamp: nowIso(),
+          holdOverLimit: true,
         });
         const mutations = new Map(draft.mutations.map((mutation) => [mutation.id, mutation]));
+        const addRows = (
+          noteId: string,
+          note: { title?: string; type: LtmNote["type"] },
+          rows: LtmDraftReviewMutation[],
+        ) => {
+          if (!source) return;
+          const target = source.targets.get(noteId);
+          if (target) {
+            target.rows.push(...rows);
+            target.title ??= note.title;
+          } else source.targets.set(noteId, { noteId, title: note.title, noteType: note.type, rows });
+        };
         for (const note of projection.projections) {
           // Read at review time, so a memory shared after extraction still says so before you accept.
           const shared = Boolean(note.before && isSharedLtmScopedTarget(note.before.scope, draft.scope));
@@ -98,19 +111,28 @@ export async function projectLongTermMemoryDraftReview(
             ],
             changes: item.changes,
           }));
-          if (source) {
-            const target = source.targets.get(note.noteId);
-            if (target) {
-              target.rows.push(...rows);
-              target.title ??= note.after.title;
-            } else
-              source.targets.set(note.noteId, {
-                noteId: note.noteId,
-                title: note.after.title,
-                noteType: note.after.type,
-                rows,
-              });
-          }
+          addRows(note.noteId, note.after, rows);
+        }
+        for (const item of projection.held) {
+          const mutation = mutations.get(item.mutationId)!;
+          const before = overlay.get(item.noteId);
+          const note = projection.notes.get(item.noteId) ?? (mutation.kind === "create_note" ? mutation.note : null);
+          if (!note) continue;
+          addRows(item.noteId, note, [
+            {
+              draftId: draft.id,
+              mutation,
+              disposition: item.disposition,
+              diagnostics: [
+                ...(rowDiagnostics.get(item.mutationId) ?? []),
+                memoryFullDiagnostic(item.mutationId, item.noteId),
+                ...(before && isSharedLtmScopedTarget(before.scope, draft.scope)
+                  ? [sharedMemoryUpdateDiagnostic(item.mutationId, item.noteId)]
+                  : []),
+              ],
+              changes: [],
+            },
+          ]);
         }
         if (!blockReasons.length) for (const note of projection.projections) overlay.set(note.noteId, note.after);
       } catch (error) {
@@ -201,6 +223,16 @@ function sharedMemoryUpdateDiagnostic(mutationId: string, noteId: string): LtmEx
     noteId,
     message:
       "This memory is shared beyond this source, for example with a character or persona. Accepting adds this change everywhere it is shared; reject it to keep the change out.",
+  };
+}
+
+function memoryFullDiagnostic(mutationId: string, noteId: string): LtmExtractionDiagnostic {
+  return {
+    severity: "warning",
+    code: "projection_limit_exceeded",
+    mutationId,
+    noteId,
+    message: "This memory is full, so this change does not fit. Remove some of its text or links, then add the change.",
   };
 }
 

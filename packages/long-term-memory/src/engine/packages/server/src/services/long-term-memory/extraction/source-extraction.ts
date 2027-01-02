@@ -280,6 +280,8 @@ export async function finalizeLongTermMemoryExtractionDraft(
           mutations: response.mutations,
           context: { source, scope: input.scope, modes: input.modes },
           timestamp: new Date().toISOString(),
+          // A change for a full memory stays in the draft and waits in Review; the rest of the piece is kept.
+          holdOverLimit: true,
         });
       })()
     : null;
