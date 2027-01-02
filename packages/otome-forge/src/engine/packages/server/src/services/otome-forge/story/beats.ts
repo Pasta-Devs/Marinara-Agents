@@ -130,6 +130,7 @@ import {
   LIMIT_IDS,
   effectiveContent,
   explicitMarkAllowed,
+  intimacyOpen,
   sexHandoff,
   videosOn,
   type LimitId,
@@ -1400,12 +1401,8 @@ async function generateBeat(
 ): Promise<Beat> {
   signal?.throwIfAborted();
   let { run, chapter } = await load(deps, runId, key);
-  // #3222: an older NSFW story's bibles gain how each of them is when intimate before the scene reads them. The cards a
-  // chapter begun before keeps (#2710) do not say it, so this scene writes them again.
+  // #3222: an older NSFW story's bibles gain how each of them is when intimate before the scene reads them.
   if (await fillWhenIntimate(deps, runId, run, key, { debugMode, signal })) {
-    await deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
-      current ? { ...current, cards: undefined, cardsNotebooks: undefined } : current,
-    );
     ({ run, chapter } = await load(deps, runId, key));
   }
   const node = chapter.nodes[i];
@@ -1635,8 +1632,16 @@ async function generateBeat(
   // #2710: every love interest's card and what everyone wears are picked once per
   // chapter: its first scene writes them and the chapter keeps them (the first save wins), so each of its scenes sends
   // the same text in its cached part. The notebooks are the player's to edit or delete (a delete is final), so a
-  // change to them since writes the cards again, from the chapter's opening looks and the state now.
-  const notebooks = fingerprintOf(chapterNotebooks({ units: castUnits(startRun), state, chapter }));
+  // change to them since writes the cards again, from the chapter's opening looks and the state now. So does a change to
+  // how one of them is when intimate (#3222): a chapter begun before it was written has cards that do not say it.
+  const notebooks = fingerprintOf(
+    [
+      chapterNotebooks({ units: castUnits(startRun), state, chapter }),
+      ...(intimacyOpen(run.world.content)
+        ? castUnits(startRun).flatMap((unit) => unit.bible?.intimacy?.whenIntimate || [])
+        : []),
+    ].join("\n"),
+  );
   let cards = chapter.cardsNotebooks === notebooks ? chapter.cards : undefined;
   if (cards === undefined) {
     const written = chapterCastText({

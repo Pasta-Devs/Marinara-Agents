@@ -2,8 +2,9 @@
 
 ## 0.100.0 — 2027-01-02
 
-- New in every bible of an NSFW story, yours included: When intimate. It says how that person is during sex and intimacy, such as gentle or rough, loud or quiet, shy or playful, who leads, and whose pleasure comes first. Every intimate scene follows it.
+- New in every bible of an NSFW story, yours included: When intimate. It says how that person is during sex and intimacy, such as gentle or rough, loud or quiet, shy or playful, who leads, and whose pleasure comes first. Every intimate scene follows it, and so do Messages and Goodnight, which now also know their tastes.
 - Stories you already have get it by themselves: 1 call on your Planning connection writes it for the whole cast, just before your next scene. Read and edit it under Intimacy, in your own bible and in your love interests' bibles in Your cast. If you empty it, it stays empty.
+- On NovelAI, story pictures of two people should mix up what they wear less often, such as one person's earring showing up on the other. NovelAI still blends people a little when it gets a picture of each.
 
 ## 0.99.0 — 2027-01-02
 

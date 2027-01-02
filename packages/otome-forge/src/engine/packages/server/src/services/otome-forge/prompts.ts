@@ -5683,6 +5683,8 @@ export function chatReplyMessages({
           otomeSceneCard(unit, { ...liState, bondPlayed }),
           betweenYou(unit, { ...liState, bondPlayed }),
           upsetLine(unit, liState),
+          // #3222: how he is when intimate and his tastes, under NSFW Heat only.
+          ...[intimacyLine(world, unit)].filter(Boolean),
           // An empty notebook adds no line (a "" here would leave a blank one before the off-screen line).
           ...(known ? [known] : []),
         ]),
@@ -5896,7 +5898,11 @@ export function groupChatMessages({
     "WHO IS IN IT",
     members
       .map(({ unit, liState, bondPlayed }) =>
-        [otomeSceneCard(unit, { ...liState, bondPlayed }), betweenYou(unit, { ...liState, bondPlayed })].join("\n"),
+        [
+          otomeSceneCard(unit, { ...liState, bondPlayed }),
+          betweenYou(unit, { ...liState, bondPlayed }),
+          ...[intimacyLine(world, unit)].filter(Boolean),
+        ].join("\n"),
       )
       .join("\n\n"),
     "",
@@ -6216,7 +6222,15 @@ function noteUserTurn(
     task,
     kind,
     before = [],
-  }: { earlier: string; task: string; kind: ContractKind; before?: readonly string[] },
+    intimate = false,
+  }: {
+    earlier: string;
+    task: string;
+    kind: ContractKind;
+    before?: readonly string[];
+    /** #3222: how the two of them are when intimate, and their tastes, go beside them (under NSFW Heat only). */
+    intimate?: boolean;
+  },
 ): string {
   const name = unit.name;
   const known = privateNotebook(unit, liState, savedPreferences);
@@ -6226,10 +6240,12 @@ function noteUserTurn(
     "",
     "PROTAGONIST",
     protagonistLine(player),
+    ...(intimate ? protagonistTastes(world, player) : []),
     "",
     "LOVE INTEREST",
     otomeSceneCard(unit, { ...liState, bondPlayed }),
     betweenYou(unit, { ...liState, bondPlayed }),
+    ...(intimate ? [intimacyLine(world, unit)].filter(Boolean) : []),
     ...(known ? [known] : []),
     knownPast(player, unit, liState),
     "",
@@ -6427,6 +6443,7 @@ export function goodnightMessages(input: GoodnightInput): OtomeMessage[] {
     before: toysLines(world, toys),
     task: `Write ${name}'s goodnight for tonight now.`,
     kind: "scene",
+    intimate: true,
   });
   return [
     { role: "system", content: system },
@@ -9358,7 +9375,7 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
     ? [
         '- "prompt" is the shared scene, as English tags: the interaction, the place and light, the framing. Never anyone\'s looks; the counts are added for you.',
         '- "characters" has one entry per person in the frame, by the name given below. Its "prompt" is that person\'s expression, gaze, pose and what their hands do, as English tags; their look is added for you. For what one does to another, use NovelAI\'s action tags: source#hug on the one who hugs, target#hug on the one hugged, mutual#hug when both do.',
-        '- "negativePrompt" names traits of only the others in the frame (hair, eyes, clothing) that must not show on this person, or "".',
+        '- "negativePrompt" names traits of only the others in the frame (hair, eyes, clothing, accessories) that must not show on this person, or "".',
         '- "position" is where their center is: x from 0 (left) to 1 (right), y from 0 (top) to 1 (bottom), matching who is where.',
       ]
     : [
@@ -9373,6 +9390,16 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
         `THE ILLUSTRATOR'S PROMPT MODE (${input.illustration.name})`,
         input.illustration.text.trim(),
         "Follow its visual instructions: format, framing, style and what to leave out. Ignore its rules on whether to draw, its background choice and its JSON shape; reply in the JSON above.",
+      ]
+    : [];
+  // #3225: an explicit moment leaves everyone's clothes out above, so what only one of them wears is named apart, for the
+  // others' negativePrompt: their reference pictures show it, and NovelAI blends several of them.
+  const worn = captions && bare ? people.map((person) => oneLine(person.outfitLine)) : [];
+  const usualWear = worn.some(Boolean)
+    ? [
+        "",
+        'WHAT EACH OF THEM USUALLY WEARS (only for the others\' "negativePrompt"; never draw it from here)',
+        ...worn.flatMap((line, index) => (line ? [`${names[index]}: ${line}`] : [])),
       ]
     : [];
   const system = [
@@ -9390,6 +9417,7 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
   const user = [
     "THE PEOPLE IN THE FRAME",
     ...framePeople(people, bare),
+    ...usualWear,
     "",
     "THE SCENE (the moment is marked >>>)",
     ...markedLines(input.lines, input.at),

@@ -28,7 +28,7 @@ const IntimacyReplySchema: ZodType<{ intimacy: BibleIntimacy }> = z.object({
   intimacy: z.object({
     preferences: z.array(z.string()),
     attractions: z.array(z.string()),
-    whenIntimate: z.string().optional(),
+    whenIntimate: z.string().max(WHEN_INTIMATE_MAX).optional(),
   }),
 });
 
@@ -131,6 +131,7 @@ export async function fillWhenIntimate(
   ];
   if (!people.length) return false;
   askedIn.set(runId, chapter);
+  let changed = false;
   try {
     const { value } = await generateJson(deps, {
       runId,
@@ -164,6 +165,7 @@ export async function fillWhenIntimate(
           current.bible ? { ...current, bible: withWhenIntimate(current.bible, whenIntimate) } : current,
         );
       }
+      changed = true;
     }
     return true;
   } catch (error) {
@@ -175,6 +177,6 @@ export async function fillWhenIntimate(
       "[otome-forge] how the cast are when intimate could not be written, so the scene goes on without: %s",
       error instanceof Error ? error.message : String(error),
     );
-    return false;
+    return changed;
   }
 }
