@@ -162,6 +162,8 @@ export interface FakeRuntimeOptions {
    * changed.
    */
   growthReply?: (messages: CapabilityLanguageModelMessage[]) => string;
+  /** What the cast's bibles still miss (#3227, S/story/catch-up.ts); by default every row the call asks for. */
+  catchUpReply?: (messages: CapabilityLanguageModelMessage[]) => string;
   /** The key image prompt writer's reply, from the line it marks (fakeCgPromptReply by default). */
   cgPromptReply?: (marked: string, messages: CapabilityLanguageModelMessage[]) => string | Promise<string>;
   /** The lines the fake writes for the personality quiz's calls (#2174); the default is fakeQuizReply. */
@@ -274,6 +276,31 @@ export function fakeArcReply(prompt = ""): string {
 export const isGrowthCall = (messages: ReadonlyArray<{ content: string }>) =>
   !!messages[0]?.content.startsWith("You keep the character bibles of an otome visual novel");
 
+/** True for the call that writes what the cast's bibles and the records still miss (#3227, S/story/catch-up.ts). */
+export const isCatchUpCall = (messages: ReadonlyArray<{ content: string }>) =>
+  !!messages[0]?.content.startsWith("You keep the character bibles and the records of an otome visual novel");
+
+/** Every tie and view such a call asks for, and no wedding or child. */
+export function fakeCatchUpReply(messages: ReadonlyArray<{ content: string }>): string {
+  const rows = (word: "to" | "on") => [
+    ...(messages[1]?.content ?? "").matchAll(
+      new RegExp(`^- of .+ \\(id ([^)]+)\\) ${word} .+ \\(id ([^)]+)\\)$`, "gmu"),
+    ),
+  ];
+  return JSON.stringify({
+    ties: rows("to").map(([, of, to]) => ({
+      of,
+      to,
+      history: `HISTORY ${of} ${to}`,
+      stance: `STANCE ${of} ${to}`,
+      debt: "",
+    })),
+    views: rows("on").map(([, of, on]) => ({ of, on, stance: "supports", why: `WHY ${of} ${on}` })),
+    weddings: [],
+    children: [],
+  });
+}
+
 /** True for the call that writes how the cast are when intimate (#3222, S/intimacy.ts fillWhenIntimate). */
 export const isWhenIntimateCall = (messages: ReadonlyArray<{ content: string }>) =>
   !!messages[0]?.content.startsWith("You add one part to the character bibles of an adult otome story");
@@ -325,6 +352,10 @@ export function createFakeRuntime(options: FakeRuntimeOptions = {}) {
       // too (nobody changed, unless the test says who).
       if (isGrowthCall(messages)) {
         return { content: options.growthReply?.(messages) ?? JSON.stringify({ characters: [] }), finishReason: "stop" };
+      }
+      // #3227: the next chapter's tap first asks what the bibles miss since someone joined; the fake answers that too.
+      if (isCatchUpCall(messages)) {
+        return { content: (options.catchUpReply ?? fakeCatchUpReply)(messages), finishReason: "stop" };
       }
       // A key image's prompt is written by its own call (S/art/cg.ts writeCgPrompt); the fake answers it with the
       // marked line, so every test's scripted replies still line up with the calls it really cares about.

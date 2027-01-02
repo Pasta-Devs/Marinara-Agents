@@ -6,7 +6,8 @@
 // (S/prompts.ts bibleGrowthMessages). Her friends are not asked about, and the Engine persona is never touched.
 // The reply is checked as an edit is (growthChanges): the fields merged over the bible stored, then the editor routes'
 // own schema and checks, and for a love interest what the state holds on to by id (his secrets' ids and stages, his
-// bond reveals' ranks). A change that does not pass gets generateJson's one repair turn, naming the character. The story
+// bond reveals' ranks). #3227: `web` is merged tie by tie, so the ties a reply leaves out stay. A change that does not
+// pass gets generateJson's one repair turn, naming the character. The story
 // never waits on a bible, though: a change that still does not pass after that turn leaves the character as they are,
 // and so does one for a bible that does not pass its own checks as stored (an older story's), with no repair turn. A
 // cast whose bibles do not fit the Planning connection at all is not asked about, since asking again changes nothing.
@@ -118,8 +119,10 @@ export function growthChanges(
       // As POST /runs/:run/lis/:li/bible checks an edit: the schema, then checkBible with the others of the cast.
       const parsed = BibleSchema.safeParse(bible);
       if (!parsed.success) return issuesOf(parsed.error);
-      const checked = checkBible(parsed.data, { others, intimacy: open });
-      if (typeof checked === "string") return checked;
+      const reviewed = checkBible(parsed.data, { others, intimacy: open });
+      if (typeof reviewed === "string") return reviewed;
+      // #3227: a change to one tie often comes alone, so the ties the reply left out stay.
+      const checked = { ...reviewed, web: { ...current.web, ...reviewed.web } };
       // As an edit that carries no intimacy block (an SFW story's, or one with nothing left in it): his stays.
       const next = intimacyAfter(checked, current.intimacy);
       // The state holds on to these by id: the secrets she has learned and each route chapter's reveals (`revealed`,

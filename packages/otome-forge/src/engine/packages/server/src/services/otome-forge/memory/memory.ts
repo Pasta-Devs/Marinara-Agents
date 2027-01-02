@@ -115,8 +115,10 @@
 // - Every summary and condensing call gets at least 10240 tokens of reply room for thinking models (the connection's
 //   own cap when it is lower); a chapter too long for the context the memory model reports is summarized in pieces
 //   (fitsSummary), and one for a model that reports none goes whole.
+// - #3227: the wedding is one of the romantic firsts a chapter's summary reports, and after them it reports each child of
+//   a love interest and the protagonist not recorded yet (S/prompts.ts childrenAsk, S/memory/firsts.ts keepChild).
 // - #2673, promises and plans: a chapter's summary, each piece of it, also reports right
-//   after the romantic firsts the promises and plans made in it between a love interest and the protagonist and which
+//   after those the promises and plans made in it between a love interest and the protagonist and which
 //   open ones it keeps or breaks (S/prompts.ts promisesAsk, measured by fitsSummary with the rest), in the same call.
 //   It is shown by id only the newest open ones it may close (closablePromises, at most RECENT_LEDGER): all of its own
 //   love interest's for his own source (its audience: a date, his route or repair chapter, his Character Story), only
@@ -155,6 +157,7 @@ import { createBackgroundQueue, type BackgroundQueue } from "../background-queue
 import {
   ROMANTIC_FIRSTS,
   SUMMARY_WORDING,
+  childrenAsk,
   closablePromises,
   notebookMemories,
   otomeContentContract,
@@ -177,21 +180,14 @@ import {
   unitId,
   worldId,
 } from "../ids.js";
-import {
-  FIRST_SENTENCE_MAX,
-  STATE_LIMITS,
-  clipText,
-  keepPromises,
-  keepTimeline,
-  normalizeState,
-  readCastUnits,
-} from "../schemas/state.js";
+import { STATE_LIMITS, clipText, keepPromises, normalizeState, readCastUnits } from "../schemas/state.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 import { latestMain } from "../state/rewards.js";
 import { sharedEvidence, type EvidenceQuery } from "./evidence.js";
+import { keepChild, keepFirst } from "./firsts.js";
 import { LEARNED_ASK, learningCheck } from "./knowledge.js";
 import { PUBLIC_EVENTS_ASK } from "./public.js";
 import { mayKnow, storyMeasureOf, storyOrderAt, tagText, whereOf, type StorySource } from "../story/canon.js";
@@ -266,11 +262,12 @@ const fitsKit = (data: { overview?: unknown }) => {
   );
 };
 
-// `firsts` and #2673 `promises` come only with a chapter summary that asked for them (romanticFirstsAsk, promisesAsk);
-// anything else in them is ignored.
+// `firsts`, #3227 `children` and #2673 `promises` come only with a chapter summary that asked for them
+// (romanticFirstsAsk, childrenAsk, promisesAsk); anything else in them is ignored.
 const SummarySchema = z.object({
   summary: z.string().min(1),
   firsts: z.unknown().optional(),
+  children: z.unknown().optional(),
   promises: z.unknown().optional(),
   learned: z.unknown().optional(),
 });
@@ -603,8 +600,9 @@ export function createOtomeMemory({
 
   /**
    * What a chapter summary request also asks now: the cast's romantic firsts not recorded yet ("" once every one is),
-   * then #2673 the promises, with the newest open ones its source may close (closablePromises: all of its own love
-   * interest's, by the source's audience, else only the shared ones), whose ids are the only ones its reply may close.
+   * #3227 their children not recorded yet, then #2673 the promises, with the newest open ones its source may close
+   * (closablePromises: all of its own love interest's, by the source's audience, else only the shared ones), whose ids
+   * are the only ones its reply may close.
    */
   async function asksOf(request: SummaryRequest, job: SummaryJob) {
     const { runId } = request;
@@ -619,10 +617,11 @@ export function createOtomeMemory({
       : undefined;
     const open = state ? closablePromises(state, units, source?.audience?.[0]) : [];
     const firsts = state ? romanticFirstsAsk(units, state) : "";
+    const children = state ? childrenAsk(units, state) : "";
     const promises = state && sourceId ? promisesAsk(units, open) : "";
     const events = sourceId && mainChapterNumber(sourceId) !== null ? PUBLIC_EVENTS_ASK : "";
-    const asks = [events, firsts, promises].filter(Boolean).join("\n");
-    const base = { units, sourceId, source, open, firsts, promises };
+    const asks = [events, firsts, children, promises].filter(Boolean).join("\n");
+    const base = { units, sourceId, source, open, firsts, children, promises };
     if (source?.witnesses?.length && state?.chapters[source.id]?.completed && input.source?.content) {
       const player = await store.readDoc(playerId(runId), normalizePlayer);
       const check = player && learningCheck(source, input.source.content, player, units);
@@ -651,48 +650,71 @@ export function createOtomeMemory({
   /**
    * Saves each first a summary reported, by the love interest's name, only where it is still null: set once, never
    * overwritten, so a later summary (or another piece of a long chapter) never replaces it. Each one saved also dates
-   * its Love Timeline entry ("First kiss with Kai"), which the calendar shows every year, as a first date does: on the
-   * day its chapter was finished (the summary can run later, after a Retry), else now.
+   * its Love Timeline entry ("First kiss with Kai"), which the calendar shows every year, as a first date does
+   * (finishedAt, S/memory/firsts.ts).
    */
   async function recordFirsts(
     runId: string,
     units: ReadonlyArray<{ id: string; name: string }>,
     raw: unknown,
-    sourceId?: string,
+    source?: StorySource,
   ) {
     if (!raw || typeof raw !== "object") return;
-    const found = new Map<string, Partial<Record<(typeof ROMANTIC_FIRSTS)[number][0], string>>>();
-    for (const [name, fields] of Object.entries(raw as Record<string, unknown>)) {
+    const found = Object.entries(raw as Record<string, unknown>).flatMap(([name, fields]) => {
       const unit = units.find((candidate) => candidate.name.trim().toLowerCase() === name.trim().toLowerCase());
-      if (!unit || !fields || typeof fields !== "object") continue;
-      for (const [field] of ROMANTIC_FIRSTS) {
-        const value = (fields as Record<string, unknown>)[field];
-        const sentence = typeof value === "string" ? value.trim().slice(0, FIRST_SENTENCE_MAX) : "";
-        if (sentence) found.set(unit.id, { ...found.get(unit.id), [field]: sentence });
-      }
-    }
-    if (!found.size) return;
-    await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => {
-      const at = (sourceId && state.chapters[sourceId]?.completed) || new Date().toISOString();
-      const lis = { ...state.lis };
-      const timeline = [...state.timeline];
-      for (const [li, fields] of found) {
-        const current = lis[li];
-        if (!current) continue;
-        const next = { ...current, firsts: { ...current.firsts } };
-        const name = units.find((unit) => unit.id === li)?.name ?? "";
-        for (const [field, , kind, label] of ROMANTIC_FIRSTS) {
-          const sentence = fields[field];
-          if (!sentence || next[field]) continue;
-          next[field] = sentence;
-          next.firsts[kind.slice("first-".length)] = at;
-          timeline.push({ at, li, kind, text: clipText(`${label} with ${name}`, STATE_LIMITS.text) });
-        }
-        lis[li] = next;
-      }
-      return { ...state, lis, timeline: keepTimeline(timeline) };
+      if (!unit || !fields || typeof fields !== "object") return [];
+      return ROMANTIC_FIRSTS.flatMap(([field]) => {
+        const sentence = (fields as Record<string, unknown>)[field];
+        return typeof sentence === "string" && sentence.trim() ? [{ unit, field, sentence }] : [];
+      });
+    });
+    if (!found.length) return;
+    await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, async (state) => {
+      if (!(await stillReads(runId, source))) return state;
+      const at = finishedAt(state, source?.id);
+      return found.reduce((next, { unit, field, sentence }) => keepFirst(next, unit, field, sentence, at), state);
     });
   }
+
+  /**
+   * #3227: saves each child a summary reported, by the love interest's name, once by its own name, dated as the firsts
+   * are. An entry without a name, or for someone who is no love interest, is ignored.
+   */
+  async function recordChildren(
+    runId: string,
+    units: ReadonlyArray<{ id: string; name: string }>,
+    raw: unknown,
+    source?: StorySource,
+  ) {
+    const found = (Array.isArray(raw) ? raw : []).flatMap((entry: unknown) => {
+      const { li, name, line } = (entry ?? {}) as Record<string, unknown>;
+      const unit =
+        typeof li === "string"
+          ? units.find((candidate) => candidate.name.trim().toLowerCase() === li.trim().toLowerCase())
+          : undefined;
+      return unit && typeof name === "string" && name.trim()
+        ? [{ unit, child: { name, line: typeof line === "string" ? line : "" } }]
+        : [];
+    });
+    if (!found.length) return;
+    await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, async (state) => {
+      if (!(await stillReads(runId, source))) return state;
+      const at = finishedAt(state, source?.id);
+      return found.reduce((next, { unit, child }) => keepChild(next, unit, child, at), state);
+    });
+  }
+
+  /**
+   * True while a chapter still reads as it did when its summary was asked for (`asked`). Checked inside each
+   * revision-checked write of what the summary reported: the player may edit a line while the model reads, or while
+   * another write wins the previous attempt, and what they took out must not be recorded.
+   */
+  const stillReads = async (runId: string, asked?: StorySource) =>
+    !asked || (await readSources(runId)).find((candidate) => candidate.id === asked.id)?.content === asked.content;
+
+  /** The day a chapter was finished (its summary can run later, after a Retry), else now. */
+  const finishedAt = (state: ReturnType<typeof normalizeState>, sourceId?: string) =>
+    (sourceId && state.chapters[sourceId]?.completed) || new Date().toISOString();
 
   /**
    * #2673: saves the promises a chapter summary reported, in one write of the state: each one `made` (a love interest
@@ -1075,10 +1097,7 @@ export function createOtomeMemory({
         if (ref && learned?.length) {
           await store.updateDoc(runDocTarget("state", stateId(request.runId)), normalizeState, async (state) => {
             const at = state.chapters[ref]?.completed;
-            // Do this inside each revision-checked attempt. A line edit may have landed while
-            // the provider was reading, or while another write was winning the previous attempt.
-            const currentSource = (await readSources(request.runId)).find((candidate) => candidate.id === ref);
-            if (!at || !currentSource || currentSource.content !== asks.source?.content) return state;
+            if (!at || !asks.source || !(await stillReads(request.runId, asks.source))) return state;
             const lis = { ...state.lis };
             for (const { li, fact, proof, via } of learned) {
               const current = lis[li];
@@ -1088,7 +1107,8 @@ export function createOtomeMemory({
             return { ...state, lis };
           });
         }
-        if (asks.firsts) await recordFirsts(request.runId, asks.units, reply.firsts, asks.sourceId);
+        if (asks.firsts) await recordFirsts(request.runId, asks.units, reply.firsts, asks.source);
+        if (asks.children) await recordChildren(request.runId, asks.units, reply.children, asks.source);
         if (asks.promises && asks.sourceId)
           await recordPromises(request.runId, asks.units, reply.promises, asks.sourceId, asks.open);
         return reply.summary.trim();

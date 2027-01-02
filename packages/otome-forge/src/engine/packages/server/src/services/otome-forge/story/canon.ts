@@ -962,6 +962,11 @@ export type StoryContext = ForgeMemoryContext & {
    * a chapter context saved from it is marked current (chapterContextOf), and one that is not may be replaced by it.
    */
   settled?: boolean;
+  /**
+   * #3227: the story, its saved memory or its small memories could not be read (logged), so this tells less than there
+   * is. Good enough for a prompt, never for what is written once from it (S/story/catch-up.ts).
+   */
+  unread?: true;
   /** #2509: the key of the previous chapter it sends in full, whose last scene a chapter's looks carry on from. */
   previous?: string;
   /** #2614: the run's memory size it was read at (World.memoryTokens; the default when none is saved). */
@@ -1218,23 +1223,21 @@ export async function storyMeasureOf(store: Pick<OtomeStore, "readDoc">, runId: 
   return storyMeasure(chapters, saved, tags, await besideBlocks(store, runId, chapters, saved, tags, protagonist));
 }
 
+export interface RecallDeps {
+  store: Pick<OtomeStore, "readDoc">;
+  memory?: StoryMemory;
+  runtime?: Pick<CapabilityRuntimeHost, "logger">;
+  /** Long-term recall's index (see the header); without it a plan chooses no earlier chapters. */
+  recall?: Pick<RecallIndex, "choose">;
+}
+
 /**
  * The story before a prompt, as the kit's memory context (see the header): the generation core fits it to the
  * connection (pass it as generateJson's `memory`, and its `text` to the prompt builder). Its text is "" when nothing is
  * completed yet; a failure is logged and never holds the story up: what could not be read is left out (a memory that
  * cannot be read counts as one with nothing saved).
  */
-export async function recallText(
-  deps: {
-    store: Pick<OtomeStore, "readDoc">;
-    memory?: StoryMemory;
-    runtime?: Pick<CapabilityRuntimeHost, "logger">;
-    /** Long-term recall's index (see the header); without it a plan chooses no earlier chapters. */
-    recall?: Pick<RecallIndex, "choose">;
-  },
-  runId: string,
-  options: RecallTextOptions,
-): Promise<StoryContext> {
+export async function recallText(deps: RecallDeps, runId: string, options: RecallTextOptions): Promise<StoryContext> {
   const {
     sceneCast,
     scenePlace,
@@ -1833,6 +1836,7 @@ export async function recallText(
   }
   if (earlier.some((completed) => atPlace.has(completed))) context.byPlace = true;
   if (settled) context.settled = true;
+  if (unread || (memory && (!result || result.poolFailed))) context.unread = true;
   context.memoryTokens = memoryTokens;
   if (previousKey) context.previous = previousKey;
   // Only a pool that was read: one that failed sends none, and is chosen again on the next call.

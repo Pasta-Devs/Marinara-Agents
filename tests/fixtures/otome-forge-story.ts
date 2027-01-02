@@ -157,6 +157,7 @@ export async function storyWorld({
   characters = [],
   arcReply,
   growthReply,
+  catchUpReply,
   quizReply,
   cgPromptReply,
   model = {},
@@ -173,6 +174,8 @@ export async function storyWorld({
   arcReply?: FakeRuntimeOptions["arcReply"];
   /** #2689: the bible growth reply the fake writes at an arc's end; by default nobody changed. */
   growthReply?: FakeRuntimeOptions["growthReply"];
+  /** #3227: the reply to what the bibles miss, when a test needs one that differs from fakeCatchUpReply's. */
+  catchUpReply?: FakeRuntimeOptions["catchUpReply"];
   /** #2174: the personality quiz lines the fake writes, when a test needs other ones than fakeQuizReply's. */
   quizReply?: FakeRuntimeOptions["quizReply"];
   /** #2719: the key image prompt writer's reply, when a test needs one that differs from fakeCgPromptReply's. */
@@ -189,6 +192,7 @@ export async function storyWorld({
     characters,
     ...(arcReply ? { arcReply } : {}),
     ...(growthReply ? { growthReply } : {}),
+    ...(catchUpReply ? { catchUpReply } : {}),
     ...(quizReply ? { quizReply } : {}),
     ...(cgPromptReply ? { cgPromptReply } : {}),
     ...model,
@@ -213,14 +217,19 @@ export async function storyWorld({
       name: li.name,
       pronouns: HE,
       // #3222: in an NSFW story, one the player emptied, so no scene asks for it first; a test of that call removes it.
-      bible: intimacyOpen(content)
-        ? bible({ intimacy: { preferences: [], attractions: [], whenIntimate: "" } })
-        : bible(),
+      // #3227: every tie is there, blank, so no chapter asks for one first; a test of that call takes some away.
+      bible: bible({
+        web: Object.fromEntries(
+          CAST.filter((other) => other.id !== li.id).map((other) => [other.id, { history: "", stance: "", debt: "" }]),
+        ),
+        ...(intimacyOpen(content) ? { intimacy: { preferences: [], attractions: [], whenIntimate: "" } } : {}),
+      }),
       createdAt: at,
     }));
   }
   await store.mutateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => ({
     ...state,
+    familyRead: true as const,
     lis: Object.fromEntries(CAST.map((li) => [li.id, { ...defaultLiState(), ...lis[li.id] }])),
   }));
   await store.mutateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (world) => ({

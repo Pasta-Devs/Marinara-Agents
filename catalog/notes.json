@@ -1106,6 +1106,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.101.0",
+          "date": "2027-01-02",
+          "notes": "- When someone joins the story, the others now get a tie to them in their bibles, and your friends get a view of them. Stories you already have get whatever is missing by themselves: 1 call on your Planning connection, just before your next chapter is planned. Ties already there stay as they are.\n- After an arc, your love interests' wounds can heal, your own traumas too, and lasting new ones can be added. Their ties to each other can change as well.\n- New in the Love timeline and the calendar: your wedding, and every child you have or adopt with a love interest. The story remembers them in every later scene. In a story you already have, one more call looks for them once in its memory.",
+          "highlight": true
+        },
+        {
           "version": "0.100.0",
           "date": "2027-01-02",
           "notes": "- New in every bible of an NSFW story, yours included: When intimate. It says how that person is during sex and intimacy, such as gentle or rough, loud or quiet, shy or playful, who leads, and whose pleasure comes first. Every intimate scene follows it, and so do Messages and Goodnight, which now also know their tastes.\n- Stories you already have get it by themselves: 1 call on your Planning connection writes it for the whole cast, just before your next scene. Read and edit it under Intimacy, in your own bible and in your love interests' bibles in Your cast. If you empty it, it stays empty.\n- On NovelAI, story pictures of two people should mix up what they wear less often, such as one person's earring showing up on the other. NovelAI still blends people a little when it gets a picture of each.",
@@ -1218,12 +1224,6 @@
           "date": "2026-12-29",
           "notes": "- You can no longer choose between two copies of the same room for a date or a Hangout. If your story has “Opera House, Balcony” and “The Opera House, the Balcony”, the list shows the newest one. Photo Shoot still offers both pictures, and finished scenes keep theirs.\n- A “the” or a missing comma in a room's name no longer makes a new room, so Hearth doesn't paint it again.\n- The writer now sees the names of the rooms your story already has in the location where a scene opens, so it can use the same name when you go back. This adds up to 60 names to the scene's prompt and no extra calls.",
           "highlight": false
-        },
-        {
-          "version": "0.92.0",
-          "date": "2026-12-29",
-          "notes": "- In the Marinara app on an iPhone, an iPad or an Android phone, the period tracker never sends anything to a model. Caring message answers with a comfort line written in advance, also if you chose “Send today’s line” before. This applies when Marinara runs on the phone and when the app is connected to a Marinara on a computer.\n- Settings → Tracker says so there, and has no choice to make. The rest of the tracker works as before.\n- In a browser nothing changes. You choose between “Send today’s line” and “Keep it off the model” as before.",
-          "highlight": true
         }
       ]
     },

@@ -627,6 +627,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         lis: Object.fromEntries(liIds.map((id) => [id, defaultLiState()])),
         // A story begun from here on opens with Wish and Games locked in the menu (runLocks).
         gated: true as const,
+        // #3227: every chapter's summary records a wedding or a child, so there is nothing earlier to look for.
+        familyRead: true as const,
       }));
       const world = await store.mutateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => ({
         ...current,

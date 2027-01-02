@@ -32,7 +32,7 @@ import {
 } from "../http.js";
 import { isDayKey, isLiId } from "../ids.js";
 import { field } from "../schemas/common.js";
-import { readRun, type RunDocuments } from "../schemas/state.js";
+import { LASTING_TIMELINE, readRun, type RunDocuments } from "../schemas/state.js";
 
 /** The instant's local day ("YYYY-MM-DD") in the request's zone, or null for a value that is not a time. */
 function localDay(value: string): string | null {
@@ -41,19 +41,12 @@ function localDay(value: string): string | null {
 }
 
 /**
- * The Love Timeline kinds that come back every year: a stage a love interest reaches (`stage-<n>`, labelled with
- * the route chapter's title) and a `first-<what>` (a first date, the first Read Him, …). Snapshots (`snapshot`,
- * one per new Snapshot won, labelled with its whole vignette) and couple sets (`couple`, two looks' names) are things
- * won, several a day on a ten-pull: on the calendar they would fill Coming up every year, so they stay on the Album's
- * Love Timeline only.
- */
-const ANNIVERSARY_KIND = /^(?:stage-\d+|first-[a-z0-9-]+)$/;
-
-/**
  * The calendar of a run on the local day `today`; `banners` are the data of the run's banner documents.
  *   birthdays      each love interest's bible birthday, in cast order;
- *   anniversaries  the day the story began (labelled with the world's title) and each first of the Love Timeline
- *                  (ANNIVERSARY_KIND, labelled with its entry's text), oldest first, with the year it happened;
+ *   anniversaries  the day the story began (labelled with the world's title) and each lasting entry of the Love Timeline
+ *                  (LASTING_TIMELINE: a stage reached, a first, a child, labelled with its text), oldest first, with the
+ *                  year it happened. Snapshots and couple sets are things won, several a day on a ten-pull, which would
+ *                  fill Coming up every year, so they stay on the Album's Love Timeline only;
  *   bannerEnds     the last day of each banner still running, soonest first;
  *   celebrate      #2153: the birthdays that can be celebrated now (S/home/birthday.ts), absent for none.
  */
@@ -77,7 +70,7 @@ export function calendarView(run: RunDocuments, banners: readonly unknown[], tod
   // Each first shows on its own local day, for love interests still in the cast.
   const cast = new Set(units.map((unit) => unit.id));
   for (const entry of run.state.timeline) {
-    if (cast.has(entry.li) && ANNIVERSARY_KIND.test(entry.kind)) add(localDay(entry.at), entry.text, entry.li);
+    if (cast.has(entry.li) && LASTING_TIMELINE.test(entry.kind)) add(localDay(entry.at), entry.text, entry.li);
   }
   const anniversaries = dated.sort((a, b) => a.day.localeCompare(b.day)).map(({ row }) => row);
 

@@ -1204,6 +1204,10 @@ export interface LiState {
   firstKiss: string | null;
   firstTime: string | null;
   firstConfession: string | null;
+  /** #3227: the day they married, kept as the romantic firsts are. */
+  wedding: string | null;
+  /** #3227: their children with the protagonist, born or adopted, in the order recorded (S/memory). Absent: none. */
+  children?: Child[];
   /** Indexes into his bible's `mask.tells` the protagonist has learned to read (Read Him). */
   tellsLearned: number[];
   /**
@@ -1222,6 +1226,12 @@ export interface LiState {
    * knowsAboutYou); never sent to the client. Absent: none.
    */
   notes?: Array<{ text: string; at: string }>;
+}
+
+/** #3227: a child of a love interest and the protagonist: a name, and one sentence on who they are and how they came. */
+export interface Child {
+  name: string;
+  line: string;
 }
 
 /**
@@ -1395,6 +1405,11 @@ export interface RunState {
    * Absent until she plans one; never sent to the client (GET /runs/:run/dates gives who is `free`).
    */
   plannedWeekly?: PhoneDaily;
+  /**
+   * #3227: the weddings and children of the chapters read before summaries recorded them have been looked for, or there
+   * was no such chapter (S/story/catch-up.ts). Absent until then.
+   */
+  familyRead?: true;
 }
 
 /** One Shop purchase as the state keeps it (S/routes/shop.ts): what it bought, a gift id or `figurine:<li>`. */

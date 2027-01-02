@@ -25,7 +25,7 @@ import { generateJson, type GenerationDeps } from "../generation.js";
 import { runNotFound, badRequest, conflict } from "../http.js";
 import { newLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { checkBible } from "../setup/bible.js";
-import { bibleMessages } from "../prompts.js";
+import { bibleMessages, newcomerHistory } from "../prompts.js";
 import { castOf, readCard } from "../setup/cast.js";
 import { BibleReplySchema, normalizeUnit } from "../schemas/unit.js";
 import { syncAlternateFormItem } from "../items/alternate-form.js";
@@ -176,8 +176,8 @@ export async function introduceLoveInterest(
       });
     }
   }
-  // Their ties to the cast, in the world's own web: what the planner and the narrator read, and what a bible's own web
-  // cannot carry (it keeps only rows for ids it was written with).
+  // Their ties to the cast, in the world's own web: what the planner and the narrator read until the others' bibles have
+  // theirs to the newcomer, written once the arc is planned and its first chapter asked for (S/story/catch-up.ts).
   await deps.store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (world) => ({
     ...world,
     web: [
@@ -185,7 +185,7 @@ export async function introduceLoveInterest(
       ...others.map((other) => ({
         a: li,
         b: other.id,
-        history: `${name} has only just come into ${player.name || "the protagonist"}'s life; ${other.name} has not taken to them yet.`,
+        history: newcomerHistory(name, player.name || "the protagonist", other.name),
         stance: "uneasy" as const,
         debt: "",
       })),
