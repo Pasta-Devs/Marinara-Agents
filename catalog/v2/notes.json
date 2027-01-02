@@ -1642,6 +1642,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.7.11",
+          "date": "2027-01-02",
+          "notes": "- Fixed: new posts arriving or a comment on an older post no longer reload the feed from the top and drop the posts you had loaded. The loaded posts stay, along with your place in the feed and the comment form, and fresh posts wait behind the New posts button. A post action's refresh walks every loaded page and merges fresh posts in place, keeping the backlog and its cursor. (#3220)",
+          "highlight": false
+        },
+        {
           "version": "0.7.10",
           "date": "2027-01-01",
           "notes": "- Changed: on a Marinara Engine that supports it, Slurp keeps each table in 32 files instead of one file per row, so large tables open faster (#3204). Existing data is converted once in the background. The old rows stay in an archive in the storage folder. It takes extra disk space and keeps posts and messages that you delete later. That Engine update changes the storage format, so you cannot go back to an older Engine on the same data. On an older Engine nothing changes.",
@@ -1753,12 +1759,6 @@
           "version": "0.4.42",
           "date": "2026-12-16",
           "notes": "- Changed: interface text that was written in English inside the code now has locale keys, so it can be translated. That covers Story Packs, the All data view of a post's Deep details, a message's Deep details, the thread's connection switcher and follow-up times, the Creator workshop, the prompt recipe names and descriptions, picture and photo tools in messages, and a few errors, labels and screen-reader names elsewhere. English text stays the same, except that a few counts now read right for one, such as \"1 arc\" and \"1 field change selected\". The Summary, Flowchart and Canvas views of Deep details, the conversation overview and some error messages are still English only.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.41",
-          "date": "2026-12-16",
-          "notes": "- Changed: most dropdowns in Backstage, Creator settings and the Creator profile form are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and, outside Creator settings, a sheet on a phone. That includes the profile form's relationship and connection pickers and the section picker in Creator settings on a phone. Dropdowns inside Slurp's own sheets, the ones that pick several items and a few others stay as they were. Your settings stay as they are.",
           "highlight": false
         }
       ]

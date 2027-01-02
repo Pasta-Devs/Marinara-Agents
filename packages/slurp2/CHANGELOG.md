@@ -1,5 +1,9 @@
 # Slurp release notes
 
+## 0.7.11 — 2027-01-02
+
+- Fixed: new posts arriving or a comment on an older post no longer reload the feed from the top and drop the posts you had loaded. The loaded posts stay, along with your place in the feed and the comment form, and fresh posts wait behind the New posts button. A post action's refresh walks every loaded page and merges fresh posts in place, keeping the backlog and its cursor. (#3220)
+
 ## 0.7.10 — 2027-01-01
 
 - Changed: on a Marinara Engine that supports it, Slurp keeps each table in 32 files instead of one file per row, so large tables open faster (#3204). Existing data is converted once in the background. The old rows stay in an archive in the storage folder. It takes extra disk space and keeps posts and messages that you delete later. That Engine update changes the storage format, so you cannot go back to an older Engine on the same data. On an older Engine nothing changes.

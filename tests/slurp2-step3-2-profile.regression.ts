@@ -123,7 +123,11 @@ assert.deepEqual(
 assert.equal(holdNewSlpFeedPosts(feed, mark).held.length, 2, "without the predicate nothing changes");
 const hub = client("app/screens/SlpScreenHub.tsx");
 // The server flags the persona's own Creator (the source id never reached the feed).
-assert.match(hub, /\(\{ creator \}\) => \(creator as \{ ownedByViewer\?: boolean \}\)\.ownedByViewer === true,/u);
+assert.match(
+  hub,
+  /const isOwnSlpPost = <T,>\(item: \{ creator: T \}\) => \(item\.creator as \{ ownedByViewer\?: boolean \}\)\.ownedByViewer === true;/u,
+);
+assert.match(hub, /holdNewSlpFeedPosts\([\s\S]*?isOwnSlpPost,/u);
 // The pill shows up to three posters' faces and pops two stars once (static under reduced motion).
 assert.match(
   hub,

@@ -16,7 +16,12 @@ import type { SlurpPageCursor } from "../../base/state/slp-page-cursor.js";
 import { cursorQuery } from "../../base/state/slp-page-cursor.js";
 import { slpKeys } from "../../base/state/slp-query-keys.js";
 import type { SlurpViewerScope } from "../../base/state/slp-state-types.js";
-import { mergeSlpFeedFirstPage } from "./slp-feed-refresh.js";
+import {
+  noteSlpFeedWalk,
+  refreshSlpFeedLoadedPosts,
+  slpFeedWalkWantsMore,
+  startSlpFeedWalk,
+} from "./slp-feed-refresh.js";
 import { markSlpProfilePostsStale } from "./slp-feed-post-hooks.js";
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 
@@ -36,13 +41,6 @@ function mergeSlurpViewerShell(
 }
 /** Personas whose next feed fetch reloads every loaded page, not only page one. */
 const slpFeedDeepReload = new Set<string>();
-
-/**
- * After an action on a post (unlock, like, vote, reply, edit, delete) the post can sit on a page the
- * reader loaded with "Load more", which a page-one refetch keeps as it was. This marks the
- * feed so the refetch it triggers reloads all loaded pages once; the 30 s poll stays page one only.
- * Profile pages read their own query, so it is refreshed too.
- */
 export function refreshSlpPostViews(qc: QueryClient, personaId: string) {
   slpFeedDeepReload.add(personaId);
   markSlpProfilePostsStale();
@@ -71,19 +69,26 @@ export function useCreatorViewer(personaId: string | null, enabled = true) {
       const cached = qc.getQueryData<SlurpViewerScope & { nextCursor?: SlurpPageCursor | null }>(
         slpKeys.viewer(personaId ?? "none"),
       );
-      const deep = slpFeedDeepReload.delete(personaId!);
-      const loaded = deep && cached ? cached.creators.reduce((sum, creator) => sum + creator.posts.length, 0) : 0;
+      const deep = slpFeedDeepReload.delete(personaId!) && Boolean(cached);
+      const walk = startSlpFeedWalk(cached);
       const page = await api.get<FeedResponse>(
         `/slurp2/slurp/viewer/feed?personaId=${encodedPersonaId}&tab=all&limit=20`,
         { signal },
       );
-      // A deep reload walks the pages the reader had loaded, so every post comes back fresh.
-      for (let next = page.nextCursor; next && page.items.length < loaded;) {
+      noteSlpFeedWalk(walk, page.items, 0, page.nextCursor);
+      // A deep reload walks the pages the reader had loaded and stops once their cached posts are
+      // back (or the walk passed their oldest post), so every loaded post comes back fresh without
+      // walking the rest of the server's history. A poll keeps walking when a new post pushed the
+      // loaded ones back, so the new posts are not left out.
+      let pages = 1;
+      for (let next = page.nextCursor; slpFeedWalkWantsMore(walk, next, deep); pages += 1) {
         const more = await api.get<FeedResponse>(
           `/slurp2/slurp/viewer/feed?personaId=${encodedPersonaId}&tab=all&limit=20${cursorQuery(next)}`,
           { signal },
         );
-        page.items.push(...more.items.filter((item) => !page.items.some((known) => known.post.id === item.post.id)));
+        const added = more.items.filter((item) => !page.items.some((known) => known.post.id === item.post.id));
+        page.items.push(...added);
+        noteSlpFeedWalk(walk, added, pages, more.nextCursor);
         next = page.nextCursor = more.nextCursor;
       }
       const postsByCreator = new Map<string, SlurpViewerScope["creators"][number]["posts"]>();
@@ -99,8 +104,13 @@ export function useCreatorViewer(personaId: string | null, enabled = true) {
           posts: postsByCreator.get(creator.profile.id) ?? [],
         })),
       };
-      // A poll refetches page one only; the pages loaded with "Load more" stay.
-      return deep ? fresh : mergeSlpFeedFirstPage(cached as typeof fresh | undefined, fresh);
+      // The pages the reader loaded stay, fresh posts merge in at their sort position (newer ones
+      // wait behind the pill), and posts inside the fetched range the server dropped are removed.
+      // Read the cache again: a "Load more" that finished during the walk stays.
+      const latest = qc.getQueryData<SlurpViewerScope & { nextCursor?: SlurpPageCursor | null }>(
+        slpKeys.viewer(personaId ?? "none"),
+      );
+      return refreshSlpFeedLoadedPosts(latest as typeof fresh | undefined, fresh, walk);
     },
     enabled: enabled && Boolean(personaId),
     staleTime: 30_000,
@@ -213,6 +223,7 @@ export function useCreatorUnseenCount(personaId: string | null, enabled = true) 
       return;
     }
     if (count > previousCount.current) {
+      slpFeedDeepReload.add(personaId);
       void qc.invalidateQueries({ queryKey: slpKeys.viewer(personaId) });
       void qc.invalidateQueries({ queryKey: slpKeys.noodlerAccounts() });
     }
