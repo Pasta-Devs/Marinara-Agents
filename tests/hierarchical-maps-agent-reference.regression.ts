@@ -339,7 +339,7 @@ async function main() {
     });
     assert(limitedChat);
     const longEntries = await books.listEntries(longSources.id);
-    const suggestLinks = (chatId: string) =>
+    const suggestLinks = (chatId: string, entries: { id: string }[] = longEntries) =>
       request(`/api/chats/${chatId}/spatial-context/lore-links/suggest`, {
         places: [
           {
@@ -355,7 +355,7 @@ async function main() {
             inheritedEntryIds: [],
           },
         ],
-        entryIds: longEntries.map(({ id }: { id: string }) => id),
+        entryIds: entries.map(({ id }) => id),
       });
     const reef = longEntries.find(({ name }: { name: string }) => name === "Reef")!.id;
     for (const [chatId, whole] of [
@@ -374,6 +374,19 @@ async function main() {
       for (const end of ["NORTH_ENDS", "SOUTH_ENDS", "WEST_ENDS"])
         assert.equal(prompts.at(-1)!.includes(end), whole, `only a small window ends long lore sooner: ${end}`);
     }
+    // The host answers for at most 100 entries per call, so a longer list has to arrive in parts.
+    const manySources = await books.create({ name: "Many map sources" });
+    assert(manySources);
+    for (let index = 1; index <= 150; index += 1)
+      await books.createEntry({
+        lorebookId: manySources.id,
+        name: `Islet ${index}`,
+        content: `Islet ${index} is bare.`,
+      });
+    const many = await suggestLinks(chat.id, await books.listEntries(manySources.id));
+    assert.deepEqual([many.consideredEntryCount, many.omittedEntryCount], [150, 0]);
+    for (const index of [1, 100, 101, 150])
+      assert(prompts.at(-1)!.includes(`Islet ${index} is bare.`), `Link lore reads entry ${index} of 150`);
     await chats.patchMetadata(chat.id, { lorebookTokenBudget: 0 });
     assert.match(
       (await preview(chat.id)).user,
