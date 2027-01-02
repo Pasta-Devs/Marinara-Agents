@@ -3,6 +3,7 @@ import {
   ltmDraftReviewResponseSchema,
   type LtmDraftBlockReason,
   type LtmDraftFreshness,
+  type LtmDraftMutation,
   type LtmDraftReviewDraft,
   type LtmDraftReviewMutation,
   type LtmDraftReviewResponse,
@@ -12,7 +13,7 @@ import {
   type LtmExtractionDiagnostic,
   type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { noteIdForLtmDraftMutation, projectLtmDraftOntoNotes } from "./draft-projector.js";
+import { changesWaitingForHeld, noteIdForLtmDraftMutation, projectLtmDraftOntoNotes } from "./draft-projector.js";
 import { LongTermMemoryDraftStore } from "./draft-store.js";
 import { nowIso, uniqueStrings } from "../ltm-utils.js";
 import { isLtmSourceExtractionFingerprintCurrent } from "../extraction/source-hash.js";
@@ -85,6 +86,17 @@ export async function projectLongTermMemoryDraftReview(
           holdOverLimit: true,
         });
         const mutations = new Map(draft.mutations.map((mutation) => [mutation.id, mutation]));
+        const waiting = projection.held.length
+          ? changesWaitingForHeld({
+              ...projection,
+              notes: new Map([
+                ...(await storage.getNotesByIds(linkTargets(draft.mutations, projection.notes))),
+                ...projection.notes,
+              ]),
+              mutations: draft.mutations,
+              sourceNoteId,
+            })
+          : new Set<string>();
         const addRows = (
           noteId: string,
           note: { title?: string; type: LtmNote["type"] },
@@ -107,6 +119,7 @@ export async function projectLongTermMemoryDraftReview(
             diagnostics: [
               ...(rowDiagnostics.get(item.mutationId) ?? []),
               ...suspiciousResolvedThreadDiagnostics(item, note.after, openThreads),
+              ...(waiting.has(item.mutationId) ? [waitsForFullMemoryDiagnostic(item.mutationId, note.noteId)] : []),
               ...(shared ? [sharedMemoryUpdateDiagnostic(item.mutationId, note.noteId)] : []),
             ],
             changes: item.changes,
@@ -234,6 +247,27 @@ function memoryFullDiagnostic(mutationId: string, noteId: string): LtmExtraction
     noteId,
     message: "This memory is full, so this change does not fit. Remove some of its text or links, then add the change.",
   };
+}
+
+function waitsForFullMemoryDiagnostic(mutationId: string, noteId: string): LtmExtractionDiagnostic {
+  return {
+    severity: "warning",
+    code: "waits_for_full_memory",
+    mutationId,
+    noteId,
+    message:
+      "This change goes with another one that does not fit because a memory is full. Make room for that one, then add them together.",
+  };
+}
+
+/** Everything the changed memories link to, with the links still waiting in the draft. */
+function linkTargets(mutations: LtmDraftMutation[], notes: ReadonlyMap<string, LtmNote>) {
+  return uniqueStrings(
+    mutations.flatMap((mutation) => [
+      ...(notes.get(noteIdForLtmDraftMutation(mutation))?.links ?? []).map((link) => link.target),
+      ...(mutation.kind === "add_link" ? [mutation.link.target] : []),
+    ]),
+  );
 }
 
 function noteText(note: LtmNote) {

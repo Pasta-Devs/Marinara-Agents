@@ -43,8 +43,9 @@ the list, or in place of it on a phone. "Results" on a source shows what the AI 
 "Details" holds a suggestion's confidence, risk, keywords and links.
 
 Each section of a memory can hold up to 20,000 characters and details from up to 100 chat pieces, and a memory can have
-up to 250 links. When a new detail does not fit, it waits in Review and says that the memory is full, while the rest of
-that chat piece is saved. Remove some of the memory's text or links in Memories, then add the suggestion.
+up to 250 links. When a new detail does not fit, it waits in Review and says that the memory is full. Changes that rely
+on it wait with it, and the rest of that chat piece is saved. Remove some of the memory's text or links in Memories,
+then add the suggestion.
 
 ## Activity
 

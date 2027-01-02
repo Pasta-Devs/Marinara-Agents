@@ -84,6 +84,7 @@ async function main() {
     { setLtmSourcesHidden },
     { projectLongTermMemoryDraftReview },
     { applyLongTermMemoryDraft },
+    { projectLtmDraftOntoNotes },
   ] = await Promise.all([
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts"),
@@ -96,6 +97,7 @@ async function main() {
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-sources.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/draft-review.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/reconciliation.ts"),
+    import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/draft-projector.ts"),
   ]);
 
   const speaker = (row: FixtureMessage) => row.role;
@@ -3157,11 +3159,157 @@ async function main() {
       assert.deepEqual(await eventTitles(), ["The bell falls", "The gate burns"], "its event is saved");
       const thirdReview = await reviewOf(third.draft.id);
       assert.deepEqual(thirdReview.blocked, []);
-      const waiting = thirdReview.rows.map((row) => row.mutation);
-      assert.ok(
-        waiting.some((mutation) => mutation.claimKind === "change") &&
-          waiting.every((mutation) => noteIdOf(mutation) === roomy.id),
-        `the change and its link wait together, and nothing else does: ${JSON.stringify(waiting)}`,
+      const gateBurns = (await fullStorage.listNotes({ type: "timeline_event" })).find(
+        (item) => item.title === "The gate burns",
+      )!;
+      // Each waiting change as "what it changes: why it waits".
+      const reasonsOf = (rows: typeof thirdReview.rows) =>
+        rows
+          .map(({ mutation, diagnostics }) => {
+            const what = mutation.kind === "add_link" ? `link ${mutation.link.target}` : mutation.kind;
+            return `${noteIdOf(mutation)} ${what}: ${diagnostics.map((item) => item.code).join()}`;
+          })
+          .sort();
+      assert.deepEqual(
+        reasonsOf(thirdReview.rows),
+        [
+          `${roomy.id} append_section: waits_for_full_memory`,
+          `${roomy.id} link ${third.draft.source.sourceNoteId}: waits_for_full_memory`,
+          `${roomy.id} link ${gateBurns.id}: projection_limit_exceeded`,
+        ].sort(),
+        "the link that does not fit waits, and so does the change that needs it, each with its reason",
+      );
+
+      // A piece that is read again updates its event, which can itself be full. What rests on the event's new text waits
+      // with it, and so does what rests on that: a new memory, an event that names it, and a change that event caused.
+      await fullStorage.updateNote(roomy.id, { links: linked.links });
+      const { contributions: _eventContributions, ...eventSection } = gateBurns.sections.event!;
+      const withEventText = (text: string) => ({ sections: { event: { ...eventSection, text } } });
+      await fullStorage.updateNote(gateBurns.id, withEventText("b".repeat(19_990)));
+      const gateSource = third.draft.source.sourceNoteId as string;
+      const evidence = [`source_note:${gateSource}`];
+      const fromGate = { target: gateSource, relation: "extracted_from" };
+      const change = (id: number, fields: Record<string, unknown>) => ({
+        id: `10000000-0000-4000-8000-00000000000${id}`,
+        claimKind: "change",
+        risk: "low",
+        confidence: 0.9,
+        summary: "Read the gate piece again",
+        evidence,
+        ...fields,
+      });
+      const newNote = (id: string, type: string, sectionKey: string, text: string, links: unknown[]) => ({
+        kind: "create_note",
+        note: {
+          id,
+          title: text,
+          type,
+          status: "active",
+          modes: ["roleplay"],
+          scope: third.draft.scope,
+          tags: [],
+          keywords: [],
+          links: [fromGate, ...links],
+          sections: { [sectionKey]: { text, updatedAt: new Date().toISOString(), evidence } },
+        },
+      });
+      const again = await new LongTermMemoryDraftStore(fullRoot).createDraft({
+        source: third.draft.source,
+        scope: third.draft.scope,
+        modes: third.draft.modes,
+        response: {
+          summary: "Read the gate piece again",
+          mutations: [
+            change(1, { kind: "append_section", noteId: gateBurns.id, sectionKey: "event", text: "It smoulders on." }),
+            change(2, { kind: "set_keywords", noteId: gateBurns.id, keywords: ["smoulder"] }),
+            change(
+              3,
+              newNote("world_gate_post", "world", "facts", "The gate post is ash.", [
+                { target: gateBurns.id, relation: "caused_by" },
+              ]),
+            ),
+            change(
+              4,
+              newNote("timeline_dawn_watch", "timeline_event", "event", "The dawn watch begins.", [
+                { target: "world_gate_post", relation: "involves" },
+              ]),
+            ),
+            change(5, {
+              kind: "append_section",
+              noteId: roomy.id,
+              sectionKey: "traits",
+              text: "Keeps the dawn watch.",
+            }),
+            change(6, {
+              kind: "add_link",
+              noteId: roomy.id,
+              link: { target: "timeline_dawn_watch", relation: "caused_by" },
+            }),
+            change(7, newNote("timeline_rain_stops", "timeline_event", "event", "The rain stops.", [])),
+          ],
+        },
+      } as never);
+      const againApplied = await applyLongTermMemoryDraft(again.id, {
+        root: fullRoot,
+        autoApplyLowRiskOnly: true,
+        rebuildIndexes: false,
+      });
+      const numberOf = (id: string) => Number(id.slice(-1));
+      assert.deepEqual(
+        againApplied.appliedMutationIds.map(numberOf).sort(),
+        [2, 7],
+        "what does not rest on it is saved",
+      );
+      const againReview = await reviewOf(again.id);
+      assert.deepEqual(againReview.blocked, []);
+      assert.deepEqual(
+        againReview.rows
+          .map((row) => [numberOf(row.mutation.id), ...row.diagnostics.map((item) => item.code)].join(" "))
+          .sort(),
+        [
+          "1 projection_limit_exceeded",
+          "3 waits_for_full_memory",
+          "4 waits_for_full_memory",
+          "5 waits_for_full_memory",
+          "6 waits_for_full_memory",
+        ],
+        "every waiting change says why",
+      );
+      await fullStorage.updateNote(gateBurns.id, withEventText("The gate burns."));
+      await applyLongTermMemoryDraft(again.id, {
+        root: fullRoot,
+        mutationIds: againReview.rows.map((row) => row.mutation.id),
+        rebuildIndexes: false,
+      });
+      assert.match((await miraNote()).sections.traits!.text, /dawn watch/, "with room, they can be added together");
+
+      // Only a lack of room makes a change wait. One that could never be saved still fails.
+      const { subjects: _subjects, ...unbound } = await miraNote();
+      assert.throws(
+        () =>
+          projectLtmDraftOntoNotes({
+            notes: new Map([[unbound.id, unbound]]),
+            mutations: [
+              {
+                id: "10000000-0000-4000-8000-000000003212",
+                claimKind: "static",
+                kind: "set_subjects",
+                risk: "low",
+                confidence: 0.8,
+                summary: "Two subjects on one character",
+                evidence,
+                noteId: unbound.id,
+                subjects: [
+                  { kind: "character", id: "a" },
+                  { kind: "character", id: "b" },
+                ],
+              },
+            ],
+            context: { source: third.draft.source, scope: unbound.scope, modes: unbound.modes },
+            timestamp: new Date().toISOString(),
+            holdOverLimit: true,
+          }),
+        { code: "projection_invalid" },
       );
     },
     [() => releaseRuntime?.(), () => rm(dataDir, { recursive: true, force: true })],

@@ -272,6 +272,8 @@ export const labelKeys = {
     preflight_blocked: "ui.longTermMemory.reviewqueue.codePreflightBlocked",
     unresolved_conflict: "ui.longTermMemory.reviewqueue.codeUnresolvedConflict",
     projection_limit_exceeded: "ui.longTermMemory.reviewqueue.codeMemoryFull",
+    projection_invalid: "ui.longTermMemory.reviewqueue.codeDraftMutationInvalid",
+    waits_for_full_memory: "ui.longTermMemory.reviewqueue.codeWaitsForFullMemory",
     destructive_disposition_requires_explicit_review: "ui.longTermMemory.reviewqueue.codeAddOnItsOwn",
   },
   transferClassification: {

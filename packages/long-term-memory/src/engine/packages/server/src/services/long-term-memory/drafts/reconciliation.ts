@@ -11,10 +11,13 @@ import {
 import { ltmScopesOverlap } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { recordLtmDebugEvent, withLtmDebugOperation } from "../maintenance/debug-log.js";
 import {
+  changesWaitingForHeld,
   groupLtmDraftMutationsByNote,
   LtmDraftProjectionError,
   isAdditiveLtmSection,
   isDestructiveLtmRewrite,
+  isLtmEventFromSource,
+  ltmDraftMutationLinks,
   projectLtmDraftMutationGroup,
   projectLtmDraftOntoNotes,
 } from "./draft-projector.js";
@@ -166,10 +169,6 @@ function linkChoiceKey(mutationId: string, linkTarget: string, linkRelation: str
   return `${mutationId}\u0000${linkRelation}\u0000${linkTarget}`;
 }
 
-function mutationLinks(mutation: LtmDraftMutation) {
-  return mutation.kind === "create_note" ? mutation.note.links : mutation.kind === "add_link" ? [mutation.link] : [];
-}
-
 function assertCurrentAmbiguousLinkTargets(
   draft: LtmExtractionDraft,
   mutations: readonly LtmDraftMutation[],
@@ -178,7 +177,7 @@ function assertCurrentAmbiguousLinkTargets(
   createIds: ReadonlySet<string>,
 ) {
   for (const mutation of mutations) {
-    const links = mutationLinks(mutation);
+    const links = ltmDraftMutationLinks(mutation);
     const original = originals.find((item) => item.id === mutation.id)!;
     for (const diagnostic of draft.diagnostics ?? []) {
       if (diagnostic.code !== "ambiguous_subject_link_target" || diagnostic.noteId !== mutationTargetId(mutation))
@@ -189,7 +188,7 @@ function assertCurrentAmbiguousLinkTargets(
         !details?.linkTarget ||
         !details.linkRelation ||
         !details.candidateTargetNoteIds?.length ||
-        !mutationLinks(original).some(
+        !ltmDraftMutationLinks(original).some(
           (link) => link.target === details.linkTarget && link.relation === details.linkRelation,
         )
       )
@@ -401,14 +400,14 @@ async function preflight(
     timestamp: nowIso(),
     holdOverLimit,
   });
-  const heldIds = new Set(projected.held.map((item) => item.mutationId));
+  const heldIds = new Set([
+    ...projected.held.map((item) => item.mutationId),
+    ...changesWaitingForHeld({ ...projected, mutations, sourceNoteId: draft.source.sourceNoteId }),
+  ]);
   const projectedMutations = mutations.filter((mutation) => !heldIds.has(mutation.id));
   const eventIds = new Set(
     [...projected.notes.values()].flatMap((note) =>
-      note.type === "timeline_event" &&
-      note.links.some((link) => link.relation === "extracted_from" && link.target === draft.source.sourceNoteId)
-        ? [note.id]
-        : [],
+      isLtmEventFromSource(note, draft.source.sourceNoteId) ? [note.id] : [],
     ),
   );
   const affectedIds = new Set(
@@ -428,18 +427,11 @@ async function preflight(
           `Timeline event ${note.id} must link to draft source ${draft.source.sourceNoteId}.`,
           "missing_timeline_grounding",
         );
-    } else if (changedIds.has(noteId) && !note.links.some((link) => eventIds.has(link.target))) {
-      // Its event, or the link to it, is what did not fit, so the change waits with it.
-      if (heldIds.size) {
-        for (const mutation of projectedMutations)
-          if (mutation.claimKind === "change" && mutationTargetId(mutation) === noteId) heldIds.add(mutation.id);
-        continue;
-      }
+    } else if (changedIds.has(noteId) && !note.links.some((link) => eventIds.has(link.target)))
       throw new LtmDraftProjectionError(
         `Long-term memory ${note.id} must link to a timeline event grounded in the same source.`,
         "missing_timeline_grounding",
       );
-    }
   }
   return { ...projected, heldIds };
 }

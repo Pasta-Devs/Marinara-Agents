@@ -135,26 +135,30 @@ function projectMutationGroup(options: LtmDraftMutationGroupOptions): LtmProject
     !options.existing || stableStringify(semanticNote(options.existing)) !== stableStringify(semanticNote(working));
   if (!changed && options.existing)
     return { noteId, before: options.existing, after: options.existing, changed: false, mutations: projections };
-  try {
-    const after = ltmNoteSchema.parse(
-      options.existing
-        ? {
-            ...working,
-            id: options.existing.id,
-            type: options.existing.type,
-            createdAt: options.existing.createdAt,
-            updatedAt: options.timestamp,
-            version: options.existing.version + 1,
-          }
-        : working,
-    );
-    return { noteId, before: options.existing, after, changed: true, mutations: projections };
-  } catch (error) {
-    throw new LtmDraftProjectionError(
-      `Long-term memory projection for ${noteId} exceeds its storage contract: ${error instanceof Error ? error.message : "validation failed"}`,
-      "projection_limit_exceeded",
-    );
-  }
+  const after = ltmNoteSchema.safeParse(
+    options.existing
+      ? {
+          ...working,
+          id: options.existing.id,
+          type: options.existing.type,
+          createdAt: options.existing.createdAt,
+          updatedAt: options.timestamp,
+          version: options.existing.version + 1,
+        }
+      : working,
+  );
+  if (after.success)
+    return { noteId, before: options.existing, after: after.data, changed: true, mutations: projections };
+  // Only a memory that is purely too big has run out of room; making room does not help any other failure.
+  throw after.error.issues.every((issue) => issue.code === "too_big")
+    ? new LtmDraftProjectionError(
+        `Long-term memory projection for ${noteId} exceeds its storage contract: ${after.error.message}`,
+        "projection_limit_exceeded",
+      )
+    : new LtmDraftProjectionError(
+        `Long-term memory projection for ${noteId} breaks its storage contract: ${after.error.message}`,
+        "projection_invalid",
+      );
 }
 
 /**
@@ -213,6 +217,71 @@ export function projectLtmDraftOntoNotes(options: {
     projections.push(projection);
   }
   return { notes, projections, held };
+}
+
+/**
+ * The changes that fit but have to wait for a held one: their event, its new text or the link to it did not fit, or
+ * they belong to a new memory that waits. `notes` must include the events the changed memories link to.
+ */
+export function changesWaitingForHeld(options: {
+  notes: ReadonlyMap<string, LtmNote>;
+  projections: LtmProjectedNoteMutationGroup[];
+  held: LtmHeldMutation[];
+  mutations: LtmDraftMutation[];
+  sourceNoteId?: string;
+}) {
+  const waiting = new Set<string>();
+  if (!options.held.length) return waiting;
+  const heldIds = new Set(options.held.map((item) => item.mutationId));
+  const newNoteIds = new Set(options.projections.flatMap((group) => (group.before ? [] : [group.noteId])));
+  const isGroundedEvent = (id: string) => isLtmEventFromSource(options.notes.get(id), options.sourceNoteId);
+  let before: number;
+  do {
+    before = waiting.size;
+    const left = options.mutations.filter((mutation) => heldIds.has(mutation.id) || waiting.has(mutation.id));
+    const leftNoteIds = new Set(left.map(noteIdForLtmDraftMutation));
+    const missingNoteIds = new Set(
+      left.flatMap((mutation) =>
+        mutation.kind === "create_note" && newNoteIds.has(mutation.note.id) ? [mutation.note.id] : [],
+      ),
+    );
+    const leftTextNoteIds = new Set(
+      left
+        .filter((mutation) => ["create_note", "append_section", "update_section"].includes(mutation.kind))
+        .map(noteIdForLtmDraftMutation),
+    );
+    for (const mutation of options.mutations) {
+      if (heldIds.has(mutation.id) || waiting.has(mutation.id)) continue;
+      const noteId = noteIdForLtmDraftMutation(mutation);
+      if (
+        [noteId, ...ltmDraftMutationLinks(mutation).map((link) => link.target)].some((id) => missingNoteIds.has(id))
+      ) {
+        waiting.add(mutation.id);
+        continue;
+      }
+      const note = options.notes.get(noteId);
+      if (mutation.claimKind !== "change" || !note || note.type === "timeline_event") continue;
+      if (note.links.some((link) => isGroundedEvent(link.target) && !leftTextNoteIds.has(link.target))) continue;
+      const links = [
+        ...note.links,
+        ...left.filter((item) => noteIdForLtmDraftMutation(item) === noteId).flatMap(ltmDraftMutationLinks),
+      ];
+      if (links.some((link) => isGroundedEvent(link.target) || leftNoteIds.has(link.target))) waiting.add(mutation.id);
+    }
+  } while (waiting.size > before);
+  return waiting;
+}
+
+/** A change rests on an event read from the same source. */
+export function isLtmEventFromSource(note: LtmNote | undefined, sourceNoteId: string | undefined) {
+  return (
+    note?.type === "timeline_event" &&
+    note.links.some((link) => link.relation === "extracted_from" && link.target === sourceNoteId)
+  );
+}
+
+export function ltmDraftMutationLinks(mutation: LtmDraftMutation): LtmLink[] {
+  return mutation.kind === "create_note" ? mutation.note.links : mutation.kind === "add_link" ? [mutation.link] : [];
 }
 
 export function isAdditiveLtmSection(note: Pick<LtmNote, "type" | "tags">, key: string) {
