@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   parseAgentSettings,
   useSpatialAgentConfiguration,
+  useSpatialAgentConfigurationSaving,
   useSpatialConnections,
   useUpdateSpatialAgentConfiguration,
 } from "../../../hooks/use-spatial-context";
@@ -14,14 +15,16 @@ export function useSpatialAiConnection(busy: boolean) {
   const agentConfiguration = useSpatialAgentConfiguration();
   const connections = useSpatialConnections();
   const updateAgentConfiguration = useUpdateSpatialAgentConfiguration();
+  // Switching between the AI tools closes one panel and opens the next, which has to wait for the same save.
+  const saving = useSpatialAgentConfigurationSaving();
   const [connectionId, setConnectionId] = useState("");
   const [connectionSaved, setConnectionSaved] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!agentConfiguration.isSuccess || updateAgentConfiguration.isPending) return;
+    if (!agentConfiguration.isSuccess || saving) return;
     setConnectionId(agentConfiguration.data?.connectionId ?? "");
-  }, [agentConfiguration.data, agentConfiguration.isSuccess, updateAgentConfiguration.isPending]);
+  }, [agentConfiguration.data, agentConfiguration.isSuccess, saving]);
 
   useEffect(() => {
     if (!connectionSaved) return;
@@ -31,7 +34,7 @@ export function useSpatialAiConnection(busy: boolean) {
 
   const change = async (nextConnectionId: string) => {
     const configuration = agentConfiguration.data;
-    if (!configuration || updateAgentConfiguration.isPending || busy) return;
+    if (!configuration || saving || busy) return;
     const previousConnectionId = configuration.connectionId ?? "";
     const settings = parseAgentSettings(configuration.settings);
     setConnectionId(nextConnectionId);
@@ -57,8 +60,8 @@ export function useSpatialAiConnection(busy: boolean) {
   return {
     connectionId,
     connections: connections.data ?? [],
-    disabled: busy || updateAgentConfiguration.isPending || !agentConfiguration.isSuccess || connections.isLoading,
-    saving: updateAgentConfiguration.isPending,
+    disabled: busy || saving || !agentConfiguration.isSuccess || connections.isLoading,
+    saving,
     saved: connectionSaved,
     error: connectionError,
     change,

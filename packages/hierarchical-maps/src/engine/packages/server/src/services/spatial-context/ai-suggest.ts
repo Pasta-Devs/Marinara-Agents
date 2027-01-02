@@ -24,7 +24,12 @@ const REASON_LENGTH = 160;
 function shortText(value: unknown, maxLength: number): string {
   if (typeof value !== "string") return "";
   const text = value.trim().replace(/\s+/gu, " ");
-  return text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text;
+  if (text.length <= maxLength) return text;
+  // The cut can fall inside an emoji; the half that stays would show as a broken character.
+  return `${text
+    .slice(0, maxLength - 1)
+    .replace(/[\uD800-\uDBFF]$/, "")
+    .trimEnd()}…`;
 }
 
 // The model only ever sees and returns these short keys, so it can neither invent a place nor misspell an ID.

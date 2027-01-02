@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   GenerateSpatialMapDraftRequest,
   GenerateSpatialMapDraftResponse,
@@ -259,6 +259,7 @@ export function useSpatialConnections() {
 export function useUpdateSpatialAgentConfiguration() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: spatialContextKeys.agentConfiguration,
     mutationFn: (patch: {
       description: string;
       phase: "pre_generation";
@@ -275,6 +276,11 @@ export function useUpdateSpatialAgentConfiguration() {
       });
     },
   });
+}
+
+/** True while any part of World Maps saves the agent configuration, also one that closed in the meantime. */
+export function useSpatialAgentConfigurationSaving(): boolean {
+  return useIsMutating({ mutationKey: spatialContextKeys.agentConfiguration, exact: true }) > 0;
 }
 
 export function useUpdateSpatialContext() {

@@ -30,6 +30,20 @@ async function main() {
   assert.equal(isCutOffJsonAnswer('{"places":[]}', "MAX_TOKENS"), true);
   assert.equal(isCutOffJsonAnswer('[{"place":"place_1","description":"The west door is', "stop"), true);
   assert.equal(isCutOffJsonAnswer('Here is the JSON:\n{"places":[{"place":"place_1"', "stop"), true);
+  for (const sentence of [
+    'Here are the edits: {"edits":[{"place":"place_1","text":"Snow falls on the',
+    'Here are the edits: {"edits":[\n{"place":"place_1"},\n{"place":"place_2","text":"Snow falls on the',
+    'I answer {"edits":[]} when nothing fits.\n{"edits":[{"place":"place_1","text":"Snow falls on the',
+    "Here are the edits: {",
+  ])
+    assert.equal(isCutOffJsonAnswer(sentence, "stop"), true, sentence);
+  assert.equal(
+    isCutOffJsonAnswer(
+      'For {{user}} [see below: {"edits":[{"text":"{{user}} waits [here."}]}\n[Note: names stay',
+      "stop",
+    ),
+    false,
+  );
   assert.equal(isCutOffJsonAnswer('[{"place":"place_1"}]\nDone.', "stop"), false);
   assert.equal(isCutOffJsonAnswer('```json\n{"places":[]}\n```', "stop"), false);
   const prefixedBalancedMalformed = `Model note [unfinished\n${balancedMalformed}`;

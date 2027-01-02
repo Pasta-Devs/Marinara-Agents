@@ -115,6 +115,14 @@ assert.deepEqual(
   ).map(({ entryId }) => entryId),
   ["entry-beast"],
 );
+// A long reason is cut before an emoji, not through it.
+assert.equal(
+  readSpatialLoreLinkSuggestions(
+    { links: [{ place: "place_1", source: "source_2", reason: `${"a".repeat(158)}🏠🏠` }] },
+    { places, entryIdsBySourceKey },
+  )[0]?.reason,
+  `${"a".repeat(158)}…`,
+);
 assert.deepEqual(readSpatialLoreLinkSuggestions({ links: [] }, { places, entryIdsBySourceKey }), []);
 assert.throws(
   () => readSpatialLoreLinkSuggestions({ note: "no" }, { places, entryIdsBySourceKey }),

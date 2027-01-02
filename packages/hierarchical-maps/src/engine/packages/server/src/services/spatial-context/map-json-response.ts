@@ -56,14 +56,16 @@ function normalizedFinishReason(finishReason: unknown): string {
 export function hasIncompleteJsonStructure(raw: string): boolean {
   const trimmed = raw.trimStart();
   if (!trimmed.startsWith("{")) return false;
-  return endsInsideJson(trimmed);
+  return jsonEnd(trimmed, 0) < 0;
 }
 
-function endsInsideJson(text: string): boolean {
+/** The position after the JSON value that starts at `start`, or -1 when the text stops before it ends. */
+function jsonEnd(text: string, start: number): number {
   const stack: string[] = [];
   let inString = false;
   let escaped = false;
-  for (const character of text) {
+  for (let index = start; index < text.length; index += 1) {
+    const character = text[index]!;
     if (inString) {
       if (escaped) {
         escaped = false;
@@ -84,12 +86,15 @@ function endsInsideJson(text: string): boolean {
     }
     if (character !== "}" && character !== "]") continue;
     const expected = character === "}" ? "{" : "[";
-    if (stack.at(-1) !== expected) return false;
+    if (stack.at(-1) !== expected) return index + 1;
     stack.pop();
-    if (stack.length === 0) return false;
+    if (stack.length === 0) return index + 1;
   }
-  return inString || stack.length > 0;
+  return -1;
 }
+
+// An opening bracket with JSON after it, so that "{{user}}" or "[note" in a sentence does not count.
+const JSON_START = /\{\s*(?:["'}]|\w+\s*:|$)|\[\s*(?:[[{"'\]]|$)/gu;
 
 /**
  * True when the model stopped before the end of its JSON. The lenient parser closes such an answer and returns the half
@@ -97,9 +102,14 @@ function endsInsideJson(text: string): boolean {
  */
 export function isCutOffJsonAnswer(raw: string, finishReason: unknown): boolean {
   if (OUTPUT_LIMIT_FINISH_REASONS.has(normalizedFinishReason(finishReason).toLowerCase())) return true;
-  // The answer may be a bare list, and may follow a code fence or a sentence.
-  const start = raw.search(/^[ \t]*[{[]/mu);
-  return start >= 0 && endsInsideJson(raw.slice(start));
+  // The answer may be a bare list, and may follow a code fence, a sentence or a short example.
+  let end = 0;
+  for (const { index } of raw.matchAll(JSON_START)) {
+    if (index < end) continue;
+    end = jsonEnd(raw, index);
+    if (end < 0) return true;
+  }
+  return false;
 }
 
 export function classifySpatialMapJsonParseFailure(options: {
