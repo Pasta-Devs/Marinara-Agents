@@ -1,6 +1,6 @@
 // Otome Hearth: #3169, what the reader says over a key image about its film while it cannot simply play: that it is
-// being made (Wait keeps the reader on this line until it is ready, Continue goes on after all), that it is ready
-// (Play), or why there is none (Try again, 1 video). Reading on needs none of it.
+// being made (Wait keeps the reader on this line until it is ready, Continue goes on after all), that it is loading (it
+// plays as soon as it is here; Continue), that it is ready (Play), or why there is none (Try again, 1 video).
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Clapperboard, Hourglass, Play, RotateCcw, type LucideIcon } from "lucide-react";
@@ -11,7 +11,7 @@ import type { CgFilm } from "../../shared/api-types";
 interface FilmNoticeProps {
   film: CgFilm;
   /** What the reader offers (lib/reader-state.ts filmStep). */
-  offer: "making" | "play" | "again";
+  offer: "making" | "loading" | "play" | "again";
   waiting: boolean;
   onWait: () => void;
   onContinue: () => void;
@@ -48,9 +48,11 @@ export function FilmNotice({ film, offer, waiting, onWait, onContinue, onPlay, o
           ? failure()
           : offer === "play"
             ? t("ui.otomeForge.reader.filmReady")
-            : waiting
-              ? t("ui.otomeForge.reader.filmWaiting")
-              : t("ui.otomeForge.reader.filmMaking")}
+            : offer === "loading"
+              ? t("ui.otomeForge.reader.filmLoading")
+              : waiting
+                ? t("ui.otomeForge.reader.filmWaiting")
+                : t("ui.otomeForge.reader.filmMaking")}
       </p>
       {offer === "again"
         ? button(t("ui.otomeForge.common.retry"), RotateCcw, onAgain)

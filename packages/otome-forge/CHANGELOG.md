@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.98.3 — 2027-01-02
+
+- Fixed animated scenes that stuttered in the story, showing only a few frames, while the same one played smoothly in the Album. The story started a video before it had loaded, so it ran out on any connection slower than the video. Now it loads the whole video as the scene opens and plays it once it's all there. If you get to the moment first, you see the picture, and the story waits there for the video. Continue reads on without it.
+
 ## 0.98.2 — 2027-01-01
 
 - Some pictures could get a green, pink or cyan shade on hair, skin or clothes. A look is painted on a flat colour, which is then cut away. A repainted look, a new outfit, a wardrobe banner, a sticker, a Kitty Cards kitten and a figurine still sent the look to the image model with that colour behind it. They now send it cut out, as story pictures do. This concerned anyone without a character card or persona picture, such as the love interests your story invented.

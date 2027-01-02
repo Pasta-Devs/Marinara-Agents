@@ -1944,6 +1944,71 @@ test("Otome Hearth a line under a story CG types only after the art has loaded a
   await expect(line(root)).toContainText("sentence 12.");
 });
 
+/** A one-second film, 32 × 56, without sound (VP8, which every test browser plays). */
+const FILM_WEBM =
+  "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAJeEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggJI7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjEuNy4xMDBXQYxMYXZmNjEuNy4xMDBEiYhAj0AAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIeUdJ0sD0fAycgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QL68IA4JCwgSC6gTiagQJVsIRVuYEBElTDZ/tzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYxLjcuMTAwc3PWY8CLY8WIeUdJ0sD0fAxnyKFFo4dFTkNPREVSRIeUTGF2YzYxLjE5LjEwMSBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwMDAwMDAwMAAfQ7Z1QJ/ngQCjvoEAAIAQAwCdASogADgAAEcIhYWIhYSIAgICdaoD+AIHUJSFb3vg/vtol/89M15g/yc//bkf7cj/bkf/tsIAo5WBAMgAsQEAARAQABgAGFgv9AAIlACjlYEBkACxAQABEBAAGAAYWC/0AAiUAKOVgQJYALEBAAEQEAAYABhYL/QACJQAo5WBAyAAsQEAARAQABgAGFgv9AAIlAAcU7trkbuPs4EAt4r3gQHxggGj8IED";
+
+test("Otome Hearth a story CG's film plays only once its whole file is here, and the reader waits on its line (#3214)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const cgUrl = "/__otome-test/cg-3214.png";
+  const filmUrl = "/__otome-test/film-3214.webm";
+  const fixture = createStoryStub({
+    done: true,
+    storyBeats: [
+      {
+        ...BEATS[0],
+        segments: [seg("", "Rain needles the glass dome."), seg("Ilvar Thorne", "Come here."), seg("", "He waits.")],
+        choices: [],
+        cg: {
+          at: 1,
+          brief: "Two figures under the glass dome.",
+          cast: ["Ilvar Thorne"],
+          art: { state: "ready", at: written.at, url: cgUrl },
+          film: { state: "ready", at: written.at, url: filmUrl, seconds: 1 },
+        },
+      },
+      ...BEATS.slice(1),
+    ],
+  });
+  await stubRoutes(page, fixture);
+  await page.route(`**/api/otome-forge/runs/${RUN}/art/cg/seen`, (route) => route.fulfill({ json: { ok: true } }));
+  await page.route(`**${cgUrl}`, (route) =>
+    route.fulfill({ contentType: "image/png", body: Buffer.from(SPEAKER_PNG, "base64") }),
+  );
+  let arrive!: () => void;
+  const gate = new Promise<void>((resolve) => (arrive = resolve));
+  const loading = page.waitForRequest(`**${filmUrl}`);
+  await page.route(`**${filmUrl}`, async (route) => {
+    await gate;
+    await route.fulfill({ contentType: "video/webm", body: Buffer.from(FILM_WEBM, "base64") });
+  });
+  const root = await openStory(page);
+  await root.getByRole("button", { name: "Replay: The Observation Room" }).click();
+  await root.getByRole("button", { name: "Begin" }).click();
+  const reader = root.locator(".of-reader");
+  const film = root.locator(".of-film-video");
+  await expect(line(root)).toContainText("Rain needles");
+  await loading;
+  await next(root);
+  // The picture comes first, and its pan goes on without the film.
+  await expect(reader).toHaveAttribute("data-cg", "intro");
+  await expect(film).toHaveCount(0);
+  await root.locator(".of-reader-stage").click();
+  await expect(root.locator(".of-film-notice")).toContainText("animated scene is loading");
+  await expect(line(root)).toContainText("Come here.");
+  await expect(film).toHaveCount(0);
+  arrive();
+  await expect(film).toHaveAttribute("data-on", "true");
+  expect(await film.evaluate((video: HTMLVideoElement) => video.src)).toMatch(/^blob:/u);
+  // It ends by itself and leaves the line, with nothing more to say about it.
+  await expect(film).toHaveCount(0);
+  await expect(root.locator(".of-film-notice")).toHaveCount(0);
+  await next(root);
+  await expect(line(root)).toContainText("He waits.");
+});
+
 test("Otome Hearth a story CG gives way to the next place's background, not the end of the scene (0.21.1)", async ({
   page,
 }, testInfo) => {
