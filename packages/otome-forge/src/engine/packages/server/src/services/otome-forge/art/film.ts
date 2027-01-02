@@ -8,6 +8,9 @@
 // The clip is a file of the package's own (api.files, Capability API 1.866), films/<digest of the run>/<digest of the
 // clip>.mp4, and never changes: a new film is a new file. GET /api/otome-forge/films/<run>/<clip>.mp4 serves it as a
 // `media` route (Capability API 1.869), beside the package's admin routes, because a <video> sends no admin secret.
+// #3218: where the connection takes them (`describe`, Capability API 1.884), the clip gets more pictures than the key
+// image: one of each person in it, in this scene's clothes, and its last frame, painted as the key image was
+// (S/art/cg.ts endPicture) and kept here as films/<digest of the run>/<digest of the picture>.<type> until the film is made.
 import { z } from "zod";
 import type {
   CgFilm,
@@ -21,14 +24,16 @@ import {
   FILM_SECONDS_MAX,
   FILM_SECONDS_MIN,
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import type { CapabilityGalleryImageAnimationInput } from "@marinara-engine/shared";
 import { generateJson, resolveConnectionId } from "../generation.js";
 import { noJobConnection } from "../http.js";
 import { filmWriterMessages, type FilmWriterInput } from "../prompts.js";
-import { GALLERY_REF_PREFIX, styleWords } from "./image-client.js";
+import { GALLERY_REF_PREFIX, engineImage, type GeneratedImage, styleWords } from "./image-client.js";
 import { imagesOf, paintSettled, startPaint, type ArtDeps, type PaintOwner } from "./paint.js";
 
 /** The slice of the package's own folder (api.files) that films use. */
 export interface FilmFiles {
+  read(path: string): Promise<Uint8Array | null>;
   write(path: string, data: Uint8Array): Promise<unknown>;
   remove(path: string): Promise<unknown>;
   stat(path: string): Promise<{ kind: string; size: number } | null>;
@@ -44,7 +49,7 @@ export interface FilmFiles {
 const FILMS_URL = "/api/otome-forge/films";
 const CLIP_MAX_BYTES = 128 * 1024 * 1024;
 /** SHA-256 in hex, from the web's own crypto: the phone apps run this file without Node. */
-async function digest(value: string | Uint8Array<ArrayBuffer>): Promise<string> {
+export async function digest(value: string | Uint8Array<ArrayBuffer>): Promise<string> {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
   const hash = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", bytes));
   return Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -56,12 +61,12 @@ function filmPath(url: string | undefined): string | null {
   return /^[a-f0-9]{64}\/[a-f0-9]{64}\.mp4$/u.test(name) ? `films/${name}` : null;
 }
 
-/** Removes a film nothing shows any more. Never throws. */
+/** Removes a film nothing shows any more, or (#3218) the end picture of one. Never throws. */
 export async function removeFilm(
   { files, runtime }: Pick<ArtDeps, "files" | "runtime">,
   url: string | undefined,
 ): Promise<void> {
-  const path = filmPath(url);
+  const path = filmPath(url) ?? endPicturePath(url);
   if (!path) return;
   try {
     await files?.remove(path);
@@ -71,6 +76,33 @@ export async function removeFilm(
       error instanceof Error ? error.message : String(error),
     );
   }
+}
+
+/** #3218: `file` when it names an end picture, as the beat keeps it (CgFilmEnd.file); no route serves one. */
+const endPicturePath = (file: string | undefined): string | null =>
+  file && /^films\/[a-f0-9]{64}\/[a-f0-9]{64}\.(?:png|jpg|gif|webp|avif)$/u.test(file) ? file : null;
+
+/** Keeps a painted end picture beside the run's films; resolves its file. */
+export async function saveEndPicture(
+  { files }: Pick<ArtDeps, "files">,
+  runId: string,
+  { base64, ext }: Pick<GeneratedImage, "base64" | "ext">,
+): Promise<string> {
+  const bytes = Buffer.from(base64, "base64");
+  const file = `films/${await digest(runId)}/${await digest(bytes)}${ext}`;
+  await files!.write(file, bytes);
+  return file;
+}
+
+/** A kept end picture as a data URL, or undefined when its file is gone. */
+export async function readEndPicture(
+  { files }: Pick<ArtDeps, "files">,
+  file: string | undefined,
+): Promise<string | undefined> {
+  const path = endPicturePath(file);
+  const bytes = path ? await files?.read(path) : null;
+  const image = bytes && engineImage(`data:image/png;base64,${Buffer.from(bytes).toString("base64")}`);
+  return image ? `data:${image.mime};base64,${image.base64}` : undefined;
 }
 
 /** Removes every film of a deleted story. Throws when a file cannot be removed, so the delete can be tried again. */
@@ -143,30 +175,42 @@ export function filmConnection(
     : { connectionId, connection: "video" };
 }
 
-/** What a video connection makes (the Engine's CapabilityVideoConnectionInfo, Capability API 1.881). */
+/**
+ * What a video connection makes (the Engine's CapabilityVideoConnectionInfo, Capability API 1.881). #3218: 1.884 adds
+ * whether the clip can end on a picture, how many pictures of people go along with the first frame, and the longest clip
+ * with either; an older Engine tells none of them.
+ */
 interface VideoConnectionInfo {
   minSeconds: number;
   maxSeconds: number;
   promptMaxLength: number | null;
   startsFromPicture: boolean;
   instructions: string;
+  endsOnPicture?: boolean;
+  characterPictures?: number;
+  maxSecondsWithPictures?: number;
+}
+
+/** What the connection makes; null from an Engine that cannot tell. */
+export async function describeVideos(
+  deps: Pick<ArtDeps, "runtime">,
+  connectionId: string,
+): Promise<VideoConnectionInfo | null> {
+  const videos = deps.runtime.integrations?.videos as
+    { describe?: (connectionId: string) => Promise<VideoConnectionInfo> } | undefined;
+  return typeof videos?.describe === "function" ? await videos.describe(connectionId) : null;
 }
 
 /** What the film's writer is told about the connection. */
 type FilmLimits = Pick<FilmWriterInput, "min" | "max" | "promptMaxLength" | "startsFromPicture" | "instructions">;
 
-/**
- * The lengths a film may have, the prompt limit, whether it starts from a picture, and the connection's instructions; an
- * older Engine tells none of them.
- */
-async function filmLimits(deps: Pick<ArtDeps, "runtime">, connectionId: string, longest: number): Promise<FilmLimits> {
-  const videos = deps.runtime.integrations?.videos as
-    { describe?: (connectionId: string) => Promise<VideoConnectionInfo> } | undefined;
-  const info = typeof videos?.describe === "function" ? await videos.describe(connectionId) : null;
+/** The lengths a film may have, the prompt limit, whether it starts from a picture, and the connection's instructions. */
+function filmLimits(info: VideoConnectionInfo | null, longest: number, withPictures: boolean): FilmLimits {
   const min = info?.minSeconds ?? FILM_SECONDS_MIN;
+  const max = (withPictures ? info?.maxSecondsWithPictures : undefined) ?? info?.maxSeconds ?? FILM_SECONDS_MAX;
   return {
     min,
-    max: Math.max(min, Math.min(longest, info?.maxSeconds ?? FILM_SECONDS_MAX)),
+    max: Math.max(min, Math.min(longest, max)),
     promptMaxLength: info?.promptMaxLength ?? null,
     startsFromPicture: info?.startsFromPicture ?? true,
     instructions: info?.instructions ?? "",
@@ -175,7 +219,12 @@ async function filmLimits(deps: Pick<ArtDeps, "runtime">, connectionId: string, 
 
 // The prompt
 
-const FilmReplySchema = z.object({ seconds: z.number(), prompt: z.string().trim().min(1) });
+const FilmReplySchema = z.object({
+  seconds: z.number(),
+  prompt: z.string().trim().min(1),
+  // Asked for with an end picture only; a reply without it is a film without one.
+  end: z.string().trim().nullish(),
+});
 
 /**
  * The film's prompt and length for `frame`: `kept` while everything it was written from stays the same (`basis`), else
@@ -185,15 +234,16 @@ export async function writeFilmPrompt(
   deps: ArtDeps,
   runId: string,
   frame: Omit<FilmWriterInput, "world" | "pictureStyle" | keyof FilmLimits> & { world: World },
-  /** The picture it starts from, and the connection that makes it. */
-  { ref, connectionId }: { ref: string; connectionId: string },
+  /** The picture it starts from, the connection that makes it, and what that one makes. */
+  { ref, connectionId, info }: { ref: string; connectionId: string; info: VideoConnectionInfo | null },
   kept: FilmWrittenPrompt | undefined,
   { debugMode, signal }: { debugMode: boolean; signal: AbortSignal },
 ): Promise<FilmWrittenPrompt> {
   const { world } = frame;
   const writer = resolveConnectionId(world, "videoPrompts");
   if (!writer) throw noJobConnection("videoPrompts");
-  const limits = await filmLimits(deps, connectionId, (world.videos ?? defaultVideos()).maxSeconds);
+  const withPictures = !!frame.pictured || !!frame.ending;
+  const limits = filmLimits(info, (world.videos ?? defaultVideos()).maxSeconds, withPictures);
   const messages = filmWriterMessages({
     ...frame,
     ...limits,
@@ -216,7 +266,7 @@ export async function writeFilmPrompt(
     signal,
   });
   const seconds = Math.min(limits.max, Math.max(limits.min, Math.round(value.seconds)));
-  return { text: value.prompt, seconds, basis };
+  return { text: value.prompt, seconds, basis, ...(frame.ending && value.end ? { end: value.end } : {}) };
 }
 
 // The clip
@@ -225,14 +275,29 @@ export async function writeFilmPrompt(
 const FILM_DEADLINE_MS = 60 * 60_000;
 export const FILM_SERVICE = { name: "The video service", deadlineMs: FILM_DEADLINE_MS };
 
+/** #3218: the pictures that go along with the first frame (animateGalleryImage's inputs since Capability API 1.884). */
+export interface ClipPictures {
+  /** Each a data URL, with the name the film's prompt calls that person. */
+  characterImages?: Array<{ name: string; image: string }>;
+  /** The film's last frame, a data URL. */
+  lastFrameImage?: string;
+}
+
 /** The paid call: the clip that starts from gallery picture `ref`, saved as a file; resolves its address. */
 export async function makeClip(
   deps: ArtDeps,
   runId: string,
-  { ref, connectionId, written }: { ref: string; connectionId: string; written: FilmWrittenPrompt },
+  {
+    ref,
+    connectionId,
+    written,
+    pictures,
+  }: { ref: string; connectionId: string; written: FilmWrittenPrompt; pictures: ClipPictures },
   { debugMode, signal }: { debugMode: boolean; signal: AbortSignal },
 ): Promise<{ url: string }> {
-  const animate = deps.runtime.integrations?.videos.animateGalleryImage;
+  const animate = deps.runtime.integrations?.videos.animateGalleryImage as
+    | ((input: CapabilityGalleryImageAnimationInput & ClipPictures) => Promise<{ base64: string; mimeType: string }>)
+    | undefined;
   if (!deps.files || !animate) throw new Error("This Marinara Engine makes no videos for packages.");
   // A stop ends the wait at once, whether or not the provider listens to its signal.
   const stopped = new Promise<never>((_, reject) => {
@@ -246,6 +311,7 @@ export async function makeClip(
       prompt: written.text,
       durationSeconds: written.seconds,
       aspectRatio: "9:16",
+      ...pictures,
       debugMode,
       signal,
     }),

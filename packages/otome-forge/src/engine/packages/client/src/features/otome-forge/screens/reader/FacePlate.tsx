@@ -167,8 +167,9 @@ interface QuietCgProps {
   state?: PaintState;
   /** #2923: its failed paint went to the Explicit pictures connection, so the failure names that connection. */
   explicitFailed?: boolean;
-  /** #3169: its paint makes the scene's film too. */
+  /** #3169: its paint makes the scene's film too, and (#3218) `endPicture` paints that film's last frame. */
   film?: boolean;
+  endPicture?: boolean;
   /** Paints it now (it waited for consent) or tries it again (a failed or stopped one); only on the player's tap. */
   onPaint?: () => void;
   busy?: boolean;
@@ -178,7 +179,15 @@ interface QuietCgProps {
  * A key image in the story: until it is painted (or in a story without images), a quiet card in its place. One that
  * waited for "Ask before painting", failed or stopped offers its paint, with its cost.
  */
-export function QuietCg({ names, state, explicitFailed = false, film = false, onPaint, busy = false }: QuietCgProps) {
+export function QuietCg({
+  names,
+  state,
+  explicitFailed = false,
+  film = false,
+  endPicture = false,
+  onPaint,
+  busy = false,
+}: QuietCgProps) {
   const { t } = useTranslation();
   const statusKey = explicitFailed
     ? "ui.otomeForge.reader.cgFailedExplicit"
@@ -222,7 +231,7 @@ export function QuietCg({ names, state, explicitFailed = false, film = false, on
               )}
               {retry ? t("ui.otomeForge.reader.cgRetry") : t("ui.otomeForge.reader.cgPaint")}
             </button>
-            <CostHint images={1} video={film} />
+            <CostHint images={film && endPicture ? 2 : 1} video={film} />
           </>
         ) : null}
       </figcaption>

@@ -1,6 +1,7 @@
 // Otome Hearth's animated scenes (#3169): the arc's plan, the chapter's node and the scene writer's key image, then the
 // film: its prompt, its record's states, its file and the route that serves it. The Engine's video service is a fake
-// that counts paid calls; the package's folder is a real one (fixtures/package-files.mjs).
+// that counts paid calls; the package's folder is a real one (fixtures/package-files.mjs). #3218: the pictures of people
+// and the painted last frame that go along with the clip where the video model takes them.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -23,14 +24,19 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
 import { filmRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/film.ts";
-import { paintSlot } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
+import {
+  paintSettled,
+  paintSlot,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import {
   INDEX_TARGET,
   arcId,
   beatId,
   chapterId,
+  playerId,
   runDocTarget,
   stateId,
+  unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import {
@@ -63,6 +69,7 @@ import { normalizeChapterPlan } from "../packages/otome-forge/src/engine/package
 import { ChapterPlanSchema } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/replies.ts";
 import {
   KEY,
+  PNG,
   artWorld,
   beat,
   readStoredBeat,
@@ -107,6 +114,8 @@ interface ClipRequest {
   prompt: string;
   durationSeconds: number;
   aspectRatio: string;
+  characterImages?: Array<{ name: string; image: string }>;
+  lastFrameImage?: string;
   signal: AbortSignal;
 }
 
@@ -927,6 +936,327 @@ test("a picture with a child friend in it is not animated, and nothing says so",
   assert.equal(t.clips.length + t.writers().length, 0);
 });
 
+// The pictures that go along with the first frame (#3218)
+
+const KAI_LOOK = "/api/global-gallery/file/kai.png";
+const INES_LOOK = "/api/global-gallery/file/ines.png";
+const END = "Kai holds her wrist, his forehead against hers, eyes closed; both are soaked.";
+/** What `describe` says of a connection that takes both kinds of picture. */
+const TAKES_BOTH = {
+  minSeconds: 4,
+  maxSeconds: 15,
+  promptMaxLength: 9000,
+  startsFromPicture: true,
+  instructions: "",
+  endsOnPicture: true,
+  characterPictures: 3,
+  maxSecondsWithPictures: 10,
+};
+const endReply: FakeReply = (messages) =>
+  isFilmWriter(messages)
+    ? json({ seconds: 20, prompt: "He leans in; the rain slides down the glass.", end: END })
+    : json(beatReply());
+/** A picture as the fake Engine serves it: its bytes are its address, so a test sees whose it is. */
+const pictureOf = (path: string) => `data:image/png;base64,${Buffer.from(path).toString("base64")}`;
+
+/** filmWorld where Kai and Ines each have a painted look, every picture is its own, and the connection takes `facts`. */
+async function picturedWorld(
+  context: TestContext,
+  runKey: string,
+  {
+    facts = {},
+    ...options
+  }: NonNullable<Parameters<typeof filmWorld>[2]> & { facts?: Record<string, unknown> | null } = {},
+) {
+  const t = await filmWorld(context, runKey, {
+    replies: Array.from({ length: 8 }, () => endReply),
+    ...(facts ? { describe: async () => ({ ...TAKES_BOTH, ...facts }) } : {}),
+    ...options,
+  });
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (kai) => ({
+    ...kai,
+    portrait: KAI_LOOK,
+  }));
+  await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (ines) => ({
+    ...ines,
+    portrait: INES_LOOK,
+  }));
+  t.images.cardAvatarImage = async (path) => ({ mime: "image/png", base64: Buffer.from(path).toString("base64") });
+  return {
+    ...t,
+    /** The end pictures painted so far: the one paint here that the gallery does not get. */
+    ends: () => t.paid.filter((paid) => paid.method === "generateImage").map((paid) => paid.request),
+    filmEnd: async () => (await readStoredBeat(t.store, t.runId, 1))?.cg?.filmEnd,
+  };
+}
+
+test("each person's picture and a painted last frame go along with the clip, where the connection takes them", async (context) => {
+  const t = await picturedWorld(context, "r-filmpictures-aaaaaa");
+  await t.write();
+  const art = (await t.cg()).art!;
+  const { signal: _signal, ...clip } = t.clips[0]!;
+  assert.deepEqual(clip, {
+    connectionId: "conn-video",
+    galleryImageId: art.ref!.slice("global-gallery:".length),
+    prompt: "He leans in; the rain slides down the glass.",
+    durationSeconds: 10,
+    aspectRatio: "9:16",
+    characterImages: [
+      { name: "Kai", image: pictureOf(`${KAI_LOOK}.cut.png`) },
+      { name: "Ines", image: pictureOf(`${INES_LOOK}.cut.png`) },
+    ],
+    lastFrameImage: `data:image/png;base64,${PNG}`,
+    debugMode: true,
+  });
+
+  const [writer, ...more] = t.writers();
+  assert.equal(more.length, 0);
+  assert.deepEqual(writer!.system.split("\n").slice(1, 7), [
+    'Reply with ONLY a JSON object: {"seconds": 0, "prompt": "...", "end": "..."}',
+    "- The film starts from the key image and plays the moment at the marked line, up to where the next line picks up.",
+    "- seconds: how long the moment needs, from 4 to 10.",
+    "- end: the film's last frame as a still picture: where everyone is, their pose, their faces and their clothes by then. The film's last action leads into it.",
+    "- Write plain English in the order things happen: what each person does, how their face and body change, what the camera does, the light and the sounds. One continuous place and time, with only as much action as fits the length.",
+    "- Call each person by the name given below: the video model also gets a picture of each of them.",
+  ]);
+
+  // The end picture: the key image's own way, from the scene up to the moment and then what the writer said it shows.
+  const [, endWriter] = t.calls.filter((made) => made.messages[0]!.content.includes("paints one key image"));
+  assert.ok(
+    endWriter!.messages
+      .at(-1)!
+      .content.includes(`THE SCENE (the moment is marked >>>)\nThe lamp hisses.\nKai: You came back.\n>>> ${END}\n`),
+  );
+  const [end, ...others] = t.ends();
+  assert.equal(others.length, 0);
+  const key = t.painted()[0]!;
+  assert.deepEqual(
+    [end!.connectionId, end!.width, end!.height, end!.characters],
+    [key.connectionId, key.width, key.height, 2],
+  );
+  assert.deepEqual(end!.referenceImages, [
+    pictureOf(`${KAI_LOOK}.cut.png`),
+    pictureOf(`${INES_LOOK}.cut.png`),
+    pictureOf(art.url!),
+  ]);
+  const inKey =
+    "Reference images, in order: Kai; Ines. Use them only for each person's face, hair, build and clothing, never for the pose, framing or background. Draw exactly two people, each appearing once.";
+  const inEnd =
+    "Reference images, in order: Kai; Ines; the same scene a moment earlier. Use the pictures of people only for each person's face, hair, build and clothing, never for the pose, framing or background. Keep the place, the light and the art style of that scene. Draw exactly two people, each appearing once.";
+  assert.ok(key.prompt.includes(` ${inKey} `), key.prompt);
+  assert.equal(end!.prompt, key.prompt.replace("Kai: You came back.", END).replace(inKey, inEnd));
+  assert.equal(end!.negativePrompt, key.negativePrompt);
+
+  // No picture of the story: the gallery has the key image alone, and its file is gone with the film made.
+  assert.equal(t.uploads.length, 1);
+  assert.equal((await t.stored()).length, 1);
+  assert.match((await t.stored())[0]!, /\.mp4$/u);
+  assert.equal(await t.filmEnd(), undefined);
+});
+
+test("an older Engine, a model that takes no such pictures, and End picture off leave everything as it was", async (context) => {
+  const made = async (runKey: string, facts: Record<string, unknown> | null, videos: Partial<VideoSettings> = {}) => {
+    const t = await picturedWorld(context, runKey, { facts, videos });
+    await t.write();
+    const { characterImages, lastFrameImage, durationSeconds } = t.clips[0]!;
+    assert.equal((await t.cg()).film!.state, "ready");
+    return {
+      clip: t.clips[0]!,
+      people: characterImages?.map(({ name }) => name),
+      end: !!lastFrameImage,
+      durationSeconds,
+      painted: t.ends().length,
+      system: t.writers()[0]!.system,
+    };
+  };
+  const unknown = { endsOnPicture: undefined, characterPictures: undefined, maxSecondsWithPictures: undefined };
+  const before = await made("r-filmolder-aaaaaa", unknown);
+  assert.equal("characterImages" in before.clip || "lastFrameImage" in before.clip, false);
+  assert.deepEqual([before.durationSeconds, before.painted], [15, 0]);
+  assert.match(before.system, /\{"seconds": 0, "prompt": "\.\.\."\}\n/u);
+  assert.doesNotMatch(before.system, /^- end:|Call each person/mu);
+  const oldest = await made("r-filmoldest-aaaaaa", null);
+  assert.deepEqual([oldest.people, oldest.end, oldest.durationSeconds], [undefined, false, 20]);
+
+  const neither = await made("r-filmneither-aaaaaa", { endsOnPicture: false, characterPictures: 0 });
+  assert.deepEqual([neither.people, neither.end, neither.durationSeconds], [undefined, false, 15]);
+  assert.equal(neither.system, before.system);
+  // A model that takes no first frame is never given a last one to pay for.
+  const blind = await made("r-filmblind-aaaaaa", { startsFromPicture: false, characterPictures: 0 });
+  assert.deepEqual([blind.end, blind.painted], [false, 0]);
+
+  const off = await made("r-filmendoff-aaaaaa", { characterPictures: 1 }, { endPicture: false });
+  assert.deepEqual([off.people, off.end, off.painted, off.durationSeconds], [["Kai"], false, 0, 10]);
+  assert.doesNotMatch(off.system, /"end"|^- end:/mu);
+  assert.match(off.system, /^- Call each person by the name given below/mu);
+  const alone = await made("r-filmendonly-aaaaaa", { characterPictures: 0 });
+  assert.deepEqual([alone.people, alone.end, alone.durationSeconds], [undefined, true, 10]);
+  assert.doesNotMatch(alone.system, /Call each person/u);
+});
+
+test("a person whose picture can't be loaded and an end picture that fails are left out, and the film is made", async (context) => {
+  const t = await picturedWorld(context, "r-filmleftout-aaaaaa", {
+    before: (call) => {
+      if (call.method === "generateImage") throw new Error("the image service refused it");
+    },
+  });
+  const { cardAvatarImage } = t.images;
+  await t.write({ cg: { ...CG, cast: ["Kai", "Ines"] } });
+  assert.deepEqual([(await t.cg()).film!.state, t.ends().length, t.clips.length], ["ready", 1, 1]);
+  assert.equal("lastFrameImage" in t.clips[0]!, false);
+  const warned = () => t.logs.filter((entry) => entry.level === "warn").map((entry) => JSON.stringify(entry));
+  assert.ok(warned().some((entry) => entry.includes("the end picture of film") && entry.includes("refused it")));
+
+  // Ines' picture is gone by the time the film is made again.
+  t.images.cardAvatarImage = async (path) => (path.startsWith(INES_LOOK) ? null : cardAvatarImage(path));
+  const beat1 = (await readStoredBeat(t.store, t.runId, 1))!;
+  await saveBeat(t.store, t.runId, { ...beat1, cg: { ...beat1.cg!, film: { state: "stopped", at: "" } } });
+  await t.call("POST", "/runs/:run/art/film", { key: KEY, i: 1 });
+  await t.filmState("ready");
+  assert.deepEqual(
+    t.clips[1]!.characterImages!.map(({ name }) => name),
+    ["Kai"],
+  );
+  assert.ok(warned().some((entry) => entry.includes("no picture of %s") && entry.includes("Ines")));
+});
+
+test("Try again after a refused clip takes the end picture already paid for; another image style paints it anew", async (context) => {
+  let refuse = true;
+  const t = await picturedWorld(context, "r-filmendagain-aaaaaa", {
+    animate: () => {
+      if (refuse) throw new Error("busy");
+    },
+  });
+  await t.write();
+  assert.equal((await t.cg()).film!.state, "failed");
+  const kept = (await t.filmEnd())!;
+  assert.deepEqual(await t.stored(), [kept.file]);
+  assert.match(kept.file, new RegExp(`^films/${digest(t.runId)}/[a-f0-9]{64}\\.png$`, "u"));
+  assert.equal(JSON.stringify((await t.scene()).body).includes("filmEnd"), false, "the reader never hears of it");
+  const again = async (state: string) => {
+    await t.call("POST", "/runs/:run/art/film", { key: KEY, i: 1 });
+    await t.filmState(state);
+  };
+  await again("failed");
+  assert.deepEqual([t.clips.length, t.ends().length, t.writers().length], [2, 1, 1]);
+  assert.equal(t.clips[1]!.lastFrameImage, t.clips[0]!.lastFrameImage);
+  // Another image style paints it anew; the film's prompt knows nothing of it and stays.
+  await setImages(t.store, t.runId, { style: "oil paint" });
+  refuse = false;
+  await again("ready");
+  assert.deepEqual([t.clips.length, t.ends().length, t.writers().length], [3, 2, 1]);
+  assert.match(t.ends()[1]!.prompt, /oil paint/u);
+  // Its file goes right after the film is saved.
+  await paintSettled(t.runId, `film:${KEY}/1@${beat(1).written.at}`);
+  assert.deepEqual([(await t.stored()).length, await t.filmEnd()], [1, undefined]);
+});
+
+test("the end picture goes wherever its film does: a repaint, a rewrite and an ease-off remove its file", async (context) => {
+  const runKey = "r-filmendgone-aaaaaa";
+  const t = await picturedWorld(context, runKey, {
+    animate: () => {
+      throw new Error("busy");
+    },
+  });
+  const at = (n: number) => ({ at: `2026-10-28T1${n}:00:00.000Z`, connectionId: "conn-text", model: "fake-model" });
+  const ends = async () => (await t.stored()).filter((path: string) => path.endsWith(".png"));
+  await t.write();
+  assert.equal((await ends()).length, 1);
+  // The repaint's film needs none, so nothing replaces the old one: the new picture lets go of it.
+  await t.change({ endPicture: false });
+  await t.call("POST", "/runs/:run/art/cg", { key: KEY, i: 1 });
+  await t.filmState("failed");
+  assert.deepEqual([await ends(), await t.filmEnd()], [[], undefined]);
+
+  await t.change({ endPicture: true });
+  await t.write({ written: at(1) });
+  const old = (await readStoredBeat(t.store, t.runId, 1))!;
+  assert.equal((await ends()).length, 1);
+  await saveBeat(t.store, t.runId, beat(1, { places: [], written: at(2) }));
+  await t.art.releaseBeatArt(t.runId, old);
+  assert.deepEqual(await ends(), []);
+
+  await t.write({ written: at(3), cg: { ...CG, at: 2 } });
+  const { file } = (await t.filmEnd())!;
+  await t.progress(1);
+  const story = storyRoutes({ ...t.deps, art: t.art }, runKey);
+  const eased = await story("POST", "/runs/:run/chapters/:key/beats/:i/ease-off", { segment: 0 }, { key: KEY, i: "1" });
+  assert.equal(eased.status, 200, json(eased.body));
+  await t.gone(`/api/otome-forge/${file}`);
+  assert.equal(await t.filmEnd(), undefined);
+});
+
+test("an end picture takes its turn on the image connection, and a film stopped meanwhile pays for neither it nor the clip", async (context) => {
+  let release!: () => void;
+  let hold = false;
+  const t = await picturedWorld(context, "r-filmendstop-aaaaaa", {
+    before: async (call) => {
+      if (hold && call.method === "generateImage") await new Promise<void>((resolve) => (release = resolve));
+    },
+  });
+  // The film's prompt is written, and another picture has the image connection.
+  let free!: () => void;
+  const describe = t.deps.runtime.integrations!.videos as { describe?: (id: string) => Promise<unknown> };
+  const facts = describe.describe!;
+  let other: Promise<void> | undefined;
+  describe.describe = async (id) => {
+    other ??= paintSlot("conn-image", () => new Promise<void>((resolve) => (free = resolve)));
+    return facts(id);
+  };
+  const written = t.write();
+  const beat1 = async () => (await readStoredBeat(t.store, t.runId, 1))!;
+  await until(async () => !!(await beat1())?.cg?.filmPrompt, "the film's prompt written");
+  await t.art.releaseBeatArt(t.runId, await beat1());
+  await written;
+  assert.deepEqual([t.ends().length, t.clips.length], [0, 0]);
+  assert.equal((await t.cg()).film!.state, "stopped");
+  free();
+  await other;
+
+  // One being painted keeps its turn until the image is back, but nobody waits for it, and nothing keeps it.
+  hold = true;
+  const second = t.write({
+    written: { at: "2026-10-28T12:00:00.000Z", connectionId: "conn-text", model: "fake-model" },
+  });
+  await until(() => t.ends().length === 1, "the end picture being painted");
+  await t.art.releaseBeatArt(t.runId, await beat1());
+  await second;
+  assert.equal((await t.cg()).film!.state, "stopped");
+  let next = false;
+  const after = paintSlot("conn-image", async () => void (next = true));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(next, false, "one image at a time");
+  release();
+  await after;
+  assert.deepEqual([await t.stored(), await t.filmEnd(), t.clips.length], [[], undefined, 0]);
+});
+
+test("a tag model's end picture sends the people alone, and an explicit one paints on the explicit pictures' connection", async (context) => {
+  const t = await picturedWorld(context, "r-filmendtags-aaaaaa", {
+    images: { rating: "explicit", explicitConnectionId: "conn-image-x" },
+    videos: { rating: "explicit" },
+    content: { heat: "explicit" },
+  });
+  t.images.styleProfile = async () => ({ styleText: "", positiveTags: "", negativeTags: "", tagged: true });
+  await t.write({ cg: { ...CG, explicit: true } });
+  const [end] = t.ends();
+  assert.equal(end!.connectionId, "conn-image-x");
+  assert.deepEqual(end!.referenceImages, [pictureOf(`${KAI_LOOK}.cut.png`), pictureOf(`${INES_LOOK}.cut.png`)]);
+  assert.doesNotMatch(end!.prompt, /Reference images|a moment earlier/u);
+  assert.equal(end!.prompt, t.painted()[0]!.prompt.replace("Kai: You came back", END.replace(/\.$/u, "")));
+  assert.ok(t.clips[0]!.lastFrameImage);
+});
+
+test("no end picture is painted once what it shows names a child friend", async (context) => {
+  const t = await picturedWorld(context, "r-filmendchild-aaaaaa", {
+    replies: [json({ seconds: 8, prompt: "He leans in.", end: "Kai and Ines look down at Kaveh on the stairs." })],
+  });
+  await seedFriend(t, { friend: friendBible({ age: 9 }) });
+  await t.write();
+  assert.deepEqual([(await t.cg()).film!.state, t.ends().length, t.clips.length], ["ready", 0, 1]);
+  assert.equal("lastFrameImage" in t.clips[0]!, false);
+});
+
 // The file
 
 test("a film is served as an immutable MP4 by a media route of its own, and any other address is a 404", async (context) => {
@@ -985,7 +1315,8 @@ test("Settings saves the animated scenes' fields one by one; the 18+ gate holds 
     maxSeconds: 12,
     explicitConnectionId: "conn-video-x",
   });
-  await save({ explicitConnectionId: "" });
+  assert.equal((await save({ endPicture: false })).body.world.videos.endPicture, false);
+  await save({ explicitConnectionId: "", endPicture: true });
   assert.equal("explicitConnectionId" in (await stored())!, false);
   for (const maxSeconds of [4, 46, 7.5]) assert.equal((await save({ maxSeconds })).status, 400);
   const raised = await save({ rating: "suggestive" });

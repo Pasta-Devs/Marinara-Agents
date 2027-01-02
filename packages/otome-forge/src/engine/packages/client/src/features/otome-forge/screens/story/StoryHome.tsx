@@ -95,7 +95,7 @@ import {
   STARLIGHT_EARNINGS,
 } from "../../shared/economy";
 import { BOND_RANKS, bondStepOf } from "../../shared/bond";
-import { videosOn } from "../../shared/content";
+import { endPictureOn, videosOn } from "../../shared/content";
 import { QUIZ_SCALE } from "../../shared/quiz";
 import {
   SURVEY_ANSWERS,
@@ -1084,7 +1084,11 @@ function LeadDialog({ runKey, view, held, next, opensArc, planned, onClose, onPl
               <span className="of-cost-note"> · {t(costNote)}</span>
             </span>
           </p>
-          <ChapterPaintCost images={view.world.images} videos={videosOn(view.world)} />
+          <ChapterPaintCost
+            images={view.world.images}
+            videos={videosOn(view.world)}
+            endPicture={endPictureOn(view.world)}
+          />
           {stopped ? (
             <p className="of-hint" role="status">
               {t("ui.otomeForge.story.planStopped")}

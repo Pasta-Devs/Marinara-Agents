@@ -83,7 +83,7 @@ import {
 import { useOtomeProps } from "../../props";
 import type { Grant, LiId, RunLiView, RunView } from "../../shared/api-types";
 import { OWN_OPTION, RIDDLE_CHOICE } from "../../shared/arcs";
-import { videosOn } from "../../shared/content";
+import { endPictureOn, videosOn } from "../../shared/content";
 import { FRIEND_MAX_LEVEL } from "../../shared/friends";
 import { FACES, MUSIC_MOODS, type MusicMood } from "../../shared/faces";
 import { Backlog } from "./Backlog";
@@ -342,6 +342,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const cgFilm = cgUrl && reading ? (cg?.film ?? null) : null;
   const filmUrl = cgFilm?.url ?? "";
   const canFilm = videosOn(view.world) && !view.ended;
+  const endPicture = endPictureOn(view.world);
   // Its file loads from the moment the scene is open, usually lines before the picture comes.
   const filmFile = useFilmFile(reader.cg?.film?.url ?? null);
   const pictureStopped = cg?.art?.state === "failed" || cg?.art?.state === "stopped";
@@ -659,6 +660,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
                   retry: cg.art?.state === "failed" || cg.art?.state === "stopped",
                   explicitFailed: cgExplicitFailed,
                   film: canFilm && !!cg.film,
+                  endPicture,
                   busy: reader.painting || cg.art?.state === "pending",
                   onPaint: () => void reader.paintCg(),
                 }
@@ -684,6 +686,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           rewriteBlocked={reader.rewriteBlocked}
           rewritePaints={paintsByItself}
           rewriteFilms={canFilm && !!beat?.cg?.film}
+          endPicture={endPicture}
           onRewrite={() => void reader.rewrite()}
           canEdit={reader.canEdit}
           onEdit={() => {
@@ -705,6 +708,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
             state={cg.art?.state}
             explicitFailed={cgExplicitFailed}
             film={canFilm && !!cg.film}
+            endPicture={endPicture}
             busy={reader.painting}
             onPaint={canPaint ? () => void reader.paintCg() : undefined}
           />
@@ -882,6 +886,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           protagonist={protagonist}
           cast={[...view.lis, ...(view.friends ?? [])]}
           videos={videosOn(view.world)}
+          endPicture={endPicture}
           onSave={(lines) => reader.editLines(editing, lines)}
           onClose={() => {
             setDialog(editing.back ? "log" : null);
@@ -901,6 +906,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           onEaseOff={reader.easeOff}
           onVeil={reader.veil}
           videos={videosOn(view.world)}
+          endPicture={endPicture}
           onClose={() => setDialog(null)}
         />
       ) : null}
@@ -934,6 +940,9 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
                 : t("ui.otomeForge.reader.cgQuiet")
           }
           initial={reader.review.initial}
+          {...(reader.review.target.kind === "cg" && canFilm && reader.cg?.film
+            ? { images: endPicture ? 2 : 1, video: true }
+            : {})}
           busy={reader.review.busy}
           error={reader.review.error}
           onSend={reader.sendReview}

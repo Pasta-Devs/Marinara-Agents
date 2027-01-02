@@ -7,8 +7,8 @@
 // (scene art's unless chosen) paints the pictures painted explicit (SH/content.ts paintsOnExplicitConnection); under any
 // other setting it is not shown and what the story saved is kept.
 // #3169: under the pictures, Animated scenes: the switch (it needs an image and a video connection), the video
-// connection, their style, longest scene and rating, and, under Explicit Heat with their own Explicit rating, the
-// connection that makes the explicit ones.
+// connection, their style, longest scene, End picture (#3218, on by default) and rating, and, under Explicit Heat with
+// their own Explicit rating, the connection that makes the explicit ones.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAgeGate } from "../../components/AgeGateDialog";
@@ -22,6 +22,7 @@ import {
   FILM_SECONDS_MIN,
   IMAGE_STYLE_MAX,
   defaultVideos,
+  endPictureOn,
   explicitCgAllowed,
   explicitFilmAllowed,
 } from "../../shared/content";
@@ -82,6 +83,7 @@ interface VideoForm {
   /** As typed. */
   maxSeconds: string;
   style: string;
+  endPicture: boolean;
 }
 
 const toVideoForm = (videos: VideoSettings = defaultVideos()): VideoForm => ({
@@ -91,6 +93,7 @@ const toVideoForm = (videos: VideoSettings = defaultVideos()): VideoForm => ({
   rating: videos.rating,
   maxSeconds: String(videos.maxSeconds),
   style: videos.style ?? "",
+  endPicture: endPictureOn({ videos }),
 });
 
 /** The seconds typed, or null while they are not a whole number the setting takes. */
@@ -129,7 +132,7 @@ function AnimatedScenes({ value, onChange, imageConnection, explicit, connection
         label={t("ui.otomeForge.settings.filmsSwitch")}
         hint={
           <>
-            {t("ui.otomeForge.settings.filmsHint")}
+            {t(value.endPicture ? "ui.otomeForge.settings.filmsEndHint" : "ui.otomeForge.settings.filmsHint")}
             {missing ? <p className="of-film-missing">{t(missing)}</p> : null}
           </>
         }
@@ -167,6 +170,12 @@ function AnimatedScenes({ value, onChange, imageConnection, explicit, connection
               range,
             )}
             onChange={(maxSeconds) => onChange({ maxSeconds })}
+          />
+          <Switch
+            label={t("ui.otomeForge.settings.endPicture")}
+            hint={t("ui.otomeForge.settings.endPictureHint")}
+            checked={value.endPicture}
+            onChange={(endPicture) => onChange({ endPicture })}
           />
           <ImageRatingControl videos rating={value.rating} gate={gate} onChange={(rating) => onChange({ rating })} />
           {explicit ? (

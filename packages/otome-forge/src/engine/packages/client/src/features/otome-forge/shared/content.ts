@@ -226,6 +226,10 @@ interface FilmWorld {
 export const videosOn = (world: FilmWorld): boolean =>
   world.videos?.enabled === true && !!world.videos.connectionId && !!world.images.connectionId;
 
+/** #3218: each film's last frame is painted too, where its video model can end on a picture, unless that is switched off. */
+export const endPictureOn = (world: { videos?: { endPicture?: boolean } }): boolean =>
+  world.videos?.endPicture !== false;
+
 /** #3169: a film may be explicit: the videos' own Explicit rating, under Explicit Heat, as explicitCgAllowed says of pictures. */
 export const explicitFilmAllowed = (world: FilmWorld & { content: Pick<ContentSettings, "heat"> }): boolean =>
   videosOn(world) && world.content.heat === "explicit" && world.videos?.rating === "explicit";

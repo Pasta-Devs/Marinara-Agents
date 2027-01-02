@@ -8968,6 +8968,8 @@ export interface CgInput {
    * prompts so the model draws each person once from their own picture. None: the brief says it (the Photo Shoot).
    */
   references?: readonly string[];
+  /** #3218: the scene's key image goes along after them: this is a later moment of it (an animated scene's last frame). */
+  earlier?: boolean;
   /**
    * A key image's prompt as its own call wrote it (cgWriterMessages), which stands in for the brief and the
    * look lines: the writer drew each person from their look. With `captions`, NovelAI V4+ draws each person from their
@@ -9103,12 +9105,21 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
     : dressed.length >= sent.length
       ? "face, hair, build and clothing"
       : `face, hair and build, and for the clothing of ${nameList(dressed)}`;
+  const { earlier = false } = input;
   const staging = tagged
     ? []
     : [
-        sent.length
+        sent.length || earlier
           ? sentence(
-              `Reference images, in order: ${sent.join("; ")}. Use them only for each person's ${uses}, never for the pose, framing or background`,
+              [
+                `Reference images, in order: ${[...sent, ...(earlier ? ["the same scene a moment earlier"] : [])].join("; ")}`,
+                ...(sent.length
+                  ? [
+                      `Use ${earlier ? "the pictures of people" : "them"} only for each person's ${uses}, never for the pose, framing or background`,
+                    ]
+                  : []),
+                ...(earlier ? ["Keep the place, the light and the art style of that scene"] : []),
+              ].join(". "),
             )
           : "",
         people.length && !beside
@@ -9337,6 +9348,10 @@ export interface FilmWriterInput {
   startsFromPicture?: boolean;
   /** For such a model: the pictures' style in words, used when the videos have none of their own. */
   pictureStyle?: string;
+  /** #3218: the video model also gets a picture of each person. */
+  pictured?: boolean;
+  /** #3218: the film's last frame is painted too, from what the reply's `end` says. */
+  ending?: boolean;
   /** The connection's Video prompting instructions, whole. */
   instructions?: string;
 }
@@ -9351,10 +9366,18 @@ export function filmWriterMessages(input: FilmWriterInput): OtomeMessage[] {
   const rating = cgWriterRatingRule(filmWorld(world), input.explicit, true);
   const system = [
     "You write the prompt a video model makes one animated scene of an otome visual novel from.",
-    'Reply with ONLY a JSON object: {"seconds": 0, "prompt": "..."}',
+    `Reply with ONLY a JSON object: {"seconds": 0, "prompt": "..."${input.ending ? ', "end": "..."' : ""}}`,
     "- The film starts from the key image and plays the moment at the marked line, up to where the next line picks up.",
     `- seconds: how long the moment needs, from ${min} to ${max}.`,
+    ...(input.ending
+      ? [
+          "- end: the film's last frame as a still picture: where everyone is, their pose, their faces and their clothes by then. The film's last action leads into it.",
+        ]
+      : []),
     "- Write plain English in the order things happen: what each person does, how their face and body change, what the camera does, the light and the sounds. One continuous place and time, with only as much action as fits the length.",
+    ...(input.pictured
+      ? ["- Call each person by the name given below: the video model also gets a picture of each of them."]
+      : []),
     `- ${style ? `The style: ${style}. Keep everyone's looks and clothes.` : "Keep the picture's art style and everyone's looks and clothes."} Nobody else appears. Nobody speaks, and there is no written text.`,
     ...(input.startsFromPicture === false
       ? [

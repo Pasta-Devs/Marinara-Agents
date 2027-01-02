@@ -24,6 +24,8 @@ interface PromptReviewDialogProps {
   skipLabel?: string;
   hint?: string;
   images?: number;
+  /** #3218: sending it makes the scene's film too. */
+  video?: boolean;
 }
 
 export function PromptReviewDialog({
@@ -37,6 +39,7 @@ export function PromptReviewDialog({
   skipLabel,
   hint,
   images = 1,
+  video = false,
 }: PromptReviewDialogProps) {
   const { t } = useTranslation();
   const id = useId();
@@ -98,7 +101,7 @@ export function PromptReviewDialog({
           onChange={(event) => setNegativePrompt(event.target.value)}
         />
       </div>
-      <CostHint images={images} />
+      <CostHint images={images} video={video} />
       {error ? (
         <p className="of-notice of-notice--error" role="alert">
           {error}
