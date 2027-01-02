@@ -41,52 +41,55 @@ async function main() {
   OpenAIProvider.prototype.chatComplete = async (messages: Array<{ content: string }>) => {
     prompts.push(messages.map((message) => message.content).join("\n\n"));
     const sourceKeys = prompts.at(-1)!.includes('"sourceKey": "source_1"') ? ["source_1"] : [];
-    const plan = prompts.at(-1)!.includes("You expand an existing hierarchical world map")
-      ? {
-          locations: [
-            {
-              key: "reference_garden",
-              parentKey: null,
-              name: "Reference Garden",
-              kind: "place",
-              description: "A garden added to the existing map.",
-              sourceKeys,
-              origin: "added_by_ai",
-              childPresentation: "list",
-              links: [],
-            },
-          ],
-        }
-      : {
-          worldName: "Reference World",
-          startingLocationKey: "reference_world",
-          locations: [
-            {
-              key: "reference_world",
-              parentKey: null,
-              name: "Reference World",
-              kind: "region",
-              description: "A reference fixture.",
-              icon: "🌍",
-              sourceKeys,
-              origin: "added_by_ai",
-              childPresentation: "list",
-              links: [],
-            },
-            {
-              key: "reference_harbor",
-              parentKey: "reference_world",
-              name: "Reference Harbor",
-              kind: "settlement",
-              description: "A harbor.",
-              icon: "⚓",
-              sourceKeys,
-              origin: "added_by_ai",
-              childPresentation: "list",
-              links: [],
-            },
-          ],
-        };
+    const linksLore = prompts.at(-1)!.startsWith("You link existing lorebook entries");
+    const plan = linksLore
+      ? { links: [{ place: "place_1", source: "source_4", reason: "The reef is here." }] }
+      : prompts.at(-1)!.includes("You expand an existing hierarchical world map")
+        ? {
+            locations: [
+              {
+                key: "reference_garden",
+                parentKey: null,
+                name: "Reference Garden",
+                kind: "place",
+                description: "A garden added to the existing map.",
+                sourceKeys,
+                origin: "added_by_ai",
+                childPresentation: "list",
+                links: [],
+              },
+            ],
+          }
+        : {
+            worldName: "Reference World",
+            startingLocationKey: "reference_world",
+            locations: [
+              {
+                key: "reference_world",
+                parentKey: null,
+                name: "Reference World",
+                kind: "region",
+                description: "A reference fixture.",
+                icon: "🌍",
+                sourceKeys,
+                origin: "added_by_ai",
+                childPresentation: "list",
+                links: [],
+              },
+              {
+                key: "reference_harbor",
+                parentKey: "reference_world",
+                name: "Reference Harbor",
+                kind: "settlement",
+                description: "A harbor.",
+                icon: "⚓",
+                sourceKeys,
+                origin: "added_by_ai",
+                childPresentation: "list",
+                links: [],
+              },
+            ],
+          };
     return {
       content: JSON.stringify(plan),
       toolCalls: [],
@@ -327,6 +330,50 @@ async function main() {
     const crowded = await strict(crowdedSources.id);
     assert(crowded.consideredEntryCount > 0 && crowded.omittedEntryCount > 0);
     assert.equal(crowded.consideredEntryCount + crowded.omittedEntryCount, 90);
+    // Link lore reads the same sources the same way.
+    const limitedChat = await chats.create({
+      name: "Small window",
+      mode: "roleplay",
+      characterIds: [],
+      connectionId: limitedConnection.id,
+    });
+    assert(limitedChat);
+    const longEntries = await books.listEntries(longSources.id);
+    const suggestLinks = (chatId: string) =>
+      request(`/api/chats/${chatId}/spatial-context/lore-links/suggest`, {
+        places: [
+          {
+            id: "harbor",
+            name: "Harbor",
+            path: "Harbor",
+            kind: "settlement",
+            description: `${"Boats and nets. ".repeat(100)}HARBOR_ENDS`,
+            lorebookEntryIds: [],
+            parentId: null,
+            placesInside: 0,
+            insideEntryIds: [],
+            inheritedEntryIds: [],
+          },
+        ],
+        entryIds: longEntries.map(({ id }: { id: string }) => id),
+      });
+    const reef = longEntries.find(({ name }: { name: string }) => name === "Reef")!.id;
+    for (const [chatId, whole] of [
+      [chat.id, true],
+      [limitedChat.id, false],
+    ] as const) {
+      const linked = await suggestLinks(chatId);
+      assert.deepEqual(
+        [linked.consideredEntryCount, linked.omittedEntryCount],
+        [4, 0],
+        "no entry is left out for a long one",
+      );
+      assert.deepEqual(linked.suggestions, [{ locationId: "harbor", entryId: reef, reason: "The reef is here." }]);
+      for (const text of ["North coast.", "South coast.", "West coast.", "REEF_ENDS", "HARBOR_ENDS"])
+        assert(prompts.at(-1)!.includes(text), `Link lore always reads this: ${text}`);
+      for (const end of ["NORTH_ENDS", "SOUTH_ENDS", "WEST_ENDS"])
+        assert.equal(prompts.at(-1)!.includes(end), whole, `only a small window ends long lore sooner: ${end}`);
+    }
     await chats.patchMetadata(chat.id, { lorebookTokenBudget: 0 });
     assert.match(
       (await preview(chat.id)).user,

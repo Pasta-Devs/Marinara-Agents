@@ -31,6 +31,7 @@ import {
   buildSpatialPlaceEditPrompt,
   readSpatialLoreLinkSuggestions,
   readSpatialPlaceEdits,
+  SPATIAL_LORE_LINK_ANSWER_TOKENS,
   type SpatialSuggestionPrompt,
 } from "../services/spatial-context/ai-suggest.js";
 import {
@@ -334,9 +335,7 @@ function trimmedText(value: unknown): string | undefined {
 const SPATIAL_LORE_CATALOG_ENTRY_LIMIT = 100;
 /** How much of a lore entry the answer quotes beside each location made from it. */
 const SPATIAL_PROVENANCE_EXCERPT_LENGTH = 1_000;
-// Linking only has to recognise what an entry is about, so it reads less of each and fits far more of them.
 const SPATIAL_LORE_LINK_ENTRY_LIMIT = 400;
-const SPATIAL_LORE_LINK_EXCERPT_LENGTH = 400;
 
 const HOST_LORE_ENTRY_BATCH = 100;
 
@@ -480,14 +479,14 @@ function fitSpatialMapPrompt(
   maxTokens: number,
   lore: SpatialLoreSelection,
   source: SpatialDraftSource,
-  write: (loreCatalog: string, sourceContext: string) => SpatialMapPrompt,
+  write: (loreCatalog: string, sourceContext: string, built: BuiltSpatialLoreCatalog) => SpatialMapPrompt,
   wholeReply = false,
 ): { prompt: SpatialMapPrompt; loreCatalog: BuiltSpatialLoreCatalog } {
   const longest = lore.items.reduce((most, { content }) => (content.length > most.length ? content : most), "");
   const parts = [source.characters, longest, lore.items.slice(1), source.setup] as const;
   const build = ([characters, content, afterFirst, setup]: typeof parts) => {
     const loreCatalog = buildSpatialLoreCatalog(lore, afterFirst.length + 1, content.length);
-    return { prompt: write(loreCatalog.prompt, setup + characters), loreCatalog };
+    return { prompt: write(loreCatalog.prompt, setup + characters, loreCatalog), loreCatalog };
   };
   if (!wholeReply) return build(partsThatFit(model, maxTokens, parts, (tried) => build(tried).prompt.messages));
   return build(
@@ -1394,17 +1393,11 @@ export async function spatialContextRoutes(app: FastifyInstance) {
     }
   });
 
-  /** One request for suggestions about existing places. Throws an error the route can send as it is. */
-  const requestSuggestions = async <T>(
-    chat: CapabilityChatRecord,
-    prompt: SpatialSuggestionPrompt,
-    debugMode: boolean,
-    read: (value: unknown) => T,
-  ): Promise<T> => {
-    let resolved;
+  /** The model for suggestions about existing places. Throws an error the route can send as it is. */
+  const resolveSuggestionModel = async (chat: CapabilityChatRecord): Promise<CapabilityResolvedLanguageModel> => {
     try {
       const agentConnectionId = await getPackageAgentConnectionId("hierarchical-maps").catch(() => null);
-      resolved = await languageModels.resolve(agentConnectionId ?? chat.connectionId);
+      return await languageModels.resolve(agentConnectionId ?? chat.connectionId);
     } catch (error) {
       throw new SpatialMapPromptRequestError(
         400,
@@ -1412,11 +1405,24 @@ export async function spatialContextRoutes(app: FastifyInstance) {
         error instanceof Error ? error.message : "A language model connection is required.",
       );
     }
-    const outputCap = resolved.maxOutputTokens;
-    const requestedTokens =
-      typeof outputCap === "number" && Number.isSafeInteger(outputCap) && outputCap > 0
-        ? Math.min(prompt.maxTokens, outputCap)
-        : prompt.maxTokens;
+  };
+
+  const suggestionAnswerTokens = (model: CapabilityResolvedLanguageModel, wanted: number): number => {
+    const outputCap = model.maxOutputTokens;
+    return typeof outputCap === "number" && Number.isSafeInteger(outputCap) && outputCap > 0
+      ? Math.min(wanted, outputCap)
+      : wanted;
+  };
+
+  /** One request for suggestions about existing places. Throws an error the route can send as it is. */
+  const requestSuggestions = async <T>(
+    chat: CapabilityChatRecord,
+    resolved: CapabilityResolvedLanguageModel,
+    prompt: SpatialSuggestionPrompt,
+    debugMode: boolean,
+    read: (value: unknown) => T,
+  ): Promise<T> => {
+    const requestedTokens = suggestionAnswerTokens(resolved, prompt.maxTokens);
     // A small context leaves less room for the answer without counting as trimmed.
     const fitted = resolved.fitContext(prompt.messages, { maxTokens: requestedTokens });
     const maxTokens = fitted.maxTokens ?? requestedTokens;
@@ -2039,20 +2045,27 @@ export async function spatialContextRoutes(app: FastifyInstance) {
         resolveLorebookScopeExclusions(chat.mode, parseSpatialMetadata(chat.metadata)),
         SPATIAL_LORE_LINK_ENTRY_LIMIT,
       );
-      const catalog = buildSpatialLoreCatalog(lore, lore.items.length, SPATIAL_LORE_LINK_EXCERPT_LENGTH);
-      if (catalog.grounding.consideredEntryCount === 0) {
+      if (lore.items.length === 0) {
         throw new SpatialMapPromptRequestError(
           400,
           "spatial_ai_lore_sources_unavailable",
           "None of the selected lore entries are available. Check disabled books, entries, folders, or chat exclusions.",
         );
       }
-      const prompt = buildSpatialLoreLinkPrompt({
-        places,
-        loreCatalog: catalog.prompt,
-        sourceKeysByEntryId: new Map(Array.from(catalog.sourceEntryIdsByKey, ([key, entryId]) => [entryId, key])),
-      });
-      const suggestions = await requestSuggestions(chat, prompt, debugMode, (value) =>
+      const model = await resolveSuggestionModel(chat);
+      const { prompt, loreCatalog: catalog } = fitSpatialMapPrompt(
+        model,
+        suggestionAnswerTokens(model, SPATIAL_LORE_LINK_ANSWER_TOKENS),
+        lore,
+        { setup: "", characters: "" },
+        (loreCatalog, _sourceContext, { sourceEntryIdsByKey }) =>
+          buildSpatialLoreLinkPrompt({
+            places,
+            loreCatalog,
+            sourceKeysByEntryId: new Map(Array.from(sourceEntryIdsByKey, ([key, entryId]) => [entryId, key])),
+          }),
+      );
+      const suggestions = await requestSuggestions(chat, model, prompt, debugMode, (value) =>
         readSpatialLoreLinkSuggestions(value, { places, entryIdsBySourceKey: catalog.sourceEntryIdsByKey }),
       );
       logger.info(
@@ -2087,6 +2100,7 @@ export async function spatialContextRoutes(app: FastifyInstance) {
       const { places, fields, request, debugMode = false } = parsed.data;
       const edits = await requestSuggestions(
         chat,
+        await resolveSuggestionModel(chat),
         buildSpatialPlaceEditPrompt({ places, fields, request }),
         debugMode,
         (value) => readSpatialPlaceEdits(value, { places, fields }),

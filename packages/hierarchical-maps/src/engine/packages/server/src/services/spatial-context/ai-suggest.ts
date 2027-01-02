@@ -16,7 +16,9 @@ export interface SpatialSuggestionPrompt {
   maxTokens: number;
 }
 
-const DESCRIPTION_EXCERPT_LENGTH = 400;
+/** Room for the answer to a link request. */
+export const SPATIAL_LORE_LINK_ANSWER_TOKENS = 24_000;
+
 const REASON_LENGTH = 160;
 
 function shortText(value: unknown, maxLength: number): string {
@@ -45,7 +47,7 @@ export function buildSpatialLoreLinkPrompt(options: {
       place: placeKey(index),
       path: place.path || place.name,
       kind: place.kind,
-      description: shortText(place.description, DESCRIPTION_EXCERPT_LENGTH),
+      description: place.description.trim(),
       ...(place.placesInside > 0 ? { placesInside: place.placesInside } : {}),
       ...(linked.length > 0 ? { alreadyLinked: linked } : {}),
       ...(inside.length > 0 ? { alreadyAlsoInside: inside } : {}),
@@ -79,7 +81,7 @@ export function buildSpatialLoreLinkPrompt(options: {
         content: `Places:\n${places.join("\n")}\n\nLorebook entries:\n${options.loreCatalog}`,
       },
     ],
-    maxTokens: 24_000,
+    maxTokens: SPATIAL_LORE_LINK_ANSWER_TOKENS,
   };
 }
 
