@@ -34,7 +34,7 @@ import { growthId, runDocTarget, worldId } from "../ids.js";
 import { GROWTH_PROTAGONIST, bibleGrowthMessages, type BibleGrowthInput } from "../prompts.js";
 import { normalizeGrowth, type GrowthChange, type GrowthRecord } from "../schemas/growth.js";
 import { PLAYER_BIBLE_KEYS, PlayerBibleSchema } from "../schemas/player.js";
-import { BIBLE_KEYS, BibleSchema } from "../schemas/unit.js";
+import { BIBLE_KEYS, BibleSchema, intimacyAfter } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { checkBible, saveBible } from "../setup/bible.js";
 import { checkPlayerBible, savePlayerBible } from "../setup/player-bible.js";
@@ -121,7 +121,7 @@ export function growthChanges(
       const checked = checkBible(parsed.data, { others, intimacy: open });
       if (typeof checked === "string") return checked;
       // As an edit that carries no intimacy block (an SFW story's, or one with nothing left in it): his stays.
-      const next = checked.intimacy || !current.intimacy ? checked : { ...checked, intimacy: current.intimacy };
+      const next = intimacyAfter(checked, current.intimacy);
       // The state holds on to these by id: the secrets she has learned and each route chapter's reveals (`revealed`,
       // S/state/stages.ts passGate), and the bond rank each reveal belongs to (S/story/bond.ts), which is only ever
       // written whole (S/bond.ts fillBondReveals). The mask tells she has learned follow the change (saveBible).
@@ -145,7 +145,7 @@ export function growthChanges(
       if (!parsed.success) return issuesOf(parsed.error);
       const checked = checkPlayerBible(parsed.data, { intimacy: open });
       if (typeof checked === "string") return checked;
-      return checked.intimacy || !current.intimacy ? checked : { ...checked, intimacy: current.intimacy };
+      return intimacyAfter(checked, current.intimacy);
     });
     if (typeof entry === "string") return entry;
     changes.push(entry);

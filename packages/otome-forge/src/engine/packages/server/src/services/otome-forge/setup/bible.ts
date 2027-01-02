@@ -31,12 +31,14 @@ export interface BibleContext {
   others?: ReadonlyArray<{ id: LiId; name: string; key?: string }>;
   /** False for a new bible in a story that may not have intimacy preferences (#1936): any the model wrote are dropped. */
   intimacy?: boolean;
+  /** A model's reply: an empty `whenIntimate` is one not written (#3222). */
+  reply?: boolean;
 }
 
 /** The bible made consistent with its love interest, or the reason it is refused (a string the model is shown). */
 export function checkBible(
   bible: Bible | BibleReply,
-  { pronouns, others, intimacy = true }: BibleContext = {},
+  { pronouns, others, intimacy = true, reply = false }: BibleContext = {},
 ): Bible | string {
   if (!(bible.age >= MIN_AGE)) return `age must be ${MIN_AGE} or older; this love interest is an adult`;
   if (isSchoolRole(bible.role)) {
@@ -82,7 +84,7 @@ export function checkBible(
     alternateForm = normalized;
   }
   // Intimacy is optional: kept trimmed where the story may have it, dropped where it may not, or when nothing is left.
-  const kept = intimacy && written ? normalizeIntimacy(written) : null;
+  const kept = intimacy && written ? normalizeIntimacy(written, { reply }) : null;
   return {
     ...rest,
     ...(pronouns ? { pronouns } : {}),

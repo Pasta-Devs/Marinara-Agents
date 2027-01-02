@@ -163,10 +163,11 @@ const SECTIONS: readonly { titleKey: string; fields: readonly FieldSpec[] }[] = 
   },
 ];
 
-/** His tastes in sex and intimacy (#1936): shown and edited only in a story with NSFW Heat that has the block. */
+/** His tastes in sex and intimacy (#1936), and how he is then (#3222): shown and edited only in a story with NSFW Heat that has the block. */
 const INTIMACY_SECTION = {
   titleKey: "ui.otomeForge.setup.bibleIntimacy",
   fields: [
+    { path: "intimacy.whenIntimate", labelKey: "ui.otomeForge.setup.bibleWhenIntimate", kind: "long" },
     { path: "intimacy.preferences", labelKey: "ui.otomeForge.setup.bibleIntimacyPreferences", kind: "lines" },
     { path: "intimacy.attractions", labelKey: "ui.otomeForge.setup.bibleIntimacyAttractions", kind: "lines" },
   ],

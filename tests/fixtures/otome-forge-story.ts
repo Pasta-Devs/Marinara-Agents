@@ -9,7 +9,10 @@ import type {
   LiState,
   RunState,
 } from "../../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
-import { defaultContent } from "../../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
+import {
+  defaultContent,
+  intimacyOpen,
+} from "../../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
   defaultFriendState,
   type FriendBible,
@@ -209,7 +212,10 @@ export async function storyWorld({
       id: li.id,
       name: li.name,
       pronouns: HE,
-      bible: bible(),
+      // #3222: in an NSFW story, one the player emptied, so no scene asks for it first; a test of that call removes it.
+      bible: intimacyOpen(content)
+        ? bible({ intimacy: { preferences: [], attractions: [], whenIntimate: "" } })
+        : bible(),
       createdAt: at,
     }));
   }

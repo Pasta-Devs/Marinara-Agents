@@ -65,10 +65,13 @@ const ArcStepSchema = z.object({ wantsFromHer: text().optional(), seed: text().o
 
 /** How many preferences and attractions a bible's intimacy block holds: a handful, never an exhaustive list. */
 export const INTIMACY_ITEMS_MAX = 6;
+/** As long as any of a bible's texts may be (#3222). */
+export const WHEN_INTIMATE_MAX = 4000;
 /** Bounded well above the handful, so a reply or edit that overshoots is trimmed by normalizeIntimacy, not refused. */
 export const IntimacySchema: ZodType<BibleIntimacy> = z.object({
   preferences: textList(INTIMACY_ITEMS_MAX * 4),
   attractions: textList(INTIMACY_ITEMS_MAX * 4),
+  whenIntimate: text(WHEN_INTIMATE_MAX).optional(),
 });
 
 const INTIMACY_ITEM_MAX = 120;
@@ -110,17 +113,45 @@ export function normalizeBondReveals(data: unknown): BibleBond[] | undefined {
   return entries.length ? entries.sort((a, b) => a.level - b.level) : undefined;
 }
 
-/** The block trimmed to a handful of short labels, or the problem when nothing usable is left. */
-export function normalizeIntimacy(value: BibleIntimacy): BibleIntimacy | string {
+/** True when the block lists any tastes: one may hold only how they are when intimate (#3222). */
+export const hasTastes = (intimacy: BibleIntimacy | undefined): boolean =>
+  !!intimacy && (intimacy.preferences.length > 0 || intimacy.attractions.length > 0);
+
+/**
+ * The block trimmed to a handful of short labels, or the problem when nothing usable is left. An empty `whenIntimate`
+ * is the player's own, and kept (#3222); in a model's `reply` it is one not written.
+ */
+export function normalizeIntimacy(value: BibleIntimacy, { reply = false } = {}): BibleIntimacy | string {
   const clean = (items: readonly string[]) =>
     items
       .map((item) => item.replace(/\s+/g, " ").trim().slice(0, INTIMACY_ITEM_MAX))
       .filter(Boolean)
       .slice(0, INTIMACY_ITEMS_MAX);
-  const intimacy = { preferences: clean(value.preferences), attractions: clean(value.attractions) };
-  return intimacy.preferences.length || intimacy.attractions.length
+  const whenIntimate = value.whenIntimate?.trim();
+  const intimacy: BibleIntimacy = {
+    preferences: clean(value.preferences),
+    attractions: clean(value.attractions),
+    ...(whenIntimate === undefined || (reply && !whenIntimate) ? {} : { whenIntimate }),
+  };
+  return hasTastes(intimacy) || intimacy.whenIntimate !== undefined
     ? intimacy
     : "intimacy needs at least one preference or attraction";
+}
+
+/**
+ * The block a changed bible keeps: the change's own (`next`), or theirs (`current`) when it carries none, unless the
+ * change `cleared` it. A change that does not name `whenIntimate` (a page opened before it was written, or a reply
+ * that left it out) keeps theirs (#3222).
+ */
+export function intimacyAfter<T extends { intimacy?: BibleIntimacy }>(
+  next: T,
+  current: BibleIntimacy | undefined,
+  cleared = false,
+): T {
+  const kept = next.intimacy ?? (cleared ? undefined : current);
+  const whenIntimate = kept?.whenIntimate ?? current?.whenIntimate;
+  if (whenIntimate === undefined) return kept ? { ...next, intimacy: kept } : next;
+  return { ...next, intimacy: { preferences: [], attractions: [], ...kept, whenIntimate } };
 }
 
 /** One zod schema per bible field: BibleSchema checks them all, normalizeBible falls back field by field. */

@@ -443,7 +443,7 @@ test("the bible call is written from the persona or the player's answers; kinks 
   // NSFW Heat: the shape gains the intimacy block, and what the player typed leads it, in their own terms.
   const adult = { ...story, content: nsfw() };
   const hot = ask({ world: adult, source: "quiz", creation });
-  assert.match(hot[0].content, /"intimacy": \{"preferences": \[""\], "attractions": \[""\]\}\n\}/u);
+  assert.match(hot[0].content, /"intimacy": \{"preferences": \[""\], "attractions": \[""\], "whenIntimate": ""\}\n\}/u);
   assert.match(hot[0].content, /- intimacy: their own tastes in sex and intimacy\. preferences: 2 to 5 short labels/u);
   assert.match(hot[0].content, /- intimacy comes from KINKS AND TURN-ONS, in the player's own terms\./u);
   assert.match(hot[1].content, /\n\nKINKS AND TURN-ONS\nKINKS-TEXT\n\nWrite Ines's bible now\./u);

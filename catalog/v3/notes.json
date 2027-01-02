@@ -1106,6 +1106,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.100.0",
+          "date": "2027-01-02",
+          "notes": "- New in every bible of an NSFW story, yours included: When intimate. It says how that person is during sex and intimacy, such as gentle or rough, loud or quiet, shy or playful, who leads, and whose pleasure comes first. Every intimate scene follows it.\n- Stories you already have get it by themselves: 1 call on your Planning connection writes it for the whole cast, just before your next scene. Read and edit it under Intimacy, in your own bible and in your love interests' bibles in Your cast. If you empty it, it stays empty.",
+          "highlight": true
+        },
+        {
           "version": "0.99.0",
           "date": "2027-01-02",
           "notes": "- Animated scenes now keep people looking more like themselves. The video model gets a picture of each person in the scene, in the clothes they wear there, when it can take such pictures. This costs nothing.\n- New: End picture, in Settings → Images & videos under Animated scenes. Otome Hearth also paints the last frame of each animated scene, so the video has a planned start and end. It's on by default and costs 1 more image and 1 more model call (Image prompts) per scene, so each scene's video now takes up to 2 images. Turn it off to keep 1. Video models that can't end on a picture skip it, and so do older versions of Marinara Engine.\n- If the end picture fails, the scene is made without it. Try again uses the one you already have, unless you changed the scene or your image settings.",
@@ -1217,12 +1223,6 @@
           "version": "0.92.0",
           "date": "2026-12-29",
           "notes": "- In the Marinara app on an iPhone, an iPad or an Android phone, the period tracker never sends anything to a model. Caring message answers with a comfort line written in advance, also if you chose “Send today’s line” before. This applies when Marinara runs on the phone and when the app is connected to a Marinara on a computer.\n- Settings → Tracker says so there, and has no choice to make. The rest of the tracker works as before.\n- In a browser nothing changes. You choose between “Send today’s line” and “Keep it off the model” as before.",
-          "highlight": true
-        },
-        {
-          "version": "0.91.0",
-          "date": "2026-12-29",
-          "notes": "- When you choose a place for a date, a Hangout or a photo, places of the same location share one card. “Opera House, Stage” and “Balcony, Opera House” are both under Opera House. Tap it to see them, and All places to go back. Hearth goes by the names the writer gave, so a place whose name shares nothing keeps its own card.\n- The newest places come first, 40 cards at a time. Show more places adds the next 40.\n- The cards load smaller pictures, so they appear sooner.\n- Photo Shoot starts on the newest place instead of the oldest.",
           "highlight": true
         }
       ]

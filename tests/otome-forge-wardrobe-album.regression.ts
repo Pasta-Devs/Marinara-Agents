@@ -215,6 +215,13 @@ async function itemsWorld(
       ...world,
       content: { ...world.content, heat },
     }));
+    // #3222: how the cast are when intimate is there already, so no scene asks for it first.
+    for (const li of [KAI, MIR, SOL]) {
+      await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, li)), normalizeUnit, (unit) => ({
+        ...unit,
+        bible: unit.bible && { ...unit.bible, intimacy: { preferences: [], attractions: [], whenIntimate: "" } },
+      }));
+    }
   }
   const outfitCalls: PortraitRequest[] = [];
   const faces: string[][] = [];

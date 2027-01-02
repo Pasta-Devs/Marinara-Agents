@@ -152,6 +152,7 @@ import { lateKeyImage } from "../art/cg.js";
 import type { OtomeArt } from "../art/expressions.js";
 import type { OtomeHaptics } from "../haptics.js";
 import { friendCards, friendsHeard } from "./friends.js";
+import { fillWhenIntimate } from "../intimacy.js";
 import { mentionsPerson } from "../names.js";
 import {
   beatMessages,
@@ -1398,7 +1399,15 @@ async function generateBeat(
   },
 ): Promise<Beat> {
   signal?.throwIfAborted();
-  const { run, chapter } = await load(deps, runId, key);
+  let { run, chapter } = await load(deps, runId, key);
+  // #3222: an older NSFW story's bibles gain how each of them is when intimate before the scene reads them. The cards a
+  // chapter begun before keeps (#2710) do not say it, so this scene writes them again.
+  if (await fillWhenIntimate(deps, runId, run, key, { debugMode, signal })) {
+    await deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
+      current ? { ...current, cards: undefined, cardsNotebooks: undefined } : current,
+    );
+    ({ run, chapter } = await load(deps, runId, key));
+  }
   const node = chapter.nodes[i];
   if (!node) throw notFound("beat");
   // The beat this one follows, as it was written from: a rewrite, an Ease off or (#2924) an edit of its lines while

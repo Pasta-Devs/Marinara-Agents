@@ -3629,7 +3629,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.99.0",
+        "version": "0.100.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3688,18 +3688,18 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "f63acd78ae1fe753116604dca2c3989a6903b3cb2ed77e3495eb09c12fc9408d",
-            "bytes": 1110242
+            "sha256": "4696051510fa8aa1b6ff67f2a96fb3b4c79090ff0790ddf3fde069224b26f8ec",
+            "bytes": 1114171
           },
           {
             "path": "phone-server.js",
-            "sha256": "41f60fbd65ebd16efa349cb4a6ec4f8ba2723b1bf38fecb2252ff5b2a0e61a06",
-            "bytes": 1596583
+            "sha256": "1b2e1956cd2af3a3d83fc437413f938d8251d9aabbb705f3e0561dfe6cebe96d",
+            "bytes": 1600548
           },
           {
             "path": "client.js",
-            "sha256": "151d1e8e2796f7a19d279e7ec2c7ddddb4ca47ca4b2322a6161d3177cbc4937e",
-            "bytes": 1899685
+            "sha256": "dbc9581d41220cd91dd7a05eb6ba14386bd424370f3f7a1dff3ecce1b6d775b2",
+            "bytes": 1899841
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3828,9 +3828,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.99.0.zip",
-        "sha256": "823db12889e127faaacf6c11762472cd092f49637be93e30e4432e13765a1835",
-        "bytes": 5679056
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.100.0.zip",
+        "sha256": "6b57f81257466ab4f4fac01c142fe9f1f4082e8d8d3deee66de9a153c5438870",
+        "bytes": 5687107
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
