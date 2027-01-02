@@ -5,6 +5,7 @@ import { duplicateSpatialSubtree } from "../packages/hierarchical-maps/src/engin
 import {
   estimatedLoreTokensByPlace,
   placesNewlyOverLoreBudget,
+  readableLoreEntries,
 } from "../packages/hierarchical-maps/src/engine/packages/client/src/features/spatial-context/lore-budget";
 import {
   applyLoreTidyProposals,
@@ -230,5 +231,18 @@ const tokensAfter = estimatedLoreTokensByPlace(definition, profile, entryById);
 assert.equal(tokensBefore.get("lab"), 1_000);
 assert.equal(tokensAfter.get("lab"), 2_500);
 assert.deepEqual(placesNewlyOverLoreBudget(tokensBefore, tokensAfter), ["lab"], "The kitchen was over before");
+// What the narrator cannot get does not count: an entry that is off, and everything in a book that is off for this chat.
+const entry = (id: string, lorebookId: string, enabled = true) => ({
+  id,
+  lorebookId,
+  enabled,
+  content: "x".repeat(400),
+});
+const readable = readableLoreEntries(
+  [entry("beast", "bestiary"), entry("school", "bestiary", false), entry("cook", "excluded")],
+  [{ id: "bestiary" }],
+);
+assert.deepEqual(Array.from(readable.keys()), ["beast"]);
+assert.equal(estimatedLoreTokensByPlace(definition, profile, readable).get("lab"), 100);
 
 console.log("World Maps Everywhere inside regression passed.");

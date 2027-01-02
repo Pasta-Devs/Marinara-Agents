@@ -54,3 +54,15 @@ export function placesInScope(
   const end = options.findIndex(({ depth }, index) => index > start && depth <= options[start]!.depth);
   return options.slice(start, end < 0 ? undefined : end).map(({ location }) => location);
 }
+
+/**
+ * The suggestions for places that are still on the list. The map can change while they are open for review, and a place that
+ * left the list takes its suggestions with it, so nothing is applied that the user cannot see.
+ */
+export function suggestionsForPlaces<T extends { locationId: string }>(
+  suggestions: readonly T[],
+  places: ReadonlyArray<Pick<SpatialLocation, "id">>,
+): T[] {
+  const placeIds = new Set(places.map(({ id }) => id));
+  return suggestions.filter(({ locationId }) => placeIds.has(locationId));
+}

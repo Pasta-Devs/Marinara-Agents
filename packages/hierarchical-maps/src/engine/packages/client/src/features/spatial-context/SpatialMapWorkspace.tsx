@@ -2754,6 +2754,8 @@ export function SpatialMapWorkspace({
         <SpatialMapLoreTidy
           definition={draft}
           hierarchyProfile={draftHierarchyProfile}
+          lorebooks={lorebooks}
+          excludedLorebookIds={excludedLorebookIds}
           lorebookEntries={lorebookEntriesQuery.entries}
           onClose={() => setLoreTidyOpen(false)}
           onApply={(next, hierarchyProfile, removedLinkCount) => {

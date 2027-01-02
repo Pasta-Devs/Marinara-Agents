@@ -8,6 +8,7 @@ import { applySpatialLoreLinks } from "../packages/hierarchical-maps/src/engine/
 import {
   hierarchyOrderedActiveLocations,
   placesInScope,
+  suggestionsForPlaces,
 } from "../packages/hierarchical-maps/src/engine/packages/client/src/features/spatial-context/place-options";
 
 const place = (id: string, parentId: string | null, extra: Partial<SpatialLocation> = {}): SpatialLocation => ({
@@ -47,6 +48,17 @@ assert.deepEqual(ids(placesInScope(options, "inside", "school")), ["school", "ki
 assert.deepEqual(ids(placesInScope(options, "inside", "town")), ["town", "diner"]);
 assert.deepEqual(ids(placesInScope(options, "place", "school")), ["school"]);
 assert.deepEqual(ids(placesInScope(options, "place", "gone")), []);
+// An import moved the kitchen out of the school while its suggestion was open for review: it must not be applied unseen.
+const moved = hierarchyOrderedActiveLocations({
+  ...definition,
+  locations: definition.locations.map((location) =>
+    location.id === "kitchen" ? { ...location, parentId: "town" } : location,
+  ),
+});
+assert.deepEqual(
+  suggestionsForPlaces([{ locationId: "kitchen" }, { locationId: "lab" }], placesInScope(moved, "inside", "school")),
+  [{ locationId: "lab" }],
+);
 
 const places = placesInScope(options, "all", "").map((location) => ({
   id: location.id,

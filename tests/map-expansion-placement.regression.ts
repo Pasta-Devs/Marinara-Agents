@@ -101,6 +101,33 @@ async function main() {
   assert.equal(sealed.top.links.length, 1);
   assert.equal(resolveSpatialRoute(sealed.result, "town", sealed.inner.id), null);
 
+  // A crossing to another world is no way from the chosen one.
+  const definitionWithTwin = {
+    ...definition,
+    locations: [
+      ...definition.locations.map((location) =>
+        location.id === "earth-616"
+          ? {
+              ...location,
+              links: [{ targetId: "twin", label: "Wall", bidirectional: true, state: "blocked" as const }],
+            }
+          : location,
+      ),
+      place("twin", null),
+    ],
+  };
+  const toTwin = plan([{ targetKey: "twin", label: "Tunnel", bidirectional: true, state: "available" }]);
+  const between = normalizeSpatialMapExpansionPlan(toTwin, {
+    definition: definitionWithTwin,
+    targetLocationId: "earth-616",
+    placement: "beside",
+    size: "small",
+  });
+  assert.deepEqual(
+    between.locations.find(({ name }) => name === "New Top")!.links.map(({ targetId }) => targetId),
+    ["twin", "earth-616"],
+  );
+
   // Next to a nested place: the same parent, linked to the chosen neighbor and not to the nearest one.
   for (const neighbor of ["town", "school"]) {
     const { top } = expand(neighbor, "beside");

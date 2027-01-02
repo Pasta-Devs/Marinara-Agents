@@ -1,9 +1,22 @@
-import type { LorebookEntry, SpatialContextDefinition } from "@marinara-engine/shared";
+import type { Lorebook, LorebookEntry, SpatialContextDefinition } from "@marinara-engine/shared";
 import { SPATIAL_LOCATION_LORE_TOKEN_BUDGET } from "../../../../maps-shared/src/ai-suggestions";
 import { createSpatialLoreResolver } from "../../../../maps-shared/src/lore-inside";
 import type { SpatialHierarchyProfile } from "../../../../maps-shared/src/maps-model";
 
 export type LoreEntryById = ReadonlyMap<string, Pick<LorebookEntry, "content">>;
+
+/** The entries the narrator can get. A linked entry stays out while it, or its lorebook, is off for this chat. */
+export function readableLoreEntries<T extends Pick<LorebookEntry, "id" | "lorebookId" | "enabled" | "content">>(
+  entries: readonly T[],
+  eligibleLorebooks: ReadonlyArray<Pick<Lorebook, "id">>,
+): Map<string, T> {
+  const lorebookIds = new Set(eligibleLorebooks.map((book) => book.id));
+  return new Map(
+    entries
+      .filter((entry) => entry.enabled !== false && lorebookIds.has(entry.lorebookId))
+      .map((entry) => [entry.id, entry]),
+  );
+}
 
 /** Tokens of lore the narrator would get at each active place, inherited entries included. */
 export function estimatedLoreTokensByPlace(

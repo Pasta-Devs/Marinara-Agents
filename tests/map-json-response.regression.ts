@@ -35,11 +35,13 @@ async function main() {
     'Here are the edits: {"edits":[\n{"place":"place_1"},\n{"place":"place_2","text":"Snow falls on the',
     'I answer {"edits":[]} when nothing fits.\n{"edits":[{"place":"place_1","text":"Snow falls on the',
     "Here are the edits: {",
+    '[null,{"place":"place_1","description":"Snow falls."},',
+    '[0, {"place":"place_1"}',
   ])
     assert.equal(isCutOffJsonAnswer(sentence, "stop"), true, sentence);
   assert.equal(
     isCutOffJsonAnswer(
-      'For {{user}} [see below: {"edits":[{"text":"{{user}} waits [here."}]}\n[Note: names stay',
+      'For {{user}} [see below: {"edits":[{"text":"{{user}} waits [here."}]}\n[Note: names stay, part [2 of 3',
       "stop",
     ),
     false,

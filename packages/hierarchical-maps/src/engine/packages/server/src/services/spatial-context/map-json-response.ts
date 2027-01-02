@@ -93,8 +93,8 @@ function jsonEnd(text: string, start: number): number {
   return -1;
 }
 
-// An opening bracket with JSON after it, so that "{{user}}" or "[note" in a sentence does not count.
-const JSON_START = /\{\s*(?:["'}]|\w+\s*:|$)|\[\s*(?:[[{"'\]]|$)/gu;
+// An opening bracket with JSON after it, so that "{{user}}", "[note" or "[2 of 3" in a sentence does not count.
+const JSON_START = /\{\s*(?:["'}]|\w+\s*:|$)|\[\s*(?:[[{"'\]]|(?:-?\d[\d.eE+-]*|true|false|null)\s*(?:[,\]]|$)|$)/gu;
 
 /**
  * True when the model stopped before the end of its JSON. The lenient parser closes such an answer and returns the half

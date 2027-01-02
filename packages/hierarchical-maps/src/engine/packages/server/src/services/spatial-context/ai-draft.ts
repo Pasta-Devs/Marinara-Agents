@@ -744,9 +744,10 @@ export function normalizeSpatialMapExpansionPlan(
     return { ...base, placement: undefined, layerOrder: undefined };
   });
 
-  const activeExistingChildIds = new Set(activeExistingChildren.map((location) => location.id));
+  // "Beside" promises a way from that one place. A link to another neighbour does not give it.
+  const attachmentTargetIds = new Set((neighbor ? [neighbor] : activeExistingChildren).map((location) => location.id));
   const hasExistingAttachment = addedLocations.some((location) =>
-    location.links.some((link) => activeExistingChildIds.has(link.targetId)),
+    location.links.some((link) => attachmentTargetIds.has(link.targetId)),
   );
   if (!hasExistingAttachment && activeExistingChildren.length > 0 && rootLocations.length > 0) {
     const source = addedLocations

@@ -1,13 +1,14 @@
 import { useMemo, useRef } from "react";
 import { ChevronRight, Link2, X } from "lucide-react";
-import type { LorebookEntry, SpatialContextDefinition } from "@marinara-engine/shared";
+import type { Lorebook, LorebookEntry, SpatialContextDefinition } from "@marinara-engine/shared";
 import {
   applyLoreTidyProposals,
   findLoreTidyProposals,
   type SpatialLoreTidyProposal,
 } from "../../../../../maps-shared/src/lore-inside";
 import type { SpatialHierarchyProfile } from "../../../../../maps-shared/src/maps-model";
-import { estimatedLoreTokensByPlace, placesNewlyOverLoreBudget } from "../lore-budget";
+import { estimatedLoreTokensByPlace, placesNewlyOverLoreBudget, readableLoreEntries } from "../lore-budget";
+import { eligibleSpatialLorebooks } from "./SpatialLorebookChecklist";
 import { SpatialLoreBudgetNote } from "./SpatialLoreBudgetNote";
 import { SpatialSuggestionReview, useSuggestionTicks } from "./SpatialSuggestionReview";
 import { useModalKeyboardNavigation } from "./use-modal-keyboard-navigation";
@@ -15,6 +16,8 @@ import { useModalKeyboardNavigation } from "./use-modal-keyboard-navigation";
 interface SpatialMapLoreTidyProps {
   definition: SpatialContextDefinition;
   hierarchyProfile: SpatialHierarchyProfile;
+  lorebooks: Lorebook[];
+  excludedLorebookIds: string[];
   /** Undefined while the entries are still loading. */
   lorebookEntries: LorebookEntry[] | undefined;
   onClose: () => void;
@@ -33,6 +36,8 @@ function proposalKey(proposal: SpatialLoreTidyProposal): string {
 export function SpatialMapLoreTidy({
   definition,
   hierarchyProfile,
+  lorebooks,
+  excludedLorebookIds,
   lorebookEntries,
   onClose,
   onApply,
@@ -46,6 +51,10 @@ export function SpatialMapLoreTidy({
     () => new Map((lorebookEntries ?? []).map((entry) => [entry.id, entry])),
     [lorebookEntries],
   );
+  const readableEntries = useMemo(
+    () => readableLoreEntries(lorebookEntries ?? [], eligibleSpatialLorebooks(lorebooks, excludedLorebookIds)),
+    [excludedLorebookIds, lorebookEntries, lorebooks],
+  );
   const nameById = useMemo(
     () => new Map(definition.locations.map((location) => [location.id, location.name || "Untitled location"])),
     [definition.locations],
@@ -55,8 +64,8 @@ export function SpatialMapLoreTidy({
   const next = applyLoreTidyProposals(definition, hierarchyProfile, accepted);
   const removedLinkCount = accepted.reduce((sum, proposal) => sum + proposal.removedLocationIds.length, 0);
   const fullPlaces = placesNewlyOverLoreBudget(
-    estimatedLoreTokensByPlace(definition, hierarchyProfile, entryById),
-    estimatedLoreTokensByPlace(next.definition, next.hierarchyProfile, entryById),
+    estimatedLoreTokensByPlace(definition, hierarchyProfile, readableEntries),
+    estimatedLoreTokensByPlace(next.definition, next.hierarchyProfile, readableEntries),
   );
 
   return (

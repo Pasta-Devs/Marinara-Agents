@@ -22,8 +22,13 @@ import {
 } from "../../../../../maps-shared/src/lore-inside";
 import { normalizeHierarchyProfile, type SpatialHierarchyProfile } from "../../../../../maps-shared/src/maps-model";
 import { useSuggestSpatialLoreLinks } from "../../../hooks/use-spatial-context";
-import { estimatedLoreTokensByPlace, placesNewlyOverLoreBudget } from "../lore-budget";
-import { hierarchyOrderedActiveLocations, placesInScope, type SpatialPlaceScope } from "../place-options";
+import { estimatedLoreTokensByPlace, placesNewlyOverLoreBudget, readableLoreEntries } from "../lore-budget";
+import {
+  hierarchyOrderedActiveLocations,
+  placesInScope,
+  suggestionsForPlaces,
+  type SpatialPlaceScope,
+} from "../place-options";
 import { SpatialAiConnectionField, useSpatialAiConnection } from "./SpatialAiConnectionField";
 import { SpatialAiSuggestionPanel } from "./SpatialAiSuggestionPanel";
 import { eligibleSpatialLorebooks, SpatialLorebookChecklist } from "./SpatialLorebookChecklist";
@@ -146,7 +151,7 @@ export function SpatialMapLoreLinker({
     }
   };
 
-  const suggestions = result?.suggestions ?? [];
+  const suggestions = suggestionsForPlaces(result?.suggestions ?? [], places);
   // A suggestion can also turn on "Everywhere inside" for a link that is there already.
   const widenedCount = suggestions.filter(({ locationId: id, entryId }) =>
     definition.locations.find((location) => location.id === id)?.lorebookEntryIds.includes(entryId),
@@ -163,11 +168,15 @@ export function SpatialMapLoreLinker({
       ),
     nextDefinition,
   );
-  const tokensByPlace = estimatedLoreTokensByPlace(nextDefinition, nextProfile, entryById);
+  const readableEntries = useMemo(
+    () => readableLoreEntries(lorebookEntries ?? [], eligibleLorebooks),
+    [eligibleLorebooks, lorebookEntries],
+  );
+  const tokensByPlace = estimatedLoreTokensByPlace(nextDefinition, nextProfile, readableEntries);
   // Places with suggestions show their own warning. An "Everywhere inside" link can fill up places without any.
   const suggestedLocationIds = new Set(suggestions.map((suggestion) => suggestion.locationId));
   const otherFullPlaces = placesNewlyOverLoreBudget(
-    estimatedLoreTokensByPlace(definition, hierarchyProfile, entryById),
+    estimatedLoreTokensByPlace(definition, hierarchyProfile, readableEntries),
     tokensByPlace,
   ).filter((id) => !suggestedLocationIds.has(id));
   const omittedEntryCount =

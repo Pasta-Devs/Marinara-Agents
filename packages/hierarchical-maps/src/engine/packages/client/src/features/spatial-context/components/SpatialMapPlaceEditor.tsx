@@ -10,7 +10,12 @@ import {
   type SpatialPlaceEdit,
 } from "../../../../../maps-shared/src/ai-suggestions";
 import { useSuggestSpatialPlaceEdits } from "../../../hooks/use-spatial-context";
-import { hierarchyOrderedActiveLocations, placesInScope, type SpatialPlaceScope } from "../place-options";
+import {
+  hierarchyOrderedActiveLocations,
+  placesInScope,
+  suggestionsForPlaces,
+  type SpatialPlaceScope,
+} from "../place-options";
 import { SpatialAiConnectionField, useSpatialAiConnection } from "./SpatialAiConnectionField";
 import { SpatialAiSuggestionPanel } from "./SpatialAiSuggestionPanel";
 import { SpatialLocationIcon } from "./SpatialLocationIcon";
@@ -56,9 +61,10 @@ export function SpatialMapPlaceEditor({
   const [locationId, setLocationId] = useState(preferredLocationId ?? placeOptions[0]?.location.id ?? "");
   const [fields, setFields] = useState<SpatialEditField[]>(["description", "modelMemory"]);
   const [request, setRequest] = useState("");
-  const [edits, setEdits] = useState<SpatialPlaceEdit[] | null>(null);
+  const [suggestedEdits, setEdits] = useState<SpatialPlaceEdit[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const places = placesInScope(placeOptions, scope, locationId);
+  const edits = suggestedEdits && suggestionsForPlaces(suggestedEdits, places);
 
   const reset = () => {
     setEdits(null);

@@ -137,13 +137,40 @@ export function findLoreTidyProposals(
   const resolver = createSpatialLoreResolver(definition, profile);
   const insideById = activePlacesInside(definition);
   const active = definition.locations.filter((location) => location.status === "active");
+  const locationById = new Map(active.map((location) => [location.id, location]));
   const linkedBy = new Map(active.map((location) => [location.id, new Set(location.lorebookEntryIds)]));
   const reads = new Map(active.map((location) => [location.id, new Set(resolver.entryIds(location.id))]));
-  const entryIds = new Set(active.flatMap((location) => location.lorebookEntryIds));
   const linkCount = new Map(active.map((location) => [location.id, location.lorebookEntryIds.length]));
+  // Which places link an entry, how many read it, and which places are around a place. Big maps have thousands of each.
+  const linkedPlaceIds = new Map<string, string[]>();
+  for (const [id, entryIds] of linkedBy) {
+    for (const entryId of entryIds) {
+      const ids = linkedPlaceIds.get(entryId);
+      if (ids) ids.push(id);
+      else linkedPlaceIds.set(entryId, [id]);
+    }
+  }
+  const readerCount = new Map<string, number>();
+  for (const entryIds of reads.values()) {
+    for (const entryId of entryIds) readerCount.set(entryId, (readerCount.get(entryId) ?? 0) + 1);
+  }
+  const aroundById = new Map<string, LoreLocation[]>();
+  for (const { id } of active) {
+    for (const placeId of insideById.get(id) ?? []) {
+      const around = aroundById.get(placeId);
+      if (around) around.push(locationById.get(id)!);
+      else aroundById.set(placeId, [locationById.get(id)!]);
+    }
+  }
+  const mapOrder = new Map(active.map((location, index) => [location.id, index]));
   const proposals: SpatialLoreTidyProposal[] = [];
-  for (const entryId of entryIds) {
-    let candidates = active.filter((location) => insideById.has(location.id));
+  for (const [entryId, placeIds] of linkedPlaceIds) {
+    // One link cannot be replaced by fewer.
+    if (placeIds.length < 2) continue;
+    // Only a place around a linked one can save a link, and not one with more places to fill than links to save.
+    let candidates = Array.from(new Set(placeIds.flatMap((id) => aroundById.get(id) ?? [])))
+      .filter(({ id }) => insideById.get(id)!.length + 1 < placeIds.length + readerCount.get(entryId)!)
+      .sort((left, right) => mapOrder.get(left.id)! - mapOrder.get(right.id)!);
     while (candidates.length > 0) {
       let best: (SpatialLoreTidyProposal & { score: number; reach: number }) | null = null;
       for (const { id } of candidates) {
