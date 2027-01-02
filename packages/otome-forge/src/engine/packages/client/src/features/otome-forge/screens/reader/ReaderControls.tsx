@@ -183,9 +183,16 @@ interface ReaderControlsProps {
   /**
    * The key image on screen is painted, so it can be painted again (or, if that failed, tried again). #2923:
    * `explicitFailed`, its repaint failed on the Explicit pictures connection, which the kept picture names. #3169:
-   * `film`, the tap makes the scene's film again too.
+   * `film`, the tap makes the scene's film again too, and (#3218) `endPicture` paints that film's last frame.
    */
-  cgPaint?: { retry: boolean; explicitFailed?: boolean; film?: boolean; busy: boolean; onPaint: () => void };
+  cgPaint?: {
+    retry: boolean;
+    explicitFailed?: boolean;
+    film?: boolean;
+    endPicture?: boolean;
+    busy: boolean;
+    onPaint: () => void;
+  };
   /** #3154: Paint this scene. Absent without an image connection. */
   cgAsk?: { state: CgAskState; onPaint: () => void };
   /** #2147: opens the Engine's backgrounds for the place, with or without an image connection. */
@@ -204,8 +211,9 @@ interface ReaderControlsProps {
   rewriteBlocked?: "stance" | "moved" | "unrecorded" | null;
   /** A rewrite paints the scene's key moment again by itself (its old image is let go). */
   rewritePaints?: boolean;
-  /** #3169: and makes its film again. */
+  /** #3169: and makes its film again, with (#3218) its end picture. */
   rewriteFilms?: boolean;
+  endPicture?: boolean;
   onRewrite: () => void;
   /** #2924: the scene's lines read so far can be edited (Edit lines). */
   canEdit: boolean;
@@ -216,6 +224,20 @@ interface ReaderControlsProps {
   /** Faded under a story CG's pan: nothing in it can be focused or pressed. */
   inert?: boolean;
 }
+
+/** What painting the key image on screen again costs, on its chip and in its label: the picture, or its film too. */
+const CG_PAINT_KEYS = {
+  repaint: {
+    picture: ["ui.otomeForge.reader.cgRepaint", "ui.otomeForge.reader.cgRepaintLabel"],
+    film: ["ui.otomeForge.reader.cgRepaintFilm", "ui.otomeForge.reader.cgRepaintFilmLabel"],
+    filmEnd: ["ui.otomeForge.reader.cgRepaintFilmEnd", "ui.otomeForge.reader.cgRepaintFilmEndLabel"],
+  },
+  retry: {
+    picture: ["ui.otomeForge.reader.cgRetryChip", "ui.otomeForge.reader.cgRetryLabel"],
+    film: ["ui.otomeForge.reader.cgRetryFilmChip", "ui.otomeForge.reader.cgRetryFilmLabel"],
+    filmEnd: ["ui.otomeForge.reader.cgRetryFilmEndChip", "ui.otomeForge.reader.cgRetryFilmEndLabel"],
+  },
+} as const;
 
 /** Why Rewrite is greyed (use-reader rewriteBlocked). */
 const REWRITE_BLOCKED_KEYS = {
@@ -278,8 +300,19 @@ export function ReaderControls(props: ReaderControlsProps) {
   const rewriteLabel = rewriteBlocked
     ? t(rewriteBlocked)
     : props.rewritePaints
-      ? t(props.rewriteFilms ? "ui.otomeForge.reader.rewriteFilmsLabel" : "ui.otomeForge.reader.rewritePaintsLabel")
+      ? t(
+          !props.rewriteFilms
+            ? "ui.otomeForge.reader.rewritePaintsLabel"
+            : props.endPicture
+              ? "ui.otomeForge.reader.rewriteFilmsEndLabel"
+              : "ui.otomeForge.reader.rewriteFilmsLabel",
+        )
       : t("ui.otomeForge.reader.rewriteLabel");
+  const cgPaint = props.cgPaint;
+  const [cgChipKey, cgLabelKey] =
+    CG_PAINT_KEYS[cgPaint?.retry ? "retry" : "repaint"][
+      !cgPaint?.film ? "picture" : cgPaint.endPicture ? "filmEnd" : "film"
+    ];
   const auto = (
     <Tool
       label={t("ui.otomeForge.reader.auto")}
@@ -465,15 +498,7 @@ export function ReaderControls(props: ReaderControlsProps) {
                 type="button"
                 className="of-reader-chip of-reader-chip--paint"
                 aria-disabled={props.cgPaint.busy}
-                aria-label={t(
-                  props.cgPaint.retry
-                    ? props.cgPaint.film
-                      ? "ui.otomeForge.reader.cgRetryFilmLabel"
-                      : "ui.otomeForge.reader.cgRetryLabel"
-                    : props.cgPaint.film
-                      ? "ui.otomeForge.reader.cgRepaintFilmLabel"
-                      : "ui.otomeForge.reader.cgRepaintLabel",
-                )}
+                aria-label={t(cgLabelKey)}
                 onClick={(event) => {
                   event.stopPropagation();
                   if (!props.cgPaint?.busy) props.cgPaint?.onPaint();
@@ -484,17 +509,7 @@ export function ReaderControls(props: ReaderControlsProps) {
                 ) : (
                   <Paintbrush size={12} strokeWidth={2.2} aria-hidden="true" />
                 )}
-                {t(
-                  props.cgPaint.busy
-                    ? "ui.otomeForge.wish.painting"
-                    : props.cgPaint.retry
-                      ? props.cgPaint.film
-                        ? "ui.otomeForge.reader.cgRetryFilmChip"
-                        : "ui.otomeForge.reader.cgRetryChip"
-                      : props.cgPaint.film
-                        ? "ui.otomeForge.reader.cgRepaintFilm"
-                        : "ui.otomeForge.reader.cgRepaint",
-                )}
+                {t(props.cgPaint.busy ? "ui.otomeForge.wish.painting" : cgChipKey)}
               </button>
             </li>
           ) : null}

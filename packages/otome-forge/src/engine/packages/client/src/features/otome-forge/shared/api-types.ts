@@ -180,6 +180,17 @@ export interface FilmWrittenPrompt {
   text: string;
   seconds: number;
   basis: string;
+  /** #3218: what the film's last frame shows, asked for only when that frame is painted too. */
+  end?: string;
+}
+
+/**
+ * #3218: a film's last frame, painted before its clip is paid for (S/art/cg.ts endPicture) and kept until the film is
+ * made: its file in the package's own folder, and a fingerprint of all it was painted from.
+ */
+export interface CgFilmEnd {
+  file: string;
+  basis: string;
 }
 
 export interface Connections {
@@ -1763,7 +1774,8 @@ export interface Beat {
    * `asked` (#3154): the player asked for it on the line they were reading (Paint this scene), `branch` when that line
    * is in a picked option.
    * `film` (#3169): the animated scene made from it, once its picture is on its way; `filmPrompt`: that film's written
-   * prompt, kept so a retry doesn't pay for it again (hidden from the client). `offPlan`: a limit or a choice of the
+   * prompt, and `filmEnd` (#3218) its painted last frame, kept so a retry doesn't pay for them again (both hidden from the
+   * client). `offPlan`: a limit or a choice of the
    * player's changed the scene from what its arc planned, so its film is written from the scene alone.
    */
   cg?: CgLine & {
@@ -1775,6 +1787,7 @@ export interface Beat {
     prompt?: CgWrittenPrompt;
     film?: CgFilm;
     filmPrompt?: FilmWrittenPrompt;
+    filmEnd?: CgFilmEnd;
     offPlan?: true;
   };
   /** The furthest mainline segment read (skip-read starts here). */

@@ -22,13 +22,23 @@ interface EditLinesDialogProps {
   protagonist: string;
   /** The love interests and her friends. */
   cast: ReadonlyArray<{ name: string }>;
-  /** #3169: animated scenes are on, so its cost names one. */
+  /** #3169: animated scenes are on, so its cost names one, and (#3218) its end picture. */
   videos: boolean;
+  endPicture: boolean;
   onSave: (lines: LineEdit[]) => Promise<void>;
   onClose: () => void;
 }
 
-export function EditLinesDialog({ entries, scene, protagonist, cast, videos, onSave, onClose }: EditLinesDialogProps) {
+export function EditLinesDialog({
+  entries,
+  scene,
+  protagonist,
+  cast,
+  videos,
+  endPicture,
+  onSave,
+  onClose,
+}: EditLinesDialogProps) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
   const id = useId();
@@ -118,7 +128,15 @@ export function EditLinesDialog({ entries, scene, protagonist, cast, videos, onS
     >
       <div id={introId} className="of-line-edit-intro">
         <p className="of-hint">{t("ui.otomeForge.reader.editIntro")}</p>
-        <p className="of-hint">{t(videos ? "ui.otomeForge.reader.editCostFilm" : "ui.otomeForge.reader.editCost")}</p>
+        <p className="of-hint">
+          {t(
+            !videos
+              ? "ui.otomeForge.reader.editCost"
+              : endPicture
+                ? "ui.otomeForge.reader.editCostFilmEnd"
+                : "ui.otomeForge.reader.editCostFilm",
+          )}
+        </p>
       </div>
       <ol className="of-line-edits">
         {lines.map((entry, n) => {
