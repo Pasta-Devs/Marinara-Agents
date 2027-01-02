@@ -1100,6 +1100,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.99.0",
+          "date": "2027-01-02",
+          "notes": "- Animated scenes now keep people looking more like themselves. The video model gets a picture of each person in the scene, in the clothes they wear there, when it can take such pictures. This costs nothing.\n- New: End picture, in Settings → Images & videos under Animated scenes. Otome Hearth also paints the last frame of each animated scene, so the video has a planned start and end. It's on by default and costs 1 more image per scene, so each one now costs up to 2 images, 1 model call and 1 video. Turn it off to keep 1 image. Video models that can't end on a picture skip it, and so do older versions of Marinara Engine.\n- If the end picture fails, the scene is made without it. Try again uses the one you already have and doesn't pay for it twice.",
+          "highlight": true
+        },
+        {
           "version": "0.98.3",
           "date": "2027-01-02",
           "notes": "- Fixed animated scenes that stuttered in the story, showing only a few frames, while the same one played smoothly in the Album. The story started a video before it had loaded, so it ran out on any connection slower than the video. Now it loads the whole video as the scene opens and plays it once it's all there. If you get to the moment first, you see the picture, and the story waits there for the video. Continue reads on without it.",
@@ -1212,12 +1218,6 @@
           "date": "2026-12-29",
           "notes": "- When you choose a place for a date, a Hangout or a photo, places of the same location share one card. “Opera House, Stage” and “Balcony, Opera House” are both under Opera House. Tap it to see them, and All places to go back. Hearth goes by the names the writer gave, so a place whose name shares nothing keeps its own card.\n- The newest places come first, 40 cards at a time. Show more places adds the next 40.\n- The cards load smaller pictures, so they appear sooner.\n- Photo Shoot starts on the newest place instead of the oldest.",
           "highlight": true
-        },
-        {
-          "version": "0.90.1",
-          "date": "2026-12-28",
-          "notes": "- The shop link under Settings → Audio → Haptics is gone. Haptics works as before.",
-          "highlight": false
         }
       ]
     },
